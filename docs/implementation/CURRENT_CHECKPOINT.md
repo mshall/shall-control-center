@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-284 — Round 82: live draft retention E2E + draftPendingKey race fix; 1953 tests
+
+**Status: goal round 82; V6.5/V6.4 active; counts 11P/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- Merged w189 (`5e4e348`): high real defect v3-client restoreDraft during loadChat polling clobbered typed draft inside 250ms debounce; draftPendingKey guard/clear on send/reset; opt-in SHALL_V65_DRAFT_LIVE_E2E gate 1/1 pass in main 18.5s 23 shots: exact multi-line/Arabic/emoji draft across tabs/queue view/goal picker/409 edit conflict/delete Undo/reload/conversation switch; scheduler A then C sendNowNext then B; transcript DOM output equals output_text; polling JSON no SSE/no fabricated model tokens. Default skip; full suite **1953 tests, 1925 pass, 0 fail, 28 skipped**. No active workers; rebuild installed apps latest.
+
 ## CP-2026-12-22-283 — Round 81 final: memory scoping + registers + DMG + 25/25 opt-in sweep at 35dc24f; 1952 tests
 
 **Status: goal round 81 done; goal ACTIVE; V6.5/V6.4 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
