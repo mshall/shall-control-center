@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-315 - P0-04 unified spending runtime wired (opt-in) + P0-07 readiness pure core; 2563 tests
+
+**Status: active; core 2563/2519/0/44; secret scan 1368 files 0; no workers.**
+
+- w272 merged (4c79584/3169fd3): spendingRuntime.js + app/nightShiftExecutor; SHALL_V7_UNIFIED_SPENDING=1 default OFF, ON replaces legacy prompt budget gate (one hold), atomic reserve before dispatch/waiting on denial, reconcile/release/overrun on outcome using estimator/local-free, retry separate reservation, restart reuse same reservationId, Night Shift session node shares parent and controller actual from authority receipt; persisted v7.spending.state.v1 SHA-256 tamper fail-closed; owner APIs status/budgets/reservations/receipts/unknown resolve/quarantine/billing-permissions/unattended profiles; 15 tests concurrent final allocation one dispatch, actual reconcile, overrun, retry, restart, NS shares cap, unknown null block/resolve, tamper 503, flag off. Limits default opt-in/single-process/no real pricing estimator/legacy ledger not consulted/unified ON bypasses legacy/no manual release/subscriptions HTTP/pruning/UI. w273 merged (8d37262/7dc3c29): executionReadiness.js pure 12 checks effective flags/evidence/staleness/mandatory unattended protections/remedy/recheck 13 tests, unwired no API/UI/persistence; last verified restore not exposed. Full core 2563/2519/0/44 secret 0.
+
 ## CP-2026-12-23-314 - P0-11 egress runtime wired for provider/retry/webhook; P0-04 spending authority core; 2535 tests
 
 **Status: active; core 2535/2491/0/44; secret scan 0; no workers.**
