@@ -95,6 +95,10 @@ import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } 
 import { createSpendingRuntime, SpendingRuntimeError } from './spendingRuntime.js';
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
+// V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
+// core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
+// KV row v7.qualification.state.v1 — no migration).
+import { createV7QualificationRuntime, QualificationRuntimeError } from './qualificationRuntime.js';
 import {
   hostObservationFromHardwareReport, identityObservationFromAuthStatus,
 } from '../../../packages/shall-product/src/executionReadiness.js';
@@ -780,6 +784,17 @@ export function createApp({
   // Test seam for the real proactive-webhook remote adapter only; when null
   // the guarded global fetch is used. Never supplied by an HTTP request.
   v7EgressWebhookFetch = null,
+  // V7.1 P0-12 real wall-time qualification runner. Auto-tick is OPT-IN and
+  // DEFAULT OFF (SHALL_V7_QUALIFICATION_TICK=1 or this createApp option). It
+  // runs ONLY inside the existing schedule tick timer — no new timer — and
+  // never auto-starts a qualification plan.
+  v7QualificationTick = process.env.SHALL_V7_QUALIFICATION_TICK === '1',
+  // createApp-only pure policy override (defaults: 5m maxObservationGapMs,
+  // 15m checkpointGraceMs, 5m maxReadinessAgeMs). Not an env or HTTP input.
+  v7QualificationPolicy = null,
+  // Optional current-build identifier for tick-time build-change detection.
+  // The owner may also declare it on POST .../tick; absent => no build check.
+  v7QualificationBuildId = process.env.SHALL_V7_QUALIFICATION_BUILD_ID ?? null,
 } = {}) {
   // V7.1 P0-07 — capture the provenance of the six readiness flags ONCE, at
   // the moment the destructured option values (with their env-var defaults)
@@ -8253,6 +8268,247 @@ export function createApp({
       const readiness = v7Readiness.check({ recheck: true, target: v7ReadinessTarget(c), request: v7ReadinessRequestContext(c) });
       return c.json({ readiness });
     } catch (error) { return v7ReadinessErrorResponse(c, error); }
+  });
+
+  // ---- V7.1 P0-12 durable qualification runtime (owner-only) ---------------
+  // The pure qualificationRunner core owns every time/status/checkpoint rule;
+  // this runtime only persists its sealed snapshots (ONE workforce_settings
+  // row v7.qualification.state.v1, no migration), supplies the real wall clock
+  // and the LIVE effective protection flags, and exposes owner-only routes.
+  // The central v7 auth gate already returns 401 signed-out and 403
+  // authz/route-not-wired for a signed-in non-owner (legacy auth-unconfigured
+  // mode keeps bootstrap-owner behaviour exactly like the other v7 routes).
+  // No route accepts an `at` timestamp: transition times come from v7NowFn.
+  const v7QualificationEffectiveFlags = () => {
+    try {
+      const flags = {};
+      for (const flag of v7ReadinessFlags()) {
+        if (typeof flag?.id === 'string' && typeof flag?.value === 'boolean') flags[flag.id] = flag.value;
+      }
+      return Object.keys(flags).length > 0 ? flags : null;
+    } catch { return null; }
+  };
+  const v7Qualification = createV7QualificationRuntime({
+    db,
+    now: v7NowFn,
+    tickEnabled: v7QualificationTick === true,
+    policy: v7QualificationPolicy,
+  });
+  const v7QualificationErrorResponse = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'v7/qualification-error';
+    const status = Number.isInteger(error?.status) ? error.status : 500;
+    const payload = { error: typeof error?.message === 'string' ? error.message : 'qualification runtime error', code };
+    if (error?.details !== null && error?.details !== undefined) payload.details = error.details;
+    if (Array.isArray(error?.details?.blockers)) payload.blockers = error.details.blockers;
+    return c.json(payload, status);
+  };
+  const v7QualificationReadinessSnapshot = (c) => v7Readiness.check({
+    recheck: false, target: v7ReadinessTarget(c), request: v7ReadinessRequestContext(c),
+  });
+  const v7QualificationReadinessUnavailable = () => new QualificationRuntimeError(
+    'qualification_runtime/readiness_unavailable',
+    'execution readiness is unavailable; no qualification state was changed',
+    503,
+  );
+
+  app.get('/api/v1/v7/qualification/status', (c) => {
+    try {
+      const status = v7Qualification.status();
+      return c.json({
+        status: {
+          ...status,
+          effectiveFlags: v7QualificationEffectiveFlags(),
+          buildIdHint: typeof v7QualificationBuildId === 'string' && v7QualificationBuildId.trim() ? v7QualificationBuildId.trim() : null,
+        },
+      });
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.get('/api/v1/v7/qualification/windows', (c) => {
+    try { return c.json(v7Qualification.windows()); } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.get('/api/v1/v7/qualification/plans', (c) => {
+    try { return c.json(v7Qualification.listPlans()); } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.get('/api/v1/v7/qualification/plans/:runId', (c) => {
+    try { return c.json(v7Qualification.getPlan(c.req.param('runId'))); } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.get('/api/v1/v7/qualification/summary', (c) => {
+    try {
+      const runId = c.req.query('runId');
+      return c.json(v7Qualification.summary({ runId: typeof runId === 'string' && runId.trim() ? runId.trim() : undefined }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/plans', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      let readinessSnapshot;
+      try { readinessSnapshot = v7QualificationReadinessSnapshot(c); } catch { throw v7QualificationReadinessUnavailable(); }
+      const view = v7Qualification.createPlan({
+        runId: body.runId,
+        windowId: body.windowId ?? body.window,
+        buildId: body.buildId,
+        flags: body.flags,
+        scope: body.scope,
+        ownerId: ownerIdForRequest(c),
+        readinessSnapshot,
+      });
+      return c.json(view, 201);
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/start', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      let readinessSnapshot;
+      try { readinessSnapshot = v7QualificationReadinessSnapshot(c); } catch { throw v7QualificationReadinessUnavailable(); }
+      const view = v7Qualification.start({
+        runId: body.runId,
+        explicit: body.explicit === true,
+        note: body.note,
+        actor: ownerIdForRequest(c),
+        readinessSnapshot,
+        effectiveFlags: v7QualificationEffectiveFlags(),
+      });
+      return c.json(view);
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/tick', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      const effectiveFlags = v7QualificationEffectiveFlags();
+      if (!effectiveFlags) {
+        throw new QualificationRuntimeError(
+          'qualification_runtime/flags_unavailable',
+          'the current effective protection flags are unavailable; the qualification tick was refused fail-closed',
+          503,
+        );
+      }
+      const statedBuildId = typeof body.buildId === 'string' && body.buildId.trim()
+        ? body.buildId.trim()
+        : (typeof v7QualificationBuildId === 'string' && v7QualificationBuildId.trim() ? v7QualificationBuildId.trim() : undefined);
+      const view = v7Qualification.tick({
+        runId: body.runId,
+        note: body.note,
+        effectiveFlags,
+        buildId: statedBuildId,
+      });
+      return c.json(view);
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/pause', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.pause({
+        runId: body.runId, reason: body.reason, note: body.note, actor: ownerIdForRequest(c),
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/resume', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.resume({
+        runId: body.runId, note: body.note, actor: ownerIdForRequest(c),
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/observe', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.observe({
+        runId: body.runId, checkpointId: body.checkpointId, note: body.note,
+        evidence: body.evidence, actor: ownerIdForRequest(c),
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/outcomes', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.recordOutcome({
+        runId: body.runId, caseId: body.caseId, outcome: body.outcome,
+        evidence: body.evidence, note: body.note,
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/incidents', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.recordIncident({
+        runId: body.runId, type: body.type, severity: body.severity,
+        detail: body.detail, caseId: body.caseId, id: body.id,
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/incidents/resolve', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.resolveIncident({
+        runId: body.runId, id: body.id, resolution: body.resolution,
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/defects', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.recordDefect({
+        runId: body.runId, title: body.title, severity: body.severity,
+        caseId: body.caseId, detail: body.detail, id: body.id,
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/defects/resolve', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.resolveDefect({
+        runId: body.runId, id: body.id, resolution: body.resolution,
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
+  });
+
+  app.post('/api/v1/v7/qualification/daily-log', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = parsed.body;
+    try {
+      return c.json(v7Qualification.dailyLog({
+        runId: body.runId, note: body.note, actor: ownerIdForRequest(c),
+      }));
+    } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
 
   app.get('/api/v1/v7/status', (c) => {
@@ -17395,6 +17651,24 @@ self.addEventListener('fetch', (e) => {
         if (autoRunNightShift === true) {
           try { nightShiftExecutor.tick(); } catch { /* fail closed: controller state stays durable for retry */ }
         }
+        // V7.1 P0-12 qualification runner auto-tick is OPT-IN and DEFAULT OFF
+        // (SHALL_V7_QUALIFICATION_TICK=1 / createApp v7QualificationTick). It
+        // rides this existing schedule tick timer only — no new timer. Each
+        // actively running/checkpoint_due plan gets one real-clock observation;
+        // silence beyond policy.maxObservationGapMs becomes an observation_gap,
+        // never active time. A plan is never auto-started or auto-resumed.
+        if (v7QualificationTick === true) {
+          try {
+            const effectiveFlags = v7QualificationEffectiveFlags();
+            if (effectiveFlags) {
+              v7Qualification.tickActive({
+                effectiveFlags,
+                buildId: typeof v7QualificationBuildId === 'string' && v7QualificationBuildId.trim()
+                  ? v7QualificationBuildId.trim() : undefined,
+              });
+            }
+          } catch { /* persistence/integrity failure stays fail-closed for the next tick */ }
+        }
       };
       runScheduleTick();
       scheduleTickTimer = setInterval(runScheduleTick, Math.max(1000, Math.floor(scheduleTickMs)));
@@ -17423,6 +17697,7 @@ self.addEventListener('fetch', (e) => {
     schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7Spending, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
     v7Egress,
+    v7Qualification,
     nightShiftExecutor,
     emergencyControl,
     offlineOutbox,
