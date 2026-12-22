@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-254 — Round 56: outbox runtime/UI, native startup/recovery, port-race hardening; 1749 tests
+
+**Status: goal round 56; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w123 (`cba479c`): OfflineOutboxService runtime + per-account configured-auth stores; owner/session gated list/events/enqueue(prompt.create)/flush(real in-process prompt POST with caller cookie)/pause/resume/gate/resolve/attachment progress; client indicator+modal offline/reconnecting/conflicts/failed with actions; network-error send enqueues same commandId, HTTP errors unchanged; 13 tests (8 real route auth two-account + 5 VM UI); no live Chromium offline/device, payload plaintext local per module, only prompt.create/attachment metadata.
+- Merged w124 (`daa8eff`): Swift SMAppService Launch at Login opt-in default off read-only status/enable/disable with requiresApproval/error/unavailable honest + bounded auto-recovery (max3 2/4/8s, previous healthy, lock/sleep pause, quit/manual reset, one timer/canonical start); 8 new native tests (26 native group), temp compile ServiceManagement linked; no live Login Item approval/crash observed (D05/D07 Pending).
+- Hardened v63-diagnostics-api + ops-cli parallel port-race tests (retry on exited-during-start/health-timeout); full suite **1749 tests, 1732 pass, 0 fail, 17 skipped**. No active workers.
+
 ## CP-2026-12-22-253 — Round 55: remaining isolation gates, offline outbox, Settings registry; 1728 tests
 
 **Status: goal round 55; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
