@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-261 — Round 63: app-bundle update fail-closed guard + owner-breadth auth scoping; 1827 tests
+
+**Status: goal round 63; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w142 (`9ff999a`): `appBundleSafety` guard rejects preview/apply `unsupported_app_bundle` for managed/candidate macOS bundle markers before mutation; verified real packaged clone and minimal signed template unchanged digest/Info.plist/CodeResources/signature/data; plain updates+rollback green; D08 still not updater (no re-sign/version bump/trust model).
+- Merged w141 (`b49c2e4`): auth-mode owner breadth fixed: state/summary 200 filtered w58 counts, progress project read/unscoped filtered, model/plugin/commercial feeds same predicate even for O; legacy unconfigured unchanged; updated old owner assertions; remaining D3 no per-account provider accounts.
+- Full suite **1827 tests, 1805 pass, 0 fail, 22 skipped**. No active workers.
+
 ## CP-2026-12-22-260 — Round 62: Keychain channel isolation, app-bundle gap, similar-name notification fixes; 1814 tests
 
 **Status: goal round 62; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
