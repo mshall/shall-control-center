@@ -7,8 +7,8 @@
     "tree": "tree-4f4d64d567ae884a",
     "task": "v64-model-unload-live"
   },
-  "startedAt": "2026-12-22T06:26:13.141Z",
-  "finishedAt": "2026-12-22T06:26:28.626Z",
+  "startedAt": "2026-12-22T06:29:55.656Z",
+  "finishedAt": "2026-12-22T06:30:11.143Z",
   "status": "passed",
   "ok": true,
   "node": "v24.15.0",
@@ -21,8 +21,11 @@
     "allowList": "qwen2.5:0.5b",
     "profile": "battery_saver",
     "keepAlive": "10m",
-    "contextWindow": 4096,
-    "runtimeClientTimeoutMs": 60000,
+    "defaultLoadContextWindow": 4096,
+    "runtimeClientDefaults": {
+      "timeoutMs": 5000,
+      "loadTimeoutMs": 60000
+    },
     "env": {
       "SHALL_RESOURCE_PROFILE_AWARE": "1",
       "SHALL_MODEL_RELEASE_ENABLED": "1",
@@ -41,7 +44,7 @@
       "now": "injected mutable fake clock: () => clockNow; starts at Date.now() and is advanced only after the adapter cache observed the loaded model"
     },
     "whyBatterySaver": "battery_saver is the only preset with maxLoadedModels=0, so a single loaded Shall-owned model is over budget and the evaluator selects it for release once idle (modelIdleMs=10 min). Injected clock: +6 s to expire the 5 s sample/facts caches and show the loaded but not-yet-idle model, then +11 min to cross the real idle threshold without waiting 10 real minutes.",
-    "runtimeInjection": "createApp({ ollamaRuntime }) = createOllamaRuntimeClient({ endpoint: http://127.0.0.1:11434, timeoutMs: 60000 }) wrapped only to record called method names/args/counts; every call is forwarded unchanged to the real loopback client. The app default client timeout is 5000 ms; an earlier default-timeout run timed out while Ollama was still starting llama-server for a cold qwen2.5:0.5b load (client aborted the load), so this run uses the public ollamaRuntime injection seam with a 60 s timeout and contextWindow 4096.",
+    "runtimeInjection": "createApp({ ollamaRuntime }) = createOllamaRuntimeClient({ endpoint: http://127.0.0.1:11434 }) with the PRODUCT DEFAULTS (timeoutMs 5000 for probes, loadTimeoutMs 60000 for cold loadModel), wrapped only to record called method names/args/counts; every call is forwarded unchanged to the real loopback client. The load request omits contextWindow, so the app route default 4096 is exercised and recorded in runtimeLoadModelCalls.",
     "storage": "temp SQLite file created by createApp migrations + mkdtemp dataDir; owner dataDir untouched",
     "preIdleFactsRefreshMs": 6000,
     "idleThresholdMs": 600000,
@@ -62,7 +65,7 @@
     "otherRunningModels": [],
     "hostFacts": {
       "platform": "darwin",
-      "sampledAt": "2026-12-22T06:26:13.142Z",
+      "sampledAt": "2026-12-22T06:29:55.657Z",
       "power": {
         "onAc": true,
         "source": "ac",
@@ -74,15 +77,15 @@
         "charging": false
       },
       "thermal": "nominal",
-      "loadAverage1m": 5.69,
+      "loadAverage1m": 8.62,
       "memoryPressure": {
-        "level": "warning",
-        "code": 2,
+        "level": "normal",
+        "code": 1,
         "source": "kern.memorystatus_vm_pressure_level"
       },
-      "swapUsedBytes": 9975365632,
+      "swapUsedBytes": 9966977024,
       "swapTotalBytes": 10737418240,
-      "diskFreeBytes": 261151277056,
+      "diskFreeBytes": 261063954432,
       "limitations": []
     }
   },
@@ -97,7 +100,7 @@
     "adapterRunningModelIdsAtCreate": []
   },
   "firstReport": {
-    "generatedAt": "2026-12-22T06:26:13.142Z",
+    "generatedAt": "2026-12-22T06:29:55.657Z",
     "requestedProfile": "battery_saver",
     "effectiveProfile": "battery_saver",
     "autoDowngraded": false,
@@ -110,7 +113,6 @@
     "pressure": {
       "level": "constrained",
       "reasonCodes": [
-        "memory-warning",
         "swap-used-high",
         "indexing-postponed"
       ],
@@ -142,8 +144,9 @@
     "request": {
       "name": "qwen2.5:0.5b",
       "keepAlive": "10m",
-      "contextWindow": 4096
+      "contextWindowOmittedInRequest": true
     },
+    "routeDefaultContextWindowObserved": 4096,
     "response": {
       "name": "qwen2.5:0.5b",
       "done": true,
@@ -160,20 +163,20 @@
     ]
   },
   "loadedObservation": {
-    "observedAt": "2026-12-22T06:26:28.415Z",
+    "observedAt": "2026-12-22T06:30:10.906Z",
     "ps": [
       {
         "name": "qwen2.5:0.5b",
         "sizeBytes": 479954205,
         "sizeVram": 479954205,
-        "expiresAt": "2026-12-22T10:36:14.300311+04:00"
+        "expiresAt": "2026-12-22T10:39:56.423555+04:00"
       }
     ],
     "targetResidentModel": {
       "name": "qwen2.5:0.5b",
       "sizeBytes": 479954205,
       "sizeVram": 479954205,
-      "expiresAt": "2026-12-22T10:36:14.300311+04:00"
+      "expiresAt": "2026-12-22T10:39:56.423555+04:00"
     },
     "psModelNames": [
       "qwen2.5:0.5b"
@@ -191,7 +194,7 @@
         "owner": "shall",
         "pinned": false,
         "busy": false,
-        "lastUsedAt": "2026-12-22T06:26:13.142Z",
+        "lastUsedAt": "2026-12-22T06:29:55.657Z",
         "bytes": 479954205
       }
     ],
@@ -205,16 +208,16 @@
     "runtimeUnloadModelCalls": []
   },
   "beforeIdleAdvance": {
-    "at": "2026-12-22T06:26:28.477Z",
-    "clockBeforeNotIdleCheck": 1797920773142,
-    "clockNow": 1797920779142,
-    "clockIso": "2026-12-22T06:26:19.142Z",
+    "at": "2026-12-22T06:30:10.984Z",
+    "clockBeforeNotIdleCheck": 1797920995657,
+    "clockNow": 1797921001657,
+    "clockIso": "2026-12-22T06:30:01.657Z",
     "factsRefreshAdvancedMs": 6000,
-    "lastUsedAt": "2026-12-22T06:26:13.142Z",
+    "lastUsedAt": "2026-12-22T06:29:55.657Z",
     "idleMsNow": 6000,
     "idleThresholdMs": 600000,
     "report": {
-      "generatedAt": "2026-12-22T06:26:19.142Z",
+      "generatedAt": "2026-12-22T06:30:01.657Z",
       "requestedProfile": "battery_saver",
       "effectiveProfile": "battery_saver",
       "autoDowngraded": false,
@@ -227,7 +230,6 @@
       "pressure": {
         "level": "constrained",
         "reasonCodes": [
-          "memory-warning",
           "swap-used-high",
           "indexing-postponed"
         ],
@@ -254,7 +256,7 @@
           "busy": false,
           "idle": null,
           "idleMs": 6000,
-          "lastUsedAt": "2026-12-22T06:26:13.142Z",
+          "lastUsedAt": "2026-12-22T06:29:55.657Z",
           "bytes": 479954205
         }
       ],
@@ -282,25 +284,25 @@
     "runtimeUnloadModelCalls": []
   },
   "idleAdvance": {
-    "from": "2026-12-22T06:26:19.142Z",
-    "to": "2026-12-22T06:37:19.142Z",
+    "from": "2026-12-22T06:30:01.657Z",
+    "to": "2026-12-22T06:41:01.657Z",
     "advancedMs": 660000,
     "totalAdvancedFromLoadMs": 672000,
     "idleThresholdMs": 600000,
-    "lastUsedAt": "2026-12-22T06:26:13.142Z",
+    "lastUsedAt": "2026-12-22T06:29:55.657Z",
     "expectedIdleMs": 666000,
     "mechanism": "injected scheduler.now advanced after the adapter loadedModels fact carried lastUsedAt; no real 10 minute wait"
   },
   "releaseObservation": {
     "observedReleaseCalls": [
       {
-        "at": "2026-12-22T06:26:28.548Z",
+        "at": "2026-12-22T06:30:11.063Z",
         "ids": [
           "qwen2.5:0.5b"
         ],
-        "ctxNow": 1797921439142,
+        "ctxNow": 1797921661657,
         "report": {
-          "generatedAt": "2026-12-22T06:37:19.142Z",
+          "generatedAt": "2026-12-22T06:41:01.657Z",
           "requestedProfile": "battery_saver",
           "effectiveProfile": "battery_saver",
           "autoDowngraded": false,
@@ -313,7 +315,6 @@
           "pressure": {
             "level": "constrained",
             "reasonCodes": [
-              "memory-warning",
               "swap-used-high",
               "indexing-postponed"
             ],
@@ -344,7 +345,7 @@
               "busy": false,
               "idle": null,
               "idleMs": 666000,
-              "lastUsedAt": "2026-12-22T06:26:13.142Z",
+              "lastUsedAt": "2026-12-22T06:29:55.657Z",
               "bytes": 479954205
             }
           ],
@@ -357,7 +358,7 @@
       }
     ],
     "capturedReleaseReport": {
-      "generatedAt": "2026-12-22T06:37:19.142Z",
+      "generatedAt": "2026-12-22T06:41:01.657Z",
       "requestedProfile": "battery_saver",
       "effectiveProfile": "battery_saver",
       "autoDowngraded": false,
@@ -370,7 +371,6 @@
       "pressure": {
         "level": "constrained",
         "reasonCodes": [
-          "memory-warning",
           "swap-used-high",
           "indexing-postponed"
         ],
@@ -401,7 +401,7 @@
           "busy": false,
           "idle": null,
           "idleMs": 666000,
-          "lastUsedAt": "2026-12-22T06:26:13.142Z",
+          "lastUsedAt": "2026-12-22T06:29:55.657Z",
           "bytes": 479954205
         }
       ],
@@ -417,8 +417,8 @@
       "attempts": 1,
       "completed": 1,
       "failed": 0,
-      "lastAttemptAt": 1797921439142,
-      "lastCompletedAt": 1797921439142,
+      "lastAttemptAt": 1797921661657,
+      "lastCompletedAt": 1797921661657,
       "lastRequestedIds": [
         "qwen2.5:0.5b"
       ],
@@ -428,7 +428,7 @@
       "lastSkippedIds": [],
       "lastErrors": [],
       "lastError": null,
-      "nextAttemptAt": 1797921469142
+      "nextAttemptAt": 1797921691657
     },
     "adapterStatus": {
       "enabled": true,
@@ -441,7 +441,7 @@
       ],
       "busyModelIds": [],
       "pinnedModelIds": [],
-      "lastRefreshAt": "2026-12-22T06:37:19.142Z",
+      "lastRefreshAt": "2026-12-22T06:41:01.657Z",
       "lastRefreshError": null,
       "releaseInFlight": false,
       "lastRelease": {
@@ -453,7 +453,7 @@
         ],
         "skipped": [],
         "errors": [],
-        "nextAttemptAt": 1797921469142,
+        "nextAttemptAt": 1797921691657,
         "ok": true
       },
       "nextRetryAtById": {}
@@ -467,7 +467,7 @@
       ],
       "skipped": [],
       "errors": [],
-      "nextAttemptAt": 1797921469142,
+      "nextAttemptAt": 1797921691657,
       "ok": true
     },
     "runtimeUnloadModelCalls": [
@@ -478,7 +478,7 @@
     "runtimeRemoveModelCalls": []
   },
   "postUnload": {
-    "observedAt": "2026-12-22T06:26:28.573Z",
+    "observedAt": "2026-12-22T06:30:11.088Z",
     "ps": [],
     "psModelNames": [],
     "targetListed": false,
@@ -492,10 +492,10 @@
     "otherRunningModelsStillRunning": []
   },
   "postUnloadReport": {
-    "at": "2026-12-22T06:26:28.620Z",
-    "clockNow": 1797921445142,
+    "at": "2026-12-22T06:30:11.136Z",
+    "clockNow": 1797921667657,
     "report": {
-      "generatedAt": "2026-12-22T06:37:25.142Z",
+      "generatedAt": "2026-12-22T06:41:07.657Z",
       "requestedProfile": "battery_saver",
       "effectiveProfile": "battery_saver",
       "autoDowngraded": false,
@@ -508,7 +508,6 @@
       "pressure": {
         "level": "constrained",
         "reasonCodes": [
-          "memory-warning",
           "swap-used-high",
           "indexing-postponed"
         ],
@@ -540,8 +539,8 @@
       "attempts": 1,
       "completed": 1,
       "failed": 0,
-      "lastAttemptAt": 1797921439142,
-      "lastCompletedAt": 1797921439142,
+      "lastAttemptAt": 1797921661657,
+      "lastCompletedAt": 1797921661657,
       "lastRequestedIds": [
         "qwen2.5:0.5b"
       ],
@@ -569,8 +568,8 @@
       "attempts": 1,
       "completed": 1,
       "failed": 0,
-      "lastAttemptAt": 1797921439142,
-      "lastCompletedAt": 1797921439142,
+      "lastAttemptAt": 1797921661657,
+      "lastCompletedAt": 1797921661657,
       "lastRequestedIds": [
         "qwen2.5:0.5b"
       ],
@@ -656,26 +655,26 @@
     "thermal": "nominal",
     "cpu": {
       "count": 18,
-      "loadAverage1m": 5.69
+      "loadAverage1m": 8.62
     },
     "memory": {
-      "pressure": "warning"
+      "pressure": "normal"
     },
     "swap": {
-      "usedBytes": 9975365632,
+      "usedBytes": 9966977024,
       "totalBytes": 10737418240,
-      "usedPercent": 92.90283203125,
+      "usedPercent": 92.82470703125,
       "growthBytes": null
     },
     "disk": {
-      "freeBytes": 261144637440,
+      "freeBytes": 261057306624,
       "totalBytes": 994610155520,
-      "freePercent": 26.25597938957992
+      "freePercent": 26.247198982953734
     }
   },
   "loadAttempts": [
     {
-      "at": "2026-12-22T06:26:14.302Z",
+      "at": "2026-12-22T06:29:56.425Z",
       "httpStatus": 200,
       "body": {
         "name": "qwen2.5:0.5b",

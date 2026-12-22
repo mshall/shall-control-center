@@ -22,6 +22,16 @@ export const RUNTIME_STATUS = Object.freeze({
   UNREACHABLE: 'unreachable',
 });
 
+// Request timeout defaults for the loopback Ollama client. Read-only probes
+// must fail fast (health checks, /api/ps, /api/tags), but a cold model load is
+// a long-running /api/generate call: starting llama-server for even a tiny
+// model can take longer than the 5 s probe timeout on a busy host. The load
+// path therefore has its own longer default and a per-client override.
+export const RUNTIME_DEFAULTS = Object.freeze({
+  timeoutMs: 5000,
+  loadTimeoutMs: 60_000,
+});
+
 /** Error shape exposed by this module: { code, message, status? }. */
 export class RuntimeManagementError extends Error {
   constructor(code, message, { status, cause } = {}) {
@@ -267,13 +277,16 @@ function errorInfo(error) {
  * Create a loopback-only Ollama runtime client.
  *
  * Every method uses the injected fetch implementation and a per-request
- * AbortSignal.timeout(timeoutMs). No method touches the filesystem; there is no
- * pull/download implementation in this module.
+ * AbortSignal.timeout. Read-only calls use `timeoutMs` (default 5 s);
+ * `loadModel()` uses `loadTimeoutMs` (default 60 s) because a cold local model
+ * load starts llama-server and can outlast a normal probe. No method touches
+ * the filesystem; there is no pull/download implementation in this module.
  */
 export function createOllamaRuntimeClient({
   endpoint = 'http://127.0.0.1:11434',
   fetchImpl = globalThis.fetch,
-  timeoutMs = 5000,
+  timeoutMs = RUNTIME_DEFAULTS.timeoutMs,
+  loadTimeoutMs = RUNTIME_DEFAULTS.loadTimeoutMs,
   now = Date.now,
 } = {}) {
   const parsedEndpoint = assertLoopbackEndpoint(endpoint);
@@ -288,14 +301,20 @@ export function createOllamaRuntimeClient({
       `timeoutMs must be an integer between 1 and ${RUNTIME_LIMITS.maxTimeoutMs}`,
     );
   }
+  if (!Number.isInteger(loadTimeoutMs) || loadTimeoutMs < 1 || loadTimeoutMs > RUNTIME_LIMITS.maxTimeoutMs) {
+    throw new RuntimeManagementError(
+      'invalid_timeout',
+      `loadTimeoutMs must be an integer between 1 and ${RUNTIME_LIMITS.maxTimeoutMs}`,
+    );
+  }
   if (typeof now !== 'function') {
     throw new RuntimeManagementError('invalid_now', 'now must be a function returning epoch milliseconds');
   }
 
-  function timeoutError(method, path, cause) {
+  function timeoutError(method, path, timeoutForError, cause) {
     return new RuntimeManagementError(
       'ollama/timeout',
-      `Ollama ${method} ${path} timed out after ${timeoutMs} ms`,
+      `Ollama ${method} ${path} timed out after ${timeoutForError} ms`,
       { cause },
     );
   }
@@ -322,8 +341,9 @@ export function createOllamaRuntimeClient({
     return text.trim().replace(/\s+/g, ' ').slice(0, 300);
   }
 
-  async function request(method, path, { body, allowEmpty = false } = {}) {
-    const signal = AbortSignal.timeout(timeoutMs);
+  async function request(method, path, { body, allowEmpty = false, timeout = timeoutMs } = {}) {
+    const requestTimeoutMs = timeout;
+    const signal = AbortSignal.timeout(requestTimeoutMs);
     const init = { method, signal };
     if (body !== undefined) {
       init.headers = { 'Content-Type': 'application/json' };
@@ -336,7 +356,7 @@ export function createOllamaRuntimeClient({
     } catch (cause) {
       if (cause instanceof RuntimeManagementError) throw cause;
       if (signal.aborted || cause?.name === 'TimeoutError' || cause?.name === 'AbortError') {
-        throw timeoutError(method, path, cause);
+        throw timeoutError(method, path, requestTimeoutMs, cause);
       }
       throw new RuntimeManagementError(
         'ollama/network',
@@ -354,7 +374,7 @@ export function createOllamaRuntimeClient({
       text = typeof response.text === 'function' ? await response.text() : '';
     } catch (cause) {
       if (signal.aborted || cause?.name === 'TimeoutError' || cause?.name === 'AbortError') {
-        throw timeoutError(method, path, cause);
+        throw timeoutError(method, path, requestTimeoutMs, cause);
       }
       if (response.ok) {
         throw invalidResponse(method, path, 'response body could not be read', response.status);
@@ -521,7 +541,7 @@ export function createOllamaRuntimeClient({
     if (keepAlive !== undefined) body.keep_alive = keepAlive;
     if (contextWindow !== undefined) body.options = { num_ctx: contextWindow };
 
-    const { data, status } = await request('POST', '/api/generate', { body });
+    const { data, status } = await request('POST', '/api/generate', { body, timeout: loadTimeoutMs });
     if (!isRecord(data)) {
       throw invalidResponse('POST', '/api/generate', 'expected a JSON object', status);
     }
