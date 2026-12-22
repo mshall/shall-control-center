@@ -80,3 +80,25 @@ test('spec Markdown export includes title, classifications, sections, evidence a
   const md = svc.exportMarkdown(sp.id); assert.match(md, /^# Subscription Billing Export/m); assert.match(md, /- Status: DRAFT/); assert.match(md, /## Classified requirements/); assert.match(md, /\*\*R1\*\* \[owner_requested\]: Monthly and yearly subscriptions/); assert.match(md, /\*\*R2\*\* \[suggested_improvement\]: Suggested annual discount/); assert.match(md, /### Acceptance Criteria/); assert.match(md, /- Plans change without losing data/); assert.match(md, /### Objective/); assert.match(md, /- owner_requested: 1/); assert.match(md, /not a PDF\/print layout or a claim that the specification is implemented/); assert.match(md, new RegExp(`specification ${sp.id} v1`)); assert.throws(() => svc.exportMarkdown('missing-spec'), /spec not found/);
   assert.match(md, /\n## Sections\n/);
 });
+
+test('spec APPROVE accepts only a valid principal approval context for the row project and matching actor', () => {
+  const db = setup(); const svc = new SpecService(db);
+  const s = svc.create(idea);
+  svc.transition(s.id, { to: 'REVIEW' });
+  svc.update(s.id, { requirements: reqs.filter((r) => r.key !== 'R5') });
+  const userId = 'u1';
+  const approval = { allowed: true, action: 'approve', projectId: 'p1', userId, accountId: 'a1' };
+  for (const bad of [
+    null, true, [], {}, { ...approval, allowed: false }, { ...approval, action: 'write' },
+    { ...approval, projectId: 'p2' }, { ...approval, userId: 'someone-else' },
+    { ...approval, userId: '' }, { ...approval, accountId: '' },
+  ]) {
+    assert.throws(() => svc.transition(s.id, { to: 'APPROVE', actor: userId, approval: bad }), /requires the owner/);
+  }
+  assert.equal(svc.get(s.id).status, 'REVIEW');
+  const approved = svc.transition(s.id, { to: 'APPROVE', actor: userId, approval });
+  assert.equal(approved.status, 'APPROVE');
+  assert.equal(approved.approvedBy, userId);
+  assert.equal(approved.versions.at(-1).changedBy, userId);
+  assert.ok(approved.approvedAt);
+});

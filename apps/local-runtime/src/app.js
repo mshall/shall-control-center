@@ -1449,14 +1449,23 @@ export function createApp({
     return rows.slice(0, 200);
   };
 
-  // The spec service still checks the literal legacy actor sentinel `'owner'`
-  // for an APPROVE transition. The instance owner keeps that sentinel (exact
-  // legacy behaviour); another signed-in principal is attributed to its own
-  // verified user id and the gate keeps APPROVE owner-only for it.
+  // The spec service accepts APPROVE with the literal legacy actor sentinel
+  // `'owner'` (the instance owner path, unchanged) or with an explicit
+  // principal context that the route gate has authorized with the w58 project
+  // `approve` action. A non-owner session is attributed to its verified user
+  // id and `approved_by` / `changed_by` record that id (never a body value).
   const specActorForRequest = (c, body) => {
     const ctx = c.get('authContext') ?? null;
     if (!ctx) return body && typeof body === 'object' && typeof body.actor === 'string' ? body.actor : 'owner';
     return authIsInstanceOwner(ctx) ? 'owner' : ownerIdForRequest(c);
+  };
+  const specApprovalForRequest = (c, spec, actor) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx || authIsInstanceOwner(ctx)) return null;
+    return {
+      allowed: true, action: 'approve', projectId: spec.projectId,
+      userId: actor, accountId: ctx.principal.accountId,
+    };
   };
 
   // ---------------------------------------------------------------------------
@@ -2297,16 +2306,16 @@ export function createApp({
           const spec = db.prepare('SELECT project_id FROM specifications WHERE id = ?').get(decode(specMutationMatch[1]));
           if (!spec) return authGateDeny(c, 404, 'authz/not-found', 'specification not found for this principal');
           const body = await c.req.json().catch(() => null);
-          // The spec service still requires the literal legacy actor `owner`
-          // for APPROVE (not a w58 principal). Do not spoof that sentinel for a
-          // shared account: keep the approval transition owner-only until the
-          // service actor model can be changed.
-          if (specMutationMatch[2] === 'transition' && body && typeof body === 'object' && body.to === 'APPROVE'
-            && !authIsInstanceOwner(ctx)) {
-            return authGateDeny(c, 403, 'authz/forbidden',
-              'specification approval is still restricted to the instance owner (legacy actor sentinel)');
-          }
-          const denied = authzRequire(c, ctx, { type: 'project', id: spec.project_id, action: 'write' });
+          // APPROVE is a distinct w58 authority for a session principal: it
+          // needs `approve` on the row's own project (the roles/actions matrix
+          // lives in AUTHZ_ROLE_ACTIONS, so org_admin and approver roles pass
+          // while an engineer or a read/write-only share does not). Every
+          // other transition keeps project `write`. The instance owner keeps
+          // the legacy path (project `write` + the `owner` actor sentinel).
+          const approving = specMutationMatch[2] === 'transition'
+            && body && typeof body === 'object' && !Array.isArray(body) && body.to === 'APPROVE'
+            && !authIsInstanceOwner(ctx);
+          const denied = authzRequire(c, ctx, { type: 'project', id: spec.project_id, action: approving ? 'approve' : 'write' });
           if (denied) return denied;
           return null;
         }
@@ -10606,7 +10615,13 @@ export function createApp({
     try {
       const spec = specs.get(c.req.param('id')); if (!spec) return c.json({ error: 'spec not found' }, 404);
       if (body.projectId && body.projectId !== spec.projectId) return c.json({ error: 'spec not found in the explicit project' }, 404);
-      return c.json(specs.transition(spec.id, { ...body, actor: specActorForRequest(c, body) }));
+      const actor = specActorForRequest(c, body);
+      const transition = { ...body, actor };
+      delete transition.approval;
+      if (body && typeof body === 'object' && !Array.isArray(body) && body.to === 'APPROVE') {
+        transition.approval = specApprovalForRequest(c, spec, actor);
+      }
+      return c.json(specs.transition(spec.id, transition));
     } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/specs/:id/versions', (c) => {
