@@ -1344,11 +1344,20 @@ export class DurablePromptScheduler {
     this.started = false;
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     for (const entry of this.active.values()) entry.controller.abort('shutdown');
-    const settled = await Promise.race([
-      this.settle().then(() => true),
-      new Promise((resolve) => setTimeout(() => resolve(false), timeoutMs)),
-    ]);
-    return { settled, active: this.active.size };
+    // V7 E3 fix: the losing timer in the settle-vs-timeout race used to stay
+    // armed for the whole timeoutMs after stop() returned (observed as a
+    // residual Timeout in process.getActiveResourcesInfo()). Keep a handle and
+    // always clear it once the race is decided.
+    let timeoutTimer = null;
+    const timeout = new Promise((resolve) => {
+      timeoutTimer = setTimeout(() => resolve(false), timeoutMs);
+    });
+    try {
+      const settled = await Promise.race([this.settle().then(() => true), timeout]);
+      return { settled, active: this.active.size };
+    } finally {
+      if (timeoutTimer) clearTimeout(timeoutTimer);
+    }
   }
 }
 
