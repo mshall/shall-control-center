@@ -451,6 +451,8 @@ test('V6.4 D08 app-bundle update characterization — real packaged app copy is 
     mkdirSync(signingStage, { recursive: true });
     const signedBundle = join(signingStage, 'Shall Control Center.app');
     cpSync(TEMPLATE_APP, signedBundle, { recursive: true, verbatimSymlinks: true });
+    // Git restore/umask may leave the template plist 0600; initializeInstall writes files 0644.
+    chmodSync(join(signedBundle, 'Contents/Info.plist'), 0o644);
     const fixtureTarget = 'Contents/Resources/runtime/apps/local-runtime/src/appBundleFixture.js';
     const addedTarget = 'Contents/Resources/runtime/apps/local-runtime/src/appBundleAdded.js';
     const fixtureInitial = Buffer.from('export const APP_BUNDLE_FIXTURE = "3.0.0";\n', 'utf8');
