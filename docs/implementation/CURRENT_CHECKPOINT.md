@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-250 — Full-shell icon Chromium E2E + Discover internal tab fix merged from w114; 1631 tests
+
+**Status: goal round 52; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w114 (`c50523c`): full /v3 Plugins Discover in real Chromium: 40/40 local bundled icons masks+load probes loaded, 40 unique URLs 200 image/svg+xml total 44,722B hashes==catalog, zero external image requests normal; dark currentColor switches; search/group/Recents filters; Git CC-BY attribution + Huawei parent mark; forced 404/network abort letter fallback visible with aria/accessible name retained; mobile 390 no overflow; 12 screenshots; opt-in E2E 1/1 pass in main.
+- Fixed real defect: Discover internal data-pd-action=set-view (All/Favorites/Recently viewed) now falls through to discoverReducer instead of generic app setView (previously view switched away and cards vanished). Full suite **1631 tests, 1616 pass, 0 fail, 15 skipped**. No active workers.
+
 ## CP-2026-12-22-249 — Owner migration live E2E + plugin icon integration; 1630 tests
 
 **Status: goal round 51; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
