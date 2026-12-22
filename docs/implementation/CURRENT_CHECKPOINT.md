@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-323 — V10 Help + Release addendum incorporated at goal revision 18; H01–H08/R01–R08 gates in crosswalk §16
+
+**Status: active; incorporation only, not delivery; no claim of help completion or final qualification.**
+
+- Read Shall_V10_Help_and_Kiorly_Readiness_Steer.md fully (55 lines). Goal revision 17→18; same cumulative V2–V10 goal. Crosswalk extended in place §16 with H01–H08 mandatory in-app bilingual offline help + contextual ? and R01–R08 final release qualification/independent installed-candidate verification/NO-GO-LIMITED-GO decision. Incorporation evidence: reports/evidence/v10-help-release-incorporation-2026-12-23.json. Timeline v10-help/v10-release-qual + H/R leaves added. No real Kiorly access/credentials/patient data/external deployment/paid services; synthetic fixtures only; R03 invented data; even synthetic rehearsal grants no Kiorly access. Current critical P0-02 worker w291 continues; w292 started H01/H06/H08 help inventory + pure offline bilingual search/coverage core only. Incorporation separate from delivery/final qualification. Last product core suite 2776/2729/0/47 at f92c040; docs-only changes after.
+
 ## CP-2026-12-23-322 — P0-02 first extraction + G0 Agent Studio contracts merged; V9–V10 final scope steer applied; 2776 tests
 
 **Status: active; Goal revision 17; V9/V10 section 0 applied; core 2776/2729/0/47; secret scan 1422 0; no workers.**
