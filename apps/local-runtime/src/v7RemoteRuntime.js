@@ -43,6 +43,26 @@ export const V7_REMOTE_CONTROL_SEED_FILENAME = 'v7-remote-control.replay-seed';
 export const V7_REMOTE_CONTROL_JOURNAL_LIMIT = 5000;
 export const V7_REMOTE_CONTROL_CONFIRMATION_TTL_MS = 120_000;
 
+// Owner command inbox: a mobile submit_prompt command is only an owner
+// *request* until the owner explicitly executes it here. These values are
+// additive policy for the inbox, not part of the unchanged pure core state
+// machine (the core intentionally has no expiry field on commands).
+export const V7_REMOTE_COMMAND_INBOX_TTL_MS = 24 * 60 * 60 * 1000;
+export const V7_REMOTE_COMMAND_INBOX_SCHEMA = 'shall.v7RemoteCommandInbox.v1';
+export const V7_REMOTE_COMMAND_INBOX_EXECUTABLE_KINDS = Object.freeze(['submit_prompt']);
+export const V7_REMOTE_COMMAND_INBOX_DEDICATED_FLOW_KINDS = Object.freeze(['approve_scoped', 'emergency_stop']);
+export const V7_REMOTE_COMMAND_INBOX_PROMPT_COMMAND_PREFIX = 'mobile:';
+export const V7_REMOTE_COMMAND_INBOX_MAX_PROMPT_CHARS = 20_000;
+
+// Stable idempotency key handed to the owner prompt-creation route for one
+// (device, clientCommandId) command. It is a hash so the prompt route's
+// commandId limit (160) can never be exceeded and the same command always
+// maps to the same prompt idempotency key across retries and restarts.
+export function v7CommandInboxPromptCommandId(deviceId, clientCommandId) {
+  const digest = createHash('sha256').update(`${deviceId}\u0000${clientCommandId}`).digest('hex');
+  return `${V7_REMOTE_COMMAND_INBOX_PROMPT_COMMAND_PREFIX}${digest.slice(0, 48)}`;
+}
+
 // Which existing emergencyControl control answers each mobile emergency scope.
 // The mobile vocabulary is task|project|workspace|account; every mapped
 // control is an existing, already-audited EmergencyControlService control
@@ -122,6 +142,10 @@ export function createV7RemoteRuntime(options = {}) {
     ? { emergencyControl: options.emergencyControl, accountMigration: options.accountMigration, principalAuthz: options.principalAuthz }
     : null;
   const dispatchEmergencyStops = options.dispatchEmergencyStops === false ? false : Boolean(emergencyBridge);
+  const commandInboxTtlMs = Number.isInteger(options.commandInboxTtlMs) && options.commandInboxTtlMs > 0
+    ? options.commandInboxTtlMs : V7_REMOTE_COMMAND_INBOX_TTL_MS;
+  const commandInboxMaxPromptChars = Number.isInteger(options.config?.maxPromptChars) && options.config.maxPromptChars > 0
+    ? options.config.maxPromptChars : V7_REMOTE_COMMAND_INBOX_MAX_PROMPT_CHARS;
 
   // ---------------------------------------------------------------------------
   // Durable state (one workforce_settings row) + local replay seed (0600 file)
@@ -793,6 +817,118 @@ export function createV7RemoteRuntime(options = {}) {
   }
 
   // ---------------------------------------------------------------------------
+  // Owner command inbox (read-side view over the unchanged pure command list)
+  // ---------------------------------------------------------------------------
+  // This never mutates the pure state machine and never journals: it is a
+  // derived owner view with an explicit execution policy. A pending command is
+  // executable only when ALL of the following hold at the time of the read:
+  //   * kind is submit_prompt (approve_scoped/emergency_stop need dedicated flows);
+  //   * it is still within the inbox expiry window (acceptedAt + ttlMs);
+  //   * its prompt is a non-empty, in-size string;
+  //   * the device still has an active credential carrying submit_prompts.
+  const commandInboxDeviceFor = (deviceId, credentials) => {
+    const rows = credentials.filter((row) => row && row.deviceId === deviceId);
+    const activeRows = rows.filter((row) => row.state === 'active');
+    const activeAllowed = activeRows.find((row) => Array.isArray(row.scopes) && row.scopes.includes('submit_prompts')) ?? null;
+    const view = activeAllowed ?? activeRows[0] ?? rows[0] ?? null;
+    return {
+      activeAllowed,
+      device: view ? {
+        deviceId,
+        label: view.label ?? null,
+        name: view.device && typeof view.device === 'object' ? (view.device.name ?? null) : null,
+        platform: view.device && typeof view.device === 'object' ? (view.device.platform ?? null) : null,
+        state: view.state ?? 'unknown',
+        scopes: Array.isArray(view.scopes) ? [...view.scopes] : [],
+      } : { deviceId, label: null, name: null, platform: null, state: 'unknown', scopes: [] },
+    };
+  };
+
+  const commandInboxRecordView = (record, nowMs, credentials) => {
+    const payload = isRecord(record.payload) ? record.payload : {};
+    const promptText = record.kind === COMMAND_KINDS.SUBMIT_PROMPT && typeof payload.prompt === 'string'
+      ? payload.prompt : null;
+    const acceptedMs = Date.parse(record.acceptedAt);
+    const expiresMs = Number.isFinite(acceptedMs) ? acceptedMs + commandInboxTtlMs : NaN;
+    const expired = !Number.isFinite(expiresMs) || nowMs >= expiresMs;
+    const deviceView = commandInboxDeviceFor(record.deviceId, credentials);
+    let blocker = null;
+    if (record.status !== 'pending') blocker = 'command_already_settled';
+    else if (record.kind !== COMMAND_KINDS.SUBMIT_PROMPT) blocker = 'dedicated_flow_required';
+    else if (expired) blocker = 'command_expired';
+    else if (promptText === null || promptText.trim() === '') blocker = 'prompt_invalid';
+    else if (promptText.length > commandInboxMaxPromptChars) blocker = 'prompt_too_long';
+    else if (!deviceView.activeAllowed) {
+      blocker = deviceView.device.state === 'active' ? 'scope_denied' : 'device_inactive';
+    }
+    const projectHint = typeof payload.projectId === 'string' && payload.projectId.trim()
+      ? payload.projectId.trim().slice(0, 200) : null;
+    return {
+      clientCommandId: record.clientCommandId,
+      commandId: record.clientCommandId,
+      deviceId: record.deviceId,
+      device: deviceView.device,
+      kind: record.kind,
+      scope: record.scope,
+      status: record.status,
+      acceptedAt: record.acceptedAt,
+      expiresAt: Number.isFinite(expiresMs) ? isoOf(expiresMs) : null,
+      expired,
+      ttlMs: commandInboxTtlMs,
+      promptText,
+      promptLength: promptText === null ? null : promptText.length,
+      // The pure core stores command payloads secret-redacted; the owner view
+      // never re-derives or reveals unredacted input.
+      promptRedacted: true,
+      projectId: projectHint,
+      projectHintOnly: projectHint !== null,
+      executable: blocker === null,
+      blocker,
+      readOnly: record.kind !== COMMAND_KINDS.SUBMIT_PROMPT,
+      requiresExplicitConfirmation: true,
+    };
+  };
+
+  const commandInboxLimit = (value) => (Number.isInteger(value) && value > 0 ? Math.min(value, 500) : 200);
+
+  const listCommandInbox = (input = {}) => {
+    ensureUsable();
+    const nowMs = readNowMs();
+    clockMs = nowMs;
+    const credentials = service.listDevices({ includeRevoked: true });
+    const records = service.listCommands(
+      typeof input.deviceId === 'string' && input.deviceId ? { deviceId: input.deviceId } : {},
+    ).filter((record) => record && record.status === 'pending');
+    const limit = commandInboxLimit(input.limit);
+    const commands = records.slice(-limit).reverse()
+      .map((record) => commandInboxRecordView(record, nowMs, credentials));
+    return {
+      schema: V7_REMOTE_COMMAND_INBOX_SCHEMA,
+      generatedAt: isoOf(nowMs),
+      ttlMs: commandInboxTtlMs,
+      limits: { maxPromptChars: commandInboxMaxPromptChars },
+      executableKinds: [...V7_REMOTE_COMMAND_INBOX_EXECUTABLE_KINDS],
+      dedicatedFlowKinds: [...V7_REMOTE_COMMAND_INBOX_DEDICATED_FLOW_KINDS],
+      commands,
+      count: commands.length,
+      total: records.length,
+      note: 'Pending mobile commands only. Only an unexpired submit_prompt command from an active submit_prompts device is executable by the owner; the owner picks and re-validates the target project. approve_scoped and emergency_stop are read-only here and need their dedicated flow. Prompt text is the stored secret-redacted command payload.',
+    };
+  };
+
+  const getCommandInboxEntry = (input = {}) => {
+    ensureUsable();
+    const deviceId = isRecord(input) ? input.deviceId : null;
+    const clientCommandId = isRecord(input) ? input.clientCommandId : null;
+    if (typeof deviceId !== 'string' || !deviceId || typeof clientCommandId !== 'string' || !clientCommandId) return null;
+    const nowMs = readNowMs();
+    clockMs = nowMs;
+    const record = service.listCommands({ deviceId }).find((item) => item.clientCommandId === clientCommandId) ?? null;
+    if (!record) return null;
+    return commandInboxRecordView(record, nowMs, service.listDevices({ includeRevoked: true }));
+  };
+
+  // ---------------------------------------------------------------------------
   // Owner-session context, strong-confirmation tickets, travel readiness
   // ---------------------------------------------------------------------------
   const withAuthContext = (context, run) => {
@@ -947,6 +1083,13 @@ export function createV7RemoteRuntime(options = {}) {
         acceptedStatus: 'pending',
         executedRequiresHostReceipt: true,
         emergencyStopMapsToExistingEmergencyControl: V7_REMOTE_EMERGENCY_CONTROL,
+        inbox: {
+          ttlMs: commandInboxTtlMs,
+          maxPromptChars: commandInboxMaxPromptChars,
+          executableKinds: [...V7_REMOTE_COMMAND_INBOX_EXECUTABLE_KINDS],
+          dedicatedFlowKinds: [...V7_REMOTE_COMMAND_INBOX_DEDICATED_FLOW_KINDS],
+          ownerExecutionRequiresExplicitConfirmation: true,
+        },
       },
       travel: {
         offLanVerified: false,
@@ -987,6 +1130,15 @@ export function createV7RemoteRuntime(options = {}) {
     // exposed read-only helpers for routes/tests (not secret)
     scopes: Object.freeze({ grantable: [...REMOTE_SCOPE_LIST], descriptions: REMOTE_SCOPE_DESCRIPTIONS }),
     emergencyControls: V7_REMOTE_EMERGENCY_CONTROL,
+    // Owner command inbox (derived, read-only over the journaled command list).
+    listCommandInbox,
+    commandInboxEntry: getCommandInboxEntry,
+    commandInboxPolicy: Object.freeze({
+      ttlMs: commandInboxTtlMs,
+      maxPromptChars: commandInboxMaxPromptChars,
+      executableKinds: [...V7_REMOTE_COMMAND_INBOX_EXECUTABLE_KINDS],
+      dedicatedFlowKinds: [...V7_REMOTE_COMMAND_INBOX_DEDICATED_FLOW_KINDS],
+    }),
   };
 }
 

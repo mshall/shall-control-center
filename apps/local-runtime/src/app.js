@@ -34,7 +34,7 @@ import { createHostResourceFacts } from './hostResourceFacts.js';
 import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createV7ContextBackup } from './v7ContextBackup.js';
 import { createV7Orchestration, v7OrchestrationErrorStatus } from './v7Orchestration.js';
-import { createV7RemoteRuntime, V7RemoteRuntimeError } from './v7RemoteRuntime.js';
+import { createV7RemoteRuntime, V7RemoteRuntimeError, v7CommandInboxPromptCommandId } from './v7RemoteRuntime.js';
 import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
 import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
@@ -7704,6 +7704,18 @@ export function createApp({
     c.header('cache-control', 'no-store');
     return c.json(payload, status);
   };
+  // Owner command inbox: one in-flight owner execution per (device,
+  // clientCommandId). A concurrent double click, a competing settle request or
+  // a revoke arriving mid-execution is refused with 409 rather than racing the
+  // prompt-creation commit. The lock is synchronous and released in finally.
+  const v7RemoteCommandInboxInflight = new Set();
+  const v7RemoteInboxLockKey = (deviceId, clientCommandId) => `${deviceId}\u0000${clientCommandId}`;
+  const v7RemoteInboxBusyForDevice = (deviceId) => {
+    for (const key of v7RemoteCommandInboxInflight) {
+      if (key.startsWith(`${deviceId}\u0000`)) return true;
+    }
+    return false;
+  };
   const v7RemoteOwner = (c) => {
     const context = c.get('authContext') ?? null;
     const userId = context?.principal?.userId ?? bootstrap.owner.id;
@@ -7764,6 +7776,19 @@ export function createApp({
     rate_limited: 429,
     receipt_required: 400,
     sequence_invalid: 400,
+    command_expired: 409,
+    command_not_executable: 409,
+    command_device_inactive: 409,
+    command_scope_denied: 403,
+    command_execution_in_progress: 409,
+    command_confirmation_required: 400,
+    command_project_required: 400,
+    command_project_not_found: 404,
+    command_project_workspace_mismatch: 409,
+    command_prompt_invalid: 400,
+    command_prompt_too_long: 400,
+    command_reject_reason_required: 400,
+    command_reject_reason_too_long: 400,
   });
   const v7RemoteError = (c, error) => {
     if (error instanceof V7RemoteRuntimeError || error?.name === 'V7RemoteRuntimeError') {
@@ -7957,8 +7982,12 @@ export function createApp({
     if (!parsed.ok) return v7BadBody(c);
     try {
       const owner = v7RemoteOwner(c);
+      const deviceId = c.req.param('deviceId');
+      if (v7RemoteInboxBusyForDevice(deviceId)) {
+        return v7RemoteNoStore(c, { error: 'An owner command execution for this device is in progress; retry the revocation after it settles.', code: 'command_execution_in_progress' }, 409);
+      }
       const result = v7RemoteRuntime.service.revokeDevice({
-        deviceId: c.req.param('deviceId'), by: owner.actorId, reason: parsed.body.reason,
+        deviceId, by: owner.actorId, reason: parsed.body.reason,
       });
       return v7RemoteNoStore(c, { revocation: result });
     } catch (error) { return v7RemoteError(c, error); }
@@ -7972,14 +8001,57 @@ export function createApp({
     if (!parsed.ok) return v7BadBody(c);
     try {
       const owner = v7RemoteOwner(c);
+      const credentialId = c.req.param('credentialId');
+      let credentialRow = null;
+      try {
+        credentialRow = v7RemoteRuntime.service.listDevices({ includeRevoked: true })
+          .find((row) => row.credentialId === credentialId) ?? null;
+      } catch { credentialRow = null; }
+      if (credentialRow && v7RemoteInboxBusyForDevice(credentialRow.deviceId)) {
+        return v7RemoteNoStore(c, { error: 'An owner command execution for this device is in progress; retry the revocation after it settles.', code: 'command_execution_in_progress' }, 409);
+      }
       const revocation = v7RemoteRuntime.service.revokeCredential({
-        credentialId: c.req.param('credentialId'), by: owner.actorId, reason: parsed.body.reason,
+        credentialId, by: owner.actorId, reason: parsed.body.reason,
       });
       return v7RemoteNoStore(c, { revocation });
     } catch (error) { return v7RemoteError(c, error); }
   });
 
   // --- commands: host-side inspection + explicit host receipt ---------------
+  // Owner command inbox: the owner sees pending mobile submit_prompt commands
+  // with device, scope, redacted prompt text, expiry and an owner-chosen
+  // project. Execute once creates ONE real prompt through the existing owner
+  // POST /api/v1/prompts route in-process (same validation, transaction,
+  // conversation/prompt_runs semantics and scheduler.kick as a desktop
+  // submit), then records the host receipt via acknowledgeCommand. Nothing is
+  // executable after it is settled/expired/revoked; approve_scoped and
+  // emergency_stop stay in their existing dedicated flows.
+  const v7RemoteOwnerProjects = (c) => {
+    try {
+      const owner = v7RemoteOwner(c);
+      const rows = db.prepare(`SELECT p.id, p.name, p.workspace_id AS workspaceId, w.name AS workspaceName
+        FROM projects p JOIN workspaces w ON w.id = p.workspace_id
+        JOIN organizations o ON o.id = w.org_id
+        WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = ? AND u.tenant_id = o.tenant_id)
+        ORDER BY p.created_at DESC, p.rowid DESC`).all(owner.userId);
+      return rows.map((row) => ({
+        id: row.id, name: row.name,
+        workspaceId: row.workspaceId ?? null, workspaceName: row.workspaceName ?? null,
+      }));
+    } catch { return []; }
+  };
+  const v7RemoteInboxView = (c) => ({
+    ...v7RemoteRuntime.listCommandInbox(),
+    projects: v7RemoteOwnerProjects(c),
+  });
+  const v7RemoteInboxError = (c, status, code, error, extra = {}) =>
+    v7RemoteNoStore(c, { error, code, ...extra }, status);
+
+  app.get('/api/v1/remote-control/command-inbox', (c) => {
+    try { return v7RemoteNoStore(c, v7RemoteInboxView(c)); }
+    catch (error) { return v7RemoteError(c, error); }
+  });
+
   app.get('/api/v1/remote-control/commands', (c) => {
     try {
       const deviceId = c.req.query('deviceId');
@@ -7994,7 +8066,7 @@ export function createApp({
       }
       const all = v7RemoteRuntime.service.listCommands(deviceId ? { deviceId } : {});
       const commands = limit === 0 ? [] : all.slice(-limit);
-      return v7RemoteNoStore(c, { commands, count: commands.length, total: all.length });
+      return v7RemoteNoStore(c, { commands, count: commands.length, total: all.length, inbox: v7RemoteInboxView(c) });
     } catch (error) { return v7RemoteError(c, error); }
   });
   app.post('/api/v1/remote-control/commands/:clientCommandId/ack', async (c) => {
@@ -8005,6 +8077,9 @@ export function createApp({
       if (typeof body.deviceId !== 'string' || !body.deviceId) {
         return v7RemoteNoStore(c, { error: 'deviceId is required to acknowledge a command.', code: 'invalid_input' }, 400);
       }
+      if (v7RemoteCommandInboxInflight.has(v7RemoteInboxLockKey(body.deviceId, c.req.param('clientCommandId')))) {
+        return v7RemoteNoStore(c, { error: 'An owner command execution is in progress for this command; wait for it to settle.', code: 'command_execution_in_progress' }, 409);
+      }
       const command = v7RemoteRuntime.service.acknowledgeCommand({
         deviceId: body.deviceId,
         clientCommandId: c.req.param('clientCommandId'),
@@ -8013,6 +8088,232 @@ export function createApp({
         detail: body.detail,
       });
       return v7RemoteNoStore(c, { command });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/execute', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const deviceId = c.req.param('deviceId');
+    const clientCommandId = c.req.param('clientCommandId');
+    const lockKey = v7RemoteInboxLockKey(deviceId, clientCommandId);
+    try {
+      const body = parsed.body;
+      if (body.confirm !== true) {
+        return v7RemoteInboxError(c, 400, 'command_confirmation_required',
+          'Execute once requires confirm:true after the owner confirmation. No prompt was created.');
+      }
+      const record = v7RemoteRuntime.service.listCommands({ deviceId })
+        .find((item) => item.clientCommandId === clientCommandId) ?? null;
+      if (!record) return v7RemoteInboxError(c, 404, 'command_not_found', 'No command exists for this device and clientCommandId.');
+      if (record.kind !== 'submit_prompt') {
+        return v7RemoteInboxError(c, 409, 'command_not_executable',
+          'Only submit_prompt commands can be executed from the owner inbox; approve_scoped and emergency_stop use their dedicated flow.');
+      }
+      if (record.status !== 'pending') {
+        return v7RemoteInboxError(c, 409, 'command_already_settled',
+          `This command is already settled as ${record.status}; it cannot be executed again.`, { status: record.status });
+      }
+      if (v7RemoteCommandInboxInflight.has(lockKey)) {
+        return v7RemoteInboxError(c, 409, 'command_execution_in_progress',
+          'An owner execution for this command is already in progress.');
+      }
+      const entry = v7RemoteRuntime.commandInboxEntry({ deviceId, clientCommandId });
+      if (!entry) return v7RemoteInboxError(c, 404, 'command_not_found', 'No command exists for this device and clientCommandId.');
+      if (entry.blocker === 'command_expired') {
+        return v7RemoteInboxError(c, 409, 'command_expired',
+          'This command is past its execution expiry; no prompt was created.', { expiresAt: entry.expiresAt });
+      }
+      if (entry.blocker === 'prompt_invalid') {
+        return v7RemoteInboxError(c, 400, 'command_prompt_invalid',
+          'The stored command prompt is empty or invalid; no prompt was created.');
+      }
+      if (entry.blocker === 'prompt_too_long') {
+        return v7RemoteInboxError(c, 400, 'command_prompt_too_long',
+          `The stored command prompt exceeds the ${v7RemoteRuntime.commandInboxPolicy.maxPromptChars}-character limit; no prompt was created.`,
+          { maxPromptChars: v7RemoteRuntime.commandInboxPolicy.maxPromptChars, promptLength: entry.promptLength });
+      }
+      if (entry.blocker === 'device_inactive') {
+        return v7RemoteInboxError(c, 409, 'command_device_inactive',
+          'The paired device no longer has an active credential; it cannot execute. The command is still pending and can be rejected.',
+          { deviceState: entry.device.state });
+      }
+      if (entry.blocker === 'scope_denied') {
+        return v7RemoteInboxError(c, 403, 'command_scope_denied',
+          'The paired device no longer holds the submit_prompts scope; it cannot execute.');
+      }
+      if (!entry.executable) {
+        return v7RemoteInboxError(c, 409, 'command_not_executable',
+          'This command is not executable from the owner inbox.', { blocker: entry.blocker });
+      }
+
+      const projectId = typeof body.projectId === 'string' ? body.projectId.trim() : '';
+      if (!projectId) {
+        return v7RemoteInboxError(c, 400, 'command_project_required',
+          'projectId is required: the owner chooses the explicit target project for this command.');
+      }
+      const owner = v7RemoteOwner(c);
+      const project = db.prepare(`SELECT p.id, p.name, p.workspace_id AS workspaceId
+        FROM projects p JOIN workspaces w ON w.id = p.workspace_id
+        JOIN organizations o ON o.id = w.org_id
+        WHERE p.id = ? AND EXISTS (SELECT 1 FROM users u WHERE u.id = ? AND u.tenant_id = o.tenant_id)
+        LIMIT 1`).get(projectId, owner.userId) ?? null;
+      if (!project) {
+        return v7RemoteInboxError(c, 404, 'command_project_not_found',
+          'The target project does not exist in the owner tenant; no prompt was created.');
+      }
+      if (body.workspaceId !== undefined && body.workspaceId !== null && body.workspaceId !== ''
+        && String(body.workspaceId) !== project.workspaceId) {
+        return v7RemoteInboxError(c, 409, 'command_project_workspace_mismatch',
+          'The supplied workspaceId does not match the target project workspace; no prompt was created.');
+      }
+
+      // Only the one in-flight owner execution for this command may proceed.
+      v7RemoteCommandInboxInflight.add(lockKey);
+      try {
+        const promptCommandId = v7CommandInboxPromptCommandId(deviceId, clientCommandId);
+        // Recovery path: if a previous attempt committed the prompt but could
+        // not record the receipt (crash or ack failure), the stable commandId
+        // finds that one prompt and the retry only records the receipt. This
+        // is also what makes a retry with a different requested project safe:
+        // it settles the already-created prompt instead of creating another.
+        let promptRow = db.prepare(`SELECT id, project_id, conversation_id, status, position, prompt_text
+          FROM prompt_runs WHERE json_extract(COALESCE(metadata_json, '{}'), '$.commandId') = ?
+          ORDER BY rowid ASC LIMIT 1`).get(promptCommandId) ?? null;
+        let promptResult = null;
+        let idempotent = Boolean(promptRow);
+        if (promptRow && promptRow.prompt_text !== entry.promptText) {
+          return v7RemoteInboxError(c, 409, 'command_prompt_conflict',
+            'An existing prompt with this command idempotency key has different text; refusing to create or settle anything.');
+        }
+        if (!promptRow) {
+          // Same route the owner desktop UI uses: same validation, transaction,
+          // conversation + prompt_runs + metadata, goal/attachment handling and
+          // scheduler.kick. Only the prompt text/project/stable commandId are
+          // forwarded — never the raw mobile payload or a caller-supplied actor.
+          const headers = { 'content-type': 'application/json' };
+          for (const name of ['cookie', 'authorization', 'x-shall-token']) {
+            const value = c.req.header(name);
+            if (value) headers[name] = value;
+          }
+          const res = await app.request('http://localhost/api/v1/prompts', {
+            method: 'POST', headers,
+            body: JSON.stringify({ promptText: entry.promptText, projectId, commandId: promptCommandId }),
+          });
+          const data = await res.json().catch(() => null);
+          if (res.status !== 200 && res.status !== 201) {
+            const status = Number.isInteger(res.status) && res.status >= 400 && res.status < 500 ? res.status : 502;
+            return v7RemoteNoStore(c, {
+              error: (data && typeof data.error === 'string'
+                ? data.error : 'Prompt creation failed; the command remains pending with no receipt.'),
+              code: (data && typeof data.code === 'string'
+                ? data.code : `prompt_create_http_${res.status}`),
+              command: record, promptCreated: false, settled: false,
+            }, status);
+          }
+          if (!data || typeof data.id !== 'string' || !data.id) {
+            return v7RemoteNoStore(c, {
+              error: 'Prompt creation returned an unexpected payload; the command remains pending with no receipt.',
+              code: 'prompt_create_unexpected_response', command: record, promptCreated: false, settled: false,
+            }, 502);
+          }
+          promptResult = data;
+          promptRow = db.prepare('SELECT id, project_id, conversation_id, status, position, prompt_text FROM prompt_runs WHERE id = ?')
+            .get(data.id) ?? null;
+          if (!promptRow) {
+            return v7RemoteNoStore(c, {
+              error: 'The prompt response did not resolve to a stored prompt; the command remains pending with no receipt.',
+              code: 'prompt_create_not_committed', command: record, promptCreated: false, settled: false,
+            }, 502);
+          }
+          idempotent = data.idempotent === true || res.status === 200;
+        }
+        const promptProject = promptRow.project_id === project.id ? project
+          : db.prepare('SELECT id, name, workspace_id AS workspaceId FROM projects WHERE id = ?')
+            .get(promptRow.project_id) ?? project;
+        const nowIso = new Date(v7NowFn()).toISOString();
+        const receipt = {
+          kind: 'prompt_created',
+          summary: `Prompt ${promptRow.id} created in project ${promptRow.project_id}`,
+          status: promptRow.status ?? null,
+          promptId: promptRow.id,
+          projectId: promptRow.project_id,
+          workspaceId: promptProject.workspaceId ?? null,
+          conversationId: promptRow.conversation_id ?? null,
+          promptCommandId,
+          queuePosition: promptResult && promptResult.queuePosition !== undefined ? promptResult.queuePosition : null,
+          source: 'owner_command_inbox',
+          executedBy: owner.actorId,
+          executedAt: nowIso,
+        };
+        const settled = v7RemoteRuntime.service.acknowledgeCommand({
+          deviceId, clientCommandId, outcome: 'executed', receipt,
+        });
+        return v7RemoteNoStore(c, {
+          command: settled,
+          receipt: settled.receipt,
+          prompt: {
+            id: promptRow.id, projectId: promptRow.project_id,
+            workspaceId: promptProject.workspaceId ?? null,
+            conversationId: promptRow.conversation_id ?? null,
+            status: promptRow.status ?? null,
+            queuePosition: promptResult && promptResult.queuePosition !== undefined ? promptResult.queuePosition : null,
+          },
+          idempotent,
+        });
+      } finally {
+        v7RemoteCommandInboxInflight.delete(lockKey);
+      }
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/reject', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const deviceId = c.req.param('deviceId');
+    const clientCommandId = c.req.param('clientCommandId');
+    const lockKey = v7RemoteInboxLockKey(deviceId, clientCommandId);
+    try {
+      const reason = typeof parsed.body.reason === 'string' ? parsed.body.reason.trim() : '';
+      if (!reason) {
+        return v7RemoteInboxError(c, 400, 'command_reject_reason_required',
+          'A non-empty rejection reason is required; no command was changed.');
+      }
+      if (reason.length > 400) {
+        return v7RemoteInboxError(c, 400, 'command_reject_reason_too_long',
+          'The rejection reason must be at most 400 characters; no command was changed.');
+      }
+      const record = v7RemoteRuntime.service.listCommands({ deviceId })
+        .find((item) => item.clientCommandId === clientCommandId) ?? null;
+      if (!record) return v7RemoteInboxError(c, 404, 'command_not_found', 'No command exists for this device and clientCommandId.');
+      if (record.kind !== 'submit_prompt') {
+        return v7RemoteInboxError(c, 409, 'command_not_executable',
+          'Only submit_prompt commands can be rejected from the owner inbox; approve_scoped and emergency_stop use their dedicated flow.');
+      }
+      if (record.status !== 'pending') {
+        return v7RemoteInboxError(c, 409, 'command_already_settled',
+          `This command is already settled as ${record.status}; it cannot be rejected again.`, { status: record.status });
+      }
+      if (v7RemoteCommandInboxInflight.has(lockKey)) {
+        return v7RemoteInboxError(c, 409, 'command_execution_in_progress',
+          'An owner execution for this command is already in progress; it cannot be rejected concurrently.');
+      }
+      const owner = v7RemoteOwner(c);
+      const nowIso = new Date(v7NowFn()).toISOString();
+      const receipt = {
+        kind: 'command_rejected',
+        summary: `Rejected by owner: ${reason}`.slice(0, 400),
+        status: 'rejected',
+        outcome: 'rejected',
+        executed: false,
+        reason,
+        rejectedBy: owner.actorId,
+        rejectedAt: nowIso,
+      };
+      const settled = v7RemoteRuntime.service.acknowledgeCommand({
+        deviceId, clientCommandId, outcome: 'rejected', receipt, detail: reason,
+      });
+      return v7RemoteNoStore(c, { command: settled, receipt: settled.receipt });
     } catch (error) { return v7RemoteError(c, error); }
   });
 
