@@ -2191,6 +2191,9 @@ async function loadCurrentView() {
       loadSettingsV7({ reason: 'settings-open' }).catch(() => {});
       // V7 Data & Memory: owner-only Context Manager + encrypted backup routes.
       loadSettingsV7Data({ reason: 'settings-open' }).catch(() => {});
+      // V7 Mission Control: owner-only Mission Control, morning report and
+      // Night Shift status/preview/controller routes (no polling timer).
+      loadSettingsV7Mission({ reason: 'settings-open' }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -9381,6 +9384,20 @@ const SETTINGS_V7_DATA_SEARCH = Object.freeze({
   keywordsAr: 'v7 بيانات ذاكرة السياق المدخلات الموافقة التثبيت الاستبعاد الإبطال الحذف المراجعة إعادة البناء الاسترجاع التلخيص المزوّد السياسات التدقيق النسخ الاحتياطي المشفر الأرشيف كلمة المرور التحقق المعاينة التجهيز الاستعادة الانتقائية الالتزام التخلص الاحتفاظ الأمان الأجهزة',
 });
 
+// V7 Mission Control is a fourth supplemental Settings destination for the
+// Mission Control rows, morning report and Night Shift preview/controller
+// routes (w223 wiring). It uses its own match flag, nav attribute
+// (data-v7-mission-nav) and group attribute so the canonical 15-section index,
+// the pinned w202 20-entry sidebar and the additive w220 V7 Controls /
+// w224 V7 Data attributes and counts stay exactly as they were.
+const SETTINGS_V7_MISSION_SEARCH = Object.freeze({
+  id: 'v7-mission', titleEn: 'V7 Mission Control', titleAr: 'مركز مهام V7',
+  descriptionEn: 'Owner-only Mission Control rows, morning report and Night Shift status, preview and explicit start, stop, tick and resume actions from the wired V7 orchestration routes.',
+  descriptionAr: 'صفوف مركز المهام والتقرير الصباحي ودوام الليل للمالك فقط من مسارات V7 الموصولة.',
+  keywordsEn: 'v7 mission morning report night shift approvals decisions owner rows verified blockers needs action next spend cost budget runtime preview digest explicit start stop tick reconcile resume account impact pending',
+  keywordsAr: 'v7 مركز المهام المهمة التقرير الصباحي دوام الليل الوردية الموافقات القرارات المالك الصفوف التحقق العوائق الإجراء التالي الإنفاق التكلفة الميزانية المعاينة البصمة البدء الإيقاف إعادة المطابقة الاستئناف',
+});
+
 // V6.5 settings UX — three entirely new Settings panels (Themes, Plugins and
 // System permissions). They are supplemental like sharing/capture: they use
 // data-settings-card (NOT the canonical data-settings-section namespace), so
@@ -9432,7 +9449,7 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false, v7MissionMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
@@ -9453,7 +9470,11 @@ function filterSettingsSections(query = settingsSearchQuery) {
   // list stays three and the additive V7 Controls flag is untouched.
   const v7DataHaystack = normalizeSettingsSearchText(`${SETTINGS_V7_DATA_SEARCH.titleEn} ${SETTINGS_V7_DATA_SEARCH.titleAr} ${SETTINGS_V7_DATA_SEARCH.descriptionEn} ${SETTINGS_V7_DATA_SEARCH.descriptionAr} ${SETTINGS_V7_DATA_SEARCH.keywordsEn} ${SETTINGS_V7_DATA_SEARCH.keywordsAr}`);
   const v7DataMatch = tokens.every((token) => v7DataHaystack.includes(token));
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch };
+  // V7 Mission Control keeps its own flag: the pinned supplemental-panel list
+  // stays three and the V7 Controls / V7 Data flags are untouched.
+  const v7MissionHaystack = normalizeSettingsSearchText(`${SETTINGS_V7_MISSION_SEARCH.titleEn} ${SETTINGS_V7_MISSION_SEARCH.titleAr} ${SETTINGS_V7_MISSION_SEARCH.descriptionEn} ${SETTINGS_V7_MISSION_SEARCH.descriptionAr} ${SETTINGS_V7_MISSION_SEARCH.keywordsEn} ${SETTINGS_V7_MISSION_SEARCH.keywordsAr}`);
+  const v7MissionMatch = tokens.every((token) => v7MissionHaystack.includes(token));
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch, v7MissionMatch };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9476,7 +9497,7 @@ function settingsSearchStatusText(filter) {
     // V6.5 settings UX: a query that matches only a new supplemental panel
     // (for example "accessibility helper") must not look like an empty result.
     const panelMatches = Array.isArray(filter.panelMatches) ? filter.panelMatches.length : 0;
-    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0);
+    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0) + (filter.v7MissionMatch ? 1 : 0);
     if (supplementalMatches > 0) {
       return currentLocale() === 'ar'
         ? `${supplementalMatches} من أقسام الإعدادات الجديدة`
@@ -9556,6 +9577,7 @@ function settingsNavDescriptor(id) {
   if (id === 'capture') return SETTINGS_CAPTURE_SEARCH;
   if (id === 'v7-controls') return SETTINGS_V7_CONTROLS_SEARCH;
   if (id === 'v7-data') return SETTINGS_V7_DATA_SEARCH;
+  if (id === 'v7-mission') return SETTINGS_V7_MISSION_SEARCH;
   return SETTINGS_PANEL_SEARCH.find((panel) => panel.id === id) || null;
 }
 function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9564,6 +9586,7 @@ function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearch
   if (id === 'capture') return Boolean(filter.captureMatch);
   if (id === 'v7-controls') return Boolean(filter.v7ControlsMatch);
   if (id === 'v7-data') return Boolean(filter.v7DataMatch);
+  if (id === 'v7-mission') return Boolean(filter.v7MissionMatch);
   return Array.isArray(filter.panelMatches) && filter.panelMatches.includes(id);
 }
 function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9574,6 +9597,7 @@ function settingsNavEntryVisible(id, filter = filterSettingsSections(settingsSea
   if (!filter.active) return true;
   if (id === 'v7-controls') return settingsPanelVisible(id, filter);
   if (id === 'v7-data') return settingsPanelVisible(id, filter);
+  if (id === 'v7-mission') return settingsPanelVisible(id, filter);
   if (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id)) return settingsPanelVisible(id, filter);
   if (filter.matchedIds.includes(id)) return true;
   // Same registry card reveal rule the content uses (e.g. "font size").
@@ -9600,12 +9624,16 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const v7DataVisible = settingsPanelVisible('v7-data', filter);
   const v7DataLabel = isAr ? (SETTINGS_V7_DATA_SEARCH.titleAr || SETTINGS_V7_DATA_SEARCH.titleEn) : SETTINGS_V7_DATA_SEARCH.titleEn;
   const v7DataGroupLabel = isAr ? 'بيانات V7' : 'V7 data & memory';
-  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible);
+  const v7MissionVisible = settingsPanelVisible('v7-mission', filter);
+  const v7MissionLabel = isAr ? (SETTINGS_V7_MISSION_SEARCH.titleAr || SETTINGS_V7_MISSION_SEARCH.titleEn) : SETTINGS_V7_MISSION_SEARCH.titleEn;
+  const v7MissionGroupLabel = isAr ? 'مركز مهام V7' : 'V7 mission control';
+  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible) || (settingsActiveSectionId === 'v7-mission' && v7MissionVisible);
   const activeId = additiveActive
     ? ''
     : (visibleSet.has(settingsActiveSectionId) ? settingsActiveSectionId : (visibleIds[0] || ''));
   const v7Active = v7Visible && (settingsActiveSectionId === 'v7-controls' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0));
   const v7DataActive = v7DataVisible && (settingsActiveSectionId === 'v7-data' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active));
+  const v7MissionActive = v7MissionVisible && (settingsActiveSectionId === 'v7-mission' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive));
   const groupsHtml = SETTINGS_NAV_GROUPS.map((group) => {
     const groupVisible = group.entries.some((id) => visibleSet.has(id));
     const items = group.entries.map((id) => {
@@ -9619,9 +9647,10 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   }).join('');
   const v7GroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-settings-nav-group="v7-controls"${v7Visible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7GroupLabel)}</div><button type="button" class="settings-nav-item${v7Active ? ' active' : ''}" data-v7-settings-nav="v7-controls"${v7Active ? ' aria-current="true"' : ''}${v7Visible ? '' : ' hidden'}>${esc(v7Label)}</button></div>`;
   const v7DataGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-data-nav-group="v7-data"${v7DataVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7DataGroupLabel)}</div><button type="button" class="settings-nav-item${v7DataActive ? ' active' : ''}" data-v7-data-nav="v7-data"${v7DataActive ? ' aria-current="true"' : ''}${v7DataVisible ? '' : ' hidden'}>${esc(v7DataLabel)}</button></div>`;
-  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0);
-  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0);
-  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible
+  const v7MissionGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-mission-nav-group="v7-mission"${v7MissionVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7MissionGroupLabel)}</div><button type="button" class="settings-nav-item${v7MissionActive ? ' active' : ''}" data-v7-mission-nav="v7-mission"${v7MissionActive ? ' aria-current="true"' : ''}${v7MissionVisible ? '' : ' hidden'}>${esc(v7MissionLabel)}</button></div>`;
+  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0);
+  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0);
+  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible && !v7MissionVisible
     ? `<p class="settings-nav-empty muted small" data-settings-nav-empty="1">${isAr ? `لا توجد أقسام تطابق «${esc(filter.query)}». امسح البحث لعرض كل الأقسام.` : `No sections match “${esc(filter.query)}”. Clear the search to see every section.`}</p>`
     : '';
   let narrow = false;
@@ -9633,7 +9662,7 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
         <div class="settings-nav-body" id="v3-settings-nav-body"${open ? '' : ' hidden'}>
           ${settingsSearchHtml(filter)}
           <div class="settings-nav-status muted small" id="v3-settings-nav-status" data-settings-nav-status>${esc(settingsNavStatusText(navVisibleCount, navTotalCount, filter))}</div>
-          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}</nav>
+          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}${v7MissionGroupHtml}</nav>
           ${empty}
         </div>
       </div>`;
@@ -9641,9 +9670,9 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
 function updateSettingsNavActiveDom() {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
   let nodes = [];
-  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav]')]; } catch { nodes = []; }
+  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav], [data-v7-mission-nav]')]; } catch { nodes = []; }
   for (const node of nodes) {
-    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || '') : '';
+    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || node.dataset.v7MissionNav || '') : '';
     const hidden = typeof node.hasAttribute === 'function' && node.hasAttribute('hidden');
     const active = id === settingsActiveSectionId && !hidden;
     if (node.classList && typeof node.classList.toggle === 'function') node.classList.toggle('active', active);
@@ -9652,19 +9681,19 @@ function updateSettingsNavActiveDom() {
   }
 }
 function setSettingsActiveNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission') return false;
   settingsActiveSectionId = id;
   updateSettingsNavActiveDom();
   return true;
 }
 function settingsAnchorForId(id) {
   if (!id || typeof document === 'undefined' || typeof document.querySelector !== 'function') return null;
-  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || SETTINGS_PANEL_IDS.includes(id))
+  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || id === 'v7-mission' || SETTINGS_PANEL_IDS.includes(id))
     ? `[data-settings-card="${id}"]` : `[data-settings-section="${id}"]`;
   try { return document.querySelector(selector); } catch { return null; }
 }
 function selectSettingsNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission') return false;
   let el = settingsAnchorForId(id);
   if (el && typeof el.hasAttribute === 'function' && el.hasAttribute('hidden') && settingsSearchQuery) {
     // A hidden destination (for example a nav entry kept alive by a registry
@@ -9708,7 +9737,7 @@ function syncActiveSettingsFromScroll() {
   // The additive V7 card follows the canonical/supplemental cards in the DOM,
   // so without this the legacy nav order would leave Diagnostics highlighted
   // while the user is visibly inside V7 Controls.
-  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data']) {
+  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data', 'v7-mission']) {
     const el = settingsAnchorForId(id);
     if (!el || typeof el.getBoundingClientRect !== 'function') continue;
     if (el.hasAttribute && el.hasAttribute('hidden')) continue;
@@ -11664,6 +11693,7 @@ function renderSettings() {
       ${settingsSystemPermissionsHtml(settingsFilter)}
       ${settingsV7ControlsHtml(settingsFilter)}
       ${settingsV7DataHtml(settingsFilter)}
+      ${settingsV7MissionHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
@@ -13733,6 +13763,989 @@ async function applyV7DataRetention() {
 }
 
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// V7 Mission Control (D1 rows/morning report · C1 Night Shift controller)
+//
+// Owner-only Settings destination backed ONLY by the real w223 routes:
+//   GET  /api/v1/v7/mission-control
+//   GET  /api/v1/v7/morning-report
+//   GET  /api/v1/v7/night-shift/status
+//   POST /api/v1/v7/night-shift/{preview,start,tick,stop,resume,reconcile,decide}
+// No local mirror is authoritative: every load re-reads those three GET routes,
+// every mutation re-reads them before state is painted, and 401/403/404/503 or
+// an unexpected payload fails closed (no stale data stays visible, no optimistic
+// state is painted). No timer/polling is added.
+// ---------------------------------------------------------------------------
+const V7_MISSION = Object.freeze({
+  missionControl: '/api/v1/v7/mission-control',
+  morningReport: '/api/v1/v7/morning-report',
+  nightShiftStatus: '/api/v1/v7/night-shift/status',
+  nightShiftPreview: '/api/v1/v7/night-shift/preview',
+  nightShiftStart: '/api/v1/v7/night-shift/start',
+  nightShiftTick: '/api/v1/v7/night-shift/tick',
+  nightShiftStop: '/api/v1/v7/night-shift/stop',
+  nightShiftResume: '/api/v1/v7/night-shift/resume',
+  nightShiftReconcile: '/api/v1/v7/night-shift/reconcile',
+  nightShiftDecide: '/api/v1/v7/night-shift/decide',
+});
+const V7_MISSION_LOAD_REQUESTS = Object.freeze([
+  Object.freeze({ key: 'mission', path: V7_MISSION.missionControl, label: 'Mission Control' }),
+  Object.freeze({ key: 'report', path: V7_MISSION.morningReport, label: 'Morning report' }),
+  Object.freeze({ key: 'nightShift', path: V7_MISSION.nightShiftStatus, label: 'Night Shift status' }),
+]);
+const V7_MISSION_STATES = Object.freeze(['draft', 'active', 'pausing', 'paused', 'waiting', 'blocked', 'needs_action', 'verifying', 'completed', 'cancelled', 'archived', 'failed']);
+const V7_MISSION_URGENCIES = Object.freeze(['critical', 'high', 'normal', 'low']);
+const V7_MISSION_RECONCILE_OUTCOMES = Object.freeze(['succeeded', 'failed', 'requeue', 'cancelled']);
+const V7_MISSION_START_CONFIRM_ID = 'v3-v7m-start-explicit';
+const settingsV7MissionUi = {
+  loaded: false, loading: false, loadedAt: null, loadSeq: 0,
+  blocked: false, blockedKind: null, blockedMessage: null,
+  mission: null, report: null, nightShift: null,
+  sectionErrors: {},
+  busy: null, actionError: null, actionNotice: null,
+  filters: { query: '', state: 'all', needsAction: false },
+  nightForm: {
+    workspaceId: '', selectedProjects: '', allowedTools: 'read_file',
+    timezone: 'UTC', startLocal: '22:00', endLocal: '06:00',
+    maxSpendMinor: '0', currency: 'USD', maxRetries: '1', maxParallelism: '1',
+    notificationExceptions: '', maxConsecutiveFailures: '2',
+  },
+  nightTasksJson: '[]',
+  formDefaultsApplied: false,
+  preview: null, previewInput: null,
+  reconcile: {},
+};
+
+function v7MissionUiError(error, label) {
+  const status = Number(error?.status) || 0;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const code = String(error?.code || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : (typeof error?.message === 'string' ? error.message : '');
+  if (status === 401 || code === 'auth/not-signed-in' || error?.code === 'auth/epoch-changed') {
+    return { kind: 'owner', status, code, message: 'Owner-only: sign in with the instance owner account to read V7 mission control.' };
+  }
+  if (status === 403) {
+    return { kind: 'owner', status, code, message: 'Owner-only: this signed-in account is not the instance owner. V7 mission control requires the owner account.' };
+  }
+  if (status === 404) {
+    return { kind: 'unsupported', status, code, message: `${label} is not supported by this runtime (404). No state is shown for this section.` };
+  }
+  if (status === 503) {
+    return { kind: 'unavailable', status, code, message: `${label} is unavailable (503${code ? ` · ${code}` : ''}). ${serverMessage || 'The runtime state could not be read.'}` };
+  }
+  if (status) {
+    return { kind: 'error', status, code, message: `${label} failed (${status}${code ? ` · ${code}` : ''}). ${serverMessage || 'No detail was returned.'}` };
+  }
+  return { kind: 'network', status: 0, code, message: `${label} could not be reached. ${serverMessage || 'Check the local runtime and retry.'}` };
+}
+function v7MissionShapeError(label) {
+  return { kind: 'invalid', status: 200, code: 'ui/unexpected-shape', message: `${label} returned an unexpected payload; it is treated as unavailable.` };
+}
+function v7MissionErrorBoxHtml(error, key) {
+  const kind = error?.kind || 'error';
+  const title = kind === 'unsupported' ? 'Not supported by this runtime'
+    : kind === 'unavailable' ? 'V7 runtime unavailable'
+      : kind === 'invalid' ? 'Unexpected runtime response'
+        : kind === 'owner' ? 'Owner-only'
+          : 'Could not read V7 state';
+  const statusAttr = error?.status ? ` data-v7m-error-status="${esc(error.status)}"` : '';
+  return `<div class="v7-alert" role="alert" data-v7m-error="${esc(key)}" data-v7m-error-kind="${esc(kind)}"${statusAttr}><strong>${esc(title)}.</strong> ${esc(error?.message || 'The request failed.')}</div>`;
+}
+function v7MissionSectionShell(key, title, intro, content) {
+  return `<section class="v7-section" data-v7m-section="${esc(key)}" aria-labelledby="v3-v7m-${esc(key)}-title">
+    <div class="v7-section-head"><div><h4 id="v3-v7m-${esc(key)}-title">${esc(title)}</h4><p class="muted small">${esc(intro)}</p></div></div>
+    ${content}
+  </section>`;
+}
+function v7MissionSectionContent(key, label, render) {
+  const ui = settingsV7MissionUi;
+  const error = ui.sectionErrors ? ui.sectionErrors[key] : null;
+  if (error) return v7MissionErrorBoxHtml(error, key);
+  const data = ui[key];
+  if (data) return render(data);
+  if (ui.loading) return `<div class="v7-loading" role="status" data-v7m-loading="${esc(key)}">Loading ${esc(label)} from the runtime…</div>`;
+  return `<div class="v7-idle muted small" data-v7m-empty="${esc(key)}">Not loaded yet. Choose Refresh to read the live runtime state.</div>`;
+}
+
+function v7MissionPctText(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'not measured';
+  return `${value}%`;
+}
+function v7MissionWhen(value) { return v7FmtWhen(value); }
+function v7MissionRecordText(value, max = 240) {
+  const text = value === null || value === undefined || value === '' ? '' : String(value);
+  if (!text) return 'not recorded';
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+function v7MissionSplitList(value) {
+  return String(value || '').split(/[\n,]+/).map((item) => item.trim()).filter(Boolean);
+}
+function v7MissionSpendHtml(spend, key = 'spend') {
+  if (!v7IsRecord(spend)) return `<p class="muted small" data-v7m-${esc(key)}="unreported">Spend was not reported by the runtime.</p>`;
+  const buckets = Array.isArray(spend.currencies) ? spend.currencies : [];
+  const complete = spend.complete === true;
+  const head = `<p class="muted small" data-v7m-${esc(key)}-summary="1">${v7FmtInt(spend.recordCount)} cost record(s) · unknown cost records ${v7FmtInt(spend.unknownCount)} · ${complete ? 'complete' : 'incomplete — unknown cost exists and is never treated as zero'}${complete ? '' : ' <span class="badge orange">incomplete accounting</span>'}</p>`;
+  if (!buckets.length) return `${head}<p class="muted small" data-v7m-${esc(key)}-empty="1">No recorded spend for this scope.</p>`;
+  return `${head}<ul class="v7-compact-list" data-v7m-${esc(key)}-currencies="1">${buckets.map((bucket) => `<li data-v7m-spend-currency="${esc(bucket.currency || '?')}"><strong>${esc(bucket.currency || 'currency not reported')}</strong>: measured ${v7FmtInt(bucket.measuredMinor)} · estimated ${v7FmtInt(bucket.estimatedMinor)} · included ${v7FmtInt(bucket.includedMinor)} · known total ${v7FmtInt(bucket.knownTotalMinor)} · unknown records ${v7FmtInt(bucket.unknownCount)}${bucket.unknownAmountMinor === null || bucket.unknownAmountMinor === undefined ? '' : ` · unknown amount ${v7FmtInt(bucket.unknownAmountMinor)}`} (minor units, no FX conversion) ${bucket.complete === true ? '' : '<span class="badge orange">incomplete</span>'}</li>`).join('')}</ul>`;
+}
+function v7MissionSpendShort(spend) {
+  if (!v7IsRecord(spend)) return 'not reported';
+  const buckets = Array.isArray(spend.currencies) ? spend.currencies : [];
+  if (!buckets.length) return spend.recordCount ? 'currency not reported' : 'none recorded';
+  return buckets.map((bucket) => `${bucket.currency || '?'} ${v7FmtInt(bucket.knownTotalMinor)} minor units (measured ${v7FmtInt(bucket.measuredMinor)}, estimated ${v7FmtInt(bucket.estimatedMinor)}, included ${v7FmtInt(bucket.includedMinor)}${bucket.unknownCount ? `, unknown records ${v7FmtInt(bucket.unknownCount)}` : ''})`).join(' · ');
+}
+
+function v7MissionFilteredRows() {
+  const ui = settingsV7MissionUi;
+  const rows = ui.mission && Array.isArray(ui.mission.rows) ? ui.mission.rows : [];
+  const tokens = settingsSearchTokens(ui.filters.query);
+  const stateFilter = String(ui.filters.state || 'all');
+  const onlyNeedsAction = ui.filters.needsAction === true;
+  return rows.filter((row) => {
+    if (!v7IsRecord(row)) return false;
+    if (stateFilter !== 'all' && row.state !== stateFilter) return false;
+    if (onlyNeedsAction && row.needsAction !== true) return false;
+    if (!tokens.length) return true;
+    const haystack = normalizeSettingsSearchText([
+      row.id, row.goalTitle, row.workspaceName, row.workspaceId, row.projectName, row.projectId,
+      row.state, row.stateLabel, row.priority, row.blocker, row.nextAction, row.currentTask,
+    ].filter((part) => part !== null && part !== undefined && part !== '').join(' '));
+    return tokens.every((token) => haystack.includes(token));
+  });
+}
+function v7MissionStateBadgeClass(state) {
+  if (state === 'completed') return 'green';
+  if (state === 'failed' || state === 'blocked') return 'red';
+  if (state === 'needs_action' || state === 'paused' || state === 'pausing' || state === 'waiting') return 'orange';
+  if (state === 'active' || state === 'verifying') return 'blue';
+  return 'neutral';
+}
+function v7MissionUrgencyBadgeClass(urgency) {
+  if (urgency === 'critical') return 'red';
+  if (urgency === 'high') return 'orange';
+  if (urgency === 'normal') return 'blue';
+  return 'neutral';
+}
+function v7MissionRowHtml(row) {
+  const state = String(row.state || '');
+  const progress = v7IsRecord(row.progress) ? row.progress : {};
+  const pct = typeof row.verifiedPercent === 'number' ? row.verifiedPercent : (typeof progress.percent === 'number' ? progress.percent : null);
+  const needsAction = row.needsAction === true;
+  const agents = Array.isArray(row.runningAgents) ? row.runningAgents : [];
+  const agentsHtml = agents.length
+    ? agents.map((agent) => `<span data-v7m-running-agent="${esc(agent.id || agent.agentId || '')}">${esc(agent.name || agent.agentId || agent.id || 'agent')}${agent.agentId ? ` <code>${esc(agent.agentId)}</code>` : ''}${agent.currentTask ? ` — ${esc(agent.currentTask)}` : ''}</span>`).join(' · ')
+    : 'none reported';
+  return `<article class="v7-row" data-v7m-row="${esc(row.id)}" data-v7m-row-state="${esc(state)}" data-v7m-row-percent="${esc(pct === null ? '' : pct)}" data-v7m-row-needs-action="${needsAction ? 'true' : 'false'}">
+      <div class="v7-row-head">
+        <span class="badge ${v7MissionStateBadgeClass(state)}" data-v7m-row-state-badge="1">${esc(row.stateLabel || state || 'state not reported')}</span>
+        <span class="badge neutral">priority ${esc(row.priority || 'not reported')}</span>
+        ${needsAction ? '<span class="badge orange" data-v7m-needs-action="1">Needs action</span>' : ''}
+        <strong data-v7m-row-title="1">${esc(row.goalTitle || row.id || 'Untitled goal')}</strong>
+        <code>${esc(row.id || '')}</code>
+      </div>
+      <dl class="v7-dl">
+        <dt>Verified</dt><dd data-v7m-row-verified="1"><strong>${esc(v7MissionPctText(pct))}</strong> · weighted ${v7FmtInt(progress.verifiedWeight)} / ${v7FmtInt(progress.totalWeight)} · criteria: ${v7FmtInt(progress.verifiedCriteria)} verified of ${v7FmtInt(progress.inScopeCriteria)} in scope (${v7FmtInt(progress.criteriaTotal)} total, ${v7FmtInt(progress.excludedCriteria)} excluded, ${v7FmtInt(progress.failedCriteria)} failed, ${v7FmtInt(progress.skippedCriteria)} skipped)${progress.measuring === false ? ' · not measured (no criterion weight)' : ''}${progress.scopeChanged === true ? ' · scope changed — treat the percent with care' : ''}</dd>
+        <dt>Current task</dt><dd>${esc(row.currentTask || 'none reported')}${row.currentTaskId ? ` <code>${esc(row.currentTaskId)}</code>` : ''}</dd>
+        <dt>Running agents</dt><dd data-v7m-row-agents="1">${agentsHtml}</dd>
+        <dt>Blockers</dt><dd data-v7m-row-blocker="1">${row.blocker ? esc(row.blocker) : 'none reported'}${row.blockerStepId ? ` <code>${esc(row.blockerStepId)}</code>` : ''}</dd>
+        <dt>Spend</dt><dd data-v7m-row-spend="1">${esc(v7MissionSpendShort(row.spend))}</dd>
+        <dt>Next action</dt><dd data-v7m-row-next-action="1">${row.nextAction ? esc(row.nextAction) : 'none reported'}${row.nextActionStepId ? ` <code>${esc(row.nextActionStepId)}</code>` : ''}</dd>
+        <dt>Needs action</dt><dd data-v7m-row-needs-reasons="1">${needsAction ? esc((Array.isArray(row.needsActionReasons) ? row.needsActionReasons : []).join(', ') || 'reported true') : 'no'}</dd>
+        <dt>Owner decisions</dt><dd>${v7FmtInt(row.pendingDecisionCount)} pending</dd>
+        <dt>Last activity</dt><dd>${esc(v7MissionWhen(row.lastActivityAt))}${row.stale === true ? ` · <span class="badge orange">stale</span> ${esc(row.staleReason || 'no reason reported')}` : ''}${row.offline === true ? ` · offline (${esc(row.offlineSource || 'source not reported')})` : ''}</dd>
+        <dt>Workspace / project</dt><dd>${esc(row.workspaceName || 'workspace name not reported')} <code>${esc(row.workspaceId || 'not reported')}</code> · ${esc(row.projectName || 'project name not reported')} <code>${esc(row.projectId || 'not reported')}</code></dd>
+        <dt>Runtime deep link</dt><dd><code data-v7m-row-link="1">${esc(row.link || 'not reported')}</code> <span class="muted small">(runtime value; Mission Control deep-link rendering is not wired in this client)</span></dd>
+      </dl>
+    </article>`;
+}
+function v7MissionFiltersHtml() {
+  const ui = settingsV7MissionUi;
+  const rows = ui.mission && Array.isArray(ui.mission.rows) ? ui.mission.rows : [];
+  const stateOptions = [...new Set([...V7_MISSION_STATES, ...rows.map((row) => row && row.state).filter(Boolean)])];
+  const total = rows.length;
+  const shown = v7MissionFilteredRows().length;
+  return `<div class="v7-limit-form v7m-filters" data-v7m-filters="1">
+      <label class="v7-field" for="v3-v7m-filter-query">Search loaded rows
+        <input class="input" id="v3-v7m-filter-query" type="search" data-v7m-filter="query" value="${esc(ui.filters.query)}" placeholder="title, id, blocker, next action…" autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="v7-field" for="v3-v7m-filter-state">State
+        <select class="select" id="v3-v7m-filter-state" data-v7m-filter="state">
+          <option value="all"${ui.filters.state === 'all' ? ' selected' : ''}>All states</option>
+          ${stateOptions.map((state) => `<option value="${esc(state)}"${ui.filters.state === state ? ' selected' : ''}>${esc(state)}</option>`).join('')}
+        </select>
+      </label>
+      <label class="v7-field" for="v3-v7m-filter-needs">Needs action only
+        <span class="v7m-check"><input type="checkbox" id="v3-v7m-filter-needs" data-v7m-filter="needsAction"${ui.filters.needsAction === true ? ' checked' : ''} /> <span>Filter to rows the runtime marks as needing action</span></span>
+      </label>
+      <div class="v7-form-actions"><span class="muted small" data-v7m-filter-count="1">Showing ${v7FmtInt(shown)} of ${v7FmtInt(total)} authorized rows returned by the runtime. Filters are client-side over this loaded response; the summary covers all loaded rows.</span><button type="button" class="btn small" data-v7m-filter-clear="1">Clear filters</button></div>
+    </div>`;
+}
+function v7MissionMissionHtml(mission) {
+  const summary = v7IsRecord(mission.summary) ? mission.summary : {};
+  const byState = v7IsRecord(summary.byState) ? summary.byState : {};
+  const stateChips = Object.entries(byState).filter((entry) => Number(entry[1]) > 0)
+    .map((entry) => `<span class="badge neutral" data-v7m-summary-state="${esc(entry[0])}">${esc(entry[0])} ${v7FmtInt(entry[1])}</span>`).join(' ');
+  const rows = v7MissionFilteredRows();
+  const rowsHtml = rows.length
+    ? `<div class="v7-list" data-v7m-rows="1">${rows.map(v7MissionRowHtml).join('')}</div>`
+    : `<p class="muted small" data-v7m-rows-empty="1">${(Array.isArray(mission.rows) ? mission.rows.length : 0) > 0 ? 'No authorized row matches the client-side filters.' : 'No authorized Mission Control rows were returned.'}</p>`;
+  return `<div class="v7-kpi-grid">
+      <div class="v7-kpi"><span class="muted small">Authorized rows</span><strong data-v7m-kpi="rows">${v7FmtInt(summary.rowCount)}</strong><span class="muted small">full loaded response</span></div>
+      <div class="v7-kpi"><span class="muted small">Needs action</span><strong data-v7m-kpi="needs-action">${v7FmtInt(summary.rowsNeedingAction)}</strong><span class="muted small">rows flagged by the runtime</span></div>
+      <div class="v7-kpi"><span class="muted small">Pending owner decisions</span><strong data-v7m-kpi="decisions">${v7FmtInt(summary.pendingOwnerDecisions)}</strong><span class="muted small">${v7FmtInt(summary.staleRows)} stale · ${v7FmtInt(summary.offlineRows)} offline</span></div>
+      <div class="v7-kpi"><span class="muted small">Running agents</span><strong data-v7m-kpi="agents">${v7FmtInt(summary.runningAgentCount)}</strong><span class="muted small">${v7FmtInt(summary.completedGoals)} completed · ${v7FmtInt(summary.fullyVerifiedGoals)} fully verified</span></div>
+      <div class="v7-kpi" data-v7m-summary-verified="1"><span class="muted small">Verified (weighted)</span><strong>${esc(v7MissionPctText(summary.verifiedPercent))}</strong><span class="muted small">weighted ${v7FmtInt(summary.verifiedWeight)} / ${v7FmtInt(summary.totalWeight)} · criteria ${v7FmtInt(summary.criteriaVerified)} verified, ${v7FmtInt(summary.inScopeCriteria)} in scope, ${v7FmtInt(summary.failedCriteria)} failed, ${v7FmtInt(summary.skippedCriteria)} skipped · ${v7FmtInt(summary.unmeasuredRows)} row(s) unmeasured</span></div>
+      <div class="v7-kpi" data-v7m-summary-spend="1"><span class="muted small">Spend (rows shown by the response)</span><span class="muted small">${esc(v7MissionSpendShort(summary.spend))}</span></div>
+    </div>
+    <div class="v7-summary-row" data-v7m-summary-states="1">${stateChips || '<span class="muted small">No rows in this response.</span>'}</div>
+    ${v7MissionSpendHtml(summary.spend)}
+    <p class="muted small" data-v7m-mission-meta="1">Generated ${esc(v7MissionWhen(mission.generatedAt))} · timezone ${esc(mission.timezone || 'not reported')} · viewer ${esc(mission.viewerId || 'not reported')} · schema ${esc(mission.schema || 'not reported')} · last activity ${esc(v7MissionWhen(summary.lastActivityAt))}.</p>
+    <p class="muted small">Verified % is the runtime's weight-based criterion verification only — elapsed time, deadline or a caller-provided percent is never used. Summary and spend cover the full loaded response; the runtime applies no implicit filter here.</p>
+    ${v7MissionFiltersHtml()}
+    ${rowsHtml}`;
+}
+
+function v7MissionApprovalImpactText(item) {
+  const scope = item && item.scope ? String(item.scope) : 'not recorded';
+  const scopeId = item && item.scopeId ? String(item.scopeId) : 'not recorded';
+  const link = item && item.linked === true
+    ? `linked to goal ${String(item.goalId || 'not recorded')} · step ${String(item.stepId || 'not recorded')}`
+    : 'not linked to a goal step — never widened';
+  return `scope ${scope}:${scopeId} · ${link} · impact detail/cost: not recorded (ApprovalService persists only the payload hash; no diff, cost or rollback is invented)`;
+}
+function v7MissionRuntimeApprovalsHtml(runtime) {
+  const approvals = v7IsRecord(runtime.approvals) ? runtime.approvals : null;
+  if (!approvals) return '<div class="v7-idle muted small" data-v7m-runtime-approvals-empty="1">Runtime approvals were not reported.</div>';
+  const items = Array.isArray(approvals.items) ? approvals.items : [];
+  const rows = items.length ? items.map((item) => {
+    const expired = item.expired === true;
+    return `<article class="v7-row" data-v7m-runtime-approval="${esc(item.id || '')}" data-v7m-approval-linked="${item.linked === true ? 'true' : 'false'}" data-v7m-approval-expired="${expired ? 'true' : 'false'}">
+      <div class="v7-row-head"><span class="badge ${expired ? 'red' : 'orange'}">${expired ? 'expired' : 'pending'}</span><span class="badge neutral">${esc(item.kind || item.operation || 'approval')}</span><strong>${esc(item.operation || item.kind || 'operation not reported')}</strong><code>${esc(item.id || '')}</code></div>
+      <dl class="v7-dl">
+        <dt>Account</dt><dd data-v7m-approval-account="1">${esc(item.requestedBy || 'not recorded')}</dd>
+        <dt>Operation</dt><dd data-v7m-approval-operation="1">${esc(item.operation || item.kind || 'not recorded')}</dd>
+        <dt>Impact</dt><dd data-v7m-approval-impact="1">${esc(v7MissionApprovalImpactText(item))}</dd>
+        <dt>Expires</dt><dd>${esc(v7MissionWhen(item.expiresAt))}${expired ? ' · expired' : ''}</dd>
+        <dt>Payload sha256</dt><dd><code>${esc(item.payloadHash || 'not recorded')}</code></dd>
+        <dt>Decision</dt><dd>Read-only here — this card does not call a legacy approval mutation route; decide through the existing approvals inbox.</dd>
+      </dl>
+    </article>`;
+  }).join('') : '<p class="muted small" data-v7m-runtime-approvals-items-empty="1">No pending approval rows are visible to the runtime owner.</p>';
+  return `<div class="v7-kpi-grid">
+      <div class="v7-kpi"><span class="muted small">Pending approvals</span><strong data-v7m-approvals-pending="1">${v7FmtInt(approvals.pendingCount)}</strong><span class="muted small">${v7FmtInt(approvals.expiredCount)} expired</span></div>
+      <div class="v7-kpi"><span class="muted small">Linked to an exact step</span><strong>${v7FmtInt(approvals.linkedCount)}</strong><span class="muted small">unlinked ${v7FmtInt(approvals.unlinkedCount)} (never widened)</span></div>
+    </div>
+    <div class="v7-list" data-v7m-runtime-approvals="1">${rows}</div>`;
+}
+function v7MissionRuntimeHtml(runtime) {
+  const owner = v7IsRecord(runtime.owner) ? runtime.owner : {};
+  const budget = v7IsRecord(runtime.budget) ? runtime.budget : {};
+  const watchdog = v7IsRecord(runtime.watchdog) ? runtime.watchdog : {};
+  const emergency = v7IsRecord(runtime.emergency) ? runtime.emergency : {};
+  const nightShift = v7IsRecord(runtime.nightShift) ? runtime.nightShift : {};
+  const sources = v7IsRecord(runtime.sources) ? runtime.sources : {};
+  const totals = v7IsRecord(budget.totals) ? budget.totals : {};
+  const outstanding = v7IsRecord(budget.outstanding) ? budget.outstanding : {};
+  const budgetText = budget.available === true
+    ? `${budget.currency || 'currency not reported'} · rev ${v7FmtInt(budget.revision)} · ${budget.complete === true ? 'complete' : 'incomplete'} · measured ${v7FmtInt(totals.measuredMinor ?? totals.amountMinor)} minor · outstanding ${v7FmtInt(outstanding.count ?? budget.outstandingCount)} (${v7FmtInt(outstanding.amountMinor ?? budget.outstandingMinor)} minor) · limits ${v7FmtInt(budget.limitCount)} · scopes ${v7FmtInt(budget.scopeCount)}`
+    : `unavailable${budget.code ? ` · ${budget.code}` : ''}`;
+  const watchdogText = watchdog.available === false
+    ? `unavailable${watchdog.code ? ` · ${watchdog.code}` : ''}`
+    : `runs ${v7FmtInt(watchdog.runCount)} · events ${v7FmtInt(watchdog.eventCount)}${watchdog.lastError ? ` · last error ${esc(String(watchdog.lastError))}` : ''}`;
+  const emergencyText = emergency.available === false
+    ? `unavailable${emergency.code ? ` · ${emergency.code}` : ''}`
+    : `active ${v7FmtInt(emergency.activeCount)}`;
+  const nightText = nightShift.available === false
+    ? `unavailable${nightShift.code ? ` · ${nightShift.code}` : ''}`
+    : `${nightShift.started === true ? String(nightShift.status || 'started') : 'idle'} · pending approvals ${v7FmtInt(nightShift.pendingApprovals)} · dispatchOpen ${nightShift.dispatchOpen === true ? 'true' : 'false'}${nightShift.dispatchBlockedReason ? ` (${esc(String(nightShift.dispatchBlockedReason))})` : ''}`;
+  const sourceParts = Object.entries(sources).filter((entry) => typeof entry[1] === 'number' || typeof entry[1] === 'string')
+    .map((entry) => `${esc(entry[0])} ${esc(String(entry[1]))}`).join(' · ') || 'no source counts reported';
+  return `<p class="muted small" data-v7m-runtime-owner="1">Runtime owner user <code>${esc(owner.userId || 'not reported')}</code> · account <code>${esc(owner.accountId || 'not recorded')}</code> · schema ${esc(runtime.schema || 'not reported')} · generated ${esc(v7MissionWhen(runtime.generatedAt))}.</p>
+    <div class="v7-kpi-grid">
+      <div class="v7-kpi" data-v7m-runtime-budget="1"><span class="muted small">Budget runtime</span><span class="small">${budgetText}</span></div>
+      <div class="v7-kpi" data-v7m-runtime-watchdog="1"><span class="muted small">Watchdog runtime</span><span class="small">${watchdogText}</span></div>
+      <div class="v7-kpi" data-v7m-runtime-emergency="1"><span class="muted small">Emergency stops</span><span class="small">${emergencyText}</span></div>
+      <div class="v7-kpi" data-v7m-runtime-nightshift="1"><span class="muted small">Night Shift summary</span><span class="small">${nightText}</span></div>
+    </div>
+    <p class="muted small" data-v7m-runtime-sources="1">Sources read in the owner tenant: ${sourceParts}.</p>
+    <div class="v7-subhead">Pending approvals (runtime)</div>
+    ${v7MissionRuntimeApprovalsHtml(runtime)}`;
+}
+
+function v7MissionDecisionHtml(decision, urgency) {
+  const cost = v7IsRecord(decision.cost)
+    ? `${decision.cost.currency || 'currency not reported'} ${v7FmtInt(decision.cost.amountMinor)} minor units`
+    : 'not recorded (ApprovalService stores only the payload hash; no cost is invented)';
+  const ur = String(decision.urgency || urgency || 'normal');
+  return `<article class="v7-row" data-v7m-report-decision="${esc(decision.id || '')}" data-v7m-decision-urgency="${esc(ur)}">
+      <div class="v7-row-head"><span class="badge ${v7MissionUrgencyBadgeClass(ur)}">${esc(ur)}</span><strong>${esc(decision.title || 'Owner decision required')}</strong><code>${esc(decision.id || '')}</code>${decision.expiresAt ? ` <span class="muted small">expires ${esc(v7MissionWhen(decision.expiresAt))}</span>` : ''}</div>
+      <dl class="v7-dl">
+        <dt>Account</dt><dd data-v7m-decision-account="1">${esc(decision.requestedBy || 'not recorded')}</dd>
+        <dt>Operation</dt><dd data-v7m-decision-operation="1">${esc(decision.operation || 'not recorded')}</dd>
+        <dt>Impact</dt><dd data-v7m-decision-impact="1">${esc(decision.detail || 'not recorded')} · cost ${esc(cost)}</dd>
+        <dt>Goal / step</dt><dd>${esc(decision.goalTitle || 'goal title not reported')} <code>${esc(decision.goalId || 'not reported')}</code> · ${esc(decision.stepTitle || 'step title not reported')} <code>${esc(decision.stepId || 'not reported')}</code></dd>
+        <dt>Exact step link</dt><dd><code data-v7m-decision-link="1">${esc(decision.stepHref || (decision.links && decision.links.step) || 'not reported')}</code></dd>
+        <dt>Decision</dt><dd>Pending owner decision — read-only here; this card does not call a legacy approval mutation route.</dd>
+      </dl>
+    </article>`;
+}
+function v7MissionReportListHtml(key, items, render) {
+  if (!items.length) return `<p class="muted small" data-v7m-report-empty="${esc(key)}">None recorded in this window.</p>`;
+  return `<div class="v7-list" data-v7m-report-list="${esc(key)}">${items.map(render).join('')}</div>`;
+}
+function v7MissionReportHtml(report) {
+  const windowObj = v7IsRecord(report.window) ? report.window : {};
+  const counts = v7IsRecord(report.counts) ? report.counts : {};
+  const summary = v7IsRecord(report.summary) ? report.summary : {};
+  const ownerDecisions = v7IsRecord(report.ownerDecisions) ? report.ownerDecisions : {};
+  const byUrgency = v7IsRecord(ownerDecisions.byUrgency) ? ownerDecisions.byUrgency : {};
+  const decisionGroups = V7_MISSION_URGENCIES.map((urgency) => {
+    const items = Array.isArray(byUrgency[urgency]) ? byUrgency[urgency] : [];
+    if (!items.length) return '';
+    return `<div class="v7-subhead" data-v7m-decision-group="${esc(urgency)}">${esc(urgency)} (${v7FmtInt(items.length)})</div>${items.map((decision) => v7MissionDecisionHtml(decision, urgency)).join('')}`;
+  }).join('');
+  const finished = Array.isArray(report.finished) ? report.finished : [];
+  const evidence = Array.isArray(report.evidence) ? report.evidence : [];
+  const failed = Array.isArray(report.failed) ? report.failed : [];
+  const skipped = Array.isArray(report.skipped) ? report.skipped : [];
+  const changed = Array.isArray(report.changed) ? report.changed : [];
+  const inFlight = Array.isArray(report.inFlight) ? report.inFlight : [];
+  const finishedHtml = v7MissionReportListHtml('finished', finished, (item) => `<div class="v7-event" data-v7m-finished-item="${esc(item.id || '')}"><div class="v7-row-head"><span class="badge green">${esc(item.status || 'done')}</span><strong>${esc(item.title || item.id || 'finished work')}</strong><span class="muted small">${esc(item.type || '')} · ${esc(v7MissionWhen(item.at))}</span></div><div class="muted small">goal ${esc(item.goalId || '—')} · evidence ${esc(item.evidenceStatus || 'not recorded')} (${v7FmtInt(Array.isArray(item.evidenceIds) ? item.evidenceIds.length : 0)}) · reason ${esc(item.reason || 'not recorded')}</div><code class="v7m-link">${esc(item.link || '—')}</code></div>`);
+  const evidenceHtml = v7MissionReportListHtml('evidence', evidence, (item) => `<div class="v7-event" data-v7m-evidence-item="${esc(item.id || '')}"><div class="v7-row-head"><span class="badge ${item.verified === true ? 'green' : 'neutral'}">${item.verified === true ? 'verified' : 'not marked verified'}</span><strong>${esc(item.title || item.id || 'evidence')}</strong><span class="muted small">${esc(item.kind || 'evidence')} · ${esc(v7MissionWhen(item.at))}</span></div><div class="muted small">goal ${esc(item.goalId || '—')} · step/criterion ${esc(item.stepId || item.criterionId || '—')}${item.href ? ` · href <code>${esc(item.href)}</code>` : ''}</div></div>`);
+  const failedHtml = v7MissionReportListHtml('failed', failed, (item) => `<div class="v7-event" data-v7m-failed-item="${esc(item.id || '')}"><div class="v7-row-head"><span class="badge red">failed</span><strong>${esc(item.title || item.id || 'failed work')}</strong><span class="muted small">${esc(item.type || '')} · ${esc(v7MissionWhen(item.at))}</span></div><div class="muted small">goal ${esc(item.goalId || '—')} · reason ${esc(item.reason || 'not recorded')}</div><code class="v7m-link">${esc(item.link || '—')}</code></div>`);
+  const skippedHtml = v7MissionReportListHtml('skipped', skipped, (item) => `<div class="v7-event" data-v7m-skipped-item="${esc(item.id || '')}"><div class="v7-row-head"><span class="badge neutral">skipped</span><strong>${esc(item.title || item.id || 'skipped work')}</strong><span class="muted small">${esc(item.type || '')} · ${esc(v7MissionWhen(item.at))}</span></div><div class="muted small">goal ${esc(item.goalId || '—')} · reason ${esc(item.reason || 'not recorded')}</div><code class="v7m-link">${esc(item.link || '—')}</code></div>`);
+  const changedHtml = v7MissionReportListHtml('changed', changed, (item) => `<div class="v7-event" data-v7m-changed-item="${esc(item.id || '')}"><div class="v7-row-head"><span class="badge blue">${esc(item.kind || 'changed')}</span><strong>${esc(item.title || item.id || 'changed item')}</strong><span class="muted small">${esc(v7MissionWhen(item.at))}</span></div><div class="muted small">goal ${esc(item.goalId || '—')} · ${esc(item.summary || 'no summary reported')}</div><code class="v7m-link">${esc(item.link || '—')}</code></div>`);
+  const inFlightHtml = v7MissionReportListHtml('inFlight', inFlight, (item) => `<div class="v7-event" data-v7m-inflight-item="${esc(item.id || '')}"><div class="v7-row-head"><span class="badge blue">${esc(item.status || 'in_flight')}</span><strong>${esc(item.title || item.operationId || item.id || 'in-flight action')}</strong><span class="muted small">operation ${esc(item.operationId || '—')} · submitted ${esc(v7MissionWhen(item.submittedAt))}</span></div><div class="muted small">goal ${esc(item.goalId || '—')} · step ${esc(item.stepId || '—')}${item.reconciliationRequired === true ? ' · <span class="badge orange">reconciliation required</span>' : ''}</div><code class="v7m-link">${esc(item.link || '—')}</code></div>`);
+  const decisionStatus = decisionGroups
+    ? `<div data-v7m-owner-decisions="1">${decisionGroups}</div>`
+    : `<p class="muted small" data-v7m-owner-decisions-empty="1">No pending, non-expired owner decisions are assigned to the viewer.${Number(ownerDecisions.expiredCount) > 0 ? ` ${v7FmtInt(ownerDecisions.expiredCount)} expired approval(s) are excluded.` : ''}</p>`;
+  return `<p class="muted small" data-v7m-report-window="1">Window ${esc(v7MissionWhen(windowObj.since))} → ${esc(v7MissionWhen(windowObj.until))} · timezone ${esc(report.timezone || 'not reported')} · generated ${esc(v7MissionWhen(report.generatedAt))} · viewer ${esc(report.viewerId || 'not reported')}.</p>
+    <div class="v7-kpi-grid" data-v7m-report-counts="1">
+      <div class="v7-kpi"><span class="muted small">Finished</span><strong>${v7FmtInt(counts.finished)}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Evidence</span><strong>${v7FmtInt(counts.evidence)}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Changed</span><strong>${v7FmtInt(counts.changed)}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Failed</span><strong>${v7FmtInt(counts.failed)}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Skipped</span><strong>${v7FmtInt(counts.skipped)}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Cost records / in flight / decisions</span><strong>${v7FmtInt(counts.costRecords)} / ${v7FmtInt(counts.inFlight)} / ${v7FmtInt(counts.ownerDecisions)}</strong></div>
+      <div class="v7-kpi" data-v7m-report-summary-verified="1"><span class="muted small">Full-scope verified (weighted)</span><strong>${esc(v7MissionPctText(summary.verifiedPercent))}</strong><span class="muted small">weighted ${v7FmtInt(summary.verifiedWeight)} / ${v7FmtInt(summary.totalWeight)} · rows ${v7FmtInt(summary.rowCount)}</span></div>
+    </div>
+    <div class="v7-subhead">Cost in window</div>
+    ${v7MissionSpendHtml(report.cost, 'report-cost')}
+    <div class="v7-subhead" data-v7m-owner-decisions-heading="1">Pending owner decisions (${v7FmtInt(ownerDecisions.total)}) — not window-bound</div>
+    ${decisionStatus}
+    <div class="v7-subhead">Finished (${v7FmtInt(finished.length)})</div>
+    ${finishedHtml}
+    <div class="v7-subhead">Evidence (${v7FmtInt(evidence.length)})</div>
+    ${evidenceHtml}
+    <div class="v7-subhead">Failed (${v7FmtInt(failed.length)})</div>
+    ${failedHtml}
+    <div class="v7-subhead">Skipped (${v7FmtInt(skipped.length)})</div>
+    ${skippedHtml}
+    <div class="v7-subhead">Changed (${v7FmtInt(changed.length)})</div>
+    ${changedHtml}
+    <div class="v7-subhead">In flight (${v7FmtInt(inFlight.length)})</div>
+    ${inFlightHtml}`;
+}
+
+function v7MissionNightFieldHtml(id, label, field, value, options = {}) {
+  return `<label class="v7-field" for="${esc(id)}">${esc(label)}<input class="input" id="${esc(id)}" data-v7m-field="${esc(field)}" type="${esc(options.type || 'text')}" value="${esc(value)}"${options.inputmode ? ` inputmode="${esc(options.inputmode)}"` : ''} placeholder="${esc(options.placeholder || '')}" autocomplete="off" spellcheck="false" /></label>`;
+}
+function v7MissionNightFormHtml() {
+  const f = settingsV7MissionUi.nightForm;
+  const busy = Boolean(settingsV7MissionUi.busy || settingsV7MissionUi.loading);
+  return `<div class="v7-limit-form v7m-night-form" data-v7m-night-form="1">
+      <div class="v7-form-title"><strong>Night Shift plan</strong><span class="muted small">Preview is read-only (no state is written). The server re-authorizes the owner and workspace/projects; this form sends the documented <code>owner</code> sentinel (normalised to the authenticated owner) and never an actor.</span></div>
+      ${v7MissionNightFieldHtml('v3-v7m-workspace', 'Workspace id', 'workspaceId', f.workspaceId, { placeholder: 'workspace id' })}
+      ${v7MissionNightFieldHtml('v3-v7m-projects', 'Selected project ids (comma separated)', 'selectedProjects', f.selectedProjects, { placeholder: 'project id' })}
+      ${v7MissionNightFieldHtml('v3-v7m-allowed-tools', 'Allowed tools (comma separated)', 'allowedTools', f.allowedTools, { placeholder: 'read_file' })}
+      ${v7MissionNightFieldHtml('v3-v7m-tz', 'Window timezone (IANA)', 'timezone', f.timezone, { placeholder: 'UTC' })}
+      ${v7MissionNightFieldHtml('v3-v7m-start-local', 'Window start (local HH:MM)', 'startLocal', f.startLocal, { placeholder: '22:00' })}
+      ${v7MissionNightFieldHtml('v3-v7m-end-local', 'Window end (local HH:MM)', 'endLocal', f.endLocal, { placeholder: '06:00' })}
+      ${v7MissionNightFieldHtml('v3-v7m-max-spend', 'maxSpendMinor (integer, minor units, 0 = no extra paid spend)', 'maxSpendMinor', f.maxSpendMinor, { inputmode: 'numeric' })}
+      ${v7MissionNightFieldHtml('v3-v7m-currency', 'Currency (3-letter uppercase)', 'currency', f.currency, { placeholder: 'USD' })}
+      ${v7MissionNightFieldHtml('v3-v7m-max-retries', 'maxRetries (integer)', 'maxRetries', f.maxRetries, { inputmode: 'numeric' })}
+      ${v7MissionNightFieldHtml('v3-v7m-max-parallelism', 'maxParallelism (integer >= 1)', 'maxParallelism', f.maxParallelism, { inputmode: 'numeric' })}
+      ${v7MissionNightFieldHtml('v3-v7m-max-consecutive-failures', 'Stop rule: maxConsecutiveFailures (integer >= 1)', 'maxConsecutiveFailures', f.maxConsecutiveFailures, { inputmode: 'numeric' })}
+      ${v7MissionNightFieldHtml('v3-v7m-notification-exceptions', 'notificationExceptions (comma separated)', 'notificationExceptions', f.notificationExceptions, { placeholder: 'empty' })}
+      <label class="v7-field v7m-field-wide" for="v3-v7m-tasks-json">Tasks (JSON array — task objects are validated by the real runtime)
+        <textarea class="input" id="v3-v7m-tasks-json" data-v7m-field="tasksJson" rows="6" spellcheck="false">${esc(settingsV7MissionUi.nightTasksJson)}</textarea>
+      </label>
+      <div class="v7-form-actions">
+        <button type="button" class="btn primary" data-v7m-night-preview="1"${busy ? ' disabled' : ''}>Preview Night Shift</button>
+        <span class="muted small">POST ${esc(V7_MISSION.nightShiftPreview)} — returns ready/blockers/warnings/previewDigest/window/hostReadiness/plan. Nothing is started or persisted by preview. Editing the form after a preview invalidates it; preview again before starting.</span>
+      </div>
+      <details class="v7-details v7m-field-wide"><summary>Task object fields accepted by the runtime</summary><p class="muted small">Each task needs <code>id</code>, <code>projectId</code>, <code>category</code> (read_only / documentation / tests / refactor / research / build / …), optional <code>title</code>, <code>tools</code>, <code>dependencies</code>, <code>writeScopes</code>, <code>estimatedMaxMinor</code>, <code>requiresApproval</code>, <code>priority</code>, <code>costBasis</code>. Publication, purchase, deletion, credential, production deploy and other always-forbidden categories remain blocked by the runtime.</p></details>
+    </div>`;
+}
+function v7MissionNightPreviewHtml() {
+  const ui = settingsV7MissionUi;
+  const preview = ui.preview;
+  if (!v7IsRecord(preview)) return '';
+  const plan = v7IsRecord(preview.plan) ? preview.plan : {};
+  const counts = v7IsRecord(plan.counts) ? plan.counts : {};
+  const windowObj = v7IsRecord(preview.window) ? preview.window : {};
+  const host = v7IsRecord(preview.hostReadiness) ? preview.hostReadiness : {};
+  const checks = Array.isArray(host.checks) ? host.checks : [];
+  const blockers = Array.isArray(preview.blockers) ? preview.blockers : [];
+  const warnings = Array.isArray(preview.warnings) ? preview.warnings : [];
+  const tasks = Array.isArray(plan.tasks) ? plan.tasks : [];
+  const ready = preview.ready === true;
+  const digest = typeof preview.previewDigest === 'string' ? preview.previewDigest : '';
+  const busy = Boolean(ui.busy || ui.loading);
+  return `<div class="v7-row" data-v7m-preview="1" data-v7m-preview-ready="${ready ? 'true' : 'false'}">
+      <div class="v7-row-head"><strong>Night Shift preview</strong><span class="badge ${ready ? 'green' : 'red'}">${ready ? 'ready' : 'not ready'}</span><span class="muted small">at ${esc(v7MissionWhen(preview.at))}</span></div>
+      <p class="muted small" data-v7m-preview-digest="1">previewDigest <code>${esc(digest || 'not reported')}</code></p>
+      ${blockers.length ? `<div class="v7-alert" role="alert" data-v7m-preview-blockers="1"><strong>Blockers:</strong> ${esc(blockers.join(', '))}</div>` : '<p class="muted small" data-v7m-preview-blockers-empty="1">No preview blockers reported.</p>'}
+      ${warnings.length ? `<div class="v7-notice" role="status" data-v7m-preview-warnings="1"><strong>Warnings:</strong> ${esc(warnings.join(', '))}</div>` : '<p class="muted small" data-v7m-preview-warnings-empty="1">No preview warnings reported.</p>'}
+      <dl class="v7-dl">
+        <dt>Window</dt><dd>${esc(windowObj.timezone || 'not reported')} · ${esc(windowObj.startLocal || '—')} → ${esc(windowObj.endLocal || '—')} · start ${esc(v7MissionWhen(windowObj.startAt))} · end ${esc(v7MissionWhen(windowObj.endAt))} · expiry ${esc(v7MissionWhen(windowObj.expiryAt))} (${esc(windowObj.expiryReason || 'not reported')}) · phase ${esc(windowObj.phase || 'not reported')}</dd>
+        <dt>Host readiness</dt><dd>${esc(host.ready === true ? 'ready' : 'not ready')} · checked ${esc(v7MissionWhen(host.checkedAt))} · host ${esc(host.hostId || 'not reported')} · ${checks.length ? checks.map((check) => `${esc(check.name)}=${check.ok === true ? 'ok' : 'failed'}${check.detail ? ` (${esc(check.detail)})` : ''}`).join(' · ') : 'no checks reported'}${Array.isArray(host.blockers) && host.blockers.length ? ` · blockers ${esc(host.blockers.join(', '))}` : ''}</dd>
+        <dt>Plan</dt><dd>max spend ${v7FmtInt(plan.maxSpendMinor)} ${esc(plan.currency || 'currency not reported')} minor units · estimated max spend ${v7FmtInt(plan.estimatedMaxSpendMinor)} · within budget ${plan.withinBudget === true ? 'yes' : 'no'} · selected/pending/waitingApproval/blocked/excluded ${v7FmtInt(counts.selected)} / ${v7FmtInt(counts.pending)} / ${v7FmtInt(counts.waitingApproval)} / ${v7FmtInt(counts.blocked)} / ${v7FmtInt(counts.excluded)}</dd>
+      </dl>
+      <div class="v7-subhead">Planned tasks (${v7FmtInt(tasks.length)})</div>
+      ${tasks.length ? `<ul class="v7-compact-list" data-v7m-preview-tasks="1">${tasks.map((task) => `<li data-v7m-preview-task="${esc(task.id || '')}" data-v7m-preview-task-status="${esc(task.status || '')}"><strong>${esc(task.title || task.id || 'task')}</strong> <code>${esc(task.id || '')}</code> · ${esc(task.status || 'status not reported')}${task.category ? ` · ${esc(task.category)}` : ''}${task.estimatedMaxMinor !== null && task.estimatedMaxMinor !== undefined ? ` · est ${v7FmtInt(task.estimatedMaxMinor)} minor` : ''}${task.requiresApproval === true ? ' · requires approval' : ''}${Array.isArray(task.blockedReasons) && task.blockedReasons.length ? ` · blocked: ${esc(task.blockedReasons.join(', '))}` : ''}${task.digest ? ` · digest ${esc(String(task.digest).slice(0, 12))}…` : ''}</li>`).join('')}</ul>` : '<p class="muted small">No plan tasks were reported.</p>'}
+      ${ready ? `<div class="v7-notice" data-v7m-start-confirm="1"><label class="v7m-check" for="${V7_MISSION_START_CONFIRM_ID}"><input type="checkbox" id="${V7_MISSION_START_CONFIRM_ID}" /> <span><strong>Explicit start confirmation.</strong> I have read this preview, its blockers/warnings and the previewDigest <code>${esc(digest)}</code>, and I explicitly ask the runtime to start this Night Shift. A separate confirmation dialog will also show the digest.</span></label></div>
+      <div class="v7-toolbar"><button type="button" class="btn primary" data-v7m-night-start="1"${busy ? ' disabled' : ''}>Start Night Shift with this digest…</button><span class="muted small">POST ${esc(V7_MISSION.nightShiftStart)} — sends the previewed config/tasks/hostReadiness snapshot, previewDigest and <code>explicitStart: true</code>. The server re-validates and answers 409 if the digest is stale.</span></div>` : `<p class="muted small" data-v7m-start-unavailable="1">Start is not offered while the preview is not ready. Resolve the blockers and preview again.</p>`}
+    </div>`;
+}
+function v7MissionNightReconcileHtml(nightShift) {
+  if (!v7IsRecord(nightShift) || nightShift.started !== true) return '';
+  const tasks = Array.isArray(nightShift.tasks) ? nightShift.tasks : [];
+  const inFlight = tasks.filter((task) => task && task.status === 'in_flight');
+  const pending = v7IsRecord(nightShift.pendingReconciliation) ? nightShift.pendingReconciliation : null;
+  if (!inFlight.length && !pending) return '';
+  const ids = [...new Set([...inFlight.map((task) => task.id), ...(pending && Array.isArray(pending.taskIds) ? pending.taskIds : [])])];
+  const rows = ids.map((taskId) => {
+    const task = tasks.find((entry) => entry && entry.id === taskId) || {};
+    const entry = v7IsRecord(settingsV7MissionUi.reconcile[taskId]) ? settingsV7MissionUi.reconcile[taskId] : {};
+    const outcome = V7_MISSION_RECONCILE_OUTCOMES.includes(entry.outcome) ? entry.outcome : 'succeeded';
+    return `<div class="v7-row" data-v7m-reconcile-row="${esc(taskId)}"><div class="v7-row-head"><strong>${esc(task.title || taskId)}</strong><code>${esc(taskId)}</code><span class="badge orange">in flight</span></div>
+      <div class="v7-grid">
+        <label class="v7-field">Outcome<select class="select" data-v7m-rec-task="${esc(taskId)}" data-v7m-rec-field="outcome">${V7_MISSION_RECONCILE_OUTCOMES.map((value) => `<option value="${esc(value)}"${outcome === value ? ' selected' : ''}>${esc(value)}</option>`).join('')}</select></label>
+        <label class="v7-field">actualCostMinor (integer >= 0)<input class="input" type="text" inputmode="numeric" data-v7m-rec-task="${esc(taskId)}" data-v7m-rec-field="actualCostMinor" value="${esc(entry.actualCostMinor === undefined ? '' : entry.actualCostMinor)}" placeholder="0" autocomplete="off" /></label>
+      </div></div>`;
+  }).join('');
+  return `<div class="v7-row" data-v7m-reconcile="1">
+      <div class="v7-row-head"><strong>Restart reconciliation / resume</strong>${pending ? `<span class="badge orange">reconciliation required — ${esc(pending.reason || 'restart')}</span>` : '<span class="badge neutral">no pending reconciliation gate</span>'}</div>
+      <p class="muted small">Reconcile settles every in-flight task after a restart and requires no dispatch. Resume is offered only for a stopped session and explicitly re-authorizes it. Every entry needs a real outcome and known actualCostMinor — nothing is estimated.</p>
+      ${rows}
+      <div class="v7-toolbar">
+        ${pending ? `<button type="button" class="btn" data-v7m-night-reconcile="1"${settingsV7MissionUi.busy || settingsV7MissionUi.loading ? ' disabled' : ''}>Reconcile in-flight tasks…</button>` : ''}
+        ${nightShift.status === 'stopped' ? `<button type="button" class="btn" data-v7m-night-resume="1"${settingsV7MissionUi.busy || settingsV7MissionUi.loading ? ' disabled' : ''}>Resume with explicit re-authorization…</button>` : ''}
+      </div>
+    </div>`;
+}
+function v7MissionNightShiftHtml(nightShift) {
+  if (!v7IsRecord(nightShift)) return '';
+  const ui = settingsV7MissionUi;
+  if (nightShift.started !== true) {
+    return `<div class="v7-kpi-grid" data-v7m-night-idle="1">
+        <div class="v7-kpi"><span class="muted small">Night Shift session</span><strong data-v7m-night-status="idle">${esc(nightShift.status || 'idle')} — not started</strong><span class="muted small">at ${esc(v7MissionWhen(nightShift.at))} · no stored state</span></div>
+        <div class="v7-kpi"><span class="muted small">State key</span><span class="small"><code>${esc(nightShift.stateKey || 'not reported')}</code></span></div>
+      </div>
+      <p class="muted small">No Night Shift session has been started. Preview below to compute a digest and plan; nothing is started until the explicit confirmation + digest start.</p>`;
+  }
+  const windowObj = v7IsRecord(nightShift.window) ? nightShift.window : {};
+  const counts = v7IsRecord(nightShift.counts) ? nightShift.counts : {};
+  const budget = v7IsRecord(nightShift.budget) ? nightShift.budget : {};
+  const stop = v7IsRecord(nightShift.stop) ? nightShift.stop : null;
+  const expiry = v7IsRecord(nightShift.expiry) ? nightShift.expiry : null;
+  const pending = v7IsRecord(nightShift.pendingReconciliation) ? nightShift.pendingReconciliation : null;
+  const pendingApprovals = Array.isArray(nightShift.pendingApprovals) ? nightShift.pendingApprovals : [];
+  const tasks = Array.isArray(nightShift.tasks) ? nightShift.tasks : [];
+  const signals = Array.isArray(nightShift.signals) ? nightShift.signals : [];
+  const audit = Array.isArray(nightShift.auditTail) ? nightShift.auditTail : [];
+  const busy = Boolean(ui.busy || ui.loading);
+  const approvalRows = pendingApprovals.length ? pendingApprovals.map((approval) => `<article class="v7-row" data-v7m-pending-approval="${esc(approval.taskId || '')}">
+      <div class="v7-row-head"><span class="badge orange">pending approval</span><strong>${esc(approval.title || approval.taskId || 'task')}</strong><code>${esc(approval.taskId || '')}</code></div>
+      <dl class="v7-dl">
+        <dt>Category / tools</dt><dd>${esc(approval.category || '—')} · ${esc((Array.isArray(approval.tools) ? approval.tools : []).join(', ') || 'no tools')}</dd>
+        <dt>Estimated max</dt><dd>${v7FmtInt(approval.estimatedMaxMinor)} minor units${approval.projectId ? ` · project ${esc(approval.projectId)}` : ''} · requested ${esc(v7MissionWhen(approval.requestedAt))}</dd>
+        <dt>Task digest</dt><dd><code data-v7m-pending-digest="1">${esc(approval.digest || 'not reported')}</code></dd>
+      </dl>
+      <div class="v7-toolbar">
+        <button type="button" class="btn primary" data-v7m-night-decide="${esc(approval.taskId || '')}" data-v7m-decision="approved"${busy ? ' disabled' : ''}>Approve task…</button>
+        <button type="button" class="btn" data-v7m-night-decide="${esc(approval.taskId || '')}" data-v7m-decision="rejected"${busy ? ' disabled' : ''}>Reject task…</button>
+        <span class="muted small">POST ${esc(V7_MISSION.nightShiftDecide)} with the exact task digest. Decisions are written only to the Night Shift ledger, not the legacy approvals inbox.</span>
+      </div>
+    </article>`).join('') : '<p class="muted small" data-v7m-pending-approvals-empty="1">No Night Shift task approvals are pending.</p>';
+  const taskRows = tasks.length ? tasks.slice(0, 100).map((task) => `<li data-v7m-task="${esc(task.id || '')}" data-v7m-task-status="${esc(task.status || '')}"><strong>${esc(task.title || task.id || 'task')}</strong> <code>${esc(task.id || '')}</code> · ${esc(task.status || 'status not reported')} · ${esc(task.category || 'category not reported')}${task.requiresApproval === true ? ' · requires approval' : ''}${task.estimatedMaxMinor !== null && task.estimatedMaxMinor !== undefined ? ` · est ${v7FmtInt(task.estimatedMaxMinor)} minor` : ''}${task.currentReservationMinor !== null && task.currentReservationMinor !== undefined ? ` · reservation ${v7FmtInt(task.currentReservationMinor)} minor` : ''}${task.approval && task.approval.status ? ` · approval ${esc(task.approval.status)}` : ''}${task.lastError ? ` · last error ${esc(String(task.lastError))}` : ''}${Array.isArray(task.blockedReasons) && task.blockedReasons.length ? ` · blocked: ${esc(task.blockedReasons.join(', '))}` : ''}</li>`).join('') : '<li>No tasks are stored in this session.</li>';
+  const stopText = stop ? `<dl class="v7-dl" data-v7m-night-stop-record="1"><dt>Stop</dt><dd>active ${stop.active === true ? 'yes' : 'no'} · source ${esc(stop.source || '—')} · reason ${esc(stop.reason || '—')} · actor ${esc(stop.actor || '—')} · at ${esc(v7MissionWhen(stop.at))}${stop.signaledAt ? ` · signaled ${esc(v7MissionWhen(stop.signaledAt))}` : ''}</dd></dl>` : '';
+  return `<div class="v7-kpi-grid">
+      <div class="v7-kpi"><span class="muted small">Night Shift status</span><strong data-v7m-night-status="${esc(nightShift.status || '')}">${esc(nightShift.status || 'not reported')}</strong><span class="muted small">at ${esc(v7MissionWhen(nightShift.at))} · revision ${v7FmtInt(nightShift.revision)}</span></div>
+      <div class="v7-kpi"><span class="muted small">Session</span><span class="small"><code data-v7m-night-session="1">${esc(nightShift.sessionId || 'not reported')}</code></span><span class="muted small">state key ${esc(nightShift.stateKey || 'not reported')}</span></div>
+      <div class="v7-kpi"><span class="muted small">Dispatch</span><strong>${nightShift.dispatchOpen === true ? 'open' : 'blocked'}</strong><span class="muted small">${esc(nightShift.dispatchBlockedReason || 'no blocked reason')}</span></div>
+      <div class="v7-kpi"><span class="muted small">Window</span><strong>${esc(windowObj.phase || 'not reported')}</strong><span class="muted small">${esc(windowObj.timezone || 'not reported')} · ${esc(windowObj.startLocal || '—')} → ${esc(windowObj.endLocal || '—')} · start ${esc(v7MissionWhen(windowObj.startAt))} · expiry ${esc(v7MissionWhen(windowObj.expiryAt))} (${esc(windowObj.expiryReason || 'not reported')})</span></div>
+      <div class="v7-kpi" data-v7m-night-counts="1"><span class="muted small">Task counts</span><span class="small">pending ${v7FmtInt(counts.pending)} · waiting approval ${v7FmtInt(counts.waitingApproval)} · blocked ${v7FmtInt(counts.blocked)} · in flight ${v7FmtInt(counts.inFlight)} · succeeded ${v7FmtInt(counts.succeeded)} · failed ${v7FmtInt(counts.failed)} · skipped ${v7FmtInt(counts.skipped)} · cancelled ${v7FmtInt(counts.cancelled)}</span></div>
+      <div class="v7-kpi" data-v7m-night-budget="1"><span class="muted small">Budget</span><span class="small">${esc(budget.currency || 'currency not reported')} · max ${v7FmtInt(budget.maxSpendMinor)} · spent ${v7FmtInt(budget.spentMinor)} · reserved ${v7FmtInt(budget.reservedMinor)} · committed ${v7FmtInt(budget.committedMinor)} · remaining ${v7FmtInt(budget.remainingMinor)} (minor units)${budget.overBudget === true ? ' · over budget' : ''}${Array.isArray(budget.unknownCosts) && budget.unknownCosts.length ? ` · ${budget.unknownCosts.length} unknown-cost record(s)` : ''}</span></div>
+    </div>
+    ${pending ? `<div class="v7-alert" role="alert" data-v7m-pending-reconciliation="1"><strong>Reconciliation required (${esc(pending.reason || 'restart')}).</strong> In-flight tasks: ${esc((Array.isArray(pending.taskIds) ? pending.taskIds : []).join(', ') || 'none reported')} — dispatch is blocked until they are reconciled. No dispatch or retry is offered here.</div>` : ''}
+    ${stopText}
+    ${expiry ? `<dl class="v7-dl" data-v7m-night-expiry="1"><dt>Expiry</dt><dd>expired at ${esc(v7MissionWhen(expiry.expiredAt))} · detected ${esc(v7MissionWhen(expiry.detectedAt))} · reason ${esc(expiry.reason || '—')} · epoch ${v7FmtInt(expiry.epoch)} · signals emitted ${esc(v7MissionWhen(expiry.signalsEmittedAt))}</dd></dl>` : ''}
+    <div class="v7-toolbar" data-v7m-night-actions="1">
+      <button type="button" class="btn" data-v7m-night-tick="1"${busy ? ' disabled' : ''}>Tick clock-driven state…</button>
+      ${nightShift.status === 'active' ? `<button type="button" class="btn" data-v7m-night-stop="1"${busy ? ' disabled' : ''}>Stop Night Shift…</button>` : ''}
+      <span class="muted small">Tick materialises expiry/dependency skips/completion only — it never dispatches, retries or calls a provider. Stop asks for confirmation and persists the stopped state before checkpoint signals.</span>
+    </div>
+    ${v7MissionNightReconcileHtml(nightShift)}
+    <div class="v7-subhead" data-v7m-pending-approvals-heading="1">Pending Night Shift approvals (${v7FmtInt(pendingApprovals.length)})</div>
+    ${approvalRows}
+    <div class="v7-subhead">Stored tasks (${v7FmtInt(tasks.length)}${tasks.length > 100 ? ', first 100 shown' : ''})</div>
+    <ul class="v7-compact-list" data-v7m-night-tasks="1">${taskRows}</ul>
+    <p class="muted small" data-v7m-night-signals="1">Checkpoint signals recorded: ${v7FmtInt(signals.length)} · audit records in tail: ${v7FmtInt(audit.length)} · failure stats: ${esc(JSON.stringify(nightShift.failureStats || {}))}</p>
+    <details class="v7-details" data-v7m-night-audit="1"><summary>Audit tail (${v7FmtInt(audit.length)})</summary>
+      ${audit.length ? `<ul class="v7-compact-list">${audit.slice(-20).map((entry) => `<li><code>${esc(entry.action || entry.type || 'event')}</code>${entry.at ? ` · ${esc(v7MissionWhen(entry.at))}` : ''}${entry.taskId ? ` · ${esc(entry.taskId)}` : ''}</li>`).join('')}</ul>` : '<p class="muted small">No audit records in the returned tail.</p>'}
+    </details>`;
+}
+
+function settingsV7MissionBodyHtml() {
+  const ui = settingsV7MissionUi;
+  if (ui.blocked) {
+    return `<div class="v7-alert" role="alert" data-v7m-blocked="1" data-v7m-owner-only-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'This account cannot read or change V7 mission control.')} <button type="button" class="btn small" data-v7m-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  }
+  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7m-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7m-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7MissionWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''} · on-demand reads only (no polling timer)</span></div>`;
+  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7m-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7m-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  const mission = v7MissionSectionShell('mission', 'Mission Control', 'GET /api/v1/v7/mission-control — authorized goal rows with the runtime-computed weight-based verified %, blockers, spend, next action and owner decisions.', v7MissionSectionContent('mission', 'Mission Control', v7MissionMissionHtml));
+  const report = v7MissionSectionShell('report', 'Morning report', 'GET /api/v1/v7/morning-report — finished, evidence, failed, skipped, changed, cost, in-flight and pending owner decisions.', v7MissionSectionContent('report', 'Morning report', v7MissionReportHtml));
+  const runtime = ui.mission && V7MissionHasRuntime(ui.mission)
+    ? v7MissionSectionShell('runtime', 'Runtime context & pending approvals', 'Read-only summary from the additive runtime block of the Mission Control route (approvals, budget, watchdog, emergency, Night Shift summary, sources).', v7MissionRuntimeHtml(ui.mission.runtime))
+    : '';
+  const night = v7MissionSectionShell('nightShift', 'Night Shift', 'GET /api/v1/v7/night-shift/status and POST /api/v1/v7/night-shift/{preview,start,tick,stop,resume,reconcile,decide} — explicit preview digest + confirmation to start; no dispatch, retry or provider call is offered.', v7MissionSectionContent('nightShift', 'Night Shift status', (nightShift) => `${v7MissionNightShiftHtml(nightShift)}${v7MissionNightFormHtml()}${v7MissionNightPreviewHtml()}`));
+  return `${toolbar}${action}${mission}${report}${runtime}${night}`;
+}
+function V7MissionHasRuntime(mission) { return v7IsRecord(mission) && v7IsRecord(mission.runtime); }
+function settingsV7MissionHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-mission" data-settings-card="v7-mission"${settingsPanelHiddenAttr('v7-mission', filter)} aria-labelledby="v3-settings-v7-mission-title">
+      <div class="v7-head"><div><h3 id="v3-settings-v7-mission-title">V7 Mission Control</h3><p class="muted small">Live owner-only Mission Control, morning report and Night Shift controls from the wired V7 orchestration routes. Verified % is weight-based and runtime-computed; spend is shown in minor units with no FX conversion. Nothing here dispatches a task, calls a provider or sends a notification.</p></div></div>
+      <p class="v7-owner-note muted small" data-v7m-owner-note="1"><strong>Owner-only.</strong> Only the instance owner can read or change these controls. Other signed-in accounts receive 403 and are shown no live state; no request is sent when the signed-in account is identified as a non-owner.</p>
+      <div id="v3-settings-v7-mission-body" class="v7-body" aria-live="polite">${settingsV7MissionBodyHtml()}</div>
+    </section>`;
+}
+function paintSettingsV7MissionPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-settings-v7-mission-body');
+  if (!body) return false;
+  const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? active.id : null;
+  const activeValue = active && typeof active.value === 'string' ? active.value : null;
+  const activeChecked = active && typeof active.checked === 'boolean' ? active.checked : null;
+  body.innerHTML = settingsV7MissionBodyHtml();
+  if (activeId) {
+    let el = null;
+    try { el = document.getElementById(activeId); } catch { el = null; }
+    if (el) {
+      if (activeValue !== null && el !== active && 'value' in el) { try { el.value = activeValue; } catch { /* focus restoration is best effort */ } }
+      if (activeChecked !== null && el !== active && 'checked' in el) { try { el.checked = activeChecked; } catch { /* best effort */ } }
+      try { if (typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* best effort */ }
+    }
+  }
+  return true;
+}
+
+function v7MissionMissionValid(raw) {
+  if (!v7IsRecord(raw) || raw.schema !== 'shall.missionControl.v1') return false;
+  if (!Array.isArray(raw.rows) || !v7IsRecord(raw.summary)) return false;
+  if (typeof raw.summary.rowCount !== 'number' || !v7IsRecord(raw.summary.byState)) return false;
+  if (raw.rows.some((row) => !v7IsRecord(row) || typeof row.id !== 'string' || typeof row.state !== 'string')) return false;
+  return true;
+}
+function v7MissionReportValid(raw) {
+  if (!v7IsRecord(raw) || raw.schema !== 'shall.missionControl.morningReport.v1') return false;
+  if (!v7IsRecord(raw.counts) || !v7IsRecord(raw.summary) || !v7IsRecord(raw.cost)) return false;
+  if (!v7IsRecord(raw.window) || !v7IsRecord(raw.ownerDecisions) || !v7IsRecord(raw.ownerDecisions.byUrgency)) return false;
+  for (const key of ['finished', 'evidence', 'failed', 'skipped', 'changed', 'inFlight']) if (!Array.isArray(raw[key])) return false;
+  return true;
+}
+function v7MissionNightShiftValid(raw) {
+  if (!v7IsRecord(raw) || typeof raw.started !== 'boolean' || typeof raw.status !== 'string') return false;
+  if (!Array.isArray(raw.signals) || !Array.isArray(raw.auditTail)) return false;
+  if (raw.started === true && (!Array.isArray(raw.tasks) || !v7IsRecord(raw.window) || !v7IsRecord(raw.counts))) return false;
+  return true;
+}
+async function loadSettingsV7Mission(options = {}) {
+  void options;
+  const ui = settingsV7MissionUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true; ui.blocked = true; ui.blockedKind = 'owner';
+    ui.blockedMessage = 'This account is signed in but is not the instance owner. V7 mission control cannot be read or changed; no request was sent.';
+    ui.mission = null; ui.report = null; ui.nightShift = null; ui.sectionErrors = {};
+    ui.preview = null; ui.previewInput = null; ui.reconcile = {};
+    paintSettingsV7MissionPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  const seq = ++ui.loadSeq;
+  ui.loading = true;
+  paintSettingsV7MissionPanel();
+  const results = await Promise.all(V7_MISSION_LOAD_REQUESTS.map(async (request) => {
+    try { return { ...request, value: await api(request.path), error: null }; }
+    catch (error) { return { ...request, value: null, error: v7MissionUiError(error, request.label) }; }
+  }));
+  if (seq !== ui.loadSeq) return false;
+  const ownerError = results.find((result) => result.error && result.error.kind === 'owner');
+  if (ownerError) {
+    ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+    ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = ownerError.error.message;
+    ui.mission = null; ui.report = null; ui.nightShift = null; ui.sectionErrors = {};
+    ui.preview = null; ui.previewInput = null; ui.reconcile = {};
+    paintSettingsV7MissionPanel();
+    return false;
+  }
+  const byKey = {}; for (const result of results) byKey[result.key] = result;
+  const errors = {};
+  let mission = null; let report = null; let nightShift = null;
+  const mc = byKey.mission;
+  if (mc.error) errors.mission = mc.error;
+  else if (!v7MissionMissionValid(mc.value)) errors.mission = v7MissionShapeError('Mission Control');
+  else mission = mc.value;
+  const mr = byKey.report;
+  if (mr.error) errors.report = mr.error;
+  else if (!v7MissionReportValid(mr.value)) errors.report = v7MissionShapeError('Morning report');
+  else report = mr.value;
+  const ns = byKey.nightShift;
+  if (ns.error) errors.nightShift = ns.error;
+  else if (!v7MissionNightShiftValid(ns.value)) errors.nightShift = v7MissionShapeError('Night Shift status');
+  else nightShift = ns.value;
+  ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null;
+  ui.mission = mission; ui.report = report; ui.nightShift = nightShift; ui.sectionErrors = errors;
+  ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+  if (!ui.formDefaultsApplied) {
+    ui.formDefaultsApplied = true;
+    if (!ui.nightForm.workspaceId && state.workspaceId) ui.nightForm.workspaceId = String(state.workspaceId);
+    if (!ui.nightForm.selectedProjects && state.projectId) ui.nightForm.selectedProjects = String(state.projectId);
+    if (mission && typeof mission.timezone === 'string' && mission.timezone) ui.nightForm.timezone = mission.timezone;
+    const currency = mission && v7IsRecord(mission.runtime) && v7IsRecord(mission.runtime.budget) ? mission.runtime.budget.currency : null;
+    if (typeof currency === 'string' && /^[A-Za-z]{3}$/.test(currency)) ui.nightForm.currency = currency.toUpperCase();
+  }
+  paintSettingsV7MissionPanel();
+  return Object.keys(errors).length === 0;
+}
+function refreshSettingsV7Mission() {
+  const ui = settingsV7MissionUi;
+  ui.actionError = null; ui.actionNotice = null;
+  return loadSettingsV7Mission({ reason: 'manual-refresh' });
+}
+
+function handleSettingsV7MissionInput(target) {
+  const ds = target && target.dataset ? target.dataset : null;
+  if (!ds) return false;
+  const ui = settingsV7MissionUi;
+  if (ds.v7mFilter) {
+    if (ds.v7mFilter === 'query') ui.filters.query = String(target.value ?? '');
+    else if (ds.v7mFilter === 'state') ui.filters.state = String(target.value ?? 'all');
+    else if (ds.v7mFilter === 'needsAction') ui.filters.needsAction = Boolean(target.checked);
+    else return false;
+    paintSettingsV7MissionPanel();
+    return true;
+  }
+  if (ds.v7mField) {
+    if (ds.v7mField === 'tasksJson') settingsV7MissionUi.nightTasksJson = String(target.value ?? '');
+    else if (Object.prototype.hasOwnProperty.call(ui.nightForm, ds.v7mField)) ui.nightForm[ds.v7mField] = String(target.value ?? '');
+    else return false;
+    // Any edit invalidates the previewed snapshot + digest: never start with a
+    // digest that describes different config/tasks.
+    ui.preview = null; ui.previewInput = null;
+    return true;
+  }
+  if (ds.v7mRecTask && ds.v7mRecField) {
+    const taskId = String(ds.v7mRecTask);
+    if (!v7IsRecord(ui.reconcile[taskId])) ui.reconcile[taskId] = {};
+    if (ds.v7mRecField === 'outcome') ui.reconcile[taskId].outcome = String(target.value ?? '');
+    else if (ds.v7mRecField === 'actualCostMinor') ui.reconcile[taskId].actualCostMinor = String(target.value ?? '');
+    else return false;
+    return true;
+  }
+  return false;
+}
+function handleSettingsV7MissionChange(target) {
+  const ds = target && target.dataset ? target.dataset : null;
+  if (!ds) return false;
+  if (ds.v7mFilter || ds.v7mField || (ds.v7mRecTask && ds.v7mRecField)) return handleSettingsV7MissionInput(target);
+  return false;
+}
+
+function v7MissionNightConfigFromForm() {
+  const ui = settingsV7MissionUi;
+  const f = ui.nightForm;
+  const workspaceId = String(f.workspaceId || '').trim();
+  if (!workspaceId) return { ok: false, error: 'Enter the workspace id before previewing Night Shift.' };
+  const selectedProjects = v7MissionSplitList(f.selectedProjects);
+  if (!selectedProjects.length) return { ok: false, error: 'Enter at least one project id (comma separated) before previewing Night Shift.' };
+  const allowedTools = v7MissionSplitList(f.allowedTools);
+  const notificationExceptions = v7MissionSplitList(f.notificationExceptions);
+  const timezone = String(f.timezone || '').trim();
+  const startLocal = String(f.startLocal || '').trim();
+  const endLocal = String(f.endLocal || '').trim();
+  if (!timezone) return { ok: false, error: 'Enter the Night Shift window timezone (IANA name) before previewing.' };
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startLocal) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(endLocal)) return { ok: false, error: 'Window startLocal/endLocal must use HH:MM (24-hour). Nothing was sent.' };
+  if (startLocal === endLocal) return { ok: false, error: 'Window startLocal and endLocal must differ. Nothing was sent.' };
+  const currency = String(f.currency || '').trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, error: 'Currency must be a 3-letter uppercase code before previewing.' };
+  const integers = {};
+  for (const [key, label, min] of [['maxSpendMinor', 'maxSpendMinor', 0], ['maxRetries', 'maxRetries', 0], ['maxParallelism', 'maxParallelism', 1], ['maxConsecutiveFailures', 'maxConsecutiveFailures', 1]]) {
+    const raw = String(f[key] ?? '').trim();
+    if (!/^\d+$/.test(raw)) return { ok: false, error: `${label} must be a whole non-negative integer. Nothing was sent.` };
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value) || value < min) return { ok: false, error: `${label} must be a safe integer >= ${min}. Nothing was sent.` };
+    integers[key] = value;
+  }
+  if (allowedTools.length === 0) return { ok: false, error: 'Enter at least one allowed tool before previewing Night Shift.' };
+  let tasks = null;
+  try { tasks = JSON.parse(String(ui.nightTasksJson || '[]')); } catch { return { ok: false, error: 'Tasks must be valid JSON. Nothing was sent.' }; }
+  if (!Array.isArray(tasks) || tasks.length === 0) return { ok: false, error: 'Enter a non-empty JSON array of Night Shift task objects before previewing. Nothing was sent.' };
+  const config = {
+    ownerId: 'owner',
+    workspaceId,
+    selectedProjects,
+    allowedTools,
+    window: { timezone, startLocal, endLocal },
+    maxSpendMinor: integers.maxSpendMinor,
+    currency,
+    maxRetries: integers.maxRetries,
+    maxParallelism: integers.maxParallelism,
+    notificationExceptions,
+    stopRules: { maxConsecutiveFailures: integers.maxConsecutiveFailures },
+  };
+  return { ok: true, config, tasks };
+}
+function v7MissionUnexpected(message) {
+  const error = new Error(message);
+  error.code = 'ui/unexpected-shape'; error.status = 200;
+  return error;
+}
+function v7MissionFormError(message) {
+  const ui = settingsV7MissionUi;
+  ui.actionError = message; ui.actionNotice = null;
+  paintSettingsV7MissionPanel();
+  return false;
+}
+function v7MissionBusyStart(busy) {
+  const ui = settingsV7MissionUi;
+  ui.busy = busy; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7MissionPanel();
+}
+async function previewV7MissionNightShift() {
+  const ui = settingsV7MissionUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ui.nightShift) return v7MissionFormError('Night Shift status is not loaded; preview was not requested.');
+  const built = v7MissionNightConfigFromForm();
+  if (!built.ok) return v7MissionFormError(built.error);
+  v7MissionBusyStart('night-preview');
+  let previewOk = false;
+  try {
+    const result = await post(V7_MISSION.nightShiftPreview, { config: built.config, tasks: built.tasks });
+    if (!v7IsRecord(result) || typeof result.ready !== 'boolean' || !Array.isArray(result.blockers)
+      || typeof result.previewDigest !== 'string'
+      || !v7IsRecord(result.plan) || !v7IsRecord(result.window) || !v7IsRecord(result.hostReadiness)) {
+      throw v7MissionUnexpected('The runtime returned an unexpected Night Shift preview payload.');
+    }
+    previewOk = true;
+    ui.preview = result;
+    ui.previewInput = { config: built.config, tasks: built.tasks, hostReadiness: result.hostReadiness };
+    ui.actionNotice = result.ready === true
+      ? 'Preview ready. Tick the explicit start confirmation and then Start to submit the digest.'
+      : `Preview computed but not ready: ${result.blockers.join(', ') || 'runtime reported blockers'}. Nothing was started.`;
+  } catch (error) {
+    ui.preview = null; ui.previewInput = null;
+    ui.actionError = v7MissionUiError(error, 'Night Shift preview').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7Mission({ reason: 'after-night-preview' });
+  if (previewOk) paintSettingsV7MissionPanel();
+  return previewOk;
+}
+async function startV7MissionNightShift() {
+  const ui = settingsV7MissionUi;
+  if (ui.loading || ui.busy) return false;
+  if (!v7IsRecord(ui.preview) || !v7IsRecord(ui.previewInput)) return v7MissionFormError('Preview Night Shift first. No start was sent without a previewDigest.');
+  if (ui.preview.ready !== true) return v7MissionFormError('The preview is not ready; the runtime would refuse to start it. Nothing was sent.');
+  let explicit = false;
+  try { const box = typeof document !== 'undefined' && document.getElementById ? document.getElementById(V7_MISSION_START_CONFIRM_ID) : null; explicit = Boolean(box && box.checked === true); } catch { explicit = false; }
+  if (!explicit) return v7MissionFormError('Tick the explicit start confirmation for this preview (showing its digest) before starting. Nothing was sent.');
+  const digest = String(ui.preview.previewDigest || '');
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm(`Start the previewed Night Shift with previewDigest ${digest}? The runtime will re-validate the digest, host readiness, workspace/projects and budget before writing any state.`); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7MissionBusyStart('night-start');
+  let started = false; let startedStatus = '';
+  try {
+    const body = {
+      config: ui.previewInput.config,
+      tasks: ui.previewInput.tasks,
+      hostReadiness: ui.previewInput.hostReadiness,
+      previewDigest: digest,
+      explicitStart: true,
+    };
+    const result = await post(V7_MISSION.nightShiftStart, body);
+    if (!v7IsRecord(result) || result.started !== true || typeof result.status !== 'string') throw v7MissionUnexpected('The runtime returned an unexpected Night Shift start payload.');
+    started = true; startedStatus = result.status;
+    ui.actionNotice = `Night Shift started (${startedStatus}) with preview digest ${digest.slice(0, 12)}… Re-reading live runtime state…`;
+    ui.preview = null; ui.previewInput = null;
+  } catch (error) {
+    ui.actionError = v7MissionUiError(error, 'Night Shift start').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7Mission({ reason: 'after-night-start' });
+  if (started) {
+    ui.actionNotice = `Night Shift started (${startedStatus}) with preview digest ${digest.slice(0, 12)}….`;
+    paintSettingsV7MissionPanel();
+  }
+  return started;
+}
+async function tickV7MissionNightShift() {
+  const ui = settingsV7MissionUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ui.nightShift || ui.nightShift.started !== true) return v7MissionFormError('No Night Shift session is stored; tick was not sent.');
+  v7MissionBusyStart('night-tick');
+  let applied = false;
+  try {
+    const result = await post(V7_MISSION.nightShiftTick, {});
+    if (!v7IsRecord(result) || typeof result.status !== 'string') throw v7MissionUnexpected('The runtime returned an unexpected Night Shift tick payload.');
+    applied = true;
+    ui.actionNotice = `Tick applied: status ${result.status}${result.expired === true ? ' (expired)' : ''}${result.statusChangedToExpired === true ? ' · transitioned to expired' : ''}. No dispatch was performed. Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7MissionUiError(error, 'Night Shift tick').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7Mission({ reason: 'after-night-tick' });
+  if (applied) paintSettingsV7MissionPanel();
+  return applied;
+}
+async function stopV7MissionNightShift() {
+  const ui = settingsV7MissionUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ui.nightShift || ui.nightShift.status !== 'active') return v7MissionFormError('Only an active Night Shift session can be stopped here. Nothing was sent.');
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm('Stop this Night Shift session? The runtime persists the stopped state before emitting checkpoint signals; in-flight work would be asked to checkpoint. This does not kill a process.'); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7MissionBusyStart('night-stop');
+  let stopped = false; let stoppedStatus = '';
+  try {
+    const result = await post(V7_MISSION.nightShiftStop, {});
+    if (!v7IsRecord(result) || typeof result.changed !== 'boolean' || typeof result.status !== 'string') throw v7MissionUnexpected('The runtime returned an unexpected Night Shift stop payload.');
+    stopped = true; stoppedStatus = result.status;
+    ui.actionNotice = `Night Shift stop processed (status ${stoppedStatus}, changed ${result.changed === true ? 'yes' : 'no'}). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7MissionUiError(error, 'Night Shift stop').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7Mission({ reason: 'after-night-stop' });
+  if (stopped) paintSettingsV7MissionPanel();
+  return stopped;
+}
+function v7MissionReconciliationEntries(nightShift) {
+  const tasks = nightShift && Array.isArray(nightShift.tasks) ? nightShift.tasks.filter((task) => task && task.status === 'in_flight') : [];
+  const ids = tasks.map((task) => task.id).filter(Boolean);
+  if (!ids.length) return { ok: false, error: 'No in-flight tasks are reported; no reconciliation entries exist to send.' };
+  const entries = [];
+  for (const taskId of ids) {
+    const entry = v7IsRecord(settingsV7MissionUi.reconcile[taskId]) ? settingsV7MissionUi.reconcile[taskId] : {};
+    const outcome = String(entry.outcome || 'succeeded');
+    if (!V7_MISSION_RECONCILE_OUTCOMES.includes(outcome)) return { ok: false, error: `Choose a reconciliation outcome for task ${taskId}.` };
+    const rawCost = String(entry.actualCostMinor === undefined || entry.actualCostMinor === null ? '' : entry.actualCostMinor).trim();
+    if (!/^\d+$/.test(rawCost)) return { ok: false, error: `Enter a whole non-negative actualCostMinor for task ${taskId}. Nothing was sent.` };
+    const actualCostMinor = Number(rawCost);
+    if (!Number.isSafeInteger(actualCostMinor)) return { ok: false, error: `actualCostMinor for task ${taskId} is too large. Nothing was sent.` };
+    entries.push({ taskId, outcome, actualCostMinor });
+  }
+  return { ok: true, entries };
+}
+async function decideV7MissionApproval(taskId, decision) {
+  const ui = settingsV7MissionUi;
+  if (ui.loading || ui.busy) return false;
+  if (!nightShiftAllowsDecision(taskId, decision)) return v7MissionFormError('Choose approve or reject for a currently pending Night Shift task approval. Nothing was sent.');
+  const ns = ui.nightShift || {};
+  const approval = (Array.isArray(ns.pendingApprovals) ? ns.pendingApprovals : []).find((entry) => entry && entry.taskId === taskId);
+  if (!approval || typeof approval.digest !== 'string' || !approval.digest) return v7MissionFormError('The pending approval and its exact task digest are not loaded. Nothing was sent.');
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm(`${decision === 'approved' ? 'Approve' : 'Reject'} Night Shift task "${approval.title || taskId}" (${taskId}) with digest ${approval.digest}? This is a single-use, digest-bound decision written only to the Night Shift ledger.`); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7MissionBusyStart(`night-decide:${taskId}`);
+  let decided = false;
+  try {
+    const result = await post(V7_MISSION.nightShiftDecide, { taskId, decision, digest: approval.digest });
+    if (!v7IsRecord(result) || !v7IsRecord(result.task)) throw v7MissionUnexpected('The runtime returned an unexpected Night Shift decision payload.');
+    decided = true;
+    ui.actionNotice = `Night Shift task ${taskId} decision recorded (${decision}). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7MissionUiError(error, 'Night Shift decision').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7Mission({ reason: 'after-night-decide' });
+  if (decided) paintSettingsV7MissionPanel();
+  return decided;
+}
+function nightShiftAllowsDecision(taskId, decision) {
+  if (typeof taskId !== 'string' || !taskId) return false;
+  if (decision !== 'approved' && decision !== 'rejected') return false;
+  return true;
+}
+async function reconcileV7MissionNightShift() {
+  const ui = settingsV7MissionUi;
+  if (ui.loading || ui.busy) return false;
+  const ns = ui.nightShift;
+  if (!ns || !v7IsRecord(ns.pendingReconciliation)) return v7MissionFormError('No restart reconciliation is pending; nothing was sent.');
+  const built = v7MissionReconciliationEntries(ns);
+  if (!built.ok) return v7MissionFormError(built.error);
+  const taskIds = built.entries.map((entry) => entry.taskId);
+  const pendingIds = Array.isArray(ns.pendingReconciliation.taskIds) ? ns.pendingReconciliation.taskIds : [];
+  if (!pendingIds.every((id) => taskIds.includes(id))) return v7MissionFormError('The reconciliation form does not cover every pending task. Nothing was sent.');
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm(`Reconcile ${built.entries.length} in-flight Night Shift task(s): ${taskIds.join(', ')}? This settles them with the entered outcomes/costs and never dispatches work.`); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7MissionBusyStart('night-reconcile');
+  let reconciled = false;
+  try {
+    const result = await post(V7_MISSION.nightShiftReconcile, { outcomes: built.entries });
+    if (!v7IsRecord(result) || result.reconciled !== true) throw v7MissionUnexpected('The runtime returned an unexpected Night Shift reconcile payload.');
+    reconciled = true;
+    ui.actionNotice = `Reconciled ${built.entries.length} task(s). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7MissionUiError(error, 'Night Shift reconcile').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7Mission({ reason: 'after-night-reconcile' });
+  if (reconciled) paintSettingsV7MissionPanel();
+  return reconciled;
+}
+async function resumeV7MissionNightShift() {
+  const ui = settingsV7MissionUi;
+  if (ui.loading || ui.busy) return false;
+  const ns = ui.nightShift;
+  if (!ns || ns.status !== 'stopped') return v7MissionFormError('Only a stopped Night Shift session can be resumed here. Nothing was sent.');
+  const inFlight = Array.isArray(ns.tasks) ? ns.tasks.filter((task) => task && task.status === 'in_flight') : [];
+  let entries = [];
+  if (inFlight.length) {
+    const built = v7MissionReconciliationEntries(ns);
+    if (!built.ok) return v7MissionFormError(built.error);
+    entries = built.entries;
+  }
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm('Resume this stopped Night Shift session with explicit re-authorization? The runtime lifts the stop flag only after validating every reconciliation entry; an expired window resumes to expired. This sends explicitReauthorize: true and never an actor.'); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7MissionBusyStart('night-resume');
+  let resumed = false; let resumedStatus = '';
+  try {
+    const result = await post(V7_MISSION.nightShiftResume, { explicitReauthorize: true, reconciliation: entries });
+    if (!v7IsRecord(result) || typeof result.status !== 'string') throw v7MissionUnexpected('The runtime returned an unexpected Night Shift resume payload.');
+    resumed = true; resumedStatus = result.status;
+    ui.actionNotice = `Night Shift resume processed (status ${resumedStatus}${result.resumed === false ? ` · ${result.reason || 'not resumed'}` : ''}). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7MissionUiError(error, 'Night Shift resume').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7Mission({ reason: 'after-night-resume' });
+  if (resumed) paintSettingsV7MissionPanel();
+  return resumed;
+}
+
 // V6.5 — Settings → Models: auto-detected installed Ollama models with
 // persisted enable/disable switches + the curated offline marketplace.
 //
@@ -16039,6 +17052,7 @@ async function openAccountSettings() {
     }
     if (state.view === 'settings') loadSettingsV7({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsV7Data({ reason: 'account-menu' }).catch(() => {});
+    if (state.view === 'settings') loadSettingsV7Mission({ reason: 'account-menu' }).catch(() => {});
     const meta = viewMetaFor('settings'); setHeaderText(meta[0], meta[1]);
     a.settingsOpen = true;
   }
@@ -17092,6 +18106,16 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.settingsNav) { selectSettingsNav(t.dataset.settingsNav); return; }
     if (t.dataset && t.dataset.v7SettingsNav) { selectSettingsNav(t.dataset.v7SettingsNav); return; }
     if (t.dataset && t.dataset.v7DataNav) { selectSettingsNav(t.dataset.v7DataNav); return; }
+    if (t.dataset && t.dataset.v7MissionNav) { selectSettingsNav(t.dataset.v7MissionNav); return; }
+    if (t.dataset && t.dataset.v7mRefresh !== undefined) { refreshSettingsV7Mission().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mFilterClear !== undefined) { settingsV7MissionUi.filters = { query: '', state: 'all', needsAction: false }; paintSettingsV7MissionPanel(); return; }
+    if (t.dataset && t.dataset.v7mNightPreview !== undefined) { previewV7MissionNightShift().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mNightStart !== undefined) { startV7MissionNightShift().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mNightTick !== undefined) { tickV7MissionNightShift().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mNightStop !== undefined) { stopV7MissionNightShift().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mNightReconcile !== undefined) { reconcileV7MissionNightShift().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mNightResume !== undefined) { resumeV7MissionNightShift().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mNightDecide) { decideV7MissionApproval(t.dataset.v7mNightDecide, t.dataset.v7mDecision).catch(() => {}); return; }
     if (t.dataset && t.dataset.v7Refresh !== undefined) { refreshSettingsV7().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitSave !== undefined) { saveSettingsV7Limit().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitRemove) { removeSettingsV7Limit(t.dataset.v7LimitRemove).catch(() => {}); return; }
@@ -17143,6 +18167,7 @@ function handleViewChange(e) {
   const t = e.target;
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
   if (state.view === 'settings' && handleSettingsV7DataChange(t)) return;
+  if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
   if (t && handleSettingsModelsFilter(t)) return;
   if (t.id === 'v3-font-scale') { applyFontScale(t.value); return; }
@@ -17626,6 +18651,7 @@ function bindStatic() {
   viewEl.addEventListener('input', (e) => {
     if (state.view === 'settings' && handleSettingsV7FieldInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7DataFieldInput(e.target)) return;
+    if (state.view === 'settings' && handleSettingsV7MissionInput(e.target)) return;
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;
     if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }
