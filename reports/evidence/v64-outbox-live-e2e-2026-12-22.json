@@ -1,0 +1,245 @@
+{
+  "kind": "v64-outbox-live-e2e",
+  "startedAt": "2026-12-22T06:40:22.214Z",
+  "finishedAt": "2026-12-22T06:41:03.581Z",
+  "ok": true,
+  "branch": "swarm/v64-outbox-live",
+  "baseCommit": "8c239d2c50eeb2d14211b841b4cf3dabbbdf8d72",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4"
+  },
+  "runtime": {
+    "port": 52051,
+    "db": "temp SQLite file (real migrations)",
+    "dataDirIsTemp": true,
+    "authConfigured": true,
+    "autoStartScheduler": false,
+    "workspaceId": "w_e3825ba9825cd9fd"
+  },
+  "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1) — real Google never contacted",
+  "account": {
+    "name": "Outbox Live Owner",
+    "email": "w152-outbox-owner@example.invalid",
+    "subject": "google-sub-w152-outbox-owner"
+  },
+  "project": {
+    "id": "prj_w152_outbox_live",
+    "name": "W152 Outbox Live Project"
+  },
+  "optInEnv": "SHALL_V64_OUTBOX_E2E=1",
+  "command": "SHALL_V64_OUTBOX_E2E=1 SHALL_V64_OUTBOX_E2E_SCREENSHOT_DIR=reports/screenshots SHALL_V64_OUTBOX_E2E_EVIDENCE=reports/evidence/v64-outbox-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-outbox-live-e2e.test.js",
+  "checks": {
+    "signIn": {
+      "via": "real landing sign-in → loopback IdP → callback → /v3",
+      "email": "w152-outbox-owner@example.invalid",
+      "accountIdTail": "99548b",
+      "cookieHttpOnly": true
+    },
+    "indicator": {
+      "visibleInUnifiedSidebar": true,
+      "sidebarHasModelClass": true,
+      "box": {
+        "width": 251,
+        "height": 53
+      },
+      "initialState": "clear",
+      "initialText": "Outbox clear 0 pending · 0 failed · 0 conflict"
+    },
+    "onlineSend": {
+      "composerCleared": true,
+      "promptRowsForText": 1,
+      "commandIdTail": "8821bb",
+      "promptRowId": "pr_2b63c3f0",
+      "outboxTotalAfterOnlineSend": 0,
+      "indicatorState": "clear"
+    },
+    "trulyOffline": {
+      "contextOffline": true,
+      "realOfflineEvent": true,
+      "indicatorState": "offline",
+      "panelOfflineNote": true,
+      "bestEffortPauseReachedRuntime": false,
+      "outboxTotal": 0,
+      "recoveredToClearOnOnline": true
+    },
+    "offlineQueue": {
+      "navigatorOnLine": false,
+      "offlineEvent": true,
+      "gatePausedReason": "offline",
+      "abortedPromptPost": {
+        "path": "/api/v1/prompts",
+        "method": "POST"
+      },
+      "fallbackPath": "/api/v1/outbox",
+      "sameCommandId": true,
+      "samePayloadDeepEqual": true,
+      "commandIdTail": "59d768",
+      "composerCleared": true,
+      "pendingCount": 1,
+      "listedEntryOmitsPayload": true,
+      "storedPayloadEqualsPromptPayload": true,
+      "duplicateEnqueueStatus": 200,
+      "duplicateFlag": true,
+      "outboxRowsForCommandId": 1,
+      "promptRowsBeforeDelivery": 0,
+      "payloadTextNotInPanel": true,
+      "tokenNotInPageText": true,
+      "draftClearedFromWebStorage": true,
+      "tokenNotInWebStorage": true
+    },
+    "reconnect": {
+      "onlineEvent": true,
+      "gateResumed": true,
+      "entryState": "acked",
+      "indicatorState": "clear",
+      "promptRowsForOfflineText": 1,
+      "promptRowsForCommandId": 1,
+      "promptRowId": "pr_ec54b2d1",
+      "totalPromptRowsInProject": 2,
+      "eventsContainNoPayloadText": true
+    },
+    "conflictAcceptRemote": {
+      "seededPromptStatus": 201,
+      "enqueueStatus": 201,
+      "flushOutcome": "conflict",
+      "state": "conflict",
+      "actions": [
+        "retry",
+        "discard",
+        "accept_remote"
+      ],
+      "resolution": "accepted_remote",
+      "finalState": "acked",
+      "promptRowsForCommandId": 1,
+      "clientTextPromptRows": 0,
+      "payloadTextNotInPanel": true,
+      "indicatorAfter": "clear"
+    },
+    "failedDiscard": {
+      "enqueueStatus": 201,
+      "flushOutcome": "failed",
+      "lastErrorCode": "model/not-found",
+      "preResolution": "failed",
+      "actionsBefore": [
+        "retry",
+        "discard"
+      ],
+      "acceptRemoteOffered": false,
+      "resolution": "discarded",
+      "actionsAfter": 0,
+      "stillUnderNeedsDecision": false,
+      "promptRowsForFailedText": 0,
+      "indicatorAfter": "clear",
+      "payloadTextNotInPanel": true
+    },
+    "diagnostics": {
+      "pageErrors": 0,
+      "consoleErrorsAllowed": 3,
+      "allowedConsoleErrorPatterns": [
+        "net::ERR_FAILED (deliberate prompt POST abort)",
+        "net::ERR_INTERNET_DISCONNECTED (context offline phase)"
+      ],
+      "unexpectedConsoleErrors": 0,
+      "unexpectedHttpErrors": 0,
+      "navigationAbortedRequests": 1,
+      "requestFailures": [
+        {
+          "method": "POST",
+          "path": "/api/v1/outbox/pause",
+          "error": "net::ERR_INTERNET_DISCONNECTED"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/outbox",
+          "error": "net::ERR_INTERNET_DISCONNECTED"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/prompts",
+          "error": "net::ERR_FAILED"
+        }
+      ],
+      "httpErrors": []
+    }
+  },
+  "screenshots": [
+    "v64-outbox-live-e2e-online-sent.png",
+    "v64-outbox-live-e2e-truly-offline-panel.png",
+    "v64-outbox-live-e2e-offline-paused.png",
+    "v64-outbox-live-e2e-offline-queued-panel.png",
+    "v64-outbox-live-e2e-reconnected-delivered-panel.png",
+    "v64-outbox-live-e2e-conflict-panel.png",
+    "v64-outbox-live-e2e-failed-panel.png",
+    "v64-outbox-live-e2e-after-discard.png"
+  ],
+  "defectsFound": [
+    {
+      "id": "OUTBOX-LIVE-1",
+      "status": "fixed in this branch (apps/local-runtime/src/v3-style.css)",
+      "summary": "The unified-sidebar guard `.sidebar.sidebar-model > :not(.side-head):not(#v3-sidebar-groups):not(#v3-sidebar-footer) { display:none !important }` hid #v3-outbox-indicator, which w123 inserts as a direct child of #v3-sidebar above #v3-sidebar-footer. In the real sidebar-model UI the offline outbox indicator was display:none (boundingBox null) — invisible to users, though the DOM-shim VM test could not see CSS. The guard now also exempts #v3-outbox-indicator, and the indicator is flex:0 0 auto so it cannot be squeezed. First live run failed on `boundingBox=null`; after the fix the indicator is visible at 251×53.",
+      "firstFailure": "outbox indicator must be visible in the real sidebar (box=null)"
+    },
+    {
+      "id": "OUTBOX-LIVE-2",
+      "status": "fixed in this branch (apps/local-runtime/src/v3-client.js)",
+      "summary": "After a conflict/failed entry was resolved (discard → the module keeps state failed, resolution discarded), the panel still offered Retry / Discard for it (POST resolve → 409 outbox/already-resolved), kept it under \"Needs a decision\", and the indicator kept showing \"Failed items\". The row renderer now omits resolution buttons for any entry with a resolution; needsAttention/recent split skips resolved rows (they appear as history under Recent actions); outboxStatus/modal summary subtract resolved failed rows from counts.failed. First live run failed on `timed out waiting for resolved row hides its action buttons`; after the fix the discarded row has zero action buttons, sits under Recent actions and the indicator is Outbox clear.",
+      "firstFailure": "timed out waiting for resolved row hides its action buttons"
+    }
+  ],
+  "observations": [
+    "The sidebar indicator is inserted by w123 as a direct child of #v3-sidebar above #v3-sidebar-footer; the sidebar-model guard had to exempt it (defect OUTBOX-LIVE-1).",
+    "A truly offline browser (context.setOffline(true)) cannot reach even the loopback local runtime: the best-effort offline pause POST fails and no outbox entry can be written. The indicator still switches to Offline via the real offline event and the panel shows the offline note (asserted). The enqueue + reconnect path is proved with navigator.onLine=false + a real window offline event while only POST /api/v1/prompts is network-aborted, i.e. the documented w123 \"local runtime may still be reachable while the browser is offline\" model.",
+    "While the browser reports offline the gate is persisted with reason=offline; the online event resumed that gate and flushed through the real in-process prompt executor. A manual/auth pause was not auto-resumed (unchanged w123 behaviour, covered by the VM test).",
+    "The outbox list response omits payload; events contain no payload text; the panel, body text and web storage never showed the prompt texts or the session cookie.",
+    "counts.failed from the module still counts resolved-discarded rows (state stays failed). The client now subtracts the resolved failed rows it can see for the indicator/modal \"failed\" count; a server-side resolved-failed count would be cleaner (app.js is out of this worker scope)."
+  ],
+  "limits": [
+    "Headless Chromium only (1440×900, light theme): no physical display, screen reader, native WKWebView or mobile pass.",
+    "The loopback test IdP only stands in for Google. No real Google account, client credential or endpoint was contacted.",
+    "All data is a fresh temp SQLite file + temp data dir; no owner runtime or owner data was used.",
+    "The runtime is reachable locally while the browser is \"offline\" (the documented w123 model): phases 4-5 use navigator.onLine=false + a real window offline event plus a page.route network abort of POST /api/v1/prompts only. A truly offline browser (context.setOffline(true), phase 3) cannot reach even the local runtime, so the best-effort pause/enqueue fails there — asserted, not hidden.",
+    "The prompt scheduler is disabled (autoStartScheduler:false): prompt rows are really inserted by the real prompt route with the matching commandId, but no model/provider is started."
+  ],
+  "diagnostics": {
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+        "url": "http://127.0.0.1:52051/api/v1/outbox/pause"
+      },
+      {
+        "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+        "url": "http://127.0.0.1:52051/api/v1/outbox?order=desc&limit=100"
+      },
+      {
+        "text": "Failed to load resource: net::ERR_FAILED",
+        "url": "http://127.0.0.1:52051/api/v1/prompts"
+      }
+    ],
+    "pageErrors": [],
+    "httpErrors": [],
+    "requestFailures": [
+      {
+        "method": "GET",
+        "path": "/api/v1/plugins/adapters/status",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/outbox/pause",
+        "error": "net::ERR_INTERNET_DISCONNECTED"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/outbox",
+        "error": "net::ERR_INTERNET_DISCONNECTED"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/prompts",
+        "error": "net::ERR_FAILED"
+      }
+    ]
+  }
+}
