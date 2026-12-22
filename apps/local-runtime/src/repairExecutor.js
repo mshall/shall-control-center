@@ -1156,6 +1156,7 @@ export function createRepairService(options = {}) {
         // API contract documents 409 for both. Every one of these paths has
         // already refused the apply before any target mutation.
         const conflictRefusal = code === 'repair/precondition-changed'
+          || code === 'repair/action-not-allowed'
           || code === 'repair/backup-conflict' || code === 'repair/backup-too-large';
         return refuse(code, conflictRefusal ? 409 : 500);
       }
