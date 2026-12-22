@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-23-326 — Integrated main 3052 tests; help/QA/project/release/stop/provider cores merged; 8/8 active and device steer incorporated
+
+**Status: active; Goal revision 19; active 8/8 (harness cap 8, owner target up to 20); integrated core 3052/3003/0/49; secret scan 1486 files 0.**
+
+- Device Enrollment Steer incorporated (goal rev 19, crosswalk §17, evidence v10-device-enrollment-incorporation-2026-12-23.json, Timeline v94-device-*), no real enrollment/network action; deferred to V9.4.
+- Merged since CP-325: w293 evidenceGate pure 25 tests; w294 stopControl pure 18; w295 releaseProvenance pure 32; w297 projectDependencyGraph pure 17; w299 goalPromptWorker extraction app.js 16,277; w302 walkthrough 23; w296 contextualHelp 19; w304 Mission Control extraction app.js 15,821 parity 7; w300 help coverage 23 articles/262 queries (18 critical pending independent review); w307 helpUiController 15; w305 pluginHealth 20; w306 helpQuality 17 honest 100 findings/18 critical; w308 independent H07 benchmark 262/262 top1/top3, warm p95 8.77ms + H04 anchor defect; w310 providerEvidence 35; w303 real UI help inventory 74 surfaces/824 controls/0 help hooks RED. Main full suite after merges 3052/3003/0/49; secret 1486 0.
+- Open: W298-D1 High fixed by w301 (11/11 w298 neg + regressions merged d2d2d89); H04/H08 anchor mapping defect w311 fix active; help accuracy F-001 critical/F-002/F-003 high reported w309, docs remediation w315 active and UI copy w317 active; w309 failing audit branch held until fixed. Active workers 8/8: w311, w312(stop runtime), w313(fault lab), w314(restore drill), w315(help metadata/accuracy), w316(help bundle), w317(ui copy), w318(replay adapter).
+
 ## CP-2026-12-23-325 — Device Enrollment Steer incorporated at goal rev 19; w294/w295/w297/w299 merged; 8/8 active
 
 **Status: active; goal rev 19 (device clarification); active workers 8/8 (harness max 8, target 20); incorporation not delivery.**
