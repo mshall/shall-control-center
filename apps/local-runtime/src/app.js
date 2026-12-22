@@ -7293,7 +7293,10 @@ export function createApp({
           id: `qt_${randomBytes(9).toString('hex')}`, deletedAt: at, deletedBy: ownerIdForRequest(c),
           priorStatus: row.status, priorPriority: row.priority, priorPosition: row.position,
           priorScheduledFor: row.scheduled_for ?? null, priorVersion: currentRevision,
-          expiresAt: new Date(Date.now() + QUEUE_UNDO_WINDOW_MS).toISOString(), reason,
+          // Derive the Undo deadline from the same timestamp as deletedAt so the
+          // window is exactly QUEUE_UNDO_WINDOW_MS (a second clock read can tick
+          // over by 1 ms and make expiresAt - deletedAt 60001/59999).
+          expiresAt: new Date(Date.parse(at) + QUEUE_UNDO_WINDOW_MS).toISOString(), reason,
         };
         meta.tombstone = tombstone;
         const changed = db.prepare(`UPDATE prompt_runs SET status = 'cancelled', cancel_requested = 1, cancel_reason = 'queue_deleted',

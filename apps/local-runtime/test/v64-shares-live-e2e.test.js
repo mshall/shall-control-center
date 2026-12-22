@@ -1016,7 +1016,7 @@ test('V6.4 shares live E2E — real Chromium + temp auth-gated runtime + two-acc
       recipient: {
         beforeRevoke: bBeforeRevoke,
         afterRevoke: { consoleErrors: diagB.consoleErrors, pageErrors: diagB.pageErrors, httpErrors: diagB.httpErrors, requestFailures: diagB.requestFailures },
-        note: 'A read-only recipient\'s shared workspace/project reads return 200. Existing optional workspace-scoped background refreshes (models, roles, conversations, permissions, inbox, plugin adapters) are not covered by the read-only share and return 403 both before and after revoke; Chromium logs those denied resource reads. There are no JavaScript page errors.',
+        note: 'A read-only recipient\'s shared workspace/project reads return 200. Existing optional workspace-scoped background refreshes (models, roles, conversations, permissions, inbox, plugin adapters) are not covered by the read-only share and return 403 both before and after revoke; Chromium logs those denied resource reads. A route change aborts an optional in-flight background GET with net::ERR_ABORTED (navigation abort, not a failed request); no /api/v1/shares or /api/v1/auth request failure is tolerated and no non-abort failure is allowed. There are no JavaScript page errors.',
       },
     };
     const ownerExpected409 = diagA.httpErrors.filter((line) => line === '409 POST /api/v1/shares').length;
@@ -1027,7 +1027,21 @@ test('V6.4 shares live E2E — real Chromium + temp auth-gated runtime + two-acc
       `only post-revoke 403 background refreshes may fail: ${diagB.httpErrors.join(' | ')}`);
     assert.ok(diagB.consoleErrors.every((line) => /403/.test(line)),
       `only the post-revoke 403 resource logs may remain: ${diagB.consoleErrors.join(' | ')}`);
-    assert.deepEqual(diagB.requestFailures, []);
+    // A route change aborts an optional in-flight background refresh (for example
+    // GET /api/v1/projects → net::ERR_ABORTED); that is a navigation abort, not a
+    // failed request. Only background GETs may be tolerated: no share or auth
+    // request may ever be among them, and no non-abort failure is allowed.
+    const abortedOptional = (line) => /^GET \S+ net::ERR_ABORTED$/.test(line)
+      && !line.includes('/api/v1/shares') && !line.includes('/api/v1/auth');
+    const ownerFailures = diagA.requestFailures.filter((line) => !abortedOptional(line));
+    const recipientFailures = diagB.requestFailures.filter((line) => !abortedOptional(line));
+    evidence.checks.toleratedNavigationAborts = {
+      owner: diagA.requestFailures.filter(abortedOptional),
+      recipient: diagB.requestFailures.filter(abortedOptional),
+      note: 'Only GET ... net::ERR_ABORTED from optional background refreshes; any /api/v1/shares or /api/v1/auth failure is never tolerated.',
+    };
+    assert.deepEqual(ownerFailures, [], `owner request failures: ${ownerFailures.join(' | ')}`);
+    assert.deepEqual(recipientFailures, [], `recipient request failures: ${recipientFailures.join(' | ')}`);
     const ownerUnexpectedConsole = diagA.consoleErrors.filter((line) => !/409/.test(line));
     assert.deepEqual(ownerUnexpectedConsole, [], 'only the deliberate 409 may log a Chromium resource error');
 
