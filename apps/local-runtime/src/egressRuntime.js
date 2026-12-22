@@ -168,6 +168,11 @@ export function createV7EgressRuntime({
   const flagEnabled = enabled === true;
   const regionSafe = isSafeId(region) ? region : V7_EGRESS_DEFAULT_PROVIDER_REGION;
   const attemptScopes = new Map();
+  // V7.1 P0-02 boundary facade seam: the facade resolves ONE effective
+  // classification snapshot for the operation (policy view + egress sources)
+  // and the final egress decision consumes that same value, never an
+  // independently derived class. Inactive (null) without the facade.
+  let boundaryClassificationResolver = null;
 
   const nowMs = () => nowToMs(now);
   const nowIso = () => new Date(nowMs()).toISOString();
@@ -465,6 +470,50 @@ export function createV7EgressRuntime({
     return [sourceDescriptor(id, safeKind, safeType, base)];
   }
 
+  /* ------------------------------------------------------------------ */
+  /* V7.1 P0-02 single effective classification snapshot (facade only)   */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * The first source produced by collectPromptSources/collectWorkItemSources/
+   * collectGenericSources is always the operation's own primary source. A
+   * facade snapshot REPLACES that source's classification (it was already
+   * computed as the max over the policy classification view and every other
+   * egress source), so the effective classification stays identical to the
+   * snapshot instead of regressing to an unlabelled "unknown".
+   */
+  function applyBoundaryClassification(sources, level) {
+    const safeLevel = EGRESS_CLASSIFICATIONS.includes(level) ? level : 'unknown';
+    if (!Array.isArray(sources) || sources.length === 0) {
+      return [sourceDescriptor('boundary:primary', 'prompt_revision', 'unknown', safeLevel)];
+    }
+    const primary = sources[0];
+    const next = [sourceDescriptor(primary.id, primary.kind, primary.sourceType, safeLevel,
+      Array.isArray(primary.tags) ? primary.tags : undefined), ...sources.slice(1)];
+    return next;
+  }
+
+  /**
+   * Effective classification for ONE prompt, starting from the execution
+   * policy's classification view (classifyContent + declared metadata) instead
+   * of the egress metadata-only default. Pure: reads state, writes no ledger.
+   */
+  function promptBoundaryClassification(promptRow, { promptClassification = 'unknown' } = {}) {
+    const read = readRaw();
+    if (read.corrupt) return 'unknown';
+    try {
+      const state = read.state ?? freshRuntimeState();
+      const operationId = `prompt-run:${promptRow?.id}`;
+      const sources = collectPromptSources(promptRow, state, operationId);
+      const overridden = applyBoundaryClassification(sources, EGRESS_CLASSIFICATIONS.includes(promptClassification) ? promptClassification : 'unknown');
+      return effectiveClassification(overridden).level;
+    } catch { return 'unknown'; }
+  }
+
+  function setBoundaryClassificationResolver(fn) {
+    boundaryClassificationResolver = typeof fn === 'function' ? fn : null;
+  }
+
   function resolveAttempt(context) {
     if (!isRecord(context) || typeof context.executionId !== 'string' || !context.executionId) return null;
     let ex = null;
@@ -539,6 +588,15 @@ export function createV7EgressRuntime({
       const executionId = typeof context?.executionId === 'string' && isSafeId(context.executionId) ? context.executionId : 'unknown';
       operationId = `execution:${executionId}`;
       sources = collectGenericSources({ operationId, sourceId: `execution:${executionId}`, kind: 'prompt_revision', sourceType: 'unknown' }, readRaw().state ?? freshRuntimeState());
+    }
+    if (boundaryClassificationResolver) {
+      let boundaryClass = null;
+      try {
+        boundaryClass = boundaryClassificationResolver({ context, promptRun: attempt?.promptRun ?? null, operationId });
+      } catch { boundaryClass = 'unknown'; }
+      if (typeof boundaryClass === 'string' && boundaryClass) {
+        sources = applyBoundaryClassification(sources, EGRESS_CLASSIFICATIONS.includes(boundaryClass) ? boundaryClass : 'unknown');
+      }
     }
     const destination = providerCliDestination(provider, regionSafe);
     return evaluateAndRecord({ operationId, content: prompt, sources, destination, channel });
@@ -856,6 +914,8 @@ export function createV7EgressRuntime({
     wrapProviderCliRunner,
     wrapExecutor,
     wrapWebhookFetch,
+    setBoundaryClassificationResolver,
+    promptBoundaryClassification,
     // shared final gate for the remaining outbound channels / future adapters
     attemptRemote,
     // library helpers shared with tests/docs

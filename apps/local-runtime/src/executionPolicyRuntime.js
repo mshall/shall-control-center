@@ -139,6 +139,22 @@ function resolveClassification(promptRow) {
   return result;
 }
 
+/**
+ * V7.1 P0-02 facade seam: the canonical prompt classification view used by the
+ * execution boundary facade. Exported so the facade can combine it with the
+ * egress source view into ONE effective classification snapshot; the pure
+ * policy core is unchanged and still fails closed.
+ */
+export function resolvePromptExecutionClassification(promptRow) {
+  return resolveClassification(promptRow);
+}
+
+/** Normalise an execution classification level; anything unknown -> 'unknown'. */
+export function normalizeExecutionClassification(value) {
+  if (typeof value !== 'string') return 'unknown';
+  return Object.prototype.hasOwnProperty.call(EXECUTION_CLASSIFICATION_RANK, value) ? value : 'unknown';
+}
+
 /** Cost facts: default `included` (local Ollama / existing subscription CLI have no marginal price). */
 function resolveCost(promptRow) {
   const meta = parseMeta(promptRow);
@@ -915,7 +931,12 @@ export function createV7ExecutionPolicyRuntime({
       resourceClaims = { required: [resourceKey], held };
     }
 
-    const classification = resolveClassification(promptRow);
+    // The boundary facade may supply ONE effective classification snapshot
+    // (policy view + egress source view). Without it the pre-existing resolver
+    // is used unchanged. An invalid override fails closed to 'unknown'.
+    const classification = args.classification !== undefined
+      ? normalizeExecutionClassification(args.classification)
+      : resolveClassification(promptRow);
     const cost = resolveCost(promptRow);
     const unattended = resolveUnattended(promptRow, boundary);
     const destination = args.destination ?? { id: 'local:ollama', locality: 'local' };
@@ -1064,7 +1085,7 @@ export function createV7ExecutionPolicyRuntime({
   /**
    * Prompt admission (POST /api/v1/prompts). `actor` = { userId, sessionId }.
    */
-  function evaluatePromptAdmission({ prompt, actor = {}, boundary = 'api', destination = null }) {
+  function evaluatePromptAdmission({ prompt, actor = {}, boundary = undefined, destination = null, classification = undefined }) {
     let metadata = isRecord(prompt?.metadata) ? prompt.metadata : null;
     if (!metadata && typeof prompt?.metadataJson === 'string') {
       try { metadata = JSON.parse(prompt.metadataJson); } catch { metadata = {}; }
@@ -1080,18 +1101,24 @@ export function createV7ExecutionPolicyRuntime({
       lease_owner: null,
       lease_expires_at: null,
     };
+    const markedNightShift = (isRecord(metadata?.executionPolicy) && metadata.executionPolicy.unattended === true)
+      || (isRecord(metadata?.v7ExecutionBoundary) && metadata.v7ExecutionBoundary.boundary === 'night_shift');
+    const effectiveBoundary = boundary === 'mobile' || boundary === 'night_shift'
+      ? boundary
+      : (markedNightShift ? 'night_shift' : 'api');
     return evaluatePromptOperation(row, {
       userId: actor.userId,
       sessionId: actor.sessionId ?? null,
       deviceKind: actor.sessionId ? 'session' : (actor.deviceKind ?? 'local-instance'),
-      boundary: boundary === 'mobile' || boundary === 'night_shift' ? boundary : 'api',
+      boundary: effectiveBoundary,
       phase: 'admission',
       destination: destination ?? undefined,
+      ...(classification !== undefined ? { classification } : {}),
     });
   }
 
   /** Dispatch / retry boundary. `promptRow` is the real prompt_runs row. */
-  function evaluatePromptDispatch(promptRow, { phase = 'dispatch', destination = null, boundary = null } = {}) {
+  function evaluatePromptDispatch(promptRow, { phase = 'dispatch', destination = null, boundary = null, classification = undefined } = {}) {
     const meta = parseMeta(promptRow);
     let ctx = {};
     try { ctx = JSON.parse(promptRow?.context_json ?? '{}') ?? {}; } catch { ctx = {}; }
@@ -1099,7 +1126,13 @@ export function createV7ExecutionPolicyRuntime({
     const marker = isRecord(meta.v7ExecutionPolicy) ? meta.v7ExecutionPolicy : null;
     const device = marker && isRecord(marker.device) ? marker.device : null;
     const attempts = Number(promptRow?.attempts ?? 0) || 0;
-    const effectiveBoundary = boundary ?? (attempts > 1 ? 'retry' : 'agent');
+    // V7.1 P0-02: a Night Shift materialized prompt carries a server-stamped
+    // boundary marker and the unattended flag, so its claim/dispatch/retry is
+    // evaluated as the night_shift boundary (unattended protections apply)
+    // instead of falling through as a supervised agent attempt.
+    const markedNightShift = (isRecord(meta.v7ExecutionBoundary) && meta.v7ExecutionBoundary.boundary === 'night_shift')
+      || (isRecord(meta.executionPolicy) && meta.executionPolicy.unattended === true);
+    const effectiveBoundary = boundary ?? (markedNightShift ? 'night_shift' : (attempts > 1 ? 'retry' : 'agent'));
     return evaluatePromptOperation(promptRow, {
       userId,
       sessionId: device && device.kind === 'session' && typeof device.sessionId === 'string' ? device.sessionId : null,
@@ -1107,6 +1140,7 @@ export function createV7ExecutionPolicyRuntime({
       boundary: effectiveBoundary,
       phase: phase === 'claim' ? 'claim' : (phase === 'dispatch' ? 'dispatch' : 'side_effect'),
       destination: destination ?? undefined,
+      ...(classification !== undefined ? { classification } : {}),
     });
   }
 
@@ -1124,6 +1158,7 @@ export function createV7ExecutionPolicyRuntime({
     reset,
     evaluatePromptAdmission,
     evaluatePromptDispatch,
+    resolvePromptClassification: resolveClassification,
     // exported seams for tests/diagnostics (never a route)
     _readRaw: readRaw,
   };
