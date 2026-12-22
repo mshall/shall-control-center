@@ -35,6 +35,7 @@ import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createV7ContextBackup } from './v7ContextBackup.js';
 import { createV7Orchestration, v7OrchestrationErrorStatus } from './v7Orchestration.js';
 import { createV7RemoteRuntime, V7RemoteRuntimeError } from './v7RemoteRuntime.js';
+import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
 import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
 import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
@@ -296,6 +297,12 @@ const V3_SHORTCUTS = readFileSync(new URL('./shortcuts.js', import.meta.url), 'u
 const V3_PLUGIN_DISCOVER = readFileSync(new URL('./pluginDiscover.js', import.meta.url), 'utf8');
 const V3_UPDATE_CENTER = readFileSync(new URL('./updateCenter.js', import.meta.url), 'utf8');
 const V3_LOGO_MOTION = readFileSync(new URL('./logoMotion.js', import.meta.url), 'utf8');
+// V7 D3 paired-device phone page (new static assets; never served through /v3).
+const REMOTE_MOBILE_HTML = readFileSync(new URL('./remote-mobile/index.html', import.meta.url), 'utf8');
+const REMOTE_MOBILE_PAGE_JS = readFileSync(new URL('./remote-mobile/app.js', import.meta.url), 'utf8');
+const REMOTE_MOBILE_PAGE_CSS = readFileSync(new URL('./remote-mobile/style.css', import.meta.url), 'utf8');
+const REMOTE_MOBILE_MANIFEST = readFileSync(new URL('./remote-mobile/manifest.webmanifest', import.meta.url), 'utf8');
+const REMOTE_MOBILE_SW = readFileSync(new URL('./remote-mobile/sw.js', import.meta.url), 'utf8');
 
 // V6.5 plugin icons — the generated manifest is the complete allowlist.
 // Request input is only ever used as a Map key; it never reaches path.join /
@@ -3619,7 +3626,13 @@ export function createApp({
     // apply to them. They remain behind the host/origin/cross-site fences.
     const authRoute = c.req.path === '/api/v1/auth' || c.req.path.startsWith('/api/v1/auth/');
     const requiredToken = process.env.SHALL_API_TOKEN;
-    if (requiredToken && c.req.path.startsWith('/api/') && !['/api/v1/health', '/api/v1/readiness'].includes(c.req.path) && !authRoute) {
+    // V7 D3 paired-device routes have their own per-device scoped credential
+    // (Authorization: Bearer <device credential>) and must not be gated by the
+    // optional static first-party API token. The host/origin/cross-site fences
+    // above still apply, and the owner session gate is bypassed only for these
+    // exact public prefixes below.
+    const isRemoteMobileApi = c.req.path === '/api/v1/remote-mobile' || c.req.path.startsWith('/api/v1/remote-mobile/');
+    if (requiredToken && c.req.path.startsWith('/api/') && !['/api/v1/health', '/api/v1/readiness'].includes(c.req.path) && !authRoute && !isRemoteMobileApi) {
       const supplied = c.req.header('authorization')?.startsWith('Bearer ')
         ? c.req.header('authorization').slice(7)
         : c.req.header('x-shall-token') ?? '';
@@ -3637,8 +3650,14 @@ export function createApp({
       // Bundled plugin icons are static, data-free artwork: only exact manifest
       // URLs (e.g. /plugin-icons/git.svg) join the public path set. Data APIs
       // and the catalog/adapters endpoints still require a session here.
+      // V7 D3 paired-device surface: the /remote/ page + manifest + service
+      // worker are public shell assets; /api/v1/remote-mobile/* is NEVER
+      // authenticated by the owner session cookie — each handler requires its
+      // own device bearer credential (or the ephemeral claim-session token).
+      const isRemoteMobilePath = path === '/remote' || path.startsWith('/remote/')
+        || path === '/api/v1/remote-mobile' || path.startsWith('/api/v1/remote-mobile/');
       const isPublicPath = authPublicPaths.has(path) || authPublicApiPaths.has(path) || isAuthRoute
-        || PLUGIN_ICON_PUBLIC_PATHS.has(path);
+        || PLUGIN_ICON_PUBLIC_PATHS.has(path) || isRemoteMobilePath;
       if (!isPublicPath) {
         const token = getCookie(c, AUTH_SESSION_COOKIE);
         let context = null;
@@ -6995,6 +7014,20 @@ export function createApp({
   // existing emergencyControl service is the only host execution authority:
   // an accepted emergency_stop command is re-authorized against the paired
   // desktop owner's real permissions and persisted before any effect runs.
+  // V7 D3 paired-device transport: shares this exact journaled runtime instance
+  // (no second RemoteControlService, no parallel state). Its read-only queue +
+  // Goals progress preview is merged into the same snapshot the desktop
+  // Refresh route sets; the pure travel evaluator ignores the extra key.
+  let v7RemoteMobile = null;
+  const v7RemoteSafeSnapshotCombined = (input) => {
+    let supplied = null;
+    if (typeof v7RemoteSafeSnapshot === 'function') {
+      try { supplied = v7RemoteSafeSnapshot(input); } catch { supplied = null; }
+    }
+    const merged = supplied && typeof supplied === 'object' && !Array.isArray(supplied) ? { ...supplied } : {};
+    try { if (v7RemoteMobile) merged.mobileView = v7RemoteMobile.buildSnapshotData(); } catch { /* never fabricate view data */ }
+    return merged;
+  };
   const v7RemoteRuntime = createV7RemoteRuntime({
     db,
     dataDir: runtimeDataDir,
@@ -7003,11 +7036,18 @@ export function createApp({
     verifyIdentity: typeof v7RemoteVerifyIdentity === 'function' ? v7RemoteVerifyIdentity : undefined,
     verifyStrongConfirmation: typeof v7RemoteVerifyStrongConfirmation === 'function'
       ? v7RemoteVerifyStrongConfirmation : undefined,
-    safeSnapshot: typeof v7RemoteSafeSnapshot === 'function' ? v7RemoteSafeSnapshot : undefined,
+    safeSnapshot: v7RemoteSafeSnapshotCombined,
     emergencyControl,
     accountMigration,
     principalAuthz,
     dispatchEmergencyStops: v7RemoteDispatchEmergencyStops !== false,
+  });
+  v7RemoteMobile = createV7RemoteMobile({
+    runtime: v7RemoteRuntime,
+    db,
+    goals,
+    ownerUserId: bootstrap.owner.id,
+    now: v7NowFn,
   });
 
   // V7 B2/B3 — provider inventory/routing decisions + Auto Team planning over
@@ -7848,8 +7888,17 @@ export function createApp({
     try {
       const owner = v7RemoteOwner(c);
       const body = parsed.body;
+      // V7 D3 mobile transport: when the pairing challenge was claimed by a
+      // real phone (not the owner-bridged desktop claim form), the one-time raw
+      // credential is delivered to that phone's claim session instead of this
+      // desktop response. Fail closed before confirming if the mobile sidecar
+      // state is unreadable, so a credential cannot be issued into limbo.
+      const pairingId = c.req.param('pairingId');
+      let deliverToPhone = false;
+      try { deliverToPhone = v7RemoteMobile.hasAwaitingClaim(pairingId); }
+      catch (error) { return v7RemoteError(c, error); }
       const confirmation = v7RemoteRuntime.service.confirmPairing({
-        pairingId: c.req.param('pairingId'),
+        pairingId,
         desktopActorId: owner.actorId,
         deviceFingerprint: body.deviceFingerprint,
         identitySubject: body.identitySubject,
@@ -7857,6 +7906,28 @@ export function createApp({
         approvalScopeIds: body.approvalScopeIds,
         label: body.label,
       });
+      if (deliverToPhone) {
+        let delivered = null;
+        try { delivered = v7RemoteMobile.deliverCredential(confirmation); }
+        catch (error) {
+          // The core confirm is already journaled and irreversible: return the
+          // one-time credential to the owner exactly as in the pre-transport
+          // contract rather than losing it, and say the phone pickup failed.
+          return v7RemoteNoStore(c, {
+            pairing: confirmation,
+            mobileDelivery: { mobileClaim: false, deliveryFailed: true, code: error?.code ?? 'mobile_delivery_failed' },
+            delivery: 'show-once: mobile pickup failed; the device credential is returned once to this owner response and never stored raw',
+          });
+        }
+        if (delivered?.mobileClaim) {
+          const { credential: _phoneCredential, ...withoutCredential } = confirmation;
+          return v7RemoteNoStore(c, {
+            pairing: { ...withoutCredential, credentialDeliveredTo: 'claiming_phone_once' },
+            mobileDelivery: { mobileClaim: true, pickup: 'pending_phone_collection', expiresAt: delivered.expiresAt },
+            delivery: 'show-once: the device credential was delivered to the claiming phone exactly once through its short-lived claim session; it is not shown to the desktop',
+          });
+        }
+      }
       return v7RemoteNoStore(c, {
         pairing: confirmation,
         delivery: 'show-once: the device credential is returned once and never stored raw',
@@ -8000,6 +8071,169 @@ export function createApp({
   app.get('/api/v1/remote-control/travel-readiness', (c) => {
     try { return v7RemoteNoStore(c, v7RemoteRuntime.travelReadiness()); }
     catch (error) { return v7RemoteError(c, error); }
+  });
+
+  // =========================================================================
+  // V7 D3 — paired-device mobile transport (phone page + /api/v1/remote-mobile).
+  //
+  // These paths are public to the OWNER session gate because a phone has no
+  // owner cookie: every non-pairing route below authenticates ONLY its own
+  // device bearer credential (never a cookie), and every pairing route
+  // authenticates ONLY an ephemeral claim-session token / single-use proof.
+  // Scope enforcement and state live in the same journaled runtime.service as
+  // the desktop API. See docs/implementation/workstreams/v7-mobile-transport.md.
+  // =========================================================================
+  const v7MobileNoStore = (c, payload, status = 200) => {
+    c.header('cache-control', 'no-store');
+    return c.json(payload, status);
+  };
+  const v7MobileError = (c, error) => {
+    if (error instanceof RemoteMobileError || error?.name === 'RemoteMobileError') {
+      return v7MobileNoStore(c, {
+        error: error.message, code: error.code,
+        ...(error.details && typeof error.details === 'object' ? { details: error.details } : {}),
+      }, Number.isInteger(error.status) ? error.status : 400);
+    }
+    return v7RemoteError(c, error);
+  };
+  const v7MobileBearer = (c) => {
+    const header = c.req.header('authorization') ?? '';
+    const match = /^Bearer\s+(\S{1,500})$/i.exec(header.trim());
+    if (!match) {
+      throw new RemoteMobileError('mobile_credential_required',
+        'A paired-device credential is required in the Authorization: Bearer header.', 401);
+    }
+    return match[1];
+  };
+  const v7MobileClaimToken = (c) => {
+    const header = c.req.header('authorization') ?? '';
+    const match = /^Bearer\s+(\S{1,500})$/i.exec(header.trim());
+    if (!match) {
+      throw new RemoteMobileError('pairing_session_token_required',
+        'The pairing claim-session token is required in Authorization: Bearer.', 401);
+    }
+    return match[1];
+  };
+  // Trustworthy-ish local client key for the pure core's pairing rate limiter:
+  // the actual socket address when available (never a caller-supplied header).
+  const v7MobileClientKey = (c) => {
+    const address = c.env?.incoming?.socket?.remoteAddress;
+    return `ip:${typeof address === 'string' && address ? address : 'loopback'}`;
+  };
+
+  app.get('/api/v1/remote-mobile/status', (c) => {
+    try { return v7MobileNoStore(c, v7RemoteMobile.status()); } catch (error) { return v7MobileError(c, error); }
+  });
+  app.post('/api/v1/remote-mobile/pairings/claim', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.claim({ body: parsed.body, clientKey: v7MobileClientKey(c) }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+  app.get('/api/v1/remote-mobile/pairings/session', (c) => {
+    try { return v7MobileNoStore(c, v7RemoteMobile.sessionStatus({ token: v7MobileClaimToken(c) })); }
+    catch (error) { return v7MobileError(c, error); }
+  });
+  app.post('/api/v1/remote-mobile/pairings/collect', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return v7MobileNoStore(c, v7RemoteMobile.collect({ token: v7MobileClaimToken(c) })); }
+    catch (error) { return v7MobileError(c, error); }
+  });
+  app.delete('/api/v1/remote-mobile/pairings/session', (c) => {
+    try { return v7MobileNoStore(c, v7RemoteMobile.abandon({ token: v7MobileClaimToken(c) })); }
+    catch (error) { return v7MobileError(c, error); }
+  });
+
+  app.post('/api/v1/remote-mobile/session', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.openSession({
+        credential: v7MobileBearer(c), connectionId: parsed.body.connectionId,
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+  app.get('/api/v1/remote-mobile/session', (c) => {
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.getSession({
+        credential: v7MobileBearer(c), connectionId: c.req.query('connectionId'),
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+  app.delete('/api/v1/remote-mobile/session', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.closeSession({
+        credential: v7MobileBearer(c), connectionId: parsed.body.connectionId,
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+
+  app.post('/api/v1/remote-mobile/sync', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.sync({
+        credential: v7MobileBearer(c), connectionId: parsed.body.connectionId, lastAckSeq: parsed.body.lastAckSeq,
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+  app.get('/api/v1/remote-mobile/snapshot', (c) => {
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.snapshot({
+        credential: v7MobileBearer(c), connectionId: c.req.query('connectionId'),
+        refresh: c.req.query('refresh') === '1' || c.req.query('refresh') === 'true',
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+  app.post('/api/v1/remote-mobile/events/ack', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.ackEvents({
+        credential: v7MobileBearer(c), connectionId: parsed.body.connectionId, seq: parsed.body.seq,
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+
+  app.post('/api/v1/remote-mobile/commands', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.submitCommand({
+        credential: v7MobileBearer(c), connectionId: parsed.body.connectionId,
+        clientCommandId: parsed.body.clientCommandId, kind: parsed.body.kind,
+        payload: parsed.body.payload, confirmation: parsed.body.confirmation,
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+  app.get('/api/v1/remote-mobile/commands', (c) => {
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.listCommands({
+        credential: v7MobileBearer(c), connectionId: c.req.query('connectionId'),
+        clientCommandId: c.req.query('clientCommandId'),
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+  app.post('/api/v1/remote-mobile/emergency-stop', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.emergencyStop({
+        credential: v7MobileBearer(c), connectionId: parsed.body.connectionId,
+        clientCommandId: parsed.body.clientCommandId, scope: parsed.body.scope,
+      }));
+    } catch (error) { return v7MobileError(c, error); }
+  });
+  app.get('/api/v1/remote-mobile/travel-readiness', (c) => {
+    try {
+      return v7MobileNoStore(c, v7RemoteMobile.travelReadiness({
+        credential: v7MobileBearer(c), connectionId: c.req.query('connectionId'),
+      }));
+    } catch (error) { return v7MobileError(c, error); }
   });
 
   // =========================================================================
@@ -15297,6 +15531,22 @@ export function createApp({
   app.get('/v3/pluginDiscover.js', (c) => c.body(V3_PLUGIN_DISCOVER, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/updateCenter.js', (c) => c.body(V3_UPDATE_CENTER, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/logoMotion.js', (c) => c.body(V3_LOGO_MOTION, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
+
+  // --- V7 D3 paired-device phone page (public static shell; own auth) ---------
+  // No owner session cookie is read here. The page talks only to
+  // /api/v1/remote-mobile/* with its own device credential. CSP forbids inline
+  // scripts and third-party origins; the service worker only caches this shell.
+  app.get('/remote', (c) => c.redirect('/remote/', 302));
+  app.get('/remote/', (c) => c.html(REMOTE_MOBILE_HTML, 200, {
+    'cache-control': 'no-cache',
+    'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  }));
+  app.get('/remote/app.js', (c) => c.body(REMOTE_MOBILE_PAGE_JS, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/remote/style.css', (c) => c.body(REMOTE_MOBILE_PAGE_CSS, 200, { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/remote/manifest.webmanifest', (c) => c.body(REMOTE_MOBILE_MANIFEST, 200, { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/remote/sw.js', (c) => c.body(REMOTE_MOBILE_SW, 200, {
+    'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'service-worker-allowed': '/remote/',
+  }));
   // V6.5 §5/6 bundled plugin icons. Static, data-free SVG served from the
   // generated manifest allowlist only (PLUGIN_ICON_FILES keys are manifest
   // basenames; a request filename is a Map lookup, never a filesystem path).
@@ -15417,7 +15667,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     schedules, scheduleTickTimer, scheduleExecutor,
-    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RoutingTeam,
+    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam,
     emergencyControl,
     offlineOutbox,
     closeOfflineOutboxes,

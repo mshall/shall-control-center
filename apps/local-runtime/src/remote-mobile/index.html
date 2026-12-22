@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="Paired-device remote for a local Shall Control Center host. Same-origin loopback/LAN only.">
+<title>Shall Remote — paired device</title>
+<link rel="manifest" href="/remote/manifest.webmanifest">
+<link rel="icon" href="/assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon-180.png">
+<link rel="stylesheet" href="/remote/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>Shall <b>Remote</b></span></div>
+  <span id="conn-badge" class="badge badge-idle" role="status" aria-live="polite">Checking…</span>
+</header>
+<div id="offline-banner" class="banner" role="status" hidden>Offline — commands stay on this device and are never shown as executed.</div>
+<main id="main" class="app">
+  <section id="view-loading" class="card center"><p id="loading-text" class="muted">Checking this device…</p><button id="loading-retry" class="btn" type="button" hidden>Retry</button></section>
+
+  <section id="view-pair" class="view" hidden>
+    <div class="card">
+      <h1>Pair this phone</h1>
+      <p class="muted">Enter the short-lived pairing challenge created on the desktop under <b>Settings → Remote Control</b>. The code expires in 5 minutes and is single-use. It is never your device credential.</p>
+      <form id="pair-form" autocomplete="off">
+        <label for="pair-code">Manual pairing code</label>
+        <input id="pair-code" name="pair-code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="40">
+        <label for="pair-pairing-id">Pairing ID <span class="muted small">(optional)</span></label>
+        <input id="pair-pairing-id" name="pair-pairing-id" type="text" spellcheck="false" placeholder="pair_…" maxlength="120">
+        <details class="details">
+          <summary>Or paste the QR payload text</summary>
+          <label for="pair-qr">QR payload</label>
+          <textarea id="pair-qr" name="pair-qr" rows="2" spellcheck="false" placeholder="shall-remote://pair?host=…"></textarea>
+        </details>
+        <label for="pair-device-name">This device’s name</label>
+        <input id="pair-device-name" name="pair-device-name" type="text" maxlength="80" placeholder="My phone">
+        <label for="pair-platform">Platform</label>
+        <select id="pair-platform" name="pair-platform">
+          <option value="ios">iOS</option>
+          <option value="android">Android</option>
+          <option value="pwa">Installable web app</option>
+          <option value="other">Other</option>
+        </select>
+        <p id="pair-error" class="error" role="alert" hidden></p>
+        <button id="pair-submit" class="btn primary wide" type="submit">Claim pairing challenge</button>
+      </form>
+      <p class="muted small">Next the desktop owner confirms the claimed device. No owner password or owner session cookie is sent from this page; requests use <code>credentials: 'omit'</code>.</p>
+    </div>
+    <div class="card">
+      <h2>Transport honesty</h2>
+      <p class="muted small">This page works over the same loopback/LAN address where the desktop runtime is reachable. There is no cloud relay, push provider or public internet exposure. TLS and off-LAN access are not provided or verified here.</p>
+    </div>
+  </section>
+
+  <section id="view-awaiting" class="view" hidden>
+    <div class="card center">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Waiting for desktop confirmation</h1>
+      <p id="awaiting-text" class="muted" role="status" aria-live="polite">Checking the pairing…</p>
+      <p id="awaiting-pairing" class="small mono muted"></p>
+      <div class="row center-row">
+        <button id="awaiting-check" class="btn" type="button">Check now</button>
+        <button id="awaiting-cancel" class="btn ghost" type="button">Cancel pairing</button>
+      </div>
+      <p id="awaiting-error" class="error" role="alert" hidden></p>
+      <p class="muted small">On the desktop open <b>Settings → Remote Control</b>, review the claimed device fingerprint, and press <b>Confirm</b>. The credential is delivered to this phone exactly once — never shown in a QR code.</p>
+    </div>
+  </section>
+
+  <section id="view-revoked" class="view" hidden>
+    <div class="card center">
+      <h1 id="revoked-title">This device is no longer paired</h1>
+      <p id="revoked-text" class="muted">The desktop owner revoked this device’s credential. Its open connection was closed immediately.</p>
+      <div class="row center-row"><button id="revoked-reset" class="btn primary" type="button">Start over</button></div>
+    </div>
+  </section>
+
+  <section id="view-main" class="view" hidden>
+    <div class="card device-card">
+      <div class="row space">
+        <div><div class="eyebrow">Paired device</div><h1 id="device-label" class="h1-small">—</h1></div>
+        <button id="refresh-btn" class="btn" type="button">Refresh</button>
+      </div>
+      <div id="device-scopes" class="chips"></div>
+      <p class="muted small">Credential expires <span id="device-expires">—</span>. Held in this tab only (sessionStorage); closing it requires pairing again.</p>
+      <div class="row space">
+        <span id="session-meta" class="muted small" role="status" aria-live="polite">—</span>
+        <button id="logout-btn" class="btn ghost" type="button">Log out</button>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="snapshot-heading">
+      <div class="row space"><h2 id="snapshot-heading">Queue &amp; Goals</h2><span id="snapshot-rev" class="muted small"></span></div>
+      <p id="snapshot-empty" class="muted">No view snapshot yet. Pull Refresh to ask the desktop for a fresh read-only snapshot.</p>
+      <div id="snapshot-body" hidden>
+        <div id="queue-counts" class="counts"></div>
+        <h3>Queue</h3>
+        <ul id="queue-list" class="list"></ul>
+        <h3>Goals</h3>
+        <ul id="goal-list" class="list"></ul>
+        <p id="snapshot-meta" class="muted small"></p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="compose-heading">
+      <h2 id="compose-heading">Send a prompt</h2>
+      <p id="compose-denied" class="note" hidden>This device is not granted <code>submit_prompts</code>, so it cannot submit prompts.</p>
+      <form id="prompt-form" autocomplete="off">
+        <label class="sr-only" for="prompt-input">Prompt</label>
+        <textarea id="prompt-input" rows="3" maxlength="20000" placeholder="Type a prompt for the desktop queue…"></textarea>
+        <div class="row space">
+          <span id="prompt-count" class="muted small">0 / 20000</span>
+          <button id="prompt-send" class="btn primary" type="submit">Send prompt</button>
+        </div>
+      </form>
+      <p class="muted small">Sending only delivers a request. It shows <b>Executed</b> only after the desktop host returns a receipt.</p>
+      <p id="chat-empty" class="muted small">No commands from this device yet.</p>
+      <ol id="chat-list" class="chat" aria-live="polite"></ol>
+    </section>
+
+    <section id="view-approvals" class="card" aria-labelledby="approvals-heading" hidden>
+      <h2 id="approvals-heading">Scoped approvals</h2>
+      <p class="muted small">Only approval scopes granted to this credential are accepted. High-impact approvals need a fresh stronger confirmation issued on the desktop; this page cannot mint one and will be refused.</p>
+      <form id="approval-form" autocomplete="off">
+        <label for="approval-id">Approval ID</label>
+        <input id="approval-id" type="text" maxlength="200" spellcheck="false" placeholder="appr_…">
+        <label for="approval-scope">Granted approval scope</label>
+        <select id="approval-scope"></select>
+        <button id="approval-submit" class="btn wide" type="submit">Request scoped approval</button>
+      </form>
+      <p id="approval-note" class="muted small"></p>
+    </section>
+
+    <section id="view-emergency" class="card" aria-labelledby="emergency-heading" hidden>
+      <h2 id="emergency-heading">Emergency stop</h2>
+      <form id="emergency-form" autocomplete="off">
+        <label for="emergency-type">Scope type</label>
+        <select id="emergency-type">
+          <option value="task">Task</option>
+          <option value="project">Project</option>
+          <option value="workspace">Workspace</option>
+          <option value="account">Whole account</option>
+        </select>
+        <label for="emergency-id">Scope ID <span class="muted small">(not needed for whole account)</span></label>
+        <input id="emergency-id" type="text" maxlength="200" spellcheck="false" placeholder="tsk_… / prj_… / ws_…">
+        <button id="emergency-submit" class="btn danger wide" type="submit">Request emergency stop</button>
+      </form>
+      <p id="emergency-honesty" class="note warn small"></p>
+    </section>
+
+    <section class="card" aria-labelledby="travel-heading">
+      <div class="row space"><h2 id="travel-heading">Travel readiness</h2><button id="travel-btn" class="btn small" type="button">Check</button></div>
+      <p class="muted small">Reports only what the host can observe. Remote wake and offline emergency stop are not supported; off-LAN access is not verified.</p>
+      <div id="travel-out" class="small"></div>
+    </section>
+  </section>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="card">Shall Remote needs JavaScript to talk to the local desktop runtime.</p></noscript>
+</main>
+<script src="/remote/app.js" defer></script>
+</body>
+</html>

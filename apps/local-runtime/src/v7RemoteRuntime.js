@@ -257,6 +257,22 @@ export function createV7RemoteRuntime(options = {}) {
 
   const defaultVerifyIdentity = (input) => {
     const ctx = currentAuthContext;
+    // V7 D3 mobile transport: the phone has no first-party owner session. Its
+    // identity is the possession of the single-use pairing challenge, which
+    // claimPairing already validated BEFORE calling this port (host match,
+    // QR token / manual code hash, status and expiry). The transport supplies
+    // a server-built `mobile-pairing` context and a bridge-tagged identity; a
+    // client-supplied identity field is never trusted by the HTTP layer. Only
+    // this explicit context kind may use the challenge-possession bridge.
+    if (ctx && ctx.kind === 'mobile-pairing') {
+      const identity = input && input.identity;
+      if (ctx.mobilePairing !== true || !isRecord(identity) || identity.bridge !== 'mobile-pairing-challenge') {
+        return { verified: false };
+      }
+      if (typeof input.pairingId !== 'string' || !input.pairingId) return { verified: false };
+      if (identity.pairingId !== undefined && identity.pairingId !== input.pairingId) return { verified: false };
+      return { verified: true, subject: `pairing:${input.pairingId}`, provider: 'mobile-pairing-challenge' };
+    }
     if (!ctx || !ctx.principal || typeof ctx.principal.accountId !== 'string') {
       return { verified: false };
     }
@@ -898,10 +914,28 @@ export function createV7RemoteRuntime(options = {}) {
       },
       transport: {
         ownerDesktopApi: 'wired',
+        // Legacy w230 slice fields, kept verbatim for the existing owner UI and
+        // its live test. The paired-device transport added later is reported in
+        // the additive `mobileTransport` block below and at
+        // GET /api/v1/remote-mobile/status.
         mobileNetworkTransport: 'not_wired_in_this_slice',
         relay: 'not_wired_in_this_slice',
         pushProvider: 'not_configured',
         pairedMobileUsesOwnerCookie: false,
+      },
+      mobileTransport: {
+        state: 'wired_local_loopback_lan_http',
+        phonePage: '/remote/',
+        apiBase: '/api/v1/remote-mobile',
+        transport: 'same-origin HTTP over loopback or a host-allowed LAN address',
+        relay: 'not_configured',
+        pushProvider: 'not_configured',
+        tls: false,
+        offLanVerified: false,
+        publicInternetExposure: 'not_supported_by_this_slice',
+        ownerCookieAccepted: false,
+        credentialHeader: 'Authorization: Bearer <device-credential>',
+        note: 'The transport.mobileNetworkTransport value above is the legacy w230 slice field retained for the existing Settings Remote Control card/test; paired devices use /remote/ and /api/v1/remote-mobile with their own scoped bearer credential.',
       },
       scopes: {
         grantable: [...REMOTE_SCOPE_LIST],
@@ -941,6 +975,12 @@ export function createV7RemoteRuntime(options = {}) {
     buildSafeSnapshot,
     travelReadiness,
     refreshSafeSnapshot,
+    // V7 D3 mobile transport: resolve a presented raw credential to its public
+    // credential id (never returns or logs the secret). The map is rebuilt on
+    // journal replay, so a restarted runtime can still authenticate its
+    // already-paired devices through the transport.
+    credentialIdForSecret: (secret) => (typeof secret === 'string' && secret.length > 0
+      ? (secretToCredentialId.get(secret) ?? null) : null),
     commandFingerprints,
     get unavailable() { return unavailable ? { code: unavailable.code, message: unavailable.message, status: unavailable.status } : null; },
     stateError: () => (unavailable ? unavailable.code : null),
