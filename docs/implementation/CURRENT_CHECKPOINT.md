@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-279 — Round 79 final: w176 env isolation + w177 restart recovery + w178 registers + w179 25/25 sweep + w180 DMG; 1942 tests
+
+**Status: goal round 79 done; goal ACTIVE; V6.5/V6.4 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- w176 merged (4 tests): shared/non-owner scrubbed per-execution env/HOME/TMPDIR/XDG; legacy owner inherited; parent env not leaked; A09 Partial env-only no sandbox/per-user vault/budget. w177 merged (static + live 2/2): real child SIGTERM/SIGKILL recovery preserves sessions/locked gates/provider Reconnect same id, lease requeue attempts2, next-watch claim order, paused Goal hold/resume once, no resurrection, commandId replay idempotent, integrity/orphan cleanup; fake worker/injected vault/loopback IdP/compressed timing/no native WKWebView full-quit.
+- w178 registers at ef04174 (79 rows unchanged); w180 final DMG at ef04174 Stable 7a4c1784…/Dev bd24dc11…, 1,449 files/30 links/65 migrations, manifests/attach/ad-hoc, no GUI smoke exact; w179 sweep 25 opt-in gates + probe 26/26 exit0, 63/63 tests, 151 screenshots, restart live 2/2, bundle UI live 12/12 real status 0 POSTs, model-release cleanup; npm test 1955/1928/0/27.
+- Lead fix 83abddb stabilized plugin health cache TTL test with controlled Date.now clock + 5s TTL (5x standalone). Final full suite **1942 tests, 1915 pass, 0 fail, 27 skipped**. Installed Stable+Dev code ef04174 healthy 3995/3996. No active workers. Remaining external A02/A10/O05, D02 click unobserved (pin now correct), U03/U05/native WKWebView/VoiceOver/screen reader, D04/D05/D07 native, D08 signed app updater not shipped, A09 sandbox/per-user vault/budget, real vendor credentials; desktop sessionLocked true + screenRecording false.
+
 ## CP-2026-12-22-278 — Round 79: env isolation + combined restart recovery E2E merged; 1942 tests green
 
 **Status: goal round 79; V6.5/V6.4 active; 5/40 live verified; real Google unverified; desktop locked.**
