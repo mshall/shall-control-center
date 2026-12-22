@@ -1,0 +1,334 @@
+{
+  "kind": "v7-mission-ui-live-e2e",
+  "startedAt": "2026-12-22T15:01:59.191Z",
+  "finishedAt": "2026-12-22T15:02:05.641Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
+    "port": 64040,
+    "schedulerStarted": false
+  },
+  "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
+  "seams": {
+    "v7Now": "injected clock — the E2E computes the local window around this instant",
+    "v7NightShiftHostReadiness": "deterministic host readiness observation (awake/power/disk/runtime all ok, checkedAt = injected clock)",
+    "v7HostResourceFacts": "deterministic host facts so the pre-existing w220 V7 Controls card loads cleanly",
+    "v7HardwareJobs": "one queued fixture job seam",
+    "v7HardwareLoadedModels": "no loaded models seam",
+    "v7MissionTimezone": "UTC"
+  },
+  "checks": {
+    "nightWindow": {
+      "timezone": "UTC",
+      "startLocal": "14:31",
+      "endLocal": "16:31"
+    },
+    "signIn": {
+      "signedIn": true,
+      "workspaceIdFromRoute": "w_593533a4faf72ca7",
+      "testMode": true
+    },
+    "seed": {
+      "workspaceId": "w_593533a4faf72ca7",
+      "projectId": "p_0739e46a",
+      "goalA": "goal_50ce09faf5a3be84f6",
+      "goalB": "goal_f73592e16d259d17b7",
+      "stepApprovalId": "ap_3c06c66c49c94127",
+      "projectApprovalId": "ap_81391bf373e306a4",
+      "promptId": "pr_8053087f",
+      "verifiedPercentGoalA": 66.67,
+      "summaryVerifiedPercent": 75,
+      "usageMeasuredMinor": 1250,
+      "blocker": "emergency_stop:pause_workspace; dispatch_frozen"
+    },
+    "searchAndNav": {
+      "legacy": 20,
+      "v7Controls": 1,
+      "v7Data": 1,
+      "v7Mission": 1,
+      "canonicalCards": 15,
+      "group": true,
+      "ownerNote": "Owner-only. Only the instance owner can read or change these controls. Other signed-in accounts receive 403 and are shown no live state; no request is sent when the signed-in account is identified as a non-owner.",
+      "search": {
+        "cardVisible": true,
+        "navVisible": true,
+        "accountHidden": true,
+        "status": "1 matching settings panel",
+        "navStatus": "1 of 21 matching",
+        "searchFocused": true
+      },
+      "navClickFocusedMission": true
+    },
+    "rendered": {
+      "rowCount": 2,
+      "rowState": "paused",
+      "rowPercent": "66.67",
+      "rowVerified": "66.67% · weighted 2 / 3 · criteria: 1 verified of 2 in scope (2 total, 0 excluded, 1 failed, 0 skipped)",
+      "rowBlocker": "emergency_stop:pause_workspace; dispatch_frozen",
+      "rowSpend": "none recorded",
+      "rowNext": "Owner decision: Production Publish crit_a",
+      "summaryVerified": "Verified (weighted)75%weighted 3 / 4 · criteria 2 verified, 3 in scope, 1 failed, 0 skipped · 0 row(s) unmeasured",
+      "runtimeApprovalAccount": "u_9f7fcaacca1a4c58",
+      "runtimeApprovalOperation": "production_publish",
+      "runtimeApprovalImpact": "scope step:crit_a · linked to goal goal_50ce09faf5a3be84f6 · step crit_a · impact detail/cost: not recorded (ApprovalService persists only the payload hash; no diff, cost or rollback is invented)",
+      "decisionOperation": "production_publish",
+      "decisionImpact": "Approval request (production_publish) for exact step crit_a; payload sha256 c5b5e2b85ed01545 · cost not recorded (ApprovalService stores only the payload hash; no cost is invented)",
+      "decisionLink": "#/mission-control/goals/goal_50ce09faf5a3be84f6/steps/crit_a",
+      "finishedCount": 3,
+      "evidenceCount": 2,
+      "failedCount": 1,
+      "reportCost": "USD: measured 1,250 · estimated 0 · included 0 · known total 1,250 · unknown records 0 (minor units, no FX conversion)",
+      "reportDecisions": 1
+    },
+    "filters": {
+      "rows": 1,
+      "rowId": "goal_f73592e16d259d17b7",
+      "count": "Showing 1 of 2 authorized rows returned by the runtime. Filters are client-side over this loaded response; the summary covers all loaded rows.",
+      "cleared": true
+    },
+    "preview": {
+      "status": 200,
+      "digest": "c0dfc72b79c90cf6dfbe6bbfc201acf8f9b9ec86539f81724db459c195b8f10f",
+      "request": {
+        "config": {
+          "ownerId": "owner",
+          "workspaceId": "w_593533a4faf72ca7",
+          "selectedProjects": [
+            "p_0739e46a"
+          ],
+          "allowedTools": [
+            "read_file",
+            "run_tests"
+          ],
+          "window": {
+            "timezone": "UTC",
+            "startLocal": "14:31",
+            "endLocal": "16:31"
+          },
+          "maxSpendMinor": 1000,
+          "currency": "USD",
+          "maxRetries": 1,
+          "maxParallelism": 1,
+          "notificationExceptions": [],
+          "stopRules": {
+            "maxConsecutiveFailures": 2
+          }
+        },
+        "tasks": [
+          {
+            "id": "t1",
+            "projectId": "p_0739e46a",
+            "title": "Read-only review",
+            "category": "read_only",
+            "tools": [
+              "read_file"
+            ],
+            "estimatedMaxMinor": 50
+          },
+          {
+            "id": "t2",
+            "projectId": "p_0739e46a",
+            "title": "Documents patch",
+            "category": "documentation",
+            "tools": [
+              "run_tests"
+            ],
+            "estimatedMaxMinor": 100,
+            "requiresApproval": true,
+            "dependencies": [
+              "t1"
+            ]
+          }
+        ]
+      },
+      "ready": "true",
+      "blockersEmpty": true,
+      "warnings": "Warnings: approvals_required",
+      "planTasks": [
+        {
+          "id": "t1",
+          "status": "pending"
+        },
+        {
+          "id": "t2",
+          "status": "waiting_approval"
+        }
+      ]
+    },
+    "startRefusedWithoutCheckbox": true,
+    "start": {
+      "status": "active",
+      "request": {
+        "config": {
+          "ownerId": "owner",
+          "workspaceId": "w_593533a4faf72ca7",
+          "selectedProjects": [
+            "p_0739e46a"
+          ],
+          "allowedTools": [
+            "read_file",
+            "run_tests"
+          ],
+          "window": {
+            "timezone": "UTC",
+            "startLocal": "14:31",
+            "endLocal": "16:31"
+          },
+          "maxSpendMinor": 1000,
+          "currency": "USD",
+          "maxRetries": 1,
+          "maxParallelism": 1,
+          "notificationExceptions": [],
+          "stopRules": {
+            "maxConsecutiveFailures": 2
+          }
+        },
+        "tasks": [
+          {
+            "id": "t1",
+            "projectId": "p_0739e46a",
+            "title": "Read-only review",
+            "category": "read_only",
+            "tools": [
+              "read_file"
+            ],
+            "estimatedMaxMinor": 50
+          },
+          {
+            "id": "t2",
+            "projectId": "p_0739e46a",
+            "title": "Documents patch",
+            "category": "documentation",
+            "tools": [
+              "run_tests"
+            ],
+            "estimatedMaxMinor": 100,
+            "requiresApproval": true,
+            "dependencies": [
+              "t1"
+            ]
+          }
+        ],
+        "hostReadiness": {
+          "provided": true,
+          "ready": true,
+          "checkedAt": "2026-12-22T15:02:00.612Z",
+          "hostId": "w227-live-host",
+          "checks": [
+            {
+              "name": "awake",
+              "ok": true,
+              "detail": null
+            },
+            {
+              "name": "disk",
+              "ok": true,
+              "detail": null
+            },
+            {
+              "name": "power",
+              "ok": true,
+              "detail": null
+            },
+            {
+              "name": "runtime",
+              "ok": true,
+              "detail": null
+            }
+          ],
+          "blockers": []
+        },
+        "previewDigest": "c0dfc72b79c90cf6dfbe6bbfc201acf8f9b9ec86539f81724db459c195b8f10f",
+        "explicitStart": true
+      },
+      "responseStatus": "active",
+      "pendingApprovals": 1,
+      "confirmDialogNamedDigest": true,
+      "refusedWithoutCheckbox": true,
+      "session": "ns-0001",
+      "window": true,
+      "pendingDigest": "02b29fc0cdb012fae04dadd5013b51f4d3d3a6a75d0a0f9c6c9535cdccbf393b",
+      "taskCount": 2,
+      "previewGone": true
+    },
+    "decide": {
+      "status": 200,
+      "request": {
+        "taskId": "t2",
+        "decision": "approved",
+        "digest": "02b29fc0cdb012fae04dadd5013b51f4d3d3a6a75d0a0f9c6c9535cdccbf393b"
+      },
+      "pendingAfter": 0
+    },
+    "tick": {
+      "status": 200,
+      "body": {},
+      "activeAfter": true
+    },
+    "stop": {
+      "status": "stopped",
+      "body": {},
+      "statusAfter": "stopped",
+      "stopButtonGone": true,
+      "stopRecord": true
+    },
+    "mobile": {
+      "viewport": "390×844",
+      "collapsedByDefault": true,
+      "toggleOpened": true,
+      "navClickFocusedMission": true,
+      "overflow": {
+        "view": 0,
+        "document": 0,
+        "cardWidth": 366,
+        "viewportWidth": 390,
+        "widestCodeOverflow": 0
+      }
+    },
+    "baselineUpdatesStatus503": 2,
+    "noPageErrors": true
+  },
+  "screenshots": [
+    "v7-mission-ui-desktop.png",
+    "v7-mission-ui-desktop-filtered.png",
+    "v7-mission-ui-desktop-night-preview.png",
+    "v7-mission-ui-desktop-night-started.png",
+    "v7-mission-ui-desktop-night-stopped.png",
+    "v7-mission-ui-mobile.png",
+    "v7-mission-ui-mobile-night.png"
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Start the previewed Night Shift with previewDigest c0dfc72b79c90cf6dfbe6bbfc201acf8f9b9ec86539f81724db459c195b8f10f? The runtime will re-validate the digest, host readiness, workspace/projects and budget before writing any state."
+    },
+    {
+      "type": "confirm",
+      "message": "Approve Night Shift task \"Documents patch\" (t2) with digest 02b29fc0cdb012fae04dadd5013b51f4d3d3a6a75d0a0f9c6c9535cdccbf393b? This is a single-use, digest-bound decision written only to the Night Shift ledger."
+    },
+    {
+      "type": "confirm",
+      "message": "Stop this Night Shift session? The runtime persists the stopped state before emitting checkpoint signals; in-flight work would be asked to checkpoint. This does not kill a process."
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:64040/api/v1/updates/status",
+    "503 http://127.0.0.1:64040/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.",
+    "Temp in-memory SQLite + a fresh temp data dir + loopback test IdP; goals/evidence/approvals/prompt/emergency-stop are synthetic seeded rows. No real owner data, paid provider, external tool, process kill, notification delivery or dispatch happens.",
+    "Night Shift preview/start/decide/tick/stop use real routes; there is no dispatch endpoint and none is called. Restart reconcile/resume are exercised in the VM suite against the same route shapes; the live run does not forge an in-flight state.",
+    "Only Chromium desktop 1440×900 and mobile 390×844 viewport emulation are covered; no pixel-diff baseline is asserted.",
+    "Pre-existing baseline: Settings updates refresh calls GET /api/v1/updates/status, which answers 503 in a temp runtime without an update root. Those known responses are counted and excluded from the zero-unexpected-error assertion; V7 Mission routes add none."
+  ],
+  "browser": "161.0.8219.4"
+}
