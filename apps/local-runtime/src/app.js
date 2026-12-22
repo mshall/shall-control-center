@@ -93,6 +93,11 @@ import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } 
 // scheduler, retry and Night Shift reservations (state key
 // v7.spending.state.v1, no migration).
 import { createSpendingRuntime, SpendingRuntimeError } from './spendingRuntime.js';
+// V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
+import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
+import {
+  hostObservationFromHardwareReport, identityObservationFromAuthStatus,
+} from '../../../packages/shall-product/src/executionReadiness.js';
 // V6.2 workspace lifecycle: direct source import (index.js is intentionally
 // untouched so this stays an additive wiring of the already-merged service).
 import { WorkspaceLifecycleService, WorkspaceLifecycleError } from '../../../packages/shall-product/src/workspaceLifecycle.js';
@@ -776,6 +781,36 @@ export function createApp({
   // the guarded global fetch is used. Never supplied by an HTTP request.
   v7EgressWebhookFetch = null,
 } = {}) {
+  // V7.1 P0-07 — capture the provenance of the six readiness flags ONCE, at
+  // the moment the destructured option values (with their env-var defaults)
+  // were evaluated. `arguments[0]` is the original options object, so we can
+  // tell "caller supplied this createApp option" from "env default was used"
+  // from "effective runtime default (option not supplied, env unset)".
+  // This block must stay before any other createApp work.
+  const v7ReadinessEnvAtCreate = Object.freeze({
+    SHALL_V7_HARDWARE_ENFORCEMENT: process.env.SHALL_V7_HARDWARE_ENFORCEMENT ?? null,
+    SHALL_V7_BUDGET_ENFORCEMENT: process.env.SHALL_V7_BUDGET_ENFORCEMENT ?? null,
+    SHALL_V7_WATCHDOG_ADMISSION_BLOCK: process.env.SHALL_V7_WATCHDOG_ADMISSION_BLOCK ?? null,
+    SHALL_NIGHT_SHIFT_EXECUTOR: process.env.SHALL_NIGHT_SHIFT_EXECUTOR ?? null,
+    SHALL_V7_HARDWARE_UNLOAD: process.env.SHALL_V7_HARDWARE_UNLOAD ?? null,
+    SHALL_V7_EGRESS_ENFORCEMENT: process.env.SHALL_V7_EGRESS_ENFORCEMENT ?? null,
+    SHALL_V7_UNIFIED_SPENDING: process.env.SHALL_V7_UNIFIED_SPENDING ?? null,
+  });
+  const v7ReadinessSuppliedOptions = (() => {
+    try {
+      const raw = arguments[0];
+      return new Set(raw && typeof raw === 'object' ? Object.keys(raw) : []);
+    } catch { return new Set(); }
+  })();
+  const v7ReadinessCapturedAtMs = (() => {
+    try {
+      const raw = typeof v7Now === 'function' ? v7Now() : Date.now();
+      const ms = raw instanceof Date ? raw.getTime() : Number(raw);
+      return Number.isFinite(ms) ? ms : Date.now();
+    } catch { return Date.now(); }
+  })();
+  const v7ReadinessCapturedAt = new Date(v7ReadinessCapturedAtMs).toISOString();
+
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
   const effectiveDataDir = dataDir ?? (dbPath === ':memory:' ? mkdtempSync(join(tmpdir(), 'shall-app-')) : DATA_DIR);
@@ -7872,6 +7907,353 @@ export function createApp({
     }
     return c.json({ error: error?.message ?? 'v7 runtime error', code }, status);
   };
+
+  // ---- V7.1 P0-07 Execution Readiness (owner-only) ------------------------
+  // The pure evaluator (packages/shall-product/src/executionReadiness.js) makes
+  // every status/remedy/overall decision. This adapter reads the REAL running
+  // state: the effective createApp/env option values captured at boot, the live
+  // hardware report, the gate-verified owner session, scheduler/compute/spending
+  // leases+reservations, permission grants, the real EmergencyControlService
+  // stop state, and the backups / recovery_tests rows. Missing or failing
+  // sources stay absent (Unknown/Blocked) — never Enabled.
+  //
+  // No extra owner check is added here: the central auth gate already returns
+  // 401 for a signed-out caller and 403 authz/route-not-wired for a signed-in
+  // non-owner (legacy auth-unconfigured mode keeps bootstrap-owner behaviour).
+  const v7ReadinessFlagSource = (envId, optionName) => {
+    if (v7ReadinessSuppliedOptions.has(optionName)) {
+      return { source: 'createApp', detail: `createApp option ${optionName}` };
+    }
+    const envRaw = v7ReadinessEnvAtCreate[envId];
+    if (envRaw !== null) return { source: 'env', detail: `environment ${envId}=${JSON.stringify(envRaw)}` };
+    return { source: 'runtime', detail: `${optionName} effective default false (env ${envId} not set)` };
+  };
+
+  const v7ReadinessFlags = () => {
+    const flags = [];
+    const push = (flag) => flags.push(flag);
+
+    // 1. hardware claim-time enforcement (v7Runtime constructor received this
+    //    exact boolean: v7Runtime.enforcementStatus().enabled.hardware).
+    {
+      const src = v7ReadinessFlagSource('SHALL_V7_HARDWARE_ENFORCEMENT', 'v7HardwareEnforcement');
+      push({ id: 'SHALL_V7_HARDWARE_ENFORCEMENT', value: v7HardwareEnforcement === true, source: src.source, detail: src.detail,
+        envVar: 'SHALL_V7_HARDWARE_ENFORCEMENT', option: 'v7HardwareEnforcement', flagValue: v7HardwareEnforcement === true });
+    }
+
+    // 2. global budget enforcement = legacy v7 budget gate OR the unified
+    //    SpendingAuthority gate. app.js disables the legacy wrapper when the
+    //    unified gate is ON, so the effective protection is the OR of the two.
+    {
+      const unifiedOn = v7UnifiedSpendingOn === true;
+      const legacyOn = v7BudgetEnforcementOn === true;
+      const src = unifiedOn
+        ? v7ReadinessFlagSource('SHALL_V7_UNIFIED_SPENDING', 'v7UnifiedSpending')
+        : v7ReadinessFlagSource('SHALL_V7_BUDGET_ENFORCEMENT', 'v7BudgetEnforcement');
+      const effective = unifiedOn || legacyOn;
+      const detail = unifiedOn
+        ? `unified SpendingAuthority gate active (${src.detail}); replaces the legacy SHALL_V7_BUDGET_ENFORCEMENT gate`
+        : legacyOn ? src.detail : `${src.detail}; unified SpendingAuthority ${unifiedOn ? 'on' : 'off'}`;
+      push({ id: 'SHALL_V7_BUDGET_ENFORCEMENT', value: effective, source: src.source, detail,
+        envVar: unifiedOn ? 'SHALL_V7_UNIFIED_SPENDING' : 'SHALL_V7_BUDGET_ENFORCEMENT',
+        option: unifiedOn ? 'v7UnifiedSpending' : 'v7BudgetEnforcement',
+        flagValue: v7BudgetEnforcement === true,
+        note: unifiedOn ? 'effective budget gate is the unified SpendingAuthority (SHALL_V7_UNIFIED_SPENDING)' : null });
+    }
+
+    // 3. watchdog admission block
+    {
+      const src = v7ReadinessFlagSource('SHALL_V7_WATCHDOG_ADMISSION_BLOCK', 'v7WatchdogAdmissionBlock');
+      push({ id: 'SHALL_V7_WATCHDOG_ADMISSION_BLOCK', value: v7WatchdogAdmissionBlock === true, source: src.source, detail: src.detail,
+        envVar: 'SHALL_V7_WATCHDOG_ADMISSION_BLOCK', option: 'v7WatchdogAdmissionBlock', flagValue: v7WatchdogAdmissionBlock === true });
+    }
+
+    // 4. Night Shift executor (background auto-run option)
+    {
+      const src = v7ReadinessFlagSource('SHALL_NIGHT_SHIFT_EXECUTOR', 'autoRunNightShift');
+      push({ id: 'SHALL_NIGHT_SHIFT_EXECUTOR', value: autoRunNightShift === true, source: src.source, detail: src.detail,
+        envVar: 'SHALL_NIGHT_SHIFT_EXECUTOR', option: 'autoRunNightShift', flagValue: autoRunNightShift === true });
+    }
+
+    // 5. managed idle-model unload: the flag alone is not enough — it is only
+    //    armed when v7Runtime has a callable unloadModel. hardwareUnloadStatus()
+    //    is the runtime's own armed/disabledReason view.
+    {
+      const src = v7ReadinessFlagSource('SHALL_V7_HARDWARE_UNLOAD', 'v7HardwareUnload');
+      let unload = null;
+      try { unload = v7Runtime.hardwareUnloadStatus(); } catch { unload = null; }
+      const enabled = unload?.enabled === true;
+      const armed = unload?.armed === true;
+      const detail = enabled
+        ? (armed ? `${src.detail}; idle-model unload armed (unloadModel wired)` : `${src.detail}; requested but NOT armed: ${unload?.disabledReason ?? 'unload runtime unavailable'}`)
+        : `${src.detail}; idle-model unload not requested`;
+      push({ id: 'SHALL_V7_HARDWARE_UNLOAD', value: armed, source: src.source, detail,
+        envVar: 'SHALL_V7_HARDWARE_UNLOAD', option: 'v7HardwareUnload', flagValue: v7HardwareUnload === true,
+        note: enabled && !armed ? 'flag on but no armed unload runtime — effective value false' : null });
+    }
+
+    // 6. egress enforcement: effective state comes from v7Egress.status().enabled
+    //    (explicit flag OR owner-persisted egress state; corrupt state fails ON).
+    {
+      const src = v7ReadinessFlagSource('SHALL_V7_EGRESS_ENFORCEMENT', 'v7EgressEnforcement');
+      let egress = null;
+      try { egress = v7Egress.status(); } catch { egress = null; }
+      const active = egress?.enabled === true;
+      const flagOn = v7EgressEnforcement === true;
+      const source = active && !flagOn ? 'runtime' : src.source;
+      const detail = active
+        ? (flagOn ? `${src.detail}; egress enforcement active` : 'owner-persisted egress state active (runtime enforcement)')
+        : `${src.detail}; no owner egress state`;
+      push({ id: 'SHALL_V7_EGRESS_ENFORCEMENT', value: active, source, detail,
+        envVar: 'SHALL_V7_EGRESS_ENFORCEMENT', option: 'v7EgressEnforcement', flagValue: flagOn,
+        note: active && !flagOn ? 'effective egress enforcement comes from owner-persisted state, not the flag' : null });
+    }
+    return flags;
+  };
+
+  const v7ReadinessBackupObservation = (nowIso) => {
+    let lastBackupAt = null;
+    let lastBackupStatus = null;
+    let lastVerifiedRestoreAt = null;
+    let verifiedRestoreOk = null;
+    // Freshness: the newest completed backup row (same source as health.diagnose).
+    const latest = db.prepare("SELECT ts, status FROM backups ORDER BY ts DESC, rowid DESC LIMIT 1").get() ?? null;
+    if (latest && typeof latest.status === 'string') lastBackupStatus = latest.status;
+    if (latest && latest.status === 'completed') lastBackupAt = latest.ts ?? null;
+    if (lastBackupAt === null) {
+      const completed = db.prepare("SELECT ts FROM backups WHERE status = 'completed' ORDER BY ts DESC, rowid DESC LIMIT 1").get() ?? null;
+      if (completed) lastBackupAt = completed.ts ?? null;
+    }
+    // Last verified restore: the newest completed recovery_tests row whose real
+    // result explicitly says ok. Synthetic fixture rows (result.synthetic:true)
+    // are NOT evidence and are ignored. No row => null => the pure evaluator's
+    // restore_never_verified (Degraded + remedy); nothing is invented.
+    const recovery = db.prepare("SELECT finished_at, result_json FROM recovery_tests WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, rowid DESC LIMIT 1").get() ?? null;
+    if (recovery) {
+      let result = null;
+      try { result = JSON.parse(recovery.result_json ?? 'null'); } catch { result = null; }
+      if (result && typeof result === 'object' && result.synthetic !== true && typeof result.ok === 'boolean') {
+        lastVerifiedRestoreAt = recovery.finished_at ?? null;
+        verifiedRestoreOk = result.ok;
+      }
+    }
+    return { observedAt: nowIso, lastBackupAt, lastBackupStatus, lastVerifiedRestoreAt, verifiedRestoreOk };
+  };
+
+  const v7ReadinessIso = (value) => {
+    if (value === null || value === undefined || value === '') return null;
+    if (typeof value === 'number' && Number.isFinite(value)) return new Date(value).toISOString();
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+  };
+
+  const v7ReadinessCollect = ({ nowMs, nowIso, target, request }) => {
+    const collectionErrors = [];
+    const sources = [];
+    const fail = (source, error) => {
+      if (collectionErrors.length >= 12) return;
+      collectionErrors.push({ source, code: typeof error?.code === 'string' ? error.code : null });
+    };
+    const { effectiveConfig, provenance } = buildReadinessEffectiveConfig({
+      observedAt: nowIso, capturedAt: v7ReadinessCapturedAt, flags: v7ReadinessFlags(),
+    });
+    sources.push({ id: 'effectiveConfig', basis: 'createApp options + env defaults captured at runtime boot', observedAt: nowIso, capturedAt: v7ReadinessCapturedAt });
+    const observations = {};
+
+    // --- host: the same live hardware report GET /api/v1/v7/hardware returns ---
+    try {
+      const report = v7Runtime.evaluateHardware();
+      const host = hostObservationFromHardwareReport(report, { observedAt: nowIso });
+      if (host) {
+        observations.host = host;
+        sources.push({ id: 'host', basis: 'v7Runtime.evaluateHardware() hardware report', observedAt: nowIso });
+      } else fail('host', null);
+    } catch (error) { fail('host', error); }
+
+    // --- identity: the gate-verified owner session (or honest unconfigured state) ---
+    try {
+      const authContext = request?.authContext ?? null;
+      const authSession = request?.authSession ?? null;
+      const signedIn = Boolean(authContext);
+      let expiresAt = null;
+      if (authSession) {
+        const times = [authSession.idleExpiresAt, authSession.absoluteExpiresAt].map((v) => Date.parse(v)).filter(Number.isFinite);
+        if (times.length) expiresAt = new Date(Math.min(...times)).toISOString();
+      }
+      const identity = identityObservationFromAuthStatus(
+        { configured: authConfigured === true, signedIn: authConfigured === true && signedIn, locked: false },
+        {
+          observedAt: nowIso,
+          ownerBound: authContext ? authIsInstanceOwner(authContext) === true : null,
+          sessionValid: authContext ? true : null,
+          expiresAt,
+        },
+      );
+      if (identity) {
+        observations.identity = { ...identity, evidence: 'auth status + owner session from the request gate' };
+        sources.push({ id: 'identity', basis: authConfigured === true ? 'auth/status semantics + gate-verified owner session' : 'auth/status semantics (auth not configured)', observedAt: nowIso });
+      } else fail('identity', null);
+    } catch (error) { fail('identity', error); }
+
+    // --- leases/reservations: compute leases, running prompt leases, outstanding
+    //     v7 budget reservations and outstanding unified-spending reservations. ---
+    try {
+      const active = [];
+      let complete = true;
+      try {
+        const leases = computeNetwork.listLeases({ status: 'active' }) ?? [];
+        for (const lease of leases) {
+          active.push({ id: `compute:${lease.id}`, kind: 'compute', owner: lease.workerId ?? null, expiresAt: v7ReadinessIso(lease.leaseExpiresAt) });
+        }
+      } catch (error) { complete = false; fail('leases.compute', error); }
+      try {
+        const rows = db.prepare("SELECT id, lease_owner, lease_expires_at FROM prompt_runs WHERE status = 'running' AND lease_owner IS NOT NULL ORDER BY COALESCE(started_at, created_at) ASC LIMIT 500").all();
+        for (const row of rows) {
+          active.push({ id: `prompt:${row.id}`, kind: 'prompt', owner: row.lease_owner ?? null, expiresAt: v7ReadinessIso(row.lease_expires_at) });
+        }
+      } catch (error) { complete = false; fail('leases.prompts', error); }
+      try {
+        const outstanding = v7Runtime.budget.outstanding();
+        for (const reservation of Array.isArray(outstanding?.outstanding) ? outstanding.outstanding : []) {
+          active.push({ id: `budget:${reservation.id}`, kind: 'budget_reservation', owner: reservation.note ?? reservation.category ?? null, expiresAt: v7ReadinessIso(reservation.expiresAt) });
+        }
+      } catch (error) { complete = false; fail('leases.budget', error); }
+      if (v7UnifiedSpendingOn === true && v7Spending) {
+        try {
+          const spending = v7Spending.status();
+          for (const call of Array.isArray(spending?.outstandingCalls) ? spending.outstandingCalls : []) {
+            active.push({ id: `spending:${call.reservationId}`, kind: 'spending_reservation', owner: call.operationId ?? null, expiresAt: v7ReadinessIso(call.expiresAt) });
+          }
+        } catch (error) { complete = false; fail('leases.spending', error); }
+      }
+      let waiting = 0;
+      try {
+        waiting = Number(db.prepare("SELECT COUNT(*) AS c FROM prompt_runs WHERE status IN ('queued','waiting') AND cancel_requested = 0 AND lease_owner IS NULL").get()?.c ?? 0);
+      } catch (error) { complete = false; fail('leases.queue', error); }
+      let schedulerConcurrency = null;
+      try {
+        const raw = Number(scheduler?.concurrency);
+        if (Number.isFinite(raw) && raw > 0) schedulerConcurrency = Math.trunc(raw);
+      } catch { schedulerConcurrency = null; }
+      if (complete) {
+        const activePrompts = active.filter((lease) => lease.kind === 'prompt').length;
+        const contention = schedulerConcurrency !== null && activePrompts >= schedulerConcurrency && waiting > 0;
+        observations.leases = { observedAt: nowIso, observable: true, active, contention };
+        sources.push({ id: 'leases', basis: 'computeNetwork.listLeases(active) + running prompt_runs leases + outstanding v7 budget/spending reservations', observedAt: nowIso, schedulerConcurrency, waiting });
+      } else {
+        observations.leases = { observedAt: nowIso, observable: false, active: [] };
+      }
+    } catch (error) { fail('leases', error); }
+
+    // --- permissions: the effective mode for the next execution. No query =>
+    //     the runtime's support-server default for new prompts (auto); an
+    //     explicit promptId/projectId query scopes it to that real target. ---
+    try {
+      const ownerId = request?.ownerId ?? bootstrap.owner.id;
+      let mode = 'auto';
+      let projectId = null;
+      let basis = 'runtime default for new prompts (auto, policy-bounded); per-prompt overrides stay in effect';
+      let grants = [];
+      if (target?.promptId) {
+        const run = db.prepare('SELECT id, project_id, permission_mode FROM prompt_runs WHERE id = ?').get(String(target.promptId)) ?? null;
+        if (run) {
+          mode = typeof run.permission_mode === 'string' ? run.permission_mode : 'auto';
+          projectId = run.project_id ?? null;
+          basis = `prompt run ${run.id} permission_mode`;
+        } else {
+          basis = `prompt ${String(target.promptId)} not found; runtime default for new prompts (auto)`;
+        }
+      } else if (target?.projectId) {
+        projectId = String(target.projectId);
+        basis = 'runtime default for new prompts (auto), scoped to the requested project';
+      }
+      if (projectId) {
+        try {
+          grants = (permissions.listGrants({ projectId, userId: ownerId }) ?? []).map((grant) => ({
+            id: grant.id ?? null,
+            mode: grant.mode ?? null,
+            status: grant.status ?? null,
+            active: grant.active === true,
+            revokedAt: grant.revokedAt ?? null,
+            expiresAt: grant.expiresAt ?? null,
+          }));
+        } catch { grants = []; }
+      }
+      observations.permissions = {
+        observedAt: nowIso, mode, effectiveMode: mode, permissionMode: mode,
+        activeGrants: Array.isArray(grants) ? grants : [], projectId, userId: ownerId,
+      };
+      sources.push({ id: 'permissions', basis, observedAt: nowIso });
+    } catch (error) { fail('permissions', error); }
+
+    // --- stop path: the real EmergencyControlService (active stops freeze
+    //     dispatch; pending acknowledgements are not a confirmed stop). In the
+    //     legacy auth-unconfigured single-owner mode a short-lived DB-derived
+    //     context is minted exactly like the emergency routes do, then revoked. ---
+    let legacyEmergencySessionId = null;
+    try {
+      let context = request?.authContext ?? null;
+      if (!context && !authRouteGateEnabled) {
+        const minted = accountMigration.createSessionForUser({ userId: bootstrap.owner.id, idleTtlMs: 300_000, absoluteTtlMs: 300_000 });
+        legacyEmergencySessionId = minted.sessionId;
+        context = principalAuthz.resolveSession(minted.token);
+      }
+      if (!context) {
+        fail('stopPath', null);
+      } else {
+        const stops = emergencyControl.listStops({ context, limit: 500 }) ?? [];
+        let pending = 0;
+        for (const stop of stops) if (Array.isArray(stop?.pending)) pending += stop.pending.length;
+        observations.stopPath = {
+          observedAt: nowIso, available: true, control: 'emergencyControl.listStops',
+          dispatchFrozen: stops.length > 0, engaged: stops.length > 0,
+          pendingAcknowledgements: pending, unresolved: pending > 0,
+        };
+        sources.push({ id: 'stopPath', basis: 'EmergencyControlService.listStops (active stops + pending acknowledgements)', observedAt: nowIso, activeStops: stops.length });
+      }
+    } catch (error) { fail('stopPath', error); }
+    finally {
+      if (legacyEmergencySessionId) {
+        try { accountMigration.revokeSession({ sessionId: legacyEmergencySessionId, reason: 'v7-readiness-legacy-context' }); } catch { /* best-effort cleanup */ }
+      }
+    }
+
+    // --- backup freshness + last verified restore (DB evidence only) ---
+    try {
+      observations.backup = v7ReadinessBackupObservation(nowIso);
+      sources.push({ id: 'backup', basis: 'backups (latest completed) + recovery_tests (newest completed, result.ok===true)', observedAt: nowIso });
+    } catch (error) { fail('backup', error); }
+
+    return { effectiveConfig, observations, provenance, sources, collectionErrors };
+  };
+
+  const v7Readiness = createExecutionReadinessRuntime({ now: v7NowFn, collect: v7ReadinessCollect });
+  const v7ReadinessErrorResponse = (c, error) => c.json({
+    error: typeof error?.message === 'string' ? error.message : 'execution readiness is unavailable',
+    code: typeof error?.code === 'string' ? error.code : 'v7/readiness-unavailable',
+  }, 503);
+  const v7ReadinessRequestContext = (c) => ({
+    authContext: c.get('authContext') ?? null,
+    authSession: c.get('authSession') ?? null,
+    ownerId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id,
+  });
+  const v7ReadinessTarget = (c) => ({
+    promptId: c.req.query('promptId') ?? null,
+    projectId: c.req.query('projectId') ?? null,
+  });
+
+  app.get('/api/v1/v7/readiness', (c) => {
+    try {
+      const readiness = v7Readiness.check({ recheck: false, target: v7ReadinessTarget(c), request: v7ReadinessRequestContext(c) });
+      return c.json({ readiness });
+    } catch (error) { return v7ReadinessErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/readiness/recheck', (c) => {
+    try {
+      const readiness = v7Readiness.check({ recheck: true, target: v7ReadinessTarget(c), request: v7ReadinessRequestContext(c) });
+      return c.json({ readiness });
+    } catch (error) { return v7ReadinessErrorResponse(c, error); }
+  });
 
   app.get('/api/v1/v7/status', (c) => {
     try { return c.json(v7Runtime.status()); } catch (error) { return v7ErrorResponse(c, error); }

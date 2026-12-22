@@ -11818,6 +11818,10 @@ const V7_CONTROLS = Object.freeze({
   watchdogPath: '/api/v1/v7/watchdog?events=50',
   limitsPath: '/api/v1/v7/budget/limits',
   hardwareProfilePath: '/api/v1/v7/hardware/profile',
+  // V7.1 P0-07 Execution Readiness is read ON DEMAND (its own button), so the
+  // pinned four-route load/poll contract above is unchanged.
+  readinessPath: '/api/v1/v7/readiness',
+  readinessRecheckPath: '/api/v1/v7/readiness/recheck',
 });
 const V7_LIMIT_SCOPE_TYPES = Object.freeze(['account', 'workspace', 'project', 'team', 'provider', 'task', 'overnight_session']);
 const V7_LIMIT_METRICS = Object.freeze([
@@ -11845,6 +11849,9 @@ const V7_HARDWARE_METRIC_ROWS = Object.freeze([
 const settingsV7Ui = {
   loaded: false, loading: false, loadedAt: null,
   status: null, budget: null, hardware: null, watchdog: null,
+  // V7.1 P0-07 on-demand Execution Readiness state (its own request, not part
+  // of the pinned four-route load/poll contract).
+  readiness: null, readinessLoading: false, readinessError: null, readinessLoadedAt: null, readinessSeq: 0,
   sectionErrors: {},
   blocked: false, blockedKind: null, blockedMessage: null,
   busy: null, actionError: null, actionNotice: null,
@@ -12299,6 +12306,114 @@ function v7EnforcementHtml() {
     <p class="muted small" data-v7-enforcement-note="1">Only fields returned by the runtime are shown. “Not reported” is not evidence of enforcement; no missing field is guessed.</p>`;
 }
 
+// ---- V7.1 P0-07 Execution Readiness (owner-only, on-demand) ---------------
+// Readable presentation of the pure evaluator snapshot returned by the real
+// GET /api/v1/v7/readiness (+ optional POST .../readiness/recheck). Every
+// status, evidence summary, reason and remedy comes from the snapshot; unknown
+// fields stay "not reported" — the page never decides Enabled on its own.
+function v7ReadinessStatusBadgeClass(status) {
+  if (status === 'Enabled') return 'green';
+  if (status === 'Blocked') return 'red';
+  if (status === 'Unknown' || status === 'Degraded') return 'orange';
+  return 'neutral';
+}
+function v7ReadinessReasonText(code) {
+  if (code === 'required_controls_blocked') return 'At least one required control is Blocked. Review its remedy below.';
+  if (code === 'required_controls_unknown') return 'At least one required control is Unknown. Recheck with fresh evidence.';
+  if (code === 'required_controls_disabled') return 'At least one required control is Disabled. Enable it to allow unattended work.';
+  if (code === 'required_controls_degraded') return 'At least one required control is Degraded. Review its remedy below.';
+  if (typeof code === 'string' && code) return code;
+  return 'All required controls are Enabled.';
+}
+function v7ReadinessCheckHtml(check, provenance) {
+  if (!v7IsRecord(check)) return '';
+  const status = String(check.status || 'Unknown');
+  const id = String(check.id || '');
+  const evidence = v7IsRecord(check.evidence) ? check.evidence : {};
+  const remedy = v7IsRecord(check.remedy) ? check.remedy : null;
+  const prov = Array.isArray(provenance) ? provenance.find((entry) => v7IsRecord(entry) && entry.id === id) : null;
+  const parts = [];
+  parts.push(`<div class="v7-row-head"><strong>${esc(String(check.label || id))}</strong> <span class="badge ${v7ReadinessStatusBadgeClass(status)}" data-v7-readiness-badge="${esc(status)}">${esc(status)}</span> <span class="badge ${check.requiredForUnattended === true ? 'orange' : 'neutral'}">${check.requiredForUnattended === true ? 'Required for unattended' : 'Optional'}</span></div>`);
+  if (check.kind === 'flag') {
+    const value = check.effectiveValue === true ? 'true' : check.effectiveValue === false ? 'false' : 'not observed';
+    const source = check.effectiveSource ? ` · source ${esc(String(check.effectiveSource))}` : '';
+    const detail = prov && typeof prov.detail === 'string' && prov.detail ? ` · ${esc(prov.detail)}` : '';
+    parts.push(`<div class="muted small" data-v7-readiness-effective="${esc(id)}"><strong>Effective:</strong> ${esc(value)}${source}${detail}</div>`);
+  }
+  if (typeof evidence.summary === 'string' && evidence.summary) parts.push(`<div class="v7-readiness-evidence" data-v7-readiness-evidence="${esc(id)}"><span class="muted small">Evidence:</span> ${esc(evidence.summary)}</div>`);
+  if (typeof check.reason === 'string' && check.reason && check.reason !== evidence.summary) parts.push(`<div class="muted small">${esc(check.reason)}</div>`);
+  if (prov && typeof prov.note === 'string' && prov.note) parts.push(`<div class="v7-readiness-note" data-v7-readiness-note="${esc(id)}">${esc(prov.note)}</div>`);
+  if (remedy && typeof remedy.action === 'string' && remedy.action) parts.push(`<div class="v7-readiness-remedy" data-v7-readiness-remedy="${esc(id)}"><strong>Remedy:</strong> ${esc(remedy.action)}</div>`);
+  const freshness = [];
+  if (evidence.observedAt) freshness.push(`observed ${v7FmtWhen(evidence.observedAt)}`);
+  if (evidence.ageMs !== undefined && evidence.ageMs !== null && Number.isFinite(Number(evidence.ageMs))) freshness.push(`age ${v7FmtDuration(evidence.ageMs)}`);
+  if (evidence.stale === true) freshness.push('stale evidence');
+  if (evidence.future === true) freshness.push('future-dated evidence');
+  if (freshness.length) parts.push(`<div class="muted small" data-v7-readiness-freshness="${esc(id)}">${esc(freshness.join(' · '))}</div>`);
+  return `<article class="v7-row v7-readiness-check" data-v7-readiness-check="${esc(id)}" data-v7-readiness-status="${esc(status)}">${parts.join('')}</article>`;
+}
+function v7ReadinessDiffHtml(recheck) {
+  if (!v7IsRecord(recheck)) return '';
+  const changed = Array.isArray(recheck.changed) ? recheck.changed : [];
+  const rows = changed.filter(v7IsRecord).map((change) => `<li><code>${esc(String(change.id))}</code> ${esc(String(change.from ?? 'none'))} → ${esc(String(change.to ?? 'none'))}</li>`).join('');
+  return `<div class="v7-readiness-diff" data-v7-readiness-recheck="1"><strong>Recheck comparison</strong> <span class="muted small">previous ${esc(v7FmtWhen(recheck.previousEvaluatedAt))} · ${esc(v7FmtInt(recheck.unchanged))} unchanged · ${esc(v7FmtInt(changed.length))} changed</span>${changed.length ? `<ul class="v7-compact-list">${rows}</ul>` : '<div class="muted small">No check status changed since the previous evaluation.</div>'}${recheck.lostUnattendedAllowed === true ? '<div class="v7-alert">Unattended is no longer allowed.</div>' : ''}${recheck.becameUnattendedAllowed === true ? '<div class="v7-notice">Unattended is now allowed.</div>' : ''}</div>`;
+}
+function v7ReadinessHtml(readiness) {
+  const overall = v7IsRecord(readiness.overall) ? readiness.overall : {};
+  const checks = Array.isArray(readiness.checks) ? readiness.checks : [];
+  const provenance = Array.isArray(readiness.provenance) ? readiness.provenance : [];
+  const unattended = readiness.unattendedAllowed === true;
+  const supervised = readiness.supervisedReady === true;
+  const overallStatus = String(overall.status || 'Unknown');
+  const blockedRequired = checks.filter((check) => v7IsRecord(check) && check.requiredForUnattended === true && check.status !== 'Enabled').length;
+  const counts = { Enabled: 0, Disabled: 0, Unknown: 0, Degraded: 0, Blocked: 0 };
+  for (const check of checks) if (v7IsRecord(check) && Object.prototype.hasOwnProperty.call(counts, check.status)) counts[check.status] += 1;
+  const leases = Array.isArray(readiness.activeLeases) ? readiness.activeLeases : [];
+  const leaseRows = leases.filter(v7IsRecord).map((lease) => `<li class="v7-readiness-lease" data-v7-readiness-lease="${esc(String(lease.id ?? lease.index ?? 'unknown'))}"><code>${esc(String(lease.id ?? `lease ${lease.index}`))}</code>${lease.kind ? ` · ${esc(String(lease.kind))}` : ''}${lease.owner ? ` · owner ${esc(String(lease.owner))}` : ''}${lease.expiresAt ? ` · expires ${esc(v7FmtWhen(lease.expiresAt))}` : ''}</li>`).join('');
+  const backups = v7IsRecord(readiness.backups) ? readiness.backups : {};
+  const errors = Array.isArray(readiness.collectionErrors) ? readiness.collectionErrors.filter(v7IsRecord) : [];
+  const sources = Array.isArray(readiness.sources) ? readiness.sources.filter(v7IsRecord) : [];
+  const sourceRows = sources.map((source) => `<li><strong>${esc(String(source.id || 'source'))}</strong>${source.basis ? ` — ${esc(String(source.basis))}` : ''}${source.observedAt ? ` <span class="muted small">(${esc(v7FmtWhen(source.observedAt))})</span>` : ''}</li>`).join('');
+  const errorRows = errors.map((error) => `<li><code>${esc(String(error.source || 'source'))}</code>${error.code ? ` · ${esc(String(error.code))}` : ''}</li>`).join('');
+  const recheckHtml = v7ReadinessDiffHtml(readiness.recheck);
+  return `<div class="v7-readiness" data-v7-readiness-view="1">
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7-readiness-mode="unattended" data-v7-readiness-allowed="${unattended ? 'true' : 'false'}"><span class="muted small">Unattended execution</span><strong>${unattended ? 'Allowed' : 'Not allowed'}</strong><span class="muted small">${esc(v7ReadinessReasonText(readiness.unattendedReasonCode))}</span></div>
+        <div class="v7-kpi" data-v7-readiness-mode="supervised" data-v7-readiness-supervised="${supervised ? 'true' : 'false'}"><span class="muted small">Supervised execution</span><strong>${supervised ? 'Ready' : 'Not ready'}</strong><span class="muted small">${esc(blockedRequired)} required control${blockedRequired === 1 ? '' : 's'} not Enabled</span></div>
+        <div class="v7-kpi" data-v7-readiness-overall-status="${esc(overallStatus)}"><span class="muted small">Overall status</span><strong>${esc(overallStatus)}</strong><span class="muted small">${counts.Enabled} enabled · ${counts.Disabled} disabled · ${counts.Degraded} degraded · ${counts.Unknown} unknown · ${counts.Blocked} blocked</span></div>
+        <div class="v7-kpi" data-v7-readiness-window="1"><span class="muted small">Evidence valid until</span><strong>${esc(v7FmtWhen(readiness.evidenceValidUntil))}</strong><span class="muted small">evaluated ${esc(v7FmtWhen(readiness.evaluatedAt))}${readiness.needsRecheck === true ? ' · recheck recommended' : ''}</span></div>
+      </div>
+      ${recheckHtml}
+      <div class="v7-subhead">Checks — ${checks.length}</div>
+      <div class="v7-list" data-v7-readiness-checks="1">${checks.map((check) => v7ReadinessCheckHtml(check, provenance)).join('')}</div>
+      <div class="v7-grid">
+        <div class="v7-metric" data-v7-readiness-active-leases="1"><div class="v7-metric-head"><strong>Active leases and reservations</strong></div>${leaseRows ? `<ul class="v7-compact-list">${leaseRows}</ul>` : '<div class="muted small">No active execution leases or outstanding reservations were reported.</div>'}</div>
+        <div class="v7-metric" data-v7-readiness-backups="1"><div class="v7-metric-head"><strong>Backup evidence</strong></div><div class="muted small">Last completed backup: <strong>${esc(backups.lastBackupAt ? v7FmtWhen(backups.lastBackupAt) : 'none recorded')}</strong></div><div class="muted small">Last verified restore: <strong>${esc(backups.lastVerifiedRestoreAt ? v7FmtWhen(backups.lastVerifiedRestoreAt) : 'none recorded')}</strong>${backups.verifiedRestoreOk === false ? ' · verification failed' : backups.verifiedRestoreOk === true ? ' · verification ok' : ''}</div><div class="muted small">${backups.backupAgeMs !== undefined && backups.backupAgeMs !== null ? `backup age ${esc(v7FmtDuration(backups.backupAgeMs))}` : 'backup age not reported'}${backups.verifiedRestoreAgeMs !== undefined && backups.verifiedRestoreAgeMs !== null ? ` · restore age ${esc(v7FmtDuration(backups.verifiedRestoreAgeMs))}` : ''}</div></div>
+      </div>
+      ${errors.length ? `<div class="v7-alert" role="status" data-v7-readiness-collection-errors="1"><strong>Some evidence sources could not be read.</strong> Their checks stay Unknown or Blocked until the next successful read.<ul class="v7-compact-list">${errorRows}</ul></div>` : ''}
+      ${sourceRows ? `<details class="v7-details" data-v7-readiness-basis="1"><summary>Evidence basis (${sources.length})</summary><ul class="v7-compact-list">${sourceRows}</ul></details>` : ''}
+    </div>`;
+}
+function v7ReadinessToolbarHtml() {
+  const ui = settingsV7Ui;
+  const disabled = ui.readinessLoading ? ' disabled' : '';
+  const has = ui.readiness !== null && ui.readiness !== undefined;
+  return `<div class="v7-toolbar" data-v7-readiness-toolbar="1">
+    <button type="button" class="btn" data-v7-readiness-refresh${disabled}>${ui.readinessLoading ? 'Checking…' : has ? 'Refresh readiness' : 'Check readiness'}</button>
+    ${has ? `<button type="button" class="btn" data-v7-readiness-recheck${disabled}>Re-run checks</button>` : ''}
+    <span class="muted small" data-v7-readiness-checked="1">${ui.readinessLoadedAt ? `Last checked by this page: ${esc(v7FmtWhen(ui.readinessLoadedAt))}` : 'not checked yet'}</span>
+  </div>`;
+}
+function v7ReadinessSectionHtml() {
+  const ui = settingsV7Ui;
+  const errorHtml = ui.readinessError ? v7ErrorBoxHtml(ui.readinessError, 'readiness') : '';
+  let content;
+  if (ui.readiness) content = v7ReadinessHtml(ui.readiness);
+  else if (ui.readinessLoading) content = `<div class="v7-loading" role="status" data-v7-loading="readiness">Checking execution readiness from the live runtime…</div>`;
+  else content = '<div class="v7-idle muted small" data-v7-empty="readiness">Not checked yet. Choose Check readiness to evaluate the live runtime state. This does not start or stop any work.</div>';
+  return v7SectionShell('readiness', 'Execution Readiness', 'GET /api/v1/v7/readiness — observed effective controls, host, backup, identity, lease, permission and stop-path evidence. Unknown or stale evidence is never shown as Enabled.', `${v7ReadinessToolbarHtml()}${errorHtml}${content}`);
+}
+
 function settingsV7ControlsBodyHtml() {
   const ui = settingsV7Ui;
   if (ui.blocked) {
@@ -12306,13 +12421,14 @@ function settingsV7ControlsBodyHtml() {
   }
   const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''}</span></div>`;
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  const readinessSection = v7ReadinessSectionHtml();
   const overview = v7SectionShell('status', 'Runtime overview', 'GET /api/v1/v7/status — consolidated wiring counts only; no host probe is run by this route.', v7SectionContentHtml('status', 'runtime overview', v7StatusOverviewHtml));
   const budget = v7SectionShell('budget', 'Budget & hard limits', 'GET /api/v1/v7/budget — ledger snapshot, limits, warnings and outstanding reservations. POST /api/v1/v7/budget/limits sets a cap for a real scope.', v7SectionContentHtml('budget', 'budget ledger', v7BudgetHtml));
   const hardware = v7SectionShell('hardware', 'Hardware intelligence', 'GET /api/v1/v7/hardware — posted profile, effective cap, real host metrics and throttle explanations. POST /api/v1/v7/hardware/profile changes the profile and re-evaluates immediately.', v7SectionContentHtml('hardware', 'hardware intelligence', v7HardwareHtml));
   const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
   const enforcement = v7EnforcementHtml();
   const enforcementSection = enforcement ? v7SectionShell('enforcement', 'Enforcement status', 'Only explicit runtime fields are shown; absent fields remain “not reported”.', enforcement) : '';
-  return `${toolbar}${action}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
+  return `${toolbar}${action}${readinessSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
 }
 function settingsV7ControlsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-controls" data-settings-card="v7-controls"${settingsPanelHiddenAttr('v7-controls', filter)} aria-labelledby="v3-settings-v7-title">
@@ -12385,6 +12501,75 @@ function v7CheckedPayload(key, raw) {
   }
   return { error: v7ShapeError('V7') };
 }
+// V7.1 P0-07 Execution Readiness: strict shape check for the owner-only
+// GET /api/v1/v7/readiness (and POST .../readiness/recheck) response. It is a
+// real pure-evaluator snapshot; anything else is treated as unavailable and
+// never painted as live readiness.
+function v7CheckedReadinessPayload(raw) {
+  const readiness = raw && typeof raw === 'object' ? raw.readiness : null;
+  if (!v7IsRecord(readiness)) return { error: v7ShapeError('Execution readiness') };
+  if (readiness.schema !== 'shall.executionReadiness.snapshot.v1') return { error: v7ShapeError('Execution readiness') };
+  if (!Array.isArray(readiness.checks) || readiness.checks.length !== 12) return { error: v7ShapeError('Execution readiness') };
+  if (typeof readiness.supervisedReady !== 'boolean' || typeof readiness.unattendedAllowed !== 'boolean') return { error: v7ShapeError('Execution readiness') };
+  if (!v7IsRecord(readiness.overall)) return { error: v7ShapeError('Execution readiness') };
+  return { value: readiness };
+}
+// Readiness is loaded ON DEMAND by an explicit owner action, independent of
+// the four-route load/poll so existing V7 Controls contracts stay unchanged.
+// Every read replaces the previous snapshot (no stale readiness is kept on a
+// 401/403/5xx or unexpected payload), and `recheck:true` calls the optional
+// POST .../readiness/recheck route to get the pure evaluator's change diff.
+async function loadSettingsV7Readiness(options = {}) {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) {
+    ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  if (ui.readinessLoading) return false;
+  const seq = ++ui.readinessSeq;
+  ui.readinessLoading = true;
+  ui.readinessError = null;
+  paintSettingsV7ControlsPanel();
+  let raw = null;
+  let requestError = null;
+  try {
+    raw = options.recheck === true
+      ? await post(V7_CONTROLS.readinessRecheckPath, {})
+      : await api(V7_CONTROLS.readinessPath);
+  } catch (error) {
+    requestError = v7UiError(error, 'Execution readiness');
+  }
+  if (seq !== ui.readinessSeq) return false;
+  ui.readinessLoading = false;
+  if (requestError) {
+    ui.readinessError = requestError;
+    ui.readiness = null;
+    ui.readinessLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const checked = v7CheckedReadinessPayload(raw);
+  if (checked.error) {
+    ui.readinessError = checked.error;
+    ui.readiness = null;
+    ui.readinessLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  ui.readiness = checked.value;
+  ui.readinessError = null;
+  ui.readinessLoadedAt = Date.now();
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+function refreshSettingsV7Readiness() {
+  return loadSettingsV7Readiness({ reason: 'manual-refresh' });
+}
+function recheckSettingsV7Readiness() {
+  return loadSettingsV7Readiness({ recheck: true, reason: 'manual-recheck' });
+}
+
 async function loadSettingsV7(options = {}) {
   const ui = settingsV7Ui;
   if (!ownerOnlyUiAllowed()) {
@@ -12392,6 +12577,7 @@ async function loadSettingsV7(options = {}) {
     ui.loading = false; ui.loaded = true; ui.blocked = true; ui.blockedKind = 'owner';
     ui.blockedMessage = 'This account is signed in but is not the instance owner. V7 controls cannot be read or changed; no request was sent.';
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
+    ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -12419,6 +12605,7 @@ async function loadSettingsV7(options = {}) {
     ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
     ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = ownerError.error.message;
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
+    ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -21585,6 +21772,8 @@ function handleViewClick(e) {
       return;
     }
     if (t.dataset && t.dataset.v7Refresh !== undefined) { refreshSettingsV7().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7ReadinessRefresh !== undefined) { refreshSettingsV7Readiness().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7ReadinessRecheck !== undefined) { recheckSettingsV7Readiness().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitSave !== undefined) { saveSettingsV7Limit().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitRemove) { removeSettingsV7Limit(t.dataset.v7LimitRemove).catch(() => {}); return; }
     if (t.dataset && t.dataset.v7HardwareProfile) { setSettingsV7HardwareProfile(t.dataset.v7HardwareProfile).catch(() => {}); return; }

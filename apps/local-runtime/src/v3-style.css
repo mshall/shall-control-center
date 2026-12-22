@@ -1385,6 +1385,25 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .v7-kpi-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* V7.1 P0-07 Execution Readiness — additive, theme-token-only surfaces inside
+   the existing V7 Controls card. Long evidence strings wrap; the summary KPI
+   grid stays two-up on phones and one-up below 380px. */
+.v7-readiness { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.v7-readiness-check { gap: 4px; }
+.v7-readiness-evidence, .v7-readiness-remedy { font-size: 12.5px; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+.v7-readiness-remedy { border-inline-start: 3px solid var(--accent); padding: 4px 0 4px 8px; }
+.v7-readiness-note { font-size: 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 5px 8px; min-width: 0; overflow-wrap: anywhere; }
+.v7-readiness-diff { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.v7-readiness-lease { overflow-wrap: anywhere; }
+.v7-readiness .v7-kpi strong, .v7-readiness .v7-metric strong { overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .v7-readiness .v7-toolbar .btn { min-height: 38px; flex: 1 1 auto; }
+  .v7-readiness .v7-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  .v7-readiness .v7-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* V7 Data & Memory — additive Context Manager + encrypted backup Settings card.
    Token-only surfaces; the wide entries preview/review table scrolls inside its
    own wrapper so mobile view overflow stays zero. */

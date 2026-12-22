@@ -1,0 +1,125 @@
+{
+  "kind": "v7-p007-readiness-live-e2e",
+  "startedAt": "2026-12-22T20:40:15.265Z",
+  "finishedAt": "2026-12-22T20:40:24.202Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port per scenario",
+    "scenarios": {
+      "default-off": {
+        "startedAt": "2026-12-22T20:40:15.456Z",
+        "options": [],
+        "expectAllowed": false,
+        "port": 65175,
+        "ownerOnly": {
+          "ownerGet": 200,
+          "nonOwnerGet": 403,
+          "nonOwnerPost": 403,
+          "signedOutGet": 401
+        },
+        "result": {
+          "allowed": false,
+          "supervised": true,
+          "checkCount": 12,
+          "flagStatuses": {
+            "SHALL_V7_HARDWARE_ENFORCEMENT": "Disabled",
+            "SHALL_V7_BUDGET_ENFORCEMENT": "Disabled",
+            "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Disabled",
+            "SHALL_NIGHT_SHIFT_EXECUTOR": "Disabled",
+            "SHALL_V7_HARDWARE_UNLOAD": "Disabled",
+            "SHALL_V7_EGRESS_ENFORCEMENT": "Disabled",
+            "hostPressure": "Enabled",
+            "backup": "Degraded",
+            "identity": "Enabled",
+            "leases": "Enabled",
+            "permissions": "Enabled",
+            "stopPath": "Enabled"
+          },
+          "mobileOverflow": false,
+          "recheck": {
+            "changed": 0,
+            "unchanged": 12
+          }
+        },
+        "ok": true
+      },
+      "enabled-createapp-options": {
+        "startedAt": "2026-12-22T20:40:20.210Z",
+        "options": [
+          "v7HardwareEnforcement",
+          "v7UnifiedSpending",
+          "v7WatchdogAdmissionBlock",
+          "autoRunNightShift",
+          "v7HardwareUnload",
+          "v7EgressEnforcement",
+          "ollamaRuntime"
+        ],
+        "expectAllowed": true,
+        "port": 65217,
+        "ownerOnly": {
+          "ownerGet": 200,
+          "nonOwnerGet": 403,
+          "nonOwnerPost": 403,
+          "signedOutGet": 401
+        },
+        "result": {
+          "allowed": true,
+          "supervised": true,
+          "checkCount": 12,
+          "flagStatuses": {
+            "SHALL_V7_HARDWARE_ENFORCEMENT": "Enabled",
+            "SHALL_V7_BUDGET_ENFORCEMENT": "Enabled",
+            "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Enabled",
+            "SHALL_NIGHT_SHIFT_EXECUTOR": "Enabled",
+            "SHALL_V7_HARDWARE_UNLOAD": "Enabled",
+            "SHALL_V7_EGRESS_ENFORCEMENT": "Enabled",
+            "hostPressure": "Enabled",
+            "backup": "Enabled",
+            "identity": "Enabled",
+            "leases": "Enabled",
+            "permissions": "Enabled",
+            "stopPath": "Enabled"
+          },
+          "mobileOverflow": false,
+          "recheck": {
+            "changed": 0,
+            "unchanged": 12
+          }
+        },
+        "ok": true
+      }
+    }
+  },
+  "fixtures": {
+    "host": "deterministic complete fact-shaped CPU/memory/swap/thermal/disk/power/battery fixture (v7HostResourceFacts)",
+    "hardwareJobs": [],
+    "hardwareLoadedModels": [],
+    "backup": "temp DB rows: backups(status=completed, ts=now) + recovery_tests(result_json={ok:true}) seeded only for the enabled scenario",
+    "auth": "real loopback test IdP + gate-verified owner session cookie"
+  },
+  "screenshots": [
+    "v7-p007-readiness-default-off-desktop.png",
+    "v7-p007-readiness-default-off-mobile.png",
+    "v7-p007-readiness-enabled-createapp-options-desktop.png",
+    "v7-p007-readiness-enabled-createapp-options-mobile.png"
+  ],
+  "checks": {},
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "default-off 503 http://127.0.0.1:65175/api/v1/updates/status",
+    "enabled-createapp-options 503 http://127.0.0.1:65217/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.",
+    "Host facts and backup/recovery_tests rows are deterministic fixtures seeded in the temp runtime; no real host probe or real restore is performed. The enabled scenario therefore proves the wired evaluator responds truthfully to supplied evidence, not that a real machine is ready.",
+    "No provider, paid API, external network or real credential is used; the loopback IdP and temp SQLite are local test-only."
+  ]
+}
