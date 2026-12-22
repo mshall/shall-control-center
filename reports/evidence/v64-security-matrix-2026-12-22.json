@@ -4,7 +4,7 @@
   "branch": "swarm/v64-security-matrix",
   "base": "453a2c4b3edad440660943685215a8474c7abd67",
   "node": "v24.15.0",
-  "startedAt": "2026-12-22T08:01:33.723Z",
+  "startedAt": "2026-12-22T08:04:37.339Z",
   "runtime": {
     "createApp": true,
     "db": "temp SQLite file",
@@ -590,7 +590,7 @@
       "group": "csrf",
       "pass": true,
       "status": 201,
-      "code": "CGFFLLAX",
+      "code": "SHUHQGD9",
       "expected": "201"
     },
     {
@@ -598,7 +598,7 @@
       "group": "device-pairing-boundary",
       "pass": true,
       "status": 201,
-      "code": "RCZHCTUZ",
+      "code": "PXIGR526",
       "expected": "201"
     },
     {
@@ -830,7 +830,7 @@
       "group": "idor-devices",
       "pass": true,
       "status": 201,
-      "code": "ZWXSDWXG",
+      "code": "S6LJKSYR",
       "expected": "201"
     },
     {
@@ -2162,12 +2162,12 @@
       "expected": "200"
     },
     {
-      "id": "repair:backup-conflict-code",
+      "id": "repair:backup-conflict-is-documented-409",
       "group": "repair-backup-conflict",
       "pass": true,
-      "status": 500,
+      "status": 409,
       "code": "repair/backup-conflict",
-      "expected": "400/409/500 with body code repair/backup-conflict"
+      "expected": "409 repair/backup-conflict"
     },
     {
       "id": "emergency:owner-pause-workspace",
@@ -2410,18 +2410,19 @@
       "expected": "413 migration/body-too-large"
     }
   ],
-  "defects": [
+  "defects": [],
+  "resolvedDefects": [
     {
       "id": "D1",
       "severity": "low",
+      "status": "FIXED",
       "category": "status-mapping-contract-mismatch",
-      "title": "repair/backup-conflict is returned as HTTP 500 instead of the documented HTTP 409",
+      "title": "repair/backup-conflict was returned as HTTP 500 instead of the documented HTTP 409",
       "contract": "docs/implementation/workstreams/v64-repair-api.md §1 status table: 409 repair/backup-conflict.",
-      "observed": "POST /api/v1/repairs/apply with an existing deterministic backup file -> HTTP 500, body.code=repair/backup-conflict (fail-closed; zero mutation).",
+      "fixed": "apps/local-runtime/src/repairExecutor.js backup-preflight catch now maps repair/backup-conflict and repair/backup-too-large (plus repair/precondition-changed) to 409; other repair/* failures stay 500.",
+      "regression": "this probe: POST /api/v1/repairs/apply with an existing deterministic backup path -> 409 repair/backup-conflict and byte-identical targets/backup.",
       "reproduction": "1) owner preview with an expired cache entry -> fingerprint + plan.actions[prune-cache].backup.relativePath; 2) create that file under backupDir; 3) POST /apply {planFingerprint, confirm:true}.",
-      "location": "apps/local-runtime/src/repairExecutor.js — backup preflight catch: refuse(code, code === \"repair/precondition-changed\" ? 409 : 500) around the backup step.",
-      "impact": "A conflict is an expected client-visible precondition outcome; 500 triggers generic failure handling/retry UX and contradicts the documented 409. No filesystem state changes, no data loss, no auth bypass.",
-      "fixNotApplied": "Reported only; product code is outside this workstream scope."
+      "impact": "Was a client-visible precondition conflict reported as an internal error; no filesystem state changes, no data loss, no auth bypass."
     }
   ],
   "boundaries": [
@@ -2450,7 +2451,7 @@
     "onDiskFilesScanned": 6,
     "rawSecretFindings": 0
   },
-  "finishedAt": "2026-12-22T08:01:36.559Z",
+  "finishedAt": "2026-12-22T08:04:38.958Z",
   "environment": {
     "node": "v24.15.0",
     "platform": "darwin",
@@ -2462,7 +2463,8 @@
     "probes": 270,
     "passed": 270,
     "failed": 0,
-    "defects": 1,
+    "defects": 0,
+    "resolvedDefects": 1,
     "acceptedBoundaries": 2
   }
 }

@@ -1150,7 +1150,14 @@ export function createRepairService(options = {}) {
         }
       } catch (error) {
         const code = typeof error?.code === 'string' && error.code.startsWith('repair/') ? error.code : 'repair/backup-failed';
-        return refuse(code, code === 'repair/precondition-changed' ? 409 : 500);
+        // Expected backup-precondition refusals (the deterministic backup path
+        // already exists, or the verified copy would exceed the backup byte
+        // cap) are client-visible conflicts, not internal failures: the repair
+        // API contract documents 409 for both. Every one of these paths has
+        // already refused the apply before any target mutation.
+        const conflictRefusal = code === 'repair/precondition-changed'
+          || code === 'repair/backup-conflict' || code === 'repair/backup-too-large';
+        return refuse(code, conflictRefusal ? 409 : 500);
       }
       const verifiedAt = Math.max(snapshot.generatedAtMs, nowMs());
       const verifiedIso = iso(verifiedAt);

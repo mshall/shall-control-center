@@ -77,6 +77,7 @@ const evidence = {
   groups: [],
   probes: [],
   defects: [],
+  resolvedDefects: [],
   boundaries: [],
   limits: [],
 };
@@ -1535,29 +1536,22 @@ test('V6.4 security matrix: repair controls are owner-only; unsafe targets, syml
       writeFileSync(backupPath, 'pre-existing backup that must not be overwritten');
       const filesBeforeConflict = files();
       const conflict = await apply({ planFingerprint: fresh.data.fingerprint, confirm: true, confirmedBy: 'matrix' }, owner.cookie);
-      // Observed: backup-conflict is refused WITHOUT mutation but mapped to HTTP 500
-      // (repairExecutor.js refuse(code, code === 'repair/precondition-changed' ? 409 : 500)).
-      // Documented contract in v64-repair-api.md lists 409 — recorded as defect D1 below.
-      recordProbe('repair:backup-conflict-code', conflict, conflict.data?.code === 'repair/backup-conflict',
-        '400/409/500 with body code repair/backup-conflict');
-      assert.equal(conflict.data?.code, 'repair/backup-conflict');
-      assert.ok([409, 500].includes(conflict.status), `backup-conflict must fail closed (got ${conflict.status})`);
-      assert.equal(files(), filesBeforeConflict, 'backup-conflict refusal left every target and backup untouched');
+      // D1 regression: the documented status for repair/backup-conflict is 409.
+      // Before the follow-up fix the backup-preflight catch mapped it to 500.
+      check('repair:backup-conflict-is-documented-409', conflict, 409, 'repair/backup-conflict');
+      assert.equal(files(), filesBeforeConflict, '409 backup-conflict refusal left every target and backup untouched');
       assert.equal(fileDigest(backupPath), digest('pre-existing backup that must not be overwritten'));
       assert.equal(existsSync(oldCache), true, 'the cache entry still exists after the refused apply');
-      if (conflict.status !== 409) {
-        evidence.defects.push({
-          id: 'D1', severity: 'low', category: 'status-mapping-contract-mismatch',
-          title: 'repair/backup-conflict is returned as HTTP 500 instead of the documented HTTP 409',
-          contract: 'docs/implementation/workstreams/v64-repair-api.md §1 status table: 409 repair/backup-conflict.',
-          observed: `POST /api/v1/repairs/apply with an existing deterministic backup file -> HTTP ${conflict.status}, body.code=repair/backup-conflict (fail-closed; zero mutation).`,
-          reproduction: '1) owner preview with an expired cache entry -> fingerprint + plan.actions[prune-cache].backup.relativePath; '
-            + '2) create that file under backupDir; 3) POST /apply {planFingerprint, confirm:true}.',
-          location: 'apps/local-runtime/src/repairExecutor.js — backup preflight catch: refuse(code, code === "repair/precondition-changed" ? 409 : 500) around the backup step.',
-          impact: 'A conflict is an expected client-visible precondition outcome; 500 triggers generic failure handling/retry UX and contradicts the documented 409. No filesystem state changes, no data loss, no auth bypass.',
-          fixNotApplied: 'Reported only; product code is outside this workstream scope.',
-        });
-      }
+      evidence.resolvedDefects.push({
+        id: 'D1', severity: 'low', status: 'FIXED', category: 'status-mapping-contract-mismatch',
+        title: 'repair/backup-conflict was returned as HTTP 500 instead of the documented HTTP 409',
+        contract: 'docs/implementation/workstreams/v64-repair-api.md §1 status table: 409 repair/backup-conflict.',
+        fixed: 'apps/local-runtime/src/repairExecutor.js backup-preflight catch now maps repair/backup-conflict and repair/backup-too-large (plus repair/precondition-changed) to 409; other repair/* failures stay 500.',
+        regression: 'this probe: POST /api/v1/repairs/apply with an existing deterministic backup path -> 409 repair/backup-conflict and byte-identical targets/backup.',
+        reproduction: '1) owner preview with an expired cache entry -> fingerprint + plan.actions[prune-cache].backup.relativePath; '
+          + '2) create that file under backupDir; 3) POST /apply {planFingerprint, confirm:true}.',
+        impact: 'Was a client-visible precondition conflict reported as an internal error; no filesystem state changes, no data loss, no auth bypass.',
+      });
     });
   } finally { await provider.close(); }
 });
@@ -1761,6 +1755,7 @@ test('V6.4 security matrix: evidence ledger is complete and its totals are inter
     passed,
     failed: evidence.probes.length - passed,
     defects: evidence.defects.length,
+    resolvedDefects: evidence.resolvedDefects.length,
     acceptedBoundaries: evidence.boundaries.length,
   };
   evidence.limits = [
@@ -1772,6 +1767,8 @@ test('V6.4 security matrix: evidence ledger is complete and its totals are inter
     'Concurrency/TOCTOU under a hostile OS-level local actor is not claimed; only the scripted stale-plan/symlink scenarios are exercised.',
   ];
   assert.equal(evidence.counts.failed, 0, 'no probe in this ledger failed');
+  assert.equal(evidence.counts.defects, 0, 'no open defect remains in this ledger');
+  assert.equal(evidence.resolvedDefects.length, 1, 'D1 must be recorded as fixed by the regression probe');
   assert.ok(evidence.probes.length >= 80, `expected a broad probe matrix, got ${evidence.probes.length}`);
   assert.ok(evidence.groups.length >= 20, `expected probe groups, got ${evidence.groups.length}`);
   // Top-level tests all report pass only if the others ran; probe counts protect against empty runs.
