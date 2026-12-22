@@ -31,6 +31,7 @@ import { loadBranding } from './branding.js';
 import { loadGameReference } from './gameReference.js';
 import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
+import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
 import { renderSpecReportHtml } from './specReport.js';
 import { renderShell } from './shell.js';
@@ -4890,15 +4891,22 @@ export function createApp({
   };
 
   async function defaultChatModel({ model, messages, signal }) {
-    const timeout = AbortSignal.timeout(180_000);
-    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
-    const res = await fetch('http://127.0.0.1:11434/api/chat', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal: combined,
-      body: JSON.stringify({ model, messages, stream: false, options: { num_ctx: 16_384, temperature: 0.2 } }),
-    });
-    if (!res.ok) throw new Error(`local chat HTTP ${res.status}`);
-    const body = await res.json();
-    return body.message?.content ?? body.response ?? '';
+    const run = async () => {
+      const timeout = AbortSignal.timeout(180_000);
+      const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+      const res = await fetch('http://127.0.0.1:11434/api/chat', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, signal: combined,
+        body: JSON.stringify({ model, messages, stream: false, options: { num_ctx: 16_384, temperature: 0.2 } }),
+      });
+      if (!res.ok) throw new Error(`local chat HTTP ${res.status}`);
+      const body = await res.json();
+      return body.message?.content ?? body.response ?? '';
+    };
+    // V6.4 §O02: opt-in ownership marker + busy tracking for Shall's own
+    // Ollama requests. The adapter is null unless the release env flags are on.
+    return modelRelease && typeof modelRelease.withModelUse === 'function'
+      ? modelRelease.withModelUse(model, run)
+      : run();
   }
   const chatModelCall = codingModelCall ? async (args) => codingModelCall({ ...args, chat: true }) : defaultChatModel;
 
@@ -5176,7 +5184,13 @@ export function createApp({
       collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId, executionId: ctx.executionId, role: selected.role } });
       const modelCall = codingModelCall
         ? async (args) => { assertPermissionStillValid(); return codingModelCall({ model: modelId, ...args }); }
-        : async (args) => { assertPermissionStillValid(); return ollamaCodingModel({ model: modelId, ...args }); };
+        : async (args) => {
+          assertPermissionStillValid();
+          const run = () => ollamaCodingModel({ model: modelId, ...args });
+          return modelRelease && typeof modelRelease.withModelUse === 'function'
+            ? modelRelease.withModelUse(modelId, run)
+            : run();
+        };
       const agent = codingAgentOverride ?? new LocalCodingAgent({ modelCall });
       const approvedMemory = memoryContextForProject(run.project_id);
       if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local coding context`);
@@ -5251,8 +5265,41 @@ export function createApp({
   // kernel memory pressure, swap and disk; unavailable facts stay omitted so
   // the evaluator fails safe. Creating the provider does not probe: only the
   // env-enabled profile gate asks it for facts (5 s TTL cache).
-  const hostResourceFacts = process.env.SHALL_RESOURCE_PROFILE_AWARE === '1'
-    ? createHostResourceFacts()
+  const resourceProfileFlag = process.env.SHALL_RESOURCE_PROFILE_AWARE === '1';
+  // V6.4 §O02 actual idle-model release consumer. DEFAULT OFF twice: the
+  // resource-profile gate must be on AND SHALL_MODEL_RELEASE_ENABLED=1 must be
+  // set explicitly. Ownership is an allow-list ("owner: shall" marker):
+  // SHALL_MODEL_RELEASE_ALLOWLIST (comma-separated exact model ids) plus models
+  // explicitly loaded/used through Shall's own Ollama paths. Running models not
+  // in the allow-list stay owner:'unknown' and are never unloaded.
+  const modelReleaseFlag = resourceProfileFlag && process.env.SHALL_MODEL_RELEASE_ENABLED === '1';
+  const modelRelease = modelReleaseFlag && ollamaRuntime
+    ? createModelReleaseAdapter({
+      enabled: true,
+      runtime: ollamaRuntime,
+      clock: typeof schedulerOptions?.now === 'function' ? schedulerOptions.now : undefined,
+      allowList: parseModelReleaseAllowList(process.env.SHALL_MODEL_RELEASE_ALLOWLIST ?? ''),
+    })
+    : null;
+  if (modelRelease) modelRelease.start();
+
+  const baseHostResourceFacts = resourceProfileFlag ? createHostResourceFacts() : undefined;
+  const hostResourceFacts = baseHostResourceFacts
+    ? (ctx = {}) => {
+      const facts = baseHostResourceFacts(ctx);
+      if (modelRelease) {
+        const liveModels = modelRelease.loadedModelsFacts();
+        if (liveModels.length > 0) {
+          const merged = new Map();
+          for (const item of Array.isArray(facts.loadedModels) ? facts.loadedModels : []) {
+            if (item && typeof item === 'object' && typeof item.id === 'string') merged.set(item.id, item);
+          }
+          for (const item of liveModels) merged.set(item.id, item);
+          facts.loadedModels = [...merged.values()];
+        }
+      }
+      return facts;
+    }
     : undefined;
   const resourceProfileAware = hostResourceFacts
     ? createResourceSchedulerProfile({
@@ -5261,6 +5308,11 @@ export function createApp({
       facts: hostResourceFacts,
     })
     : undefined;
+  if (resourceProfileAware && modelRelease) {
+    resourceProfileAware.releaseIdleModels = (ids, report, ctx) => modelRelease.release(ids, report, ctx);
+  } else if (resourceProfileAware && modelReleaseFlag) {
+    resourceProfileAware.risks.push('SHALL_MODEL_RELEASE_ENABLED=1 but the Ollama runtime client is unavailable; idle-model release is disabled.');
+  }
 
   // -------------------------------------------------------------------------
   // V6.5 §3/§4 — inline queue + Goal dispatch guard helpers.
@@ -6999,19 +7051,31 @@ export function createApp({
   app.post('/api/v1/runtime/ollama/load', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(await ollamaRuntime.loadModel(body.name, { contextWindow: body.contextWindow, keepAlive: body.keepAlive })); }
+    try {
+      const loaded = await ollamaRuntime.loadModel(body.name, { contextWindow: body.contextWindow, keepAlive: body.keepAlive });
+      modelRelease?.markLoadedByShall(body.name);
+      return c.json(loaded);
+    }
     catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
   });
   app.post('/api/v1/runtime/ollama/unload', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(await ollamaRuntime.unloadModel(body.name)); }
+    try {
+      const unloaded = await ollamaRuntime.unloadModel(body.name);
+      modelRelease?.markUnloaded(body.name);
+      return c.json(unloaded);
+    }
     catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
   });
   app.post('/api/v1/runtime/ollama/remove', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(await ollamaRuntime.removeModel(body.name, { confirm: body.confirm })); }
+    try {
+      const removed = await ollamaRuntime.removeModel(body.name, { confirm: body.confirm });
+      modelRelease?.markUnloaded(body.name);
+      return c.json(removed);
+    }
     catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
   });
   app.get('/api/v1/models/installed-local', async (c) => {
@@ -12567,7 +12631,7 @@ self.addEventListener('fetch', (e) => {
     }
   }
   return {
-    app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge, workspaceLifecycle,
+    app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     emergencyControl,
     offlineOutbox,
