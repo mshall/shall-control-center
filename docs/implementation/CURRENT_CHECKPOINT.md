@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-255 — Round 57: all opt-in regressions audited; 2 flake fixes; 1750 tests
+
+**Status: goal round 57; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w126: consolidated opt-in sweep 16 runs 15 pass pre-fix (auth UI reload, emergency, repair, my-shares, migration, updates, connections, live sidebar, icons, queue/Goals, Goals lifecycle, a11y, channel isolation, cold GUI, Playwright probe), baseline npm test found queue delete/undo clock race (1/20). Follow-up fixed app.js queueDeleteHandler single `at` timestamp + deterministic regression + 30/30 loop; shares E2E tolerated only optional GET nav-abort excluding shares/auth, 10/10 pass; post-fix npm test 1763/1746/0/17. Merged w125 registers at 69f30a9 (A08 Passed; A09/O01 Partial). Merged w127 final DMG at 69f30a9 (Stable sha 75052b85…, Dev a56e58f3…). Full suite 1750/1733/17 skip.
+
 ## CP-2026-12-22-254 — Round 56: outbox runtime/UI, native startup/recovery, port-race hardening; 1749 tests
 
 **Status: goal round 56; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
