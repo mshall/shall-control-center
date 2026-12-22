@@ -21,6 +21,7 @@
 //     connection. That serialises concurrent callers in one process (no await
 //     between ledger check and commit). Cross-process writers are not locked.
 
+import { randomUUID } from 'node:crypto';
 import {
   BudgetLedger, createBudgetLedger, BudgetLedgerError,
   BUDGET_SCOPE_ID_KEYS,
@@ -37,6 +38,9 @@ export const V7_RUNTIME_STATE_KEY = 'v7.runtime.state.v1';
 export const V7_RUNTIME_STATE_SCHEMA = 'shall.v7Runtime.state.v1';
 export const V7_RUNTIME_STATE_VERSION = 1;
 export const V7_MAX_WATCHDOG_EVENTS = 500;
+export const V7_PROMPT_RESERVATION_NOTE_PREFIX = 'v7:prompt:';
+export const V7_PROMPT_RESERVATION_DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const V7_ENFORCEMENT_STATUS_SCHEMA = 'shall.v7Enforcement.status.v1';
 // Stable executor identity for observations derived from prompt_runs. The
 // scheduler's `provider` column is only filled at completion, so using it for
 // the first observation would conflict with the watchdog's provider binding.
@@ -247,6 +251,80 @@ export function collectHardwareJobs(db, scheduler = null, { limit = 100 } = {}) 
 }
 
 // ---------------------------------------------------------------------------
+// Claim-time enforcement policy (opt-in; see docs/implementation/workstreams/
+// v7-runtime-enforcement.md). The helpers below never dispatch anything: they
+// only decide whether a prompt claim may proceed and, for a bounded cost
+// estimate, reserve/reconcile through the existing budget ledger.
+// ---------------------------------------------------------------------------
+
+/** True only when the runtime can prove this prompt uses local, free inference. */
+export function promptRunIsLocalFree(db, run) {
+  if (!isRecord(run)) return false;
+  try {
+    if (typeof run.requested_model_id === 'string' && run.requested_model_id) {
+      const model = db.prepare('SELECT source FROM models WHERE id = ?').get(run.requested_model_id);
+      return Boolean(model && model.source === 'ollama');
+    }
+    // Conversational ('ask' and other non-execute) modes always use the local
+    // Ollama chat path in this runtime (there is no metered API fallback).
+    if (run.mode !== 'execute' && run.mode !== 'autonomous') return true;
+    // A resumed execution may carry an explicit local capacity; trust it only
+    // when the identifier really names an Ollama model.
+    let capacity = null;
+    try { capacity = JSON.parse(run.capacity_json || 'null'); } catch { capacity = null; }
+    if (isRecord(capacity)) {
+      if (capacity.type === 'local_model') return true;
+      const identifiers = [capacity.modelIdentifier, capacity.identifier].filter((v) => typeof v === 'string' && v);
+      for (const identifier of identifiers) {
+        if (db.prepare("SELECT 1 AS present FROM models WHERE identifier = ? AND source = 'ollama'").get(identifier)) return true;
+      }
+    }
+  } catch { /* a missing model table / malformed row is not proof of free inference */ }
+  return false;
+}
+
+const V7_ESTIMATE_FIELDS = new Set([
+  'pricing', 'estimatedMaxMinor', 'ceilingMinor', 'estimatedMaxTokens', 'estimatedMaxTimeMs',
+  'category', 'usesPaidApi', 'unattended', 'profileId', 'billingPermissionId', 'ttlMs',
+  'source', 'scope',
+]);
+
+/**
+ * Validate and copy a trusted cost estimate returned by the server-side
+ * estimator seam. Unknown fields are dropped (never forwarded to the ledger).
+ * Returns { estimate, source, error }: an error means "no bounded estimate".
+ */
+export function normalizePromptCostEstimate(raw) {
+  if (!isRecord(raw)) return { estimate: null, source: null, error: 'estimate must be an object' };
+  const out = {};
+  for (const key of V7_ESTIMATE_FIELDS) {
+    if (key === 'scope' || key === 'source') continue;
+    if (raw[key] !== undefined) out[key] = raw[key];
+  }
+  if (out.pricing !== 'fixed' && out.pricing !== 'variable' && out.pricing !== 'unknown') {
+    return { estimate: null, source: null, error: 'estimate.pricing must be fixed, variable or unknown' };
+  }
+  if (isRecord(raw.scope)) {
+    const scope = {};
+    for (const key of Object.values(BUDGET_SCOPE_ID_KEYS)) {
+      if (typeof raw.scope[key] === 'string' && raw.scope[key]) scope[key] = raw.scope[key];
+    }
+    if (Object.keys(scope).length) out.scope = scope;
+  }
+  const source = typeof raw.source === 'string' && raw.source ? raw.source.slice(0, 120) : 'external-estimator';
+  return { estimate: out, source, error: null };
+}
+
+/** Default conservative estimate: local inference is explicitly fixed at zero. */
+export function defaultPromptCostEstimate(db, run) {
+  if (!promptRunIsLocalFree(db, run)) return null;
+  return {
+    pricing: 'fixed', estimatedMaxMinor: 0, category: 'prompt',
+    usesPaidApi: false, source: 'default:local-free',
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Runtime factory
 // ---------------------------------------------------------------------------
 
@@ -265,6 +343,11 @@ export function createV7Runtime({
   budgetCurrency = 'USD',
   budgetReservationTtlMs = undefined,
   budgetSoftWarnRatio = undefined,
+  hardwareEnforcement = false,
+  budgetEnforcement = false,
+  watchdogAdmissionBlock = false,
+  promptCostEstimator = null,
+  promptCostActual = null,
 } = {}) {
   if (!db || typeof db.prepare !== 'function') {
     throw new V7RuntimeError('v7/invalid-db', 'createV7Runtime requires the canonical SQLite store', 500);
@@ -299,6 +382,9 @@ export function createV7Runtime({
     state: null,
     evaluatedAt: null,
   };
+  // Additive enforcement state (same KV row as the ledger, so a reservation
+  // and the prompt that owns it are always restored together).
+  let enforcement = { promptReservations: {}, watchdogAcks: {}, watchdogEscalations: {} };
 
   if (!stateError) {
     try {
@@ -334,10 +420,18 @@ export function createV7Runtime({
         hardware.evaluatedAt = typeof doc.hardware.evaluatedAt === 'string' ? doc.hardware.evaluatedAt : null;
       }
     }
+    if (!stateError && isRecord(doc?.enforcement)) {
+      if (isRecord(doc.enforcement.promptReservations)) enforcement.promptReservations = { ...doc.enforcement.promptReservations };
+      if (isRecord(doc.enforcement.watchdogAcks)) enforcement.watchdogAcks = { ...doc.enforcement.watchdogAcks };
+      if (isRecord(doc.enforcement.watchdogEscalations)) enforcement.watchdogEscalations = { ...doc.enforcement.watchdogEscalations };
+    }
   }
 
   let lastWatchdogError = null;
   let lastHardwareError = null;
+  let lastBudgetGate = null;
+  let lastHardwareAdmission = null;
+  const lastAuditByKey = new Map();
 
   const assertHealthy = () => {
     if (stateError) throw new V7RuntimeError('v7/state-unreadable', stateError, 503);
@@ -355,6 +449,7 @@ export function createV7Runtime({
       watchdog: watchdogState,
       watchdogEvents,
       hardware,
+      enforcement,
     };
     db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`)
@@ -580,6 +675,30 @@ export function createV7Runtime({
         appendEvents(result.events);
         lastWatchdogError = null;
         persist();
+      }
+      if (Array.isArray(result.events) && result.events.some((event) => event?.type === 'watchdog.escalated')) {
+        // Durable record of the advisory escalation. The runtime never kills or
+        // reassigns a worker from here; admission blocking is a separate opt-in.
+        const escalatedRunId = result.decision?.runId ?? observation.runId ?? null;
+        if (escalatedRunId) {
+          enforcement.watchdogEscalations[escalatedRunId] = {
+            seq: Number.isFinite(result.decision?.seq) ? result.decision.seq : null,
+            at: clock(), condition: result.decision?.condition ?? null,
+          };
+          persist();
+        }
+        recordAuditEvent('v7.watchdog_escalated', {
+          runId: result.decision?.runId ?? observation.runId ?? null,
+          seq: result.decision?.seq ?? null,
+          condition: result.decision?.condition ?? null,
+          reason: result.decision?.reason ?? null,
+          action: result.decision?.action ?? null,
+          automaticAction: 'none',
+          at: clock(),
+        }, {
+          dedupeKey: `watchdog-escalated:${result.decision?.runId ?? observation.runId ?? ''}:${result.decision?.seq ?? ''}`,
+          minIntervalMs: 3_600_000,
+        });
       }
       return { decision: result.decision, events: result.events };
     } catch (error) {
@@ -811,6 +930,602 @@ export function createV7Runtime({
     };
   }
 
+  // ---- claim-time enforcement methods (opt-in) -----------------------------
+  function recordAuditEvent(action, payload, { dedupeKey = null, minIntervalMs = 60_000 } = {}) {
+    try {
+      if (dedupeKey) {
+        const nowMs = clock();
+        const previous = lastAuditByKey.get(dedupeKey);
+        if (previous && previous.code === (payload?.code ?? null) && nowMs - previous.at < minIntervalMs) return false;
+        lastAuditByKey.set(dedupeKey, { code: payload?.code ?? null, at: nowMs });
+      }
+      db.prepare(`INSERT INTO audit_events (id, ts, project_id, work_item_id, action, payload_json)
+        VALUES (?,?,?,?,?,?)`).run(
+        `ae_v7_${randomUUID().slice(0, 16)}`,
+        new Date(clock()).toISOString(),
+        typeof payload?.projectId === 'string' ? payload.projectId : null,
+        typeof payload?.workItemId === 'string' ? payload.workItemId : null,
+        action, JSON.stringify(payload ?? {}),
+      );
+      return true;
+    } catch { return false; }
+  }
+
+  function recordAdmissionBlock(kind, info = {}) {
+    const payload = {
+      kind,
+      code: typeof info.code === 'string' ? info.code : `${kind}_blocked`,
+      reason: typeof info.reason === 'string' ? info.reason.slice(0, 400) : null,
+      runId: typeof info.runId === 'string' ? info.runId : null,
+      projectId: typeof info.projectId === 'string' ? info.projectId : null,
+      workItemId: typeof info.workItemId === 'string' ? info.workItemId : null,
+      ...(info.cap !== undefined ? { cap: info.cap } : {}),
+      ...(info.failSafe !== undefined ? { failSafe: info.failSafe } : {}),
+      ...(info.metric !== undefined ? { metric: info.metric } : {}),
+      at: clock(),
+    };
+    return recordAuditEvent('v7.admission_blocked', payload, {
+      dedupeKey: `admission:${kind}:${payload.runId ?? ''}:${payload.code}`,
+      minIntervalMs: 60_000,
+    });
+  }
+
+  function findLedgerReservation(reservationId) {
+    if (typeof reservationId !== 'string' || !reservationId) return null;
+    try { return ledger.listReservations().find((entry) => entry.id === reservationId) ?? null; }
+    catch { return null; }
+  }
+
+  function promptBudgetScope(run, estimate) {
+    let project = null;
+    try { project = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(run.project_id) ?? null; } catch { project = null; }
+    if (!project || typeof project.workspace_id !== 'string' || !project.workspace_id) {
+      throw new V7RuntimeError('v7/budget-scope-unavailable', `prompt project "${run.project_id}" has no resolvable workspace`, 400);
+    }
+    const scope = { workspaceId: project.workspace_id, projectId: run.project_id };
+    if (typeof ownerUserId === 'string' && ownerUserId) scope.accountId = ownerUserId;
+    if (typeof run.work_item_id === 'string' && run.work_item_id) scope.taskId = run.work_item_id;
+    if (isRecord(estimate?.scope)) Object.assign(scope, estimate.scope);
+    return scope;
+  }
+
+  function resolvePromptEstimate(run) {
+    if (typeof promptCostEstimator === 'function') {
+      try {
+        const result = promptCostEstimator(run, { now: clock(), db, ownerUserId });
+        if (result && typeof result.then === 'function') {
+          return { estimate: null, source: 'external-estimator', error: 'cost estimator must be synchronous' };
+        }
+        if (result !== null && result !== undefined) {
+          const normalized = normalizePromptCostEstimate(result);
+          if (normalized.error) return { estimate: null, source: null, error: normalized.error };
+          return { estimate: normalized.estimate, source: normalized.source, error: null };
+        }
+      } catch (error) {
+        return { estimate: null, source: 'external-estimator', error: `cost estimator failed: ${error?.message ?? error}` };
+      }
+    }
+    const fallback = defaultPromptCostEstimate(db, run);
+    if (fallback) {
+      const normalized = normalizePromptCostEstimate(fallback);
+      if (!normalized.error) return { estimate: normalized.estimate, source: normalized.source, error: null };
+    }
+    return { estimate: null, source: 'default:unpriced', error: null };
+  }
+
+  function applicableBudgetLimits(scope) {
+    let limits = [];
+    try { limits = ledger.listLimits(); } catch { limits = []; }
+    return limits.filter((limit) => {
+      const key = BUDGET_SCOPE_ID_KEYS[limit.scope];
+      return Boolean(key) && typeof scope[key] === 'string' && scope[key] === limit.scopeId;
+    });
+  }
+
+  function buildPromptBudgetRequest(run, estimate, scope) {
+    const request = { scope, category: estimate.category ?? 'prompt', pricing: estimate.pricing };
+    if (estimate.estimatedMaxMinor !== undefined) request.estimatedMaxMinor = estimate.estimatedMaxMinor;
+    if (estimate.ceilingMinor !== undefined) request.ceilingMinor = estimate.ceilingMinor;
+    request.estimatedMaxTokens = estimate.estimatedMaxTokens === undefined ? 0 : estimate.estimatedMaxTokens;
+    request.estimatedMaxTimeMs = estimate.estimatedMaxTimeMs === undefined ? 0 : estimate.estimatedMaxTimeMs;
+    request.unattended = estimate.unattended === true;
+    if (estimate.profileId !== undefined) request.profileId = estimate.profileId;
+    request.usesPaidApi = estimate.usesPaidApi === true;
+    if (estimate.billingPermissionId !== undefined) request.billingPermissionId = estimate.billingPermissionId;
+    request.ttlMs = Number.isInteger(estimate.ttlMs) && estimate.ttlMs > 0
+      ? estimate.ttlMs
+      : Math.max(ledger.reservationTtlMs, V7_PROMPT_RESERVATION_DEFAULT_TTL_MS);
+    request.note = `${V7_PROMPT_RESERVATION_NOTE_PREFIX}${run.id}`.slice(0, 500);
+    return request;
+  }
+
+  function briefBudgetDecision(decision) {
+    return {
+      allowed: decision.allowed === true,
+      code: decision.code ?? null,
+      reason: typeof decision.reason === 'string' ? decision.reason : '',
+      source: decision.source ?? null,
+      estimate: decision.estimate ?? null,
+      applicableLimits: decision.applicableLimits ?? null,
+      reservationId: decision.reservationId ?? null,
+      ...(decision.idempotent ? { idempotent: true } : {}),
+      ...(decision.metric !== undefined ? { metric: decision.metric } : {}),
+      ...(decision.requiresCeiling ? { requiresCeiling: true } : {}),
+      ...(decision.blockedBy ? { blockedBy: decision.blockedBy } : {}),
+      ...(Array.isArray(decision.warnings) && decision.warnings.length ? { warnings: decision.warnings.slice(0, 10) } : {}),
+    };
+  }
+
+  /**
+   * Pure decision for one prompt claim: does an applicable budget allow it and
+   * what would be reserved? Never holds unless reserve=true. Every path that
+   * mentions a configured limit without a bounded estimate denies (unknown is
+   * not zero); a scope with no applicable limit stays allowed.
+   */
+  function computePromptBudgetDecision(run, { reserve = false } = {}) {
+    const resolved = resolvePromptEstimate(run);
+    let scope = null;
+    let scopeError = null;
+    try {
+      scope = promptBudgetScope(run, resolved.estimate);
+      validateBudgetScope(scope);
+    } catch (error) { scopeError = error; }
+    if (scopeError) {
+      return { allowed: false, code: scopeError?.code ?? 'v7/budget-scope-unavailable', reason: scopeError?.message ?? String(scopeError), source: resolved.source, estimate: null, applicableLimits: 0 };
+    }
+    const applicable = applicableBudgetLimits(scope);
+    const estimateSummary = resolved.estimate
+      ? {
+        pricing: resolved.estimate.pricing,
+        estimatedMaxMinor: resolved.estimate.estimatedMaxMinor ?? null,
+        ceilingMinor: resolved.estimate.ceilingMinor ?? null,
+        tokens: resolved.estimate.estimatedMaxTokens ?? null,
+        timeMs: resolved.estimate.estimatedMaxTimeMs ?? null,
+        usesPaidApi: resolved.estimate.usesPaidApi === true,
+      }
+      : null;
+    const base = { runId: run.id, source: resolved.source, estimate: estimateSummary, applicableLimits: applicable.length, scope };
+    if (!resolved.estimate) {
+      if (resolved.error) {
+        return { ...base, allowed: false, code: 'budget_estimate_invalid', reason: `no bounded cost estimate: ${resolved.error}` };
+      }
+      if (applicable.length > 0) {
+        return { ...base, allowed: false, code: 'budget_estimate_unavailable', reason: `${applicable.length} configured budget limit(s) apply and no bounded cost estimate exists; an unpriced prompt is never treated as zero` };
+      }
+      return { ...base, allowed: true, code: 'no_applicable_limits_no_estimate', reason: 'no applicable budget limit and no bounded cost estimate; the prompt is not blocked by budget enforcement' };
+    }
+    const estimate = resolved.estimate;
+    const hasTokens = applicable.some((limit) => limit.dailyTokens !== undefined || limit.monthlyTokens !== undefined);
+    const hasTime = applicable.some((limit) => limit.dailyTimeMs !== undefined || limit.monthlyTimeMs !== undefined);
+    if (hasTokens && estimate.estimatedMaxTokens === undefined) {
+      return { ...base, allowed: false, code: 'budget_estimate_unavailable', metric: 'tokens', reason: 'a configured token limit applies but the bounded estimate has no token maximum; refusing to reserve zero tokens' };
+    }
+    if (hasTime && estimate.estimatedMaxTimeMs === undefined) {
+      return { ...base, allowed: false, code: 'budget_estimate_unavailable', metric: 'timeMs', reason: 'a configured time limit applies but the bounded estimate has no time maximum; refusing to reserve zero milliseconds' };
+    }
+    const request = buildPromptBudgetRequest(run, estimate, scope);
+    let decision;
+    try {
+      decision = reserve ? ledger.reserve(request) : ledger.check(request);
+    } catch (error) {
+      return { ...base, allowed: false, code: error?.code ?? 'budget_gate_error', reason: error?.message ?? String(error) };
+    }
+    const out = { ...base, allowed: decision.allowed === true, code: decision.allowed ? (reserve ? 'reserved' : 'allowed') : (decision.code ?? 'budget_denied'), reason: decision.reason ?? '' };
+    if (decision.allowed) {
+      if (reserve) { out.reservationId = decision.reservationId; out.reservation = decision.reservation ?? null; }
+    } else {
+      if (decision.blockedBy) out.blockedBy = decision.blockedBy;
+      if (decision.requiresCeiling) out.requiresCeiling = true;
+      if (Array.isArray(decision.failedChecks)) out.failedChecks = decision.failedChecks.slice(0, 10);
+    }
+    if (Array.isArray(decision.warnings) && decision.warnings.length) out.warnings = decision.warnings.slice(0, 10);
+    return out;
+  }
+
+  function reservePromptBudget(runArg) {
+    if (!budgetEnforcement) return { allowed: true, skipped: true, code: 'budget_enforcement_disabled', reason: 'budget claim enforcement is opt-in and disabled' };
+    assertHealthy();
+    const runId = typeof runArg === 'string' ? runArg : runArg?.id;
+    if (typeof runId !== 'string' || !runId) return { allowed: false, code: 'budget_invalid_prompt', reason: 'a prompt run id is required' };
+    let row = null;
+    try { row = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(runId) ?? null; } catch { row = null; }
+    if (!row) return { allowed: false, code: 'budget_prompt_missing', reason: `prompt run "${runId}" does not exist` };
+
+    // Idempotency: an outstanding reservation recorded for this run is reused,
+    // never reserved a second time (including after a crash/restart).
+    const existing = enforcement.promptReservations[row.id];
+    if (isRecord(existing) && typeof existing.reservationId === 'string' && existing.reservationId) {
+      const ledgerReservation = findLedgerReservation(existing.reservationId);
+      if (ledgerReservation && ledgerReservation.status === 'reserved') {
+        const reused = briefBudgetDecision({
+          allowed: true, code: 'already_reserved', reason: 'an outstanding budget reservation already exists for this prompt run',
+          idempotent: true, reservationId: existing.reservationId, source: existing.source ?? null,
+          estimate: existing.estimate ?? null, applicableLimits: existing.applicableLimits ?? null,
+        });
+        lastBudgetGate = { at: clock(), runId: row.id, ...reused };
+        return reused;
+      }
+      if (ledgerReservation) {
+        if (existing.status !== ledgerReservation.status) { existing.status = ledgerReservation.status; existing.syncedAt = clock(); persist(); }
+      } else {
+        delete enforcement.promptReservations[row.id];
+        persist();
+      }
+    }
+
+    let decision;
+    try { decision = computePromptBudgetDecision(row, { reserve: true }); }
+    catch (error) {
+      decision = { allowed: false, code: error?.code ?? 'budget_gate_error', reason: error?.message ?? String(error), source: null, estimate: null, applicableLimits: 0 };
+    }
+    if (decision.allowed === true && decision.reservationId) {
+      const reservation = decision.reservation ?? null;
+      enforcement.promptReservations[row.id] = {
+        runId: row.id,
+        reservationId: decision.reservationId,
+        createdAt: clock(),
+        attempt: Number.isInteger(row.attempts) ? row.attempts : null,
+        source: decision.source ?? null,
+        pricing: reservation?.pricing ?? decision.estimate?.pricing ?? null,
+        reserved: reservation?.reserved ?? null,
+        estimate: decision.estimate ?? null,
+        applicableLimits: decision.applicableLimits ?? 0,
+        status: 'reserved',
+      };
+      try { persist(); }
+      catch (error) {
+        try { ledger.releaseReservation(decision.reservationId, { reason: 'v7 enforcement state could not be persisted' }); } catch { /* best effort */ }
+        delete enforcement.promptReservations[row.id];
+        decision = { ...decision, allowed: false, code: 'budget_state_persist_failed', reason: error?.message ?? String(error), reservationId: null, reservation: null };
+      }
+    }
+    const summary = briefBudgetDecision(decision);
+    lastBudgetGate = { at: clock(), runId: row.id, ...summary };
+    if (summary.allowed === false) {
+      recordAdmissionBlock('budget', {
+        runId: row.id, projectId: row.project_id, workItemId: row.work_item_id ?? null,
+        code: summary.code ?? 'budget_denied', reason: summary.reason, ...(summary.metric ? { metric: summary.metric } : {}),
+      });
+    }
+    return summary;
+  }
+
+  function preflightPromptBudget(runArg) {
+    if (!budgetEnforcement) return { allowed: true, skipped: true, code: 'budget_enforcement_disabled', reason: 'budget claim enforcement is opt-in and disabled' };
+    assertHealthy();
+    const runId = typeof runArg === 'string' ? runArg : runArg?.id;
+    if (typeof runId !== 'string' || !runId) return { allowed: false, code: 'budget_invalid_prompt', reason: 'a prompt run id is required' };
+    let row = null;
+    try { row = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(runId) ?? null; } catch { row = null; }
+    if (!row) return { allowed: false, code: 'budget_prompt_missing', reason: `prompt run "${runId}" does not exist` };
+    try { return briefBudgetDecision(computePromptBudgetDecision(row, { reserve: false })); }
+    catch (error) { return { allowed: false, code: error?.code ?? 'budget_gate_error', reason: error?.message ?? String(error) }; }
+  }
+
+  function releasePromptBudget(runId, { reason = 'v7 prompt gate released before dispatch' } = {}) {
+    if (!budgetEnforcement) return { ok: true, skipped: true };
+    assertHealthy();
+    const record = enforcement.promptReservations[runId];
+    if (!isRecord(record) || typeof record.reservationId !== 'string') return { ok: true, skipped: true, reason: 'no reservation recorded for this prompt' };
+    const ledgerReservation = findLedgerReservation(record.reservationId);
+    if (!ledgerReservation) {
+      record.status = 'missing'; record.finalizedAt = clock(); persist();
+      return { ok: true, missing: true };
+    }
+    if (ledgerReservation.status !== 'reserved') {
+      record.status = ledgerReservation.status; record.finalizedAt = record.finalizedAt ?? clock(); persist();
+      return { ok: true, alreadyFinalized: true, status: ledgerReservation.status };
+    }
+    try {
+      ledger.releaseReservation(record.reservationId, { reason: String(reason).slice(0, 450), at: clock() });
+      record.status = 'released'; record.finalizedAt = clock(); record.outcome = 'released';
+      record.releaseReason = String(reason).slice(0, 450);
+      persist();
+      return { ok: true, released: true, reservationId: record.reservationId };
+    } catch (error) {
+      const after = findLedgerReservation(record.reservationId);
+      if (after && after.status !== 'reserved') {
+        record.status = after.status; record.finalizedAt = record.finalizedAt ?? clock(); persist();
+        return { ok: true, alreadyFinalized: true, status: after.status };
+      }
+      return { ok: false, code: error?.code ?? 'budget_release_failed', reason: error?.message ?? String(error) };
+    }
+  }
+
+  function validateActualUsage(raw) {
+    if (!isRecord(raw)) return null;
+    const amountMinor = raw.amountMinor;
+    const tokens = raw.tokens === undefined ? 0 : raw.tokens;
+    const timeMs = raw.timeMs === undefined ? 0 : raw.timeMs;
+    for (const value of [amountMinor, tokens, timeMs]) {
+      if (!Number.isInteger(value) || value < 0) return null;
+    }
+    const kind = ['measured', 'estimated', 'included'].includes(raw.kind) ? raw.kind : 'measured';
+    if (kind === 'included' && amountMinor !== 0) return null;
+    return { amountMinor, tokens, timeMs, kind };
+  }
+
+  /**
+   * Settle the prompt's reservation after its worker outcome. Completed runs
+   * reconcile the reserved maximum as an `estimated` actual (or the measured
+   * actual from the optional v7PromptCostActual seam, with an explicit
+   * allowOverrun so a real overspend is recorded as an overrun rather than
+   * hidden); failed/blocked/cancelled/aborted outcomes release the whole hold.
+   */
+  function finalizePromptBudget(runId, outcome, { aborted = false, shutdown = false } = {}) {
+    if (!budgetEnforcement) return { ok: true, skipped: true };
+    assertHealthy();
+    const record = enforcement.promptReservations[runId];
+    if (!isRecord(record) || typeof record.reservationId !== 'string') return { ok: true, skipped: true, reason: 'no reservation recorded for this prompt' };
+    const ledgerReservation = findLedgerReservation(record.reservationId);
+    if (!ledgerReservation) {
+      record.status = 'missing'; record.finalizedAt = clock(); persist();
+      return { ok: true, missing: true };
+    }
+    if (ledgerReservation.status !== 'reserved') {
+      if (record.status !== ledgerReservation.status) { record.status = ledgerReservation.status; record.finalizedAt = record.finalizedAt ?? clock(); persist(); }
+      return { ok: true, alreadyFinalized: true, status: ledgerReservation.status };
+    }
+    // A graceful scheduler stop aborts the worker with reason 'shutdown' and
+    // returns the row to `queued` for recovery. Keep the hold outstanding so
+    // the next claim (same or restarted runtime) reuses it instead of
+    // releasing and later reserving a second time.
+    if (shutdown) {
+      return {
+        ok: true, kept: true, reservationId: record.reservationId,
+        reason: 'prompt paused for graceful shutdown; reservation kept for the next claim',
+      };
+    }
+    let row = null;
+    try { row = db.prepare('SELECT id, status, cancel_requested, mode FROM prompt_runs WHERE id = ?').get(runId) ?? null; } catch { row = null; }
+    const cancelled = aborted || row?.cancel_requested === 1 || outcome?.status === 'cancelled';
+    const success = outcome?.status === 'completed' && !cancelled;
+    if (!success) {
+      const status = cancelled ? 'cancelled' : (typeof outcome?.status === 'string' ? outcome.status : 'unknown');
+      return releasePromptBudget(runId, { reason: `v7 prompt ${status}: reservation released without invented usage` });
+    }
+    let actual = null;
+    if (typeof promptCostActual === 'function') {
+      try {
+        actual = validateActualUsage(promptCostActual(row, outcome, {
+          reservation: ledgerReservation, estimate: record.estimate, record: { ...record },
+        }));
+      } catch { actual = null; }
+    }
+    let source = 'actual-hook';
+    let kind = actual?.kind ?? 'estimated';
+    if (!actual) {
+      actual = {
+        amountMinor: ledgerReservation.reserved.amountMinor,
+        tokens: ledgerReservation.reserved.tokens,
+        timeMs: ledgerReservation.reserved.timeMs,
+      };
+      kind = 'estimated';
+      source = 'reserved-estimate';
+    }
+    try {
+      const reconciliation = ledger.reconcile(record.reservationId, {
+        amountMinor: actual.amountMinor, tokens: actual.tokens, timeMs: actual.timeMs,
+      }, {
+        kind, allowOverrun: true, at: clock(),
+        note: source === 'reserved-estimate'
+          ? 'v7 prompt completion reconciled at the reserved estimate'
+          : 'v7 prompt completion reconciled from the actual-usage seam',
+      });
+      if (reconciliation.reconciled === false) {
+        record.status = 'reconcile_failed'; record.finalizedAt = clock();
+        record.lastError = reconciliation.code ?? 'actual_exceeds_reservation';
+        persist();
+        return { ok: false, code: record.lastError, reconciliation };
+      }
+      record.status = 'reconciled'; record.finalizedAt = clock(); record.outcome = 'completed';
+      record.reconcileKind = kind; record.reconcileSource = source;
+      record.actual = { amountMinor: actual.amountMinor, tokens: actual.tokens, timeMs: actual.timeMs };
+      if (reconciliation.overrun) record.overrun = reconciliation.overrun;
+      persist();
+      return { ok: true, reconciled: true, kind, source, reservationId: record.reservationId, overrun: reconciliation.overrun ?? null, capBreached: reconciliation.capBreached === true };
+    } catch (error) {
+      const after = findLedgerReservation(record.reservationId);
+      if (after && after.status !== 'reserved') {
+        record.status = after.status; record.finalizedAt = record.finalizedAt ?? clock();
+        persist();
+        return { ok: true, alreadyFinalized: true, status: after.status };
+      }
+      return { ok: false, code: error?.code ?? 'budget_reconcile_failed', reason: error?.message ?? String(error) };
+    }
+  }
+
+  /** Release reservations whose prompt is already terminal/missing (crash sweep). */
+  function sweepPromptBudgetHolds() {
+    if (!budgetEnforcement) return { checked: 0, released: 0 };
+    assertHealthy();
+    let checked = 0; let released = 0; let dirty = false;
+    for (const [runId, record] of Object.entries(enforcement.promptReservations)) {
+      if (!isRecord(record) || record.status !== 'reserved' || typeof record.reservationId !== 'string') continue;
+      checked += 1;
+      const ledgerReservation = findLedgerReservation(record.reservationId);
+      if (!ledgerReservation) {
+        record.status = 'missing'; record.finalizedAt = clock(); dirty = true; continue;
+      }
+      if (ledgerReservation.status !== 'reserved') {
+        record.status = ledgerReservation.status; record.finalizedAt = record.finalizedAt ?? clock(); dirty = true; continue;
+      }
+      let row = null;
+      try { row = db.prepare('SELECT id, status FROM prompt_runs WHERE id = ?').get(runId) ?? null; } catch { row = null; }
+      const stillClaimable = row && (row.status === 'queued' || row.status === 'running');
+      if (!stillClaimable) {
+        try {
+          ledger.releaseReservation(record.reservationId, {
+            reason: `v7 prompt run is ${row ? row.status : 'missing'}; releasing an orphaned reservation`, at: clock(),
+          });
+          record.status = 'released'; record.finalizedAt = clock();
+          record.outcome = row ? row.status : 'missing'; record.releaseReason = 'orphaned hold sweep';
+          released += 1; dirty = true;
+        } catch { /* the ledger already moved on; sync below on the next sweep */ }
+      }
+    }
+    if (dirty) persist();
+    return { checked, released };
+  }
+
+  function hardwareAdmissionDecision() {
+    try {
+      assertHealthy();
+      const report = evaluateHardware();
+      const hardwareMax = Number.isInteger(report?.limits?.maxConcurrency) ? report.limits.maxConcurrency : 0;
+      const configured = Number.isFinite(scheduler?.concurrency) ? scheduler.concurrency : null;
+      const cap = configured === null ? hardwareMax : Math.min(configured, hardwareMax);
+      const failSafe = report?.failSafe?.active === true;
+      const reasonCodes = Array.isArray(report?.reasonCodes) ? report.reasonCodes.slice(0, 25) : [];
+      const missing = Array.isArray(report?.missingRequiredMetrics) ? report.missingRequiredMetrics.slice(0, 25) : [];
+      let code = null; let reason = null;
+      if (failSafe) {
+        code = 'hardware_facts_incomplete';
+        reason = `hardware facts incomplete: fail-safe active${missing.length ? ` (${missing.join(', ')})` : ''}; no new prompt claims`;
+      } else if (cap <= 0) {
+        code = 'hardware_cap_zero';
+        reason = `hardware effective max concurrency is 0${reasonCodes.length ? ` (${reasonCodes.join(', ')})` : ''}; no new prompt claims`;
+      }
+      const decision = {
+        allowed: cap > 0, cap: Math.max(0, cap), configuredConcurrency: configured,
+        hardwareMaxConcurrency: hardwareMax, failSafe, code, reason, reasonCodes, missingRequiredMetrics: missing,
+        profile: report?.profile?.requested ?? report?.profile?.name ?? null,
+        evaluatedAt: report?.evaluatedAt ?? null,
+      };
+      lastHardwareAdmission = { at: clock(), ...decision };
+      if (!decision.allowed) recordAdmissionBlock('hardware', { code: decision.code, reason: decision.reason, cap: decision.cap, failSafe });
+      return decision;
+    } catch (error) {
+      lastHardwareError = error?.message ?? String(error);
+      const decision = {
+        allowed: false, cap: 0, configuredConcurrency: Number.isFinite(scheduler?.concurrency) ? scheduler.concurrency : null,
+        hardwareMaxConcurrency: null, failSafe: true, code: 'hardware_evaluation_failed',
+        reason: `hardware evaluation failed: ${lastHardwareError}`, reasonCodes: [], missingRequiredMetrics: [],
+      };
+      lastHardwareAdmission = { at: clock(), ...decision };
+      recordAdmissionBlock('hardware', { code: decision.code, reason: decision.reason, cap: 0 });
+      return decision;
+    }
+  }
+
+  function watchdogAdmissionDecision(runId) {
+    if (!watchdogAdmissionBlock) return { blocked: false, enabled: false };
+    try { assertHealthy(); } catch (error) {
+      return { blocked: false, enabled: true, error: error?.message ?? String(error) };
+    }
+    const state = watchdogState.runs?.[runId];
+    const decision = state?.lastDecision;
+    if (!decision || decision.action !== 'escalate') return { blocked: false, enabled: true };
+    // Compare against the seq of the last *escalation event* (a transition),
+    // not the seq of every repeated escalate decision: an owner
+    // acknowledgement clears the escalation until watchdog escalates again.
+    const recorded = enforcement.watchdogEscalations?.[runId];
+    const escalationSeq = Number.isFinite(recorded?.seq)
+      ? recorded.seq
+      : (Number.isFinite(decision.seq) ? decision.seq : null);
+    const ack = enforcement.watchdogAcks?.[runId];
+    if (ack && Number.isFinite(ack.seq) && escalationSeq !== null && escalationSeq <= ack.seq) {
+      return { blocked: false, enabled: true, acknowledged: true };
+    }
+    const blocked = {
+      blocked: true, enabled: true, code: 'watchdog_escalated', runId,
+      seq: escalationSeq,
+      condition: decision.condition ?? null, reason: decision.reason ?? 'watchdog escalated this run',
+      advisory: true,
+    };
+    recordAdmissionBlock('watchdog', { runId, code: blocked.code, reason: blocked.reason });
+    return blocked;
+  }
+
+  function acknowledgeWatchdogEscalation(runId) {
+    assertHealthy();
+    if (typeof runId !== 'string' || !runId) throw new V7RuntimeError('v7/invalid-body', 'a prompt run id is required', 400);
+    const state = watchdogState.runs?.[runId];
+    const decision = state?.lastDecision;
+    const recorded = enforcement.watchdogEscalations?.[runId];
+    const seq = Number.isFinite(recorded?.seq)
+      ? recorded.seq
+      : (Number.isFinite(decision?.seq) ? decision.seq : 0);
+    enforcement.watchdogAcks[runId] = { seq, at: clock(), acknowledgedBy: ownerUserId ?? 'owner' };
+    persist();
+    return { runId, acknowledgedSeq: seq, at: clock(), action: decision?.action ?? null, condition: decision?.condition ?? null };
+  }
+
+  function enforcementStatus() {
+    assertHealthy();
+    const at = clock();
+    let schedulerInfo = null;
+    if (scheduler) {
+      try {
+        const snapshot = typeof scheduler.snapshot === 'function' ? scheduler.snapshot() : null;
+        schedulerInfo = {
+          configuredConcurrency: scheduler.concurrency,
+          effectiveConcurrency: snapshot ? snapshot.effectiveConcurrency : (scheduler.resource?.effectiveConcurrency ?? null),
+          active: scheduler.active?.size ?? null,
+          started: scheduler.started === true, stopping: scheduler.stopping === true,
+          pollMs: scheduler.pollMs ?? null,
+        };
+      } catch { schedulerInfo = null; }
+    }
+    const records = Object.values(enforcement.promptReservations).filter(isRecord);
+    let heldIds = [];
+    try {
+      heldIds = db.prepare("SELECT id FROM prompt_runs WHERE status = 'waiting' AND json_extract(COALESCE(metadata_json,'{}'), '$.v7BudgetHold') IS NOT NULL ORDER BY rowid ASC LIMIT 100").all().map((row) => row.id);
+    } catch { heldIds = []; }
+    const escalated = [];
+    try {
+      for (const run of Object.values(watchdogState.runs ?? {})) {
+        if (run?.lastDecision?.action === 'escalate') {
+          escalated.push({
+            runId: run.runId, seq: run.lastDecision.seq ?? null,
+            condition: run.lastDecision.condition ?? null, reason: run.lastDecision.reason ?? null,
+            at: run.lastDecision.at ?? null,
+          });
+        }
+      }
+    } catch { /* diagnostics only */ }
+    return {
+      schema: V7_ENFORCEMENT_STATUS_SCHEMA,
+      at, atIso: new Date(at).toISOString(),
+      enabled: {
+        hardware: hardwareEnforcement === true,
+        budget: budgetEnforcement === true,
+        watchdogAdmissionBlock: watchdogAdmissionBlock === true,
+      },
+      policy: {
+        optIn: true, defaultOff: true, neverKills: true, neverReassigns: true,
+        neverUnloadsModels: true, neverChangesThermal: true, cloudFallback: 'disabled',
+      },
+      hardware: { enforcementEnabled: hardwareEnforcement === true, gate: lastHardwareAdmission, lastError: lastHardwareError },
+      budget: {
+        enforcementEnabled: budgetEnforcement === true,
+        limitCount: ledger.listLimits().length,
+        promptReservationCount: records.length,
+        outstandingPromptReservations: records.filter((entry) => entry.status === 'reserved').map((entry) => ({
+          runId: entry.runId, reservationId: entry.reservationId, createdAt: entry.createdAt ?? null,
+          reserved: entry.reserved ?? null, source: entry.source ?? null, status: entry.status,
+        })),
+        recentPromptReservations: records.slice(-100).map((entry) => ({
+          runId: entry.runId, reservationId: entry.reservationId, status: entry.status,
+          createdAt: entry.createdAt ?? null, finalizedAt: entry.finalizedAt ?? null,
+          source: entry.source ?? null, reserved: entry.reserved ?? null,
+          outcome: entry.outcome ?? null, reconcileKind: entry.reconcileKind ?? null,
+        })),
+        lastGate: lastBudgetGate,
+        budgetHeldPromptIds: heldIds,
+        budgetHeldCount: heldIds.length,
+      },
+      watchdog: {
+        admissionBlockEnabled: watchdogAdmissionBlock === true,
+        advisoryOnly: true,
+        escalated: escalated.slice(0, 50),
+        escalationEvents: enforcement.watchdogEscalations ?? {},
+        acknowledgements: enforcement.watchdogAcks ?? {},
+      },
+      scheduler: schedulerInfo,
+    };
+  }
+
   return {
     stateKey: V7_RUNTIME_STATE_KEY,
     ledger,
@@ -829,6 +1544,19 @@ export function createV7Runtime({
     validateBudgetScope,
     status: runtimeStatus,
     persist,
+    recordAdmissionBlock,
+    reservePromptBudget,
+    preflightPromptBudget,
+    releasePromptBudget,
+    finalizePromptBudget,
+    sweepPromptBudgetHolds,
+    hardwareAdmissionDecision,
+    watchdogAdmissionDecision,
+    acknowledgeWatchdogEscalation,
+    enforcementStatus,
+    get budgetEnforcement() { return budgetEnforcement === true; },
+    get hardwareEnforcement() { return hardwareEnforcement === true; },
+    get watchdogAdmissionBlock() { return watchdogAdmissionBlock === true; },
   };
 }
 
