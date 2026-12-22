@@ -1,0 +1,456 @@
+{
+  "kind": "v64-resource-claims-e2e",
+  "title": "V6.4 §O02 — REAL macOS host resource facts → scheduler claim ceiling; flag-off baseline, live claims and live tightening",
+  "branch": "swarm/v64-resource-claims",
+  "base": "01b6711",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v64-resource-claims"
+  },
+  "startedAt": "2026-12-22T04:05:23.579Z",
+  "finishedAt": "2026-12-22T04:05:27.041Z",
+  "ok": true,
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "evidenceClass": "LIVE_REAL_HOST_FACTS + TEMP_SQLITE + TEMP_DATA_DIR + DETERMINISTIC_BLOCKING_WORKER (opt-in E2E)",
+  "configuration": {
+    "optInEnv": "SHALL_V64_RESOURCE_CLAIMS_E2E=1",
+    "flagOffEnv": {
+      "SHALL_RESOURCE_PROFILE_AWARE": null,
+      "SHALL_RESOURCE_PROFILE": null,
+      "SHALL_RESOURCE_AWARE": null
+    },
+    "flagOnEnv": {
+      "SHALL_RESOURCE_PROFILE_AWARE": "1",
+      "SHALL_RESOURCE_PROFILE": "performance",
+      "SHALL_RESOURCE_AWARE": null
+    },
+    "scheduler": {
+      "configuredConcurrency": 4,
+      "perProjectConcurrency": 2,
+      "pollMs": 5,
+      "leaseMs": 3600000,
+      "heartbeatMs": 500,
+      "monitorMs": 25
+    },
+    "projects": 3,
+    "queuedPromptRunsSeeded": 9,
+    "worker": "deterministic blocking promise seam; claims only complete when the test releases them",
+    "storage": "temp SQLite file (real migrations through createApp) + temp dataDir (mkdtemp); owner dataDir untouched",
+    "stateFileName": "resource-profile-state.json"
+  },
+  "baselineFlagOff": {
+    "flag": "SHALL_RESOURCE_PROFILE_AWARE unset",
+    "expectedOffPeak": 4,
+    "configuredConcurrency": 4,
+    "perProjectConcurrency": 2,
+    "projects": 3,
+    "seededPromptRuns": 9,
+    "observed": {
+      "windowMs": 605,
+      "pollMs": 10,
+      "samples": 54,
+      "maxActive": 4,
+      "maxWorkerActive": 4,
+      "maxRunningRows": 4,
+      "capsSeen": [
+        4
+      ],
+      "activeValuesSeen": [
+        4
+      ],
+      "claimsStarted": 4,
+      "aborted": 0,
+      "claimLog": [
+        {
+          "id": "rc_e2e_1",
+          "projectId": "p_f912e8fa",
+          "activeAtClaim": 1,
+          "capAtClaim": 4
+        },
+        {
+          "id": "rc_e2e_4",
+          "projectId": "p_ae64f173",
+          "activeAtClaim": 2,
+          "capAtClaim": 4
+        },
+        {
+          "id": "rc_e2e_7",
+          "projectId": "p_40bc43de",
+          "activeAtClaim": 3,
+          "capAtClaim": 4
+        },
+        {
+          "id": "rc_e2e_2",
+          "projectId": "p_f912e8fa",
+          "activeAtClaim": 4,
+          "capAtClaim": 4
+        }
+      ]
+    },
+    "endpoint": {
+      "httpStatus": 200,
+      "enabled": false,
+      "configuredConcurrency": 4,
+      "effectiveConcurrency": 4,
+      "resourceProfileEnabled": false,
+      "resourceProfileReport": null,
+      "recommendedConcurrency": null
+    },
+    "stateFile": {
+      "fileName": "resource-profile-state.json",
+      "existsBeforeStart": false,
+      "existsAfterObservation": false,
+      "existsAfterStop": false
+    }
+  },
+  "flagOnRealHostFacts": {
+    "flag": "SHALL_RESOURCE_PROFILE_AWARE=1 SHALL_RESOURCE_PROFILE=performance (no injected sample)",
+    "realHostFacts": {
+      "source": "bounded read-only macOS probe via createHostResourceFacts() through app.js wiring",
+      "probeAtTestTime": {
+        "platform": "darwin",
+        "sampledAt": "2026-12-22T04:05:24.777Z",
+        "power": {
+          "onAc": true,
+          "source": "ac",
+          "lowPowerMode": false
+        },
+        "battery": {
+          "present": true,
+          "percent": 100,
+          "charging": false
+        },
+        "thermal": "nominal",
+        "cpuCount": 18,
+        "totalMemoryBytes": 68719476736,
+        "loadAverage1m": 8.88,
+        "swapUsedBytes": 8041728573.44,
+        "swapTotalBytes": 9663676416,
+        "memoryPressure": {
+          "level": "warning",
+          "code": 2,
+          "source": "kern.memorystatus_vm_pressure_level"
+        },
+        "diskFreeBytes": 261039759360,
+        "diskTotalBytes": 994610155520,
+        "limitations": []
+      },
+      "reportFacts": {
+        "power": {
+          "onAc": true,
+          "lowPowerMode": false
+        },
+        "battery": {
+          "present": true,
+          "percent": 100,
+          "charging": false
+        },
+        "thermal": "nominal",
+        "cpu": {
+          "count": 18,
+          "loadAverage1m": 8.88
+        },
+        "memory": {
+          "pressure": "warning"
+        },
+        "swap": {
+          "usedBytes": 8041728573.44,
+          "totalBytes": 9663676416,
+          "usedPercent": 83.21603732638889,
+          "growthBytes": null
+        },
+        "disk": {
+          "freeBytes": 261039767552,
+          "totalBytes": 994610155520,
+          "freePercent": 26.24543557123884
+        },
+        "compilation": {
+          "active": false,
+          "queued": null,
+          "owner": null
+        },
+        "loadedModels": []
+      },
+      "crossCheck": {
+        "cpuCountEqualsOsCpus": true,
+        "cpuCountEqualsLiveProbe": true,
+        "diskTotalEqualsLiveProbe": true
+      }
+    },
+    "beforeTighten": {
+      "endpointHttpStatus": 200,
+      "schedulerEffectiveConcurrency": 2,
+      "endpointEffectiveConcurrency": 2,
+      "configuredConcurrency": 4,
+      "profileCap": 2,
+      "cpuShareCap": 4,
+      "derivedCpuShareCap": 4,
+      "effectiveCap": 2,
+      "report": {
+        "generatedAt": "2026-12-22T04:05:24.775Z",
+        "requestedProfile": "performance",
+        "effectiveProfile": "performance",
+        "autoDowngraded": false,
+        "factsComplete": true,
+        "missingFacts": [],
+        "invalidFacts": [],
+        "limits": {
+          "maxConcurrency": 2,
+          "cpuShare": 0.75,
+          "maxLoadedModels": 4,
+          "postponeIndexing": false
+        },
+        "pressure": {
+          "level": "caution",
+          "reasonCodes": [
+            "memory-warning"
+          ]
+        },
+        "indexing": {
+          "postpone": false,
+          "reasonCodes": []
+        },
+        "transition": {
+          "type": "none",
+          "changed": false,
+          "direction": "none",
+          "reasonCodes": [
+            "memory-warning"
+          ]
+        },
+        "facts": {
+          "power": {
+            "onAc": true,
+            "lowPowerMode": false
+          },
+          "battery": {
+            "present": true,
+            "percent": 100,
+            "charging": false
+          },
+          "thermal": "nominal",
+          "cpu": {
+            "count": 18,
+            "loadAverage1m": 8.88
+          },
+          "memory": {
+            "pressure": "warning"
+          },
+          "swap": {
+            "usedBytes": 8041728573.44,
+            "totalBytes": 9663676416,
+            "usedPercent": 83.21603732638889,
+            "growthBytes": null
+          },
+          "disk": {
+            "freeBytes": 261039767552,
+            "totalBytes": 994610155520,
+            "freePercent": 26.24543557123884
+          },
+          "compilation": {
+            "active": false,
+            "queued": null,
+            "owner": null
+          },
+          "loadedModels": []
+        }
+      },
+      "indexingPostpone": false,
+      "releaseIdleModelIds": [],
+      "observation": {
+        "windowMs": 605,
+        "pollMs": 10,
+        "samples": 56,
+        "maxActive": 2,
+        "maxWorkerActive": 2,
+        "maxRunningRows": 2,
+        "capsSeen": [
+          2
+        ],
+        "activeValuesSeen": [
+          2
+        ],
+        "claimsStarted": 2,
+        "claimsStartedIds": [
+          "rc_e2e_1",
+          "rc_e2e_4"
+        ],
+        "aborted": 0,
+        "gateViolations": 0,
+        "claimLog": [
+          {
+            "id": "rc_e2e_1",
+            "projectId": "p_5e189670",
+            "activeAtClaim": 1,
+            "capAtClaim": 2
+          },
+          {
+            "id": "rc_e2e_4",
+            "projectId": "p_069fbf70",
+            "activeAtClaim": 2,
+            "capAtClaim": 2
+          }
+        ]
+      },
+      "stateFileAfterFirstReport": {
+        "fileName": "resource-profile-state.json",
+        "exists": true,
+        "requestedProfile": "performance",
+        "effectiveProfile": "performance",
+        "limits": {
+          "maxConcurrency": 2,
+          "cpuShare": 0.75,
+          "maxLoadedModels": 4,
+          "postponeIndexing": false
+        }
+      },
+      "elapsedToFirstReportMs": 915
+    },
+    "tightening": {
+      "action": "scheduler.setResourceProfile(createResourceSchedulerProfile({ dataDir, profile: \"battery_saver\", facts: createHostResourceFacts() }))",
+      "capBefore": 2,
+      "capAfter": 1,
+      "effectiveProfileBefore": "performance",
+      "effectiveProfileAfter": "battery_saver",
+      "requestedProfileAfter": "battery_saver",
+      "limitsAfter": {
+        "maxConcurrency": 1,
+        "cpuShare": 0.25,
+        "maxLoadedModels": 0,
+        "postponeIndexing": true
+      },
+      "activeBefore": 2,
+      "activeImmediatelyAfterSet": 2,
+      "activeAfterTransition": 2,
+      "abortedBefore": 0,
+      "abortedImmediatelyAfterSet": 0,
+      "abortedAfterTransition": 0,
+      "startedBefore": 2,
+      "startedAfterTransition": 2,
+      "transition": {
+        "type": "user-profile-change",
+        "changed": true,
+        "direction": "tighten"
+      },
+      "reasonCodes": [
+        "memory-warning",
+        "indexing-postponed"
+      ],
+      "capWasLowered": true,
+      "holdWindow": {
+        "windowMs": 406,
+        "samples": 38,
+        "maxActive": 2,
+        "newClaimsStarted": 0,
+        "aborted": 0
+      },
+      "afterRelease": {
+        "newClaimsStarted": 2,
+        "newClaimIds": [
+          "rc_e2e_7",
+          "rc_e2e_2"
+        ],
+        "claimGateLog": [
+          {
+            "id": "rc_e2e_7",
+            "projectId": "p_dac405bf",
+            "activeAtClaim": 1,
+            "capAtClaim": 1
+          },
+          {
+            "id": "rc_e2e_2",
+            "projectId": "p_5e189670",
+            "activeAtClaim": 1,
+            "capAtClaim": 1
+          }
+        ],
+        "firstClaimWindow": {
+          "windowMs": 510,
+          "pollMs": 10,
+          "samples": 47,
+          "maxActive": 1,
+          "maxWorkerActive": 1,
+          "maxRunningRows": 1,
+          "capsSeen": [
+            1
+          ],
+          "activeValuesSeen": [
+            1
+          ]
+        },
+        "secondClaimWindow": {
+          "windowMs": 303,
+          "pollMs": 10,
+          "samples": 27,
+          "maxActive": 1,
+          "maxWorkerActive": 1,
+          "maxRunningRows": 1,
+          "capsSeen": [
+            1
+          ],
+          "activeValuesSeen": [
+            1
+          ]
+        },
+        "abortedTotal": 0,
+        "gateViolations": 0
+      },
+      "endpointAfter": {
+        "httpStatus": 200,
+        "effectiveConcurrency": 1,
+        "requestedProfile": "battery_saver",
+        "effectiveProfile": "battery_saver",
+        "limits": {
+          "maxConcurrency": 1,
+          "cpuShare": 0.25,
+          "maxLoadedModels": 0,
+          "postponeIndexing": true
+        },
+        "profileCap": 1,
+        "indexingPostpone": true
+      },
+      "stateFileAfter": {
+        "fileName": "resource-profile-state.json",
+        "exists": true,
+        "requestedProfile": "battery_saver",
+        "effectiveProfile": "battery_saver",
+        "limits": {
+          "maxConcurrency": 1,
+          "cpuShare": 0.25,
+          "maxLoadedModels": 0,
+          "postponeIndexing": true
+        }
+      }
+    },
+    "shutdown": {
+      "abortsBeforeStop": 0,
+      "abortsAfterStop": 1,
+      "abortReasonsAfterStop": [
+        "shutdown"
+      ],
+      "activeAfterStop": 0
+    }
+  },
+  "processSafety": {
+    "processKillCallsObserved": 0,
+    "processKillCallLog": [],
+    "childProcessesBefore": [],
+    "childProcessesAfter": [],
+    "schedulerSourceHasKillOrSpawn": false,
+    "adapterSourceHasKillOrSpawn": false,
+    "modelUnloadObserved": false,
+    "indexingDeferralObserved": false,
+    "note": "scheduler/adapter never signal a process; the only child processes are the fixed read-only host-facts probe commands, which exit synchronously. No model unload or indexing consumer was exercised (none exists at this base).",
+    "leftoverNewChildren": []
+  },
+  "limits": [
+    "Single live run on this Mac; the real facts (load average, kernel memory-pressure band, battery %, swap) are point-in-time observations and are recorded verbatim in report.facts, not pinned to constants.",
+    "The worker seam is a deterministic blocking promise (no model, provider or network call); claims/running rows are real scheduler rows in a temp SQLite file with real migrations.",
+    "Tightening is an explicit profile switch to battery_saver made through scheduler.setResourceProfile with the same real host facts provider; it is not a natural pressure transition on the host.",
+    "No model unload and no indexing deferral were observed: there is no model runtime / indexing worker consumer in this base. The report only surfaces releaseIdleModelIds / indexingPostpone hints and they are recorded, not claimed as effects.",
+    "Flag-on used SHALL_RESOURCE_PROFILE=performance; balanced was not separately exercised in this run (the evaluator unit tests cover the balanced profile).",
+    "No UI/API beyond GET /api/v1/execution/resources was exercised; no owner data, owner dataDir or owner SQLite database was read or written."
+  ]
+}
