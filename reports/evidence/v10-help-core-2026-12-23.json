@@ -1,0 +1,384 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-help-core-2026-12-23",
+  "workstream": "V10 H01 help inventory + versioned bilingual source, H06 pure offline search, H07 provisional fixture benchmark, H08 pure coverage gate",
+  "worker": "w292-help-core",
+  "generatedAt": "2026-12-22T22:27:10Z",
+  "branch": "swarm/v10-help-core",
+  "worktree": ".worktrees/worker-292-help-core",
+  "baseCommit": "706e94a329c6704eb7cb9321d4c95ad6be79cce7",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "v10-h01",
+      "v10-h06",
+      "v10-h08"
+    ]
+  },
+  "scope": {
+    "newFiles": [
+      "packages/shall-product/src/helpCenter.js",
+      "packages/shall-product/test/helpCenter.test.js",
+      "docs/help/shall-help.v1.json",
+      "docs/implementation/workstreams/v10-help-core.md",
+      "reports/evidence/v10-help-core-2026-12-23.json"
+    ],
+    "otherFilesTouched": false,
+    "touchedSharedFiles": [],
+    "noAppJsOrClientOrRoutes": true,
+    "kiorlyAccessed": false,
+    "syntheticOnly": true
+  },
+  "labels": [
+    "BUILT",
+    "FIXTURE_TESTED",
+    "PARTIAL",
+    "NOT_MERGED",
+    "UNREVIEWED"
+  ],
+  "filesSha256": {
+    "packages/shall-product/src/helpCenter.js": "23bd14bb6b08c252be5e608fd0e2824a3ee10454b9225606b80ff618e9e8ea26",
+    "packages/shall-product/test/helpCenter.test.js": "3e0bd7b64538e7ff0dcfe593e3bcc3839245e385db1635612ac4ab0d2ba22400",
+    "docs/help/shall-help.v1.json": "d682fc876e74556d83cf341afb121c6cc0a022043f9f81d379d8482f82061f3d",
+    "docs/implementation/workstreams/v10-help-core.md": "1fb767b1cea97f8052bf94c50f1199d970c2db2dffcce4446d9173137e55f801"
+  },
+  "source": {
+    "version": "1.0.0",
+    "updatedAt": "2026-12-23",
+    "articles": 12,
+    "locales": [
+      "en",
+      "ar"
+    ],
+    "errorCodes": 37,
+    "flags": 11,
+    "sectionsEn": 52,
+    "sectionsAr": 52,
+    "critical": 9,
+    "labelled": {
+      "available": 12,
+      "disabled": 5,
+      "experimental": 5,
+      "unavailable": 3,
+      "simulated": 0
+    }
+  },
+  "inventory": {
+    "screens": 27,
+    "actions": 68,
+    "scope": "baseline-risk inventory only; not the exhaustive shipped surface list",
+    "labelsSource": "v3-client.js VIEW_META / Settings cards / docs; derived labels marked in JSON",
+    "uncoveredScreens": [
+      "home",
+      "chat",
+      "code",
+      "game",
+      "knowledge",
+      "files",
+      "backlog",
+      "progress",
+      "actions",
+      "memory",
+      "missions",
+      "agents",
+      "artifacts",
+      "automations"
+    ],
+    "uncoveredActions": [
+      "chat.send",
+      "chat.attach",
+      "chat.cancel",
+      "goal.create",
+      "goal.verify",
+      "knowledge.create",
+      "plugin.update",
+      "automation.create",
+      "memory.approve",
+      "artifact.share",
+      "workspace.create",
+      "model.discover",
+      "mission.create"
+    ],
+    "explicitUnavailableControls": [
+      {
+        "id": "queue.steer",
+        "availability": "unavailable",
+        "reason": "no Steer control, route, command or label found in apps/ or packages/ at 706e94a"
+      },
+      {
+        "id": "workspace.delete",
+        "availability": "available",
+        "note": "API only: DELETE /api/v1/workspaces/:id; no workspace delete control found in v3-client.js"
+      },
+      {
+        "id": "plugin.revoke-provider",
+        "availability": "disabled",
+        "note": "revocation instructions/URL only; Shall does not call the provider"
+      }
+    ]
+  },
+  "search": {
+    "schema": "shall.help.search.v1",
+    "module": "packages/shall-product/src/helpCenter.js",
+    "pureNoImports": true,
+    "offline": true,
+    "externalCalls": 0,
+    "workspaceContentIndexed": false,
+    "deterministic": true,
+    "normalization": [
+      "arabic diacritics/tatweel",
+      "alef variants",
+      "ya/alef maqsura",
+      "ta marbuta",
+      "hamza carriers",
+      "arabic-indic digits",
+      "english lowercase/accents"
+    ],
+    "features": [
+      "normalized tokens",
+      "exact identifiers/error codes",
+      "weighted fields title/aliases/headings/body/ui labels",
+      "token coverage",
+      "adjacent bigrams",
+      "bounded Damerau-Levenshtein typos",
+      "synonym groups",
+      "Arabic definite-article variants",
+      "top-K",
+      "snippets with highlight spans",
+      "locale/category filters",
+      "breadcrumbs",
+      "locale-independent deep links slug#anchor",
+      "explicit locale fallback",
+      "recovery suggestions/related topics",
+      "error-code lookup"
+    ],
+    "actionsAvailable": 0,
+    "note": "the module exports only query/coverage helpers; help never submits or executes the described action"
+  },
+  "benchmark": {
+    "status": "provisional-fixture-benchmark",
+    "reviewed": false,
+    "reviewer": null,
+    "reviewedAt": null,
+    "totalQueries": 154,
+    "queriesByLocale": {
+      "en": 76,
+      "ar": 78
+    },
+    "top1": {
+      "hit": 154,
+      "total": 154,
+      "rate": 1
+    },
+    "top3": {
+      "hit": 154,
+      "total": 154,
+      "rate": 1
+    },
+    "byLocale": {
+      "en": {
+        "total": 76,
+        "top1Hit": 76,
+        "top3Hit": 76,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 7,
+        "criticalTop1Hit": 7
+      },
+      "ar": {
+        "total": 78,
+        "top1Hit": 78,
+        "top3Hit": 78,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 5,
+        "criticalTop1Hit": 5
+      }
+    },
+    "critical": {
+      "total": 12,
+      "top1Hit": 12,
+      "allTop1Hit": true
+    },
+    "misses": 0,
+    "latency": {
+      "samples": 1540,
+      "iterations": 10,
+      "minMs": 0.3503,
+      "p50Ms": 3.3494,
+      "p95Ms": 5.5437,
+      "maxMs": 24.3764,
+      "scope": "in-process warm searchHelp only; not a packaged/offline-target claim",
+      "hardware": "Apple M5 Pro, 18 cores, 64 GiB, darwin 27.0.0 arm64",
+      "node": "v24.15.0",
+      "notes": "in-process warm searchHelp only over an already-built index; cold start and packaged/offline-installed targets not measured; not a release target claim"
+    },
+    "requiredNamedQueriesIncluded": [
+      "ازاي أوقف الوكيل؟",
+      "الفرق بين ستير وكيو",
+      "أرجع التعديلات إزاي؟",
+      "الموبايل ضاع",
+      "ليه الموديل اتغير؟",
+      "restore backup",
+      "revoke device"
+    ],
+    "expectedIdsSource": "docs/help/shall-help.v1.json → benchmark.queries[].expected"
+  },
+  "coverage": {
+    "schema": "shall.help.coverage.v1",
+    "ok": false,
+    "asOf": "2026-12-23T00:00:00Z",
+    "behaviorBaseline": "706e94a",
+    "requiredLocales": [
+      "en",
+      "ar"
+    ],
+    "summary": {
+      "articles": {
+        "total": 12,
+        "critical": 9,
+        "fullyLocalized": 12
+      },
+      "screens": {
+        "total": 27,
+        "mapped": 13,
+        "missing": 14
+      },
+      "actions": {
+        "total": 68,
+        "mapped": 55,
+        "missing": 13
+      },
+      "errorCodes": {
+        "total": 37
+      },
+      "flags": {
+        "total": 11
+      },
+      "failures": 36,
+      "byCode": {
+        "missing-critical-verification": 9,
+        "missing-help-mapping": 27
+      }
+    },
+    "gapScreens": [
+      "home",
+      "chat",
+      "code",
+      "game",
+      "knowledge",
+      "files",
+      "backlog",
+      "progress",
+      "actions",
+      "memory",
+      "missions",
+      "agents",
+      "artifacts",
+      "automations"
+    ],
+    "gapActions": [
+      "chat.send",
+      "chat.attach",
+      "chat.cancel",
+      "goal.create",
+      "goal.verify",
+      "knowledge.create",
+      "plugin.update",
+      "automation.create",
+      "memory.approve",
+      "artifact.share",
+      "workspace.create",
+      "model.discover",
+      "mission.create"
+    ],
+    "failureCodes": {
+      "missing-critical-verification": 9,
+      "missing-help-mapping": 27
+    },
+    "note": "baseline fails CI honestly: 27 missing-help-mapping + 9 missing-critical-verification; all anchors and required locales are valid; an all-mapped freshly verified synthetic fixture passes (tested); every failure class has an injected negative test",
+    "bundledAssetCheck": "not in pure core — requires packaged artifact/fs qualification (pending)"
+  },
+  "tests": {
+    "helpCenterTest": {
+      "command": "node --test packages/shall-product/test/helpCenter.test.js",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "skipped": 0
+    },
+    "packageSuite": {
+      "command": "node --test packages/shall-product/test/*.test.js",
+      "tests": 842,
+      "pass": 842,
+      "fail": 0,
+      "skipped": 0,
+      "note": "823 existing + 19 new"
+    },
+    "fullSuite": {
+      "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
+      "tests": 2795,
+      "pass": 2748,
+      "fail": 0,
+      "skipped": 47,
+      "note": "base was 2776/2729/0/47; +19 new tests; the 47 skips are pre-existing opt-in/uninitialized tests (unchanged)"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed",
+      "files": 1428,
+      "findings": 0,
+      "scope": "current tree only; not history"
+    },
+    "runAt": "2026-12-22T22:27:10Z"
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "release": "27.0.0",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "cpus": 18,
+    "memoryGiB": 64
+  },
+  "review": {
+    "independentReview": false,
+    "contentReviewed": false,
+    "benchmarkReviewed": false,
+    "criticalArticlesVerified": 0,
+    "note": "No self-certification: all critical articles have verifiedAt=null, reviewed=false in source; the coverage gate reports missing-critical-verification for 9 critical articles."
+  },
+  "limits": [
+    "No Help Center UI, grouped navigation, macOS Help menu, command palette entry, mobile navigation, configurable shortcut or focus/scroll preservation in this slice.",
+    "No contextual ? buttons or data-help-id hooks; help source is bundled-ready, not bundled into the installed artifact.",
+    "Baseline coverage is partial: 27 screens/actions unmapped and 9 critical articles unverified; coverage gate is red by design.",
+    "Benchmark is a self-authored fixture, reviewed=false; no independent review; not a packaged/offline-installed measurement; cold-start latency not measured; in-process warm numbers only.",
+    "Only en/ar supported; other UI locales not covered; no packaged UI link validation.",
+    "No fs/asset check in the pure coverage core; missing-bundled-asset validation needs packaging qualification.",
+    "Behavior verified from docs/static source read at base 706e94a, not from live UI/physical device runs; Cmd+W/Dock click, physical phone pairing, real provider OAuth and real model runs remain unverified in available evidence.",
+    "Search supports access-boundary purity by construction (only injected help source, no workspace content) but packaged UI enforcement is not exercised.",
+    "Secret scan is current-tree only; not history."
+  ],
+  "nextSteps": [
+    "Wire Help Center UI (grouped nav, macOS Help menu, palette, mobile nav, shortcut) and contextual ? buttons with stable data-help-id hooks on top of this pure core, after extraction boundaries.",
+    "Bundle shall-help.v1.json with the installed build and verify offline search + deep links from the packaged UI.",
+    "Fill the 27 missing-help-mapping entries in risk order; keep inventory derived from real screens/actions.",
+    "Independently verify criticalSafety articles, set verifiedAt/verifiedBaseline/sourceStatus, and re-run coverage; never self-certify.",
+    "Independently review the benchmark query set; measure cold/warm latency on documented hardware in the packaged build; preserve reviewed=false until review exists.",
+    "Continue R01-R08 final qualification only after integration; no GO is claimed here."
+  ],
+  "result": {
+    "verdict": "BUILT · FIXTURE_TESTED · PARTIAL · NOT_MERGED",
+    "delivered": [
+      "versioned bilingual help source (12 articles, 37 error codes, 11 flags, baseline inventory, 154 benchmark queries)",
+      "pure offline normalized search with snippets/highlights/filters/deep links/explicit fallback",
+      "provisional benchmark 154/154 top-1 and top-3 (reviewed=false)",
+      "pure coverage gate with negative tests; baseline red honestly"
+    ],
+    "notDelivered": [
+      "Help Center UI/navigation/contextual ?/bundling",
+      "exhaustive surface coverage",
+      "independent review/packaged offline qualification"
+    ]
+  }
+}
