@@ -134,7 +134,7 @@ test('V7 Schedules UI live E2E — real Chromium + temp runtime + loopback IdP +
     limits: [
       'Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.',
       'Temp in-memory SQLite + a fresh temp data dir + loopback test IdP. The seeded schedule and the UI-created schedule are synthetic; no real owner data, paid provider, external tool or notification delivery is involved.',
-      'The schedule API exposes no executor and no webhook: nothing here dispatches a prompt, sends a webhook or performs an external write. tick() only materializes a queued run for one real occurrence so history has runs/events to render.',
+      'This e2e invokes the schedule tick directly with autoStartScheduler:false; the opt-in ScheduleExecutor is default OFF (SHALL_SCHEDULE_EXECUTOR not set), so no prompt is dispatched, the schedule API has no webhook field and no external write happens. tick() only materializes a queued run for one real occurrence so history has runs/events to render.',
       'The UI exposes daily/weekly editing only; hourly/monthly rules (API-supported) are listed/read/actioned but not editable in this simple form. Edit sends PATCH with expectedRevision.',
       'Only Chromium desktop 1440×900 and mobile 390×844 viewport emulation are covered; no pixel-diff baseline is asserted.',
       'Pre-existing baseline: Settings updates refresh calls GET /api/v1/updates/status, which answers 503 in a temp runtime without an update root. Those known responses are counted and excluded from the zero-unexpected-error assertion; /api/v1/schedules routes add none.',
