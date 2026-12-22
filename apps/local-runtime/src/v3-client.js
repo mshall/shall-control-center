@@ -2194,6 +2194,8 @@ async function loadCurrentView() {
       // V7 Mission Control: owner-only Mission Control, morning report and
       // Night Shift status/preview/controller routes (no polling timer).
       loadSettingsV7Mission({ reason: 'settings-open' }).catch(() => {});
+      // Schedules: owner-only GET /api/v1/schedules list (on-demand; no timer).
+      loadSettingsSchedules({ reason: 'settings-open' }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -9398,6 +9400,18 @@ const SETTINGS_V7_MISSION_SEARCH = Object.freeze({
   keywordsAr: 'v7 مركز المهام المهمة التقرير الصباحي دوام الليل الوردية الموافقات القرارات المالك الصفوف التحقق العوائق الإجراء التالي الإنفاق التكلفة الميزانية المعاينة البصمة البدء الإيقاف إعادة المطابقة الاستئناف',
 });
 
+// Schedules is a fifth supplemental Settings destination for the real
+// /api/v1/schedules routes. It has its own match flag and nav attribute
+// (data-schedules-nav) so the canonical 15-section index, the pinned w202
+// 20-entry sidebar and the additive V7 entries/counts stay exactly as they were.
+const SETTINGS_SCHEDULES_SEARCH = Object.freeze({
+  id: 'schedules', titleEn: 'Schedules', titleAr: 'الجداول',
+  descriptionEn: 'Owner-only recurring schedules: daily or weekly rules, next occurrences preview, pause, resume, skip, history and soft delete.',
+  descriptionAr: 'جداول متكررة للمالك فقط: قواعد يومية أو أسبوعية ومعاينة التكرارات التالية والإيقاف والاستئناف والتخطي والسجل والحذف الناعم.',
+  keywordsEn: 'schedules schedule recurring recurrence daily weekly timezone quiet hours overlap failure retry pause resume skip expiry expires occurrences preview history runs events soft delete create update interval policy policies',
+  keywordsAr: 'الجداول جدول تكرار متكرر يومي أسبوعي منطقة زمنية ساعات هادئة تداخل فشل إعادة محاولة إيقاف استئناف تخطي انتهاء صلاحية التكرار معاينة السجل التشغيل الأحداث حذف إنشاء تحديث الفاصل',
+});
+
 // V6.5 settings UX — three entirely new Settings panels (Themes, Plugins and
 // System permissions). They are supplemental like sharing/capture: they use
 // data-settings-card (NOT the canonical data-settings-section namespace), so
@@ -9449,7 +9463,7 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false, v7MissionMatch: false };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false, v7MissionMatch: false, schedulesMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
@@ -9474,7 +9488,11 @@ function filterSettingsSections(query = settingsSearchQuery) {
   // stays three and the V7 Controls / V7 Data flags are untouched.
   const v7MissionHaystack = normalizeSettingsSearchText(`${SETTINGS_V7_MISSION_SEARCH.titleEn} ${SETTINGS_V7_MISSION_SEARCH.titleAr} ${SETTINGS_V7_MISSION_SEARCH.descriptionEn} ${SETTINGS_V7_MISSION_SEARCH.descriptionAr} ${SETTINGS_V7_MISSION_SEARCH.keywordsEn} ${SETTINGS_V7_MISSION_SEARCH.keywordsAr}`);
   const v7MissionMatch = tokens.every((token) => v7MissionHaystack.includes(token));
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch, v7MissionMatch };
+  // Schedules keeps its own flag: the pinned supplemental-panel list stays three
+  // and the additive w220/w224/w227 flags are untouched.
+  const schedulesHaystack = normalizeSettingsSearchText(`${SETTINGS_SCHEDULES_SEARCH.titleEn} ${SETTINGS_SCHEDULES_SEARCH.titleAr} ${SETTINGS_SCHEDULES_SEARCH.descriptionEn} ${SETTINGS_SCHEDULES_SEARCH.descriptionAr} ${SETTINGS_SCHEDULES_SEARCH.keywordsEn} ${SETTINGS_SCHEDULES_SEARCH.keywordsAr}`);
+  const schedulesMatch = tokens.every((token) => schedulesHaystack.includes(token));
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch, v7MissionMatch, schedulesMatch };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9497,7 +9515,7 @@ function settingsSearchStatusText(filter) {
     // V6.5 settings UX: a query that matches only a new supplemental panel
     // (for example "accessibility helper") must not look like an empty result.
     const panelMatches = Array.isArray(filter.panelMatches) ? filter.panelMatches.length : 0;
-    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0) + (filter.v7MissionMatch ? 1 : 0);
+    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0) + (filter.v7MissionMatch ? 1 : 0) + (filter.schedulesMatch ? 1 : 0);
     if (supplementalMatches > 0) {
       return currentLocale() === 'ar'
         ? `${supplementalMatches} من أقسام الإعدادات الجديدة`
@@ -9578,6 +9596,7 @@ function settingsNavDescriptor(id) {
   if (id === 'v7-controls') return SETTINGS_V7_CONTROLS_SEARCH;
   if (id === 'v7-data') return SETTINGS_V7_DATA_SEARCH;
   if (id === 'v7-mission') return SETTINGS_V7_MISSION_SEARCH;
+  if (id === 'schedules') return SETTINGS_SCHEDULES_SEARCH;
   return SETTINGS_PANEL_SEARCH.find((panel) => panel.id === id) || null;
 }
 function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9587,6 +9606,7 @@ function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearch
   if (id === 'v7-controls') return Boolean(filter.v7ControlsMatch);
   if (id === 'v7-data') return Boolean(filter.v7DataMatch);
   if (id === 'v7-mission') return Boolean(filter.v7MissionMatch);
+  if (id === 'schedules') return Boolean(filter.schedulesMatch);
   return Array.isArray(filter.panelMatches) && filter.panelMatches.includes(id);
 }
 function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9598,6 +9618,7 @@ function settingsNavEntryVisible(id, filter = filterSettingsSections(settingsSea
   if (id === 'v7-controls') return settingsPanelVisible(id, filter);
   if (id === 'v7-data') return settingsPanelVisible(id, filter);
   if (id === 'v7-mission') return settingsPanelVisible(id, filter);
+  if (id === 'schedules') return settingsPanelVisible(id, filter);
   if (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id)) return settingsPanelVisible(id, filter);
   if (filter.matchedIds.includes(id)) return true;
   // Same registry card reveal rule the content uses (e.g. "font size").
@@ -9627,13 +9648,17 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const v7MissionVisible = settingsPanelVisible('v7-mission', filter);
   const v7MissionLabel = isAr ? (SETTINGS_V7_MISSION_SEARCH.titleAr || SETTINGS_V7_MISSION_SEARCH.titleEn) : SETTINGS_V7_MISSION_SEARCH.titleEn;
   const v7MissionGroupLabel = isAr ? 'مركز مهام V7' : 'V7 mission control';
-  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible) || (settingsActiveSectionId === 'v7-mission' && v7MissionVisible);
+  const schedulesVisible = settingsPanelVisible('schedules', filter);
+  const schedulesLabel = isAr ? (SETTINGS_SCHEDULES_SEARCH.titleAr || SETTINGS_SCHEDULES_SEARCH.titleEn) : SETTINGS_SCHEDULES_SEARCH.titleEn;
+  const schedulesGroupLabel = isAr ? 'الجداول' : 'Schedules';
+  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible) || (settingsActiveSectionId === 'v7-mission' && v7MissionVisible) || (settingsActiveSectionId === 'schedules' && schedulesVisible);
   const activeId = additiveActive
     ? ''
     : (visibleSet.has(settingsActiveSectionId) ? settingsActiveSectionId : (visibleIds[0] || ''));
   const v7Active = v7Visible && (settingsActiveSectionId === 'v7-controls' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0));
   const v7DataActive = v7DataVisible && (settingsActiveSectionId === 'v7-data' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active));
   const v7MissionActive = v7MissionVisible && (settingsActiveSectionId === 'v7-mission' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive));
+  const schedulesActive = schedulesVisible && (settingsActiveSectionId === 'schedules' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive && !v7MissionActive));
   const groupsHtml = SETTINGS_NAV_GROUPS.map((group) => {
     const groupVisible = group.entries.some((id) => visibleSet.has(id));
     const items = group.entries.map((id) => {
@@ -9648,9 +9673,10 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const v7GroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-settings-nav-group="v7-controls"${v7Visible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7GroupLabel)}</div><button type="button" class="settings-nav-item${v7Active ? ' active' : ''}" data-v7-settings-nav="v7-controls"${v7Active ? ' aria-current="true"' : ''}${v7Visible ? '' : ' hidden'}>${esc(v7Label)}</button></div>`;
   const v7DataGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-data-nav-group="v7-data"${v7DataVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7DataGroupLabel)}</div><button type="button" class="settings-nav-item${v7DataActive ? ' active' : ''}" data-v7-data-nav="v7-data"${v7DataActive ? ' aria-current="true"' : ''}${v7DataVisible ? '' : ' hidden'}>${esc(v7DataLabel)}</button></div>`;
   const v7MissionGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-mission-nav-group="v7-mission"${v7MissionVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7MissionGroupLabel)}</div><button type="button" class="settings-nav-item${v7MissionActive ? ' active' : ''}" data-v7-mission-nav="v7-mission"${v7MissionActive ? ' aria-current="true"' : ''}${v7MissionVisible ? '' : ' hidden'}>${esc(v7MissionLabel)}</button></div>`;
-  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0);
-  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0);
-  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible && !v7MissionVisible
+  const schedulesGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-schedules-nav-group="schedules"${schedulesVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(schedulesGroupLabel)}</div><button type="button" class="settings-nav-item${schedulesActive ? ' active' : ''}" data-schedules-nav="schedules"${schedulesActive ? ' aria-current="true"' : ''}${schedulesVisible ? '' : ' hidden'}>${esc(schedulesLabel)}</button></div>`;
+  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0);
+  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0);
+  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible && !v7MissionVisible && !schedulesVisible
     ? `<p class="settings-nav-empty muted small" data-settings-nav-empty="1">${isAr ? `لا توجد أقسام تطابق «${esc(filter.query)}». امسح البحث لعرض كل الأقسام.` : `No sections match “${esc(filter.query)}”. Clear the search to see every section.`}</p>`
     : '';
   let narrow = false;
@@ -9662,7 +9688,7 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
         <div class="settings-nav-body" id="v3-settings-nav-body"${open ? '' : ' hidden'}>
           ${settingsSearchHtml(filter)}
           <div class="settings-nav-status muted small" id="v3-settings-nav-status" data-settings-nav-status>${esc(settingsNavStatusText(navVisibleCount, navTotalCount, filter))}</div>
-          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}${v7MissionGroupHtml}</nav>
+          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}${v7MissionGroupHtml}${schedulesGroupHtml}</nav>
           ${empty}
         </div>
       </div>`;
@@ -9670,9 +9696,9 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
 function updateSettingsNavActiveDom() {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
   let nodes = [];
-  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav], [data-v7-mission-nav]')]; } catch { nodes = []; }
+  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav], [data-v7-mission-nav], [data-schedules-nav]')]; } catch { nodes = []; }
   for (const node of nodes) {
-    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || node.dataset.v7MissionNav || '') : '';
+    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || node.dataset.v7MissionNav || node.dataset.schedulesNav || '') : '';
     const hidden = typeof node.hasAttribute === 'function' && node.hasAttribute('hidden');
     const active = id === settingsActiveSectionId && !hidden;
     if (node.classList && typeof node.classList.toggle === 'function') node.classList.toggle('active', active);
@@ -9681,19 +9707,19 @@ function updateSettingsNavActiveDom() {
   }
 }
 function setSettingsActiveNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules') return false;
   settingsActiveSectionId = id;
   updateSettingsNavActiveDom();
   return true;
 }
 function settingsAnchorForId(id) {
   if (!id || typeof document === 'undefined' || typeof document.querySelector !== 'function') return null;
-  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || id === 'v7-mission' || SETTINGS_PANEL_IDS.includes(id))
+  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || id === 'v7-mission' || id === 'schedules' || SETTINGS_PANEL_IDS.includes(id))
     ? `[data-settings-card="${id}"]` : `[data-settings-section="${id}"]`;
   try { return document.querySelector(selector); } catch { return null; }
 }
 function selectSettingsNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules') return false;
   let el = settingsAnchorForId(id);
   if (el && typeof el.hasAttribute === 'function' && el.hasAttribute('hidden') && settingsSearchQuery) {
     // A hidden destination (for example a nav entry kept alive by a registry
@@ -9737,7 +9763,7 @@ function syncActiveSettingsFromScroll() {
   // The additive V7 card follows the canonical/supplemental cards in the DOM,
   // so without this the legacy nav order would leave Diagnostics highlighted
   // while the user is visibly inside V7 Controls.
-  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data', 'v7-mission']) {
+  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data', 'v7-mission', 'schedules']) {
     const el = settingsAnchorForId(id);
     if (!el || typeof el.getBoundingClientRect !== 'function') continue;
     if (el.hasAttribute && el.hasAttribute('hidden')) continue;
@@ -11694,6 +11720,7 @@ function renderSettings() {
       ${settingsV7ControlsHtml(settingsFilter)}
       ${settingsV7DataHtml(settingsFilter)}
       ${settingsV7MissionHtml(settingsFilter)}
+      ${settingsSchedulesHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
@@ -14853,6 +14880,864 @@ async function resumeV7MissionNightShift() {
   return resumed;
 }
 
+// V6.6 B1 — Settings → Schedules (owner-scoped schedule definitions)
+//
+// Additive, searchable Settings destination backed ONLY by the real
+// /api/v1/schedules routes:
+//   GET    /api/v1/schedules[?includeDeleted=1]
+//   POST   /api/v1/schedules            create (no actor/spoof fields)
+//   POST   /api/v1/schedules/preview    stateless next-3 occurrence preview
+//   PATCH  /api/v1/schedules/:id        update with expectedRevision
+//   POST   /api/v1/schedules/:id/pause|resume|skip
+//   DELETE /api/v1/schedules/:id        soft delete
+//   GET    /api/v1/schedules/:id/history
+// The list is re-read after every mutation (failed or not); nothing is painted
+// optimistically. 401/403 clears state and shows the owner-only block, 404 is
+// "not supported", 503 is "unavailable", and any unexpected payload is
+// "invalid". A positively identified non-owner sends zero schedule requests.
+// The schedule API has no webhook field, so none is shown or submitted.
+// ---------------------------------------------------------------------------
+const V7_SCHEDULES = Object.freeze({
+  list: '/api/v1/schedules',
+  preview: '/api/v1/schedules/preview',
+});
+const V7_SCHEDULES_ACTION_SAFETY = Object.freeze(['safe', 'external_write']);
+const V7_SCHEDULES_OVERLAP_POLICIES = Object.freeze(['skip', 'queue', 'replace']);
+const V7_SCHEDULES_FAILURE_POLICIES = Object.freeze(['retry', 'pause', 'skip']);
+const V7_SCHEDULES_MISSED_RUN_POLICIES = Object.freeze(['catch_up_once', 'skip']);
+const V7_SCHEDULES_FREQUENCIES = Object.freeze(['daily', 'weekly']);
+const V7_SCHEDULES_WEEKDAYS = Object.freeze([
+  Object.freeze({ value: 0, label: 'Sun' }),
+  Object.freeze({ value: 1, label: 'Mon' }),
+  Object.freeze({ value: 2, label: 'Tue' }),
+  Object.freeze({ value: 3, label: 'Wed' }),
+  Object.freeze({ value: 4, label: 'Thu' }),
+  Object.freeze({ value: 5, label: 'Fri' }),
+  Object.freeze({ value: 6, label: 'Sat' }),
+]);
+
+function v7SchedulesBlankForm() {
+  return {
+    workspaceId: '', title: '', timezone: 'UTC', freq: 'daily', daysOfWeek: [], timeOfDay: '',
+    startsAtLocal: '', interval: '1', quietStart: '', quietEnd: '', expiresAtLocal: '',
+    actionSafety: 'safe', overlapPolicy: 'skip', failurePolicy: 'retry', failureMaxRetries: '1',
+    missedRunPolicy: 'catch_up_once', instructions: '',
+  };
+}
+const settingsSchedulesUi = {
+  loaded: false, loading: false, loadedAt: null, loadSeq: 0,
+  blocked: false, blockedKind: null, blockedMessage: null,
+  items: null, total: 0, listError: null,
+  busy: null, actionError: null, actionNotice: null,
+  includeDeleted: false,
+  historyId: null, history: {},
+  preview: null, previewInput: null,
+  editingId: null, editingRevision: null,
+  form: v7SchedulesBlankForm(),
+  defaultsApplied: false,
+};
+
+function v7SchedulesPad2(value) { return String(value).padStart(2, '0'); }
+function v7SchedulesLocalInputValue(value) {
+  const d = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(d.getTime())) return '';
+  const base = `${d.getFullYear()}-${v7SchedulesPad2(d.getMonth() + 1)}-${v7SchedulesPad2(d.getDate())}T${v7SchedulesPad2(d.getHours())}:${v7SchedulesPad2(d.getMinutes())}`;
+  const seconds = d.getSeconds();
+  return seconds ? `${base}:${v7SchedulesPad2(seconds)}` : base;
+}
+function v7SchedulesUiError(error, label) {
+  const status = Number(error?.status) || 0;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const code = String(error?.code || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : (typeof error?.message === 'string' ? error.message : '');
+  const details = v7IsRecord(data.details) ? data.details : {};
+  const fieldText = typeof details.field === 'string' && details.field ? ` · field ${details.field}` : '';
+  if (status === 401 || code === 'auth/not-signed-in' || error?.code === 'auth/epoch-changed') {
+    return { kind: 'owner', status, code, message: 'Owner-only: sign in with the instance owner account to read or change schedules.' };
+  }
+  if (status === 403) {
+    return { kind: 'owner', status, code, message: 'Owner-only: this signed-in account is not the instance owner. Schedules require the owner account.' };
+  }
+  if (status === 404) {
+    return { kind: 'unsupported', status, code, message: `${label} is not supported by this runtime (404). No schedule state is shown.` };
+  }
+  if (status === 503) {
+    return { kind: 'unavailable', status, code, message: `${label} is unavailable (503${code ? ` · ${code}` : ''}). ${serverMessage || 'The runtime state could not be read.'}` };
+  }
+  if (status) {
+    return { kind: 'error', status, code, message: `${label} failed (${status}${code ? ` · ${code}` : ''}${fieldText}). ${serverMessage || 'No detail was returned.'}` };
+  }
+  return { kind: 'network', status: 0, code, message: `${label} could not be reached. ${serverMessage || 'Check the local runtime and retry.'}` };
+}
+function v7SchedulesShapeError(label) {
+  return { kind: 'invalid', status: 200, code: 'ui/unexpected-shape', message: `${label} returned an unexpected payload; it is treated as unavailable.` };
+}
+function v7SchedulesErrorBoxHtml(error, key) {
+  const kind = error?.kind || 'error';
+  const title = kind === 'unsupported' ? 'Not supported by this runtime'
+    : kind === 'unavailable' ? 'Schedule runtime unavailable'
+      : kind === 'invalid' ? 'Unexpected runtime response'
+        : kind === 'owner' ? 'Owner-only'
+          : 'Could not read schedule state';
+  const statusAttr = error?.status ? ` data-schedules-error-status="${esc(error.status)}"` : '';
+  return `<div class="v7-alert" role="alert" data-schedules-error="${esc(key)}" data-schedules-error-kind="${esc(kind)}"${statusAttr}><strong>${esc(title)}.</strong> ${esc(error?.message || 'The request failed.')}</div>`;
+}
+function v7SchedulesStatusBadgeClass(status) {
+  if (status === 'active') return 'green';
+  if (status === 'paused') return 'orange';
+  if (status === 'expired' || status === 'failed') return 'red';
+  if (status === 'succeeded') return 'green';
+  if (status === 'running' || status === 'queued') return 'orange';
+  return 'neutral';
+}
+function v7SchedulesRecurrenceText(rec) {
+  if (!v7IsRecord(rec)) return 'not reported';
+  const freq = typeof rec.freq === 'string' ? rec.freq : 'unknown';
+  const units = { hourly: 'hour(s)', daily: 'day(s)', weekly: 'week(s)', monthly: 'month(s)' };
+  const interval = Number.isInteger(rec.interval) ? rec.interval : 1;
+  let text = `every ${interval} ${units[freq] || freq}`;
+  if (Number.isInteger(rec.hour) && Number.isInteger(rec.minute)) text += ` at ${v7SchedulesPad2(rec.hour)}:${v7SchedulesPad2(rec.minute)} (schedule-local)`;
+  if (Array.isArray(rec.daysOfWeek) && rec.daysOfWeek.length) text += ` on days ${rec.daysOfWeek.join(', ')} (0=Sun)`;
+  if (Number.isInteger(rec.dayOfMonth)) text += ` on day ${rec.dayOfMonth}`;
+  return text;
+}
+function v7SchedulesShortJson(value) {
+  let text;
+  try { text = JSON.stringify(value); } catch { text = String(value); }
+  if (!text) text = '{}';
+  return text.length > 280 ? `${text.slice(0, 279)}…` : text;
+}
+function v7SchedulesOccurrenceHtml(occurrence, index) {
+  const o = v7IsRecord(occurrence) ? occurrence : {};
+  const localNominal = typeof o.localNominal === 'string' && o.localNominal ? o.localNominal.replace('T', ' ') : 'local nominal not reported';
+  const localScheduledFor = typeof o.localScheduledFor === 'string' && o.localScheduledFor ? o.localScheduledFor.replace('T', ' ') : '';
+  const parts = [];
+  if (Number.isInteger(o.utcOffsetMinutes)) parts.push(`UTC offset ${o.utcOffsetMinutes} min`);
+  if (typeof o.timezone === 'string' && o.timezone) parts.push(o.timezone);
+  if (o.quietDeferred === true) parts.push('quiet-deferred');
+  if (typeof o.persistedStatus === 'string' && o.persistedStatus) parts.push(`persisted: ${o.persistedStatus}`);
+  if (o.catchUp === true) parts.push('catch-up');
+  const id = typeof o.occurrenceId === 'string' ? o.occurrenceId : '';
+  return `<li class="v7s-occ" data-schedules-occurrence="${esc(index + 1)}"${id ? ` data-schedules-occurrence-id="${esc(id)}"` : ''}>
+      <strong>${esc(localNominal)}</strong> <span class="muted small">${esc(parts.join(' · '))}</span>
+      <div class="v7s-occ-meta muted small">nominalAt <code>${esc(o.nominalAt || 'not reported')}</code> · scheduledFor <code>${esc(o.scheduledFor || 'not reported')}</code>${localScheduledFor ? ` · local scheduled ${esc(localScheduledFor)}` : ''}</div>
+    </li>`;
+}
+function v7SchedulesNextOccurrencesHtml(item) {
+  const next = Array.isArray(item.nextOccurrences) ? item.nextOccurrences.filter(v7IsRecord) : [];
+  if (!next.length) {
+    return `<p class="muted small" data-schedules-next-empty="1">No next occurrences were returned${item.status === 'deleted' ? ' (deleted schedule)' : ''}.</p>`;
+  }
+  return `<ol class="v7s-occ-list" data-schedules-next-list="1">${next.slice(0, 3).map(v7SchedulesOccurrenceHtml).join('')}</ol>`;
+}
+function v7SchedulesItemHtml(item) {
+  const ui = settingsSchedulesUi;
+  const id = String(item.id || '');
+  const status = String(item.status || 'unknown');
+  const rec = v7IsRecord(item.recurrence) ? item.recurrence : null;
+  const next = Array.isArray(item.nextOccurrences) ? item.nextOccurrences.filter(v7IsRecord) : [];
+  const busy = Boolean(ui.busy || ui.loading);
+  const disable = busy ? ' disabled' : '';
+  const deleted = status === 'deleted';
+  const editable = !deleted && Boolean(rec) && V7_SCHEDULES_FREQUENCIES.includes(rec.freq);
+  const actions = [];
+  if (status === 'active') actions.push(`<button type="button" class="btn" data-schedules-pause="${esc(id)}"${disable}>Pause…</button>`);
+  if (status === 'paused') actions.push(`<button type="button" class="btn" data-schedules-resume="${esc(id)}"${disable}>Resume…</button>`);
+  const firstOccurrenceId = next[0] && typeof next[0].occurrenceId === 'string' ? next[0].occurrenceId : '';
+  if (!deleted && firstOccurrenceId) actions.push(`<button type="button" class="btn" data-schedules-skip="${esc(id)}"${disable}>Skip next…</button>`);
+  if (editable) actions.push(`<button type="button" class="btn" data-schedules-edit="${esc(id)}"${disable}>Edit</button>`);
+  actions.push(`<button type="button" class="btn" data-schedules-history="${esc(id)}"${disable}>${ui.historyId === id ? 'Hide history' : 'History'}</button>`);
+  if (!deleted) actions.push(`<button type="button" class="btn danger" data-schedules-delete="${esc(id)}"${disable}>Delete…</button>`);
+  const quiet = v7IsRecord(item.quietHours) ? item.quietHours : null;
+  const workspaceLine = `${esc(item.workspaceId || 'not reported')}${item.projectId ? ` · project ${esc(item.projectId)}` : ' · workspace-scoped (no project)'}`;
+  return `<article class="v7-row v7s-item" data-schedules-item="${esc(id)}" data-schedules-item-status="${esc(status)}">
+      <div class="v7-row-head">
+        <span class="badge ${v7SchedulesStatusBadgeClass(status)}" data-schedules-status="1">${esc(status)}</span>
+        <strong data-schedules-item-title="1">${esc(item.title || 'Untitled schedule')}</strong>
+        <code>${esc(id)}</code>
+        <span class="muted small">revision ${esc(String(item.revision ?? 'not reported'))}</span>
+        <span class="badge neutral">${esc(item.actionSafety || 'action safety not reported')}</span>
+      </div>
+      <dl class="v7-dl">
+        <dt>Workspace</dt><dd>${workspaceLine}</dd>
+        <dt>Timezone</dt><dd data-schedules-timezone="1">${esc(item.timezone || 'not reported')}</dd>
+        <dt>Recurrence</dt><dd data-schedules-recurrence="1">${esc(v7SchedulesRecurrenceText(rec))}</dd>
+        <dt>Starts</dt><dd>${esc(v7FmtWhen(item.startsAt))} · <code>${esc(item.startsAt || 'not reported')}</code></dd>
+        <dt>Expires</dt><dd>${item.expiresAt ? `${esc(v7FmtWhen(item.expiresAt))} · <code>${esc(String(item.expiresAt))}</code>` : 'no expiry'}</dd>
+        <dt>Quiet hours</dt><dd>${quiet && quiet.start && quiet.end ? `${esc(String(quiet.start))}–${esc(String(quiet.end))} (schedule timezone)` : 'none'}</dd>
+        <dt>Overlap policy</dt><dd>${esc(item.overlapPolicy || 'not reported')}</dd>
+        <dt>Failure policy</dt><dd>${esc(item.failurePolicy || 'not reported')} · max retries ${esc(String(item.failureMaxRetries ?? 'not reported'))}</dd>
+        <dt>Missed runs</dt><dd>${esc(item.missedRunPolicy || 'not reported')}</dd>
+        <dt>Pause reason</dt><dd>${esc(item.pauseReason || '—')}</dd>
+        <dt>Instructions</dt><dd>${item.instructions ? esc(String(item.instructions)) : 'none'}</dd>
+        <dt>Webhook</dt><dd data-schedules-webhook-unsupported="1">not a field in this runtime's schedule API — no webhook destination is stored or shown</dd>
+      </dl>
+      <div class="v7s-next">
+        <div class="v7-subhead">Next occurrences (${esc(String(next.length))} returned)</div>
+        ${v7SchedulesNextOccurrencesHtml(item)}
+      </div>
+      <div class="v7s-actions" data-schedules-actions="1">${actions.join('')}</div>
+    </article>`;
+}
+function v7SchedulesListHtml() {
+  const ui = settingsSchedulesUi;
+  if (ui.listError) return v7SchedulesErrorBoxHtml(ui.listError, 'list');
+  if (ui.items === null) {
+    if (ui.loading) return `<div class="v7-loading" role="status" data-schedules-loading="1">Loading schedules from GET /api/v1/schedules…</div>`;
+    return `<div class="v7-idle muted small" data-schedules-idle="1">Not loaded yet. Choose Refresh to read the live schedule state.</div>`;
+  }
+  const items = ui.items;
+  const count = (status) => items.filter((item) => item && item.status === status).length;
+  const heading = `<p class="muted small" data-schedules-count="1">${v7FmtInt(ui.total)} schedule(s) returned by GET /api/v1/schedules${ui.includeDeleted ? ' (includeDeleted=1)' : ''}. active ${v7FmtInt(count('active'))} · paused ${v7FmtInt(count('paused'))} · expired ${v7FmtInt(count('expired'))} · deleted ${v7FmtInt(count('deleted'))}.</p>`;
+  if (!items.length) {
+    return `${heading}<p class="muted small" data-schedules-empty="1">No schedules were returned. Create one with the form below; the API seeds none.</p>`;
+  }
+  return `${heading}<div class="v7-list" data-schedules-list="1">${items.map(v7SchedulesItemHtml).join('')}</div>`;
+}
+function v7SchedulesHistoryPanelHtml() {
+  const ui = settingsSchedulesUi;
+  const id = ui.historyId;
+  if (!id) return '';
+  const entry = v7IsRecord(ui.history[id]) ? ui.history[id] : { loading: false, loaded: false, data: null, error: null };
+  const item = v7SchedulesFindItem(id);
+  const title = item && typeof item.title === 'string' ? item.title : id;
+  const busy = Boolean(ui.busy || ui.loading);
+  let body;
+  if (entry.error) body = v7SchedulesErrorBoxHtml(entry.error, `history:${id}`);
+  else if (entry.loading) body = `<div class="v7-loading" role="status" data-schedules-history-loading="1">Loading history from GET /api/v1/schedules/${esc(id)}/history…</div>`;
+  else if (!entry.data) body = `<div class="v7-idle muted small" data-schedules-history-idle="1">No history loaded yet.</div>`;
+  else {
+    const data = entry.data;
+    const events = Array.isArray(data.events) ? data.events.filter(v7IsRecord) : [];
+    const occurrences = Array.isArray(data.occurrences) ? data.occurrences.filter(v7IsRecord) : [];
+    const runs = Array.isArray(data.runs) ? data.runs.filter(v7IsRecord) : [];
+    const eventShown = events.slice().reverse().slice(0, 20);
+    const occurrenceShown = occurrences.slice().reverse().slice(0, 20);
+    const runShown = runs.slice().reverse().slice(0, 20);
+    const eventsHtml = eventShown.length
+      ? `<ul class="v7-event-list" data-schedules-history-events="1">${eventShown.map((e) => `<li class="v7-event" data-schedules-history-event="${esc(String(e.type || 'event'))}">
+          <div class="v7-row-head"><span class="badge neutral">${esc(String(e.type || 'event'))}</span><span class="muted small">${esc(v7FmtWhen(e.createdAt))}</span><code>${esc(String(e.id || ''))}</code></div>
+          <div class="muted small">actor ${esc(String(e.actorUserId || 'not recorded'))}${e.occurrenceId ? ` · occurrence ${esc(String(e.occurrenceId))}` : ''}${e.runId ? ` · run ${esc(String(e.runId))}` : ''}</div>
+          <div class="muted small">detail <code>${esc(v7SchedulesShortJson(e.detail))}</code></div>
+        </li>`).join('')}</ul>`
+      : '<p class="muted small" data-schedules-history-events-empty="1">No events were recorded for this schedule.</p>';
+    const occurrencesHtml = occurrenceShown.length
+      ? `<ul class="v7-event-list" data-schedules-history-occurrences="1">${occurrenceShown.map((o) => `<li class="v7-event" data-schedules-history-occurrence="${esc(String(o.id || ''))}" data-schedules-history-occurrence-status="${esc(String(o.status || ''))}">
+          <div class="v7-row-head"><span class="badge ${v7SchedulesStatusBadgeClass(String(o.status || ''))}">${esc(String(o.status || 'status not reported'))}</span><span class="muted small">nominal <code>${esc(String(o.nominalAt || 'not reported'))}</code> · scheduled <code>${esc(String(o.scheduledFor || 'not reported'))}</code></span></div>
+          <div class="muted small">${o.catchUp === true ? 'catch-up · ' : ''}created ${esc(v7FmtWhen(o.createdAt))}${o.completedAt ? ` · completed ${esc(v7FmtWhen(o.completedAt))}` : ''}</div>
+        </li>`).join('')}</ul>`
+      : '<p class="muted small" data-schedules-history-occurrences-empty="1">No occurrences have been materialized yet.</p>';
+    const runHtml = runShown.length
+      ? `<ul class="v7-event-list" data-schedules-history-runs="1">${runShown.map((r) => `<li class="v7-event" data-schedules-history-run="${esc(String(r.id || ''))}" data-schedules-history-run-status="${esc(String(r.status || ''))}">
+          <div class="v7-row-head"><span class="badge ${v7SchedulesStatusBadgeClass(String(r.status || ''))}">${esc(String(r.status || 'status not reported'))}</span><strong>attempt ${esc(String(r.attempt ?? '?'))}</strong><code>${esc(String(r.id || ''))}</code></div>
+          <div class="muted small">occurrence <code>${esc(String(r.occurrenceId || 'not reported'))}</code> · queued ${esc(v7FmtWhen(r.queuedAt))}${r.startedAt ? ` · started ${esc(v7FmtWhen(r.startedAt))}` : ''}${r.finishedAt ? ` · finished ${esc(v7FmtWhen(r.finishedAt))}` : ''}</div>
+          <div class="muted small">${r.catchUp === true ? 'catch-up · ' : ''}requires approval ${r.requiresApproval === true ? 'yes' : 'no'} · idempotency <code>${esc(String(r.idempotencyKey || 'not reported'))}</code>${r.error ? ` · error ${esc(String(r.error))}` : ''}</div>
+        </li>`).join('')}</ul>`
+      : '<p class="muted small" data-schedules-history-runs-empty="1">No runs have been queued for this schedule. The runtime does not execute schedule runs in this slice.</p>';
+    body = `<p class="muted small" data-schedules-history-counts="1">status ${esc(String(data.status || 'not reported'))} · revision ${esc(String(data.revision ?? 'not reported'))} · events ${v7FmtInt(events.length)} · occurrences ${v7FmtInt(occurrences.length)} · runs ${v7FmtInt(runs.length)} · loaded ${esc(v7FmtWhen(entry.loadedAt))}${events.length > 20 || occurrences.length > 20 || runs.length > 20 ? ' · newest first, first 20 of each shown' : ' · newest first'}</p>
+      <div class="v7-subhead">Events (${v7FmtInt(events.length)})</div>${eventsHtml}
+      <div class="v7-subhead">Occurrences (${v7FmtInt(occurrences.length)})</div>${occurrencesHtml}
+      <div class="v7-subhead">Runs (${v7FmtInt(runs.length)})</div>${runHtml}`;
+  }
+  return `<section class="v7-section v7s-history" data-schedules-history-panel="${esc(id)}" aria-labelledby="v3-schedules-history-title">
+      <div class="v7-section-head"><div class="v7s-history-head"><h4 id="v3-schedules-history-title">History · ${esc(title)}</h4>
+        <div class="v7-toolbar"><button type="button" class="btn small" data-schedules-history-refresh="${esc(id)}"${busy ? ' disabled' : ''}>Refresh history</button><button type="button" class="btn small" data-schedules-history-close="1">Close</button></div></div>
+        <p class="muted small">Read-only GET /api/v1/schedules/${esc(id)}/history — append-only events, occurrences and runs. Readable after a soft delete.</p></div>
+      ${body}
+    </section>`;
+}
+
+function v7SchedulesFormSectionHtml() {
+  const ui = settingsSchedulesUi;
+  const f = ui.form;
+  const editing = typeof ui.editingId === 'string' && ui.editingId ? ui.editingId : '';
+  const busy = Boolean(ui.busy || ui.loading);
+  const dis = busy ? ' disabled' : '';
+  const wsDis = editing ? ' disabled' : '';
+  const days = Array.isArray(f.daysOfWeek) ? f.daysOfWeek : [];
+  const textField = (id, key, label, attrs = '') => `<label class="v7-field" for="${id}">${esc(label)}<input class="input" id="${id}" type="text" data-schedules-field="${key}" value="${esc(f[key] ?? '')}" autocomplete="off" spellcheck="false"${attrs}${dis} /></label>`;
+  const selectField = (id, key, label, values) => `<label class="v7-field" for="${id}">${esc(label)}<select class="select" id="${id}" data-schedules-field="${key}"${dis}>${values.map((value) => `<option value="${esc(value)}"${String(f[key]) === value ? ' selected' : ''}>${esc(value)}</option>`).join('')}</select></label>`;
+  const editBanner = editing
+    ? `<p class="v7-notice v7s-field-wide" role="status" data-schedules-editing="1">Editing <code>${esc(editing)}</code> at revision ${esc(String(ui.editingRevision))}. Save sends PATCH /api/v1/schedules/:id with expectedRevision; the workspace is immutable on update. <button type="button" class="btn small" data-schedules-edit-cancel="1"${dis}>Cancel edit</button></p>`
+    : '';
+  const weekdayHtml = V7_SCHEDULES_WEEKDAYS.map((day) => `<label class="v7s-check" for="v3-schedules-day-${day.value}"><input type="checkbox" id="v3-schedules-day-${day.value}" data-schedules-day="${day.value}"${days.includes(day.value) ? ' checked' : ''}${dis} /> ${esc(day.label)} (${day.value})</label>`).join('');
+  return `<section class="v7-section" data-schedules-form-section="1" aria-labelledby="v3-schedules-form-title">
+      <div class="v7-section-head"><div><h4 id="v3-schedules-form-title">${editing ? 'Edit schedule' : 'Create a schedule'}</h4>
+        <p class="muted small">Simple daily/weekly editor: name, timezone, start, interval, optional time of day and weekly days, quiet hours, expiry, overlap and failure policy. Empty optional fields are sent as null where the API documents clearing. The schedule API has no webhook field, so none is offered.</p></div></div>
+      <div class="v7-limit-form v7s-form" data-schedules-form="1">
+        ${editBanner}
+        ${textField('v3-schedules-workspace', 'workspaceId', 'Workspace id (required)', ` placeholder="workspace id"${wsDis}`)}
+        ${textField('v3-schedules-title', 'title', 'Schedule name (required)', ' placeholder="Nightly evidence review"')}
+        ${textField('v3-schedules-timezone', 'timezone', 'IANA timezone', ' placeholder="UTC or Asia/Dubai"')}
+        ${selectField('v3-schedules-freq', 'freq', 'Frequency', V7_SCHEDULES_FREQUENCIES)}
+        ${textField('v3-schedules-start', 'startsAtLocal', 'Start (browser local time)', ' type="datetime-local" step="1"').replace('type="text"', '')}
+        ${textField('v3-schedules-time', 'timeOfDay', 'Time of day (HH:MM, optional)', ' placeholder="blank = start local time"')}
+        ${textField('v3-schedules-interval', 'interval', 'Interval (1–10000)', ' type="number" min="1" max="10000" step="1"').replace('type="text"', '')}
+        <div class="v7-field v7s-field-wide" role="group" aria-label="Weekly days of week"><span>Weekly days (0 = Sunday; only for weekly; blank = start weekday)</span><span class="v7s-days">${weekdayHtml}</span></div>
+        ${textField('v3-schedules-quiet-start', 'quietStart', 'Quiet hours start (HH:MM, optional)', ' placeholder="22:00"')}
+        ${textField('v3-schedules-quiet-end', 'quietEnd', 'Quiet hours end (HH:MM, optional)', ' placeholder="06:00"')}
+        ${textField('v3-schedules-expires', 'expiresAtLocal', 'Expires (browser local time, optional)', ' type="datetime-local" step="1"').replace('type="text"', '')}
+        ${selectField('v3-schedules-action-safety', 'actionSafety', 'Action safety', V7_SCHEDULES_ACTION_SAFETY)}
+        ${selectField('v3-schedules-overlap', 'overlapPolicy', 'Overlap policy', V7_SCHEDULES_OVERLAP_POLICIES)}
+        ${selectField('v3-schedules-failure', 'failurePolicy', 'Failure policy', V7_SCHEDULES_FAILURE_POLICIES)}
+        ${textField('v3-schedules-retries', 'failureMaxRetries', 'Failure max retries (0–10)', ' type="number" min="0" max="10" step="1"').replace('type="text"', '')}
+        ${selectField('v3-schedules-missed', 'missedRunPolicy', 'Missed run policy', V7_SCHEDULES_MISSED_RUN_POLICIES)}
+        <label class="v7-field v7s-field-wide" for="v3-schedules-instructions">Instructions (optional, ≤ 8000 chars)
+          <textarea class="input" id="v3-schedules-instructions" data-schedules-field="instructions" rows="2"${dis}>${esc(f.instructions || '')}</textarea></label>
+        <div class="v7-form-actions">
+          <button type="button" class="btn primary" data-schedules-create="1"${dis}>${editing ? 'Save changes (PATCH)' : 'Create schedule'}</button>
+          <button type="button" class="btn" data-schedules-preview="1"${dis}>Preview next 3</button>
+          <span class="muted small" data-schedules-form-help="1">Create → POST /api/v1/schedules · Edit → PATCH with expectedRevision · Preview → POST /api/v1/schedules/preview (stateless, count 3). The server validates the IANA timezone, boundaries and policy combinations.</span>
+        </div>
+      </div>
+    </section>`;
+}
+function v7SchedulesPreviewHtml() {
+  const preview = settingsSchedulesUi.preview;
+  if (!preview) return '';
+  const occurrences = Array.isArray(preview.occurrences) ? preview.occurrences.filter(v7IsRecord) : [];
+  return `<section class="v7-section v7s-preview" data-schedules-preview-result="1" data-schedules-preview-count="${esc(String(occurrences.length))}" aria-labelledby="v3-schedules-preview-title">
+      <div class="v7-section-head"><div><h4 id="v3-schedules-preview-title">Preview — next ${esc(String(preview.count ?? occurrences.length))} occurrence(s)</h4>
+        <p class="muted small">Stateless POST /api/v1/schedules/preview for timezone ${esc(String(preview.timezone || 'not reported'))} from ${esc(String(preview.from || 'not reported'))} · count ${esc(String(preview.count ?? 'not reported'))}${preview.truncated === true ? ' · truncated by the runtime search cap' : ''} · no schedule was created or changed.</p></div></div>
+      ${occurrences.length
+        ? `<ol class="v7s-occ-list" data-schedules-preview-occurrences="1">${occurrences.map(v7SchedulesOccurrenceHtml).join('')}</ol>`
+        : '<p class="muted small" data-schedules-preview-empty="1">The preview returned no occurrence inside the rule/expiry window.</p>'}
+    </section>`;
+}
+
+function settingsSchedulesBodyHtml() {
+  const ui = settingsSchedulesUi;
+  if (ui.blocked) {
+    return `<div class="v7-alert" role="alert" data-schedules-blocked="1" data-schedules-owner-only-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'This account cannot read or change schedules.')} <button type="button" class="btn small" data-schedules-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  }
+  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-schedules-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-schedules-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''} · on-demand reads only (no polling timer)</span><label class="v7s-check" for="v3-schedules-include-deleted"><input type="checkbox" id="v3-schedules-include-deleted" data-schedules-field="includeDeleted"${ui.includeDeleted ? ' checked' : ''}${ui.loading ? ' disabled' : ''} /> Include soft-deleted</label></div>`;
+  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-schedules-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-schedules-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  const list = `<section class="v7-section" data-schedules-list-section="1" aria-labelledby="v3-schedules-list-title">
+      <div class="v7-section-head"><div><h4 id="v3-schedules-list-title">Schedules (${esc(ui.items === null ? 'not loaded' : String(ui.items.length))})</h4><p class="muted small">GET /api/v1/schedules — real fields only: name, status, timezone, recurrence, next occurrences, quiet hours, expiry, overlap/failure/missed-run policy and revision. The API has no webhook field and no executor here; a queued run stays queued.</p></div></div>
+      ${v7SchedulesListHtml()}
+    </section>`;
+  // Forms and preview appear only after the real list GET succeeded: a 404/503
+  // or malformed list payload never leaves mutation controls looking usable.
+  const writable = ui.items !== null && ui.listError === null;
+  return `${toolbar}${action}${list}${writable ? `${v7SchedulesFormSectionHtml()}${v7SchedulesPreviewHtml()}` : ''}${v7SchedulesHistoryPanelHtml()}`;
+}
+function settingsSchedulesHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card settings-v7-card" id="v3-settings-schedules" data-settings-card="schedules"${settingsPanelHiddenAttr('schedules', filter)} aria-labelledby="v3-settings-schedules-title">
+      <div class="v7-head"><div><h3 id="v3-settings-schedules-title">Schedules</h3><p class="muted small">Owner-only recurring schedules from the live runtime: create daily/weekly schedules, preview the next 3 dates without writing, pause/resume/skip, edit with an optimistic revision check, read history and soft-delete. This API has no executor and no webhook field: nothing here dispatches a prompt or sends an external write.</p></div></div>
+      <p class="v7-owner-note muted small" data-schedules-owner-note="1"><strong>Owner-only.</strong> Only the instance owner can read or change schedules. Other signed-in accounts are shown the owner-only block and no request is sent once the account is identified as a non-owner; server 401/403 responses clear all schedule state.</p>
+      <div id="v3-settings-schedules-body" class="v7-body" aria-live="polite">${settingsSchedulesBodyHtml()}</div>
+    </section>`;
+}
+function paintSettingsSchedulesPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-settings-schedules-body');
+  if (!body) return false;
+  const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? active.id : null;
+  const activeValue = active && typeof active.value === 'string' ? active.value : null;
+  const activeChecked = active && typeof active.checked === 'boolean' ? active.checked : null;
+  body.innerHTML = settingsSchedulesBodyHtml();
+  if (activeId) {
+    let el = null;
+    try { el = document.getElementById(activeId); } catch { el = null; }
+    if (el) {
+      if (activeValue !== null && el !== active && 'value' in el) { try { el.value = activeValue; } catch { /* focus restoration is best effort */ } }
+      if (activeChecked !== null && el !== active && 'checked' in el) { try { el.checked = activeChecked; } catch { /* best effort */ } }
+      try { if (typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* best effort */ }
+    }
+  }
+  return true;
+}
+
+function v7SchedulesListValid(raw) {
+  if (!v7IsRecord(raw) || !Array.isArray(raw.items) || typeof raw.total !== 'number') return false;
+  if (raw.items.some((item) => !v7IsRecord(item) || typeof item.id !== 'string' || !item.id
+    || typeof item.title !== 'string' || typeof item.status !== 'string' || typeof item.timezone !== 'string')) return false;
+  return true;
+}
+function v7SchedulesPreviewValid(raw) {
+  if (!v7IsRecord(raw) || typeof raw.timezone !== 'string' || !Array.isArray(raw.occurrences)) return false;
+  if (raw.occurrences.some((o) => !v7IsRecord(o) || typeof o.nominalAt !== 'string' || typeof o.scheduledFor !== 'string')) return false;
+  return true;
+}
+function v7SchedulesHistoryValid(raw) {
+  if (!v7IsRecord(raw) || typeof raw.scheduleId !== 'string' || typeof raw.status !== 'string') return false;
+  if (!Array.isArray(raw.events) || !Array.isArray(raw.occurrences) || !Array.isArray(raw.runs)) return false;
+  return true;
+}
+function v7SchedulesApplyBlocked(message) {
+  const ui = settingsSchedulesUi;
+  ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = message;
+  ui.items = null; ui.total = 0; ui.listError = null;
+  ui.history = {}; ui.historyId = null;
+  ui.preview = null; ui.previewInput = null;
+  ui.editingId = null; ui.editingRevision = null;
+  ui.busy = null;
+}
+async function loadSettingsSchedules(options = {}) {
+  void options;
+  const ui = settingsSchedulesUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true;
+    v7SchedulesApplyBlocked('This account is signed in but is not the instance owner. Schedules cannot be read or changed; no request was sent.');
+    paintSettingsSchedulesPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  const seq = ++ui.loadSeq;
+  ui.loading = true;
+  paintSettingsSchedulesPanel();
+  let result = null;
+  let error = null;
+  try { result = await api(`${V7_SCHEDULES.list}${ui.includeDeleted ? '?includeDeleted=1' : ''}`); }
+  catch (caught) { error = v7SchedulesUiError(caught, 'Schedules list'); }
+  if (seq !== ui.loadSeq) return false;
+  if (error) {
+    if (error.kind === 'owner') {
+      ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+      v7SchedulesApplyBlocked(error.message);
+      paintSettingsSchedulesPanel();
+      return false;
+    }
+    // A fresh non-owner error replaces any previous owner block honestly.
+    ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null;
+    ui.items = null; ui.total = 0; ui.listError = error;
+  } else if (!v7SchedulesListValid(result)) {
+    ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null;
+    ui.items = null; ui.total = 0; ui.listError = v7SchedulesShapeError('Schedules list');
+  } else {
+    ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null;
+    ui.items = result.items; ui.total = Number.isFinite(result.total) ? result.total : result.items.length;
+    ui.listError = null;
+  }
+  ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+  if (!ui.defaultsApplied) {
+    ui.defaultsApplied = true;
+    if (!ui.form.workspaceId && state.workspaceId) ui.form.workspaceId = String(state.workspaceId);
+    if (!ui.form.startsAtLocal) ui.form.startsAtLocal = v7SchedulesLocalInputValue(Date.now() + 5 * 60 * 1000);
+  }
+  paintSettingsSchedulesPanel();
+  return ui.blocked === false && ui.listError === null;
+}
+function refreshSettingsSchedules() {
+  const ui = settingsSchedulesUi;
+  ui.actionError = null; ui.actionNotice = null;
+  return loadSettingsSchedules({ reason: 'manual-refresh' });
+}
+function v7SchedulesFindItem(id) {
+  const ui = settingsSchedulesUi;
+  const items = Array.isArray(ui.items) ? ui.items : [];
+  return items.find((item) => item && item.id === id) || null;
+}
+function v7SchedulesHistoryEntry(id) {
+  const ui = settingsSchedulesUi;
+  if (!v7IsRecord(ui.history[id])) ui.history[id] = { loading: false, loaded: false, loadedAt: null, data: null, error: null, seq: 0 };
+  return ui.history[id];
+}
+async function loadSchedulesHistory(id) {
+  const ui = settingsSchedulesUi;
+  if (!ownerOnlyUiAllowed()) return false;
+  if (typeof id !== 'string' || !id) return false;
+  const entry = v7SchedulesHistoryEntry(id);
+  const seq = ++entry.seq;
+  entry.loading = true; entry.error = null;
+  paintSettingsSchedulesPanel();
+  try {
+    const data = await api(`${V7_SCHEDULES.list}/${encodeURIComponent(id)}/history`);
+    if (seq !== entry.seq) return false;
+    if (!v7SchedulesHistoryValid(data)) { entry.data = null; entry.error = v7SchedulesShapeError('Schedule history'); }
+    else { entry.data = data; entry.error = null; }
+  } catch (error) {
+    if (seq !== entry.seq) return false;
+    const mapped = v7SchedulesUiError(error, 'Schedule history');
+    if (mapped.kind === 'owner') { v7SchedulesApplyBlocked(mapped.message); paintSettingsSchedulesPanel(); return false; }
+    entry.data = null; entry.error = mapped;
+  }
+  entry.loading = false; entry.loaded = true; entry.loadedAt = Date.now();
+  paintSettingsSchedulesPanel();
+  return entry.error === null && entry.data !== null;
+}
+function toggleScheduleHistory(id) {
+  const ui = settingsSchedulesUi;
+  if (ui.historyId === id) { ui.historyId = null; paintSettingsSchedulesPanel(); return Promise.resolve(false); }
+  ui.historyId = id;
+  paintSettingsSchedulesPanel();
+  return loadSchedulesHistory(id);
+}
+
+function handleSettingsSchedulesInput(target) {
+  const ds = target && target.dataset ? target.dataset : null;
+  if (!ds) return false;
+  const ui = settingsSchedulesUi;
+  if (ds.schedulesDay !== undefined && ds.schedulesDay !== null && ds.schedulesDay !== '') {
+    const day = Number(ds.schedulesDay);
+    if (!Number.isInteger(day) || day < 0 || day > 6) return false;
+    const set = new Set(Array.isArray(ui.form.daysOfWeek) ? ui.form.daysOfWeek : []);
+    if (target.checked) set.add(day); else set.delete(day);
+    ui.form.daysOfWeek = [...set].sort((a, b) => a - b);
+    ui.preview = null;
+    return true;
+  }
+  if (ds.schedulesField && ds.schedulesField !== 'includeDeleted') {
+    if (!Object.prototype.hasOwnProperty.call(ui.form, ds.schedulesField)) return false;
+    ui.form[ds.schedulesField] = String(target.value ?? '');
+    ui.preview = null;
+    return true;
+  }
+  return false;
+}
+function handleSettingsSchedulesChange(target) {
+  const ds = target && target.dataset ? target.dataset : null;
+  if (!ds) return false;
+  if (ds.schedulesField === 'includeDeleted') {
+    const checked = Boolean(target.checked);
+    if (settingsSchedulesUi.includeDeleted === checked) return true;
+    settingsSchedulesUi.includeDeleted = checked;
+    loadSettingsSchedules({ reason: 'include-deleted' }).catch(() => {});
+    return true;
+  }
+  return handleSettingsSchedulesInput(target);
+}
+
+function v7SchedulesFormBuild(options = {}) {
+  const requireTitle = options.requireTitle !== false;
+  const f = settingsSchedulesUi.form;
+  const failMessage = (message) => ({ ok: false, error: message });
+  const workspaceId = String(f.workspaceId || '').trim();
+  if (!workspaceId) return failMessage('Enter the workspace id. Nothing was sent.');
+  const title = String(f.title || '').trim();
+  if (requireTitle && !title) return failMessage('Enter a schedule name. Nothing was sent.');
+  if (title.length > 200) return failMessage('Schedule name must be at most 200 characters. Nothing was sent.');
+  const timezone = String(f.timezone || '').trim();
+  if (!timezone) return failMessage('Enter an IANA timezone (for example UTC or Asia/Dubai). Nothing was sent.');
+  const freq = String(f.freq || '');
+  if (!V7_SCHEDULES_FREQUENCIES.includes(freq)) return failMessage('Choose daily or weekly recurrence. Nothing was sent.');
+  const intervalRaw = String(f.interval ?? '').trim();
+  if (!/^\d+$/.test(intervalRaw)) return failMessage('Interval must be a whole number. Nothing was sent.');
+  const interval = Number(intervalRaw);
+  if (!Number.isSafeInteger(interval) || interval < 1 || interval > 10000) return failMessage('Interval must be an integer between 1 and 10000. Nothing was sent.');
+  const recurrence = { freq, interval };
+  const timeOfDay = String(f.timeOfDay || '').trim();
+  if (timeOfDay) {
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(timeOfDay);
+    if (!match) return failMessage('Time of day must be HH:MM (24-hour). Nothing was sent.');
+    recurrence.hour = Number(match[1]); recurrence.minute = Number(match[2]);
+  }
+  if (freq === 'weekly') {
+    const days = (Array.isArray(f.daysOfWeek) ? f.daysOfWeek : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+    const unique = [...new Set(days)].sort((a, b) => a - b);
+    if (unique.length) recurrence.daysOfWeek = unique;
+  }
+  const startsRaw = String(f.startsAtLocal || '').trim();
+  if (!startsRaw) return failMessage('Enter a start date/time. Nothing was sent.');
+  const startsMs = new Date(startsRaw).getTime();
+  if (!Number.isFinite(startsMs)) return failMessage('Start must be a valid date/time. Nothing was sent.');
+  const startsAt = new Date(startsMs).toISOString();
+  let expiresAt = null;
+  const expiresRaw = String(f.expiresAtLocal || '').trim();
+  if (expiresRaw) {
+    const expiresMs = new Date(expiresRaw).getTime();
+    if (!Number.isFinite(expiresMs)) return failMessage('Expiry must be a valid date/time or blank. Nothing was sent.');
+    if (expiresMs <= startsMs) return failMessage('Expiry must be after the start. Nothing was sent.');
+    expiresAt = new Date(expiresMs).toISOString();
+  }
+  const quietStart = String(f.quietStart || '').trim();
+  const quietEnd = String(f.quietEnd || '').trim();
+  let quietHours = null;
+  if (quietStart || quietEnd) {
+    if (!quietStart || !quietEnd) return failMessage('Quiet hours need both a start and an end (HH:MM). Nothing was sent.');
+    const pattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (!pattern.test(quietStart) || !pattern.test(quietEnd)) return failMessage('Quiet hours must use HH:MM (24-hour). Nothing was sent.');
+    if (quietStart === quietEnd) return failMessage('Quiet hours start and end must differ. Nothing was sent.');
+    quietHours = { start: quietStart, end: quietEnd };
+  }
+  const actionSafety = String(f.actionSafety || '');
+  if (!V7_SCHEDULES_ACTION_SAFETY.includes(actionSafety)) return failMessage('Choose a valid action safety value. Nothing was sent.');
+  const overlapPolicy = String(f.overlapPolicy || '');
+  if (!V7_SCHEDULES_OVERLAP_POLICIES.includes(overlapPolicy)) return failMessage('Choose a valid overlap policy. Nothing was sent.');
+  const failurePolicy = String(f.failurePolicy || '');
+  if (!V7_SCHEDULES_FAILURE_POLICIES.includes(failurePolicy)) return failMessage('Choose a valid failure policy. Nothing was sent.');
+  const missedRunPolicy = String(f.missedRunPolicy || '');
+  if (!V7_SCHEDULES_MISSED_RUN_POLICIES.includes(missedRunPolicy)) return failMessage('Choose a valid missed-run policy. Nothing was sent.');
+  const retriesRaw = String(f.failureMaxRetries ?? '').trim();
+  if (!/^\d+$/.test(retriesRaw)) return failMessage('Failure max retries must be a whole number between 0 and 10. Nothing was sent.');
+  const failureMaxRetries = Number(retriesRaw);
+  if (!Number.isSafeInteger(failureMaxRetries) || failureMaxRetries < 0 || failureMaxRetries > 10) return failMessage('Failure max retries must be an integer between 0 and 10. Nothing was sent.');
+  if (actionSafety === 'external_write' && overlapPolicy === 'replace') return failMessage('The runtime rejects overlapPolicy "replace" for external_write schedules (schedules/unsafe-policy). Nothing was sent.');
+  const instructions = String(f.instructions || '').trim();
+  if (instructions.length > 8000) return failMessage('Instructions must be at most 8000 characters. Nothing was sent.');
+  const body = {
+    workspaceId, title, timezone, recurrence, startsAt, expiresAt, quietHours,
+    actionSafety, overlapPolicy, failurePolicy, failureMaxRetries, missedRunPolicy,
+    instructions: instructions || null,
+  };
+  return { ok: true, body, recurrence };
+}
+function v7SchedulesFormError(message) {
+  const ui = settingsSchedulesUi;
+  ui.actionError = message; ui.actionNotice = null;
+  paintSettingsSchedulesPanel();
+  return false;
+}
+function v7SchedulesBusyStart(busy) {
+  const ui = settingsSchedulesUi;
+  ui.busy = busy; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsSchedulesPanel();
+}
+function v7SchedulesUnexpected(message) {
+  const error = new Error(message);
+  error.code = 'ui/unexpected-shape'; error.status = 200;
+  return error;
+}
+function v7SchedulesConfirm(text) {
+  try { return typeof confirm === 'function' ? Boolean(confirm(text)) : true; } catch { return false; }
+}
+async function v7SchedulesAfterMutation(id) {
+  await loadSettingsSchedules({ reason: 'after-mutation' });
+  if (id && settingsSchedulesUi.historyId === id) await loadSchedulesHistory(id);
+}
+
+async function previewScheduleRule() {
+  const ui = settingsSchedulesUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7SchedulesFormError('Owner-only: this account cannot preview schedules. Nothing was sent.');
+  const built = v7SchedulesFormBuild({ requireTitle: false });
+  if (!built.ok) return v7SchedulesFormError(built.error);
+  const previewBody = {
+    workspaceId: built.body.workspaceId, timezone: built.body.timezone, recurrence: built.body.recurrence,
+    startsAt: built.body.startsAt, expiresAt: built.body.expiresAt, quietHours: built.body.quietHours, count: 3,
+  };
+  v7SchedulesBusyStart('preview');
+  let ok = false;
+  try {
+    const result = await post(V7_SCHEDULES.preview, previewBody);
+    if (!v7IsRecord(result) || !v7SchedulesPreviewValid(result.preview)) {
+      throw v7SchedulesUnexpected('The runtime returned an unexpected schedule preview payload.');
+    }
+    ui.preview = result.preview;
+    ui.previewInput = previewBody;
+    ok = true;
+    ui.actionNotice = `Preview computed ${result.preview.occurrences.length} occurrence(s) for ${result.preview.timezone}. Nothing was created or changed.`;
+  } catch (error) {
+    ui.preview = null; ui.previewInput = null;
+    ui.actionError = v7SchedulesUiError(error, 'Schedule preview').message;
+  } finally {
+    ui.busy = null;
+  }
+  paintSettingsSchedulesPanel();
+  return ok;
+}
+
+function v7SchedulesResetForm() {
+  const fresh = v7SchedulesBlankForm();
+  if (state.workspaceId) fresh.workspaceId = String(state.workspaceId);
+  fresh.startsAtLocal = v7SchedulesLocalInputValue(Date.now() + 5 * 60 * 1000);
+  settingsSchedulesUi.form = fresh;
+  settingsSchedulesUi.defaultsApplied = true;
+}
+function beginScheduleEdit(id) {
+  const ui = settingsSchedulesUi;
+  const item = v7SchedulesFindItem(id);
+  if (!item) return v7SchedulesFormError('That schedule is not in the last real list read. Refresh and try again — nothing was sent.');
+  if (item.status === 'deleted') return v7SchedulesFormError('Deleted schedules cannot be updated. Nothing was sent.');
+  const rec = v7IsRecord(item.recurrence) ? item.recurrence : null;
+  if (!rec || !V7_SCHEDULES_FREQUENCIES.includes(rec.freq)) {
+    return v7SchedulesFormError(`This schedule uses a "${rec && rec.freq ? rec.freq : 'unknown'}" recurrence that this simple daily/weekly form cannot edit. Nothing was changed.`);
+  }
+  if (!Number.isInteger(item.revision)) return v7SchedulesFormError('The schedule has no integer revision; refusing to edit without expectedRevision. Nothing was sent.');
+  ui.editingId = id;
+  ui.editingRevision = item.revision;
+  ui.form = {
+    workspaceId: item.workspaceId || '',
+    title: item.title || '',
+    timezone: item.timezone || '',
+    freq: rec.freq,
+    daysOfWeek: Array.isArray(rec.daysOfWeek) ? rec.daysOfWeek.slice() : [],
+    timeOfDay: (Number.isInteger(rec.hour) && Number.isInteger(rec.minute)) ? `${v7SchedulesPad2(rec.hour)}:${v7SchedulesPad2(rec.minute)}` : '',
+    startsAtLocal: v7SchedulesLocalInputValue(Date.parse(item.startsAt)),
+    interval: String(rec.interval ?? 1),
+    quietStart: v7IsRecord(item.quietHours) && item.quietHours.start ? String(item.quietHours.start) : '',
+    quietEnd: v7IsRecord(item.quietHours) && item.quietHours.end ? String(item.quietHours.end) : '',
+    expiresAtLocal: item.expiresAt ? v7SchedulesLocalInputValue(Date.parse(item.expiresAt)) : '',
+    actionSafety: item.actionSafety || 'safe',
+    overlapPolicy: item.overlapPolicy || 'skip',
+    failurePolicy: item.failurePolicy || 'retry',
+    failureMaxRetries: String(item.failureMaxRetries ?? 1),
+    missedRunPolicy: item.missedRunPolicy || 'catch_up_once',
+    instructions: item.instructions || '',
+  };
+  ui.preview = null; ui.previewInput = null;
+  ui.actionError = null;
+  ui.actionNotice = `Editing schedule ${id} (revision ${item.revision}). Save changes sends PATCH with expectedRevision.`;
+  paintSettingsSchedulesPanel();
+  return true;
+}
+function cancelScheduleEdit() {
+  const ui = settingsSchedulesUi;
+  ui.editingId = null; ui.editingRevision = null;
+  ui.preview = null; ui.previewInput = null;
+  ui.actionError = null; ui.actionNotice = 'Edit cancelled. Nothing was sent.';
+  v7SchedulesResetForm();
+  paintSettingsSchedulesPanel();
+  return true;
+}
+
+async function submitScheduleForm() {
+  const ui = settingsSchedulesUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7SchedulesFormError('Owner-only: this account cannot change schedules. Nothing was sent.');
+  const built = v7SchedulesFormBuild({ requireTitle: true });
+  if (!built.ok) return v7SchedulesFormError(built.error);
+  const editingId = typeof ui.editingId === 'string' && ui.editingId ? ui.editingId : null;
+  let mutatedId = editingId;
+  let ok = false;
+  if (editingId) {
+    if (!Number.isInteger(ui.editingRevision)) return v7SchedulesFormError('No expectedRevision is available for this edit; refresh and choose Edit again. Nothing was sent.');
+    const body = { ...built.body, expectedRevision: ui.editingRevision };
+    delete body.workspaceId;
+    v7SchedulesBusyStart(`update:${editingId}`);
+    try {
+      const result = await patch(`${V7_SCHEDULES.list}/${encodeURIComponent(editingId)}`, body);
+      if (!v7IsRecord(result) || !v7IsRecord(result.schedule) || typeof result.schedule.id !== 'string') {
+        throw v7SchedulesUnexpected('The runtime returned an unexpected schedule update payload.');
+      }
+      ok = true;
+      ui.actionNotice = `Schedule ${editingId} updated (revision ${v7FmtInt(result.schedule.revision)}). Re-reading live state…`;
+      ui.editingId = null; ui.editingRevision = null;
+      ui.preview = null; ui.previewInput = null;
+    } catch (error) {
+      ui.actionError = v7SchedulesUiError(error, 'Update schedule').message;
+    } finally { ui.busy = null; }
+    await v7SchedulesAfterMutation(editingId);
+    if (ok) {
+      ui.actionNotice = `Schedule ${editingId} updated. Re-reading live state…`;
+      paintSettingsSchedulesPanel();
+    }
+    return ok;
+  }
+  v7SchedulesBusyStart('create');
+  try {
+    const result = await post(V7_SCHEDULES.list, built.body);
+    if (!v7IsRecord(result) || !v7IsRecord(result.schedule) || typeof result.schedule.id !== 'string') {
+      throw v7SchedulesUnexpected('The runtime returned an unexpected schedule create payload.');
+    }
+    mutatedId = result.schedule.id;
+    ok = true;
+    ui.actionNotice = `Schedule ${mutatedId} created (revision ${v7FmtInt(result.schedule.revision)}). Re-reading live state…`;
+    ui.form.title = '';
+    ui.form.instructions = '';
+    ui.form.timeOfDay = '';
+    ui.preview = null; ui.previewInput = null;
+  } catch (error) {
+    ui.actionError = v7SchedulesUiError(error, 'Create schedule').message;
+  } finally { ui.busy = null; }
+  await v7SchedulesAfterMutation(mutatedId);
+  if (ok) {
+    ui.actionNotice = `Schedule ${mutatedId} created. Re-reading live state…`;
+    paintSettingsSchedulesPanel();
+  }
+  return ok;
+}
+
+async function pauseSchedule(id) {
+  const ui = settingsSchedulesUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7SchedulesFormError('Owner-only: this account cannot pause schedules. Nothing was sent.');
+  const item = v7SchedulesFindItem(id);
+  if (!item) return v7SchedulesFormError('That schedule is not in the last real list read. Refresh and try again — nothing was sent.');
+  if (item.status !== 'active') return v7SchedulesFormError(`Only an active schedule can be paused (this one is ${item.status}). Nothing was sent.`);
+  if (!v7SchedulesConfirm(`Pause schedule “${item.title}” (${item.id}, revision ${item.revision})? No new occurrences are materialized until resumed; queued work is not cancelled.`)) return false;
+  v7SchedulesBusyStart(`pause:${id}`);
+  let ok = false;
+  try {
+    const result = await post(`${V7_SCHEDULES.list}/${encodeURIComponent(id)}/pause`, { expectedRevision: item.revision });
+    if (!v7IsRecord(result) || !v7IsRecord(result.schedule) || typeof result.schedule.id !== 'string') {
+      throw v7SchedulesUnexpected('The runtime returned an unexpected schedule pause payload.');
+    }
+    ok = true;
+    ui.actionNotice = `Schedule ${id} paused (revision ${v7FmtInt(result.schedule.revision)}). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7SchedulesUiError(error, 'Pause schedule').message;
+  } finally { ui.busy = null; }
+  await v7SchedulesAfterMutation(id);
+  if (ok) { ui.actionNotice = `Schedule ${id} paused.`; paintSettingsSchedulesPanel(); }
+  return ok;
+}
+async function resumeSchedule(id) {
+  const ui = settingsSchedulesUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7SchedulesFormError('Owner-only: this account cannot resume schedules. Nothing was sent.');
+  const item = v7SchedulesFindItem(id);
+  if (!item) return v7SchedulesFormError('That schedule is not in the last real list read. Refresh and try again — nothing was sent.');
+  if (item.status !== 'paused') return v7SchedulesFormError(`Only a paused schedule can be resumed (this one is ${item.status}). Nothing was sent.`);
+  if (!v7SchedulesConfirm(`Resume schedule “${item.title}” (${item.id}, revision ${item.revision})? Occurrences that became due while paused are recorded as missed; no backlog is replayed.`)) return false;
+  v7SchedulesBusyStart(`resume:${id}`);
+  let ok = false;
+  try {
+    const result = await post(`${V7_SCHEDULES.list}/${encodeURIComponent(id)}/resume`, { expectedRevision: item.revision });
+    if (!v7IsRecord(result) || !v7IsRecord(result.schedule) || typeof result.schedule.id !== 'string') {
+      throw v7SchedulesUnexpected('The runtime returned an unexpected schedule resume payload.');
+    }
+    ok = true;
+    ui.actionNotice = `Schedule ${id} resumed (revision ${v7FmtInt(result.schedule.revision)}). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7SchedulesUiError(error, 'Resume schedule').message;
+  } finally { ui.busy = null; }
+  await v7SchedulesAfterMutation(id);
+  if (ok) { ui.actionNotice = `Schedule ${id} resumed.`; paintSettingsSchedulesPanel(); }
+  return ok;
+}
+async function skipNextScheduleOccurrence(id) {
+  const ui = settingsSchedulesUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7SchedulesFormError('Owner-only: this account cannot skip occurrences. Nothing was sent.');
+  const item = v7SchedulesFindItem(id);
+  if (!item) return v7SchedulesFormError('That schedule is not in the last real list read. Refresh and try again — nothing was sent.');
+  const next = Array.isArray(item.nextOccurrences) ? item.nextOccurrences.find((o) => v7IsRecord(o) && typeof o.occurrenceId === 'string' && o.occurrenceId) : null;
+  if (!next) return v7SchedulesFormError('No next occurrence with an occurrenceId was reported for this schedule. Nothing was sent.');
+  if (!v7SchedulesConfirm(`Skip the next occurrence of “${item.title}” at ${next.localNominal || next.scheduledFor || next.occurrenceId} (${item.timezone}), occurrenceId ${next.occurrenceId}, revision ${item.revision}? A queued run for it is cancelled; the rest of the schedule continues.`)) return false;
+  v7SchedulesBusyStart(`skip:${id}`);
+  let ok = false;
+  try {
+    const result = await post(`${V7_SCHEDULES.list}/${encodeURIComponent(id)}/skip`, { occurrenceId: next.occurrenceId, expectedRevision: item.revision });
+    if (!v7IsRecord(result) || !v7IsRecord(result.schedule) || !v7IsRecord(result.occurrence)) {
+      throw v7SchedulesUnexpected('The runtime returned an unexpected schedule skip payload.');
+    }
+    ok = true;
+    ui.actionNotice = `Occurrence ${next.occurrenceId} skipped (${String(result.occurrence.status || 'status not reported')}). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7SchedulesUiError(error, 'Skip occurrence').message;
+  } finally { ui.busy = null; }
+  await v7SchedulesAfterMutation(id);
+  if (ok) { ui.actionNotice = `Next occurrence ${next.occurrenceId} skipped.`; paintSettingsSchedulesPanel(); }
+  return ok;
+}
+async function deleteSchedule(id) {
+  const ui = settingsSchedulesUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7SchedulesFormError('Owner-only: this account cannot delete schedules. Nothing was sent.');
+  const item = v7SchedulesFindItem(id);
+  if (!item) return v7SchedulesFormError('That schedule is not in the last real list read. Refresh and try again — nothing was sent.');
+  if (item.status === 'deleted') return v7SchedulesFormError('This schedule is already soft-deleted. Nothing was sent.');
+  if (!v7SchedulesConfirm(`Soft-delete schedule “${item.title}” (${item.id}, revision ${item.revision})? Pending and queued occurrences are cancelled, the schedule disappears from the default list and stops future ticks; its history stays readable.`)) return false;
+  v7SchedulesBusyStart(`delete:${id}`);
+  let ok = false;
+  try {
+    const result = await api(`${V7_SCHEDULES.list}/${encodeURIComponent(id)}`, { method: 'DELETE', body: JSON.stringify({ expectedRevision: item.revision }) });
+    if (!v7IsRecord(result) || result.deleted !== true || !v7IsRecord(result.schedule)) {
+      throw v7SchedulesUnexpected('The runtime returned an unexpected schedule delete payload.');
+    }
+    ok = true;
+    if (ui.editingId === id) { ui.editingId = null; ui.editingRevision = null; v7SchedulesResetForm(); }
+    ui.actionNotice = `Schedule ${id} soft-deleted. It leaves the default list; history stays readable (includeDeleted shows it again). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7SchedulesUiError(error, 'Delete schedule').message;
+  } finally { ui.busy = null; }
+  await v7SchedulesAfterMutation(id);
+  if (ok) { ui.actionNotice = `Schedule ${id} soft-deleted. It leaves the default list; history stays readable — tick Include soft-deleted to see it again.`; paintSettingsSchedulesPanel(); }
+  return ok;
+}
+
 // V6.5 — Settings → Models: auto-detected installed Ollama models with
 // persisted enable/disable switches + the curated offline marketplace.
 //
@@ -17160,6 +18045,7 @@ async function openAccountSettings() {
     if (state.view === 'settings') loadSettingsV7({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsV7Data({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsV7Mission({ reason: 'account-menu' }).catch(() => {});
+    if (state.view === 'settings') loadSettingsSchedules({ reason: 'account-menu' }).catch(() => {});
     const meta = viewMetaFor('settings'); setHeaderText(meta[0], meta[1]);
     a.settingsOpen = true;
   }
@@ -18214,6 +19100,19 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.v7SettingsNav) { selectSettingsNav(t.dataset.v7SettingsNav); return; }
     if (t.dataset && t.dataset.v7DataNav) { selectSettingsNav(t.dataset.v7DataNav); return; }
     if (t.dataset && t.dataset.v7MissionNav) { selectSettingsNav(t.dataset.v7MissionNav); return; }
+    if (t.dataset && t.dataset.schedulesNav) { selectSettingsNav(t.dataset.schedulesNav); return; }
+    if (t.dataset && t.dataset.schedulesRefresh !== undefined) { refreshSettingsSchedules().catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesCreate !== undefined) { submitScheduleForm().catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesPreview !== undefined) { previewScheduleRule().catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesEdit) { beginScheduleEdit(t.dataset.schedulesEdit); return; }
+    if (t.dataset && t.dataset.schedulesEditCancel !== undefined) { cancelScheduleEdit(); return; }
+    if (t.dataset && t.dataset.schedulesPause) { pauseSchedule(t.dataset.schedulesPause).catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesResume) { resumeSchedule(t.dataset.schedulesResume).catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesSkip) { skipNextScheduleOccurrence(t.dataset.schedulesSkip).catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesDelete) { deleteSchedule(t.dataset.schedulesDelete).catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesHistory) { toggleScheduleHistory(t.dataset.schedulesHistory).catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesHistoryRefresh) { loadSchedulesHistory(t.dataset.schedulesHistoryRefresh).catch(() => {}); return; }
+    if (t.dataset && t.dataset.schedulesHistoryClose !== undefined) { settingsSchedulesUi.historyId = null; paintSettingsSchedulesPanel(); return; }
     if (t.dataset && t.dataset.v7mRefresh !== undefined) { refreshSettingsV7Mission().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7mFilterClear !== undefined) { settingsV7MissionUi.filters = { query: '', state: 'all', needsAction: false }; paintSettingsV7MissionPanel(); return; }
     if (t.dataset && t.dataset.v7mNightPreview !== undefined) { previewV7MissionNightShift().catch(() => {}); return; }
@@ -18279,6 +19178,7 @@ function handleViewChange(e) {
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
   if (state.view === 'settings' && handleSettingsV7DataChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;
+  if (state.view === 'settings' && handleSettingsSchedulesChange(t)) return;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
   if (t && handleSettingsModelsFilter(t)) return;
   if (t.id === 'v3-font-scale') { applyFontScale(t.value); return; }
@@ -18763,6 +19663,7 @@ function bindStatic() {
     if (state.view === 'settings' && handleSettingsV7FieldInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7DataFieldInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7MissionInput(e.target)) return;
+    if (state.view === 'settings' && handleSettingsSchedulesInput(e.target)) return;
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;
     if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }
