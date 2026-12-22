@@ -1,7 +1,7 @@
 {
   "kind": "v64-switch-live-e2e",
-  "startedAt": "2026-12-22T04:09:00.551Z",
-  "finishedAt": "2026-12-22T04:09:13.248Z",
+  "startedAt": "2026-12-22T04:13:20.019Z",
+  "finishedAt": "2026-12-22T04:13:32.786Z",
   "ok": true,
   "branch": "swarm/v64-switch-e2e",
   "base": "01b6711",
@@ -11,7 +11,7 @@
     "version": "161.0.8219.4"
   },
   "runtime": {
-    "port": 52305,
+    "port": 54799,
     "db": "temp SQLite file (real migrations)",
     "dataDirIsTemp": true,
     "authConfigured": true,
@@ -40,20 +40,20 @@
   },
   "fixture": {
     "ownerA": {
-      "workspaceId": "w_4076ca19bd446796",
-      "projectId": "p_daf50e58",
-      "goalId": "goal_c9313fb0daa42654e3",
-      "actionItemId": "act_7b7914d3-b04",
-      "conversationId": "conv_63f648e5-e23",
-      "runningPromptId": "pr_4e2dd20e",
-      "queuedPromptId": "pr_a5c1d7b5"
+      "workspaceId": "w_07685ea60fa9d4b8",
+      "projectId": "p_ede3a636",
+      "goalId": "goal_4cfaf4295ddd704ed7",
+      "actionItemId": "act_3339a5d1-2ee",
+      "conversationId": "conv_1bc005aa-73a",
+      "runningPromptId": "pr_3cc968b1",
+      "queuedPromptId": "pr_4dd17375"
     },
     "otherB": {
       "workspaceId": "w_w129_switch_other",
       "projectId": "p_w129_switch_other",
-      "goalId": "goal_e086f471b716e8f8d6",
-      "conversationId": "conv_6f9f7a48-cc0",
-      "promptId": "pr_8ba3a0cc"
+      "goalId": "goal_c4b280c202db672073",
+      "conversationId": "conv_6b7831ba-d07",
+      "promptId": "pr_062e7271"
     }
   },
   "checks": {
@@ -61,33 +61,33 @@
       "via": "landing Sign in with Google → POST start → loopback IdP → callback → /v3; /me verified owner email",
       "accountButton": "Amira Switch Owner Google · signed in ⌃",
       "sessionCookieHttpOnly": true,
-      "sessionIdTail": "cdd276c4"
+      "sessionIdTail": "de64a677"
     },
     "ownerAState": {
-      "projectId": "p_daf50e58",
-      "goalId": "goal_c9313fb0daa42654e3",
-      "actionItemId": "act_7b7914d3-b04",
-      "conversationId": "conv_63f648e5-e23",
-      "runningPromptId": "pr_4e2dd20e",
-      "queuedPromptId": "pr_a5c1d7b5",
+      "projectId": "p_ede3a636",
+      "goalId": "goal_4cfaf4295ddd704ed7",
+      "actionItemId": "act_3339a5d1-2ee",
+      "conversationId": "conv_1bc005aa-73a",
+      "runningPromptId": "pr_3cc968b1",
+      "queuedPromptId": "pr_4dd17375",
       "runningRow": {
         "status": "running",
         "leaseOwnerIsScheduler": true,
-        "initiatingUserId": "u_e222df05972de953",
+        "initiatingUserId": "u_24fdf749087391cc",
         "startedAt": true
       },
       "workerStarted": [
-        "pr_4e2dd20e"
+        "pr_3cc968b1"
       ],
       "queueTray": "1 running · 1 queued",
       "queueRows": [
         {
-          "id": "pr_4e2dd20e",
+          "id": "pr_3cc968b1",
           "status": "running",
           "title": "W129-A RUNNING: hold the real scheduler worker gate for account A."
         },
         {
-          "id": "pr_a5c1d7b5",
+          "id": "pr_4dd17375",
           "status": "queued",
           "title": "W129-A QUEUED — stays in the owner queue"
         }
@@ -103,7 +103,7 @@
         "work:needsAction": "1"
       },
       "draftSaved": [
-        "shall.v3.draft.p_daf50e58.conv_63f648e5-e23.chat"
+        "shall.v3.draft.p_ede3a636.conv_1bc005aa-73a.chat"
       ],
       "accountButton": "Amira Switch OwnerGoogle · signed in⌃"
     },
@@ -122,24 +122,26 @@
       "draftsAfterSignOut": [],
       "markersLeftVisible": [],
       "hiddenDomResidualAfterSignOut": {
-        "markers": [
-          "W129 OWNER A PROJECT (account-only)"
-        ],
+        "markers": [],
         "host": true,
-        "selector": ".shall-pd-tools-restriction-text (inside #v3-tools-picker)",
-        "text": "Restricted: Workspace: Default · Project: W129 OWNER A PROJECT (account-only) · Agent: Any agent.",
-        "namesOldProject": true,
-        "renderedRects": 0,
+        "hostInnerHtmlLength": 0,
+        "hostHidden": true,
+        "selector": null,
+        "text": null,
+        "namesOldProject": false,
+        "renderedRects": null,
         "bodyInnerTextIncludesProject": false,
         "composerHidden": true
       },
+      "toolsPickerCleared": true,
+      "allAMarkersAfterSignOut": [],
       "projectMirror": null,
       "workspaceMirror": null,
       "accountButton": "Sign inNot signed in⌃"
     },
     "lateResponseAfterSignOut": {
       "upstreamStatus": 200,
-      "bytes": 2618,
+      "bytes": 2639,
       "messageCount": 1,
       "containedRunningPromptText": true,
       "containedQueuedPromptText": false,
@@ -147,9 +149,7 @@
       "landingStillVisible": true,
       "aMarkersInVisibleDomAfterRelease": [],
       "aMarkersInStorageAfterRelease": [],
-      "htmlResidualMarkersUnchangedFromSignOut": [
-        "W129 OWNER A PROJECT (account-only)"
-      ],
+      "htmlResidualMarkersUnchangedFromSignOut": [],
       "visibleViewTextAfterRelease": "PRIVATE WORKSPACE Sign in to open your workspace Shall keeps each person's work separate. Sign in with your verified Google account to open only your own projects, conversations and results. Sign in w",
       "draftRestored": false
     },
@@ -197,14 +197,14 @@
           "leakedAMarkers": []
         },
         {
-          "path": "/api/v1/conversations/conv_63f648e5-e23/messages?projectId=…",
+          "path": "/api/v1/conversations/conv_1bc005aa-73a/messages?projectId=…",
           "status": 404,
           "code": "authz/not-found",
           "bodyBytes": 137,
           "leakedAMarkers": []
         },
         {
-          "path": "/api/v1/projects/p_daf50e58",
+          "path": "/api/v1/projects/p_ede3a636",
           "status": 404,
           "code": "authz/not-found",
           "bodyBytes": 120,
@@ -247,7 +247,7 @@
       ],
       "queueRows": [
         {
-          "id": "pr_8ba3a0cc",
+          "id": "pr_062e7271",
           "status": "running",
           "title": "W129-B RUNNING: a B prompt in B own project."
         }
@@ -271,20 +271,20 @@
         }
       ],
       "draftSaved": [
-        "shall.v3.draft.p_w129_switch_other.conv_6f9f7a48-cc0.chat"
+        "shall.v3.draft.p_w129_switch_other.conv_6b7831ba-d07.chat"
       ],
       "badgeNeedsAction": null,
-      "bGoalId": "goal_e086f471b716e8f8d6",
-      "bPromptId": "pr_8ba3a0cc",
-      "bConversationId": "conv_6f9f7a48-cc0"
+      "bGoalId": "goal_c4b280c202db672073",
+      "bPromptId": "pr_062e7271",
+      "bConversationId": "conv_6b7831ba-d07"
     },
     "jobContinuesServerSide": {
       "whileBSignedIn": {
         "status": "running",
-        "leaseOwner": "worker_93053_fd2fcd63",
+        "leaseOwner": "worker_14505_922bb951",
         "leaseOwnerIsScheduler": true,
-        "initiatingUserId": "u_e222df05972de953",
-        "projectId": "p_daf50e58",
+        "initiatingUserId": "u_24fdf749087391cc",
+        "projectId": "p_ede3a636",
         "workerStartedOnce": true,
         "gateStillHeld": true,
         "bPromptStatus": "running",
@@ -292,9 +292,9 @@
       },
       "afterGateRelease": {
         "status": "completed",
-        "outputText": "deterministic switch E2E worker completion for pr_4e2dd20e",
+        "outputText": "deterministic switch E2E worker completion for pr_3cc968b1",
         "leaseOwnerCleared": true,
-        "completedAt": "2026-12-22T04:09:08.565Z"
+        "completedAt": "2026-12-22T04:13:27.985Z"
       },
       "completedWhileBSignedIn": true,
       "aQueuedPromptClaimedAfterLaneFreed": true,
@@ -305,7 +305,7 @@
         ],
         "queueRows": [
           {
-            "id": "pr_8ba3a0cc",
+            "id": "pr_062e7271",
             "status": "running",
             "title": "W129-B RUNNING: a B prompt in B own project."
           }
@@ -318,12 +318,12 @@
       "aSeesOwnBadge": "1",
       "aQueueRows": [
         {
-          "id": "pr_4e2dd20e",
+          "id": "pr_3cc968b1",
           "status": "running",
           "title": "W129-A RUNNING: hold the real scheduler worker gate for account A."
         },
         {
-          "id": "pr_a5c1d7b5",
+          "id": "pr_4dd17375",
           "status": "queued",
           "title": "W129-A QUEUED — stays in the owner queue"
         }
@@ -341,19 +341,20 @@
         "switchAccount": true,
         "prompt": "select_account"
       },
-      "idpAuthorizePromptParam": null,
+      "idpAuthorizePromptParam": "select_account",
       "idpAuthorizeHasState": true,
       "idpRedirectIsCallback": true,
       "idpSelectedTestUser": 0,
-      "serverDroppedSelectAccountPrompt": true
+      "serverDroppedSelectAccountPrompt": false,
+      "accountChoicePromptForwarded": true
     },
     "afterSwitchBackA": {
-      "visibleResultText": "deterministic switch E2E worker completion for pr_4e2dd20e",
+      "visibleResultText": "deterministic switch E2E worker completion for pr_3cc968b1",
       "bubbles": [
         "W129-A RUNNING: hold the real scheduler worker gate for account A."
       ],
       "assistant": [
-        "◌ DoneDec 22, 08:09 AMaskW129-A RUNNING: hold the real scheduler worker gate for account A.Draft◎ W129-A GOAL — owner A onlyAssessing scope <A_RESULT> Progress & evidence More"
+        "◌ DoneDec 22, 08:13 AMaskW129-A RUNNING: hold the real scheduler worker gate for account A.Draft◎ W129-A GOAL — owner A onlyAssessing scope <A_RESULT> Progress & evidence More"
       ],
       "goalStrips": [
         "W129-A GOAL — owner A only",
@@ -361,7 +362,7 @@
       ],
       "queueRows": [
         {
-          "id": "pr_a5c1d7b5",
+          "id": "pr_4dd17375",
           "status": "running",
           "title": "W129-A QUEUED — stays in the owner queue"
         }
@@ -377,7 +378,7 @@
           "text": "All projects"
         },
         {
-          "value": "p_daf50e58",
+          "value": "p_ede3a636",
           "text": "W129 OWNER A PROJECT (account-only)"
         }
       ],
@@ -448,8 +449,8 @@
           "queueItems": 1,
           "goals": 1,
           "actionCounts": 1,
-          "projectId": "p_daf50e58",
-          "conversationId": "conv_63f648e5-e23",
+          "projectId": "p_ede3a636",
+          "conversationId": "conv_1bc005aa-73a",
           "user": "w129-switch-a@example.invalid",
           "inputValue": ""
         }
@@ -530,7 +531,7 @@
       },
       {
         "selectedTestUser": 0,
-        "promptParam": null,
+        "promptParam": "select_account",
         "hasState": true,
         "redirectIsCallback": true
       }
@@ -635,8 +636,8 @@
       "queueItems": 1,
       "goals": 1,
       "actionCounts": 1,
-      "projectId": "p_daf50e58",
-      "conversationId": "conv_63f648e5-e23",
+      "projectId": "p_ede3a636",
+      "conversationId": "conv_1bc005aa-73a",
       "user": "w129-switch-a@example.invalid",
       "inputValue": ""
     }
@@ -651,16 +652,30 @@
   "defectsFound": [
     {
       "id": "A07-UI-1",
-      "status": "reported, not fixed in this slice (v3-client/app.js frozen while other workers are active)",
-      "summary": "After sign-out, resetWorkspaceMemory clears the shell but not the composer plugin-tools host (#v3-tools-picker). Its aria-live .shall-pd-tools-restriction-text still names the previous account project (and tool restrictions) in hidden DOM until the next renderToolsPickerHost()/document reload. It is not visible (composer hidden, innerText has no A marker) and a B sign-in is a fresh document, but the DOM is not cleared at the boundary. Reset/render the tools picker in resetWorkspaceMemory.",
-      "detail": {
-        "host": true,
-        "selector": ".shall-pd-tools-restriction-text (inside #v3-tools-picker)",
-        "text": "Restricted: Workspace: Default · Project: W129 OWNER A PROJECT (account-only) · Agent: Any agent.",
-        "namesOldProject": true,
-        "renderedRects": 0,
-        "bodyInnerTextIncludesProject": false,
-        "composerHidden": true
+      "status": "FIXED upstream by w128 at 160ce4e (merged into this branch); observed fixed in this rerun",
+      "summary": "Before the fix, sign-out left the hidden composer plugin-tools host (#v3-tools-picker) restriction summary naming the previous account project. resetWorkspaceMemory now clears #v3-tools-picker innerHTML and hides it; this rerun asserts zero A markers in the full DOM after sign-out and after the late response release.",
+      "observedInThisRerun": {
+        "allAMarkersAfterSignOut": [],
+        "toolsPickerCleared": true,
+        "hostInnerHtmlLength": 0,
+        "hostHidden": true,
+        "namesOldProject": false
+      }
+    },
+    {
+      "id": "A07-AUTH-1",
+      "status": "FIXED upstream by w128 at 160ce4e (merged into this branch); observed fixed in this rerun",
+      "summary": "Before the fix, the server only forwarded prompt=select_account for reauth, dropping the UI switch_account/add_account prompt hint. google/start now recognises switch_account/add_account as account-choice intents and forwards prompt=select_account to the authorization URL; this rerun observed prompt=select_account on the real loopback authorize URL.",
+      "observedInThisRerun": {
+        "startRequest": {
+          "returnTo": "/v3",
+          "channel": "web",
+          "intent": "switch_account",
+          "switchAccount": true,
+          "prompt": "select_account"
+        },
+        "idpAuthorizePromptParam": "select_account",
+        "accountChoicePromptForwarded": true
       }
     }
   ],

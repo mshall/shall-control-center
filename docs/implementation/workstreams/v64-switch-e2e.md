@@ -1,12 +1,12 @@
 # V6.4 A07 — live mid-stream switch-account E2E — handoff
 
 **Worker:** w129-switch-e2e · **Branch:** `swarm/v64-switch-e2e` · **Worktree:** `.worktrees/worker-129-switch-e2e`
-**Base:** `01b6711` · **Code commit:** `PENDING_SHA` · **Date:** 2026-12-22 (Asia/Dubai)
+**Base:** `01b6711` · **Merged main:** `160ce4e` (w128 + w130; merge commit `30a9d0d`) · **Code commit:** `swarm/v64-switch-e2e` HEAD (this commit contains the test, evidence and handoff; pre-merge test commit `2f39cf7`, main merge `30a9d0d`) · **Date:** 2026-12-22 (Asia/Dubai)
 
 **Scope files (only these were added):**
 
 - `apps/local-runtime/test/v64-switch-live-e2e.test.js` — new: 1 always-on static contract test + 1 opt-in live Chromium E2E (default skipped)
-- `reports/evidence/v64-switch-live-e2e-2026-12-22.json` — live E2E result (`ok:true`, 2 defects recorded)
+- `reports/evidence/v64-switch-live-e2e-2026-12-22.json` — live E2E result (`ok:true`; both defects fixed upstream and observed fixed in the post-merge rerun)
 - `reports/screenshots/v64-switch-live-e2e-01-a-running-queued-draft-badge.png`
 - `reports/screenshots/v64-switch-live-e2e-02-a-signed-out-landing-after-late-response.png`
 - `reports/screenshots/v64-switch-live-e2e-03-b-own-data.png`
@@ -14,13 +14,14 @@
 - `reports/screenshots/v64-switch-live-e2e-05-a-result-after-switch-back.png`
 - `docs/implementation/workstreams/v64-switch-e2e.md` — this handoff
 
-**No `v3-client.js`, `app.js`, server route, migration, package or other test was edited.**
-The two real findings below were reported to the lead first; the lead confirmed that w128 owns those
-client/server files, so the defects are **recorded only** and the fix/rerun follows in a separate slice.
+**No `v3-client.js`, `app.js`, server route, migration, package or other test was edited by this worker.**
+The two real findings below were reported to the lead first; w128 then fixed both in `160ce4e`, this
+branch merged `160ce4e`, and the post-merge rerun observed both fixed (details in §2).
 
 **Status:** **BUILT + LIVE_E2E on the gated loopback test IdP** (real headless Chromium, temp runtime +
 temp SQLite file, real auth routes, real `DurablePromptScheduler` with a deterministic blocking worker
-gate, two loopback accounts). Not merged, not pushed, no real Google sign-in claimed (A02 stays Blocked).
+gate, two loopback accounts). **Both A07 findings FIXED (w128, `160ce4e`) and observed fixed in the
+post-merge rerun.** Not merged to main by this worker; no real Google sign-in claimed (A02 stays Blocked).
 
 ## 1. What the live E2E does
 
@@ -87,49 +88,51 @@ this run), 8 expected non-owner 403s after B loads (two boots × `models`, `work
 those 403 resource errors. The simultaneous A page has 0 page errors / 0 HTTP errors.
 Redirects: 3 real auth loops; each recorded `302 /o/oauth2/v2/auth → /api/v1/auth/google/callback` and the main-frame URL ended on `/v3` (cookies/session then verified through `/me`).
 
-## 2. Findings — real defects, recorded only (not fixed in this slice)
+## 2. Findings — both real defects were fixed upstream by w128 (merge `160ce4e`) and observed fixed in the post-merge rerun
 
-### A07-UI-1 — hidden old-account DOM survives sign-out in the plugin-tools host
+Both were found by this E2E before the merge and reported to the lead (with the note that w128 owned
+`v3-client.js`/`app.js`). This branch then merged `160ce4e` into `swarm/v64-switch-e2e` and the final
+rerun asserts both fixes. `evidence.defectsFound` carries both records with final status
+`FIXED upstream by w128 at 160ce4e (merged into this branch); observed fixed in this rerun`.
 
-`resetWorkspaceMemory()` clears `#v3-view`, sidebar/nav project options, the queue box and the input,
-but it does **not** clear/re-render the composer plugin-tools host (`#v3-tools-picker`). After A signs
-out, its hidden `role="status" aria-live="polite"` element `.shall-pd-tools-restriction-text` (from
-`pluginDiscover.js`) still says:
+### A07-UI-1 — FIXED by w128: hidden old-account DOM survived sign-out in the plugin-tools host
 
+**Before the fix:** `resetWorkspaceMemory()` cleared `#v3-view`, sidebar/nav project options, the queue
+box and the input, but not the composer plugin-tools host (`#v3-tools-picker`). After A signed out, its
+hidden `role="status" aria-live="polite"` element `.shall-pd-tools-restriction-text` (from
+`pluginDiscover.js`) still said
 `Restricted: Workspace: Default · Project: W129 OWNER A PROJECT (account-only) · Agent: Any agent.`
+It was hidden (`composerHidden:true`, `renderedRects:0`, `body.innerText` had no A marker) and a B
+sign-in is a fresh document with zero A markers, but the DOM-level “account data cleared on sign-out”
+claim was not strict until the next `renderToolsPickerHost()` or a reload.
 
-- Not visible: `#v3-composer-wrap` is hidden at the auth boundary (`composerHidden:true`,
-  `renderedRects:0`, `body.innerText` has no A marker).
-- LocalStorage/sessionStorage and every visible A family are clean (draft, queue, goal, messages,
-  badge count all gone; `checks.signOutClearsA.markersLeftVisible: []`).
-- A B sign-in is a fresh document with **zero** A markers anywhere (verified), and the late response
-  changes no marker at all. So B never sees it; the defect is that the DOM-level
-  “account data cleared on sign-out” claim is not strict until the next `renderToolsPickerHost()` or a
-  reload. The `role="status" aria-live` node also remains in the document while the composer is hidden (not asserted to be announced).
-- Evidence: `checks.signOutClearsA.hiddenDomResidualAfterSignOut` and `defectsFound[0]`.
-- Suggested minimal fix (owner of `v3-client.js` after w128): clear or re-render the tools picker
-  host from `resetWorkspaceMemory()` (e.g. call the guarded `renderToolsPickerHost()` after auth state
-  is cleared, which already sets `host.innerHTML=''` + `hidden` when `authContentAllowed()` is false),
-  and add a VM assertion.
+**After the fix (observed in the post-merge rerun):** `resetWorkspaceMemory()` now clears and hides
+the host:
+`const toolsHost = $('#v3-tools-picker'); if (toolsHost) { toolsHost.innerHTML = ''; toolsHost.hidden = true; }`.
+The rerun records `checks.signOutClearsA.hiddenDomResidualAfterSignOut: {markers: [], host:true,
+hostInnerHtmlLength:0, hostHidden:true, namesOldProject:false, selector:null, text:null, ...}`,
+`toolsPickerCleared:true`, `allAMarkersAfterSignOut:[]`, and
+`lateResponseAfterSignOut.htmlResidualMarkersUnchangedFromSignOut: []` (the late A transcript adds
+nothing). The static test now guards the reset line and fails if it disappears.
+`defectsFound[0].observedInThisRerun` holds the values.
 
-### A07-AUTH-1 — “Switch account” `prompt=select_account` hint is dropped server-side
+### A07-AUTH-1 — FIXED by w128: “Switch account” `prompt=select_account` hint was dropped server-side
 
-The UI switch-account modal sends
+**Before the fix:** the UI switch-account modal sent
 `{returnTo:'/v3', channel:'web', intent:'switch_account', switchAccount:true, prompt:'select_account'}`
-to `POST /api/v1/auth/google/start`. The server only forwards a `prompt` to the authorization URL when
-`intent === 'reauth'` (`wantsReauth`); `switch_account` is treated as an ordinary sign-in, so the actual
-loopback IdP authorization URL had **no `prompt` query param** (`idpAuthorizePromptParam: null`,
-`serverDroppedSelectAccountPrompt: true`). A real Google authorization without `prompt=select_account`
-may silently reuse the still-signed-in Google account, so “Switch account” can sign back into the same
-account. The loopback switch still reached B/A only because the test selects `test_user` (which the
-production IdP has no equivalent of).
+to `POST /api/v1/auth/google/start`, but the server only forwarded `prompt` when `intent === 'reauth'`.
+The actual loopback IdP authorization URL had no `prompt` query param (`idpAuthorizePromptParam:null`,
+`serverDroppedSelectAccountPrompt:true`). A real Google authorization without `prompt=select_account`
+might silently reuse the old Google account, so “Switch account” could sign back into the same account.
 
-- Evidence: `checks.switchBackA.{startRequest,idpAuthorizePromptParam,serverDroppedSelectAccountPrompt}`;
-  `wire.startRequests` vs `wire.idpAuthorizeRequests`.
-- This was documented as a forward-compatible hint in the w47 handoff; A07 makes the consequence
-  concrete. Suggested fix: pass a bounded `prompt:'select_account'` from `switch_account` intents
-  (or a dedicated intent branch) through `beginGoogleAuthorization`; add a route test + rerun this E2E
-  asserting `idpAuthorizePromptParam === 'select_account'`.
+**After the fix (observed in the post-merge rerun):** `google/start` now computes
+`wantsAccountChoice = !wantsOwnerLink && (intent === 'switch_account' || intent === 'add_account')`
+and forwards `prompt:'select_account'` for those intents too. The rerun records
+`checks.switchBackA.idpAuthorizePromptParam: 'select_account'`,
+`accountChoicePromptForwarded:true`, `serverDroppedSelectAccountPrompt:false` on the real loopback
+authorization URL; `wire.startRequests` still shows the UI's `prompt:'select_account'` body.
+`defectsFound[1].observedInThisRerun` holds the values. The static test asserts the
+`wantsAccountChoice` line.
 
 ### Not a defect / limits observed
 
@@ -148,8 +151,8 @@ production IdP has no equivalent of).
 | Command | Result |
 |---|---|
 | `node --test apps/local-runtime/test/v64-switch-live-e2e.test.js` (default) | **2 tests · 1 pass · 0 fail · 1 skipped** — static contract passes, live E2E skipped (`SHALL_V64_SWITCH_E2E` unset) |
-| `SHALL_V64_SWITCH_E2E=1 … node --test --test-reporter=spec apps/local-runtime/test/v64-switch-live-e2e.test.js` | **2 tests · 2 pass · 0 fail**; live E2E ~12.7 s; Chromium **161.0.8219.4**, 1440×900 headless light; evidence `ok:true` (also passed three consecutive runs during development) |
-| `node --test --test-concurrency=1 apps/local-runtime/test/*.test.js` | **816 tests · 800 pass · 0 fail · 0 cancelled · 16 skipped · exit 0** (~168 s; the 16 skips are the existing opt-in/external probes incl. this new live E2E) |
+| `SHALL_V64_SWITCH_E2E=1 … node --test --test-reporter=spec apps/local-runtime/test/v64-switch-live-e2e.test.js` | **2 tests · 2 pass · 0 fail** (post-merge rerun, live E2E ~12.8 s; Chromium **161.0.8219.4**, 1440×900 headless light; evidence `ok:true`, `finishedAt` 2026-12-22T04:13:32Z (second consecutive post-merge pass)). Also passed three consecutive pre-merge runs and the post-merge run. |
+| `node --test --test-concurrency=1 apps/local-runtime/test/*.test.js` (after merging `160ce4e`) | **825 tests · 808 pass · 0 fail · 0 cancelled · 17 skipped · exit 0** (~145 s; the 17 skips are the existing opt-in/external probes incl. this new live E2E). Pre-merge same suite: 816 · 800 pass · 0 fail · 16 skipped. |
 | `node --check apps/local-runtime/test/v64-switch-live-e2e.test.js` | pass |
 | `npm ci --ignore-scripts` in this worktree | 65 packages, exit 0 (playwright-core 1.66.1 at the root) |
 
@@ -166,14 +169,14 @@ settings, worker seam), `accounts`, `fixture` (ownerA/otherB ids), `checks`, `wi
 |---|---|
 | `signInOwnerUI` | landing→loopback IdP→callback→/v3, verified `/me`, HttpOnly cookie, session tail |
 | `ownerAState` | A project/goal/action ids; running row status/lease/initiator; worker started list; queue tray/rows; goal strips; sidebar counts; draft key |
-| `signOutClearsA` | logout 200 body fields; landing `/v3`; input cleared; no visible/storage A markers; no draft/project/workspace mirrors; **hiddenDomResidualAfterSignOut** (finding) |
+| `signOutClearsA` | logout 200 body fields; landing `/v3`; input cleared; **allAMarkersAfterSignOut `[]`**; no draft/project/workspace mirrors; **hiddenDomResidualAfterSignOut** now `{markers: [], hostInnerHtmlLength: 0, hostHidden: true, namesOldProject: false}` + `toolsPickerCleared: true` (A07-UI-1 fixed) |
 | `lateResponseAfterSignOut` | held real transcript 200 / 2618 bytes / 1 message / contains A running text; released after sign-out; landing persists; visible + storage A markers `[]`; HTML residual unchanged; draft not restored |
 | `signInOtherB` | B email/subject; only B project option; account button; sessionStorage hint is B; A markers `[]` |
 | `serverIsolation` | 7 denied reads (404/403 + code + 0 leaked markers), denied mutation 404 + 0 inserted rows, B-only workspace/project lists |
 | `bOwnData` | B goal/queue/bubble/draft visible, only B project, only B prompt row, no `work:needsAction`, sidebar queue 1 |
 | `jobContinuesServerSide` | while B signed in: A running/lease initiator; worker started once; gate held; after release: completed + output text + lease cleared; completed while B signed in; A queued prompt then claimed; B page after completion has no A markers |
 | `twoSimultaneousSessions` | second A context sees A running prompt/badge/queue and later the result; B page unchanged |
-| `switchBackA` | switch modal text; start request fields; IdP prompt param `null` (finding 2); test_user 0; state checks |
+| `switchBackA` | switch modal text; start request fields; **`idpAuthorizePromptParam: 'select_account'`**, `accountChoicePromptForwarded: true`, `serverDroppedSelectAccountPrompt: false` (A07-AUTH-1 fixed); test_user 0; state checks |
 | `afterSwitchBackA` | result visible; bubbles/assistant (result token substituted); goal strips; queue row; sidebar counts; project options; B markers `[]`; B draft keys `[]`; pre-switch A draft not resurrected |
 | `authEpoch` | epoch 1 → `signed_out` → all memory 0 after sign-out; epoch 0 after B load; epoch 0 after switch back A; epoch 0 on A conversation with messages/goals/queue/action restored |
 | `redirectsAndAborts` | 3 auth redirect loops, main-frame navigations, navigation aborts (none this run), note |
@@ -217,8 +220,9 @@ node --test --test-concurrency=1 apps/local-runtime/test/*.test.js
   output claimed).
 - **Headless Chromium 1440×900 light** only; no physical mobile, native WKWebView, screen reader,
   dark theme or VoiceOver pass.
-- **A07 remains “Partial with evidence”** until the two findings are fixed and this E2E re-run by the
-  follow-up owner; the UI/provider wiring gaps (B's owner-only badge families, real Google) remain.
+- **Both findings are fixed by w128 (`160ce4e`) and observed fixed in the post-merge rerun.** What
+  remains outside this evidence: real Google sign-in (A02 Blocked) and the other A05/A06 wiring gaps
+  (B's owner-only badge families still return 403).
 - The late response is real content whose delivery timing is controlled by `route.fetch()` +
   `route.fulfill()` after sign-out; that is the mechanism under test, not a mocked response.
 - Auth epoch numbers are CDP evidence; the primary epoch proof is the observable late-response

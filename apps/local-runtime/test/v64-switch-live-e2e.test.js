@@ -114,6 +114,17 @@ test('V6.4 A07 static: the switch boundary clears account state, bumps the auth 
   assert.ok(APP_SOURCE.includes('worker: (run, ctx) => goalAwarePromptWorker(run, ctx, promptWorker),'));
   assert.ok(APP_SOURCE.includes('const goalAwarePromptWorker = async (run, ctx, innerWorker) => {'));
   assert.ok(API_SOURCE_LINE > 0, 'api() exists in v3-client.js');
+
+  // w128 fixes that close the two findings recorded before its merge (160ce4e):
+  // resetWorkspaceMemory now clears the tool-picker restriction DOM, and the
+  // google/start route now forwards prompt=select_account for switch_account and
+  // add_account intents (not only reauth).
+  assert.ok(CLIENT_SOURCE.includes("const toolsHost = $('#v3-tools-picker'); if (toolsHost) { toolsHost.innerHTML = ''; toolsHost.hidden = true; }"),
+    'A07-UI-1 regression: resetWorkspaceMemory must clear the #v3-tools-picker host');
+  assert.ok(APP_SOURCE.includes("const wantsAccountChoice = !wantsOwnerLink && (intent === 'switch_account' || intent === 'add_account');"),
+    'A07-AUTH-1 regression: google/start must recognise switch_account/add_account account-choice intents');
+  assert.ok(APP_SOURCE.includes('...(wantsReauth || wantsAccountChoice ? { prompt: \'select_account\' } : {}),'),
+    'A07-AUTH-1 regression: the account-choice prompt must be forwarded to the authorization URL');
 });
 
 // ---------------------------------------------------------------------------
@@ -770,18 +781,20 @@ test('V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP 
     assert.equal(new URL(base + aSignedOut.url).search, '', 'sign-out drops the old project/conversation query');
     assert.equal(aSignedOut.signinVisible, true, 'signed-out landing shown');
     assert.equal(aSignedOut.inputValue, '', 'composer input is cleared at the sign-out boundary');
-    // Visible DOM + reload mirrors must be clean. A known residual exists in the
-    // hidden composer plugin-tools host (#v3-tools-picker): resetWorkspaceMemory
-    // does not re-render it, so its aria-live restriction summary still names the
-    // old project until the next render/navigation. Record it as a defect and
-    // require that NOTHING visible or storage-backed leaks.
+    // w128 fix (merged 160ce4e): resetWorkspaceMemory now clears/hides the
+    // composer plugin-tools host (#v3-tools-picker) so its aria-live restriction
+    // summary no longer names the previous account project after sign-out.
+    // A07-UI-1 was observed before that merge; this rerun requires zero residual.
     const aSignedOutVisible = [aSignedOut.bodyText, JSON.stringify(aSignedOut.localStorage), JSON.stringify(aSignedOut.sessionStorage)].join('\n');
     assert.deepEqual(markerHits(aSignedOutVisible, A_MARKERS), [], 'sign-out clears every visible A marker, localStorage and sessionStorage');
     const residualAfterSignOut = await pageA.evaluate((projectName) => {
       const el = document.querySelector('.shall-pd-tools-restriction-text');
+      const host = document.querySelector('#v3-tools-picker');
       const composer = document.querySelector('#v3-composer-wrap');
       return {
-        host: Boolean(document.querySelector('#v3-tools-picker')),
+        host: Boolean(host),
+        hostInnerHtmlLength: host ? host.innerHTML.length : null,
+        hostHidden: host ? host.hidden : null,
         selector: el ? '.shall-pd-tools-restriction-text (inside #v3-tools-picker)' : null,
         text: el ? el.textContent.trim() : null,
         namesOldProject: Boolean(el && el.textContent.includes(projectName)),
@@ -791,16 +804,11 @@ test('V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP 
       };
     }, A.projectName);
     const residualHtmlMarkers = markerHits(aSignedOut.html, A_MARKERS);
-    assert.deepEqual(residualHtmlMarkers.filter((m) => m !== A.projectName), [], 'only the hidden plugin-tools restriction summary may still hold the old project name');
-    assert.equal(residualAfterSignOut.namesOldProject, residualHtmlMarkers.includes(A.projectName), 'the recorded residual is the plugin-tools restriction summary');
-    assert.equal(residualAfterSignOut.bodyInnerTextIncludesProject, false, 'residual old project name is not visible in innerText');
-    if (residualHtmlMarkers.length) {
-      evidence.defectsFound.push({
-        id: 'A07-UI-1', status: 'reported, not fixed in this slice (v3-client/app.js frozen while other workers are active)',
-        summary: 'After sign-out, resetWorkspaceMemory clears the shell but not the composer plugin-tools host (#v3-tools-picker). Its aria-live .shall-pd-tools-restriction-text still names the previous account project (and tool restrictions) in hidden DOM until the next renderToolsPickerHost()/document reload. It is not visible (composer hidden, innerText has no A marker) and a B sign-in is a fresh document, but the DOM is not cleared at the boundary. Reset/render the tools picker in resetWorkspaceMemory.',
-        detail: residualAfterSignOut,
-      });
-    }
+    assert.deepEqual(residualHtmlMarkers, [], 'A07-UI-1 fixed: sign-out clears every A marker from the full DOM (incl. #v3-tools-picker restriction text), localStorage and sessionStorage');
+    assert.equal(residualAfterSignOut.namesOldProject, false, 'A07-UI-1 fixed: the plugin-tools restriction summary no longer names A project');
+    assert.equal(residualAfterSignOut.hostInnerHtmlLength, 0, 'A07-UI-1 fixed: #v3-tools-picker innerHTML is cleared');
+    assert.equal(residualAfterSignOut.hostHidden, true, 'A07-UI-1 fixed: #v3-tools-picker is hidden');
+    assert.equal(residualAfterSignOut.bodyInnerTextIncludesProject, false, 'old project name is not visible in innerText');
     assert.deepEqual(Object.keys(aSignedOut.localStorage).filter((k) => k.startsWith('shall.v3.draft.') || k.startsWith('shall.v3.conversation.')), [], 'draft + conversation mirrors removed');
     assert.equal(aSignedOut.localStorage['shall.v3.project'], undefined);
     assert.equal(aSignedOut.localStorage['shall.v3.workspaceId'], undefined);
@@ -812,6 +820,8 @@ test('V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP 
       draftsAfterSignOut: Object.keys(aSignedOut.localStorage).filter((k) => k.startsWith('shall.v3.draft.')),
       markersLeftVisible: markerHits(aSignedOutVisible, A_MARKERS),
       hiddenDomResidualAfterSignOut: { markers: residualHtmlMarkers, ...residualAfterSignOut },
+      toolsPickerCleared: residualAfterSignOut.hostInnerHtmlLength === 0 && residualAfterSignOut.hostHidden === true,
+      allAMarkersAfterSignOut: markerHits(uiText(aSignedOut), A_MARKERS),
       projectMirror: aSignedOut.localStorage['shall.v3.project'] ?? null,
       workspaceMirror: aSignedOut.localStorage['shall.v3.workspaceId'] ?? null,
       accountButton: aSignedOut.accountButton,
@@ -828,7 +838,8 @@ test('V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP 
     assert.equal(afterLateRelease.signinVisible, true, 'late A response must not replace the signed-out landing');
     assert.deepEqual(markerHits(afterLateRelease.bodyText, A_MARKERS), [], 'late A response must not paint any visible A data after sign-out');
     assert.deepEqual(markerHits(JSON.stringify(afterLateRelease.localStorage) + JSON.stringify(afterLateRelease.sessionStorage), A_MARKERS), [], 'late A response must not write A data into storage');
-    assert.deepEqual(markerHits(afterLateRelease.html, A_MARKERS), markerHits(aSignedOut.html, A_MARKERS), 'late A response must not add or change any A marker in the DOM');
+    assert.deepEqual(markerHits(afterLateRelease.html, A_MARKERS), [], 'A07-UI-1 fixed + late response rejected: no A marker in the full DOM after release');
+    assert.deepEqual(markerHits(uiText(afterLateRelease), A_MARKERS), [], 'late A response must not paint/write any A data after sign-out');
     assert.equal(afterLateRelease.inputValue, '', 'late A response must not restore the draft into the composer');
     assert.equal(afterLateRelease.lockScreen, false);
     checks.lateResponseAfterSignOut = {
@@ -1079,6 +1090,7 @@ test('V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP 
     assert.ok(switchIdp.length >= 1, 'the switch reached the loopback IdP authorization endpoint');
     const switchIdpEntry = switchIdp.at(-1);
     assert.equal(switchIdpEntry.selectedTestUser, 0, 'loopback IdP selected account A');
+    assert.equal(switchIdpEntry.promptParam, 'select_account', 'A07-AUTH-1 fixed: google/start forwards prompt=select_account for switch_account');
     checks.switchBackA = {
       via: 'account menu Switch account → Switch account modal Continue to Google → sign out here → POST /auth/google/start intent switch_account → loopback IdP test_user=0 → callback → /v3',
       modalText: switchModalText.slice(0, 300),
@@ -1086,11 +1098,9 @@ test('V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP 
       idpAuthorizePromptParam: switchIdpEntry.promptParam,
       idpAuthorizeHasState: switchIdpEntry.hasState, idpRedirectIsCallback: switchIdpEntry.redirectIsCallback,
       idpSelectedTestUser: switchIdpEntry.selectedTestUser,
+      serverDroppedSelectAccountPrompt: switchIdpEntry.promptParam !== 'select_account',
+      accountChoicePromptForwarded: switchIdpEntry.promptParam === 'select_account',
     };
-    if (!switchIdpEntry.promptParam) {
-      // Not a data leak; recorded because the UI asked for an account chooser.
-      checks.switchBackA.serverDroppedSelectAccountPrompt = true;
-    }
     await waitFor(() => pageA.evaluate((pid) => [...document.querySelectorAll('#v3-sidebar-project option')].some((o) => o.value === pid), aProjectId), { timeoutMs: 20000, label: 'A project options loaded after switching back' });
     const afterSwitchA = await snapshot();
     assert.equal(new URL(base + afterSwitchA.url).pathname, '/v3');
@@ -1217,6 +1227,30 @@ test('V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP 
       note: 'The real browser followed start → loopback IdP → /api/v1/auth/google/callback → /v3; background polls aborted by a document navigation (net::ERR_ABORTED) were recorded and did not error the app.',
     };
 
+    // Both findings reported before w128 merged are fixed upstream at 160ce4e
+    // (w128) and observed fixed in this rerun. Keep the defect records with
+    // their final status + the observed evidence from this run.
+    evidence.defectsFound = [
+      {
+        id: 'A07-UI-1', status: 'FIXED upstream by w128 at 160ce4e (merged into this branch); observed fixed in this rerun',
+        summary: 'Before the fix, sign-out left the hidden composer plugin-tools host (#v3-tools-picker) restriction summary naming the previous account project. resetWorkspaceMemory now clears #v3-tools-picker innerHTML and hides it; this rerun asserts zero A markers in the full DOM after sign-out and after the late response release.',
+        observedInThisRerun: {
+          allAMarkersAfterSignOut: checks.signOutClearsA.allAMarkersAfterSignOut,
+          toolsPickerCleared: checks.signOutClearsA.toolsPickerCleared,
+          hostInnerHtmlLength: residualAfterSignOut.hostInnerHtmlLength, hostHidden: residualAfterSignOut.hostHidden,
+          namesOldProject: residualAfterSignOut.namesOldProject,
+        },
+      },
+      {
+        id: 'A07-AUTH-1', status: 'FIXED upstream by w128 at 160ce4e (merged into this branch); observed fixed in this rerun',
+        summary: 'Before the fix, the server only forwarded prompt=select_account for reauth, dropping the UI switch_account/add_account prompt hint. google/start now recognises switch_account/add_account as account-choice intents and forwards prompt=select_account to the authorization URL; this rerun observed prompt=select_account on the real loopback authorize URL.',
+        observedInThisRerun: {
+          startRequest: checks.switchBackA.startRequest,
+          idpAuthorizePromptParam: switchIdpEntry.promptParam,
+          accountChoicePromptForwarded: true,
+        },
+      },
+    ];
     evidence.ok = true;
   } catch (error) {
     evidence.error = String(error?.stack || error?.message || error);
