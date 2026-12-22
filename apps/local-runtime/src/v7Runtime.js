@@ -8,10 +8,17 @@
 // side-effect free.
 //
 // Hard limits of this slice:
-//   - It never dispatches, kills, cancels, reassigns workers, unloads models or
-//     calls a provider/network. Watchdog decisions are advisory records only;
+//   - It never dispatches, kills, cancels, reassigns workers or calls a
+//     provider/network. Watchdog decisions are advisory records only;
 //     automatic observations always report `reassignAllowed: false` because no
 //     real ownership fencing consumer exists yet.
+//   - The ONLY model side effect is the explicit, default-OFF
+//     `hardwareUnload` opt-in: the hardware evaluator's idle-model hint is
+//     executed through an injected `unloadModel(name)` (Ollama `keep_alive:0`
+//     warm-model eviction) with a bounded timeout and a pre-call re-validation
+//     against fresh `loadedModels` facts. It never deletes, pulls, kills or
+//     touches unmanaged/busy/pinned/loading models, and never runs while facts
+//     are incomplete/fail-safe.
 //   - Budget reservations are the only spend gate it offers: callers must call
 //     `reserveBudget()` BEFORE dispatch and reconcile/release afterwards. The
 //     scheduler is NOT changed to enforce the ledger (no claim in this slice).
@@ -30,7 +37,7 @@ import {
   createWatchdogState, applyWatchdogObservation, deserializeWatchdogState,
 } from '../../../packages/shall-execute/src/runWatchdog.js';
 import {
-  evaluateHardwareIntelligence, HardwareIntelligenceError,
+  evaluateHardwareIntelligence, runHardwareIntelligenceCycle, HardwareIntelligenceError,
   HARDWARE_PROFILE_IDS,
 } from '../../../packages/shall-product/src/hardwareIntelligence.js';
 
@@ -46,6 +53,16 @@ export const V7_MAX_WATCHDOG_RUNS = 200;
 export const V7_PROMPT_RESERVATION_NOTE_PREFIX = 'v7:prompt:';
 export const V7_PROMPT_RESERVATION_DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const V7_ENFORCEMENT_STATUS_SCHEMA = 'shall.v7Enforcement.status.v1';
+// V7 C2 hardware idle-release executor (explicit opt-in, default OFF).
+// `cooldownMs` is both the no-repeat window after a successful unload and the
+// base exponential-backoff delay after a failed one.
+export const V7_HARDWARE_UNLOAD_DEFAULTS = Object.freeze({
+  timeoutMs: 5_000,
+  cooldownMs: 30_000,
+  maxCooldownMs: 10 * 60_000,
+  refreshTimeoutMs: 2_500,
+  maxRecords: 100,
+});
 // Stable executor identity for observations derived from prompt_runs. The
 // scheduler's `provider` column is only filled at completion, so using it for
 // the first observation would conflict with the watchdog's provider binding.
@@ -256,6 +273,135 @@ export function collectHardwareJobs(db, scheduler = null, { limit = 100 } = {}) 
 }
 
 // ---------------------------------------------------------------------------
+// C2 idle model release executor (explicit opt-in, default OFF)
+// ---------------------------------------------------------------------------
+
+function emptyHardwareUnloadState() {
+  return {
+    records: {},
+    totals: { attempted: 0, released: 0, failed: 0, skipped: 0 },
+    last: null,
+  };
+}
+
+function nonNegativeIntOrZero(value) {
+  return Number.isInteger(value) && value >= 0 ? value : 0;
+}
+
+function finiteMsOrNull(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function shortErrorMessage(error) {
+  try {
+    const raw = error && typeof error === 'object' && typeof error.message === 'string'
+      ? error.message
+      : String(error);
+    const firstLine = raw.split(/\r?\n/, 1)[0].trim();
+    return (firstLine || 'unknown error').slice(0, 240);
+  } catch {
+    return 'unknown error';
+  }
+}
+
+/**
+ * Validate persisted unload bookkeeping loaded from the KV document. Bad /
+ * older shapes degrade to the empty state (never to a fabricated success).
+ */
+export function sanitizeHardwareUnloadState(raw) {
+  const out = emptyHardwareUnloadState();
+  if (!isRecord(raw)) return out;
+  if (isRecord(raw.records)) {
+    for (const [id, entry] of Object.entries(raw.records)) {
+      if (!id || !isRecord(entry)) continue;
+      out.records[id] = {
+        attempts: nonNegativeIntOrZero(entry.attempts),
+        totalAttempts: nonNegativeIntOrZero(entry.totalAttempts),
+        lastAttemptAt: finiteMsOrNull(entry.lastAttemptAt),
+        lastSuccessAt: finiteMsOrNull(entry.lastSuccessAt),
+        lastSkipAt: finiteMsOrNull(entry.lastSkipAt),
+        lastOutcome: typeof entry.lastOutcome === 'string' ? entry.lastOutcome.slice(0, 32) : null,
+        lastError: typeof entry.lastError === 'string' ? entry.lastError.slice(0, 300) : null,
+        lastSkipReason: typeof entry.lastSkipReason === 'string' ? entry.lastSkipReason.slice(0, 64) : null,
+        nextAttemptAt: finiteMsOrNull(entry.nextAttemptAt),
+      };
+    }
+  }
+  if (isRecord(raw.totals)) {
+    out.totals = {
+      attempted: nonNegativeIntOrZero(raw.totals.attempted),
+      released: nonNegativeIntOrZero(raw.totals.released),
+      failed: nonNegativeIntOrZero(raw.totals.failed),
+      skipped: nonNegativeIntOrZero(raw.totals.skipped),
+    };
+  }
+  if (isRecord(raw.last)) {
+    const last = {};
+    for (const key of ['id', 'outcome', 'error', 'reason']) {
+      if (typeof raw.last[key] === 'string') last[key] = raw.last[key].slice(0, 300);
+    }
+    for (const key of ['at', 'durationMs', 'nextAttemptAt']) {
+      const value = finiteMsOrNull(raw.last[key]);
+      if (value !== null) last[key] = value;
+    }
+    if (typeof raw.last.ok === 'boolean') last.ok = raw.last.ok;
+    if (isRecord(raw.last.release)) {
+      last.release = {
+        reasonCodes: Array.isArray(raw.last.release.reasonCodes)
+          ? raw.last.release.reasonCodes.filter((code) => typeof code === 'string').slice(0, 10) : [],
+        idleMs: finiteMsOrNull(raw.last.release.idleMs),
+        bytes: finiteMsOrNull(raw.last.release.bytes),
+      };
+    }
+    out.last = last;
+  }
+  return out;
+}
+
+/**
+ * Same eligibility rule as the pure evaluator's release selection, applied
+ * again to the freshest loadedModels facts immediately before an unload call.
+ * Returns null when releasable, otherwise a stable skip reason.
+ */
+export function loadedModelReleaseEligibility(model, { idleThresholdMs = null, nowMs = Date.now(), futureSkewMs = 120_000 } = {}) {
+  if (!isRecord(model)) return 'missing';
+  if (typeof model.id !== 'string' || !model.id.trim()) return 'invalid';
+  const owner = model.owner === 'shall' ? 'shall' : model.owner === 'other' ? 'other' : 'unknown';
+  const managed = typeof model.managed === 'boolean' ? model.managed : owner === 'shall';
+  if (managed !== true) return 'unmanaged';
+  if (model.busy === true) return 'busy';
+  if (model.pinned === true) return 'pinned';
+  const state = typeof model.state === 'string' && model.state.trim() ? model.state.trim().toLowerCase() : 'loaded';
+  if (state !== 'loaded') return 'not-loaded';
+  const idle = typeof model.idle === 'boolean' ? model.idle : null;
+  let idleMs = Number.isFinite(model.idleMs) && model.idleMs >= 0 ? model.idleMs : null;
+  if (idleMs === null && model.lastUsedAt !== undefined && model.lastUsedAt !== null) {
+    const usedMs = typeof model.lastUsedAt === 'number' ? model.lastUsedAt : Date.parse(String(model.lastUsedAt));
+    if (Number.isFinite(usedMs) && usedMs - nowMs <= futureSkewMs) idleMs = Math.max(0, nowMs - usedMs);
+  }
+  if (idle === false) return 'not-idle';
+  if (idle === true) return null;
+  if (idle === null && idleMs !== null && Number.isFinite(idleThresholdMs) && idleMs >= idleThresholdMs) return null;
+  return 'idle-unknown';
+}
+
+/** Bound an awaited call; stops waiting (never kills) when the timer fires. */
+function withBoundedTimeout(value, ms, message) {
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(message);
+      error.code = 'v7/unload-timeout';
+      reject(error);
+    }, ms);
+    timer.unref?.();
+  });
+  return Promise.race([Promise.resolve(value), timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Claim-time enforcement policy (opt-in; see docs/implementation/workstreams/
 // v7-runtime-enforcement.md). The helpers below never dispatch anything: they
 // only decide whether a prompt claim may proceed and, for a bounded cost
@@ -353,6 +499,18 @@ export function createV7Runtime({
   watchdogAdmissionBlock = false,
   promptCostEstimator = null,
   promptCostActual = null,
+  // C2 idle model release: explicit opt-in, default OFF. `unloadModel(name)`
+  // must be the existing Ollama runtime client's warm-model unload (never a
+  // delete/pull/kill); `refreshLoadedModels` (optional) re-reads the running
+  // inventory before the call; `noteModelUnloaded` (optional) keeps a cached
+  // facts source accurate after a success.
+  hardwareUnload = false,
+  unloadModel = null,
+  refreshLoadedModels = null,
+  noteModelUnloaded = null,
+  hardwareUnloadTimeoutMs = V7_HARDWARE_UNLOAD_DEFAULTS.timeoutMs,
+  hardwareUnloadCooldownMs = V7_HARDWARE_UNLOAD_DEFAULTS.cooldownMs,
+  hardwareUnloadMaxCooldownMs = V7_HARDWARE_UNLOAD_DEFAULTS.maxCooldownMs,
 } = {}) {
   if (!db || typeof db.prepare !== 'function') {
     throw new V7RuntimeError('v7/invalid-db', 'createV7Runtime requires the canonical SQLite store', 500);
@@ -386,6 +544,7 @@ export function createV7Runtime({
     profile: normalizeV7HardwareProfile(typeof hardwareProfile === 'string' ? hardwareProfile : 'balanced') ?? 'balanced',
     state: null,
     evaluatedAt: null,
+    unloads: emptyHardwareUnloadState(),
   };
   // Additive enforcement state (same KV row as the ledger, so a reservation
   // and the prompt that owns it are always restored together).
@@ -423,6 +582,25 @@ export function createV7Runtime({
       if (isRecord(doc.hardware.state)) {
         hardware.state = doc.hardware.state;
         hardware.evaluatedAt = typeof doc.hardware.evaluatedAt === 'string' ? doc.hardware.evaluatedAt : null;
+      }
+      hardware.unloads = sanitizeHardwareUnloadState(doc.hardware.unloads);
+      // Crash recovery: a persisted awaitingUnload WITHOUT a recorded
+      // successful unload means we stopped between the evaluator selection
+      // and the actual call (the record is written only after the call
+      // settles). Clear the flag so the evaluator may select it again (the
+      // persisted nextAttemptAt cooldown still applies). A recorded success
+      // keeps awaitingUnload=true until the model disappears from the facts.
+      if (isRecord(hardware.state) && isRecord(hardware.state.modelLifecycle)) {
+        let recovered = false;
+        const lifecycle = { ...hardware.state.modelLifecycle };
+        for (const [id, entry] of Object.entries(lifecycle)) {
+          if (!isRecord(entry) || entry.awaitingUnload !== true) continue;
+          if (hardware.unloads.records[id]?.lastOutcome !== 'released') {
+            lifecycle[id] = { ...entry, awaitingUnload: false };
+            recovered = true;
+          }
+        }
+        if (recovered) hardware.state = { ...hardware.state, modelLifecycle: lifecycle };
       }
     }
     if (!stateError && isRecord(doc?.enforcement)) {
@@ -913,7 +1091,261 @@ export function createV7Runtime({
     return {};
   }
 
-  function evaluateHardware(requestedProfile) {
+  // ---- C2 idle model release executor (explicit opt-in, default OFF) ------
+  // Only entered from evaluateHardware(..., { releaseIdle: true }) when
+  // hardwareUnload === true AND an unloadModel function was injected. The
+  // evaluator's pure selection (managed, proven idle, !busy, !pinned,
+  // state:'loaded', not awaiting-unload, past min-residency, failSafe=false)
+  // is applied a second time to the freshest facts right before the call.
+  const hardwareUnloadTimeout = Number.isFinite(Number(hardwareUnloadTimeoutMs)) && Number(hardwareUnloadTimeoutMs) > 0
+    ? Math.min(Math.floor(Number(hardwareUnloadTimeoutMs)), 60_000)
+    : V7_HARDWARE_UNLOAD_DEFAULTS.timeoutMs;
+  const hardwareUnloadCooldown = Number.isFinite(Number(hardwareUnloadCooldownMs)) && Number(hardwareUnloadCooldownMs) >= 0
+    ? Math.min(Math.floor(Number(hardwareUnloadCooldownMs)), 600_000)
+    : V7_HARDWARE_UNLOAD_DEFAULTS.cooldownMs;
+  const hardwareUnloadMaxCooldown = Number.isFinite(Number(hardwareUnloadMaxCooldownMs))
+    && Number(hardwareUnloadMaxCooldownMs) >= hardwareUnloadCooldown
+    ? Math.min(Math.floor(Number(hardwareUnloadMaxCooldownMs)), 24 * 60 * 60_000)
+    : Math.max(hardwareUnloadCooldown, V7_HARDWARE_UNLOAD_DEFAULTS.maxCooldownMs);
+  const hardwareUnloadInFlight = new Set();
+  let lastHardwareUnloadError = null;
+
+  const hardwareUnloadArmed = () => hardwareUnload === true && typeof unloadModel === 'function';
+
+  function hardwareUnloadDisabledReason() {
+    if (hardwareUnload !== true) return 'flag-off';
+    if (typeof unloadModel !== 'function') return 'unload-runtime-unavailable';
+    return null;
+  }
+
+  /** Clear awaitingUnload so the evaluator may select the id again later. */
+  function clearHardwareAwaitingUnload(id) {
+    const current = hardware.state;
+    if (!isRecord(current) || !isRecord(current.modelLifecycle)) return false;
+    const entry = current.modelLifecycle[id];
+    if (!isRecord(entry) || entry.awaitingUnload !== true) return false;
+    hardware.state = {
+      ...current,
+      modelLifecycle: { ...current.modelLifecycle, [id]: { ...entry, awaitingUnload: false } },
+    };
+    return true;
+  }
+
+  function pruneHardwareUnloadRecords() {
+    const records = hardware.unloads?.records;
+    if (!isRecord(records)) return;
+    const ids = Object.keys(records);
+    const max = V7_HARDWARE_UNLOAD_DEFAULTS.maxRecords;
+    if (ids.length <= max) return;
+    ids.sort((a, b) => (Number(records[b]?.lastAttemptAt ?? records[b]?.lastSkipAt ?? 0))
+      - (Number(records[a]?.lastAttemptAt ?? records[a]?.lastSkipAt ?? 0)));
+    for (const id of ids.slice(max)) delete records[id];
+  }
+
+  function hardwareUnloadStatus() {
+    const state = hardware.unloads ?? emptyHardwareUnloadState();
+    const records = Object.entries(state.records ?? {}).map(([id, rec]) => ({
+      id,
+      attempts: rec.attempts ?? 0,
+      totalAttempts: rec.totalAttempts ?? 0,
+      lastOutcome: rec.lastOutcome ?? null,
+      lastAttemptAt: rec.lastAttemptAt ?? null,
+      lastSuccessAt: rec.lastSuccessAt ?? null,
+      lastSkipAt: rec.lastSkipAt ?? null,
+      lastSkipReason: rec.lastSkipReason ?? null,
+      lastError: rec.lastError ?? null,
+      nextAttemptAt: rec.nextAttemptAt ?? null,
+      nextRetryAt: Number.isFinite(rec.nextAttemptAt) ? new Date(rec.nextAttemptAt).toISOString() : null,
+    })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const pendingReleaseIds = [];
+    const lifecycle = hardware.state?.modelLifecycle;
+    if (isRecord(lifecycle)) {
+      for (const [id, entry] of Object.entries(lifecycle)) {
+        if (isRecord(entry) && entry.awaitingUnload === true) pendingReleaseIds.push(id);
+      }
+    }
+    pendingReleaseIds.sort();
+    return {
+      enabled: hardwareUnload === true,
+      armed: hardwareUnloadArmed(),
+      disabledReason: hardwareUnloadDisabledReason(),
+      policy: {
+        optIn: true, defaultOff: true, unloadOnly: true, warmEvictOnly: true,
+        neverDeletes: true, neverPulls: true, neverKills: true, boundedTimeout: true,
+      },
+      timeoutMs: hardwareUnloadTimeout,
+      retryCooldownMs: hardwareUnloadCooldown,
+      maxRetryCooldownMs: hardwareUnloadMaxCooldown,
+      inFlightIds: [...hardwareUnloadInFlight].sort(),
+      pendingReleaseIds,
+      lastError: lastHardwareUnloadError,
+      last: state.last ? {
+        ...state.last,
+        release: state.last.release ? { ...state.last.release, reasonCodes: [...(state.last.release.reasonCodes ?? [])] } : null,
+      } : null,
+      totals: { ...state.totals },
+      records,
+    };
+  }
+
+  function recordHardwareUnloadSkip(id, reason, atMs, nextAttemptAt) {
+    const state = hardware.unloads;
+    const rec = isRecord(state.records[id]) ? state.records[id] : {
+      attempts: 0, totalAttempts: 0, lastAttemptAt: null, lastSuccessAt: null,
+      lastSkipAt: null, lastOutcome: null, lastError: null, lastSkipReason: null, nextAttemptAt: null,
+    };
+    rec.lastSkipAt = atMs;
+    rec.lastOutcome = 'skipped';
+    rec.lastSkipReason = reason;
+    state.records[id] = rec;
+    state.totals.skipped += 1;
+    state.last = {
+      id, at: atMs, ok: false, outcome: 'skipped', error: null, reason, durationMs: 0,
+      nextAttemptAt: Number.isFinite(nextAttemptAt) ? nextAttemptAt : (Number.isFinite(rec.nextAttemptAt) ? rec.nextAttemptAt : null),
+      release: null,
+    };
+    persist();
+    recordAuditEvent('v7.model_unload_skipped', { modelId: id, reason, at: atMs }, {
+      dedupeKey: `v7:unload-skip:${id}:${reason}`, minIntervalMs: 60_000,
+    });
+  }
+
+  function scheduleHardwareUnload(id, release, report, selectionNowMs) {
+    if (!hardwareUnloadArmed()) return false;
+    if (typeof id !== 'string' || !id.trim()) return false;
+    if (hardwareUnloadInFlight.has(id)) return false;
+    const state = hardware.unloads;
+    const existing = state.records[id];
+    if (existing && Number.isFinite(existing.nextAttemptAt) && selectionNowMs < existing.nextAttemptAt) {
+      clearHardwareAwaitingUnload(id);
+      recordHardwareUnloadSkip(id, 'cooldown', selectionNowMs, existing.nextAttemptAt);
+      return false;
+    }
+    hardwareUnloadInFlight.add(id);
+    const idleThresholdMs = Number.isFinite(report?.profile?.preset?.modelIdleMs) ? report.profile.preset.modelIdleMs : null;
+    const startedAtMs = clock();
+    const releaseSummary = {
+      reasonCodes: Array.isArray(release?.reasonCodes) ? release.reasonCodes.filter((code) => typeof code === 'string').slice(0, 10) : [],
+      idleMs: Number.isFinite(release?.idleMs) ? release.idleMs : null,
+      bytes: Number.isFinite(release?.bytes) ? release.bytes : null,
+    };
+    recordAuditEvent('v7.model_unload_requested', {
+      modelId: id, reasonCodes: releaseSummary.reasonCodes, idleMs: releaseSummary.idleMs,
+      bytes: releaseSummary.bytes, budget: report?.models?.budget ?? null,
+      profile: report?.profile?.requested ?? null, at: startedAtMs,
+    });
+
+    void (async () => {
+      let outcome = 'failed';
+      let errorText = null;
+      let skipReason = null;
+      try {
+        if (typeof refreshLoadedModels === 'function') {
+          const refreshMs = Math.min(hardwareUnloadTimeout, V7_HARDWARE_UNLOAD_DEFAULTS.refreshTimeoutMs);
+          try {
+            const refreshed = await withBoundedTimeout(
+              Promise.resolve().then(() => refreshLoadedModels()),
+              refreshMs,
+              `model inventory refresh timed out after ${refreshMs} ms`,
+            );
+            if (refreshed && refreshed.ok === false) {
+              throw new Error(refreshed.error || 'model inventory unavailable');
+            }
+          } catch (refreshError) {
+            const wrapped = new Error(`model inventory refresh failed: ${shortErrorMessage(refreshError)}`);
+            wrapped.code = 'v7/unload-inventory-failed';
+            throw wrapped;
+          }
+        }
+        // Re-validate against the freshest loadedModels facts immediately
+        // before the unload call. A model that became busy/pinned/loading or
+        // is no longer idle is skipped (never unloaded).
+        const currentModels = resolveLoadedModels();
+        const current = Array.isArray(currentModels)
+          ? currentModels.find((model) => isRecord(model) && model.id === id)
+          : undefined;
+        const blocked = loadedModelReleaseEligibility(current, { idleThresholdMs, nowMs: clock() });
+        if (blocked) {
+          skipReason = blocked;
+          outcome = 'skipped';
+          clearHardwareAwaitingUnload(id);
+        } else {
+          await withBoundedTimeout(
+            Promise.resolve().then(() => unloadModel(id)),
+            hardwareUnloadTimeout,
+            `model unload timed out after ${hardwareUnloadTimeout} ms`,
+          );
+          outcome = 'released';
+          try { if (typeof noteModelUnloaded === 'function') noteModelUnloaded(id); } catch { /* cache bookkeeping only */ }
+        }
+      } catch (error) {
+        outcome = 'failed';
+        errorText = shortErrorMessage(error);
+      } finally {
+        try {
+          const finishedAt = clock();
+          const durationMs = Math.max(0, finishedAt - startedAtMs);
+          const rec = isRecord(state.records[id]) ? state.records[id] : {
+            attempts: 0, totalAttempts: 0, lastAttemptAt: null, lastSuccessAt: null,
+            lastSkipAt: null, lastOutcome: null, lastError: null, lastSkipReason: null, nextAttemptAt: null,
+          };
+          if (outcome === 'released') {
+            rec.attempts = 0;
+            rec.totalAttempts += 1;
+            rec.lastAttemptAt = finishedAt;
+            rec.lastSuccessAt = finishedAt;
+            rec.lastError = null;
+            rec.lastOutcome = 'released';
+            rec.nextAttemptAt = finishedAt + hardwareUnloadCooldown;
+            state.totals.attempted += 1;
+            state.totals.released += 1;
+            lastHardwareUnloadError = null;
+            recordAuditEvent('v7.model_unloaded', { modelId: id, durationMs, at: finishedAt });
+          } else if (outcome === 'skipped') {
+            rec.lastSkipAt = finishedAt;
+            rec.lastOutcome = 'skipped';
+            rec.lastSkipReason = skipReason;
+            state.totals.skipped += 1;
+            recordAuditEvent('v7.model_unload_skipped', { modelId: id, reason: skipReason, at: finishedAt }, {
+              dedupeKey: `v7:unload-skip:${id}:${skipReason}`, minIntervalMs: 60_000,
+            });
+          } else {
+            rec.attempts = Math.max(1, (rec.attempts || 0) + 1);
+            rec.totalAttempts += 1;
+            rec.lastAttemptAt = finishedAt;
+            rec.lastError = errorText;
+            rec.lastOutcome = 'failed';
+            rec.nextAttemptAt = finishedAt + Math.min(
+              hardwareUnloadMaxCooldown,
+              hardwareUnloadCooldown * 2 ** (rec.attempts - 1),
+            );
+            state.totals.attempted += 1;
+            state.totals.failed += 1;
+            lastHardwareUnloadError = errorText;
+            clearHardwareAwaitingUnload(id);
+            recordAuditEvent('v7.model_unload_failed', {
+              modelId: id, error: errorText, attempt: rec.attempts,
+              nextAttemptAt: rec.nextAttemptAt, at: finishedAt,
+            });
+          }
+          state.records[id] = rec;
+          pruneHardwareUnloadRecords();
+          state.last = {
+            id, at: finishedAt, ok: outcome === 'released', outcome, error: errorText,
+            reason: skipReason, durationMs,
+            nextAttemptAt: Number.isFinite(rec.nextAttemptAt) ? rec.nextAttemptAt : null,
+            release: releaseSummary,
+          };
+          persist();
+        } finally {
+          hardwareUnloadInFlight.delete(id);
+        }
+      }
+    })();
+    return true;
+  }
+
+  function evaluateHardware(requestedProfile, evaluationOptions = {}) {
     assertHealthy();
     lastHardwareError = null;
     const chosen = requestedProfile === undefined
@@ -924,14 +1356,48 @@ export function createV7Runtime({
     const jobList = resolveJobs();
     const modelList = resolveLoadedModels();
     const snapshot = buildHardwareSnapshot(facts, { jobs: jobList, loadedModels: modelList });
-    const report = evaluateHardwareIntelligence(snapshot, {
-      now: clock(),
+    const nowMs = clock();
+    const evaluation = {
+      now: nowMs,
       profile: chosen,
       ...(hardware.state ? { state: hardware.state } : {}),
       ...(isRecord(hardwareThresholds) ? { thresholds: hardwareThresholds } : {}),
-    });
-    hardware = { profile: chosen, state: report.state, evaluatedAt: report.evaluatedAt };
+    };
+    // Explicit opt-in only: the default/read-only evaluations never enter the
+    // evaluator's release cycle and never call the injected unloadModel.
+    const releaseRequested = evaluationOptions?.releaseIdle === true && hardwareUnloadArmed();
+    const selections = [];
+    let report;
+    if (releaseRequested) {
+      const cycle = runHardwareIntelligenceCycle(snapshot, {
+        ...evaluation,
+        releaseIdleModel: (id, release) => selections.push({ id, release }),
+      });
+      report = cycle.report;
+    } else {
+      report = evaluateHardwareIntelligence(snapshot, evaluation);
+    }
+    hardware = { ...hardware, profile: chosen, state: report.state, evaluatedAt: report.evaluatedAt };
     persist();
+    if (releaseRequested) {
+      const factsUsable = report.failSafe?.active !== true
+        && report.factsComplete === true
+        && report.availability?.modelResidency === 'available';
+      if (!factsUsable) {
+        // Belt and braces: the pure evaluator already returns no ids when
+        // facts are incomplete/fail-safe, but never start an unload on
+        // incomplete facts even if a future evaluator change regressed that.
+        let changed = false;
+        for (const selection of selections) changed = clearHardwareAwaitingUnload(selection.id) || changed;
+        if (changed) persist();
+      } else {
+        for (const selection of selections) {
+          try {
+            scheduleHardwareUnload(selection.id, selection.release, report, nowMs);
+          } catch (error) { lastHardwareError = error?.message ?? String(error); }
+        }
+      }
+    }
     return {
       ...report,
       context: {
@@ -939,6 +1405,7 @@ export function createV7Runtime({
         jobs: Array.isArray(jobList) ? jobList.length : null,
         loadedModelsProvided: Array.isArray(modelList),
         lastError: lastHardwareError,
+        release: hardwareUnloadStatus(),
       },
     };
   }
@@ -950,7 +1417,7 @@ export function createV7Runtime({
     // (e.g. the host probe throws); the next evaluation uses it.
     hardware = { ...hardware, profile: chosen };
     persist();
-    return evaluateHardware(chosen);
+    return evaluateHardware(chosen, { releaseIdle: true });
   }
 
   function runtimeStatus() {
@@ -979,6 +1446,7 @@ export function createV7Runtime({
         hasState: Boolean(hardware.state),
         evaluatedAt: hardware.evaluatedAt,
         lastError: lastHardwareError,
+        release: hardwareUnloadStatus(),
       },
     };
   }
@@ -1424,7 +1892,7 @@ export function createV7Runtime({
   function hardwareAdmissionDecision() {
     try {
       assertHealthy();
-      const report = evaluateHardware();
+      const report = evaluateHardware(undefined, { releaseIdle: true });
       const hardwareMax = Number.isInteger(report?.limits?.maxConcurrency) ? report.limits.maxConcurrency : 0;
       const configured = Number.isFinite(scheduler?.concurrency) ? scheduler.concurrency : null;
       const cap = configured === null ? hardwareMax : Math.min(configured, hardwareMax);
@@ -1547,9 +2015,14 @@ export function createV7Runtime({
       },
       policy: {
         optIn: true, defaultOff: true, neverKills: true, neverReassigns: true,
-        neverUnloadsModels: true, neverChangesThermal: true, cloudFallback: 'disabled',
+        neverUnloadsModels: hardwareUnload !== true, neverChangesThermal: true, cloudFallback: 'disabled',
       },
-      hardware: { enforcementEnabled: hardwareEnforcement === true, gate: lastHardwareAdmission, lastError: lastHardwareError },
+      hardware: {
+        enforcementEnabled: hardwareEnforcement === true,
+        gate: lastHardwareAdmission,
+        lastError: lastHardwareError,
+        release: hardwareUnloadStatus(),
+      },
       budget: {
         enforcementEnabled: budgetEnforcement === true,
         limitCount: ledger.listLimits().length,
@@ -1604,11 +2077,13 @@ export function createV7Runtime({
     finalizePromptBudget,
     sweepPromptBudgetHolds,
     hardwareAdmissionDecision,
+    hardwareUnloadStatus,
     watchdogAdmissionDecision,
     acknowledgeWatchdogEscalation,
     enforcementStatus,
     get budgetEnforcement() { return budgetEnforcement === true; },
     get hardwareEnforcement() { return hardwareEnforcement === true; },
+    get hardwareUnload() { return hardwareUnload === true; },
     get watchdogAdmissionBlock() { return watchdogAdmissionBlock === true; },
   };
 }
