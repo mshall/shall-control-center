@@ -63,7 +63,7 @@ import {
   ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, ProactiveWebhookDeliverer, ProactiveOsNotifier, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
   AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
-  GoalService, GoalError,
+  GoalService, GoalError, criterionHash,
 } from '@shall/shall-product';
 // V6.6 B1 persistent schedules (migration 0067). Direct source import keeps the
 // shared package index additive (same pattern as workspaceLifecycle/auth).
@@ -1184,7 +1184,41 @@ export function createApp({
     artifact: 'artifact', device: 'device', memory: 'memory',
     task: 'work_item', work_item: 'work_item', goal: 'goal',
     organization: 'organization', org: 'organization', tenant: 'tenant',
+    // V7 C1 follow-up: a `step`/`criterion` approval names a criterion in a
+    // goal's CURRENT revision. It resolves to that exact goal below; an
+    // unknown or ambiguous criterion id is refused (never widened).
+    step: 'goal', criterion: 'goal',
   });
+  const AUTHZ_APPROVAL_STEP_SCOPES = new Set(['step', 'criterion']);
+  // Resolve a criterion id to the single goal whose current revision defines
+  // it. Ambiguous ids (the same criterion id in two goals) fail closed 409.
+  const resolveApprovalCriterionTarget = (scopeId) => {
+    const id = typeof scopeId === 'string' ? scopeId.trim() : '';
+    if (!id) return { ok: false, status: 400, code: 'approval/invalid-request', message: 'scopeId is required for a criterion approval' };
+    const rows = db.prepare(`SELECT g.id AS goal_id, g.current_revision, g.title AS goal_title, g.state,
+        g.archived_at, g.deleted_at, r.content_json
+      FROM goals g JOIN goal_revisions r ON r.goal_id = g.id AND r.version = g.current_revision`).all();
+    const matches = [];
+    for (const row of rows) {
+      let content = null;
+      try { content = JSON.parse(row.content_json); } catch { continue; }
+      const criteria = Array.isArray(content?.acceptanceCriteria) ? content.acceptanceCriteria : [];
+      const criterion = criteria.find((entry) => entry && typeof entry === 'object' && entry.id === id);
+      if (!criterion) continue;
+      let hash = null;
+      try { hash = criterionHash(criterion); } catch { hash = null; }
+      matches.push({
+        goalId: row.goal_id, goalTitle: row.goal_title, revision: row.current_revision,
+        state: row.state, archived: Boolean(row.archived_at || row.deleted_at),
+        criterion, criterionHash: hash,
+      });
+    }
+    if (matches.length === 0) return { ok: false, status: 404, code: 'authz/not-found', message: 'criterion not found for this principal' };
+    if (matches.length > 1) {
+      return { ok: false, status: 409, code: 'authz/ambiguous-target', message: 'criterion id is defined by more than one goal; refusing an inexact approval target' };
+    }
+    return { ok: true, ...matches[0] };
+  };
   // POST /approvals names its target in the body rather than by an existing
   // approval id, so authorize the target resource the same way w58 resolves an
   // approval row's scope/scope_id (including organization / tenant scopes).
@@ -1194,6 +1228,11 @@ export function createApp({
     if (!scopeName || !id) return authGateDeny(c, 400, 'authz/invalid-request', 'scope and scopeId are required for an approval');
     const type = AUTHZ_APPROVAL_SCOPE_TYPES[scopeName];
     if (!type) return authGateDeny(c, 404, 'authz/not-found', 'approval target is not supported for this principal');
+    if (AUTHZ_APPROVAL_STEP_SCOPES.has(scopeName)) {
+      const target = resolveApprovalCriterionTarget(id);
+      if (!target.ok) return authGateDeny(c, target.status, target.code, target.message);
+      return authzRequire(c, ctx, { type: 'goal', id: target.goalId, action });
+    }
     if (type === 'organization') {
       if (!authzOrganizationIds(ctx).includes(id)) return authGateDeny(c, 404, 'authz/not-found', 'organization not found for this principal');
       return null;
@@ -1204,6 +1243,172 @@ export function createApp({
       return null;
     }
     return authzRequire(c, ctx, { type, id, action });
+  };
+
+  // ---- V7 C1 approval context + exact step/revision binding -----------------
+  // ApprovalService persists only the payload sha256 (contract: no schema
+  // change here). The operator-facing operation/impact/cost/alternatives and
+  // the exact goal-revision binding for `step`/`criterion` approvals are kept
+  // as additive audit_events rows (action 'approval.context'). The decision is
+  // always re-derived from the CURRENT approvals row + CURRENT goal revision,
+  // never trusted from these display fields.
+  const APPROVAL_CONTEXT_ACTION = 'approval.context';
+  const APPROVAL_DECISION_ALIASES = Object.freeze({
+    approved: 'approved', approve: 'approved',
+    rejected: 'rejected', reject: 'rejected', deny: 'rejected', denied: 'rejected',
+    request_changes: 'request_changes', 'request-changes': 'request_changes', changes_requested: 'request_changes',
+  });
+  const APPROVAL_HIGH_IMPACT_KIND = /(publish|deploy|delete|destroy|drop|purchase|payment|billing|transfer|credential|permission|role|production|release|send|message|export|merge|reset)/i;
+  const approvalAudit = (action, payload) => {
+    try {
+      db.prepare('INSERT INTO audit_events (id, action, payload_json) VALUES (?,?,?)')
+        .run(`ae_${randomUUID().slice(0, 16)}`, action, JSON.stringify(payload));
+    } catch { /* an audit write never rewrites the decision outcome */ }
+  };
+  const approvalText = (value, max = 2000) => {
+    if (value === undefined || value === null) return null;
+    let text;
+    if (typeof value === 'string') text = value.trim();
+    else if (typeof value === 'number' || typeof value === 'boolean') text = String(value);
+    else { try { text = JSON.stringify(value); } catch { return null; } }
+    if (!text) return null;
+    return text.length > max ? `${text.slice(0, max)}…` : text;
+  };
+  const approvalCostText = (value) => {
+    if (value === undefined || value === null) return null;
+    if (typeof value === 'number' && Number.isFinite(value)) return `${value} minor units`;
+    if (typeof value === 'string') return approvalText(value);
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const currency = typeof value.currency === 'string' ? value.currency.toUpperCase() : null;
+      const amount = [value.estimatedMinor, value.estimatedMaxMinor, value.amountMinor, value.maxMinor, value.limitMinor]
+        .find((entry) => typeof entry === 'number' && Number.isFinite(entry));
+      if (typeof amount === 'number') {
+        const basis = value.estimatedMinor !== undefined || value.estimatedMaxMinor !== undefined ? 'estimated' : 'recorded';
+        return `${currency ? `${currency} ` : ''}${amount} minor units (${basis})`;
+      }
+    }
+    return approvalText(value);
+  };
+  const approvalRequestContext = (body) => {
+    const input = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+    const payload = input.payload && typeof input.payload === 'object' && !Array.isArray(input.payload) ? input.payload : {};
+    const pick = (...keys) => {
+      for (const key of keys) {
+        if (input[key] !== undefined && input[key] !== null) return input[key];
+        if (payload[key] !== undefined && payload[key] !== null) return payload[key];
+      }
+      return undefined;
+    };
+    const rawAlternatives = pick('alternatives', 'alternative');
+    const alternatives = Array.isArray(rawAlternatives)
+      ? rawAlternatives.map((entry) => approvalText(entry, 500)).filter(Boolean).join(' • ')
+      : approvalText(rawAlternatives, 2000);
+    return {
+      impact: approvalText(pick('impact', 'impactDetail', 'impact_detail')),
+      cost: approvalCostText(pick('cost', 'estimatedCost', 'estimated_cost')),
+      alternatives: alternatives || null,
+      rollback: approvalText(pick('rollback', 'rollbackPlan')),
+      environment: approvalText(pick('environment'), 300),
+      workspaceId: approvalText(pick('workspaceId'), 200),
+      operationDetail: approvalText(pick('operationDetail', 'description', 'summary'), 1000),
+    };
+  };
+  const approvalHighImpact = (kind, request) => {
+    if (APPROVAL_HIGH_IMPACT_KIND.test(String(kind ?? ''))) return true;
+    if (typeof request?.impact === 'string' && /\b(high|critical|production|irreversible)\b/i.test(request.impact)) return true;
+    if (typeof request?.cost === 'string') {
+      const amount = Number((request.cost.match(/(\d+)\s+minor units/) ?? [])[1]);
+      if (Number.isFinite(amount) && amount > 0) return true;
+    }
+    return false;
+  };
+  const recordApprovalContext = (approval, body, binding) => {
+    const request = approvalRequestContext(body);
+    const context = {
+      v: 1, approvalId: approval.id, kind: approval.kind, scope: approval.scope,
+      scopeId: approval.scopeId, digest: approval.payloadHash,
+      binding: binding && typeof binding === 'object' ? binding : null,
+      request, highImpact: approvalHighImpact(approval.kind, request),
+    };
+    approvalAudit(APPROVAL_CONTEXT_ACTION, context);
+    return context;
+  };
+  const approvalContextMap = () => {
+    const map = new Map();
+    const rows = db.prepare("SELECT payload_json FROM audit_events WHERE action = 'approval.context' ORDER BY rowid ASC").all();
+    for (const row of rows) {
+      try {
+        const context = JSON.parse(row.payload_json);
+        if (context && typeof context.approvalId === 'string') map.set(context.approvalId, context);
+      } catch { /* corrupt display context fails closed below */ }
+    }
+    return map;
+  };
+  const approvalBindingFor = (scopeName, scopeId) => {
+    if (!AUTHZ_APPROVAL_STEP_SCOPES.has(scopeName)) return null;
+    const target = resolveApprovalCriterionTarget(scopeId);
+    if (!target.ok) return null;
+    // No goal title/criterion text is copied into the inbox/audit context:
+    // v223 redacts goal titles, so the binding carries ids, revision and hashes only.
+    return {
+      goalId: target.goalId, revision: target.revision,
+      criterionId: scopeId, criterionHash: target.criterionHash,
+      criterionWeight: target.criterion.weight ?? null,
+    };
+  };
+  // Null when the exact binding still matches; otherwise the reason the
+  // approval must be invalidated (unknown/ambiguous criterion or moved goal).
+  const approvalStateDrift = (row, context) => {
+    const scope = String(row?.scope ?? '').trim().toLowerCase();
+    if (!AUTHZ_APPROVAL_STEP_SCOPES.has(scope)) return null;
+    const binding = context && typeof context.binding === 'object' ? context.binding : null;
+    if (!binding) return { code: 'approval/unbound', message: 'this step approval has no exact goal/revision binding; refusing it' };
+    const target = resolveApprovalCriterionTarget(row.scope_id);
+    if (!target.ok) return { code: 'approval/target-changed', message: 'the exact criterion step no longer resolves to one current goal revision — approval invalidated' };
+    if (target.goalId !== binding.goalId || target.revision !== binding.revision || target.criterionHash !== binding.criterionHash) {
+      return { code: 'approval/target-changed', message: 'the goal revision, criterion definition or target changed since the request — approval invalidated' };
+    }
+    return null;
+  };
+  // Pure capability read used by the Mission Control decoration; deciding
+  // still re-runs this gate and may persist invalidation.
+  const approvalCapability = (row, context, ctx) => {
+    if (row.status !== 'pending') return { canDecide: false, reason: `status ${row.status}` };
+    if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) return { canDecide: false, reason: 'expired' };
+    if (ctx) {
+      let check;
+      try { check = principalAuthz.check(ctx, { type: 'approval', id: row.id, action: 'approve' }); }
+      catch { check = { allowed: false }; }
+      if (!check.allowed) return { canDecide: false, reason: 'not authorized to approve this target' };
+    }
+    const drift = approvalStateDrift(row, context);
+    if (drift) return { canDecide: false, reason: drift.code };
+    return { canDecide: true, reason: null };
+  };
+  const decorateApprovalRow = (row, context, ctx) => {
+    const request = context && typeof context.request === 'object' ? context.request : {};
+    const binding = context && typeof context.binding === 'object' ? context.binding : null;
+    const capability = approvalCapability(row, context, ctx);
+    const stepScoped = AUTHZ_APPROVAL_STEP_SCOPES.has(String(row.scope ?? '').trim().toLowerCase());
+    return {
+      ...row,
+      goalId: binding?.goalId ?? null,
+      stepId: binding?.criterionId ?? (stepScoped ? row.scope_id : null),
+      revision: binding?.revision ?? null,
+      criterionHash: binding?.criterionHash ?? null,
+      binding,
+      contextRecorded: Boolean(context),
+      impact: request.impact ?? null,
+      cost: request.cost ?? null,
+      alternatives: request.alternatives ?? null,
+      rollback: request.rollback ?? null,
+      environment: request.environment ?? null,
+      workspaceId: request.workspaceId ?? null,
+      operationDetail: request.operationDetail ?? null,
+      highImpact: context?.highImpact === true || approvalHighImpact(row.kind, request),
+      canDecide: capability.canDecide,
+      decisionBlockedReason: capability.reason,
+    };
   };
 
   // Backlogs have no w58 type: they are reachable only through scope_type /
@@ -5347,29 +5552,151 @@ export function createApp({
   app.get('/api/v1/classification/classes', (c) => c.json({ dataClasses: DATA_CLASSES }));
 
   // --- Approval workflow (spec §45–§46). Pending items surface on the shell. ---
+  // V7 C1: auth-mode `step`/`criterion` targets now resolve through w58
+  // (principalAuthorization resolves the exact current goal revision), the
+  // actor is always the DB-derived principal (body actor/approver/
+  // requestedBy/decidedBy are ignored), and a decision can carry the digest
+  // it was shown. Additive display context comes from approval.context audit
+  // rows; it is never an authority for a decision.
   app.get('/api/v1/approvals', (c) => {
     const rows = approvals.list({ status: c.req.query('status') ?? null });
     const authContext = c.get('authContext') ?? null;
-    if (!authContext) return c.json({ approvals: rows });
+    const contexts = approvalContextMap();
+    const decorate = (row) => decorateApprovalRow(row, contexts.get(row.id) ?? null, authContext);
+    if (!authContext) return c.json({ approvals: rows.map(decorate) });
     // w58 resolves each approval's scope/scope_id target on every call; keep
     // only the approvals whose target is readable by this principal.
     const allowed = new Set(authzAccessibleIds(authContext, 'approval', 'read'));
-    return c.json({ approvals: rows.filter((approval) => allowed.has(approval.id)) });
+    return c.json({ approvals: rows.filter((approval) => allowed.has(approval.id)).map(decorate) });
   });
 
   app.post('/api/v1/approvals', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.kind || !body.scope || !body.scopeId) return c.json({ error: 'kind, scope and scopeId are required' }, 400);
-    const r = approvals.request({ kind: body.kind, scope: body.scope, scopeId: body.scopeId, payload: body.payload, requestedBy: ownerIdForRequest(c), ttlMs: body.ttlMs });
-    return c.json(r, 201);
+    const scopeName = String(body.scope).trim().toLowerCase();
+    let binding = null;
+    if (AUTHZ_APPROVAL_STEP_SCOPES.has(scopeName)) {
+      const target = resolveApprovalCriterionTarget(body.scopeId);
+      if (!target.ok) return c.json({ error: target.message, code: target.code }, target.status);
+      if (body.goalId !== undefined && body.goalId !== target.goalId) {
+        return c.json({ error: 'goalId does not match the exact goal that defines this criterion', code: 'approval/target-changed' }, 409);
+      }
+      if (body.revision !== undefined && Number(body.revision) !== target.revision) {
+        return c.json({ error: 'revision does not match the criterion current goal revision', code: 'approval/revision-mismatch' }, 409);
+      }
+      if (body.criterionHash !== undefined && body.criterionHash !== target.criterionHash) {
+        return c.json({ error: 'criterionHash does not match the current criterion definition', code: 'approval/criterion-mismatch' }, 409);
+      }
+      const criterionId = typeof body.scopeId === 'string' ? body.scopeId.trim() : '';
+      binding = approvalBindingFor(scopeName, criterionId);
+      if (!binding) return c.json({ error: 'criterion binding could not be resolved', code: 'approval/unbound' }, 409);
+    }
+    let ttlMs = body.ttlMs;
+    if (ttlMs !== undefined) {
+      ttlMs = Number(ttlMs);
+      if (!Number.isFinite(ttlMs)) return c.json({ error: 'ttlMs must be a finite number', code: 'approval/invalid-request' }, 400);
+    }
+    const r = approvals.request({ kind: body.kind, scope: body.scope, scopeId: body.scopeId, payload: body.payload, requestedBy: ownerIdForRequest(c), ttlMs });
+    const row = db.prepare('SELECT id, kind, scope, scope_id, payload_hash, expires_at FROM approvals WHERE id = ?').get(r.id);
+    recordApprovalContext({
+      id: r.id, kind: row.kind, scope: row.scope, scopeId: row.scope_id,
+      payloadHash: r.payloadHash, expiresAt: row.expires_at,
+    }, body, binding);
+    return c.json({
+      ...r, expiresAt: row.expires_at,
+      ...(binding ? {
+        goalId: binding.goalId, stepId: binding.criterionId, revision: binding.revision,
+        criterionHash: binding.criterionHash, binding,
+      } : {}),
+    }, 201);
   });
 
   app.post('/api/v1/approvals/:id/decide', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    const input = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+    const id = c.req.param('id');
+    const decidedBy = ownerIdForRequest(c);
+    const decision = APPROVAL_DECISION_ALIASES[String(input.decision ?? '').trim().toLowerCase()] ?? null;
+    if (!decision) return c.json({ error: "decision must be 'approved' or 'rejected'", code: 'approval/invalid-decision' }, 400);
+    const reason = approvalText(input.reason ?? input.note ?? input.message, 2000);
+    if (decision === 'request_changes' && !reason) {
+      return c.json({ error: 'request_changes requires a non-empty reason', code: 'approval/reason-required' }, 400);
+    }
+    const row = db.prepare('SELECT * FROM approvals WHERE id = ?').get(id);
+    if (!row) return c.json({ error: `approval not found: ${id}`, code: 'approval/not-found' }, 404);
+    if (row.status !== 'pending') {
+      return c.json({ error: `approval ${id} is ${row.status} — decisions are final`, code: 'approval/already-decided' }, row.status === 'expired' ? 400 : 409);
+    }
+    if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) {
+      db.prepare("UPDATE approvals SET status = 'expired' WHERE id = ?").run(id);
+      approvalAudit('approval.expired', { id, reason: 'expired before decision' });
+      return c.json({ error: `approval ${id} has expired`, code: 'approval/expired' }, 400);
+    }
+    // a supplied digest must equal the payload sha256 the runtime persisted.
+    if (input.digest !== undefined || input.payloadHash !== undefined) {
+      const supplied = input.digest ?? input.payloadHash;
+      if (typeof supplied !== 'string' || supplied !== row.payload_hash) {
+        db.prepare("UPDATE approvals SET status = 'invalidated' WHERE id = ? AND status = 'pending'").run(id);
+        approvalAudit('approval.invalidated', { id, reason: 'decision digest mismatch', decidedBy });
+        return c.json({ error: 'approval digest mismatch — approval invalidated', code: 'approval/digest-mismatch' }, 409);
+      }
+    }
+    const context = approvalContextMap().get(id) ?? null;
+    const scopeName = String(row.scope ?? '').trim().toLowerCase();
+    const invalidate = (code, message) => {
+      db.prepare("UPDATE approvals SET status = 'invalidated' WHERE id = ? AND status = 'pending'").run(id);
+      approvalAudit('approval.invalidated', { id, reason: code, decidedBy });
+      return c.json({ error: message, code }, 409);
+    };
+    // The request-time context also pins the payload digest it was shown with.
+    if (context && typeof context.digest === 'string' && context.digest !== row.payload_hash) {
+      return invalidate('approval/digest-mismatch', 'the recorded request digest no longer matches the approval payload hash — approval invalidated');
+    }
+    if (AUTHZ_APPROVAL_STEP_SCOPES.has(scopeName)) {
+      const drift = approvalStateDrift(row, context);
+      if (drift) return invalidate(drift.code, drift.message);
+      const binding = context.binding;
+      for (const [field, expected, code] of [
+        ['goalId', binding.goalId, 'approval/goal-mismatch'],
+        ['revision', binding.revision, 'approval/revision-mismatch'],
+        ['criterionHash', binding.criterionHash, 'approval/criterion-mismatch'],
+      ]) {
+        if (input[field] !== undefined && input[field] !== expected) {
+          return invalidate(code, `${field} does not match the binding captured at request time — approval invalidated`);
+        }
+      }
+      if (input.stepId !== undefined && String(input.stepId) !== String(row.scope_id)) {
+        return invalidate('approval/criterion-mismatch', 'stepId does not match the exact criterion — approval invalidated');
+      }
+    }
+    // A caller-named operation/task or expiry must match the requested row.
+    for (const field of ['kind', 'operation', 'taskId', 'task']) {
+      if (input[field] !== undefined && String(input[field]) !== String(row.kind)) {
+        return invalidate('approval/operation-mismatch', `${field} does not match the approval operation — approval invalidated`);
+      }
+    }
+    if (input.expiresAt !== undefined && String(input.expiresAt) !== String(row.expires_at)) {
+      return invalidate('approval/expires-mismatch', 'expiresAt does not match the approval expiry — approval invalidated');
+    }
     try {
-      return c.json(approvals.decide(c.req.param('id'), { decision: body.decision, decidedBy: ownerIdForRequest(c), payload: body.payload }));
+      const serviceDecision = decision === 'request_changes' ? 'rejected' : decision;
+      const result = approvals.decide(id, { decision: serviceDecision, decidedBy, payload: input.payload });
+      if (decision === 'request_changes') {
+        approvalAudit('approval.request_changes', { id, decidedBy, reason, digest: row.payload_hash });
+        return c.json({ ...result, decision: 'request_changes', reason });
+      }
+      if (reason) approvalAudit('approval.decision_note', { id, decidedBy, decision, reason });
+      return c.json({ ...result, decision, ...(reason ? { reason } : {}) });
     } catch (err) {
-      return c.json({ error: err.message }, 400);
+      const message = String(err?.message ?? 'approval decision failed');
+      const final = message.includes('decisions are final');
+      const tamper = message.includes('tamper');
+      const expired = /expired/i.test(message);
+      return c.json({
+        error: message,
+        code: tamper ? 'approval/payload-mismatch' : expired ? 'approval/expired'
+          : final ? 'approval/already-decided' : 'approval/invalid',
+      }, final ? 409 : 400);
     }
   });
 
@@ -7060,11 +7387,97 @@ export function createApp({
     return parsed;
   };
 
+  // V7 C1 follow-up: add the operator-facing approval context and the
+  // authoritative `canDecide` capability to the w223 snapshot without editing
+  // v7Orchestration/missionControl. Purely additive fields; if anything fails
+  // the original snapshot is returned (and the UI offers no decision actions).
+  const v7ApprovalDisplay = (row, context) => {
+    const request = context && typeof context.request === 'object' ? context.request : {};
+    return {
+      impact: request.impact ?? null,
+      estimatedCost: request.cost ?? null,
+      alternatives: request.alternatives ?? null,
+      rollback: request.rollback ?? null,
+      environment: request.environment ?? null,
+      operationDetail: request.operationDetail ?? null,
+      binding: context?.binding ?? null,
+      highImpact: context?.highImpact === true || approvalHighImpact(row.kind, request),
+    };
+  };
+  const decorateV7MissionApprovals = (payload, authContext) => {
+    try {
+      const block = payload && payload.runtime && payload.runtime.approvals;
+      if (!block || !Array.isArray(block.items)) return payload;
+      const contexts = approvalContextMap();
+      block.items = block.items.map((item) => {
+        if (!item || typeof item.id !== 'string') return item;
+        const row = db.prepare('SELECT id, kind, scope, scope_id, payload_hash, status, requested_by, expires_at FROM approvals WHERE id = ?').get(item.id);
+        if (!row) return item;
+        const context = contexts.get(item.id) ?? null;
+        const capability = approvalCapability(row, context, authContext);
+        const display = v7ApprovalDisplay(row, context);
+        return {
+          ...item,
+          impact: display.impact,
+          cost: display.estimatedCost,
+          alternatives: display.alternatives,
+          rollback: display.rollback,
+          environment: display.environment,
+          operationDetail: display.operationDetail,
+          revision: display.binding?.revision ?? null,
+          criterionHash: display.binding?.criterionHash ?? null,
+          binding: display.binding,
+          highImpact: display.highImpact,
+          canDecide: capability.canDecide,
+          decisionBlockedReason: capability.reason,
+          contextRecorded: Boolean(context),
+        };
+      });
+    } catch { /* additive decoration only: the v223 snapshot stays intact */ }
+    return payload;
+  };
+  const decorateV7MorningDecisions = (report, authContext) => {
+    try {
+      const decisions = report && report.ownerDecisions;
+      if (!decisions || !decisions.byUrgency || typeof decisions.byUrgency !== 'object') return report;
+      const contexts = approvalContextMap();
+      const decorate = (item) => {
+        if (!item || typeof item.id !== 'string') return item;
+        const row = db.prepare('SELECT id, kind, scope, scope_id, payload_hash, status, requested_by, expires_at FROM approvals WHERE id = ?').get(item.id);
+        if (!row) return item;
+        const context = contexts.get(item.id) ?? null;
+        const capability = approvalCapability(row, context, authContext);
+        const display = v7ApprovalDisplay(row, context);
+        return {
+          ...item,
+          impact: display.impact,
+          costDetail: display.estimatedCost,
+          alternatives: display.alternatives,
+          rollback: display.rollback,
+          environment: display.environment,
+          operationDetail: display.operationDetail,
+          highImpact: display.highImpact,
+          revision: display.binding?.revision ?? null,
+          criterionHash: display.binding?.criterionHash ?? null,
+          payloadHash: row.payload_hash,
+          scope: row.scope,
+          scopeId: row.scope_id,
+          canDecide: capability.canDecide,
+          decisionBlockedReason: capability.reason,
+        };
+      };
+      for (const urgency of Object.keys(decisions.byUrgency)) {
+        if (Array.isArray(decisions.byUrgency[urgency])) decisions.byUrgency[urgency] = decisions.byUrgency[urgency].map(decorate);
+      }
+    } catch { /* additive decoration only */ }
+    return report;
+  };
+
   app.get('/api/v1/v7/mission-control', (c) => {
-    try { return c.json(v7Orchestration.missionControl(v7OrchQuery(c))); } catch (error) { return v7OrchError(c, error); }
+    try { return c.json(decorateV7MissionApprovals(v7Orchestration.missionControl(v7OrchQuery(c)), c.get('authContext') ?? null)); } catch (error) { return v7OrchError(c, error); }
   });
   app.get('/api/v1/v7/morning-report', (c) => {
-    try { return c.json(v7Orchestration.morningReport(v7OrchQuery(c))); } catch (error) { return v7OrchError(c, error); }
+    try { return c.json(decorateV7MorningDecisions(v7Orchestration.morningReport(v7OrchQuery(c)), c.get('authContext') ?? null)); } catch (error) { return v7OrchError(c, error); }
   });
   app.get('/api/v1/v7/night-shift/status', (c) => {
     try { return c.json(v7Orchestration.nightShift.status()); } catch (error) { return v7OrchError(c, error); }

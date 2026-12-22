@@ -13763,6 +13763,10 @@ async function applyV7DataRetention() {
 }
 
 // ---------------------------------------------------------------------------
+// V7 C1 follow-up: the real, w58-gated approvals inbox target used by the
+// owner-confirmed Mission pending-approval decision buttons. Kept outside the
+// Mission slice so the read-only contract of the w223 slice is unchanged.
+const V7_APPROVAL_INBOX_PATH = '/api/v1/approvals';
 // ---------------------------------------------------------------------------
 // V7 Mission Control (D1 rows/morning report · C1 Night Shift controller)
 //
@@ -13771,6 +13775,8 @@ async function applyV7DataRetention() {
 //   GET  /api/v1/v7/morning-report
 //   GET  /api/v1/v7/night-shift/status
 //   POST /api/v1/v7/night-shift/{preview,start,tick,stop,resume,reconcile,decide}
+// plus owner-confirmed pending-approval decisions through the real approvals
+// inbox decide route (digest + revision proof; confirm dialog; refresh after).
 // No local mirror is authoritative: every load re-reads those three GET routes,
 // every mutation re-reads them before state is painted, and 401/403/404/503 or
 // an unexpected payload fails closed (no stale data stays visible, no optimistic
@@ -14011,7 +14017,40 @@ function v7MissionApprovalImpactText(item) {
   const link = item && item.linked === true
     ? `linked to goal ${String(item.goalId || 'not recorded')} · step ${String(item.stepId || 'not recorded')}`
     : 'not linked to a goal step — never widened';
-  return `scope ${scope}:${scopeId} · ${link} · impact detail/cost: not recorded (ApprovalService persists only the payload hash; no diff, cost or rollback is invented)`;
+  const base = `scope ${scope}:${scopeId} · ${link}`;
+  const hasContext = item && (item.impact || item.cost || item.alternatives || item.rollback);
+  if (hasContext) {
+    const parts = [];
+    if (item.impact) parts.push(`impact ${String(item.impact)}`);
+    if (item.cost) parts.push(`cost ${String(item.cost)}`);
+    if (item.alternatives) parts.push(`alternatives ${String(item.alternatives)}`);
+    if (item.rollback) parts.push(`rollback ${String(item.rollback)}`);
+    return `${base} · ${parts.join(' · ')}`;
+  }
+  return `${base} · impact detail/cost: not recorded (ApprovalService persists only the payload hash; no diff, cost or rollback is invented)`;
+}
+// Shared by the runtime pending-approval rows and morning-report owner
+// decisions. Fail closed: no digest / canDecide!==true / expired / not pending
+// renders NO button (only an honest explanation).
+function v7MissionApprovalActionButtonsHtml(item) {
+  const ui = settingsV7MissionUi;
+  const busy = Boolean(ui.busy || ui.loading);
+  const digest = typeof item.payloadHash === 'string' && /^[0-9a-f]{64}$/.test(item.payloadHash) ? item.payloadHash : '';
+  const pending = item.expired !== true && String(item.status || 'pending') === 'pending';
+  const decidable = pending && item.canDecide === true && Boolean(digest);
+  if (!decidable) {
+    const reason = item.expired === true
+      ? 'Expired — no decision is offered.'
+      : (pending ? `No decision is offered: ${item.decisionBlockedReason || 'the runtime did not report this row as decidable for this account'}.`
+        : 'This row is not pending.');
+    return `<p class="muted small" data-v7m-approval-nondecidable="1">${esc(reason)}</p>`;
+  }
+  return `<div class="v7m-approval-actions" data-v7m-approval-actions="1">
+      <button type="button" class="btn primary" data-v7m-approval-decide="${esc(item.id || '')}" data-v7m-approval-decision="approved"${busy ? ' disabled' : ''}>Approve once…</button>
+      <button type="button" class="btn" data-v7m-approval-decide="${esc(item.id || '')}" data-v7m-approval-decision="request_changes"${busy ? ' disabled' : ''}>Request changes…</button>
+      <button type="button" class="btn danger" data-v7m-approval-decide="${esc(item.id || '')}" data-v7m-approval-decision="rejected"${busy ? ' disabled' : ''}>Reject…</button>
+    </div>
+    <p class="muted small" data-v7m-approval-binding="1">Each decision is sent with the exact payload sha256 <code>${esc(digest)}</code>${item.revision !== undefined && item.revision !== null ? ` and bound to goal revision ${esc(String(item.revision))}` : ''}. The confirm dialog names the operation, impact, cost, expiry and digest; the runtime refuses a stale digest/revision and invalidates on mismatch.</p>`;
 }
 function v7MissionRuntimeApprovalsHtml(runtime) {
   const approvals = v7IsRecord(runtime.approvals) ? runtime.approvals : null;
@@ -14019,16 +14058,24 @@ function v7MissionRuntimeApprovalsHtml(runtime) {
   const items = Array.isArray(approvals.items) ? approvals.items : [];
   const rows = items.length ? items.map((item) => {
     const expired = item.expired === true;
-    return `<article class="v7-row" data-v7m-runtime-approval="${esc(item.id || '')}" data-v7m-approval-linked="${item.linked === true ? 'true' : 'false'}" data-v7m-approval-expired="${expired ? 'true' : 'false'}">
-      <div class="v7-row-head"><span class="badge ${expired ? 'red' : 'orange'}">${expired ? 'expired' : 'pending'}</span><span class="badge neutral">${esc(item.kind || item.operation || 'approval')}</span><strong>${esc(item.operation || item.kind || 'operation not reported')}</strong><code>${esc(item.id || '')}</code></div>
+    const digestPresent = typeof item.payloadHash === 'string' && /^[0-9a-f]{64}$/.test(item.payloadHash);
+    const decidable = !expired && String(item.status || 'pending') === 'pending' && item.canDecide === true && digestPresent;
+    return `<article class="v7-row" data-v7m-runtime-approval="${esc(item.id || '')}" data-v7m-approval-linked="${item.linked === true ? 'true' : 'false'}" data-v7m-approval-expired="${expired ? 'true' : 'false'}" data-v7m-approval-decidable="${decidable ? 'true' : 'false'}">
+      <div class="v7-row-head"><span class="badge ${expired ? 'red' : 'orange'}">${expired ? 'expired' : 'pending'}</span><span class="badge neutral">${esc(item.kind || item.operation || 'approval')}</span><strong>${esc(item.operation || item.kind || 'operation not reported')}</strong>${item.highImpact === true ? '<span class="badge red" data-v7m-approval-high-impact="1">high impact</span>' : ''}<code>${esc(item.id || '')}</code></div>
       <dl class="v7-dl">
         <dt>Account</dt><dd data-v7m-approval-account="1">${esc(item.requestedBy || 'not recorded')}</dd>
         <dt>Operation</dt><dd data-v7m-approval-operation="1">${esc(item.operation || item.kind || 'not recorded')}</dd>
+        <dt>Operation detail</dt><dd data-v7m-approval-operation-detail="1">${esc(item.operationDetail || 'not recorded')}</dd>
         <dt>Impact</dt><dd data-v7m-approval-impact="1">${esc(v7MissionApprovalImpactText(item))}</dd>
+        <dt>Estimated cost</dt><dd data-v7m-approval-cost="1">${esc(item.cost || 'not recorded')}</dd>
+        <dt>Alternatives</dt><dd data-v7m-approval-alternatives="1">${esc(item.alternatives || 'not recorded')}</dd>
+        <dt>Rollback</dt><dd data-v7m-approval-rollback="1">${esc(item.rollback || 'not recorded')}</dd>
+        <dt>Environment</dt><dd data-v7m-approval-environment="1">${esc(item.environment || 'not recorded')}</dd>
         <dt>Expires</dt><dd>${esc(v7MissionWhen(item.expiresAt))}${expired ? ' · expired' : ''}</dd>
+        <dt>Bound revision</dt><dd data-v7m-approval-revision="1">${item.revision !== undefined && item.revision !== null ? `${esc(String(item.revision))} · criterion hash <code>${esc(item.criterionHash || 'not recorded')}</code>` : 'not recorded'}</dd>
         <dt>Payload sha256</dt><dd><code>${esc(item.payloadHash || 'not recorded')}</code></dd>
-        <dt>Decision</dt><dd>Read-only here — this card does not call a legacy approval mutation route; decide through the existing approvals inbox.</dd>
       </dl>
+      ${v7MissionApprovalActionButtonsHtml(item)}
     </article>`;
   }).join('') : '<p class="muted small" data-v7m-runtime-approvals-items-empty="1">No pending approval rows are visible to the runtime owner.</p>';
   return `<div class="v7-kpi-grid">
@@ -14076,17 +14123,23 @@ function v7MissionDecisionHtml(decision, urgency) {
   const cost = v7IsRecord(decision.cost)
     ? `${decision.cost.currency || 'currency not reported'} ${v7FmtInt(decision.cost.amountMinor)} minor units`
     : 'not recorded (ApprovalService stores only the payload hash; no cost is invented)';
+  const contextBits = [];
+  if (decision.costDetail) contextBits.push(`context cost ${decision.costDetail}`);
+  if (decision.impact) contextBits.push(`declared impact ${decision.impact}`);
+  if (decision.alternatives) contextBits.push(`alternatives ${decision.alternatives}`);
+  if (decision.rollback) contextBits.push(`rollback ${decision.rollback}`);
+  const contextSuffix = contextBits.length ? ` · ${contextBits.join(' · ')}` : '';
   const ur = String(decision.urgency || urgency || 'normal');
   return `<article class="v7-row" data-v7m-report-decision="${esc(decision.id || '')}" data-v7m-decision-urgency="${esc(ur)}">
-      <div class="v7-row-head"><span class="badge ${v7MissionUrgencyBadgeClass(ur)}">${esc(ur)}</span><strong>${esc(decision.title || 'Owner decision required')}</strong><code>${esc(decision.id || '')}</code>${decision.expiresAt ? ` <span class="muted small">expires ${esc(v7MissionWhen(decision.expiresAt))}</span>` : ''}</div>
+      <div class="v7-row-head"><span class="badge ${v7MissionUrgencyBadgeClass(ur)}">${esc(ur)}</span><strong>${esc(decision.title || 'Owner decision required')}</strong>${decision.highImpact === true ? '<span class="badge red" data-v7m-decision-high-impact="1">high impact</span>' : ''}<code>${esc(decision.id || '')}</code>${decision.expiresAt ? ` <span class="muted small">expires ${esc(v7MissionWhen(decision.expiresAt))}</span>` : ''}</div>
       <dl class="v7-dl">
         <dt>Account</dt><dd data-v7m-decision-account="1">${esc(decision.requestedBy || 'not recorded')}</dd>
         <dt>Operation</dt><dd data-v7m-decision-operation="1">${esc(decision.operation || 'not recorded')}</dd>
-        <dt>Impact</dt><dd data-v7m-decision-impact="1">${esc(decision.detail || 'not recorded')} · cost ${esc(cost)}</dd>
+        <dt>Impact</dt><dd data-v7m-decision-impact="1">${esc(decision.detail || 'not recorded')} · cost ${esc(cost)}${esc(contextSuffix)}</dd>
         <dt>Goal / step</dt><dd>${esc(decision.goalTitle || 'goal title not reported')} <code>${esc(decision.goalId || 'not reported')}</code> · ${esc(decision.stepTitle || 'step title not reported')} <code>${esc(decision.stepId || 'not reported')}</code></dd>
         <dt>Exact step link</dt><dd><code data-v7m-decision-link="1">${esc(decision.stepHref || (decision.links && decision.links.step) || 'not reported')}</code></dd>
-        <dt>Decision</dt><dd>Pending owner decision — read-only here; this card does not call a legacy approval mutation route.</dd>
       </dl>
+      ${v7MissionApprovalActionButtonsHtml(decision)}
     </article>`;
 }
 function v7MissionReportListHtml(key, items, render) {
@@ -14308,7 +14361,7 @@ function settingsV7MissionBodyHtml() {
   const mission = v7MissionSectionShell('mission', 'Mission Control', 'GET /api/v1/v7/mission-control — authorized goal rows with the runtime-computed weight-based verified %, blockers, spend, next action and owner decisions.', v7MissionSectionContent('mission', 'Mission Control', v7MissionMissionHtml));
   const report = v7MissionSectionShell('report', 'Morning report', 'GET /api/v1/v7/morning-report — finished, evidence, failed, skipped, changed, cost, in-flight and pending owner decisions.', v7MissionSectionContent('report', 'Morning report', v7MissionReportHtml));
   const runtime = ui.mission && V7MissionHasRuntime(ui.mission)
-    ? v7MissionSectionShell('runtime', 'Runtime context & pending approvals', 'Read-only summary from the additive runtime block of the Mission Control route (approvals, budget, watchdog, emergency, Night Shift summary, sources).', v7MissionRuntimeHtml(ui.mission.runtime))
+    ? v7MissionSectionShell('runtime', 'Runtime context & pending approvals', 'Runtime summary from the additive runtime block of the Mission Control route (budget, watchdog, emergency, Night Shift, sources) and pending approvals with exact operation/impact/cost/expiry/alternatives. Owner-only rows whose runtime capability says decidable can be approved once, rejected or asked for changes after a confirm naming the digest; every decision re-reads live state and fails closed.', v7MissionRuntimeHtml(ui.mission.runtime))
     : '';
   const night = v7MissionSectionShell('nightShift', 'Night Shift', 'GET /api/v1/v7/night-shift/status and POST /api/v1/v7/night-shift/{preview,start,tick,stop,resume,reconcile,decide} — explicit preview digest + confirmation to start; no dispatch, retry or provider call is offered.', v7MissionSectionContent('nightShift', 'Night Shift status', (nightShift) => `${v7MissionNightShiftHtml(nightShift)}${v7MissionNightFormHtml()}${v7MissionNightPreviewHtml()}`));
   return `${toolbar}${action}${mission}${report}${runtime}${night}`;
@@ -14653,6 +14706,60 @@ function v7MissionReconciliationEntries(nightShift) {
     entries.push({ taskId, outcome, actualCostMinor });
   }
   return { ok: true, entries };
+}
+async function decideV7MissionPendingApproval(approvalId, decision) {
+  const ui = settingsV7MissionUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7MissionFormError('Owner-only: this account cannot decide approvals. Nothing was sent.');
+  if (typeof approvalId !== 'string' || !approvalId.trim()) return v7MissionFormError('No pending approval was named. Nothing was sent.');
+  if (decision !== 'approved' && decision !== 'rejected' && decision !== 'request_changes') {
+    return v7MissionFormError('Choose approve, reject or request changes for a pending approval. Nothing was sent.');
+  }
+  // Re-read the currently painted real Mission Control snapshot. Never decide
+  // from a stale cache: the row must still be pending, decidable, and carry
+  // the exact payload digest the server persisted.
+  const runtime = ui.mission && v7IsRecord(ui.mission.runtime) ? ui.mission.runtime : null;
+  const approvals = runtime && v7IsRecord(runtime.approvals) ? runtime.approvals : null;
+  const items = approvals && Array.isArray(approvals.items) ? approvals.items : [];
+  const item = items.find((entry) => entry && entry.id === approvalId) || null;
+  if (!item) return v7MissionFormError('That pending approval is not in the last real Mission Control read. Refresh and try again — nothing was sent.');
+  if (item.expired === true || (item.status && item.status !== 'pending')) return v7MissionFormError('That approval is no longer pending. Nothing was sent.');
+  if (item.canDecide !== true) return v7MissionFormError('The runtime did not report this approval as decidable for this account. Nothing was sent.');
+  const digest = typeof item.payloadHash === 'string' && /^[0-9a-f]{64}$/.test(item.payloadHash) ? item.payloadHash : '';
+  if (!digest) return v7MissionFormError('The approval digest is missing; refusing to decide without the exact payload digest. Nothing was sent.');
+  let reason = null;
+  if (decision === 'request_changes') {
+    try {
+      reason = typeof prompt === 'function'
+        ? prompt('Describe the exact changes required before this approval can be granted. The approval is rejected as changes requested; nothing is executed.')
+        : null;
+    } catch { reason = null; }
+    if (typeof reason !== 'string' || !reason.trim()) return v7MissionFormError('Request changes needs a non-empty reason. Nothing was sent.');
+    reason = reason.trim().slice(0, 2000);
+  }
+  const highImpact = item.highImpact === true;
+  const operation = item.operation || item.kind || 'approval';
+  const verb = decision === 'approved' ? 'Approve once' : decision === 'request_changes' ? 'Request changes for' : 'Reject';
+  const confirmText = `${verb} ${operation} (${item.id})${decision === 'approved' ? ' — approved once, final and single-use' : ''}?${highImpact ? ' HIGH IMPACT.' : ''} Scope ${item.scope || 'not recorded'}:${item.scopeId || 'not recorded'}. Impact: ${item.impact || 'not recorded'}. Estimated cost: ${item.cost || 'not recorded'}. Alternatives: ${item.alternatives || 'not recorded'}. Expires: ${v7MissionWhen(item.expiresAt)}. Bound payload sha256: ${digest}${item.revision !== undefined && item.revision !== null ? `; goal revision ${item.revision}` : ''}.${reason ? ` Reason: ${reason}` : ''}`;
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm(confirmText); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7MissionBusyStart(`approval-decide:${approvalId}`);
+  let decided = false;
+  try {
+    const body = { decision, digest };
+    if (item.revision !== undefined && item.revision !== null) body.revision = item.revision;
+    if (reason) body.reason = reason;
+    const result = await post(`${V7_APPROVAL_INBOX_PATH}/${encodeURIComponent(approvalId)}/decide`, body);
+    if (!v7IsRecord(result) || typeof result.status !== 'string') throw v7MissionUnexpected('The runtime returned an unexpected approval decision payload.');
+    decided = true;
+    ui.actionNotice = `Approval ${approvalId} decision recorded (${decision} → ${result.status}). Re-reading live state…`;
+  } catch (error) {
+    ui.actionError = v7MissionUiError(error, 'Approval decision').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Mission({ reason: 'after-approval-decision' });
+  if (decided) paintSettingsV7MissionPanel();
+  return decided;
 }
 async function decideV7MissionApproval(taskId, decision) {
   const ui = settingsV7MissionUi;
@@ -18116,6 +18223,10 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.v7mNightReconcile !== undefined) { reconcileV7MissionNightShift().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7mNightResume !== undefined) { resumeV7MissionNightShift().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7mNightDecide) { decideV7MissionApproval(t.dataset.v7mNightDecide, t.dataset.v7mDecision).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mApprovalDecide && t.dataset.v7mApprovalDecision) {
+      decideV7MissionPendingApproval(t.dataset.v7mApprovalDecide, t.dataset.v7mApprovalDecision).catch(() => {});
+      return;
+    }
     if (t.dataset && t.dataset.v7Refresh !== undefined) { refreshSettingsV7().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitSave !== undefined) { saveSettingsV7Limit().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitRemove) { removeSettingsV7Limit(t.dataset.v7LimitRemove).catch(() => {}); return; }

@@ -1,0 +1,117 @@
+{
+  "kind": "v7-approvals-ui-live-e2e",
+  "startedAt": "2026-12-22T15:20:30.813Z",
+  "finishedAt": "2026-12-22T15:20:33.440Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
+    "port": 58223,
+    "schedulerStarted": false
+  },
+  "checks": {
+    "signIn": {
+      "signedIn": true,
+      "testMode": true
+    },
+    "created": {
+      "approvalId": "ap_9ce1cf16b823bbcc",
+      "goalId": "goal_dc75fefd5a1f52150b",
+      "stepId": "crit_a",
+      "revision": 1
+    },
+    "rendered": {
+      "text": "\n      pendingproduction_publishproduction_publishhigh impactap_9ce1cf16b823bbcc\n      \n        Accountu_63b945ded913f921\n        Operationproduction_publish\n        Operation detailPublish build 42\n        Impactscope step:crit_a · linked to goal goal_dc75fefd5a1f52150b · step crit_a · impact Publishes build 42 to production hosting; reversible by unpublishing · cost USD 1250 minor units (estimated) · alternatives stage only • request changes · rollback Restore the previous build from the artifact store\n        Estimated costUSD 1250 minor units (estimated)\n        Alternativesstage only • request changes\n        RollbackRestore the previous build from the artifact store\n        Environmentproduction\n        ExpiresDec 22, 08:20 PM\n        Bound revision1 · criterion hash c202225977809774b8703c040e778878f5c66e7c893f26daae3d2ec34812ba64\n        Payload sha2563d3e91261583b6dec833519d3473ce51551785a0639e38b9f9886e1b5cdaf072\n      \n      \n      Approve once…\n      Request changes…\n      Reject…\n    \n    Each decision is sent with the exact payload sha256 3d3e91261583b6dec833519d3473ce51551785a0639e38b9f9886e1b5cdaf072 and bound to goal revision 1. The confirm dialog names the operation, impact, cost, expiry and digest; the runtime refuses a stale digest/revision and invalidates on mismatch.\n    ",
+      "decidable": "true",
+      "highImpactBadge": true,
+      "operationDetail": "Publish build 42",
+      "impactDetail": "scope step:crit_a · linked to goal goal_dc75fefd5a1f52150b · step crit_a · impact Publishes build 42 to production hosting; reversible by unpublishing · cost USD 1250 minor units (estimated) · alternatives stage only • request changes · rollback Restore the previous build from the artifact store",
+      "cost": "USD 1250 minor units (estimated)",
+      "alternatives": "stage only • request changes",
+      "rollback": "Restore the previous build from the artifact store",
+      "environment": "production",
+      "revision": "1 · criterion hash c202225977809774b8703c040e778878f5c66e7c893f26daae3d2ec34812ba64",
+      "binding": "Each decision is sent with the exact payload sha256 3d3e91261583b6dec833519d3473ce51551785a0639e38b9f9886e1b5cdaf072 and bound to goal revision 1. The confirm dialog names the operation, impact, cost, expiry and digest; the runtime refuses a stale digest/revision and invalidates on mismatch.",
+      "approveButton": true,
+      "rejectButton": true,
+      "requestChangesButton": true,
+      "reportDecision": true,
+      "reportDecisionButtons": true
+    },
+    "mcTruth": {
+      "linked": true,
+      "canDecide": true,
+      "stepId": "crit_a",
+      "revision": 1
+    },
+    "approve": {
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Approve once production_publish (ap_9ce1cf16b823bbcc) — approved once, final and single-use? HIGH IMPACT. Scope step:crit_a. Impact: Publishes build 42 to production hosting; reversible by unpublishing. Estimated cost: USD 1250 minor units (estimated). Alternatives: stage only • request changes. Expires: Dec 22, 08:20 PM. Bound payload sha256: 3d3e91261583b6dec833519d3473ce51551785a0639e38b9f9886e1b5cdaf072; goal revision 1."
+        }
+      ],
+      "decidedBy": "u_63b945ded913f921",
+      "status": "approved"
+    },
+    "requestChanges": {
+      "dialogs": [
+        {
+          "type": "prompt",
+          "message": "Describe the exact changes required before this approval can be granted. The approval is rejected as changes requested; nothing is executed."
+        },
+        {
+          "type": "confirm",
+          "message": "Request changes for production_publish (ap_754b8cc7cc538bc5)? HIGH IMPACT. Scope step:crit_a. Impact: Publishes build 42 to production hosting; reversible by unpublishing. Estimated cost: USD 1250 minor units (estimated). Alternatives: stage only • request changes. Expires: Dec 22, 08:20 PM. Bound payload sha256: 2da50235c8a6bbd402537ccd8c859e0cca9bd24b050c92aa660fc7f426463927; goal revision 1. Reason: Attach the rollback rehearsal log before this publish can be approved."
+        }
+      ],
+      "status": "rejected",
+      "reason": "Attach the rollback rehearsal log before this publish can be approved."
+    },
+    "mobile": {
+      "viewport": "390×844",
+      "overflow": 0,
+      "buttonVisible": true,
+      "buttonHeight": 38,
+      "rowTextHasCost": true
+    },
+    "baselineUpdatesStatus503": 1,
+    "noPageErrors": true
+  },
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Approve once production_publish (ap_9ce1cf16b823bbcc) — approved once, final and single-use? HIGH IMPACT. Scope step:crit_a. Impact: Publishes build 42 to production hosting; reversible by unpublishing. Estimated cost: USD 1250 minor units (estimated). Alternatives: stage only • request changes. Expires: Dec 22, 08:20 PM. Bound payload sha256: 3d3e91261583b6dec833519d3473ce51551785a0639e38b9f9886e1b5cdaf072; goal revision 1."
+    },
+    {
+      "type": "prompt",
+      "message": "Describe the exact changes required before this approval can be granted. The approval is rejected as changes requested; nothing is executed."
+    },
+    {
+      "type": "confirm",
+      "message": "Request changes for production_publish (ap_754b8cc7cc538bc5)? HIGH IMPACT. Scope step:crit_a. Impact: Publishes build 42 to production hosting; reversible by unpublishing. Estimated cost: USD 1250 minor units (estimated). Alternatives: stage only • request changes. Expires: Dec 22, 08:20 PM. Bound payload sha256: 2da50235c8a6bbd402537ccd8c859e0cca9bd24b050c92aa660fc7f426463927; goal revision 1. Reason: Attach the rollback rehearsal log before this publish can be approved."
+    }
+  ],
+  "screenshots": [
+    "v7-approvals-ui-live-before.png",
+    "v7-approvals-ui-live-after-approve.png",
+    "v7-approvals-ui-live-after-request-changes.png",
+    "v7-approvals-ui-live-mobile.png"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:58223/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone or screen-reader pass is claimed.",
+    "Temp in-memory SQLite + fresh temp data dir + loopback test IdP; the goal/criteria and approval are synthetic rows. No real owner data, paid provider, external tool or approval executor is involved.",
+    "The approval decision only updates the approvals row + audit events; there is no publish/deploy executor and none is invoked.",
+    "No pixel-diff baseline is asserted."
+  ],
+  "browser": "161.0.8219.4"
+}
