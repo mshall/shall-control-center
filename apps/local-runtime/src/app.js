@@ -330,6 +330,14 @@ const AUTH_GOOGLE_ISSUERS = Object.freeze(['accounts.google.com', 'https://accou
 const AUTH_LOCKED_REASON = 'locked';
 const AUTH_SESSION_TAIL_LENGTH = 8;
 const AUTH_REAUTH_TOKEN_MAX_AGE_MS = 5 * 60 * 1000;
+// V6.4 A04 legacy-owner migration: a Google identity that passed the full
+// OAuth callback verification can be held as an in-memory, short-lived
+// "migration ticket". The ticket is NOT a session credential: it can only be
+// used together with a valid single-use local-owner proof token to complete
+// the explicit legacy-owner link. Only its opaque id reaches the browser, in
+// an HttpOnly SameSite=Strict cookie scoped to /api/v1/auth.
+const AUTH_MIGRATION_TICKET_COOKIE = 'shall_migration_ticket';
+const AUTH_MIGRATION_TICKET_TTL_MS = 10 * 60 * 1000;
 const AUTH_TEST_IDP_ENV = 'SHALL_AUTH_TEST_IDP';
 const AUTH_TEST_DATA_ENV = 'SHALL_AUTH_TEST_DATA';
 // V6.5 §6 plugin connections — test-only loopback provider gate (same
@@ -421,6 +429,12 @@ export function createApp({
   codingModelCall, codingAgent: codingAgentOverride, executionRunner, buildRunner, autoStartScheduler = true,
   discoveryOptions, openProvider, ollamaRuntime: ollamaRuntimeOverride,
   authNow = null, authExchangeCode = null, authVerifySignature = null, authTestIdp = null,
+  // V6.4 A04: server-side seam for the explicit legacy-owner link verifier.
+  // Default: accept only a Google identity ticket minted by a fully verified
+  // OAuth callback (PKCE/state/nonce/signature/claims) still live in memory.
+  // Tests may inject a deterministic verifier here; the runtime never accepts
+  // request-body `verified:true` fields or email as identity proof.
+  accountMigrationVerifyIdentity = null,
   proactiveScanIntervalMs = Number(process.env.SHALL_PROACTIVE_SCAN_MS ?? 300000),
   allowHealthRepairs = process.env.SHALL_ENABLE_HEALTH_REPAIRS === '1',
   proactiveWebhookAllowlist = process.env.SHALL_PROACTIVE_WEBHOOK_ORIGINS ?? '',
@@ -643,7 +657,44 @@ export function createApp({
     ? { authorizationEndpoint: authTestIdp.authorizationEndpoint, tokenEndpoint: authTestIdp.tokenEndpoint, jwksUri: authTestIdp.jwksUri }
     : { authorizationEndpoint: GOOGLE_OIDC.authorizationEndpoint, tokenEndpoint: GOOGLE_OIDC.tokenEndpoint, jwksUri: GOOGLE_OIDC.jwksUri };
   const authAttempts = createAuthAttemptStore({ now: authNowMs, allowedReturnTargets: AUTH_RETURN_TARGETS });
-  const accountMigration = new AccountMigrationService(db, { now: () => new Date(authNowMs()) });
+  // V6.4 A04: verified-Google-identity tickets + pending owner-link contexts.
+  // Both live only in this process (non-persistent, bounded TTL) and are never
+  // logged, serialized to the DB, or usable as a session.
+  const authMigrationTickets = new Map();
+  const authMigrationContexts = new Map();
+  const authMigrationPrune = (nowMs) => {
+    for (const [id, ticket] of authMigrationTickets) {
+      if (!ticket || ticket.expiresAt <= nowMs) authMigrationTickets.delete(id);
+    }
+    for (const [state, context] of authMigrationContexts) {
+      if (!context || context.expiresAt <= nowMs) authMigrationContexts.delete(state);
+    }
+  };
+  // Default identity verifier for AccountMigrationService.completeLink: accepts
+  // ONLY a ticket that the OAuth callback created after verifyGoogleIdToken
+  // returned claims, that is still unexpired, and whose exact issuer/subject
+  // matches the claim being completed. Missing/expired/mismatched -> 422 from
+  // the service (fail closed). No email, no body-supplied claims.
+  const authMigrationDefaultVerifyIdentity = async (confirmation, claim) => {
+    const ticketId = confirmation && typeof confirmation.ticketId === 'string' ? confirmation.ticketId : '';
+    const ticket = ticketId ? authMigrationTickets.get(ticketId) : null;
+    if (!ticket || ticket.expiresAt <= authNowMs()) {
+      throw new Error('verified Google identity ticket is missing or expired');
+    }
+    if (ticket.issuer !== claim.issuer || ticket.subject !== claim.subject) {
+      throw new Error('verified Google identity does not match the migration claim');
+    }
+    return {
+      verified: true, issuer: ticket.issuer, subject: ticket.subject,
+      verifiedAt: ticket.verifiedAt, method: 'google-id-token',
+    };
+  };
+  const accountMigration = new AccountMigrationService(db, {
+    now: () => new Date(authNowMs()),
+    verifyIdentity: typeof accountMigrationVerifyIdentity === 'function'
+      ? accountMigrationVerifyIdentity
+      : authMigrationDefaultVerifyIdentity,
+  });
   // V6.4 §5: DB-backed explicit per-resource shares (migration 0064). The bound
   // shareProvider is passed to the authorization core below so a shared account
   // receives only the listed actions on the named resource (and, per w58, its
@@ -1890,7 +1941,11 @@ export function createApp({
     // re-authentication attempt. Any other intent value keeps the ordinary
     // sign-in behavior (the field is ignored, as before).
     const intent = typeof body.intent === 'string' ? body.intent.trim().toLowerCase() : '';
-    const wantsReauth = intent === 'reauth' || body.reauth === true;
+    // V6.4 A04: `intent:'owner_link'` starts a Google verification for the
+    // explicit legacy-owner migration flow. The callback then yields a
+    // short-lived verified-identity ticket, NEVER a session.
+    const wantsOwnerLink = intent === 'owner_link' || intent === 'link_owner';
+    const wantsReauth = !wantsOwnerLink && (intent === 'reauth' || body.reauth === true);
     const binding = randomBytes(32).toString('base64url');
     try {
       const nowMs = authNowMs();
@@ -1914,6 +1969,7 @@ export function createApp({
       authAttempts.expireDue(nowMs);
       authAttempts.prune({ now: nowMs });
       pruneAuthReauthContexts(nowMs);
+      authMigrationPrune(nowMs);
       const started = authAttempts.beginGoogleAuthorization({
         clientId: authClientId, redirectUri: authRedirectUri, returnTo,
         channel: AUTH_CHANNELS.WEB, binding, now: nowMs,
@@ -1935,6 +1991,11 @@ export function createApp({
           });
         }
       }
+      if (wantsOwnerLink) {
+        let state = null;
+        try { state = new URL(started.url).searchParams.get('state'); } catch { state = null; }
+        if (state) authMigrationContexts.set(state, { expiresAt: started.expiresAt });
+      }
       setCookie(c, AUTH_BINDING_COOKIE, binding, {
         path: '/api/v1/auth', httpOnly: true, sameSite: 'Lax', secure: authCookieSecure,
         maxAge: Math.max(1, Math.floor((started.expiresAt - nowMs) / 1000)),
@@ -1942,6 +2003,7 @@ export function createApp({
       return c.json({
         authorizationUrl: started.url, expiresAt: new Date(started.expiresAt).toISOString(),
         ...(wantsReauth ? { intent: 'reauth' } : {}),
+        ...(wantsOwnerLink ? { intent: 'owner_link' } : {}),
       });
     } catch (error) {
       if (!(error instanceof AuthIdentityError)) throw error;
@@ -1956,6 +2018,7 @@ export function createApp({
     let callbackState = null;
     try { callbackState = new URL(c.req.url).searchParams.get('state'); } catch { callbackState = null; }
     const reauthContext = callbackState ? (authReauthContexts.get(callbackState) ?? null) : null;
+    const migrationContext = callbackState ? (authMigrationContexts.get(callbackState) ?? null) : null;
     let grant;
     try {
       grant = authAttempts.handleCallback({ callbackUrl: c.req.url, binding, channel: AUTH_CHANNELS.WEB, now: authNowMs() });
@@ -1963,14 +2026,14 @@ export function createApp({
       if (!(error instanceof AuthIdentityError)) throw error;
       if (['authorization_denied', 'attempt_expired', 'attempt_cancelled', 'attempt_replayed'].includes(error.code)) {
         clearAuthCookie(c, AUTH_BINDING_COOKIE, '/api/v1/auth', 'Lax');
-        if (callbackState) authReauthContexts.delete(callbackState);
+        if (callbackState) { authReauthContexts.delete(callbackState); authMigrationContexts.delete(callbackState); }
       }
       return c.json({ error: 'Google sign-in could not be completed', code: error.code }, AUTH_CALLBACK_ERROR_STATUS[error.code] ?? 400);
     }
     // The one-time attempt is consumed from this point on; the browser-binding
     // cookie has served its purpose and is cleared for every downstream outcome.
     clearAuthCookie(c, AUTH_BINDING_COOKIE, '/api/v1/auth', 'Lax');
-    if (callbackState) authReauthContexts.delete(callbackState);
+    if (callbackState) { authReauthContexts.delete(callbackState); authMigrationContexts.delete(callbackState); }
     let exchangeResult = null;
     try {
       exchangeResult = await authExchangeResolved({
@@ -1994,6 +2057,26 @@ export function createApp({
     } catch (error) {
       if (!(error instanceof AuthIdentityError)) throw error;
       return c.json({ error: 'Google sign-in could not be completed', code: error.code }, 401);
+    }
+    // V6.4 A04: an owner-link attempt hands the browser a short-lived ticket
+    // proving THIS callback verified these exact Google claims. It is not a
+    // session: no shall_web_session cookie is set here and no account lookup
+    // or write happens. The explicit link route still requires a valid
+    // one-time local-owner proof + confirm + same-origin.
+    if (migrationContext) {
+      const issuedMs = authNowMs();
+      authMigrationPrune(issuedMs);
+      const ticketId = randomBytes(24).toString('base64url');
+      authMigrationTickets.set(ticketId, {
+        issuer: verified.issuer, subject: verified.subject,
+        verifiedAt: new Date(issuedMs).toISOString(),
+        expiresAt: issuedMs + AUTH_MIGRATION_TICKET_TTL_MS,
+      });
+      setCookie(c, AUTH_MIGRATION_TICKET_COOKIE, ticketId, {
+        path: '/api/v1/auth', httpOnly: true, sameSite: 'Strict', secure: authCookieSecure,
+        maxAge: Math.floor(AUTH_MIGRATION_TICKET_TTL_MS / 1000),
+      });
+      return c.redirect(`${grant.returnTo}?accountMigration=verified`, 302);
     }
     // Link only through an ALREADY-verified identity row. Email/name/avatar are
     // never identity inputs, and an unknown identity never creates a user,
@@ -2029,6 +2112,8 @@ export function createApp({
       path: '/', httpOnly: true, sameSite: 'Strict', secure: authCookieSecure,
       maxAge: Math.max(1, Math.floor((Date.parse(created.absoluteExpiresAt) - authNowMs()) / 1000)),
     });
+    // A fresh Google sign-in supersedes any in-flight migration ticket.
+    clearAuthCookie(c, AUTH_MIGRATION_TICKET_COOKIE, '/api/v1/auth', 'Strict');
     return c.redirect(grant.returnTo, 302);
   });
 
@@ -2200,6 +2285,296 @@ export function createApp({
       clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
       return c.json({ error: 'not signed in', code: error.code }, 401);
     }
+  });
+
+  // --- V6.4 A04: explicit legacy owner → verified Google identity migration ---
+  // Flow (never a Google sign-in and never a session):
+  //   1. POST /api/v1/auth/google/start {intent:'owner_link'} → existing OAuth
+  //      verification; the callback issues ONLY a short-lived verified-identity
+  //      ticket cookie (no session cookie, no account lookup or write).
+  //   2. POST /api/v1/auth/migration/preview  dry run, zero writes.
+  //   3. POST /api/v1/auth/migration/owner-proof  one-time local-owner proof.
+  //   4. POST /api/v1/auth/migration/link  confirm + same-origin + proof + ticket.
+  //   5. The caller must then complete a normal Google sign-in for a session.
+  // GET /api/v1/auth/migration/status and POST .../rollback are for a signed-in
+  // instance-owner session (rollback revokes the account's sessions).
+  const authMigrationError = (c, error) => {
+    if (!(error instanceof AccountMigrationError)) throw error;
+    const details = error.details && typeof error.details === 'object' ? error.details : {};
+    const extra = {};
+    for (const key of ['claimId', 'status', 'field', 'max']) {
+      if (details[key] !== undefined && details[key] !== null) extra[key] = details[key];
+    }
+    return c.json({ error: error.message, code: error.code, ...extra }, Number.isInteger(error.status) ? error.status : 400);
+  };
+  const authMigrationJsonObject = async (c) => {
+    const contentType = String(c.req.header('content-type') ?? '').split(';')[0].trim().toLowerCase();
+    if (contentType !== 'application/json') {
+      return { error: c.json({ error: 'the migration API accepts application/json only', code: 'migration/json-required' }, 415) };
+    }
+    const raw = await c.req.text();
+    if (raw.length > 131072) {
+      return { error: c.json({ error: 'request body is too large', code: 'migration/body-too-large' }, 413) };
+    }
+    if (!raw.trim()) return { body: {} };
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch {
+      return { error: c.json({ error: 'request body must be a JSON object', code: 'migration/invalid-request' }, 400) };
+    }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { error: c.json({ error: 'request body must be a JSON object', code: 'migration/invalid-request' }, 400) };
+    }
+    return { body: parsed };
+  };
+  // CSRF fence for the state-changing migration calls: a real same-origin
+  // browser Origin header matching this Host is REQUIRED (unlike the general
+  // origin check, missing Origin is refused), the body must be application/json
+  // and Sec-Fetch-Site, when present, must be same-origin/none.
+  const authMigrationSameOrigin = (c) => {
+    const origin = c.req.header('origin');
+    const host = String(c.req.header('host') ?? '').trim().toLowerCase();
+    if (!origin || !host) return false;
+    let parsed;
+    try { parsed = new URL(origin); } catch { return false; }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    if (parsed.host.toLowerCase() !== host) return false;
+    const fetchSite = String(c.req.header('sec-fetch-site') ?? '').trim().toLowerCase();
+    if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') return false;
+    return true;
+  };
+  // The browser ticket id is only a lookup key for the server-side verified
+  // claims; expired/missing tickets behave exactly like "no verified identity".
+  const authMigrationTicketForRequest = (c) => {
+    const ticketId = getCookie(c, AUTH_MIGRATION_TICKET_COOKIE);
+    if (!ticketId) return null;
+    const nowMs = authNowMs();
+    authMigrationPrune(nowMs);
+    const ticket = authMigrationTickets.get(ticketId);
+    if (!ticket) return null;
+    return { ticketId, issuer: ticket.issuer, subject: ticket.subject, verifiedAt: ticket.verifiedAt, expiresAt: ticket.expiresAt };
+  };
+  const authMigrationResolveOwnerRequest = (c) => {
+    const token = getCookie(c, AUTH_SESSION_COOKIE);
+    if (!token) return { error: { status: 401, body: { error: 'not signed in', code: 'auth/not-signed-in' } } };
+    let resolved;
+    try { resolved = accountMigration.resolveSession(token); }
+    catch (error) {
+      if (!(error instanceof AccountMigrationError)) throw error;
+      const row = authSessionRowByToken(token);
+      if (authIsLockedSessionRow(row)) return { error: { status: 401, body: authLockedSessionBody(row) } };
+      clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+      return { error: { status: 401, body: { error: 'not signed in', code: error.code } } };
+    }
+    if (!authIsInstanceOwner(resolved)) {
+      return { error: { status: 403, body: { error: 'only the local owner account can use legacy owner migration', code: 'migration/owner-required' } } };
+    }
+    return { resolved, token };
+  };
+
+  app.get('/api/v1/auth/migration/status', (c) => {
+    authNoStore(c);
+    const owner = authMigrationResolveOwnerRequest(c);
+    if (owner.error) return c.json(owner.error.body, owner.error.status);
+    try {
+      const recovery = accountMigration.recoveryReport({ ownerUserId: bootstrap.owner.id });
+      return c.json({
+        signedIn: true, isInstanceOwner: true,
+        accountId: recovery.accountId, accountStatus: recovery.accountStatus,
+        accountExists: recovery.accountExists, configured: authConfigured,
+        linked: recovery.identities.length > 0,
+        identities: recovery.identities.map((identity) => ({
+          issuer: identity.issuer, subject: identity.subject, verifiedAt: identity.verifiedAt, createdAt: identity.createdAt,
+        })),
+        pendingClaims: recovery.pendingClaims,
+        claims: recovery.claims.map((claim) => ({
+          id: claim.id, status: claim.status, issuer: claim.issuer, subject: claim.subject,
+          idempotencyKey: claim.idempotencyKey, createdAt: claim.createdAt, updatedAt: claim.updatedAt,
+          linkedAt: claim.linkedAt, rolledBackAt: claim.rolledBackAt, rollbackReason: claim.rollbackReason,
+        })),
+        rollbackAvailable: recovery.claims.some((claim) => claim.status === 'linked'),
+        inventory: { counts: recovery.inventory.counts, total: recovery.inventory.total, fingerprint: recovery.inventory.fingerprint },
+        audit: recovery.auditEvents.map((event) => ({ at: event.at, event: event.event, claimId: event.claimId })),
+        generatedAt: recovery.generatedAt,
+      });
+    } catch (error) { return authMigrationError(c, error); }
+  });
+
+  app.post('/api/v1/auth/migration/preview', async (c) => {
+    authNoStore(c);
+    const parsed = await authMigrationJsonObject(c);
+    if (parsed.error) return parsed.error;
+    if (!authConfigured) {
+      return c.json({ error: 'Google sign-in is not configured on this runtime', code: 'auth/not-configured', dryRun: true, writes: false }, 503);
+    }
+    const ownerUserId = bootstrap.owner.id;
+    const rawKey = parsed.body.idempotencyKey;
+    let idempotencyKey = null;
+    if (rawKey !== undefined && rawKey !== null) {
+      if (typeof rawKey !== 'string' || !rawKey.trim() || rawKey.trim().length > 200) {
+        return c.json({ error: 'idempotencyKey must be a non-empty string of at most 200 characters', code: 'migration/invalid-input', field: 'idempotencyKey', dryRun: true, writes: false }, 400);
+      }
+      idempotencyKey = rawKey.trim();
+    }
+    let inventory;
+    try { inventory = accountMigration.inventoryLegacyOwner({ ownerUserId }); }
+    catch (error) { return authMigrationError(c, error); }
+    const warnings = [];
+    const idempotency = { provided: Boolean(idempotencyKey), outcome: idempotencyKey ? 'unknown' : 'not-checked', claimId: null, status: null };
+    const ticket = authMigrationTicketForRequest(c);
+    if (!ticket) {
+      warnings.push({ code: 'identity/verification-required', message: 'Verify your Google identity first: the preview cannot link and never writes, and a link needs a verified Google identity.' });
+      return c.json({
+        dryRun: true, writes: false, step: 'verify-google', status: 'needs-verification',
+        eligible: false, alreadyLinked: false, collision: false, blockers: [], warnings,
+        verifiedIdentity: null, identity: null, accountExists: inventory.accountExists,
+        inventory: { counts: inventory.counts, groups: inventory.groups, total: inventory.total, fingerprint: inventory.fingerprint, generatedAt: inventory.generatedAt },
+        idempotency, activeClaimId: null,
+        requirements: ['local-owner-proof-token', 'verified-identity-confirmation'],
+        generatedAt: new Date(authNowMs()).toISOString(),
+      });
+    }
+    let report;
+    try { report = accountMigration.reportAssociation({ ownerUserId, issuer: ticket.issuer, subject: ticket.subject }); }
+    catch (error) { return authMigrationError(c, error); }
+    for (const blocker of report.blockers) warnings.push({ code: blocker.code, message: blocker.message });
+    if (report.alreadyLinked) warnings.push({ code: 'identity/already-linked', message: 'this Google identity is already linked to the local owner account; no change is needed' });
+    if (report.collision) warnings.push({ code: 'identity/collision', message: 'this Google identity is already linked to a different account; nothing can be linked to it' });
+    if (!report.accountExists) warnings.push({ code: 'account/will-be-created', message: 'the normalized owner account and its memberships are created only when a confirmed link runs' });
+    const activeClaim = report.activeClaimId
+      ? db.prepare('SELECT id, status FROM shall_account_migration_claims WHERE id = ?').get(report.activeClaimId)
+      : null;
+    if (activeClaim && activeClaim.status === 'pending') {
+      warnings.push({ code: 'migration/claim-pending', message: `a pending migration claim (${activeClaim.id}) exists; a confirmed link resumes it` });
+    }
+    if (idempotencyKey) {
+      const byKey = db.prepare('SELECT id, legacy_user_id, issuer, subject, status FROM shall_account_migration_claims WHERE idempotency_key = ?').get(idempotencyKey);
+      if (byKey) {
+        idempotency.claimId = byKey.id; idempotency.status = byKey.status;
+        if (byKey.legacy_user_id !== ownerUserId || byKey.issuer !== ticket.issuer || byKey.subject !== ticket.subject) {
+          idempotency.outcome = 'conflict';
+          warnings.push({ code: 'claim/idempotency-conflict', message: 'this idempotency key was already used for a different link; choose a new key' });
+        } else if (byKey.status === 'pending') idempotency.outcome = 'resume';
+        else if (byKey.status === 'linked') idempotency.outcome = 'already-linked';
+        else idempotency.outcome = 'not-resumable';
+      } else if (report.activeClaimId) {
+        idempotency.outcome = 'resume'; idempotency.claimId = report.activeClaimId; idempotency.status = activeClaim?.status ?? null;
+      } else idempotency.outcome = 'new';
+    }
+    return c.json({
+      dryRun: true, writes: false,
+      step: report.status === 'blocked' ? 'blocked' : report.alreadyLinked ? 'already-linked' : 'ready',
+      status: report.status, eligible: report.eligible, alreadyLinked: report.alreadyLinked, collision: report.collision,
+      blockers: report.blockers.map((blocker) => ({ code: blocker.code, message: blocker.message })),
+      warnings,
+      verifiedIdentity: { issuer: ticket.issuer, subject: ticket.subject, verifiedAt: ticket.verifiedAt, method: 'google-id-token' },
+      identity: { issuer: ticket.issuer, subject: ticket.subject },
+      accountExists: report.accountExists,
+      inventory: { counts: report.inventory.counts, groups: report.inventory.groups, total: report.inventory.total, fingerprint: report.inventory.fingerprint, generatedAt: report.inventory.generatedAt },
+      idempotency, activeClaimId: report.activeClaimId,
+      requirements: report.requirements,
+      generatedAt: report.generatedAt,
+    });
+  });
+
+  app.post('/api/v1/auth/migration/owner-proof', async (c) => {
+    authNoStore(c);
+    if (!authConfigured) return c.json({ error: 'Google sign-in is not configured on this runtime', code: 'auth/not-configured' }, 503);
+    if (!authMigrationSameOrigin(c)) return c.json({ error: 'a same-origin request is required', code: 'migration/origin-required' }, 403);
+    const parsed = await authMigrationJsonObject(c);
+    if (parsed.error) return parsed.error;
+    const ticket = authMigrationTicketForRequest(c);
+    if (!ticket) return c.json({ error: 'verify a Google identity before requesting a local owner proof', code: 'identity/verification-required' }, 409);
+    try {
+      const proof = accountMigration.issueOwnerProof({ ownerUserId: bootstrap.owner.id });
+      // Returned ONCE to this caller; only its SHA-256 hash is persisted.
+      return c.json({
+        proof: { token: proof.token, proofId: proof.proofId, issuedAt: proof.issuedAt, expiresAt: proof.expiresAt, ttlMs: proof.ttlMs },
+        verifiedIdentity: { issuer: ticket.issuer, subject: ticket.subject },
+      }, 201);
+    } catch (error) { return authMigrationError(c, error); }
+  });
+
+  app.post('/api/v1/auth/migration/link', async (c) => {
+    authNoStore(c);
+    if (!authConfigured) return c.json({ error: 'Google sign-in is not configured on this runtime', code: 'auth/not-configured' }, 503);
+    if (!authMigrationSameOrigin(c)) return c.json({ error: 'a same-origin request is required', code: 'migration/origin-required' }, 403);
+    const parsed = await authMigrationJsonObject(c);
+    if (parsed.error) return parsed.error;
+    const body = parsed.body;
+    if (body.confirm !== true) {
+      return c.json({ error: 'explicit confirmation is required to link a Google identity', code: 'migration/confirm-required', field: 'confirm' }, 400);
+    }
+    const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
+    if (!idempotencyKey || idempotencyKey.length > 200) {
+      return c.json({ error: 'idempotencyKey is required (1-200 characters)', code: 'migration/invalid-input', field: 'idempotencyKey' }, 400);
+    }
+    const proofToken = typeof body.ownerProofToken === 'string' ? body.ownerProofToken.trim() : '';
+    if (!proofToken) return c.json({ error: 'a local owner proof token is required', code: 'migration/proof-required', field: 'ownerProofToken' }, 400);
+    const ticket = authMigrationTicketForRequest(c);
+    if (!ticket) {
+      return c.json({ error: 'a verified Google identity is required: verify with Google before linking', code: 'identity/verification-required' }, 409);
+    }
+    try {
+      const result = await accountMigration.linkLegacyOwner({
+        ownerUserId: bootstrap.owner.id,
+        issuer: ticket.issuer, subject: ticket.subject,
+        idempotencyKey, proofToken,
+        // The service's injected verifier validates this ticket server-side
+        // against the claim (exact issuer/subject, expiry).
+        confirmation: { type: 'google-id-token', ticketId: ticket.ticketId },
+      });
+      // NEVER a session from a migration proof: the caller still has to sign
+      // in with Google (the new identity row now lets the OAuth callback do so).
+      return c.json({
+        linked: result.linked === true,
+        idempotent: result.idempotent === true,
+        identityCreated: result.identityCreated === true,
+        claimPrepared: result.claimPrepared === true,
+        claimResumed: result.claimResumed === true,
+        claimId: result.claimId,
+        claim: {
+          id: result.claim.id, status: result.claim.status, issuer: result.claim.issuer, subject: result.claim.subject,
+          createdAt: result.claim.createdAt, linkedAt: result.claim.linkedAt, rolledBackAt: result.claim.rolledBackAt,
+        },
+        identity: result.identity ? { issuer: result.identity.issuer, subject: result.identity.subject, verifiedAt: result.identity.verifiedAt } : null,
+        inventory: result.inventory,
+        signedIn: false,
+        next: { action: 'sign-in', start: '/api/v1/auth/google/start' },
+      });
+    } catch (error) { return authMigrationError(c, error); }
+  });
+
+  app.post('/api/v1/auth/migration/rollback', async (c) => {
+    authNoStore(c);
+    const owner = authMigrationResolveOwnerRequest(c);
+    if (owner.error) return c.json(owner.error.body, owner.error.status);
+    if (!authMigrationSameOrigin(c)) return c.json({ error: 'a same-origin request is required', code: 'migration/origin-required' }, 403);
+    const parsed = await authMigrationJsonObject(c);
+    if (parsed.error) return parsed.error;
+    const body = parsed.body;
+    if (body.confirm !== true) {
+      return c.json({ error: 'explicit confirmation is required to roll back a link', code: 'migration/confirm-required', field: 'confirm' }, 400);
+    }
+    const claimId = typeof body.claimId === 'string' ? body.claimId.trim() : '';
+    if (!claimId || claimId.length > 200) return c.json({ error: 'claimId is required', code: 'migration/invalid-input', field: 'claimId' }, 400);
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (!reason || reason.length > 500) return c.json({ error: 'a rollback reason is required (1-500 characters)', code: 'migration/invalid-input', field: 'reason' }, 400);
+    let claim;
+    try { claim = accountMigration.getClaim(claimId); }
+    catch (error) { return authMigrationError(c, error); }
+    if (claim.accountId !== owner.resolved.principal.accountId) {
+      return c.json({ error: 'migration claim not found', code: 'claim/not-found' }, 404);
+    }
+    try {
+      const result = accountMigration.rollbackLink({ claimId, actorUserId: owner.resolved.principal.userId, reason });
+      // rollbackLink revoked every session for the account (this one included).
+      clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+      return c.json({
+        rolledBack: true, claimId, status: 'rolled_back', signedIn: false,
+        removedIdentityId: result.removedIdentityId, removedIdentity: result.removedIdentity,
+        sessionsRevoked: result.sessionsRevoked,
+      });
+    } catch (error) { return authMigrationError(c, error); }
   });
 
   // --- V6.4 §11 / O04 scoped emergency controls — HTTP surface -----------------

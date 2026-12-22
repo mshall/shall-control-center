@@ -9040,6 +9040,7 @@ function renderSettings() {
     </div>
     <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
   bindShareSettings();
+  maybeLoadAccountMigration();
   try { ensureUiStyles(); syncQuickControls(); } catch { /* additive module styles are best-effort */ }
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
   const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
@@ -9070,6 +9071,14 @@ const AUTH_LOGOUT_PATH = '/api/v1/auth/logout';
 // Optional wires the runtime may add later. 404/405/501 is reported honestly.
 const AUTH_LOCK_PATH = '/api/v1/auth/lock';
 const AUTH_SESSIONS_PATH = '/api/v1/auth/sessions';
+// V6.4 A04 legacy-owner → verified Google identity migration. The preview is a
+// zero-write dry run; the link needs a verified Google identity (OAuth intent
+// owner_link), a one-time local owner proof, explicit confirm and same-origin.
+const AUTH_MIGRATION_STATUS_PATH = '/api/v1/auth/migration/status';
+const AUTH_MIGRATION_PREVIEW_PATH = '/api/v1/auth/migration/preview';
+const AUTH_MIGRATION_PROOF_PATH = '/api/v1/auth/migration/owner-proof';
+const AUTH_MIGRATION_LINK_PATH = '/api/v1/auth/migration/link';
+const AUTH_MIGRATION_ROLLBACK_PATH = '/api/v1/auth/migration/rollback';
 const AUTH_ACCOUNT_SCOPE_KEY = 'shall.v3.accountScope';
 const AUTH_AUTO_LOCK_KEY = 'shall.v3.autoLockMinutes';
 const AUTH_USER_ICON = '<svg class="account-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.6 3.5-5.8 7.5-5.8s6.9 2.2 7.5 5.8"/></svg>';
@@ -9084,6 +9093,18 @@ function defaultAuthState() {
     locked: false, lockedAt: null, lockMode: null, lockFailure: null,
     sessions: null, sessionsError: null, sessionsLoading: false,
     probe: null, lastCheckedAt: null, epoch: 0,
+    migration: defaultAuthMigrationState(),
+  };
+}
+
+// V6.4 A04: transient migration panel state. Nothing here is authoritative:
+// the runtime decides; these fields only mirror its preview/status responses.
+function defaultAuthMigrationState() {
+  return {
+    preview: null, previewLoaded: false, previewLoading: false, previewError: null,
+    status: null, statusLoaded: false, statusLoading: false, statusError: null,
+    confirmChecked: false, result: null, error: null, errorCode: null, busy: null,
+    idempotencyKey: null,
   };
 }
 
@@ -9367,6 +9388,7 @@ function settleLocalAccount(reason) {
 }
 async function resolveAccount() {
   const a = state.auth;
+  a.migration = defaultAuthMigrationState();
   a.phase = 'pending'; a.blocked = true; a.configured = null; a.error = null; a.notice = null; a.user = null; a.session = null; a.policy = null;
   a.locked = false; a.lockMode = null; a.lockedAt = null; a.lockFailure = null; a.reason = null; a.checked = false;
   renderAccountFooter();
@@ -10462,6 +10484,126 @@ function accountIdentityHtml(user) {
     </div>
   </div>`;
 }
+
+// --- V6.4 A04 legacy owner migration panel (preview → explicit confirm → link)
+function accountMigrationCountSummary(inv) {
+  if (!inv || !inv.counts) return '';
+  const c = inv.counts;
+  const order = ['organizations', 'workspaces', 'projects', 'repositories', 'work_items', 'prompt_runs', 'conversations', 'knowledge_records', 'objectives', 'game_projects'];
+  const parts = order.filter((k) => typeof c[k] === 'number' && c[k] > 0).map((k) => `${c[k]} ${k.replace(/_/g, ' ')}`);
+  for (const k of Object.keys(c)) {
+    if (order.includes(k) || typeof c[k] !== 'number' || c[k] <= 0) continue;
+    parts.push(`${c[k]} ${k.replace(/_/g, ' ')}`);
+  }
+  return parts.join(' · ');
+}
+function accountMigrationIdempotenceLabel(idem) {
+  const outcome = idem && idem.outcome;
+  if (outcome === 'new') return 'new link (first attempt)';
+  if (outcome === 'resume') return `resume pending claim${idem.claimId ? ` ${idem.claimId}` : ''}`;
+  if (outcome === 'already-linked') return `already linked${idem.claimId ? ` (claim ${idem.claimId})` : ''}`;
+  if (outcome === 'conflict') return 'idempotency key conflict — use a new key';
+  if (outcome === 'not-resumable') return 'previous claim closed — a new key is required';
+  if (outcome === 'unknown') return 'waiting for Google verification';
+  return 'not checked';
+}
+function accountMigrationWarningsHtml(warnings) {
+  if (!Array.isArray(warnings) || warnings.length === 0) return '';
+  return `<ul class="account-migration-warnings">${warnings.map((w) => `<li><code>${esc(String(w.code || 'warning'))}</code> ${esc(String(w.message || ''))}</li>`).join('')}</ul>`;
+}
+function accountMigrationPreviewBadge(p) {
+  if (p.step === 'already-linked' || p.alreadyLinked) return 'Already linked';
+  if (p.step === 'blocked' || p.collision) return 'Blocked — collision';
+  if (p.step === 'ready' || p.eligible) return 'Ready to link';
+  return 'Needs Google verification';
+}
+function accountMigrationPreviewHtml(p) {
+  const identity = p.verifiedIdentity;
+  const blocks = [];
+  blocks.push(`<div class="account-migration-preview">
+    <div class="muted small"><span class="badge ${p.eligible || p.alreadyLinked ? 'green' : 'orange'}">${esc(accountMigrationPreviewBadge(p))}</span> <span class="badge neutral">Dry run · no writes</span></div>
+    ${identity
+      ? `<div class="account-migration-identity small">Verified Google identity: subject <code dir="auto">${esc(String(identity.subject))}</code> · issuer ${esc(String(identity.issuer))} · ${esc(fmtTime(identity.verifiedAt) || 'just verified')}</div>`
+      : '<div class="muted small">No verified Google identity for this preview — only the preserved inventory is shown and nothing can be linked yet.</div>'}
+    ${p.inventory ? `<div class="small"><strong>${esc(String(p.inventory.total))}</strong> records stay with the account. ${esc(accountMigrationCountSummary(p.inventory))}</div><div class="muted small">Inventory fingerprint <code>${esc(String(p.inventory.fingerprint || '').slice(0, 16))}…</code></div>` : ''}
+    ${p.idempotency && p.idempotency.provided ? `<div class="muted small">Idempotence: <strong>${esc(accountMigrationIdempotenceLabel(p.idempotency))}</strong></div>` : ''}
+  </div>`);
+  if (Array.isArray(p.blockers) && p.blockers.length) {
+    blocks.push(`<div class="account-notice error" role="status"><strong>Blocked:</strong> ${p.blockers.map((b) => esc(String(b.message || b.code))).join('; ')}. Nothing was changed.</div>`);
+  }
+  const warningsHtml = accountMigrationWarningsHtml(p.warnings);
+  if (warningsHtml) blocks.push(warningsHtml);
+  return blocks.join('');
+}
+function accountMigrationStatusHtml(s) {
+  const out = [];
+  const identities = Array.isArray(s.identities) ? s.identities : [];
+  const claims = Array.isArray(s.claims) ? s.claims : [];
+  out.push(`<div class="account-facts account-migration-facts">
+    <div><span class="muted">Owner account</span><br><strong>${esc(String(s.accountStatus || 'unknown'))}</strong>${s.accountExists === false ? ' <span class="badge orange">not created yet</span>' : ''}</div>
+    <div><span class="muted">Linked Google identities</span><br><strong>${esc(String(identities.length))}</strong></div>
+    <div><span class="muted">Pending migration claims</span><br><strong>${esc(String(s.pendingClaims ?? 0))}</strong></div>
+    <div><span class="muted">Records preserved</span><br><strong>${esc(String(s.inventory?.total ?? '—'))}</strong></div>
+  </div>`);
+  if (identities.length) {
+    out.push(`<ul class="account-migration-claims">${identities.map((i) => `<li><span class="badge green">linked</span> <span class="small">subject <code dir="auto">${esc(String(i.subject))}</code> · issuer ${esc(String(i.issuer))} · verified ${esc(fmtTime(i.verifiedAt) || '—')}</span></li>`).join('')}</ul>`);
+  } else {
+    out.push('<p class="muted small">No Google identity is linked to the local owner account yet.</p>');
+  }
+  if (claims.length) {
+    out.push(`<div class="section-heading muted small">Migration history</div><ul class="account-migration-claims">${claims.slice().reverse().map((c) => `<li><span class="badge ${c.status === 'linked' ? 'green' : c.status === 'pending' ? 'orange' : 'neutral'}">${esc(String(c.status))}</span> <span class="small"><code>${esc(String(c.id))}</code> · subject <code dir="auto">${esc(String(c.subject || ''))}</code> · created ${esc(fmtTime(c.createdAt) || '—')}${c.linkedAt ? ` · linked ${esc(fmtTime(c.linkedAt))}` : ''}${c.rolledBackAt ? ` · rolled back ${esc(fmtTime(c.rolledBackAt))}` : ''}</span>${c.status === 'linked' ? ` <button type="button" class="btn small danger" data-auth-action="migration-rollback" data-migration-claim="${esc(String(c.id))}">Roll back link…</button>` : ''}</li>`).join('')}</ul>`);
+  }
+  if ((s.pendingClaims ?? 0) > 0) {
+    out.push('<div class="account-notice" role="status">A pending migration claim exists. A pending claim is not linked and changes no access; verify the same Google identity and confirm with the same idempotency key to resume it.</div>');
+  }
+  if (claims.some((c) => c.status === 'rolled_back')) {
+    out.push('<div class="muted small">A rolled-back link removed only its Google identity (existing data stayed). Sign out and verify Google again to link a fresh identity.</div>');
+  }
+  out.push('<div class="row"><button type="button" class="btn small" data-auth-action="migration-status">Refresh migration status</button></div>');
+  return out.join('');
+}
+function accountMigrationPanelHtml() {
+  const a = state.auth;
+  const m = a.migration || defaultAuthMigrationState();
+  const heading = '<h4 class="account-migration-title">Local owner migration</h4>';
+  const intro = '<p class="muted small">Link this device\'s existing local owner account to a Google account you control. Projects, chats, shares and permissions stay with the same account — nothing is copied, deleted or moved. Preview first: the dry run writes nothing, and the link only happens after you explicitly confirm.</p>';
+  const shell = (inner) => `<div class="account-migration" id="v3-account-migration">${heading}${intro}${inner}</div>`;
+  if (a.phase === 'local') {
+    return shell('<p class="muted small">Google sign-in is not configured on this runtime, so a Google identity cannot be verified or linked here yet. The local workspace is unchanged.</p>');
+  }
+  if (a.phase === 'error' || a.phase === 'pending') {
+    return shell('<p class="muted small">Account status is unavailable, so legacy owner migration is unavailable until the account service answers. Nothing was changed.</p>');
+  }
+  if (a.phase === 'signed_in') {
+    let body = '';
+    if (m.statusError) body += `<div class="account-notice error" role="status">${esc(m.statusError)}</div>`;
+    if (m.status) body += accountMigrationStatusHtml(m.status);
+    else body += '<div class="muted small" role="status">Reading legacy migration status…</div>';
+    if (m.status) body += '<div class="muted small">Rolling back removes only the Google identity created by a link and revokes all sessions for this account; it never deletes or moves the local owner\'s data.</div>';
+    return shell(body);
+  }
+  // signed_out with a configured runtime: the pre-link flow.
+  const p = m.preview;
+  let body = '';
+  if (m.result && m.result.linked) {
+    body += `<div class="account-notice ok" role="status"><strong>Google identity linked.</strong> ${m.result.idempotent ? 'Idempotent retry — the existing link was returned and no new rows were written.' : 'The verified Google identity is now attached to the local owner account.'} Claim <code>${esc(String(m.result.claimId || ''))}</code>. Linking does not sign you in — use “Sign in with Google” above to open the workspace.</div>`;
+  }
+  if (m.error) body += `<div class="account-notice error" role="status">${esc(m.error)}</div>`;
+  if (m.previewError) body += `<div class="account-notice error" role="status">${esc(m.previewError)}</div>`;
+  if (m.busy) body += '<div class="muted small" role="status">Issuing the one-time local owner proof and linking the verified Google identity…</div>';
+  if (p) body += accountMigrationPreviewHtml(p);
+  if (p && p.verifiedIdentity && p.eligible === true && !p.alreadyLinked && !p.collision) {
+    body += `<label class="account-migration-confirm"><input type="checkbox" data-migration-confirm${m.confirmChecked ? ' checked' : ''}${m.busy ? ' disabled' : ''} /> I explicitly confirm linking the verified Google identity <code dir="auto">${esc(String(p.verifiedIdentity.subject))}</code> to this local owner account. I understand this does not sign me in and no existing data is moved.</label>`;
+    body += `<div class="row"><button type="button" class="btn primary" id="v3-migration-link" data-auth-action="migration-link"${m.confirmChecked && !m.busy ? '' : ' disabled'}>${m.busy ? 'Linking…' : 'Link verified Google identity'}</button><button type="button" class="btn" data-auth-action="migration-preview"${m.busy ? ' disabled' : ''}>Preview again</button></div>`;
+  } else if (p && p.alreadyLinked) {
+    body += `<div class="account-notice ok" role="status">This Google identity is already linked to the local owner account. Nothing more to link — sign in with Google to continue.</div><div class="row">${googleSignInButtonHtml()}<button type="button" class="btn" data-auth-action="migration-preview">Preview again</button></div>`;
+  } else if (p && p.collision) {
+    body += '<div class="row"><button type="button" class="btn" data-auth-action="migration-verify">Verify a different Google account</button><button type="button" class="btn" data-auth-action="migration-preview">Preview again</button></div>';
+  } else {
+    body += `<div class="row"><button type="button" class="btn primary" data-auth-action="migration-verify">Verify Google identity</button><button type="button" class="btn" data-auth-action="migration-preview"${m.previewLoading ? ' disabled' : ''}>${p ? 'Preview again' : 'Preview legacy data (dry run)'}</button></div>`;
+  }
+  return shell(body);
+}
 function accountSettingsHtml() {
   const a = state.auth;
   const notice = accountNoticeHtml();
@@ -10502,7 +10644,8 @@ function accountSettingsHtml() {
         <p class="muted small"><strong>Sign out here</strong> ends this browser's session and clears local drafts for this browser; other browsers and devices stay signed in. <strong>Sign out everywhere</strong> ends every active session for this account on all browsers and devices when this runtime supports it (otherwise only this browser is signed out and Shall says so) — you will need to sign in again on each device. Work saved to your account is not deleted in either case.</p>
         <div class="row"><button type="button" class="btn" data-auth-action="sign-out-here">Sign out here</button><button type="button" class="btn danger" data-auth-action="sign-out-all">Sign out everywhere</button></div>
       </div>
-      ${notice}`;
+      ${notice}
+      ${accountMigrationPanelHtml()}`;
   }
   if (a.phase === 'signed_out') {
     return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
@@ -10510,7 +10653,8 @@ function accountSettingsHtml() {
       <p>Sign in with your verified Google account to open your own projects, conversations and results. Shall shows no previous account's workspace until the runtime verifies your identity.</p>
       <div class="row">${googleSignInButtonHtml()}<button type="button" class="btn" data-auth-action="help">Connection diagnostics</button></div>
       <div class="muted small" style="margin-top:6px;">Sign-in method: Google account (server-side sign-in). Your Google password is never requested by Shall.</div>
-      ${notice}`;
+      ${notice}
+      ${accountMigrationPanelHtml()}`;
   }
   if (a.phase === 'error') {
     return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
@@ -10518,7 +10662,8 @@ function accountSettingsHtml() {
       <p>${esc(a.error || 'The account service could not be reached.')}</p>
       <p class="muted small">For privacy, workspace data is not loaded while account status is unknown.</p>
       <div class="row"><button type="button" class="btn" data-auth-action="retry">Retry account check</button>${googleSignInButtonHtml()}<button type="button" class="btn" data-auth-action="help">Connection diagnostics</button></div>
-      ${notice}`;
+      ${notice}
+      ${accountMigrationPanelHtml()}`;
   }
   const legacyText = a.reason === 'unconfigured' || a.reason === 'unavailable'
     ? 'Google sign-in is not configured on this runtime yet.'
@@ -10527,7 +10672,8 @@ function accountSettingsHtml() {
     <div class="account-identity"><span class="account-identity-icon" aria-hidden="true">${AUTH_USER_ICON}</span><div class="account-identity-copy"><strong>Local workspace — not signed in</strong><div class="muted small">${esc(legacyText)}</div></div></div>
     <p>You are using the local workspace on this device. It is not isolated or verified by a Google identity yet. Sign in with Google to use per-person authorization when the runtime provides it.</p>
     <div class="row">${googleSignInButtonHtml()}<button type="button" class="btn" data-auth-action="help">Connection diagnostics</button></div>
-    ${notice}`;
+    ${notice}
+    ${accountMigrationPanelHtml()}`;
 }
 function renderBlockedSettingsHtml() {
   const a = state.auth;
@@ -10611,6 +10757,7 @@ function renderAuthScreen() {
     setHeaderText(meta[0], 'Account & Login and connection diagnostics');
     viewEl.className = 'view';
     viewEl.innerHTML = renderBlockedSettingsHtml();
+    maybeLoadAccountMigration();
   } else {
     setHeaderText('Welcome', 'Sign in to open your private workspace');
     viewEl.className = 'view';
@@ -10772,6 +10919,7 @@ function finishSignedOut() {
   clearIdleLock();
   a.phase = 'signed_out'; a.blocked = true; a.locked = false; a.lockMode = null; a.lockedAt = null; a.lockFailure = null;
   a.user = null; a.session = null; a.policy = null; a.error = null; a.screen = 'welcome'; a.settingsOpen = false; a.configured = true; a.reason = 'signed-out'; a.notice = null; a.busy = null;
+  a.migration = defaultAuthMigrationState();
   try { history.replaceState(null, '', '/v3'); } catch { /* URL mirror only */ }
   renderAccountFooter();
   renderAuthScreen();
@@ -10963,6 +11111,140 @@ async function handleAuthAction(action) {
   if (action === 'sign-out' || action === 'sign-out-here' || action === 'sign-out-all') { openSignOutModal(); return; }
   if (action === 'sign-out-locked') { await performSignOut('here'); return; }
   if (action === 'unlock') { await startGoogleSignIn({ intent: 'reauth', prompt: 'select_account' }); return; }
+  if (action === 'migration-verify') { await startGoogleSignIn({ intent: 'owner_link', prompt: 'select_account' }); return; }
+  if (action === 'migration-preview') { await loadAccountMigrationPreview(); return; }
+  if (action === 'migration-link') { await submitAccountMigrationLink(); return; }
+  if (action === 'migration-status') { await loadAccountMigrationStatus(); return; }
+}
+
+
+// --- V6.4 A04: migration panel actions (preview/status/proof/link/rollback) --
+function accountMigrationIdempotencyKey() {
+  try { if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') return `mig-${crypto.randomUUID()}`; } catch { /* fall through */ }
+  return `mig-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+function accountMigrationErrorText(res, fallback) {
+  const code = res && res.data && typeof res.data.code === 'string' ? res.data.code : '';
+  const serverMessage = res && res.data && typeof res.data.error === 'string' ? res.data.error : '';
+  if (res && res.networkError) return `${fallback} The runtime could not be reached; the outcome is unknown.`;
+  if (code === 'identity/collision') return 'This Google identity is already linked to a different account. Nothing was changed — verify a different Google account.';
+  if (code === 'migration/confirm-required') return 'The runtime requires explicit confirmation. Nothing was changed.';
+  if (code === 'migration/origin-required') return 'The runtime refused the request because it was not a same-origin browser request. Nothing was changed.';
+  if (code === 'identity/verification-required' || code === 'identity/verification-failed') return 'The Google identity could not be verified for this link. Nothing was changed — verify with Google again.';
+  if (['proof/expired', 'proof/invalid', 'proof/consumed', 'proof/owner-mismatch'].includes(code)) return 'The one-time local owner proof was not usable. Nothing was changed — preview and confirm again to issue a fresh proof.';
+  if (code === 'claim/not-resumable') return 'That idempotency key belongs to a closed claim (for example a rolled-back link). Preview again to get a new key.';
+  if (code === 'claim/idempotency-conflict') return 'That idempotency key was already used for a different link. Preview again to get a new key.';
+  if (code === 'auth/not-configured') return 'Google sign-in is not configured on this runtime, so a Google identity cannot be verified.';
+  if (code === 'migration/owner-required') return 'Only the local owner account can do this.';
+  if (serverMessage) return `${fallback} (${serverMessage}${code ? ` · ${code}` : ''})`;
+  return fallback;
+}
+function maybeLoadAccountMigration() {
+  const a = state.auth; const m = a.migration; if (!m) return;
+  if (a.locked) return;
+  if (a.phase === 'signed_in' && !m.statusLoaded && !m.statusLoading) { void loadAccountMigrationStatus(); return; }
+  if (a.phase === 'signed_out' && a.configured === true && !m.previewLoaded && !m.previewLoading) { void loadAccountMigrationPreview(); }
+}
+async function loadAccountMigrationPreview() {
+  const a = state.auth; const m = a.migration; if (!m) return null;
+  if (a.phase === 'signed_in' || a.configured !== true) return null;
+  if (m.previewLoading) return null;
+  if (!m.idempotencyKey) m.idempotencyKey = accountMigrationIdempotencyKey();
+  m.previewLoading = true; m.previewError = null;
+  const res = await authJsonRequest(AUTH_MIGRATION_PREVIEW_PATH, { method: 'POST', body: { idempotencyKey: m.idempotencyKey } });
+  m.previewLoading = false; m.previewLoaded = true;
+  if (res.networkError) m.previewError = 'The migration preview could not be read: the runtime could not be reached. Nothing was changed.';
+  else if ([404, 405, 501].includes(res.status)) m.previewError = 'This runtime does not expose the legacy owner migration routes yet.';
+  else if (!res.ok) m.previewError = accountMigrationErrorText(res, 'The migration preview could not be prepared. Nothing was changed.');
+  else m.preview = res.data || null;
+  syncAccountUi();
+  return m.preview;
+}
+async function loadAccountMigrationStatus() {
+  const a = state.auth; const m = a.migration; if (!m || a.phase !== 'signed_in') return null;
+  if (m.statusLoading) return null;
+  m.statusLoading = true; m.statusError = null;
+  const res = await authJsonRequest(AUTH_MIGRATION_STATUS_PATH);
+  m.statusLoading = false; m.statusLoaded = true;
+  if (res.networkError) m.statusError = 'Migration status could not be read: the runtime could not be reached.';
+  else if ([404, 405, 501].includes(res.status)) m.statusError = 'This runtime does not expose legacy owner migration status yet.';
+  else if (res.status === 403) m.statusError = 'Only the local owner account can view legacy owner migration status.';
+  else if (!res.ok) m.statusError = accountMigrationErrorText(res, 'Migration status could not be read.');
+  else m.status = res.data || null;
+  syncAccountUi();
+  return m.status;
+}
+async function submitAccountMigrationLink() {
+  const a = state.auth; const m = a.migration;
+  if (!m || m.busy) return;
+  const p = m.preview;
+  if (!p || !p.verifiedIdentity || p.eligible !== true) { toast('Preview a verified Google identity before linking.'); return; }
+  if (!m.confirmChecked) { toast('Explicit confirmation is required before linking.'); return; }
+  if (!m.idempotencyKey) m.idempotencyKey = accountMigrationIdempotencyKey();
+  m.busy = 'link'; m.error = null; m.errorCode = null;
+  syncAccountUi();
+  // 1) One-time local owner proof, returned once and used immediately (never kept).
+  const proofRes = await authJsonRequest(AUTH_MIGRATION_PROOF_PATH, { method: 'POST', body: {} });
+  if (!proofRes.ok || !proofRes.data || !proofRes.data.proof || typeof proofRes.data.proof.token !== 'string') {
+    m.busy = null;
+    m.error = accountMigrationErrorText(proofRes, 'The one-time local owner proof could not be issued. Nothing was changed.');
+    syncAccountUi(); return;
+  }
+  // 2) Explicit confirm:true link; the verified-identity ticket cookie rides along.
+  const linkRes = await authJsonRequest(AUTH_MIGRATION_LINK_PATH, {
+    method: 'POST',
+    body: { confirm: true, idempotencyKey: m.idempotencyKey, ownerProofToken: proofRes.data.proof.token },
+  });
+  m.busy = null;
+  if (!linkRes.ok || !linkRes.data || linkRes.data.linked !== true) {
+    m.error = accountMigrationErrorText(linkRes, 'The verified Google identity could not be linked. Nothing was changed.');
+    m.errorCode = linkRes && linkRes.data && typeof linkRes.data.code === 'string' ? linkRes.data.code : null;
+    // Read-only reconciliation: a lost/5xx link response may hide a committed
+    // link. The preview (same idempotency key) reports already-linked without
+    // writing, so the panel can show the real state instead of inviting a retry.
+    const reconciled = await loadAccountMigrationPreview();
+    if (reconciled && reconciled.alreadyLinked === true) {
+      m.error = 'The link response could not be confirmed, but the runtime now reports this Google identity is already linked. No duplicate link was created — sign in with Google to continue.';
+    }
+    syncAccountUi(); return;
+  }
+  m.result = linkRes.data; m.error = null; m.errorCode = null; m.confirmChecked = false;
+  m.preview = null; m.previewLoaded = false;
+  await loadAccountMigrationPreview();
+  toast(m.result.idempotent ? 'Google identity already linked (idempotent retry).' : 'Google identity linked to the local owner account. Linking did not sign you in — use Sign in with Google.');
+}
+function openAccountMigrationRollbackModal(claimId) {
+  const m = state.auth.migration;
+  if (!m || !claimId || m.busy) return;
+  openModal(`<h2 id="v3-modal-title">Roll back Google link</h2>
+    <p>This removes the linked Google identity from the local owner account and revokes <strong>all</strong> active sessions for that account, including this browser. Existing projects, chats, permissions and owner data are <strong>not</strong> deleted or reassigned.</p>
+    <div class="form-row"><label for="v3-migration-rollback-reason">Reason (recorded in the migration audit)</label><input class="input" id="v3-migration-rollback-reason" maxlength="500" placeholder="Why are you rolling back this link?" /></div>
+    <div id="v3-migration-rollback-notice" role="status" aria-live="polite"></div>
+    <div class="form-actions"><button type="button" class="btn" id="v3-migration-rollback-cancel">Cancel</button><button type="button" class="btn danger" id="v3-migration-rollback-confirm">Roll back link</button></div>`);
+  $('#v3-migration-rollback-cancel').onclick = closeModal;
+  $('#v3-migration-rollback-confirm').onclick = async () => {
+    const reasonEl = $('#v3-migration-rollback-reason');
+    const reason = reasonEl && typeof reasonEl.value === 'string' ? reasonEl.value.trim() : '';
+    const notice = $('#v3-migration-rollback-notice');
+    if (!reason) {
+      if (notice) notice.innerHTML = '<div class="account-notice error" role="status">Enter a reason to roll back this link.</div>';
+      if (reasonEl && reasonEl.focus) reasonEl.focus();
+      return;
+    }
+    const button = $('#v3-migration-rollback-confirm'); if (button) button.disabled = true;
+    const res = await authJsonRequest(AUTH_MIGRATION_ROLLBACK_PATH, { method: 'POST', body: { claimId, reason, confirm: true } });
+    if (!res.ok || !res.data || res.data.rolledBack !== true) {
+      if (button) button.disabled = false;
+      if (notice) notice.innerHTML = `<div class="account-notice error" role="status">${esc(accountMigrationErrorText(res, 'The link could not be rolled back. Nothing was changed.'))}</div>`;
+      return;
+    }
+    closeModal();
+    toast('Google link rolled back. All sessions for the local owner account were revoked — sign in with Google again.');
+    await resolveAccount();
+    if (state.auth.locked) renderLockScreen();
+    else if (state.auth.blocked) renderAuthScreen();
+    else syncAccountUi();
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -11059,7 +11341,10 @@ async function runPaletteIndex(index) {
 // ---------------------------------------------------------------------------
 function handleViewClick(e) {
   const t = e.target.closest('button, [data-suggestion]'); if (!t) return;
-  if (t.dataset.authAction) { dispatchAuthAction(t.dataset.authAction); return; }
+  if (t.dataset.authAction) {
+    if (t.dataset.authAction === 'migration-rollback' && t.dataset.migrationClaim) { openAccountMigrationRollbackModal(t.dataset.migrationClaim); return; }
+    dispatchAuthAction(t.dataset.authAction); return;
+  }
   if (state.auth.blocked) return;
   if (handleGoalActionClick(t)) return;
   if (t.dataset && t.dataset.goalNew !== undefined) { state.goalCreateContext = { mode: 'next' }; openGoalCreateModal(); return; }
@@ -11479,6 +11764,12 @@ function handleViewClick(e) {
 function handleViewChange(e) {
   const t = e.target;
   if (t.id === 'v3-auto-lock') { setAutoLockMinutes(t.value); return; }
+  if (t.dataset && t.dataset.migrationConfirm !== undefined) {
+    const m = state.auth.migration; if (!m) return;
+    m.confirmChecked = Boolean(t.checked);
+    const linkButton = $('#v3-migration-link'); if (linkButton) linkButton.disabled = !m.confirmChecked;
+    return;
+  }
   if (t.dataset && t.dataset.missionActor) { state.missionActors = state.missionActors || {}; state.missionActors[t.dataset.missionActor] = t.value; return; }
   if (t.dataset.proactivePolicyId) { patch(`/api/v1/intelligence/findings/${encodeURIComponent(t.dataset.proactivePolicyId)}/policy`, { policy: t.value }).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }
   if (t.dataset.movePrompt) { const id = t.dataset.movePrompt; patch(`/api/v1/prompts/${id}/backlog`, { projectId: state.projectId, backlogId: t.value }).then(() => loadBacklog()).catch((err) => toast(err.message)); return; }
@@ -11894,6 +12185,11 @@ async function init() {
   initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); syncQuickControls(); bindStatic(); initUiIntegrations();
   await resolveAccount();
   if (state.auth.locked) { renderLockScreen(); return; }
+  // V6.4 A04: returning from the owner-link Google verification opens Account &
+  // Login so the dry-run preview, warnings and explicit confirm are visible.
+  let migrationReturn = null;
+  try { migrationReturn = new URLSearchParams(location.search || '').get('accountMigration'); } catch { migrationReturn = null; }
+  if (state.auth.blocked && migrationReturn === 'verified') { await openAccountSettings(); return; }
   if (state.auth.blocked) { renderAuthScreen(); return; }
   await bootAuthorizedWorkspace();
 }

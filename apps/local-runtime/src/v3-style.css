@@ -982,3 +982,20 @@ html[dir="rtl"] .sidebar-group-toggle { letter-spacing: 0; }
 @media (max-width: 620px) {
   .share-mine-head .btn { margin-inline-start: 0; }
 }
+
+/* V6.4 A04 legacy owner migration panel */
+.account-migration { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.account-migration-title { margin: 0; font-size: 13px; }
+.account-migration p { margin: 0; }
+.account-migration code { overflow-wrap: anywhere; word-break: break-word; }
+.account-migration .btn { min-height: 32px; }
+.account-migration-preview { display: grid; gap: 4px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 42%, transparent); min-width: 0; }
+.account-migration-identity { overflow-wrap: anywhere; }
+.account-migration-warnings { margin: 6px 0 0; padding-inline-start: 18px; display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.account-migration-warnings code { font-size: 11px; opacity: .85; }
+.account-migration-claims { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 5px; font-size: 12px; }
+.account-migration-claims li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; min-width: 0; overflow-wrap: anywhere; }
+.account-migration-confirm { display: flex; align-items: flex-start; gap: 7px; margin: 6px 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--orange) 35%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--orange) 6%, var(--surface)); font-size: 12.5px; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+.account-migration-confirm input { flex: 0 0 auto; margin-top: 2px; }
+.account-migration-facts { margin: 6px 0; }
+@media (max-width: 560px) { .account-migration .row .btn { flex: 1 1 auto; } }
