@@ -393,6 +393,9 @@ function applyTheme(theme, { persist = true } = {}) {
   document.documentElement.dataset.themePreference = preference;
   if (persist) localStorage.setItem('shall.v3.theme', preference);
   const meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', value === 'midnight' ? '#0b1020' : value === 'high-contrast' ? '#000000' : value === 'dark' ? '#171512' : '#f6f2eb');
+  // V6.5 settings UX: re-derive the optional per-device custom accent tokens
+  // for the resolved theme (or clear them when no custom palette is stored).
+  try { applyCustomTheme(readCustomTheme(), { persist: false }); } catch { /* custom colours are additive */ }
   syncQuickControls();
 }
 function initTheme() {
@@ -456,6 +459,232 @@ function fontScaleSettingsHtml() {
   const desc = uiText('settingsFontScaleDesc', 'Scale text and interface controls from 75% to 150%. Stored on this device and safe with every colour theme.');
   const reset = uiText('settingsFontScaleReset', 'Reset');
   return `<div class="font-scale-setting" data-font-scale-setting><h4><label for="v3-font-scale">${esc(label)}</label></h4><p class="muted small">${esc(desc)}</p><div class="row font-scale-row"><input class="font-scale-input" type="range" id="v3-font-scale" min="${SETTINGS_FONT_SCALE_MIN}" max="${SETTINGS_FONT_SCALE_MAX}" step="5" value="${scale}" aria-label="${esc(label)}" aria-valuemin="${SETTINGS_FONT_SCALE_MIN}" aria-valuemax="${SETTINGS_FONT_SCALE_MAX}" aria-valuenow="${scale}" aria-valuetext="${scale}%" /><output class="font-scale-value" id="v3-font-scale-value" for="v3-font-scale">${scale}%</output><button type="button" class="btn small" id="v3-font-scale-reset" data-font-scale-reset>${esc(reset)}</button></div></div>`;
+}
+// ---------------------------------------------------------------------------
+// V6.5 settings UX — per-device custom theme colours.
+// A device-local pair (primary + secondary) layers over the selected theme
+// (light / dark / midnight / high-contrast / system). Only the accent tokens
+// --accent, --accent-hover, --accent-ink, --accent-soft and --warm are
+// overridden, each derived from the pair. The foreground ink is chosen for
+// the stronger WCAG contrast (white vs near-black) so text stays readable on
+// any user colour. Clearing removes every inline property, restoring the
+// underlying theme exactly. Stored only in localStorage (shall.v3.customTheme).
+// ---------------------------------------------------------------------------
+const CUSTOM_THEME_KEY = 'shall.v3.customTheme';
+const CUSTOM_THEME_PRESETS = Object.freeze([
+  Object.freeze({ id: 'ember', label: 'Warm ember', primary: '#963d1e', secondary: '#d7a25c' }),
+  Object.freeze({ id: 'harbor', label: 'Harbor blue', primary: '#1f4f78', secondary: '#e0a458' }),
+  Object.freeze({ id: 'meadow', label: 'Meadow', primary: '#21624a', secondary: '#c9953c' }),
+  Object.freeze({ id: 'plum', label: 'Plum dusk', primary: '#5b2f6b', secondary: '#d98a5f' }),
+  Object.freeze({ id: 'graphite', label: 'Graphite', primary: '#3b3b46', secondary: '#9c7a3c' }),
+  Object.freeze({ id: 'teal', label: 'Tidal teal', primary: '#0f5f66', secondary: '#e07a5f' }),
+]);
+const THEME_BASE_COLORS = Object.freeze({
+  light: Object.freeze({ primary: '#963d1e', secondary: '#d7a25c' }),
+  dark: Object.freeze({ primary: '#e08a61', secondary: '#e8b779' }),
+  midnight: Object.freeze({ primary: '#f29a70', secondary: '#f0bd85' }),
+  'high-contrast': Object.freeze({ primary: '#ffb36b', secondary: '#ffd08c' }),
+});
+const THEME_SURFACE_BASE = Object.freeze({ light: '#fffdf8', dark: '#211e1a', midnight: '#131a2c', 'high-contrast': '#0d0d0d' });
+const CUSTOM_THEME_VAR_NAMES = Object.freeze(['--accent', '--accent-hover', '--accent-ink', '--accent-soft', '--warm', '--v3-custom-primary', '--v3-custom-secondary', '--v3-custom-primary-ink', '--v3-custom-secondary-ink']);
+function normalizeThemeHexColor(value) {
+  let hex = String(value ?? '').trim().toLowerCase();
+  if (!hex) return null;
+  if (!hex.startsWith('#')) hex = `#${hex}`;
+  if (/^#[0-9a-f]{3}$/.test(hex)) hex = `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
+  return /^#[0-9a-f]{6}$/.test(hex) ? hex : null;
+}
+function themeHexToRgb(hex) {
+  const h = normalizeThemeHexColor(hex); if (!h) return null;
+  return { r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) };
+}
+function themeChannelLinear(channel) {
+  const s = Math.max(0, Math.min(255, Number(channel) || 0)) / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+function themeRelativeLuminance(hex) {
+  const rgb = themeHexToRgb(hex); if (!rgb) return 0;
+  return (0.2126 * themeChannelLinear(rgb.r)) + (0.7152 * themeChannelLinear(rgb.g)) + (0.0722 * themeChannelLinear(rgb.b));
+}
+/** WCAG 2 contrast ratio between two hex colours (1..21). Invalid input → 1. */
+function themeContrastRatio(a, b) {
+  const na = normalizeThemeHexColor(a), nb = normalizeThemeHexColor(b);
+  if (!na || !nb) return 1;
+  const la = themeRelativeLuminance(na), lb = themeRelativeLuminance(nb);
+  const hi = Math.max(la, lb), lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+function mixThemeHex(base, blend, weight) {
+  const a = themeHexToRgb(base), b = themeHexToRgb(blend); if (!a || !b) return normalizeThemeHexColor(base) || '#000000';
+  const w = Math.max(0, Math.min(1, Number(weight) || 0));
+  const mix = (x, y) => Math.round(x * (1 - w) + y * w);
+  const hex = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+  return `#${hex(mix(a.r, b.r))}${hex(mix(a.g, b.g))}${hex(mix(a.b, b.b))}`;
+}
+/** White or black — whichever contrasts more with the background. One of the
+ *  two always reaches ≥ 4.5:1 (their contrast-to-background product is 21). */
+function readableThemeInk(background) {
+  const bg = normalizeThemeHexColor(background); if (!bg) return '#000000';
+  return themeContrastRatio(bg, '#ffffff') >= themeContrastRatio(bg, '#000000') ? '#ffffff' : '#000000';
+}
+function themeContrastGrade(ratio) {
+  if (ratio >= 7) return 'AAA';
+  if (ratio >= 4.5) return 'AA';
+  if (ratio >= 3) return 'AA large';
+  return 'Below AA';
+}
+function normalizeCustomTheme(value) {
+  let src = value;
+  if (typeof src === 'string') { try { src = JSON.parse(src); } catch { src = null; } }
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
+  const primary = normalizeThemeHexColor(src.primary), secondary = normalizeThemeHexColor(src.secondary);
+  return primary && secondary ? { primary, secondary } : null;
+}
+function readCustomTheme() {
+  try { return normalizeCustomTheme(localStorage.getItem(CUSTOM_THEME_KEY)); } catch { return null; }
+}
+function currentResolvedThemeName() {
+  const root = document && document.documentElement;
+  const resolved = root && root.dataset ? root.dataset.theme : '';
+  if (resolved && THEME_BASE_COLORS[resolved]) return resolved;
+  const pref = root && root.dataset ? (root.dataset.themePreference || 'light') : 'light';
+  try { return resolvePreferredTheme(pref); } catch { return 'light'; }
+}
+function currentThemeBaseColors() { return THEME_BASE_COLORS[currentResolvedThemeName()] || THEME_BASE_COLORS.light; }
+function currentThemeSelection() {
+  const stored = readCustomTheme();
+  const base = currentThemeBaseColors();
+  return { primary: stored ? stored.primary : base.primary, secondary: stored ? stored.secondary : base.secondary, custom: Boolean(stored) };
+}
+function buildCustomThemeVars(primary, secondary, resolvedTheme) {
+  const p = normalizeThemeHexColor(primary), s = normalizeThemeHexColor(secondary);
+  if (!p || !s) return null;
+  const themeName = THEME_BASE_COLORS[resolvedTheme] ? resolvedTheme : 'light';
+  const surface = THEME_SURFACE_BASE[themeName] || THEME_SURFACE_BASE.light;
+  const ink = readableThemeInk(p);
+  return {
+    '--accent': p,
+    '--accent-hover': mixThemeHex(p, ink, 0.14),
+    '--accent-ink': ink,
+    '--accent-soft': mixThemeHex(surface, p, 0.16),
+    '--warm': s,
+    '--v3-custom-primary': p,
+    '--v3-custom-secondary': s,
+    '--v3-custom-primary-ink': ink,
+    '--v3-custom-secondary-ink': readableThemeInk(s),
+  };
+}
+function clearCustomThemeVars() {
+  const root = document.documentElement;
+  for (const name of CUSTOM_THEME_VAR_NAMES) {
+    try {
+      if (root.style && typeof root.style.removeProperty === 'function') root.style.removeProperty(name);
+      else if (root.style && typeof root.style.setProperty === 'function') root.style.setProperty(name, '');
+    } catch { /* inline mirror is best effort */ }
+  }
+}
+function applyCustomTheme(theme = readCustomTheme(), { persist = false } = {}) {
+  const normalized = normalizeCustomTheme(theme);
+  const root = document.documentElement;
+  if (!normalized) {
+    clearCustomThemeVars();
+    try { delete root.dataset.customTheme; } catch { /* dataset mirror */ }
+    if (persist) { try { localStorage.removeItem(CUSTOM_THEME_KEY); } catch { /* storage mirror */ } }
+    return null;
+  }
+  const vars = buildCustomThemeVars(normalized.primary, normalized.secondary, currentResolvedThemeName());
+  if (!vars) return null;
+  clearCustomThemeVars();
+  for (const [name, value] of Object.entries(vars)) {
+    try { root.style.setProperty(name, value); } catch { /* inline mirror */ }
+  }
+  try { root.dataset.customTheme = 'on'; } catch { /* dataset mirror */ }
+  if (persist) { try { localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(normalized)); } catch { /* storage mirror */ } }
+  return vars;
+}
+function themeContrastSummaryText(primary, secondary) {
+  const pRatio = themeContrastRatio(primary, readableThemeInk(primary));
+  const sRatio = themeContrastRatio(secondary, readableThemeInk(secondary));
+  return `Primary ink ${pRatio.toFixed(2)}:1 (${themeContrastGrade(pRatio)}) · Secondary ink ${sRatio.toFixed(2)}:1 (${themeContrastGrade(sRatio)})`;
+}
+function syncThemeCustomUi() {
+  const sel = currentThemeSelection();
+  const isAr = currentLocale() === 'ar';
+  const setValue = (id, value) => { const el = document.getElementById ? document.getElementById(id) : null; if (el && el.value !== value) el.value = value; };
+  setValue('v3-theme-primary', sel.primary); setValue('v3-theme-secondary', sel.secondary);
+  const setText = (id, text) => { const el = document.getElementById ? document.getElementById(id) : null; if (el) el.textContent = text; };
+  setText('v3-theme-primary-value', sel.primary); setText('v3-theme-secondary-value', sel.secondary);
+  setText('v3-theme-contrast', themeContrastSummaryText(sel.primary, sel.secondary));
+  setText('v3-theme-custom-status', sel.custom ? 'Custom colours on — stored on this device.' : 'Using theme defaults — saved changes are stored on this device only.');
+  const preview = document.getElementById ? document.getElementById('v3-theme-preview') : null;
+  if (preview && preview.style && typeof preview.style.setProperty === 'function') {
+    try {
+      preview.style.setProperty('--pv-primary', sel.primary);
+      preview.style.setProperty('--pv-secondary', sel.secondary);
+      preview.style.setProperty('--pv-primary-ink', readableThemeInk(sel.primary));
+      preview.style.setProperty('--pv-secondary-ink', readableThemeInk(sel.secondary));
+    } catch { /* preview mirror best effort */ }
+  }
+  let presets = [];
+  try { presets = [...document.querySelectorAll('[data-theme-preset]')]; } catch { presets = []; }
+  for (const button of presets) {
+    const preset = CUSTOM_THEME_PRESETS.find((p) => p.id === (button.dataset ? button.dataset.themePreset : ''));
+    const on = Boolean(preset && preset.primary === sel.primary && preset.secondary === sel.secondary);
+    if (typeof button.setAttribute === 'function') button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (button.classList && typeof button.classList.toggle === 'function') button.classList.toggle('is-active', on);
+  }
+  return sel;
+}
+function setCustomThemeColor(part, value) {
+  if (part !== 'primary' && part !== 'secondary') return false;
+  const normalized = normalizeThemeHexColor(value); if (!normalized) return false;
+  const sel = currentThemeSelection();
+  const next = { primary: part === 'primary' ? normalized : sel.primary, secondary: part === 'secondary' ? normalized : sel.secondary };
+  applyCustomTheme(next, { persist: true });
+  syncThemeCustomUi();
+  return true;
+}
+function applyCustomThemePreset(presetId) {
+  const preset = CUSTOM_THEME_PRESETS.find((p) => p.id === presetId); if (!preset) return false;
+  applyCustomTheme({ primary: preset.primary, secondary: preset.secondary }, { persist: true });
+  if (state.view === 'settings' || (state.auth && state.auth.settingsOpen)) renderSettings();
+  return true;
+}
+function resetCustomTheme() {
+  applyCustomTheme(null, { persist: true });
+  if (state.view === 'settings' || (state.auth && state.auth.settingsOpen)) renderSettings();
+  return true;
+}
+function themeSettingsCardHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  const sel = currentThemeSelection();
+  const primaryInk = readableThemeInk(sel.primary), secondaryInk = readableThemeInk(sel.secondary);
+  return `<div class="card setting-card settings-theme-card" id="v3-theme-card" data-settings-card="themes"${settingsPanelHiddenAttr('themes', filter)}>
+    <h3>Themes</h3>
+    <p>Choose your own primary and secondary colours. They layer over the selected light, dark, midnight or high-contrast theme, stay on this device, and never change the system theme preference.</p>
+    <div class="settings-theme-grid">
+      <label class="settings-color-field" for="v3-theme-primary"><span>Primary colour</span>
+        <input class="settings-color-input" type="color" id="v3-theme-primary" value="${esc(sel.primary)}" data-custom-theme-color="primary" />
+        <code id="v3-theme-primary-value">${esc(sel.primary)}</code>
+      </label>
+      <label class="settings-color-field" for="v3-theme-secondary"><span>Secondary colour</span>
+        <input class="settings-color-input" type="color" id="v3-theme-secondary" value="${esc(sel.secondary)}" data-custom-theme-color="secondary" />
+        <code id="v3-theme-secondary-value">${esc(sel.secondary)}</code>
+      </label>
+    </div>
+    <div class="settings-theme-presets" role="group" aria-label="Quick colour presets">
+      ${CUSTOM_THEME_PRESETS.map((p) => {
+        const on = sel.primary === p.primary && sel.secondary === p.secondary;
+        return `<button type="button" class="btn small settings-theme-preset${on ? ' is-active' : ''}" data-theme-preset="${esc(p.id)}" aria-pressed="${on ? 'true' : 'false'}"><span class="settings-swatch" aria-hidden="true" style="--swatch-primary:${esc(p.primary)};--swatch-secondary:${esc(p.secondary)}"></span>${esc(p.label)}</button>`;
+      }).join('')}
+    </div>
+    <div class="settings-theme-preview" id="v3-theme-preview" aria-label="Theme colour preview" style="--pv-primary:${esc(sel.primary)};--pv-secondary:${esc(sel.secondary)};--pv-primary-ink:${esc(primaryInk)};--pv-secondary-ink:${esc(secondaryInk)}">
+      <div class="settings-preview-primary"><strong>Primary</strong><span>Buttons, links and active states</span></div>
+      <div class="settings-preview-secondary"><strong>Secondary</strong><span>Highlights and warm accents</span></div>
+      <div class="settings-preview-soft"><span>Soft primary tint surface</span></div>
+    </div>
+    <p class="muted small" id="v3-theme-contrast">${esc(themeContrastSummaryText(sel.primary, sel.secondary))}</p>
+    <div class="row"><button type="button" class="btn small" id="v3-theme-reset" data-theme-reset="1">Reset to theme defaults</button><span class="muted small" id="v3-theme-custom-status" role="status">${sel.custom ? 'Custom colours on — stored on this device.' : 'Using theme defaults — saved changes are stored on this device only.'}</span></div>
+  </div>`;
 }
 function currentLocale() { return document.documentElement.lang === 'ar' ? 'ar' : 'en'; }
 function uiText(key, fallback) { return currentLocale() === 'ar' ? (UI_TEXT_AR[key] ?? fallback) : fallback; }
@@ -1946,7 +2175,14 @@ async function loadCurrentView() {
     else if (state.view === 'artifacts') await loadArtifacts();
     else if (state.view === 'automations') await loadAutomations();
     else if (state.view === 'remote') await loadRemote();
-    else if (state.view === 'settings') { renderSettings(); await refreshUpdatesForSettings(); }
+    else if (state.view === 'settings') {
+      renderSettings();
+      await refreshUpdatesForSettings();
+      // Existing installed-plugins read (owner-only) + the cached plugin
+      // catalog explorer. No permission-state endpoint is ever called.
+      loadSettingsPlugins().catch(() => {});
+      if (pluginDiscoverAvailable()) loadPluginExplorer().catch(() => {});
+    }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
     else if (state.view === 'traceability') await loadTraceability();
@@ -4138,6 +4374,12 @@ function pluginExplorerUpdated() {
   renderToolsPickerHost();
   if (state.view === 'plugins' && pluginDiscoverAvailable()) {
     if (pluginsTab === 'installed') renderPluginsView(); else paintDiscoverHost();
+  }
+  // V6.5 settings UX: the Settings → Plugins catalog list and capability rows
+  // reuse the same explorer data; repaint only their containers (never a full
+  // Settings re-render, so an active search field keeps focus).
+  if (state.view === 'settings' || (state.auth && state.auth.settingsOpen)) {
+    try { paintSettingsPluginPanels(); } catch { /* additive panel repaint */ }
   }
 }
 async function reloadPluginExplorer() {
@@ -9105,6 +9347,37 @@ const SETTINGS_CAPTURE_SEARCH = Object.freeze({
   keywordsAr: 'التقاط موافقة Finder لقطة الشاشة لقطات اختيار معاينة تنقيح حجب إخفاء اقتصاص إذن تسجيل الشاشة بيانات وصفية إرسال صريح',
 });
 
+// V6.5 settings UX — three entirely new Settings panels (Themes, Plugins and
+// System permissions). They are supplemental like sharing/capture: they use
+// data-settings-card (NOT the canonical data-settings-section namespace), so
+// the 15-section contract, its counts and its canonical search index stay
+// exactly as pinned. They are independently searchable and rendered in the
+// sidebar navigation.
+const SETTINGS_PANEL_SEARCH = Object.freeze([
+  Object.freeze({
+    id: 'themes', titleEn: 'Themes', titleAr: 'السمات',
+    descriptionEn: 'Custom primary and secondary colours, quick presets and a live contrast preview.',
+    descriptionAr: 'ألوان أساسية وثانوية مخصصة وإعدادات سريعة ومعاينة تباين حية.',
+    keywordsEn: 'themes theme custom colour color primary secondary picker palette preset presets swatch swatches accent warm brand appearance preview contrast',
+    keywordsAr: 'السمات سمة ألوان لون أساسي ثانوي مخصص لوحة إعدادات سريعة عينة تباين معاينة',
+  }),
+  Object.freeze({
+    id: 'plugins', titleEn: 'Plugins', titleAr: 'الإضافات',
+    descriptionEn: 'Installed plugins, their declared capabilities and an enable/disable switch wired to the runtime.',
+    descriptionAr: 'الإضافات المثبتة وقدراتها المعلنة ومفتاح تمكين/تعطيل موصول ببيئة التشغيل.',
+    keywordsEn: 'plugins plugin extensions extension add-ons addon installed available catalog manifest registry enable disable toggle capability capabilities permissions',
+    keywordsAr: 'الإضافات إضافات إضافة ملحقات ملحق المثبتة المتاحة الكتالوج البيان السجل تمكين تعطيل تبديل القدرات الأذونات',
+  }),
+  Object.freeze({
+    id: 'system-permissions', titleEn: 'System permissions', titleAr: 'أذونات النظام',
+    descriptionEn: 'Operating-system permission requests, honest status and helper steps to grant them.',
+    descriptionAr: 'طلبات أذونات نظام التشغيل وحالتها الصادقة وخطوات المساعدة للمنح.',
+    keywordsEn: 'system permissions permission accessibility screen recording notifications local network loopback files tcc macos grants approval helper status unknown unsupported privacy security',
+    keywordsAr: 'أذونات النظام إذن إمكانية الوصول تسجيل الشاشة الإشعارات الشبكة المحلية الملفات الخصوصية الأمان الموافقات مساعدة',
+  }),
+]);
+const SETTINGS_PANEL_IDS = Object.freeze(SETTINGS_PANEL_SEARCH.map((panel) => panel.id));
+
 function normalizeSettingsSearchText(value) {
   return String(value ?? '')
     .normalize('NFKD')
@@ -9125,7 +9398,7 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
@@ -9134,7 +9407,11 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const sharingMatch = tokens.every((token) => sharingHaystack.includes(token));
   const captureHaystack = normalizeSettingsSearchText(`${SETTINGS_CAPTURE_SEARCH.titleEn} ${SETTINGS_CAPTURE_SEARCH.titleAr} ${SETTINGS_CAPTURE_SEARCH.keywordsEn} ${SETTINGS_CAPTURE_SEARCH.keywordsAr}`);
   const captureMatch = tokens.every((token) => captureHaystack.includes(token));
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch };
+  const panelMatches = SETTINGS_PANEL_SEARCH.filter((panel) => {
+    const haystack = normalizeSettingsSearchText(`${panel.titleEn} ${panel.titleAr} ${panel.descriptionEn} ${panel.descriptionAr} ${panel.keywordsEn} ${panel.keywordsAr}`);
+    return tokens.every((token) => haystack.includes(token));
+  }).map((panel) => panel.id);
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0 };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9153,6 +9430,14 @@ function settingsSearchStatusText(filter) {
       return currentLocale() === 'ar'
         ? `${registryMatches} من تعريفات الإعدادات`
         : `${registryMatches} matching settings definition${registryMatches === 1 ? '' : 's'}`;
+    }
+    // V6.5 settings UX: a query that matches only a new supplemental panel
+    // (for example "accessibility helper") must not look like an empty result.
+    const panelMatches = Array.isArray(filter.panelMatches) ? filter.panelMatches.length : 0;
+    if (panelMatches > 0) {
+      return currentLocale() === 'ar'
+        ? `${panelMatches} من أقسام الإعدادات الجديدة`
+        : `${panelMatches} matching settings panel${panelMatches === 1 ? '' : 's'}`;
     }
     const none = uiText('settingsSearchNoResults', 'No settings match');
     return filter.query ? (currentLocale() === 'ar' ? `${none} «${filter.query}»` : `${none} “${filter.query}”`) : none;
@@ -9198,6 +9483,168 @@ function handleSettingsSearchKeydown(e) {
   e.preventDefault?.();
   if (settingsSearchQuery) clearSettingsSearch();
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// V6.5 settings UX — macOS-style Settings sidebar navigation.
+// Groups logical destinations and maps every entry to its existing editable
+// card (data-settings-section) or supplemental card (data-settings-card). A
+// click scrolls to + focuses the card and marks the entry aria-current.
+// The canonical search field lives at the top of this sidebar and filters
+// both navigation and content through the same filterSettingsSections().
+// ---------------------------------------------------------------------------
+const SETTINGS_NAV_GROUPS = Object.freeze([
+  Object.freeze({ id: 'account', label: 'Account', labelAr: 'الحساب', entries: Object.freeze(['account']) }),
+  Object.freeze({ id: 'general', label: 'General & workspace', labelAr: 'عام ومساحة العمل', entries: Object.freeze(['workspace', 'experience-mode', 'language', 'install']) }),
+  Object.freeze({ id: 'appearance', label: 'Appearance & themes', labelAr: 'المظهر والسمات', entries: Object.freeze(['appearance', 'themes']) }),
+  Object.freeze({ id: 'extensions', label: 'Plugins & permissions', labelAr: 'الإضافات والأذونات', entries: Object.freeze(['plugins', 'system-permissions', 'permissions', 'sharing', 'capture']) }),
+  Object.freeze({ id: 'data', label: 'Data & models', labelAr: 'البيانات والنماذج', entries: Object.freeze(['privacy', 'local-models', 'owner-report']) }),
+  Object.freeze({ id: 'system', label: 'Diagnostics & updates', labelAr: 'التشخيصات والتحديثات', entries: Object.freeze(['updates', 'trust', 'diagnostics', 'build', 'mode-guide']) }),
+]);
+const SETTINGS_NAV_IDS = Object.freeze(SETTINGS_NAV_GROUPS.flatMap((group) => group.entries));
+let settingsActiveSectionId = 'account';
+// null → automatic (collapsed on a narrow viewport, visible on desktop).
+let settingsNavCompactOpen = null;
+
+function settingsNavDescriptor(id) {
+  const canonical = SETTINGS_SEARCH_SECTIONS.find((section) => section.id === id);
+  if (canonical) return canonical;
+  if (id === 'sharing') return SETTINGS_SHARING_SEARCH;
+  if (id === 'capture') return SETTINGS_CAPTURE_SEARCH;
+  return SETTINGS_PANEL_SEARCH.find((panel) => panel.id === id) || null;
+}
+function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
+  if (!filter.active) return true;
+  if (id === 'sharing') return Boolean(filter.sharingMatch || settingsRegistryRevealsCard('sharing', filter.query));
+  if (id === 'capture') return Boolean(filter.captureMatch);
+  return Array.isArray(filter.panelMatches) && filter.panelMatches.includes(id);
+}
+function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSearchQuery)) {
+  if (!filter.active) return '';
+  return settingsPanelVisible(id, filter) ? '' : ' hidden';
+}
+function settingsNavEntryVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
+  if (!filter.active) return true;
+  if (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id)) return settingsPanelVisible(id, filter);
+  if (filter.matchedIds.includes(id)) return true;
+  // Same registry card reveal rule the content uses (e.g. "font size").
+  return Boolean(settingsRegistryRevealsCard(id, filter.query));
+}
+function settingsNavStatusText(visibleCount, totalCount, filter) {
+  if (!filter.active) {
+    return currentLocale() === 'ar' ? `${totalCount} قسماً` : `${totalCount} sections`;
+  }
+  if (!visibleCount) return currentLocale() === 'ar' ? 'لا توجد أقسام مطابقة' : 'No matching sections';
+  return currentLocale() === 'ar'
+    ? `${visibleCount} من ${totalCount} قسماً`
+    : `${visibleCount} of ${totalCount} matching`;
+}
+function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  const isAr = currentLocale() === 'ar';
+  const visibleIds = SETTINGS_NAV_IDS.filter((id) => settingsNavEntryVisible(id, filter));
+  const visibleSet = new Set(visibleIds);
+  const activeId = visibleSet.has(settingsActiveSectionId) ? settingsActiveSectionId : (visibleIds[0] || '');
+  const groupsHtml = SETTINGS_NAV_GROUPS.map((group) => {
+    const groupVisible = group.entries.some((id) => visibleSet.has(id));
+    const items = group.entries.map((id) => {
+      const desc = settingsNavDescriptor(id);
+      const label = desc ? (isAr ? (desc.titleAr || desc.titleEn) : desc.titleEn) : id;
+      const active = id === activeId;
+      const visible = visibleSet.has(id);
+      return `<button type="button" class="settings-nav-item${active ? ' active' : ''}" data-settings-nav="${esc(id)}"${active ? ' aria-current="true"' : ''}${visible ? '' : ' hidden'}>${esc(label)}</button>`;
+    }).join('');
+    return `<div class="settings-nav-group" data-settings-nav-group="${esc(group.id)}"${groupVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(isAr ? (group.labelAr || group.label) : group.label)}</div>${items}</div>`;
+  }).join('');
+  const empty = filter.active && visibleIds.length === 0
+    ? `<p class="settings-nav-empty muted small" data-settings-nav-empty="1">${isAr ? `لا توجد أقسام تطابق «${esc(filter.query)}». امسح البحث لعرض كل الأقسام.` : `No sections match “${esc(filter.query)}”. Clear the search to see every section.`}</p>`
+    : '';
+  let narrow = false;
+  try { narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches; } catch { narrow = false; }
+  const open = !narrow || settingsNavCompactOpen === true;
+  const toggleLabel = isAr ? (open ? 'إخفاء الأقسام' : 'الأقسام والبحث') : (open ? 'Hide sections' : 'Sections & search');
+  return `<div class="settings-nav-shell">
+        <button type="button" class="btn small settings-nav-toggle" id="v3-settings-nav-toggle" aria-expanded="${open ? 'true' : 'false'}" aria-controls="v3-settings-nav-body">${esc(toggleLabel)}</button>
+        <div class="settings-nav-body" id="v3-settings-nav-body"${open ? '' : ' hidden'}>
+          ${settingsSearchHtml(filter)}
+          <div class="settings-nav-status muted small" id="v3-settings-nav-status" data-settings-nav-status>${esc(settingsNavStatusText(visibleIds.length, SETTINGS_NAV_IDS.length, filter))}</div>
+          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}</nav>
+          ${empty}
+        </div>
+      </div>`;
+}
+function updateSettingsNavActiveDom() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  let nodes = [];
+  try { nodes = [...document.querySelectorAll('[data-settings-nav]')]; } catch { nodes = []; }
+  for (const node of nodes) {
+    const id = node.dataset ? node.dataset.settingsNav : '';
+    const hidden = typeof node.hasAttribute === 'function' && node.hasAttribute('hidden');
+    const active = id === settingsActiveSectionId && !hidden;
+    if (node.classList && typeof node.classList.toggle === 'function') node.classList.toggle('active', active);
+    if (active) node.setAttribute('aria-current', 'true');
+    else if (typeof node.removeAttribute === 'function') node.removeAttribute('aria-current');
+  }
+}
+function setSettingsActiveNav(id) {
+  if (!SETTINGS_NAV_IDS.includes(id)) return false;
+  settingsActiveSectionId = id;
+  updateSettingsNavActiveDom();
+  return true;
+}
+function settingsAnchorForId(id) {
+  if (!id || typeof document === 'undefined' || typeof document.querySelector !== 'function') return null;
+  const selector = (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id))
+    ? `[data-settings-card="${id}"]` : `[data-settings-section="${id}"]`;
+  try { return document.querySelector(selector); } catch { return null; }
+}
+function selectSettingsNav(id) {
+  if (!SETTINGS_NAV_IDS.includes(id)) return false;
+  let el = settingsAnchorForId(id);
+  if (el && typeof el.hasAttribute === 'function' && el.hasAttribute('hidden') && settingsSearchQuery) {
+    // A hidden destination (for example a nav entry kept alive by a registry
+    // match) is revealed the same way Clear does it before scrolling.
+    setSettingsSearchQuery('', { focus: false });
+    el = settingsAnchorForId(id);
+  }
+  if (!el) return false;
+  settingsActiveSectionId = id;
+  updateSettingsNavActiveDom();
+  return scrollAndFocusSettingsTarget(el);
+}
+function toggleSettingsNavCompact() {
+  settingsNavCompactOpen = settingsNavCompactOpen !== true;
+  if (state.view === 'settings' || (state.auth && state.auth.settingsOpen)) renderSettings();
+  return settingsNavCompactOpen;
+}
+let settingsScrollSpyBound = false;
+function initSettingsScrollSpy() {
+  if (settingsScrollSpyBound) return;
+  const view = typeof document === 'undefined' ? null : document.getElementById('v3-view');
+  if (!view || typeof view.addEventListener !== 'function') return;
+  settingsScrollSpyBound = true;
+  let scheduled = false;
+  try {
+    view.addEventListener('scroll', () => {
+      if (scheduled || state.view !== 'settings' || typeof requestAnimationFrame !== 'function') return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; syncActiveSettingsFromScroll(); });
+    }, { passive: true });
+  } catch { settingsScrollSpyBound = false; }
+}
+function syncActiveSettingsFromScroll() {
+  if (state.view !== 'settings' || settingsSearchQuery) return;
+  const view = typeof document === 'undefined' ? null : document.getElementById('v3-view');
+  if (!view || typeof view.getBoundingClientRect !== 'function') return;
+  const top = view.getBoundingClientRect().top + 90;
+  let currentId = null;
+  for (const id of SETTINGS_NAV_IDS) {
+    const el = settingsAnchorForId(id);
+    if (!el || typeof el.getBoundingClientRect !== 'function') continue;
+    if (el.hasAttribute && el.hasAttribute('hidden')) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= top) currentId = id;
+  }
+  if (currentId && currentId !== settingsActiveSectionId) setSettingsActiveNav(currentId);
 }
 
 // ---------------------------------------------------------------------------
@@ -9606,10 +10053,11 @@ function scrollAndFocusSettingsTarget(el) {
 }
 function settingsRegistryCardElement(cardId) {
   if (!cardId || typeof document.querySelector !== 'function') return null;
-  // Sharing & access is the one supplemental card (data-settings-card, not
-  // the canonical data-settings-section namespace).
-  if (cardId === 'sharing') return document.querySelector('[data-settings-card="sharing"]');
-  if (cardId === 'capture') return document.querySelector('[data-settings-card="capture"]');
+  // Sharing & access, Capture & consent and the V6.5 supplemental panels use
+  // data-settings-card (not the canonical data-settings-section namespace).
+  if (cardId === 'sharing' || cardId === 'capture' || SETTINGS_PANEL_IDS.includes(cardId)) {
+    return document.querySelector(`[data-settings-card="${cardId}"]`);
+  }
   return document.querySelector(`[data-settings-section="${cardId}"]`);
 }
 function openSettingsRegistryResult(target) {
@@ -9623,7 +10071,10 @@ function openSettingsRegistryResult(target) {
       setSettingsSearchQuery('', { focus: false });
       card = settingsRegistryCardElement(cardId);
     }
-    if (card) return scrollAndFocusSettingsTarget(card);
+    if (card) {
+      if (SETTINGS_NAV_IDS.includes(cardId)) setSettingsActiveNav(cardId);
+      return scrollAndFocusSettingsTarget(card);
+    }
   }
   const sectionId = data.settingsSectionTarget || '';
   if (sectionId) {
@@ -10842,6 +11293,275 @@ async function loadCaptureAudit() {
   renderCapturePanel();
 }
 
+// ---------------------------------------------------------------------------
+// V6.5 settings UX — Settings → Plugins (installed + available).
+// Uses ONLY the existing plugin routes:
+//   GET  /api/v1/plugins
+//   POST /api/v1/plugins/:id/enable  { acknowledgePermissions: true }
+//   POST /api/v1/plugins/:id/disable {}
+//   GET  /api/v1/plugins/catalog (the existing explorer loader)
+// The list/state is always the runtime response; nothing is optimistically
+// toggled. Enablement requires an explicit confirm after showing the declared
+// permissions; cancelling sends nothing and leaves the plugin disabled. A
+// failed request leaves the last runtime state in place (fail closed).
+// ---------------------------------------------------------------------------
+const PLUGIN_PERMISSION_HELP = Object.freeze({
+  'project:read': 'Read project metadata and workspace context for the plugin.',
+  'prompt:write': 'Create or write prompt records.',
+  'backlog:write': 'Write backlog titles, priorities and collections.',
+  'progress:write': 'Record progress evidence.',
+  'artifact:write': 'Create artifacts.',
+  'notification:send': 'Send in-app notifications.',
+  'network:loopback': 'Make local loopback network requests only (for example an Ollama server on localhost). Public internet endpoints are not granted by this capability.',
+  'files:project-read': 'Read files inside the active project.',
+  'config:read': 'Read the plugin configuration values stored by the runtime.',
+  'ui:panel': 'Render a plugin panel in the interface.',
+});
+function pluginPermissionDescription(permission) {
+  const key = String(permission ?? '');
+  return Object.prototype.hasOwnProperty.call(PLUGIN_PERMISSION_HELP, key)
+    ? PLUGIN_PERMISSION_HELP[key]
+    : 'Capability declared by the plugin manifest. No description is registered in this build.';
+}
+let settingsPluginsMeta = { loaded: false, loading: false, error: null };
+function settingsPluginsList() {
+  return Array.isArray(state.plugins)
+    ? state.plugins.filter((p) => p && typeof p === 'object' && typeof p.id === 'string') : [];
+}
+function settingsPluginPermissions(plugin) {
+  return plugin && Array.isArray(plugin.permissions) ? plugin.permissions.filter((x) => typeof x === 'string') : [];
+}
+function pluginEnableConfirmText(plugin) {
+  const name = plugin && (plugin.name || plugin.id) ? (plugin.name || plugin.id) : 'this plugin';
+  const permissions = settingsPluginPermissions(plugin);
+  return permissions.length
+    ? `Enable “${name}”?\n\nRequested permissions:\n${permissions.join('\n')}\n\nOnly continue if each permission is appropriate for your workspace. The runtime records this acknowledgement.`
+    : `Enable “${name}”? It declares no permissions. The runtime records this acknowledgement.`;
+}
+function settingsPluginRowHtml(plugin) {
+  const name = plugin.name || plugin.id;
+  const permissions = settingsPluginPermissions(plugin);
+  const enabled = plugin.enabled === true;
+  const stateLabel = plugin.state || (enabled ? 'enabled' : 'disabled');
+  const badge = enabled ? 'green' : stateLabel === 'suspended' ? 'red' : 'neutral';
+  const stateText = enabled ? 'Enabled' : 'Disabled';
+  return `<article class="settings-plugin-row" data-settings-plugin="${esc(plugin.id)}">
+    <div class="settings-plugin-head">
+      <div class="settings-plugin-title"><strong>${esc(name)}</strong> <span class="badge ${badge}">${esc(stateLabel)}</span> <span class="muted small">v${esc(plugin.installedVersion || '?')} · ${esc(plugin.type || 'plugin')}</span></div>
+      <button type="button" role="switch" class="settings-switch${enabled ? ' is-on' : ''}" aria-checked="${enabled ? 'true' : 'false'}" aria-label="${esc((enabled ? 'Disable ' : 'Enable ') + name)}" data-settings-plugin-toggle="${esc(plugin.id)}"><span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span><span class="settings-switch-label">${stateText}</span></button>
+    </div>
+    <p>${esc(plugin.description || 'No description')}</p>
+    <div class="muted small">${esc(plugin.id)} · ${esc(plugin.publisher || 'owner')} · ${esc(plugin.source || 'registry')}</div>
+    <div class="settings-plugin-perms"><span class="muted small">Permissions:</span> ${permissions.length ? permissions.map((permission) => `<span class="badge orange settings-capability-chip" title="${esc(pluginPermissionDescription(permission))}">${esc(permission)}</span>`).join(' ') : '<span class="badge neutral">none declared</span>'}</div>
+    ${permissions.length ? `<details class="permission-helper settings-plugin-helper" data-plugin-permission-helper="${esc(plugin.id)}"><summary>What these permissions allow</summary><ul class="permission-helper-list">${permissions.map((permission) => `<li><code>${esc(permission)}</code> — ${esc(pluginPermissionDescription(permission))}</li>`).join('')}</ul></details>` : ''}
+  </article>`;
+}
+function settingsAvailablePluginsHtml() {
+  const catalog = discoverData && discoverData.catalog;
+  const entries = catalog && Array.isArray(catalog.entries) ? catalog.entries : null;
+  if (!entries) {
+    const err = discoverData && discoverData.catalogError ? ` (${esc(discoverData.catalogError)})` : '';
+    return `<p class="muted small" data-settings-available-plugins="loading">Available plugin catalog has not loaded yet${err}. Open the Plugins view to browse it.</p>`;
+  }
+  if (!entries.length) return '<p class="muted small" data-settings-available-plugins="empty">The plugin catalog is empty in this runtime.</p>';
+  const installed = new Set(settingsPluginsList().map((p) => p.id));
+  return `<details class="settings-available-plugins" id="v3-settings-available-plugins"><summary>Available in the catalog (${entries.length}) — not installed until you install one</summary><ul class="settings-available-list">${entries.map((entry) => {
+    const caps = Array.isArray(entry.capabilities) ? entry.capabilities : [];
+    return `<li data-available-plugin="${esc(entry.id)}"><strong>${esc(entry.name || entry.id)}</strong> <span class="muted small">· ${esc(entry.publisher || 'unknown publisher')} · ${esc(entry.groupLabel || entry.group || 'catalog')}${installed.has(entry.id) ? ' · installed' : ''}</span>${caps.length ? `<div class="muted small">Capabilities: ${caps.map((cap) => esc(String(cap))).join(' · ')}</div>` : ''}</li>`;
+  }).join('')}</ul></details>`;
+}
+function settingsPluginsBodyHtml() {
+  if (!ownerOnlyUiAllowed()) {
+    return `<div class="plugins-note" role="status" data-settings-plugins-owner-only="1">Installed plugins and their lifecycle toggles are managed by the instance owner. This account cannot read or change them in this runtime.</div>`;
+  }
+  const items = settingsPluginsList();
+  const meta = settingsPluginsMeta;
+  const errorHtml = meta.error ? `<div class="plugins-note" role="alert" data-settings-plugins-error="1">Installed plugins could not be loaded: ${esc(meta.error)} <button type="button" class="btn small" data-settings-plugins-retry="1">Retry</button></div>` : '';
+  const loadingHtml = meta.loading ? '<div class="muted small" role="status" data-settings-plugins-loading="1">Loading installed plugins…</div>' : '';
+  const list = items.length
+    ? items.map(settingsPluginRowHtml).join('')
+    : (meta.loaded && !meta.error ? '<p class="muted small" data-settings-plugins-empty="1">No plugins are installed in this instance yet. Available entries stay in the catalog until an owner installs them from Plugins.</p>' : '');
+  return `${errorHtml}${loadingHtml}${list}<div class="row settings-plugins-actions"><button type="button" class="btn small" data-settings-plugins-retry="1">Refresh installed plugins</button><button type="button" class="btn small" data-view="plugins">Open full Plugins view</button></div>`;
+}
+function settingsPluginsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card settings-plugins-card" id="v3-settings-plugins" data-settings-card="plugins"${settingsPanelHiddenAttr('plugins', filter)} aria-labelledby="v3-settings-plugins-title">
+    <h3 id="v3-settings-plugins-title">Plugins</h3>
+    <p>Installed plugin manifests and their declared permissions. Each switch calls the runtime's real enable/disable route; enabling always sends the explicit permission acknowledgement. Installs still start disabled and nothing is toggled optimistically.</p>
+    <div id="v3-settings-plugins-body" class="settings-plugins-body">${settingsPluginsBodyHtml()}</div>
+    <div id="v3-settings-available-plugins-wrap" class="settings-available-wrap">${settingsAvailablePluginsHtml()}</div>
+  </section>`;
+}
+function paintSettingsPluginPanels() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  const body = document.getElementById('v3-settings-plugins-body'); if (body) body.innerHTML = settingsPluginsBodyHtml();
+  const caps = document.getElementById('v3-settings-plugin-capabilities'); if (caps) caps.innerHTML = settingsPluginCapabilitiesHtml();
+  const avail = document.getElementById('v3-settings-available-plugins-wrap'); if (avail) avail.innerHTML = settingsAvailablePluginsHtml();
+}
+async function loadSettingsPlugins({ force = false } = {}) {
+  if (!ownerOnlyUiAllowed()) {
+    settingsPluginsMeta = { loaded: true, loading: false, error: null };
+    state.plugins = [];
+    paintSettingsPluginPanels();
+    return false;
+  }
+  if (settingsPluginsMeta.loading) return false;
+  if (settingsPluginsMeta.loaded && !force) return true;
+  settingsPluginsMeta = { loaded: settingsPluginsMeta.loaded, loading: true, error: null };
+  paintSettingsPluginPanels();
+  try {
+    const data = await api('/api/v1/plugins');
+    state.plugins = Array.isArray(data && data.plugins) ? data.plugins : [];
+    settingsPluginsMeta = { loaded: true, loading: false, error: null };
+    paintSettingsPluginPanels();
+    return true;
+  } catch (error) {
+    settingsPluginsMeta = { loaded: settingsPluginsMeta.loaded, loading: false, error: pluginErrorMessage(error) };
+    paintSettingsPluginPanels();
+    return false;
+  }
+}
+async function toggleSettingsPlugin(id) {
+  const plugin = settingsPluginsList().find((p) => p.id === id);
+  if (!plugin) return false;
+  const enabling = plugin.enabled !== true;
+  const name = plugin.name || plugin.id;
+  if (enabling && typeof confirm === 'function' && !confirm(pluginEnableConfirmText(plugin))) return false;
+  try {
+    if (enabling) await post(`/api/v1/plugins/${encodeURIComponent(id)}/enable`, { acknowledgePermissions: true });
+    else await post(`/api/v1/plugins/${encodeURIComponent(id)}/disable`, {});
+    const data = await api('/api/v1/plugins');
+    state.plugins = Array.isArray(data && data.plugins) ? data.plugins : settingsPluginsList();
+    settingsPluginsMeta = { loaded: true, loading: false, error: null };
+    paintSettingsPluginPanels();
+    toast(enabling ? `Enabled ${name}.` : `Disabled ${name}.`);
+    return true;
+  } catch (error) {
+    settingsPluginsMeta = { loaded: settingsPluginsMeta.loaded, loading: false, error: pluginErrorMessage(error) };
+    paintSettingsPluginPanels();
+    toast(`The plugin could not be ${enabling ? 'enabled' : 'disabled'}: ${pluginErrorMessage(error)}`);
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// V6.5 settings UX — Settings → System permissions.
+// There is NO OS permission (TCC) state endpoint in this runtime and none is
+// invented here: the rows are static, honest explanations with status
+// "Unknown" or "Unsupported", and every toggle is disabled. A toggle only
+// becomes live when a real runtime route exists — the plugin lifecycle route
+// is linked from Settings → Plugins (real enable/disable + acknowledgement).
+// The capability list is derived from the runtime's installed plugin
+// manifests (state.plugins), never from an invented live OS state.
+// ---------------------------------------------------------------------------
+const SYSTEM_PERMISSION_ROWS = Object.freeze([
+  Object.freeze({
+    id: 'accessibility', title: 'Accessibility control', status: 'Unsupported by this runtime', tone: 'neutral',
+    summary: 'Lets a desktop app use macOS Accessibility to inspect or control other apps. Shall does not request or use this permission in this build.',
+    whatItIsFor: 'Driving other apps’ interfaces — reading window controls, clicking or typing into them.',
+    toggleEnables: 'Nothing. No Accessibility request, grant or toggle API exists in this build, so the switch stays disabled and no request is sent.',
+    risk: 'High: Accessibility can read screen content and control other apps. Grant it only to apps you trust.',
+    howToGrant: ['Open macOS System Settings → Privacy & Security → Accessibility.', 'Review the list; add or enable Shall only if you intend to use a future Accessibility feature.', 'This page cannot verify or change that answer.'],
+    note: 'No Accessibility API exists in this build — the switch is disabled.',
+  }),
+  Object.freeze({
+    id: 'screen-recording', title: 'Screen Recording', status: 'Unknown — not verified', tone: 'orange',
+    summary: 'Lets a desktop app capture screen content. This runtime records a per-preview permission answer only; it does not capture the screen or verify macOS TCC.',
+    whatItIsFor: 'Screenshot and screen-capture previews in the explicit Capture & consent flow.',
+    toggleEnables: 'Nothing globally. Capture → Request screen-recording permission (state only) records request / pending / granted / denied per preview, and consent stays blocked until that recorded state is granted.',
+    risk: 'High: screen capture can expose anything visible on screen. Review every preview and redact before consenting.',
+    howToGrant: ['Open macOS System Settings → Privacy & Security → Screen & System Audio Recording.', 'Enable Shall (or the browser host) there if you intend to use system capture later.', 'Use Settings → Capture & consent to record a per-preview answer — this page cannot read or change TCC state.'],
+    note: 'Unknown: this runtime cannot read macOS TCC state. The switch is disabled; use the existing Capture & consent flow for its recorded-only permission state.',
+    goto: Object.freeze({ id: 'capture', label: 'Open Capture & consent' }),
+  }),
+  Object.freeze({
+    id: 'notifications', title: 'Notifications', status: 'Unknown — in-app only', tone: 'orange',
+    summary: 'In-app notifications are delivered by the runtime notification centre. No OS notification permission request exists in this build.',
+    whatItIsFor: 'Surfacing task, approval and finding notifications in the in-app notification centre.',
+    toggleEnables: 'Nothing at OS level. In-app notifications stay in the app; no system notification prompt is sent.',
+    risk: 'Low: notifications can reveal workspace activity on a shared screen.',
+    howToGrant: ['Open macOS System Settings → Notifications → Shall (or your browser host).', 'Choose an alert style there if OS notifications are added later.', 'Read or dismiss in-app notifications from the notification centre — this page cannot read or change an OS setting.'],
+    note: 'Unknown: no OS notification permission API exists in this build — the switch is disabled.',
+  }),
+  Object.freeze({
+    id: 'local-network', title: 'Local network & loopback', status: 'Policy-managed (plugin capability)', tone: 'neutral',
+    summary: 'Loopback and local network access is granted to an individual plugin only through the network:loopback capability; the runtime blocks undeclared access.',
+    whatItIsFor: 'Local plugins such as Ollama talking to a service on 127.0.0.1.',
+    toggleEnables: 'Nothing here. Enable the plugin that requests network:loopback from Settings → Plugins; its switch calls the real plugin enable route with explicit acknowledgement.',
+    risk: 'Medium: loopback services can expose local data. Only enable plugins whose network use you reviewed.',
+    howToGrant: ['Open Settings → Plugins.', 'Review the plugin’s declared permissions; network:loopback is listed explicitly.', 'Enable the plugin (runtime API with acknowledgement) — the capability is enforced per plugin.'],
+    note: 'Policy-managed: the grant path is the real plugin lifecycle, not an OS permission toggle.',
+    goto: Object.freeze({ id: 'plugins', label: 'Manage in Plugins' }),
+  }),
+  Object.freeze({
+    id: 'project-files', title: 'Project files', status: 'Policy-managed (plugin capability)', tone: 'neutral',
+    summary: 'Project file reads are granted to an individual plugin only through the files:project-read capability; the runtime blocks undeclared access.',
+    whatItIsFor: 'Local plugins reading files inside the active project.',
+    toggleEnables: 'Nothing here. Enable the plugin that requests files:project-read from Settings → Plugins; its switch calls the real plugin enable route with explicit acknowledgement.',
+    risk: 'Medium: file reads can expose project content to a plugin. Review its manifest before enabling.',
+    howToGrant: ['Open Settings → Plugins.', 'Review the plugin’s declared permissions; files:project-read is listed explicitly.', 'Enable the plugin (runtime API with acknowledgement) — the capability is enforced per plugin.'],
+    note: 'Policy-managed: the grant path is the real plugin lifecycle, not an OS permission toggle.',
+    goto: Object.freeze({ id: 'plugins', label: 'Manage in Plugins' }),
+  }),
+]);
+function systemPermissionRowHtml(row) {
+  const steps = Array.isArray(row.howToGrant) ? row.howToGrant : [];
+  const goto = row.goto
+    ? `<div class="row permission-helper-action"><button type="button" class="btn small" data-settings-goto="${esc(row.goto.id)}">${esc(row.goto.label)}</button></div>` : '';
+  return `<article class="settings-permission-row" data-system-permission="${esc(row.id)}">
+    <div class="settings-permission-head">
+      <div class="settings-permission-title"><strong>${esc(row.title)}</strong> <span class="badge ${esc(row.tone)}">${esc(row.status)}</span></div>
+      <button type="button" role="switch" class="settings-switch" aria-checked="false" aria-label="${esc(row.title)} — not available through this runtime" disabled data-system-permission-toggle="${esc(row.id)}"><span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span><span class="settings-switch-label">Unavailable</span></button>
+    </div>
+    <p class="muted small">${esc(row.summary)}</p>
+    <details class="permission-helper" data-permission-helper="${esc(row.id)}"><summary>Info &amp; helper — what this is and how to grant it</summary>
+      <dl class="permission-helper-facts">
+        <dt>What it is for</dt><dd>${esc(row.whatItIsFor)}</dd>
+        <dt>What the toggle enables</dt><dd>${esc(row.toggleEnables)}</dd>
+        <dt>Risk &amp; privacy</dt><dd>${esc(row.risk)}</dd>
+      </dl>
+      <div class="permission-helper-steps"><strong>How to grant it</strong><ol>${steps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol></div>
+      <p class="muted small permission-helper-note">${esc(row.note)}</p>
+      ${goto}
+    </details>
+  </article>`;
+}
+function settingsPluginCapabilityUsage(plugins = settingsPluginsList()) {
+  const map = new Map();
+  for (const plugin of Array.isArray(plugins) ? plugins : []) {
+    for (const permission of settingsPluginPermissions(plugin)) {
+      if (!map.has(permission)) map.set(permission, []);
+      map.get(permission).push({ id: plugin.id, name: plugin.name || plugin.id, enabled: plugin.enabled === true });
+    }
+  }
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([permission, requestedBy]) => ({ permission, requestedBy }));
+}
+function settingsPluginCapabilitiesHtml() {
+  if (!ownerOnlyUiAllowed()) return '<p class="muted small" data-settings-plugin-capabilities-owner-only="1">Plugin capabilities are owner-only and are not readable by this account.</p>';
+  const usage = settingsPluginCapabilityUsage();
+  if (!usage.length) {
+    return settingsPluginsMeta.loading
+      ? '<p class="muted small" role="status">Loading plugin capabilities…</p>'
+      : '<p class="muted small" data-settings-plugin-capabilities-empty="1">No plugin capabilities are requested yet. Installed plugin manifests declare their capabilities here.</p>';
+  }
+  return usage.map(({ permission, requestedBy }) => `<div class="settings-capability-row" data-plugin-capability="${esc(permission)}">
+        <div class="settings-capability-head"><code>${esc(permission)}</code> <span class="badge neutral">${requestedBy.length} plugin${requestedBy.length === 1 ? '' : 's'}</span></div>
+        <p class="muted small">${esc(pluginPermissionDescription(permission))}</p>
+        <div class="muted small">Requested by: ${requestedBy.map((p) => `${esc(p.name)} (${p.enabled ? 'enabled' : 'disabled'})`).join(' · ')} <button type="button" class="btn small" data-settings-goto="plugins">Manage in Plugins</button></div>
+      </div>`).join('');
+}
+function settingsSystemPermissionsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card settings-system-permissions-card" id="v3-settings-system-permissions" data-settings-card="system-permissions"${settingsPanelHiddenAttr('system-permissions', filter)} aria-labelledby="v3-settings-system-permissions-title">
+    <h3 id="v3-settings-system-permissions-title">System permissions</h3>
+    <p class="muted small"><strong>These statuses are honest defaults, not live OS state.</strong> This build has no API to read macOS TCC grants and never pretends to; the switches below are disabled. No permission-state endpoint is called — the only runtime read is the existing installed-plugins list used for the capabilities at the end of this section.</p>
+    <div class="settings-permission-list">${SYSTEM_PERMISSION_ROWS.map(systemPermissionRowHtml).join('')}</div>
+    <section class="settings-capabilities" aria-labelledby="v3-settings-plugin-capabilities-title">
+      <h4 id="v3-settings-plugin-capabilities-title">Plugin capabilities</h4>
+      <p class="muted small">Derived from installed plugin manifests and enforced by the runtime per plugin. Change them with the real enable/disable switch in Settings → Plugins. <button type="button" class="btn small" data-settings-goto="plugins">Open Plugins</button></p>
+      <div id="v3-settings-plugin-capabilities">${settingsPluginCapabilitiesHtml()}</div>
+    </section>
+  </section>`;
+}
+
 function renderSettings() {
   const theme = document.documentElement.dataset.themePreference || document.documentElement.dataset.theme;
   const settingsFilter = filterSettingsSections(settingsSearchQuery);
@@ -10849,13 +11569,16 @@ function renderSettings() {
   // async "Shared with me" load lands). Keep focus on that role=tab when it
   // was the active element before the re-render, instead of dropping it to body.
   const shareTabFocusBefore = document.activeElement && (document.activeElement.id === 'v3-share-tab-owner' || document.activeElement.id === 'v3-share-tab-mine') ? document.activeElement.id : null;
-  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
-    ${settingsSearchHtml(settingsFilter)}
+  $('#v3-view').innerHTML = `<div class="view-inner settings-view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
+    <div class="settings-layout">
+    <aside class="settings-sidebar" aria-label="Settings navigation">${settingsNavHtml(settingsFilter)}</aside>
+    <div class="settings-main">
     ${settingsRegistrySearchHtml(settingsFilter)}
     <div class="setting-grid" id="v3-settings-sections">
       ${updatesSettingsHtml()}
       <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1" data-settings-section="account"${settingsSearchHiddenAttr('account', settingsFilter)}>${accountSettingsHtml()}</div>
       <div class="card setting-card" data-settings-section="appearance"${settingsSearchHiddenAttr('appearance', settingsFilter)}><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}${fontScaleSettingsHtml()}</div>
+      ${themeSettingsCardHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="language"${settingsSearchHiddenAttr('language', settingsFilter)}><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
       <div class="card setting-card" data-settings-section="trust"${settingsSearchHiddenAttr('trust', settingsFilter)}><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
       <div class="card setting-card" data-settings-section="diagnostics"${settingsSearchHiddenAttr('diagnostics', settingsFilter)}><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><div class="row"><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button><button class="btn primary" id="v3-runtime-repairs">Review safe repairs…</button></div><div class="muted small" style="margin-top:6px;"><strong>Safe repairs</strong> are a separate bounded flow: preview a plan of allow-listed actions (stale PID/lock metadata, oversized log rotation, expired cache/temp pruning, missing root directory), then explicitly confirm the exact plan fingerprint. Backups, verification and an audit trail are recorded; nothing runs automatically.</div></div>
@@ -10866,10 +11589,13 @@ function renderSettings() {
       ${sharingSettingsHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="local-models"${settingsSearchHiddenAttr('local-models', settingsFilter)}><h3>Local models</h3><p>Sync installed Ollama models into this workspace's selectable model catalog. This does not download models or change spending limits.</p><button class="btn" id="v3-sync-local-models">Sync installed local models</button></div>
       ${captureSettingsHtml(settingsFilter)}
+      ${settingsPluginsHtml(settingsFilter)}
+      ${settingsSystemPermissionsHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
-    <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div>${settingsRegistryIndexHtml()}${settingsRegistryDirectoryHtml()}</div>`;
+    <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div>${settingsRegistryIndexHtml()}${settingsRegistryDirectoryHtml()}</div></div></div>`;
+  initSettingsScrollSpy();
   bindShareSettings();
   maybeLoadAccountMigration();
   try { ensureUiStyles(); syncQuickControls(); } catch { /* additive module styles are best-effort */ }
@@ -13830,6 +14556,13 @@ function handleViewClick(e) {
   }
   if (state.view === 'traceability') return;
   if (state.view === 'settings' || state.auth.settingsOpen) {
+    if (t.id === 'v3-settings-nav-toggle') { toggleSettingsNavCompact(); return; }
+    if (t.dataset && t.dataset.settingsNav) { selectSettingsNav(t.dataset.settingsNav); return; }
+    if (t.dataset && t.dataset.settingsGoto) { selectSettingsNav(t.dataset.settingsGoto); return; }
+    if (t.dataset && t.dataset.settingsPluginToggle) { toggleSettingsPlugin(t.dataset.settingsPluginToggle); return; }
+    if (t.dataset && t.dataset.settingsPluginsRetry !== undefined) { loadSettingsPlugins({ force: true }).catch(() => {}); return; }
+    if (t.dataset && t.dataset.themePreset) { applyCustomThemePreset(t.dataset.themePreset); return; }
+    if (t.dataset && t.dataset.themeReset !== undefined) { resetCustomTheme(); return; }
     if (t.dataset && t.dataset.settingsRegistryIndexSection !== undefined) { openSettingsRegistryResult({ dataset: { settingsCardTarget: t.dataset.settingsCardTarget || '', settingsSectionTarget: t.dataset.settingsRegistryIndexSection } }); return; }
     if (t.dataset && t.dataset.settingsRegistryCard !== undefined) { openSettingsRegistryResult({ dataset: { settingsCardTarget: t.dataset.settingsRegistryCard } }); return; }
     if (t.dataset && t.dataset.settingsRegistryResult !== undefined) { openSettingsRegistryResult(t); return; }
@@ -13857,6 +14590,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
   if (t.id === 'v3-font-scale') { applyFontScale(t.value); return; }
   if (t.id === 'v3-auto-lock') { setAutoLockMinutes(t.value); return; }
   if (t.dataset && t.dataset.migrationConfirm !== undefined) {
@@ -14337,6 +15071,7 @@ function bindStatic() {
   });
   viewEl.addEventListener('input', (e) => {
     if (handlePluginDiscoverInput(e)) return;
+    if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }
     if (state.view === 'settings' && e.target.id === 'v3-font-scale') { applyFontScale(e.target.value); return; }
     if (state.view === 'settings' && e.target.id === 'v3-settings-search') { setSettingsSearchQuery(e.target.value, { focus: true }); return; }
     if (e.target.id === 'v3-backlog-q') {
