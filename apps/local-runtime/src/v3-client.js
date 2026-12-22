@@ -1969,6 +1969,7 @@ async function loadCurrentView() {
 }
 async function refreshBadges() {
   if (!authContentAllowed()) return;
+  if (!ownerOnlyUiAllowed()) { state.actionCounts = 0; renderNav(); return; }
   try {
     const data = await api('/api/v1/inbox' + projectQuery({ status: 'open' }));
     if (!authContentAllowed()) return;
@@ -3983,7 +3984,9 @@ async function resolveAction(id, status) {
 // Agents / Plugins / Artifacts / Automations
 // ---------------------------------------------------------------------------
 async function loadRoles() {
-  try { const data = await api('/api/v1/workforce/roles'); if (!authContentAllowed()) return; state.roles = data.roles || []; } catch { if (!authContentAllowed()) return; state.roles = []; }
+  if (ownerOnlyUiAllowed()) {
+    try { const data = await api('/api/v1/workforce/roles'); if (!authContentAllowed()) return; state.roles = data.roles || []; } catch { if (!authContentAllowed()) return; state.roles = []; }
+  } else { state.roles = []; }
   const sel = $('#v3-agent-select');
   if (!sel || !authContentAllowed()) return;
   sel.innerHTML = '<option value="">Automatic agent</option>' + state.roles.map((r) => `<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('');
@@ -4090,7 +4093,9 @@ function loadPluginExplorer({ force = false } = {}) {
   discoverLoadPromise = (async () => {
     const [catalogResult, adaptersResult] = await Promise.allSettled([
       api('/api/v1/plugins/catalog'),
-      api('/api/v1/plugins/adapters/status'),
+      // Adapter runtime status is an owner-only family; a non-owner still gets
+      // the shared catalog but no failing background request.
+      ownerOnlyUiAllowed() ? api('/api/v1/plugins/adapters/status') : Promise.resolve(null),
     ]);
     if (catalogResult.status === 'fulfilled') {
       const next = normalizePluginCatalogPayload(catalogResult.value);
@@ -4099,11 +4104,11 @@ function loadPluginExplorer({ force = false } = {}) {
     } else {
       discoverData.catalogError = pluginErrorMessage(catalogResult.reason);
     }
-    if (adaptersResult.status === 'fulfilled') {
+    if (adaptersResult.status === 'fulfilled' && adaptersResult.value !== null) {
       const next = normalizePluginAdaptersPayload(adaptersResult.value);
       if (next) { discoverData.adapters = next; discoverData.adaptersError = null; }
       else discoverData.adaptersError = 'The runtime returned an unrecognized adapter status response.';
-    } else {
+    } else if (adaptersResult.status === 'rejected') {
       discoverData.adaptersError = pluginErrorMessage(adaptersResult.reason);
     }
     discoverData.loaded = true; discoverData.loadedAt = Date.now();
@@ -10846,6 +10851,19 @@ function defaultAuthMigrationState() {
 
 function authIsSignedIn() { return state.auth.phase === 'signed_in' && Boolean(state.auth.user); }
 function authContentAllowed() { return !state.auth.blocked && !state.auth.locked; }
+// Optional, owner-only background reads (models / roles / inbox / adapter
+// status) are still fail-closed on the server. A signed-in account that is not
+// the DB instance owner skips them instead of firing requests that can only
+// 403. Fixed legacy (unconfigured) mode is the single local owner; an older
+// runtime without the additive flag keeps the previous fetch behaviour.
+function ownerOnlyUiAllowed() {
+  const a = state.auth;
+  // Only a positively identified non-owner signed-in session skips the
+  // owner-only reads. local/legacy, pending (e.g. VM harness) and older
+  // runtimes without the additive hint keep the previous fetch behaviour.
+  if (a.phase === 'signed_in' && a.user && a.user.isInstanceOwner === false) return false;
+  return true;
+}
 function authPhaseLabel() {
   const a = state.auth;
   if (a.locked) return 'Locked';
@@ -10997,11 +11015,15 @@ function extractAuthUser(data) {
   const issuer = authFirstString(identity.issuer, src.issuer);
   const accountId = authFirstString(src.accountId, src.account_id, data.accountId, data.account_id);
   const userId = authFirstString(src.userId, src.user_id, data.userId, data.user_id);
+  // Additive capability hint from the same verified /auth/me response. null =
+  // an older runtime that does not send it (keeps the previous fetch behaviour).
+  const isInstanceOwner = authFirstBool(data.isInstanceOwner, data.is_instance_owner,
+    src.isInstanceOwner, src.is_instance_owner);
   const rawId = src.id ?? userId ?? src.user_id ?? accountId ?? src.account_id ?? identity.id ?? subject ?? null;
   const id = rawId === null || rawId === undefined ? null : String(rawId);
   const method = provider || (identityKey && identityKey.startsWith('google:') ? 'google' : null);
   if (!name && !email && !identityKey && !id && !method) return null;
-  return { name, email, emailVerified, emailVerifiedKnown, identityVerifiedAt, issuer, identityKey, id, accountId, userId, method };
+  return { name, email, emailVerified, emailVerifiedKnown, identityVerifiedAt, issuer, identityKey, id, accountId, userId, method, isInstanceOwner };
 }
 function signInMethodLabel(method) {
   const raw = String(method || '').toLowerCase();
@@ -14211,7 +14233,26 @@ function bindStatic() {
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && e.target.id === 'v3-font-scale') { applyFontScale(e.target.value); return; }
     if (state.view === 'settings' && e.target.id === 'v3-settings-search') { setSettingsSearchQuery(e.target.value, { focus: true }); return; }
-    if (e.target.id === 'v3-backlog-q') { state.backlogQuery = e.target.value; clearTimeout(handleViewChange._t); handleViewChange._t = setTimeout(() => { const v = $('#v3-view'); if (state.view === 'backlog') renderBacklog(); }, 180); }
+    if (e.target.id === 'v3-backlog-q') {
+      state.backlogQuery = e.target.value; clearTimeout(handleViewChange._t);
+      handleViewChange._t = setTimeout(() => {
+        if (state.view !== 'backlog') return;
+        // #v3-backlog-q lives inside #v3-view, which renderBacklog() replaces.
+        // Blur before the innerHTML swap so removing the focused node cannot
+        // fail with a NotFoundError mid-replacement, then restore focus/caret
+        // after the repaint (typing a search term keeps the input focused).
+        const hadFocus = document.activeElement?.id === 'v3-backlog-q';
+        if (hadFocus) { try { document.activeElement.blur(); } catch { /* ignore */ } }
+        renderBacklog();
+        if (hadFocus) {
+          const el = $('#v3-backlog-q');
+          if (el) {
+            try { el.focus(); const end = el.value.length; el.setSelectionRange(end, end); }
+            catch { /* focus is best-effort */ }
+          }
+        }
+      }, 180);
+    }
   });
   // Bundled plugin icon probe images: capture-phase load failures fall back to
   // the icon slot's escaped letter (error events do not bubble).
@@ -14403,6 +14444,11 @@ async function initComposerSelectors() {
 }
 async function refreshModelOptions() {
   const model = $('#v3-model'); if (!model) return;
+  if (!ownerOnlyUiAllowed()) {
+    model.innerHTML = '<option value="">AUTO — Recommended automatic routing</option>';
+    model.value = '';
+    return;
+  }
   try {
     const data = await api('/api/v1/models'); const models = data.models || [];
     const local = models.filter((m) => m.source === 'ollama'); const other = models.filter((m) => m.source !== 'ollama');
