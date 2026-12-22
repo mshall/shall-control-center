@@ -9052,6 +9052,18 @@ const SETTINGS_SHARING_SEARCH = Object.freeze({
   keywordsEn: 'sharing share shared grant grants access account accounts exact explicit per-resource resource permissions expiry expires revoke revoked revocation audit history actions read view write edit execute approve manage export delete cost workspace project conversation prompt game artifact no public links shared with me received received shares incoming recipient mine',
   keywordsAr: 'مشاركة المشاركة منح منحة الوصول وصول حساب حسابات محدد صريح لكل مورد صلاحيات انتهاء صلاحية إلغاء ملغى تدقيق سجل إجراءات قراءة عرض كتابة تعديل تنفيذ موافقة إدارة تصدير حذف تكلفة مساحة العمل مشروع محادثة موجّه لعبة مخرجات روابط عامة مشترك معي شارك معي مستلم وارد',
 });
+// V6.4 §9 U04 Capture & consent is a second supplemental (non-canonical)
+// searchable Settings card. It is NOT appended to SETTINGS_SEARCH_SECTIONS:
+// the canonical 15-section index stays untouched. Keywords intentionally avoid
+// the existing queries pinned by the sharing/registry suites.
+const SETTINGS_CAPTURE_SEARCH = Object.freeze({
+  id: 'capture',
+  titleEn: 'Capture & consent', titleAr: 'الالتقاط والموافقة',
+  descriptionEn: 'Explicit Finder selection and screenshot metadata previews with digest-bound consent.',
+  descriptionAr: 'معاينة صريحة لاختيار Finder وبيانات لقطة الشاشة مع موافقة مرتبطة بالبصمة.',
+  keywordsEn: 'capture consent finder screenshot screenshots selection preview redaction redact redactions crop permission screen recording metadata dispatch explicit opt-in optin gesture',
+  keywordsAr: 'التقاط موافقة Finder لقطة الشاشة لقطات اختيار معاينة تنقيح حجب إخفاء اقتصاص إذن تسجيل الشاشة بيانات وصفية إرسال صريح',
+});
 
 function normalizeSettingsSearchText(value) {
   return String(value ?? '')
@@ -9073,14 +9085,16 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
   }).map((section) => section.id);
   const sharingHaystack = normalizeSettingsSearchText(`${SETTINGS_SHARING_SEARCH.titleEn} ${SETTINGS_SHARING_SEARCH.titleAr} ${SETTINGS_SHARING_SEARCH.keywordsEn} ${SETTINGS_SHARING_SEARCH.keywordsAr}`);
   const sharingMatch = tokens.every((token) => sharingHaystack.includes(token));
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch };
+  const captureHaystack = normalizeSettingsSearchText(`${SETTINGS_CAPTURE_SEARCH.titleEn} ${SETTINGS_CAPTURE_SEARCH.titleAr} ${SETTINGS_CAPTURE_SEARCH.keywordsEn} ${SETTINGS_CAPTURE_SEARCH.keywordsAr}`);
+  const captureMatch = tokens.every((token) => captureHaystack.includes(token));
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9093,7 +9107,7 @@ function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(set
 
 function settingsSearchStatusText(filter) {
   if (!filter.active) return '';
-  if (!filter.matchedCount && !filter.sharingMatch) {
+  if (!filter.matchedCount && !filter.sharingMatch && !filter.captureMatch) {
     const registryMatches = settingsRegistryResultCount(filter.query);
     if (registryMatches > 0) {
       return currentLocale() === 'ar'
@@ -9103,10 +9117,10 @@ function settingsSearchStatusText(filter) {
     const none = uiText('settingsSearchNoResults', 'No settings match');
     return filter.query ? (currentLocale() === 'ar' ? `${none} «${filter.query}»` : `${none} “${filter.query}”`) : none;
   }
-  // The sharing card is a 16th, supplemental match target. Existing queries
-  // (which never match it) keep reporting the canonical 15-section total.
-  const matched = filter.matchedCount + (filter.sharingMatch ? 1 : 0);
-  const total = filter.total + (filter.sharingMatch ? 1 : 0);
+  // The sharing and capture cards are supplemental match targets. Existing
+  // queries (which never match them) keep reporting the canonical 15 total.
+  const matched = filter.matchedCount + (filter.sharingMatch ? 1 : 0) + (filter.captureMatch ? 1 : 0);
+  const total = filter.total + (filter.sharingMatch ? 1 : 0) + (filter.captureMatch ? 1 : 0);
   return currentLocale() === 'ar'
     ? `${matched} من ${total} أقسام`
     : `${matched} of ${total} sections`;
@@ -9445,6 +9459,7 @@ function settingsLegacyCardResults(query) {
   if (!filter.active) return [];
   const list = filter.matchedIds.map((id) => SETTINGS_SEARCH_SECTIONS.find((section) => section.id === id)).filter(Boolean);
   if (filter.sharingMatch) list.push(SETTINGS_SHARING_SEARCH);
+  if (filter.captureMatch) list.push(SETTINGS_CAPTURE_SEARCH);
   return list;
 }
 
@@ -9554,6 +9569,7 @@ function settingsRegistryCardElement(cardId) {
   // Sharing & access is the one supplemental card (data-settings-card, not
   // the canonical data-settings-section namespace).
   if (cardId === 'sharing') return document.querySelector('[data-settings-card="sharing"]');
+  if (cardId === 'capture') return document.querySelector('[data-settings-card="capture"]');
   return document.querySelector(`[data-settings-section="${cardId}"]`);
 }
 function openSettingsRegistryResult(target) {
@@ -10185,6 +10201,546 @@ function handleSharePresetClick(t) {
   return false;
 }
 
+// ---------------------------------------------------------------------------
+// V6.4 §9 U04 — Settings → Capture & consent (explicit, metadata-only).
+//
+// Reachable from a supplemental Settings card (data-settings-card="capture" —
+// NOT a 16th canonical data-settings-section) and the command palette. The
+// panel only talks to the real /api/v1/capture/* routes:
+//   GET  /api/v1/capture/opt-in                    PUT /api/v1/capture/opt-in
+//   POST /api/v1/capture/finder/preview            POST /api/v1/capture/screenshots/preview
+//   GET  /api/v1/capture/previews/:id              GET  /api/v1/capture/previews
+//   POST /api/v1/capture/previews/:id/permission/request|resolve
+//   POST /api/v1/capture/previews/:id/consent
+//   POST /api/v1/capture/previews/:id/cancel|deny|revoke|complete|fail
+//   GET  /api/v1/capture/consents/:consentId/dispatch
+//   GET  /api/v1/capture/audit
+// Nothing is previewed on open or on render: only an explicit button click
+// sends a POST (with the literal userInitiated:true contract marker), and
+// there is no timer/poll/watcher here. No screen capture, clipboard read or
+// file write is performed by this runtime; the dispatch is shown as metadata.
+// ---------------------------------------------------------------------------
+const CAPTURE_UI_FINDER_ACTIONS = Object.freeze([
+  Object.freeze(['open_with_shall', 'Open with Shall']),
+  Object.freeze(['add_to_workspace', 'Add to Workspace']),
+  Object.freeze(['analyze_project', 'Analyze Project']),
+  Object.freeze(['review_code', 'Review Code']),
+  Object.freeze(['explain_folder', 'Explain Folder']),
+  Object.freeze(['generate_documentation', 'Generate Documentation']),
+  Object.freeze(['new_coding_session', 'New Coding Session']),
+  Object.freeze(['import_game_project', 'Import Game Project']),
+  Object.freeze(['ask_shall', 'Ask Shall']),
+]);
+const CAPTURE_UI_SCREENSHOT_ACTIONS = Object.freeze([
+  Object.freeze(['ask_about', 'Ask about']),
+  Object.freeze(['improve_ui', 'Improve UI']),
+  Object.freeze(['identify_issue', 'Identify issue']),
+  Object.freeze(['extract_text', 'Extract text']),
+  Object.freeze(['create_task', 'Create task']),
+  Object.freeze(['attach', 'Attach']),
+]);
+const CAPTURE_UI_PERMISSION_STATES = Object.freeze(['not-determined', 'granted', 'denied', 'restricted']);
+const CAPTURE_UI_FIELDS = Object.freeze([
+  ['v3-capture-workspace', 'workspaceId'],
+  ['v3-capture-paths', 'selectionPaths'],
+  ['v3-capture-destination', 'destination'],
+  ['v3-capture-origin', 'origin'],
+  ['v3-capture-mime', 'mimeType'],
+  ['v3-capture-width', 'width'],
+  ['v3-capture-height', 'height'],
+  ['v3-capture-bytes', 'byteLength'],
+  ['v3-capture-crop', 'crop'],
+  ['v3-capture-redactions', 'redactions'],
+]);
+const captureUi = {
+  open: false, busy: '', seq: 0,
+  optIn: null, owner: false, optInError: null, notice: null,
+  form: {
+    workspaceId: '', finderAction: 'review_code', selectionPaths: '', destination: '',
+    screenshotAction: 'ask_about', origin: '', mimeType: 'image/png', width: '800', height: '600',
+    byteLength: '', crop: '', redactions: '', permission: 'not-determined',
+  },
+  preview: null, error: null, dispatch: null, dispatchError: null,
+  audit: null, auditError: null,
+};
+
+function captureErrorMessage(error, fallback) {
+  const data = error && error.data && typeof error.data === 'object' ? error.data : {};
+  const text = error && typeof error.message === 'string' && error.message ? error.message : fallback;
+  return typeof data.code === 'string' && data.code ? `${text} [${data.code}]` : text;
+}
+function captureRectText(rect) {
+  if (!rect || typeof rect !== 'object') return '—';
+  return `${esc(String(rect.x))}, ${esc(String(rect.y))} · ${esc(String(rect.width))} × ${esc(String(rect.height))}`;
+}
+function captureResourceListHtml(resources) {
+  if (!Array.isArray(resources) || !resources.length) return '<span class="muted small">None</span>';
+  return `<ul class="capture-list">${resources.map((r) => `<li><code>${esc(r && r.path != null ? r.path : '')}</code> <span class="muted small">${esc(r && r.kind != null ? r.kind : '')}${r && r.sizeBytes != null ? ' · ' + esc(String(r.sizeBytes)) + ' bytes' : ''}</span></li>`).join('')}</ul>`;
+}
+function captureSettingsHiddenAttr(filter = filterSettingsSections(settingsSearchQuery)) {
+  if (!filter.active) return '';
+  return filter.captureMatch ? '' : ' hidden';
+}
+function captureSettingsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<div class="card setting-card capture-card" id="v3-capture-section" data-settings-card="capture"${captureSettingsHiddenAttr(filter)}>
+    <h3>Capture &amp; consent</h3>
+    <p>Explicit Finder selection and screenshot metadata previews with a digest-bound consent step. <strong>No screen capture, clipboard read or background capture is performed</strong> by this runtime; consent only returns a metadata-only plan.</p>
+    <div class="row"><button type="button" class="btn" id="v3-capture-open" data-capture-open="1">Open Capture &amp; consent…</button></div>
+  </div>`;
+}
+function captureOptInHtml() {
+  const opt = captureUi.optIn && typeof captureUi.optIn === 'object' ? captureUi.optIn : { finder: false, screenshots: false };
+  const disabled = captureUi.owner ? '' : ' disabled';
+  const err = captureUi.optInError ? `<p class="capture-error" role="alert" data-capture-optin-error="1">${esc(captureUi.optInError)}</p>` : '';
+  return `<section class="capture-section" data-capture-optin="1">
+    <h4>Capture opt-in</h4>
+    <p class="muted small">Both families start switched off. The opt-in is process-wide, in memory and controlled by the instance owner only — it is not persisted across a restart.</p>
+    <label class="capture-check"><input type="checkbox" id="v3-capture-optin-finder"${opt.finder === true ? ' checked' : ''}${disabled} /> <span>Finder quick actions</span></label>
+    <label class="capture-check"><input type="checkbox" id="v3-capture-optin-screenshots"${opt.screenshots === true ? ' checked' : ''}${disabled} /> <span>Screenshot shortcut actions</span></label>
+    ${captureUi.owner ? '' : '<p class="muted small">Only the instance owner can change capture opt-in.</p>'}
+    ${err}
+  </section>`;
+}
+function captureFormHtml() {
+  const f = captureUi.form;
+  const finderOpts = CAPTURE_UI_FINDER_ACTIONS.map(([id, label]) => `<option value="${esc(id)}"${id === f.finderAction ? ' selected' : ''}>${esc(label)}</option>`).join('');
+  const shotOpts = CAPTURE_UI_SCREENSHOT_ACTIONS.map(([id, label]) => `<option value="${esc(id)}"${id === f.screenshotAction ? ' selected' : ''}>${esc(label)}</option>`).join('');
+  const permOpts = CAPTURE_UI_PERMISSION_STATES.map((state) => `<option value="${esc(state)}"${state === f.permission ? ' selected' : ''}>${esc(state)}</option>`).join('');
+  const busy = captureUi.busy ? ' disabled' : '';
+  return `<div class="capture-grid">
+    <section class="capture-section" data-capture-finder-form="1">
+      <h4>Finder selection</h4>
+      <p class="muted small">Type absolute paths that live inside an approved project repository root (one per line). The server canonicalizes them; anything outside the signed-in account's approved roots, or a symlink escape, is refused.</p>
+      <label class="capture-field" for="v3-capture-workspace"><span>Workspace ID</span><input class="input" id="v3-capture-workspace" maxlength="200" autocomplete="off" spellcheck="false" value="${esc(f.workspaceId)}" /></label>
+      <label class="capture-field" for="v3-capture-finder-action"><span>Finder action</span><select class="select" id="v3-capture-finder-action">${finderOpts}</select></label>
+      <label class="capture-field" for="v3-capture-paths"><span>Selected paths (absolute paths, one per line)</span><textarea class="input" id="v3-capture-paths" rows="3" spellcheck="false" placeholder="/…/approved-project/file.txt">${esc(f.selectionPaths)}</textarea></label>
+      <label class="capture-field" for="v3-capture-destination"><span>Relative destination (optional; required by write actions)</span><input class="input" id="v3-capture-destination" maxlength="1024" autocomplete="off" spellcheck="false" value="${esc(f.destination)}" /></label>
+      <div class="row"><button type="button" class="btn primary" id="v3-capture-preview-finder"${busy}>Preview Finder selection</button></div>
+    </section>
+    <section class="capture-section" data-capture-screenshot-form="1">
+      <h4>Screenshot metadata</h4>
+      <p class="muted small">Metadata only — no screen capture, no image bytes and no clipboard read. The origin must exactly match a server/owner allowlist entry (no wildcards). Crop is <code>x,y,width,height</code>; redactions are a JSON array of rectangles in source-image pixels.</p>
+      <label class="capture-field" for="v3-capture-origin"><span>Origin (exact; e.g. https://app.example.com)</span><input class="input" id="v3-capture-origin" maxlength="500" autocomplete="off" spellcheck="false" value="${esc(f.origin)}" placeholder="https://app.example.com" /></label>
+      <label class="capture-field" for="v3-capture-screenshot-action"><span>Screenshot action</span><select class="select" id="v3-capture-screenshot-action">${shotOpts}</select></label>
+      <div class="capture-mini-grid">
+        <label class="capture-field" for="v3-capture-mime"><span>MIME type</span><select class="select" id="v3-capture-mime"><option value="image/png"${f.mimeType === 'image/png' ? ' selected' : ''}>image/png</option><option value="image/jpeg"${f.mimeType === 'image/jpeg' ? ' selected' : ''}>image/jpeg</option><option value="image/webp"${f.mimeType === 'image/webp' ? ' selected' : ''}>image/webp</option></select></label>
+        <label class="capture-field" for="v3-capture-width"><span>Width (px)</span><input class="input" id="v3-capture-width" inputmode="numeric" value="${esc(f.width)}" /></label>
+        <label class="capture-field" for="v3-capture-height"><span>Height (px)</span><input class="input" id="v3-capture-height" inputmode="numeric" value="${esc(f.height)}" /></label>
+        <label class="capture-field" for="v3-capture-bytes"><span>Bytes (optional)</span><input class="input" id="v3-capture-bytes" inputmode="numeric" value="${esc(f.byteLength)}" /></label>
+      </div>
+      <label class="capture-field" for="v3-capture-crop"><span>Crop (optional x,y,width,height)</span><input class="input" id="v3-capture-crop" autocomplete="off" spellcheck="false" value="${esc(f.crop)}" /></label>
+      <label class="capture-field" for="v3-capture-redactions"><span>Redactions (optional JSON array)</span><textarea class="input" id="v3-capture-redactions" rows="2" spellcheck="false" placeholder='[{"x":10,"y":10,"width":80,"height":20}]'>${esc(f.redactions)}</textarea></label>
+      <label class="capture-field" for="v3-capture-permission"><span>Permission state recorded for this preview</span><select class="select" id="v3-capture-permission">${permOpts}</select></label>
+      <div class="row"><button type="button" class="btn primary" id="v3-capture-preview-screenshot"${busy}>Preview screenshot</button></div>
+    </section>
+  </div>`;
+}
+function capturePreviewHtml() {
+  const err = captureUi.error ? `<p class="capture-error" role="alert" data-capture-error="1">${esc(captureUi.error)}</p>` : '';
+  const p = captureUi.preview;
+  if (!p || typeof p !== 'object') {
+    return `${err}<p class="muted small capture-empty" data-capture-empty="1">No preview yet. Press <strong>Preview Finder selection</strong> or <strong>Preview screenshot</strong> to ask the runtime for an explicit, read-only preview. Nothing is captured or read automatically.</p>`;
+  }
+  const state = typeof p.state === 'string' ? p.state : 'unknown';
+  const perm = p.permission && typeof p.permission === 'object' ? p.permission : {};
+  const plan = p.plan && typeof p.plan === 'object' ? p.plan : {};
+  const sideEffects = Array.isArray(plan.sideEffects) ? plan.sideEffects : [];
+  const lines = [];
+  lines.push(`<div class="capture-row"><span class="badge neutral" data-capture-state="${esc(state)}">${esc(state)}</span> <strong>${esc(p.label || p.action || '')}</strong> <span class="muted small"><code>${esc(p.previewId)}</code></span></div>`);
+  lines.push(`<div class="capture-digest muted small">Preview digest <code data-capture-digest="1">${esc(p.previewDigest)}</code></div>`);
+  lines.push(`<div class="muted small">Workspace <code>${esc(p.workspaceId)}</code> · kind ${esc(p.kind)} · ${esc(p.previewId)}</div>`);
+  lines.push(`<div class="muted small">Created ${esc(fmtTime(p.createdAt))} · expires ${esc(fmtTime(p.expiresAt))}</div>`);
+  lines.push(`<div><strong>Selected resources</strong> (${Array.isArray(p.resources) ? p.resources.length : 0}) ${captureResourceListHtml(p.resources)}</div>`);
+  if (p.screenshot && typeof p.screenshot === 'object') {
+    const img = p.screenshot.image && typeof p.screenshot.image === 'object' ? p.screenshot.image : {};
+    const reds = Array.isArray(p.screenshot.redactions) ? p.screenshot.redactions : [];
+    lines.push(`<div class="capture-section" data-capture-screenshot="1">
+      <h4>Screenshot metadata</h4>
+      <div>Origin <code>${esc(p.screenshot.origin)}</code></div>
+      <div>${esc(img.mimeType)} · ${esc(String(img.width))} × ${esc(String(img.height))} px${img.byteLength != null ? ` · ${esc(String(img.byteLength))} bytes` : ''}</div>
+      <div>Crop ${captureRectText(p.screenshot.crop)}</div>
+      <div>Redactions (${reds.length}): ${reds.length ? `<ul class="capture-list">${reds.map((r) => `<li>${captureRectText(r)}${r && r.reason ? ` · ${esc(String(r.reason))}` : ''}</li>`).join('')}</ul>` : 'none'}</div>
+      <div class="muted small">Metadata only: this runtime does not read screenshot pixels, verify image bytes or apply these rectangles.</div>
+    </div>`);
+  }
+  if (p.destination && typeof p.destination === 'object') {
+    lines.push(`<div><strong>Destination</strong> relative <code>${esc(p.destination.relative)}</code> → <code>${esc(p.destination.path)}</code></div>`);
+  }
+  lines.push(`<div><strong>Plan</strong> target ${esc(plan.target != null ? String(plan.target) : '—')} · writes workspace ${esc(String(plan.writesWorkspace === true))} · side effects ${sideEffects.length ? sideEffects.map((s) => `<code>${esc(String(s))}</code>`).join(' ') : '<span class="muted small">none declared</span>'}</div>`);
+  lines.push(`<div class="muted small">Guarantees from the preview plan: selected resources only <strong>${esc(String(plan.selectedResourcesOnly === true))}</strong> · requires explicit consent <strong>${esc(String(plan.requiresExplicitConsent === true))}</strong> · background capture <strong>${esc(String(plan.backgroundCapture === true))}</strong> · clipboard polling <strong>${esc(String(plan.clipboardPolling === true))}</strong></div>`);
+  const permState = perm.state != null ? String(perm.state) : 'unknown';
+  const canRequest = state === 'previewed' && p.kind === 'screenshot' && permState === 'not-determined' && perm.requestable !== false;
+  lines.push(`<div class="capture-section" data-capture-permission="1">
+    <h4>Permission</h4>
+    <div>State <strong>${esc(permState)}</strong> · required ${esc(String(perm.required === true))} · satisfied ${esc(String(perm.satisfied === true))}</div>
+    ${canRequest ? '<div class="row"><button type="button" class="btn small" id="v3-capture-permission-request">Request screen-recording permission (state only)</button></div>' : ''}
+    ${state === 'permission_pending' ? '<div class="row capture-actions"><button type="button" class="btn small primary" id="v3-capture-permission-grant">I allowed Screen Recording in macOS — record granted</button><button type="button" class="btn small" id="v3-capture-permission-deny">Permission was denied — record denied</button></div>' : ''}
+    <p class="muted small">No macOS permission prompt is triggered here. This runtime only records the answer you supply; it cannot verify TCC state and performs no screen capture.</p>
+  </div>`);
+  const reason = '<label class="capture-field" for="v3-capture-reason"><span>Optional reason for cancel / deny / revoke / fail</span><input class="input" id="v3-capture-reason" maxlength="200" autocomplete="off" spellcheck="false" placeholder="short reason" /></label>';
+  if (state === 'previewed') {
+    const satisfied = perm.satisfied === true || perm.required === false;
+    lines.push(`${reason}<div class="row capture-actions"><button type="button" class="btn primary" id="v3-capture-consent"${satisfied && !captureUi.busy ? '' : ' disabled'}>Consent &amp; create dispatch metadata</button><button type="button" class="btn" id="v3-capture-cancel">Cancel</button><button type="button" class="btn" id="v3-capture-deny">Deny</button><button type="button" class="btn" id="v3-capture-revoke">Revoke</button></div>`);
+  } else if (state === 'permission_pending') {
+    lines.push(`${reason}<div class="row capture-actions"><button type="button" class="btn" id="v3-capture-cancel">Cancel</button><button type="button" class="btn" id="v3-capture-deny">Deny</button><button type="button" class="btn" id="v3-capture-revoke">Revoke</button></div>`);
+  } else if (state === 'consented') {
+    lines.push(`${reason}<div class="row capture-actions"><button type="button" class="btn primary" id="v3-capture-complete">Mark complete (after an executor runs)</button><button type="button" class="btn" id="v3-capture-fail">Mark failed</button><button type="button" class="btn" id="v3-capture-cancel">Cancel</button><button type="button" class="btn" id="v3-capture-revoke">Revoke</button><button type="button" class="btn" id="v3-capture-read-dispatch">Re-read dispatch metadata</button></div>`);
+  } else {
+    lines.push(`<div class="muted small">This preview is <strong>${esc(state)}</strong> and cannot be consented again. Start a new explicit preview to continue.</div>`);
+  }
+  return `${err}${lines.join('')}`;
+}
+function captureDispatchHtml() {
+  const dispatch = captureUi.dispatch || (captureUi.preview && captureUi.preview.dispatch) || null;
+  const err = captureUi.dispatchError ? `<p class="capture-error" role="alert" data-capture-dispatch-error="1">${esc(captureUi.dispatchError)}</p>` : '';
+  if (!dispatch || typeof dispatch !== 'object') return err;
+  const rows = [
+    ['Dispatch ID', dispatch.dispatchId], ['Preview ID', dispatch.previewId], ['Action', dispatch.action],
+    ['Kind', dispatch.kind], ['Workspace', dispatch.workspaceId], ['Grant', dispatch.grantId],
+    ['Authorized at', dispatch.authorizedAt], ['Target', dispatch.target],
+    ['Writes workspace', String(dispatch.writesWorkspace === true)],
+    ['Requires destination', String(dispatch.requiresDestination === true)],
+    ['Background capture', String(dispatch.backgroundCapture === true)],
+    ['Clipboard polling', String(dispatch.clipboardPolling === true)],
+    ['Selected resources only', String(dispatch.selectedResourcesOnly === true)],
+  ];
+  const sideEffects = Array.isArray(dispatch.sideEffects) ? dispatch.sideEffects : [];
+  return `<section class="capture-dispatch" data-capture-dispatch="1">
+    <h4>Dispatch metadata (plan only)</h4>
+    <p class="muted small"><strong>No executor is wired to this plan.</strong> This runtime does not capture a screen, read the clipboard, copy files or send content. The block below is the exact metadata a native host would need — never pixels or bytes.</p>
+    ${err}
+    <dl class="capture-dl">${rows.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value == null ? '—' : String(value))}</dd>`).join('')}</dl>
+    <div><strong>Resources</strong> ${captureResourceListHtml(dispatch.resources)}</div>
+    ${dispatch.screenshot && typeof dispatch.screenshot === 'object' ? `<div><strong>Screenshot</strong> origin <code>${esc(dispatch.screenshot.origin)}</code> · ${esc(String(dispatch.screenshot.image && dispatch.screenshot.image.mimeType))} ${esc(String(dispatch.screenshot.image && dispatch.screenshot.image.width))}×${esc(String(dispatch.screenshot.image && dispatch.screenshot.image.height))} · crop ${captureRectText(dispatch.screenshot.crop)} · redactions ${esc(String(Array.isArray(dispatch.screenshot.redactions) ? dispatch.screenshot.redactions.length : 0))}</div>` : ''}
+    ${dispatch.destination && typeof dispatch.destination === 'object' ? `<div><strong>Destination</strong> <code>${esc(dispatch.destination.path)}</code></div>` : ''}
+    <div><strong>Side effects</strong> ${sideEffects.length ? sideEffects.map((s) => `<code>${esc(String(s))}</code>`).join(' ') : '<span class="muted small">none declared</span>'}</div>
+  </section>`;
+}
+function captureAuditHtml() {
+  const err = captureUi.auditError ? `<p class="capture-error" role="alert">${esc(captureUi.auditError)}</p>` : '';
+  const events = Array.isArray(captureUi.audit) ? captureUi.audit : null;
+  if (!events) return `${err}<p class="muted small">No audit rows loaded. The audit trail is redacted (ids, event types and reasons only).</p>`;
+  if (!events.length) return `${err}<p class="muted small">No audit rows for this preview yet.</p>`;
+  return `${err}<ol class="capture-audit-list" data-capture-audit="1">${events.map((e) => `<li><span class="badge neutral">${esc(e && e.type != null ? e.type : 'event')}</span> <span class="muted small">#${esc(String(e && e.seq != null ? e.seq : ''))} · ${esc(fmtTime(e && e.at))}</span>${e && e.detail && typeof e.detail === 'object' && Object.keys(e.detail).length ? ` <code>${esc(JSON.stringify(e.detail))}</code>` : ''}</li>`).join('')}</ol>`;
+}
+function capturePanelHtml() {
+  return `<div id="v3-capture-surface" class="capture-panel" data-capture-surface="1">
+    <p class="muted small">Explicit, on-demand capture consent. <strong>No screen capture, clipboard read, file write or background capture is performed by this runtime.</strong> A preview only describes metadata; consent produces a metadata-only dispatch plan that no executor consumes here.</p>
+    <p class="muted small">Approved roots come from project repository paths the signed-in account may write. Screenshot origins come only from server/owner configuration — nothing typed below can add a root or an origin.</p>
+    ${captureOptInHtml()}
+    ${captureUi.notice ? `<p class="capture-notice" role="status" data-capture-notice="1">${esc(captureUi.notice)}</p>` : ''}
+    ${captureFormHtml()}
+    <section class="capture-section" data-capture-preview-box="1" aria-live="polite">
+      <h4>Preview</h4>
+      ${capturePreviewHtml()}
+      ${captureDispatchHtml()}
+    </section>
+    <section class="capture-section" data-capture-audit-box="1">
+      <div class="row capture-audit-head"><h4>Audit (redacted)</h4><button type="button" class="btn small" id="v3-capture-audit-refresh">${captureUi.busy === 'audit' ? 'Loading…' : 'Refresh audit'}</button></div>
+      ${captureAuditHtml()}
+    </section>
+    <div class="row"><button type="button" class="btn ghost" id="v3-capture-close">Close</button></div>
+  </div>`;
+}
+function captureModalHtml() {
+  return `<h2 id="v3-modal-title">Capture &amp; consent</h2>${capturePanelHtml()}`;
+}
+function bindCapturePanel() {
+  const on = (id, prop, fn) => { const el = $('#' + id); if (el) el[prop] = fn; };
+  on('v3-capture-preview-finder', 'onclick', () => { previewCaptureFinder(); });
+  on('v3-capture-preview-screenshot', 'onclick', () => { previewCaptureScreenshot(); });
+  on('v3-capture-consent', 'onclick', () => { consentCapturePreview(); });
+  on('v3-capture-cancel', 'onclick', () => { captureAction('cancel'); });
+  on('v3-capture-deny', 'onclick', () => { captureAction('deny'); });
+  on('v3-capture-revoke', 'onclick', () => { captureAction('revoke'); });
+  on('v3-capture-complete', 'onclick', () => { captureAction('complete'); });
+  on('v3-capture-fail', 'onclick', () => { captureAction('fail'); });
+  on('v3-capture-permission-request', 'onclick', () => { requestCapturePermission(); });
+  on('v3-capture-permission-grant', 'onclick', () => { resolveCapturePermission(true); });
+  on('v3-capture-permission-deny', 'onclick', () => { resolveCapturePermission(false); });
+  on('v3-capture-read-dispatch', 'onclick', () => { loadCaptureDispatch(); });
+  on('v3-capture-audit-refresh', 'onclick', () => { loadCaptureAudit(); });
+  on('v3-capture-close', 'onclick', () => { closeCapturePanel(); });
+  for (const [id, key] of CAPTURE_UI_FIELDS) {
+    const update = () => { const el = $('#' + id); if (el) captureUi.form[key] = el.value; };
+    on(id, 'oninput', update);
+    on(id, 'onchange', update);
+  }
+  for (const [id, key] of [['v3-capture-finder-action', 'finderAction'], ['v3-capture-screenshot-action', 'screenshotAction'], ['v3-capture-permission', 'permission'], ['v3-capture-mime', 'mimeType']]) {
+    const update = () => { const el = $('#' + id); if (el) captureUi.form[key] = el.value; };
+    on(id, 'onchange', update);
+  }
+  on('v3-capture-optin-finder', 'onchange', () => { const el = $('#v3-capture-optin-finder'); if (el) setCaptureOptIn({ finder: Boolean(el.checked) }); });
+  on('v3-capture-optin-screenshots', 'onchange', () => { const el = $('#v3-capture-optin-screenshots'); if (el) setCaptureOptIn({ screenshots: Boolean(el.checked) }); });
+}
+function renderCapturePanel() {
+  if (!captureUi.open) return;
+  const overlay = $('#v3-modal');
+  const box = $('#v3-modal-box');
+  if (!box) return;
+  // A response can land after the shared modal was closed or replaced.
+  if ((overlay && overlay.hidden === true) || typeof box.innerHTML !== 'string' || !box.innerHTML.includes('id="v3-capture-surface"')) return;
+  box.innerHTML = captureModalHtml();
+  bindCapturePanel();
+}
+function openCapturePanel() {
+  captureUi.seq += 1;
+  captureUi.open = true; captureUi.busy = '';
+  captureUi.optIn = null; captureUi.owner = false; captureUi.optInError = null; captureUi.notice = null;
+  captureUi.preview = null; captureUi.error = null; captureUi.dispatch = null; captureUi.dispatchError = null;
+  captureUi.audit = null; captureUi.auditError = null;
+  if (typeof state.workspaceId === 'string' && state.workspaceId) captureUi.form.workspaceId = state.workspaceId;
+  openWideModal(captureModalHtml());
+  bindCapturePanel();
+  loadCaptureOptIn();
+}
+function closeCapturePanel() {
+  captureUi.open = false; captureUi.busy = '';
+  captureUi.seq += 1;
+  closeModal();
+}
+async function loadCaptureOptIn() {
+  const seq = captureUi.seq;
+  try {
+    const data = await api('/api/v1/capture/opt-in');
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.optIn = data && data.optIn && typeof data.optIn === 'object' ? data.optIn : { finder: false, screenshots: false };
+    captureUi.owner = Boolean(data && data.owner === true);
+    captureUi.optInError = null;
+  } catch (error) {
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.optInError = captureErrorMessage(error, 'Capture status is unavailable.');
+  }
+  renderCapturePanel();
+}
+async function setCaptureOptIn(patch) {
+  if (!captureUi.open || captureUi.busy) return;
+  const seq = captureUi.seq;
+  captureUi.busy = 'opt-in';
+  try {
+    const data = await api('/api/v1/capture/opt-in', { method: 'PUT', body: JSON.stringify(patch) });
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    if (data && data.optIn && typeof data.optIn === 'object') captureUi.optIn = data.optIn;
+    captureUi.optInError = null;
+    captureUi.notice = 'Capture opt-in updated (in memory only).';
+  } catch (error) {
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.optInError = captureErrorMessage(error, 'Capture opt-in was not changed.');
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+async function previewCaptureFinder() {
+  if (!captureUi.open || captureUi.busy) return;
+  const f = captureUi.form;
+  const workspaceId = String(f.workspaceId || '').trim();
+  if (!workspaceId) { captureUi.error = 'Workspace ID is required.'; renderCapturePanel(); return; }
+  const selection = String(f.selectionPaths || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (!selection.length) { captureUi.error = 'Enter at least one absolute path inside an approved project repository.'; renderCapturePanel(); return; }
+  const body = { userInitiated: true, workspaceId, action: f.finderAction || 'review_code', selection };
+  const destination = String(f.destination || '').trim();
+  if (destination) body.destination = destination;
+  const seq = captureUi.seq;
+  captureUi.busy = 'preview-finder'; captureUi.error = null; captureUi.dispatch = null; captureUi.dispatchError = null; captureUi.notice = null;
+  renderCapturePanel();
+  try {
+    const data = await post('/api/v1/capture/finder/preview', body);
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.preview = data && typeof data === 'object' ? data : null;
+    captureUi.audit = null;
+  } catch (error) {
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.preview = null;
+    captureUi.error = captureErrorMessage(error, 'The Finder preview was refused.');
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+async function previewCaptureScreenshot() {
+  if (!captureUi.open || captureUi.busy) return;
+  const f = captureUi.form;
+  const workspaceId = String(f.workspaceId || '').trim();
+  if (!workspaceId) { captureUi.error = 'Workspace ID is required.'; renderCapturePanel(); return; }
+  const origin = String(f.origin || '').trim();
+  if (!origin) { captureUi.error = 'Enter the exact screenshot origin (it must already be allowlisted by the server/owner).'; renderCapturePanel(); return; }
+  const width = Number(f.width); const height = Number(f.height);
+  if (!Number.isInteger(width) || width < 1 || !Number.isInteger(height) || height < 1) {
+    captureUi.error = 'Width and height must be positive integers; this is metadata only.'; renderCapturePanel(); return;
+  }
+  const image = { mimeType: f.mimeType || 'image/png', width, height };
+  if (String(f.byteLength || '').trim() !== '') {
+    const bytes = Number(f.byteLength);
+    if (!Number.isInteger(bytes) || bytes < 1) { captureUi.error = 'Byte length must be a positive integer when supplied.'; renderCapturePanel(); return; }
+    image.byteLength = bytes;
+  }
+  const body = { userInitiated: true, workspaceId, action: f.screenshotAction || 'ask_about', origin, image };
+  const cropText = String(f.crop || '').trim();
+  if (cropText) {
+    const parts = cropText.split(',').map((part) => Number(part.trim()));
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n))) {
+      captureUi.error = 'Crop must be four integers: x,y,width,height.'; renderCapturePanel(); return;
+    }
+    body.crop = { x: parts[0], y: parts[1], width: parts[2], height: parts[3] };
+  }
+  const redactionsText = String(f.redactions || '').trim();
+  if (redactionsText) {
+    let parsed;
+    try { parsed = JSON.parse(redactionsText); } catch { parsed = null; }
+    if (!Array.isArray(parsed)) { captureUi.error = 'Redactions must be a JSON array of rectangles.'; renderCapturePanel(); return; }
+    body.redactions = parsed;
+  }
+  if (CAPTURE_UI_PERMISSION_STATES.includes(f.permission)) body.permission = f.permission;
+  const seq = captureUi.seq;
+  captureUi.busy = 'preview-screenshot'; captureUi.error = null; captureUi.dispatch = null; captureUi.dispatchError = null; captureUi.notice = null;
+  renderCapturePanel();
+  try {
+    const data = await post('/api/v1/capture/screenshots/preview', body);
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.preview = data && typeof data === 'object' ? data : null;
+    captureUi.audit = null;
+  } catch (error) {
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.preview = null;
+    captureUi.error = captureErrorMessage(error, 'The screenshot preview was refused.');
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+async function refreshCapturePreview(seq, previewId) {
+  try {
+    const data = await api('/api/v1/capture/previews/' + encodeURIComponent(previewId));
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    if (data && data.previewId === previewId) {
+      captureUi.preview = data;
+      captureUi.dispatch = data.dispatch && typeof data.dispatch === 'object' ? data.dispatch : null;
+    }
+  } catch { /* the failed action's error is already shown */ }
+}
+async function consentCapturePreview() {
+  if (!captureUi.open || captureUi.busy) return;
+  const preview = captureUi.preview;
+  if (!preview || preview.state !== 'previewed' || typeof preview.previewDigest !== 'string' || !/^[0-9a-f]{64}$/.test(preview.previewDigest)) {
+    toast('Preview again before consenting.'); return;
+  }
+  if (!preview.permission || preview.permission.satisfied !== true) { toast('Permission is required before consent.'); return; }
+  const seq = captureUi.seq;
+  captureUi.busy = 'consent'; captureUi.error = null; captureUi.dispatchError = null;
+  renderCapturePanel();
+  try {
+    const data = await post(`/api/v1/capture/previews/${encodeURIComponent(preview.previewId)}/consent`,
+      { digest: preview.previewDigest, confirm: true });
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.preview = data;
+    captureUi.dispatch = data && data.dispatch && typeof data.dispatch === 'object' ? data.dispatch : null;
+  } catch (error) {
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.error = captureErrorMessage(error, 'Consent was refused.');
+    await refreshCapturePreview(seq, preview.previewId);
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+async function requestCapturePermission() {
+  if (!captureUi.open || captureUi.busy) return;
+  const preview = captureUi.preview;
+  if (!preview || preview.state !== 'previewed' || preview.kind !== 'screenshot') return;
+  const seq = captureUi.seq;
+  captureUi.busy = 'permission-request'; captureUi.error = null;
+  renderCapturePanel();
+  try {
+    const data = await post(`/api/v1/capture/previews/${encodeURIComponent(preview.previewId)}/permission/request`, {});
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.preview = data;
+  } catch (error) {
+    if (captureUi.open && seq === captureUi.seq) captureUi.error = captureErrorMessage(error, 'Could not record a permission request.');
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+async function resolveCapturePermission(granted) {
+  if (!captureUi.open || captureUi.busy) return;
+  const preview = captureUi.preview;
+  if (!preview || preview.state !== 'permission_pending') return;
+  const seq = captureUi.seq;
+  captureUi.busy = 'permission-resolve'; captureUi.error = null;
+  renderCapturePanel();
+  try {
+    const data = await post(`/api/v1/capture/previews/${encodeURIComponent(preview.previewId)}/permission/resolve`,
+      { granted: granted === true });
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.preview = data;
+  } catch (error) {
+    if (captureUi.open && seq === captureUi.seq) captureUi.error = captureErrorMessage(error, 'Could not record the permission answer.');
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+async function captureAction(kind) {
+  if (!captureUi.open || captureUi.busy) return;
+  if (!['cancel', 'deny', 'revoke', 'complete', 'fail'].includes(kind)) return;
+  const preview = captureUi.preview;
+  if (!preview || typeof preview.previewId !== 'string') return;
+  const seq = captureUi.seq;
+  const body = {};
+  if (kind !== 'complete') {
+    const reasonEl = $('#v3-capture-reason');
+    const reason = reasonEl && typeof reasonEl.value === 'string' ? reasonEl.value.trim() : '';
+    if (reason) body.reason = reason;
+  }
+  captureUi.busy = kind; captureUi.error = null; captureUi.dispatchError = null; captureUi.notice = null;
+  renderCapturePanel();
+  try {
+    const data = await post(`/api/v1/capture/previews/${encodeURIComponent(preview.previewId)}/${kind}`, body);
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.preview = data;
+    captureUi.dispatch = data && data.dispatch && typeof data.dispatch === 'object' ? data.dispatch : null;
+    captureUi.notice = `Capture preview ${kind} recorded${data && data.state ? ' (' + data.state + ')' : ''}.`;
+  } catch (error) {
+    if (captureUi.open && seq === captureUi.seq) captureUi.error = captureErrorMessage(error, 'The capture state change was refused.');
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+async function loadCaptureDispatch() {
+  if (!captureUi.open || captureUi.busy) return;
+  const preview = captureUi.preview;
+  const consentId = preview && (preview.consentId || (preview.dispatch && preview.dispatch.dispatchId));
+  if (!consentId) return;
+  const seq = captureUi.seq;
+  captureUi.busy = 'dispatch'; captureUi.dispatchError = null;
+  try {
+    const data = await api(`/api/v1/capture/consents/${encodeURIComponent(consentId)}/dispatch`);
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.dispatch = data && data.dispatch && typeof data.dispatch === 'object' ? data.dispatch : null;
+    if (!captureUi.dispatch) captureUi.dispatchError = 'No active dispatch — the consent was closed.';
+  } catch (error) {
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.dispatch = null;
+    captureUi.dispatchError = captureErrorMessage(error, 'No active dispatch for this consent.');
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+async function loadCaptureAudit() {
+  if (!captureUi.open || captureUi.busy) return;
+  const preview = captureUi.preview;
+  const seq = captureUi.seq;
+  captureUi.busy = 'audit'; captureUi.auditError = null;
+  renderCapturePanel();
+  try {
+    const path = preview && typeof preview.previewId === 'string'
+      ? '/api/v1/capture/audit?limit=50&previewId=' + encodeURIComponent(preview.previewId)
+      : '/api/v1/capture/audit?limit=20';
+    const data = await api(path);
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    captureUi.audit = Array.isArray(data && data.events) ? data.events : [];
+  } catch (error) {
+    if (captureUi.open && seq === captureUi.seq) captureUi.auditError = captureErrorMessage(error, 'The capture audit is unavailable.');
+  }
+  captureUi.busy = '';
+  renderCapturePanel();
+}
+
 function renderSettings() {
   const theme = document.documentElement.dataset.themePreference || document.documentElement.dataset.theme;
   const settingsFilter = filterSettingsSections(settingsSearchQuery);
@@ -10208,6 +10764,7 @@ function renderSettings() {
       <div class="card setting-card" data-settings-section="permissions"${settingsSearchHiddenAttr('permissions', settingsFilter)}><h3>Permissions</h3><p>Auto is policy-bounded. Manual is read / plan / proposal only. Full Admin Access requires an explicit, expiring grant for the active project; it remains isolated from other projects and spending policy.</p><div class="row"><span class="badge orange">${esc(state.permissionMode === 'full_admin' && state.permissionGrant ? 'Full Admin Access · ' + state.permissionGrant.scopeType.replace('_', ' ') + ' · expires ' + fmtTime(state.permissionGrant.expiresAt) : state.permissionMode === 'manual' ? 'Manual · read-only' : 'Auto · policy-bounded')}</span>${state.permissionGrant ? '<button class="btn small" id="v3-settings-revoke-permission">Revoke access</button>' : ''}</div><div class="muted small" style="margin-top:6px;">Grant creation, expiry and revocation are recorded in the permission audit.</div></div>
       ${sharingSettingsHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="local-models"${settingsSearchHiddenAttr('local-models', settingsFilter)}><h3>Local models</h3><p>Sync installed Ollama models into this workspace's selectable model catalog. This does not download models or change spending limits.</p><button class="btn" id="v3-sync-local-models">Sync installed local models</button></div>
+      ${captureSettingsHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
@@ -12704,6 +13261,7 @@ function buildPaletteItems() {
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
   items.push({ label: 'Diagnose Shall', kind: 'action', run: () => diagnoseShall() });
   items.push({ label: 'Runtime diagnostics', kind: 'action', run: () => openRuntimeDiagnostics() });
+  items.push({ label: 'Capture and consent — explicit Finder or screenshot metadata preview', kind: 'action', run: () => openCapturePanel() });
   items.push({ label: 'Diagnostics & safe repairs — bounded preview', kind: 'action', run: () => openRepairPanel() });
   items.push({ label: 'Emergency controls — stop, pause or revoke', kind: 'action', run: () => openEmergencyPanel() });
   for (const [mode, meta] of Object.entries(MODE_META)) items.push({ label: `Switch to ${meta.label} mode`, kind: 'experience', run: () => changeMode(mode) });
@@ -13166,6 +13724,7 @@ function handleViewClick(e) {
     if (t.id === 'v3-diagnose') { diagnoseShall(); return; }
     if (t.id === 'v3-runtime-diagnostics') { openRuntimeDiagnostics(); return; }
     if (t.id === 'v3-runtime-repairs') { openRepairPanel(); return; }
+    if (t.dataset && t.dataset.captureOpen !== undefined) { openCapturePanel(); return; }
     if (t.dataset && t.dataset.shareAction) { handleShareActionClick(t); return; }
     if (t.dataset && t.dataset.shareTab) { switchShareTab(t.dataset.shareTab); return; }
     if (t.dataset && t.dataset.sharePreset) { handleSharePresetClick(t); return; }

@@ -97,6 +97,10 @@ import {
 // V6.4 O03 safe repair routes: collector + executor over the pure planner.
 // Direct source import keeps the planner/executor files additive and merged-safe.
 import { createRepairService, REPAIR_API_LIMITS } from './repairExecutor.js';
+// V6.4 §9 U04 explicit capture consent: host bridge over the merged pure
+// capturePolicy. Direct source import keeps package indexes untouched.
+import { createCaptureService } from './captureService.js';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { PluginService } from '@shall/shall-plugins';
 // V6.5 plugin discover/action API: direct source imports of the merged offline
 // catalog, adapter set and registry/contract (the package index stays untouched).
@@ -522,6 +526,16 @@ export function createApp({
   repairIsPidAlive = null,
   // V6.4 O01 offline outbox test clock (defaults to the real clock).
   outboxNow = null,
+  // V6.4 §9 U04 explicit capture seams. Approved roots are never injectable —
+  // they always come from server-side project rows. Only the clock, the
+  // server/owner origin allowlist and optional host-side screenshot metadata /
+  // audit hooks are overridable for tests. Opt-in stays default-off.
+  captureNow = null,
+  captureAllowedOrigins = null,
+  captureInitialOptIn = null,
+  capturePreviewTtlMs = null,
+  captureScreenshotMeta = null,
+  captureAuditSink: captureAuditSinkHook = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -1494,6 +1508,14 @@ export function createApp({
     // instance-owner-only default deny, or authorized non-owner members could
     // never stop their own task or workspace.
     if (path === '/api/v1/emergency' || path.startsWith('/api/v1/emergency/')) return null;
+
+    // ---- V6.4 §9 U04 capture consent (explicit Finder/screenshot preview) ---
+    // Every route stays behind the w67 session gate. Handlers re-authorize the
+    // verified principal against w58 on the preview's own workspace (write for
+    // preview/consent/state changes, read for lookups) and scope list/audit to
+    // previews this account created. Do not fall through to the instance-owner
+    // default deny, or an explicitly shared workspace member could never preview.
+    if (path === '/api/v1/capture' || path.startsWith('/api/v1/capture/')) return null;
 
     // ---- V6.4 O03 repair preview/apply/audit -------------------------------
     // These routes observe profile directories and mutate allow-listed files;
@@ -11051,6 +11073,479 @@ export function createApp({
     return outboxNoStore(c, { attachment, entry: service.get(commandId) });
   }));
 
+  // --- V6.4 §9 U04 explicit capture consent routes ---------------------------
+  // The host service (captureService.js) bridges the pure capturePolicy state
+  // machine to real filesystem facts. This block only wires it:
+  //   * approved roots are derived server-side from project rows this
+  //     principal may write via w58 (projects.repo_path and
+  //     repositories.local_path). No request body can add or replace a root.
+  //   * screenshot origins come only from server/owner configuration
+  //     (createApp option, SHALL_CAPTURE_ALLOWED_ORIGINS env, or the owner
+  //     settings file <dataDir>/capture-settings.json). Exact origins only —
+  //     wildcards are discarded and the request Origin header is never used.
+  //   * authorize() runs inside the request's AsyncLocalStorage context and
+  //     re-checks the live account plus w58 workspace/project write on EVERY
+  //     preview and dispatch call. No context ⇒ deny.
+  //   * auditSink writes the policy's already-redacted events to the existing
+  //     audit_events table (ids/codes/counts only, never paths or pixels).
+  // There is no timer, watcher, clipboard read, screenshot or file write here:
+  // every preview needs a literal `userInitiated: true` on an explicit POST.
+  const captureContext = new AsyncLocalStorage();
+  const CAPTURE_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
+  const captureOwners = new Map();
+  const captureConsents = new Map();
+  const CAPTURE_MAX_OWNED_PREVIEWS = 4000;
+
+  // Server/owner-only screenshot origin allowlist. Exact strings only.
+  const captureFileOrigins = () => {
+    try {
+      const file = join(runtimeDataDir, 'capture-settings.json');
+      if (!existsSync(file)) return [];
+      const parsed = JSON.parse(readFileSync(file, 'utf8'));
+      if (Array.isArray(parsed?.allowedOrigins)) return parsed.allowedOrigins;
+      if (Array.isArray(parsed?.origins)) return parsed.origins;
+      return [];
+    } catch { return []; }
+  };
+  const captureAllowedOriginsFor = ({ workspaceId } = {}) => {
+    const out = [];
+    const add = (value) => {
+      if (typeof value !== 'string') return;
+      const trimmed = value.trim();
+      if (!trimmed || trimmed.includes('*')) return; // exact origins only; never a wildcard
+      out.push(trimmed);
+    };
+    if (typeof captureAllowedOrigins === 'function') {
+      try {
+        const resolved = captureAllowedOrigins({ workspaceId });
+        if (Array.isArray(resolved)) resolved.forEach(add);
+        else if (resolved && typeof resolved === 'object') {
+          add(resolved.origin);
+          if (Array.isArray(resolved.origins)) resolved.origins.forEach(add);
+        }
+      } catch { /* fail closed: no allowlist from a broken provider */ }
+    } else if (Array.isArray(captureAllowedOrigins)) {
+      captureAllowedOrigins.forEach(add);
+    } else if (captureAllowedOrigins && typeof captureAllowedOrigins === 'object') {
+      const list = captureAllowedOrigins[workspaceId];
+      if (Array.isArray(list)) list.forEach(add);
+    }
+    for (const item of String(process.env.SHALL_CAPTURE_ALLOWED_ORIGINS ?? '').split(',')) add(item);
+    captureFileOrigins().forEach(add);
+    return [...new Set(out)];
+  };
+
+  const captureAccessibleProjectIds = (ctx, workspaceId, action) => {
+    if (!ctx || ctx.kind !== 'session' || !ctx.principal || typeof ctx.principal.accountId !== 'string') return [];
+    let accessible;
+    try { accessible = new Set(principalAuthz.accessibleIds(ctx, { type: 'project', action })); }
+    catch { return []; }
+    return db.prepare('SELECT id FROM projects WHERE workspace_id = ?').all(workspaceId)
+      .map((row) => row.id).filter((id) => accessible.has(id));
+  };
+
+  // Approved roots are read from the DB on every call (never from a request),
+  // limited to projects in this workspace the CURRENT principal may write.
+  const captureRootsFor = ({ workspaceId } = {}) => {
+    const ctx = captureContext.getStore();
+    if (!ctx || typeof workspaceId !== 'string' || !workspaceId) return [];
+    const projectIds = captureAccessibleProjectIds(ctx, workspaceId, 'write');
+    if (!projectIds.length) return [];
+    const marks = projectIds.map(() => '?').join(',');
+    const roots = [];
+    for (const row of db.prepare(`SELECT repo_path AS root FROM projects WHERE id IN (${marks})`).all(...projectIds)) {
+      if (typeof row.root === 'string' && row.root.trim()) roots.push(row.root.trim());
+    }
+    for (const row of db.prepare(`SELECT local_path AS root FROM repositories WHERE project_id IN (${marks})`).all(...projectIds)) {
+      if (typeof row.root === 'string' && row.root.trim()) roots.push(row.root.trim());
+    }
+    return [...new Set(roots)];
+  };
+
+  const captureAccountActive = (ctx) => {
+    try {
+      const row = db.prepare(`SELECT a.status AS account_status, u.status AS user_status
+        FROM shall_accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ?`)
+        .get(ctx.principal.accountId);
+      return Boolean(row && row.account_status === 'active' && row.user_status === 'active');
+    } catch { return false; }
+  };
+
+  // Per-request principal authorization: a live session account plus a w58
+  // write grant on the workspace (or on at least one project inside it).
+  const captureWorkspaceAllowed = (ctx, workspaceId, action = 'read') => {
+    if (!ctx || ctx.kind !== 'session' || !ctx.principal || typeof ctx.principal.accountId !== 'string'
+      || typeof workspaceId !== 'string' || !workspaceId) return false;
+    if (!captureAccountActive(ctx)) return false;
+    try {
+      if (principalAuthz.check(ctx, { type: 'workspace', id: workspaceId, action }).allowed === true) return true;
+      // A write grant on the workspace/project can always read its own capture
+      // preview records (a write-only share need not also list `read`).
+      if (action === 'read'
+        && principalAuthz.check(ctx, { type: 'workspace', id: workspaceId, action: 'write' }).allowed === true) return true;
+    } catch { /* an explicit project-level share may still allow */ }
+    if (captureAccessibleProjectIds(ctx, workspaceId, action).length > 0) return true;
+    return action === 'read' && captureAccessibleProjectIds(ctx, workspaceId, 'write').length > 0;
+  };
+
+  // The policy calls this at preview AND again at dispatch (consent). The
+  // principal comes only from the AsyncLocalStorage set by the route wrapper.
+  const captureAuthorize = (payload) => {
+    const ctx = captureContext.getStore();
+    if (!ctx || ctx.kind !== 'session' || !ctx.principal || typeof ctx.principal.accountId !== 'string') return false;
+    const workspaceId = typeof payload?.workspaceId === 'string' ? payload.workspaceId : '';
+    if (!workspaceId) return false;
+    if (payload?.operation !== 'preview' && payload?.operation !== 'dispatch') return false;
+    if (!captureAccountActive(ctx)) return false;
+    try {
+      if (principalAuthz.check(ctx, { type: 'workspace', id: workspaceId, action: 'write' }).allowed === true) {
+        return { allowed: true, grantId: `w58_ws_${workspaceId}_write` };
+      }
+      const projectIds = captureAccessibleProjectIds(ctx, workspaceId, 'write');
+      if (projectIds.length) return { allowed: true, grantId: `w58_proj_${projectIds.slice().sort()[0]}_write` };
+    } catch { return false; }
+    return false;
+  };
+
+  // Redacted audit sink → existing audit_events table (plus an optional test
+  // hook). The policy event already carries ids/codes/counts only; no path,
+  // name, digest, image metadata or prompt is ever passed here.
+  const captureAuditSink = (event) => {
+    const ctx = captureContext.getStore();
+    db.prepare(`INSERT INTO audit_events (id, ts, tenant_id, user_id, project_id, action, payload_json)
+      VALUES (?,?,?,?,?,?,?)`).run(
+      `capture_${randomUUID().slice(0, 12)}`,
+      typeof event?.at === 'string' ? event.at : new Date().toISOString(),
+      ctx?.principal?.tenantId ?? null,
+      ctx?.principal?.userId ?? null,
+      null,
+      `capture.${String(event?.type ?? 'event').slice(0, 80)}`,
+      JSON.stringify(event),
+    );
+    if (typeof captureAuditSinkHook === 'function') captureAuditSinkHook(event);
+  };
+
+  const captureService = createCaptureService({
+    roots: captureRootsFor,
+    origins: captureAllowedOriginsFor,
+    authorize: captureAuthorize,
+    auditSink: captureAuditSink,
+    ...(typeof captureNow === 'function' ? { clock: captureNow } : {}),
+    ...(captureInitialOptIn && typeof captureInitialOptIn === 'object' ? { optIn: captureInitialOptIn } : {}),
+    ...(Number.isInteger(capturePreviewTtlMs) ? { previewTtlMs: capturePreviewTtlMs } : {}),
+    ...(typeof captureScreenshotMeta === 'function' ? { screenshotMeta: captureScreenshotMeta } : {}),
+  });
+
+  const captureNoStore = (c, payload, status = 200) => {
+    c.header('cache-control', 'no-store');
+    return c.json(payload, status);
+  };
+  const CAPTURE_ERROR_STATUS = Object.freeze({
+    'capture/not-found': 404,
+    'capture/authorization-denied': 403,
+    'capture/authorization-revoked': 403,
+    'capture/invalid-state': 409,
+    'capture/expired': 409,
+    'capture/preview-changed': 409,
+    'capture/confirmation-required': 400,
+    'capture/permission-required': 400,
+    'capture/feature-disabled': 400,
+    'capture/user-action-required': 400,
+    'capture/body-too-large': 413,
+  });
+  const captureErrorResponse = (c, error) => {
+    const raw = typeof error?.code === 'string' ? error.code : '';
+    const code = raw.startsWith('capture/') ? raw : 'capture/route-failed';
+    const status = CAPTURE_ERROR_STATUS[code] ?? (code === 'capture/route-failed' ? 500 : 400);
+    const payload = {
+      error: status >= 500 ? 'capture request failed'
+        : (typeof error?.message === 'string' && error.message ? error.message : 'capture request failed'),
+      code,
+    };
+    const previewId = typeof error?.previewId === 'string' ? error.previewId
+      : (typeof error?.details?.previewId === 'string' ? error.details.previewId : null);
+    if (previewId) payload.previewId = previewId;
+    if (typeof error?.details?.reason === 'string' && error.details.reason) payload.reason = error.details.reason;
+    return captureNoStore(c, payload, status);
+  };
+  const withCaptureAuth = (handler) => async (c) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx || ctx.kind !== 'session' || !ctx.principal || typeof ctx.principal.accountId !== 'string'
+      || !ctx.principal.accountId) {
+      return captureNoStore(c, { error: 'not signed in', code: 'auth/not-signed-in' }, 401);
+    }
+    try { return await captureContext.run(ctx, () => handler(c, ctx)); }
+    catch (error) { return captureErrorResponse(c, error); }
+  };
+  const captureBodyError = (c, parsed) => parsed.tooLarge
+    ? captureNoStore(c, { error: 'capture request body is too large', code: 'capture/body-too-large' }, 413)
+    : captureNoStore(c, { error: 'capture request body must be a JSON object', code: 'capture/invalid-request' }, 400);
+  const readCaptureBody = async (c) => {
+    const declared = Number(c.req.header('content-length'));
+    if (Number.isFinite(declared) && declared > CAPTURE_BODY_LIMIT_BYTES) return { ok: false, tooLarge: true };
+    let raw;
+    try { raw = await c.req.text(); } catch { return { ok: false }; }
+    if (typeof raw !== 'string') return { ok: false };
+    if (Buffer.byteLength(raw, 'utf8') > CAPTURE_BODY_LIMIT_BYTES) return { ok: false, tooLarge: true };
+    if (!raw.trim()) return { ok: true, body: {} };
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false };
+      return { ok: true, body: parsed };
+    } catch { return { ok: false }; }
+  };
+  const captureUnknownFields = (body, allowed) => Object.keys(body).find((key) => !allowed.has(key)) ?? null;
+  const rememberCaptureOwner = (previewId, accountId) => {
+    if (typeof previewId !== 'string' || !previewId || typeof accountId !== 'string' || !accountId) return;
+    if (captureOwners.has(previewId)) captureOwners.delete(previewId);
+    captureOwners.set(previewId, accountId);
+    while (captureOwners.size > CAPTURE_MAX_OWNED_PREVIEWS) {
+      const oldest = captureOwners.keys().next().value;
+      if (oldest === undefined) break;
+      captureOwners.delete(oldest);
+    }
+  };
+  // consentId (dispatchId) → previewId, so a dispatch read after complete/fail/
+  // cancel still answers 409 invalid-state instead of leaking an existence
+  // oracle difference between "never existed" (404) and "was closed" (409).
+  const rememberCaptureConsent = (dispatchId, previewId) => {
+    if (typeof dispatchId !== 'string' || !dispatchId || typeof previewId !== 'string' || !previewId) return;
+    if (captureConsents.has(dispatchId)) captureConsents.delete(dispatchId);
+    captureConsents.set(dispatchId, previewId);
+    while (captureConsents.size > CAPTURE_MAX_OWNED_PREVIEWS) {
+      const oldest = captureConsents.keys().next().value;
+      if (oldest === undefined) break;
+      captureConsents.delete(oldest);
+    }
+  };
+  const captureOwnedSnapshot = (ctx, previewId, action) => {
+    if (typeof previewId !== 'string' || !previewId) return null;
+    if (captureOwners.get(previewId) !== ctx.principal.accountId) return null;
+    const snapshot = captureService.getPreview(previewId);
+    if (!snapshot) return null;
+    if (!captureWorkspaceAllowed(ctx, snapshot.workspaceId, action)) return null;
+    return snapshot;
+  };
+  const capturePreviewNotFound = (c) => captureNoStore(c,
+    { error: 'capture preview not found', code: 'capture/not-found' }, 404);
+  const captureRequireInstanceOwner = (c, ctx) => authIsInstanceOwner(ctx)
+    ? null
+    : captureNoStore(c, { error: 'capture settings are restricted to the instance owner', code: 'authz/forbidden' }, 403);
+
+  // ---- explicit Finder selection preview -----------------------------------
+  app.post('/api/v1/capture/finder/preview', withCaptureAuth(async (c, ctx) => {
+    const parsed = await readCaptureBody(c);
+    if (!parsed.ok) return captureBodyError(c, parsed);
+    const body = parsed.body;
+    const unknown = captureUnknownFields(body, new Set(
+      ['userInitiated', 'workspaceId', 'action', 'kind', 'selection', 'destination']));
+    if (unknown) return captureNoStore(c,
+      { error: `unknown capture request field: ${unknown}`, code: 'capture/invalid-request' }, 400);
+    if (body.userInitiated !== true) return captureNoStore(c,
+      { error: 'an explicit user action is required (userInitiated: true)', code: 'capture/user-action-required' }, 400);
+    if (typeof body.workspaceId !== 'string' || !body.workspaceId.trim()) return captureNoStore(c,
+      { error: 'workspaceId is required', code: 'capture/invalid-request' }, 400);
+    const workspaceId = body.workspaceId.trim();
+    if (!captureWorkspaceAllowed(ctx, workspaceId, 'write')) return captureNoStore(c,
+      { error: 'workspace not found for this principal', code: 'authz/not-found' }, 404);
+    const request = { userInitiated: true, workspaceId, action: body.action };
+    if (body.kind !== undefined) request.kind = body.kind;
+    if (body.selection !== undefined) request.selection = body.selection;
+    if (body.destination !== undefined) request.destination = body.destination;
+    try {
+      const snapshot = captureService.previewFinder(request);
+      rememberCaptureOwner(snapshot.previewId, ctx.principal.accountId);
+      return captureNoStore(c, snapshot, 200);
+    } catch (error) {
+      if (typeof error?.previewId === 'string') rememberCaptureOwner(error.previewId, ctx.principal.accountId);
+      throw error;
+    }
+  }));
+
+  // ---- explicit screenshot metadata preview (no pixels, no capture) -------
+  app.post('/api/v1/capture/screenshots/preview', withCaptureAuth(async (c, ctx) => {
+    const parsed = await readCaptureBody(c);
+    if (!parsed.ok) return captureBodyError(c, parsed);
+    const body = parsed.body;
+    const unknown = captureUnknownFields(body, new Set(
+      ['userInitiated', 'workspaceId', 'action', 'kind', 'origin', 'image', 'crop', 'redactions', 'permission']));
+    if (unknown) return captureNoStore(c,
+      { error: `unknown capture request field: ${unknown}`, code: 'capture/invalid-request' }, 400);
+    if (body.userInitiated !== true) return captureNoStore(c,
+      { error: 'an explicit user action is required (userInitiated: true)', code: 'capture/user-action-required' }, 400);
+    if (typeof body.workspaceId !== 'string' || !body.workspaceId.trim()) return captureNoStore(c,
+      { error: 'workspaceId is required', code: 'capture/invalid-request' }, 400);
+    const workspaceId = body.workspaceId.trim();
+    if (!captureWorkspaceAllowed(ctx, workspaceId, 'write')) return captureNoStore(c,
+      { error: 'workspace not found for this principal', code: 'authz/not-found' }, 404);
+    const request = { userInitiated: true, workspaceId, action: body.action };
+    for (const key of ['kind', 'origin', 'image', 'crop', 'redactions', 'permission']) {
+      if (body[key] !== undefined) request[key] = body[key];
+    }
+    try {
+      const snapshot = captureService.previewScreenshot(request);
+      rememberCaptureOwner(snapshot.previewId, ctx.principal.accountId);
+      return captureNoStore(c, snapshot, 200);
+    } catch (error) {
+      if (typeof error?.previewId === 'string') rememberCaptureOwner(error.previewId, ctx.principal.accountId);
+      throw error;
+    }
+  }));
+
+  // ---- list + single lookup (owner-scoped, workspace-authorized) ----------
+  app.get('/api/v1/capture/previews', withCaptureAuth((c, ctx) => {
+    const filter = {};
+    const workspaceId = c.req.query('workspaceId');
+    const kind = c.req.query('kind');
+    const state = c.req.query('state');
+    if (workspaceId !== undefined && workspaceId !== '') {
+      if (!captureWorkspaceAllowed(ctx, workspaceId, 'read')) return captureNoStore(c,
+        { error: 'workspace not found for this principal', code: 'authz/not-found' }, 404);
+      filter.workspaceId = workspaceId;
+    }
+    if (kind !== undefined && kind !== '') filter.kind = kind;
+    if (state !== undefined && state !== '') filter.state = state;
+    const previews = captureService.list(filter).filter((snapshot) =>
+      captureOwners.get(snapshot.previewId) === ctx.principal.accountId
+      && captureWorkspaceAllowed(ctx, snapshot.workspaceId, 'read'));
+    return captureNoStore(c, { previews }, 200);
+  }));
+  app.get('/api/v1/capture/previews/:id', withCaptureAuth((c, ctx) => {
+    const snapshot = captureOwnedSnapshot(ctx, c.req.param('id'), 'read');
+    if (!snapshot) return capturePreviewNotFound(c);
+    return captureNoStore(c, snapshot, 200);
+  }));
+
+  // ---- explicit permission request / resolve (state transitions only) -----
+  app.post('/api/v1/capture/previews/:id/permission/request', withCaptureAuth((c, ctx) => {
+    const id = c.req.param('id');
+    if (!captureOwnedSnapshot(ctx, id, 'write')) return capturePreviewNotFound(c);
+    return captureNoStore(c, captureService.requestPermission(id), 200);
+  }));
+  app.post('/api/v1/capture/previews/:id/permission/resolve', withCaptureAuth(async (c, ctx) => {
+    const id = c.req.param('id');
+    if (!captureOwnedSnapshot(ctx, id, 'write')) return capturePreviewNotFound(c);
+    const parsed = await readCaptureBody(c);
+    if (!parsed.ok) return captureBodyError(c, parsed);
+    const unknown = captureUnknownFields(parsed.body, new Set(['granted']));
+    if (unknown) return captureNoStore(c,
+      { error: `unknown resolve field: ${unknown}`, code: 'capture/invalid-request' }, 400);
+    if (typeof parsed.body.granted !== 'boolean') return captureNoStore(c,
+      { error: 'granted must be a boolean', code: 'capture/invalid-request' }, 400);
+    return captureNoStore(c, captureService.resolvePermission(id, { granted: parsed.body.granted }), 200);
+  }));
+
+  // ---- consent (exact digest + literal confirm:true) ----------------------
+  app.post('/api/v1/capture/previews/:id/consent', withCaptureAuth(async (c, ctx) => {
+    const id = c.req.param('id');
+    if (!captureOwnedSnapshot(ctx, id, 'write')) return capturePreviewNotFound(c);
+    const parsed = await readCaptureBody(c);
+    if (!parsed.ok) return captureBodyError(c, parsed);
+    const body = parsed.body;
+    const approval = {};
+    if (body.digest !== undefined) approval.digest = body.digest;
+    if (body.confirm !== undefined) approval.confirm = body.confirm;
+    const unknown = captureUnknownFields(body, new Set(['digest', 'confirm']));
+    if (unknown) return captureNoStore(c,
+      { error: `unknown consent field: ${unknown}`, code: 'capture/invalid-request' }, 400);
+    const consented = captureService.consent(id, approval);
+    if (consented && typeof consented.consentId === 'string') rememberCaptureConsent(consented.consentId, id);
+    return captureNoStore(c, consented, 200);
+  }));
+
+  // ---- metadata-only dispatch read (never executes anything) --------------
+  app.get('/api/v1/capture/consents/:consentId/dispatch', withCaptureAuth((c, ctx) => {
+    const consentId = c.req.param('consentId');
+    if (typeof consentId !== 'string' || !consentId) return capturePreviewNotFound(c);
+    let ownedPreviewId = null;
+    const mappedPreviewId = captureConsents.get(consentId);
+    if (mappedPreviewId && captureOwners.get(mappedPreviewId) === ctx.principal.accountId) ownedPreviewId = mappedPreviewId;
+    if (!ownedPreviewId && captureOwners.get(consentId) === ctx.principal.accountId) ownedPreviewId = consentId;
+    if (!ownedPreviewId) {
+      const match = captureService.list().find((snapshot) => snapshot.consentId === consentId);
+      if (match && captureOwners.get(match.previewId) === ctx.principal.accountId) ownedPreviewId = match.previewId;
+    }
+    if (!ownedPreviewId) return capturePreviewNotFound(c);
+    if (!captureOwnedSnapshot(ctx, ownedPreviewId, 'read')) return capturePreviewNotFound(c);
+    const dispatch = captureService.getDispatch(consentId);
+    if (!dispatch) return captureNoStore(c, {
+      error: 'no active dispatch for this consent; it was cancelled, revoked, expired, completed or failed',
+      code: 'capture/invalid-state',
+    }, 409);
+    return captureNoStore(c, { dispatch }, 200);
+  }));
+
+  // ---- explicit state changes ---------------------------------------------
+  const captureReasonDetails = (body) => (body.reason === undefined ? {} : { reason: body.reason });
+  for (const action of ['cancel', 'deny', 'revoke', 'complete', 'fail']) {
+    app.post(`/api/v1/capture/previews/:id/${action}`, withCaptureAuth(async (c, ctx) => {
+      const id = c.req.param('id');
+      if (!captureOwnedSnapshot(ctx, id, 'write')) return capturePreviewNotFound(c);
+      let details = {};
+      if (action !== 'complete') {
+        const parsed = await readCaptureBody(c);
+        if (!parsed.ok) return captureBodyError(c, parsed);
+        const unknown = captureUnknownFields(parsed.body, new Set(['reason']));
+        if (unknown) return captureNoStore(c,
+          { error: `unknown ${action} field: ${unknown}`, code: 'capture/invalid-request' }, 400);
+        details = captureReasonDetails(parsed.body);
+      }
+      const snapshot = action === 'complete'
+        ? captureService.complete(id)
+        : captureService[action](id, details);
+      return captureNoStore(c, snapshot, 200);
+    }));
+  }
+
+  // ---- audit (redacted; own previews only, owner also sees opt-in events) --
+  app.get('/api/v1/capture/audit', withCaptureAuth((c, ctx) => {
+    const filter = {};
+    const previewId = c.req.query('previewId');
+    const type = c.req.query('type');
+    const afterSeq = c.req.query('afterSeq');
+    const limit = c.req.query('limit');
+    if (previewId !== undefined && previewId !== '') {
+      if (!captureOwnedSnapshot(ctx, previewId, 'read')) return capturePreviewNotFound(c);
+      filter.previewId = previewId;
+    }
+    if (type !== undefined && type !== '') filter.type = type;
+    if (afterSeq !== undefined && afterSeq !== '') filter.afterSeq = Number(afterSeq);
+    if (limit !== undefined && limit !== '') filter.limit = Number(limit);
+    let events = captureService.audit(filter);
+    if (!filter.previewId) {
+      const instanceOwner = authIsInstanceOwner(ctx);
+      events = events.filter((event) => {
+        if (event.previewId && captureOwners.get(event.previewId) === ctx.principal.accountId) return true;
+        return instanceOwner && event.previewId === null && event.type === 'opt_in_changed';
+      });
+    }
+    return captureNoStore(c, { events }, 200);
+  }));
+
+  // ---- owner-only global capture opt-in / revoke-all ----------------------
+  app.get('/api/v1/capture/opt-in', withCaptureAuth((c, ctx) => captureNoStore(c,
+    { optIn: captureService.getOptIn(), owner: authIsInstanceOwner(ctx) }, 200)));
+  app.put('/api/v1/capture/opt-in', withCaptureAuth(async (c, ctx) => {
+    const denied = captureRequireInstanceOwner(c, ctx);
+    if (denied) return denied;
+    const parsed = await readCaptureBody(c);
+    if (!parsed.ok) return captureBodyError(c, parsed);
+    const unknown = captureUnknownFields(parsed.body, new Set(['finder', 'screenshots']));
+    if (unknown) return captureNoStore(c,
+      { error: `unknown opt-in field: ${unknown}`, code: 'capture/invalid-opt-in' }, 400);
+    return captureNoStore(c, captureService.setOptIn(parsed.body), 200);
+  }));
+  app.post('/api/v1/capture/revoke-all', withCaptureAuth(async (c, ctx) => {
+    const denied = captureRequireInstanceOwner(c, ctx);
+    if (denied) return denied;
+    const parsed = await readCaptureBody(c);
+    if (!parsed.ok) return captureBodyError(c, parsed);
+    const unknown = captureUnknownFields(parsed.body, new Set(['reason']));
+    if (unknown) return captureNoStore(c,
+      { error: `unknown revoke-all field: ${unknown}`, code: 'capture/invalid-request' }, 400);
+    return captureNoStore(c, captureService.revokeAll(captureReasonDetails(parsed.body)), 200);
+  }));
+
   // --- V6.4 O03 safe repair API: collector + executor over the pure planner ---
   // The planner is pure; this host collects read-only observations from the
   // real profile roots, maps the read-only diagnostics report onto known
@@ -11780,6 +12275,7 @@ self.addEventListener('fetch', (e) => {
     offlineOutbox,
     closeOfflineOutboxes,
     repairService,
+    captureService,
     accountMigration,
     principalAuthz,
     resourceShareService,
