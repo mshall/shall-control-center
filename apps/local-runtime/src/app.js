@@ -18,7 +18,7 @@ import { WorkflowService, definitionOfDone } from '@shall/shall-flow';
 import {
   ExecutionService, DurablePromptScheduler, LocalCodingAgent, ollamaCodingModel,
   createExecutionContext, persistExecutionContext, resolveExecutionDirectory,
-  collectGitEvidence, defaultVerificationCommand, ExecutionContextError,
+  collectGitEvidence, defaultVerificationCommand, ExecutionContextError, buildExecutionEnvironment, ensureExecutionEnvironment,
   listWorktrees, createIsolatedWorktree, releaseWorktree, WorktreeError,
   sampleResources,
   parseToolSelectionInput, readToolSelection, validateToolSelection, toolSelectionsEqual,
@@ -670,7 +670,10 @@ export function createApp({
   const approvals = new ApprovalService(db);
   const knowledge = new KnowledgeService(db);
   const workflow = new WorkflowService(db);
-  const executor = new ExecutionService(db, policy, executionRunner);
+  // V6.4 A09 env: per-execution HOME/TMPDIR lives under the runtime data dir.
+  const executor = new ExecutionService(db, policy, executionRunner, {
+    environmentTempRoot: join(runtimeDataDir, 'execution-env'),
+  });
   const agentOrg = new AgentOrg(db);
   const devices = new DeviceService(db);
   const integrations = new IntegrationsService(db, integrationsRunner ? { runner: integrationsRunner } : {});
@@ -5247,6 +5250,10 @@ export function createApp({
       // owner membership path unchanged.
       const runInitiatorId = typeof ctx.initiatingUserId === 'string' && ctx.initiatingUserId
         ? ctx.initiatingUserId : GOAL_ACTOR;
+      // V6.4 A09 env: only the verified instance owner (and the auth-unconfigured
+      // legacy runtime, whose initiator is the bootstrap owner) inherits the
+      // host process environment. Shared/non-owner runs get an isolated one.
+      const executionEnvironmentMode = runInitiatorId === bootstrap.owner.id ? 'legacy' : 'isolated';
       const initiatorAuthorization = principalExecutionBasis(runInitiatorId, run.project_id, run.mode);
       if (!initiatorAuthorization.allowed) {
         pushStep(run.id, 'Execution principal', `blocked: ${initiatorAuthorization.code}`);
@@ -5444,6 +5451,7 @@ export function createApp({
         collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { provider: kind, executionId: ctx.executionId } });
         const result = await executor.dispatch({
           workItemId: wiId, provider: kind, category: 'B', channel: 'subscription_provider', context: ctx, signal: runSignal,
+          environmentMode: executionEnvironmentMode,
           progress: (label, detail) => pushStep(run.id, `Provider ${label}`, detail),
         });
         if (permissionRevoked()) return revokedResult();
@@ -5479,12 +5487,18 @@ export function createApp({
             : run();
         };
       const agent = codingAgentOverride ?? new LocalCodingAgent({ modelCall });
+      const executionEnvironment = buildExecutionEnvironment(ctx, {
+        mode: executionEnvironmentMode,
+        tempRoot: join(runtimeDataDir, 'execution-env'),
+      });
+      ensureExecutionEnvironment(executionEnvironment);
       const approvedMemory = memoryContextForProject(run.project_id);
       if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local coding context`);
       const agentResult = await agent.run({
         task: run.prompt_text + (approvedMemory?.text ?? ''), directory: target.directory, signal: runSignal,
         verification: { requiredChange: true },
         limits: ctx.executionPolicy ?? {},
+        environment: executionEnvironment,
         onEvent: (event) => {
           if (cancelled()) return;
           if (event.type === 'model_turn') pushStep(run.id, 'Agent turn', `${event.iteration}`);
@@ -6886,6 +6900,7 @@ export function createApp({
       const result = await executor.dispatch({
         workItemId: item.id, provider: body.provider ?? 'codex', category,
         context: ctx, progress: () => {},
+        environmentMode: authenticatedNonOwner ? 'isolated' : 'legacy',
       });
       const code = result.status === 'completed' ? 200 : result.status === 'blocked' ? 403 : result.status.startsWith('waiting') ? 202 : 500;
       return c.json(result, code);
