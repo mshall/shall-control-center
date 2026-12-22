@@ -1,0 +1,432 @@
+{
+  "schema": "shall-v64-app-bundle-updater",
+  "schemaVersion": 1,
+  "kind": "v64-app-bundle-updater",
+  "branch": "swarm/v64-bundle-updater",
+  "baseCommit": "2297e1303af735a44022c885a1525327c6875055",
+  "command": "node --test --test-reporter=spec apps/local-runtime/test/v64-app-bundle-updater.test.js",
+  "startedAt": "2026-12-22T06:26:06.644Z",
+  "finishedAt": "2026-12-22T06:26:08.859Z",
+  "ok": true,
+  "expectedCases": 10,
+  "platform": "darwin",
+  "arch": "arm64",
+  "node": "v24.15.0",
+  "template": {
+    "path": "packaging/macos/Shall Control Center.app",
+    "entryCount": 6,
+    "infoPlistSha256": "5f663fcb77c939fcc1825ebed6cb952d89de4d46e96bfa1badb6073ab95b9c1f",
+    "committedUnsigned": true
+  },
+  "verdict": "PROTOTYPE — real macOS temp .app copies are planned, staged, backed up, swapped, Info.plist version-stamped from the candidate manifest, re-signed AD-HOC only and verified; post-swap failures roll back to the previous signed bytes. NOT wired to the shipped updater and NOT a production signing/notarization/Gatekeeper path.",
+  "signedWith": "codesign --force --timestamp=none --sign - (ad-hoc identity only)",
+  "verifiedWith": "codesign --verify --deep --strict --verbose=2",
+  "capabilities": [
+    "validate source .app: real directory named *.app, valid Info.plist, no escaping symlinks, valid existing codesign --verify --deep --strict signature, version/build/bundleId",
+    "validate candidate bundle-manifest.json + candidateDir/app: strict schema, exact entry inventory, sha256/size/mode, relative in-bundle symlinks (no absolute/escaping links or loops), required Info.plist/launcher/Resources, bundle id + version/build, unsigned payload (no _CodeSignature)",
+    "read-only deterministic plan with a planDigest; apply requires confirm:true + exact planDigest and re-validates the plan before any mutation",
+    "stage the complete candidate next to the app on the same volume; verify staged tree against manifest",
+    "write CFBundleShortVersionString/CFBundleVersion from manifest.toVersion into the staged Info.plist with /usr/bin/plutil, verify no other key changed and lint",
+    "keep the complete old bundle as a byte-identical sibling backup; swap app and staging with atomic renames",
+    "re-sign ad-hoc with /usr/bin/codesign --force --timestamp=none --sign - after replacing content; verify with codesign --verify --deep --strict; check tree + Info.plist again",
+    "automatic rollback on post-swap failure (hook throw, codesign failure, post-sign mismatch) and explicit rollback to the retained backup; rollback restores the previous bytes+signature and is codesign-verified",
+    "owner data outside the app is never touched"
+  ],
+  "limits": [
+    "Ad-hoc signing only: no Developer ID Application identity, no hardened runtime, no secure timestamp, no notarization and no Gatekeeper distribution claim.",
+    "Standalone prototype: scripts/shall-updates.mjs and its routes are not modified and never import it; the existing unsupported_app_bundle refusal for bundle-shaped trees stays in force.",
+    "Candidate manifest is an integrity manifest (sha256), not a publisher signature/trust anchor: anyone with write access to the candidate can rewrite manifest + payload.",
+    "Outer bundle signing only; candidate payload must be unsigned and nested Mach-O code is not re-signed. Exercised on the repo template minimal .app (shell launcher + icon), not the full packaged runtime.",
+    "No crash journal: rollback covers in-process failures (staging, swap, hook, codesign, verification); a power loss between the two renames is not recovered automatically.",
+    "Tests and prototype never touch installed apps, the owner profile, network or ports; every fixture is a fresh mkdtemp copy of the repo template removed in t.after."
+  ],
+  "cases": [
+    {
+      "name": "plan-readonly-consent",
+      "ok": true,
+      "planOk": true,
+      "planSchema": "shall.app-bundle-update-plan/v1",
+      "planDigestPrefix": "899fc369070297c6",
+      "deterministic": true,
+      "fromVersion": {
+        "shortVersion": "3.0.0",
+        "build": "300"
+      },
+      "toVersion": {
+        "shortVersion": "3.1.0",
+        "build": "301"
+      },
+      "payloadEntryCount": 7,
+      "payloadTotalBytes": 95310,
+      "warningCoverage": {
+        "adHocOnly": true,
+        "developerIdLimit": true,
+        "notarizationLimit": true,
+        "gatekeeperLimit": true,
+        "notWiredToEngine": true
+      },
+      "refusalCodes": {
+        "noOptions": "consent_required",
+        "confirmOnly": "consent_required",
+        "digestOnly": "consent_required",
+        "confirmFalse": "consent_required",
+        "wrongDigest": "plan_digest_mismatch",
+        "malformedDigest": "consent_required"
+      },
+      "appUnchanged": true,
+      "ownerDataUnchanged": true,
+      "siblingsUnchanged": true
+    },
+    {
+      "name": "apply-ad-hoc-full-bundle",
+      "ok": true,
+      "appliedCode": "updated",
+      "fromVersion": {
+        "shortVersion": "3.0.0",
+        "build": "300"
+      },
+      "toVersion": {
+        "shortVersion": "3.1.0",
+        "build": "301"
+      },
+      "plistStampedFromManifest": true,
+      "plistShaChanged": true,
+      "plutilExtractAfter": {
+        "shortVersion": "3.1.0",
+        "build": "301"
+      },
+      "plutilLintStatus": 0,
+      "codesignVerifyStatus": 0,
+      "signatureKind": "adhoc",
+      "codeResourcesPresent": true,
+      "sealChanged": true,
+      "payloadOldOnlyRemoved": true,
+      "payloadNewResourceAdded": true,
+      "launcherUpdatedAndExecutable": true,
+      "safeRelativeSymlinkPreserved": true,
+      "backupMatchesOriginalSnapshot": true,
+      "backupCodesignVerifyStatus": 0,
+      "backupVersion": {
+        "shortVersion": "3.0.0",
+        "build": "300"
+      },
+      "ownerDataUnchanged": true,
+      "noStagingLeftovers": true,
+      "reapplyRefusalCode": "source_version_mismatch",
+      "updatedTreeDigest": "89f75cd6c569c4eb46c0db1a1260f7579bb1d4a53376dec72de5ec0d4fa55b61",
+      "originalTreeDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda"
+    },
+    {
+      "name": "explicit-rollback",
+      "ok": true,
+      "applyOk": true,
+      "updatedDigest": "132edb0edcb91d3f6a36120614d2053323a54d118029749413aa21ff4582932b",
+      "restoreDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda",
+      "restoredOriginalDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda",
+      "restoredVersion": {
+        "shortVersion": "3.0.0",
+        "build": "300"
+      },
+      "restoredSignatureKind": "adhoc",
+      "codesignVerifyRestoredStatus": 0,
+      "backupConsumed": true,
+      "ownerDataUnchanged": true,
+      "consentRefusalCode": "consent_required"
+    },
+    {
+      "name": "automatic-rollback-on-post-swap-failure",
+      "ok": true,
+      "outcomes": [
+        {
+          "scenario": "afterSwap hook throws",
+          "code": "post_swap_hook_failed",
+          "rolledBack": true,
+          "rollbackVerified": true,
+          "restoredDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda"
+        },
+        {
+          "scenario": "codesign fails (staged Info.plist removed after swap)",
+          "code": "codesign_failed",
+          "rolledBack": true,
+          "rollbackVerified": true,
+          "restoredDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda"
+        },
+        {
+          "scenario": "post-sign tree differs from manifest (hook rewrites a staged file)",
+          "code": "post_sign_verification_failed",
+          "rolledBack": true,
+          "rollbackVerified": true,
+          "restoredDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda"
+        }
+      ]
+    },
+    {
+      "name": "candidate-refusals",
+      "ok": true,
+      "count": 29,
+      "refusals": [
+        {
+          "probe": "payload bytes changed after manifest",
+          "expectedCode": "payload_hash_mismatch",
+          "actualCode": "payload_hash_mismatch"
+        },
+        {
+          "probe": "unlisted extra payload file",
+          "expectedCode": "payload_extra_entry",
+          "actualCode": "payload_extra_entry"
+        },
+        {
+          "probe": "listed payload file missing",
+          "expectedCode": "payload_missing_entry",
+          "actualCode": "payload_missing_entry"
+        },
+        {
+          "probe": "payload file mode changed",
+          "expectedCode": "payload_mode_mismatch",
+          "actualCode": "payload_mode_mismatch"
+        },
+        {
+          "probe": "payload file size changed",
+          "expectedCode": "payload_size_mismatch",
+          "actualCode": "payload_size_mismatch"
+        },
+        {
+          "probe": "safe relative symlink retargeted after manifest",
+          "expectedCode": "payload_symlink_target_mismatch",
+          "actualCode": "payload_symlink_target_mismatch"
+        },
+        {
+          "probe": "relative escaping symlink listed in manifest",
+          "expectedCode": "payload_symlink_escape",
+          "actualCode": "payload_symlink_escape"
+        },
+        {
+          "probe": "absolute symlink listed in manifest",
+          "expectedCode": "payload_symlink_escape",
+          "actualCode": "payload_symlink_escape"
+        },
+        {
+          "probe": "unlisted escaping symlink",
+          "expectedCode": "payload_symlink_escape",
+          "actualCode": "payload_symlink_escape"
+        },
+        {
+          "probe": "symlink chain loop",
+          "expectedCode": "payload_symlink_loop",
+          "actualCode": "payload_symlink_loop"
+        },
+        {
+          "probe": "candidate payload contains _CodeSignature",
+          "expectedCode": "candidate_signature_present",
+          "actualCode": "candidate_signature_present"
+        },
+        {
+          "probe": "manifest invalid JSON",
+          "expectedCode": "manifest_invalid_json",
+          "actualCode": "manifest_invalid_json"
+        },
+        {
+          "probe": "manifest wrong schema",
+          "expectedCode": "manifest_schema_invalid",
+          "actualCode": "manifest_schema_invalid"
+        },
+        {
+          "probe": "manifest unknown top-level signature field",
+          "expectedCode": "manifest_schema_invalid",
+          "actualCode": "manifest_schema_invalid"
+        },
+        {
+          "probe": "manifest unknown payload entry field",
+          "expectedCode": "manifest_schema_invalid",
+          "actualCode": "manifest_schema_invalid"
+        },
+        {
+          "probe": "manifest path traversal entry",
+          "expectedCode": "payload_path_invalid",
+          "actualCode": "payload_path_invalid"
+        },
+        {
+          "probe": "manifest absolute path entry",
+          "expectedCode": "payload_path_invalid",
+          "actualCode": "payload_path_invalid"
+        },
+        {
+          "probe": "manifest wrong entryCount",
+          "expectedCode": "manifest_schema_invalid",
+          "actualCode": "manifest_schema_invalid"
+        },
+        {
+          "probe": "manifest invalid sha256",
+          "expectedCode": "manifest_schema_invalid",
+          "actualCode": "manifest_schema_invalid"
+        },
+        {
+          "probe": "manifest invalid mode",
+          "expectedCode": "manifest_schema_invalid",
+          "actualCode": "manifest_schema_invalid"
+        },
+        {
+          "probe": "candidate Info.plist version pair not from/to",
+          "expectedCode": "candidate_plist_version_mismatch",
+          "actualCode": "candidate_plist_version_mismatch"
+        },
+        {
+          "probe": "candidate Info.plist bundle id mismatch",
+          "expectedCode": "candidate_bundle_id_mismatch",
+          "actualCode": "candidate_bundle_id_mismatch"
+        },
+        {
+          "probe": "candidate payload missing Info.plist",
+          "expectedCode": "candidate_info_plist_missing",
+          "actualCode": "candidate_info_plist_missing"
+        },
+        {
+          "probe": "candidate payload missing launcher",
+          "expectedCode": "candidate_launcher_missing",
+          "actualCode": "candidate_launcher_missing"
+        },
+        {
+          "probe": "candidate launcher not executable",
+          "expectedCode": "candidate_launcher_not_executable",
+          "actualCode": "candidate_launcher_not_executable"
+        },
+        {
+          "probe": "candidate payload missing resources dir",
+          "expectedCode": "candidate_resources_missing",
+          "actualCode": "candidate_resources_missing"
+        },
+        {
+          "probe": "candidate payload Info.plist is not APPL",
+          "expectedCode": "candidate_not_an_app",
+          "actualCode": "candidate_not_an_app"
+        },
+        {
+          "probe": "candidate toVersion is not an upgrade",
+          "expectedCode": "version_not_upgrade",
+          "actualCode": "version_not_upgrade"
+        },
+        {
+          "probe": "candidate payload root is a symlink",
+          "expectedCode": "candidate_payload_missing",
+          "actualCode": "candidate_payload_missing"
+        }
+      ],
+      "sourceUnchanged": true,
+      "ownerDataUnchanged": true,
+      "noBackupOrStagingCreated": true
+    },
+    {
+      "name": "source-refusals",
+      "ok": true,
+      "count": 7,
+      "refusals": [
+        {
+          "probe": "unsigned source bundle",
+          "expectedCode": "source_unsigned",
+          "actualCode": "source_unsigned"
+        },
+        {
+          "probe": "tampered signed source bundle",
+          "expectedCode": "source_signature_invalid",
+          "actualCode": "source_signature_invalid"
+        },
+        {
+          "probe": "source version does not match manifest.fromVersion",
+          "expectedCode": "source_version_mismatch",
+          "actualCode": "source_version_mismatch"
+        },
+        {
+          "probe": "source bundle has an escaping symlink",
+          "expectedCode": "source_symlink_escape",
+          "actualCode": "source_symlink_escape"
+        },
+        {
+          "probe": "candidate bundle id differs from source",
+          "expectedCode": "bundle_id_mismatch",
+          "actualCode": "bundle_id_mismatch"
+        },
+        {
+          "probe": "appDir does not end in .app",
+          "expectedCode": "source_not_an_app_bundle",
+          "actualCode": "source_not_an_app_bundle"
+        },
+        {
+          "probe": "appDir is a symlink",
+          "expectedCode": "source_not_an_app_bundle",
+          "actualCode": "source_not_an_app_bundle"
+        }
+      ]
+    },
+    {
+      "name": "plan-apply-drift",
+      "ok": true,
+      "payloadTamperCode": "payload_hash_mismatch",
+      "repackedCandidateCode": "plan_digest_mismatch",
+      "mutatedOnRefusal": false,
+      "appUnchangedOnRefusal": true,
+      "replanThenApplyOk": true
+    },
+    {
+      "name": "cli-consent-and-help",
+      "ok": true,
+      "helpMentionsAdHocOnly": true,
+      "helpMentionsNotProduction": true,
+      "helpMentionsDeveloperIdNotarization": true,
+      "helpMentionsNotWired": true,
+      "planExit": 0,
+      "planReadOnly": true,
+      "applyWithoutConfirmExit": 1,
+      "applyWithoutConfirmCode": "consent_required",
+      "rollbackWithoutConfirmCode": "consent_required",
+      "rollbackMissingBackupCode": "backup_path_invalid",
+      "unknownCommandExit": 2
+    },
+    {
+      "name": "keep-backup-false",
+      "ok": true,
+      "appliedOk": true,
+      "backupRetained": false,
+      "backupDirNull": true,
+      "noBackupLeftovers": true,
+      "codesignVerifyStatus": 0,
+      "ownerDataUnchanged": true,
+      "rollbackWithoutBackupCode": "backup_path_invalid"
+    },
+    {
+      "name": "static-boundary",
+      "ok": true,
+      "scriptSha256": "5d093957b18d0c10a117d24c45a34e578555cb5a1736b8272554504754ea2d8d",
+      "scriptBytes": 61353,
+      "engineSha256": "00ae0807a04d5b1b48ef287fef5de7a588b67208078c765b06a7970e316d31a3",
+      "importsOnlyNodeBuiltins": true,
+      "adHocIdentityOnly": true,
+      "usesForceTimestampNoneSignMinus": true,
+      "usesVerifyDeepStrict": true,
+      "invokesDeveloperId": false,
+      "invokesNotarizationTools": false,
+      "engineGuardPresent": true,
+      "engineReferencesUpdaterModule": false,
+      "exports": [
+        "planBundleUpdate",
+        "applyBundleUpdate",
+        "rollbackBundleUpdate"
+      ]
+    }
+  ],
+  "artifacts": {
+    "script": {
+      "path": "scripts/app-bundle-updater.mjs",
+      "sha256": "5d093957b18d0c10a117d24c45a34e578555cb5a1736b8272554504754ea2d8d",
+      "bytes": 61353
+    },
+    "test": {
+      "path": "apps/local-runtime/test/v64-app-bundle-updater.test.js",
+      "sha256": "1bcaba5cd4b7bc094dbd9abe37f9b530ebe1479911374fb3d8a199cbaf40a84c"
+    },
+    "engineSha256": "00ae0807a04d5b1b48ef287fef5de7a588b67208078c765b06a7970e316d31a3",
+    "engineContainsUnsupportedAppBundle": true,
+    "engineReferencesUpdaterModule": false,
+    "scriptImportsOnlyNodeBuiltins": true
+  },
+  "casesCompleted": 10
+}
