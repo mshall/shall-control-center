@@ -1,13 +1,13 @@
 {
   "kind": "v7-remote-ui-live-e2e",
-  "startedAt": "2026-12-22T15:52:59.337Z",
-  "finishedAt": "2026-12-22T15:53:06.362Z",
+  "startedAt": "2026-12-22T17:05:21.973Z",
+  "finishedAt": "2026-12-22T17:05:30.084Z",
   "ok": true,
   "envGated": true,
   "defaultSkipped": true,
   "runtime": {
     "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
-    "port": 62302,
+    "port": 59455,
     "schedulerStarted": false
   },
   "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
@@ -22,7 +22,7 @@
   "checks": {
     "signIn": {
       "signedIn": true,
-      "workspaceIdFromRoute": "w_fa076c026ebd8d81",
+      "workspaceIdFromRoute": "w_bdf614912e429618",
       "testMode": true
     },
     "searchAndNav": {
@@ -36,7 +36,7 @@
       "group": true,
       "ownerNote": "Owner-only. Only the instance owner can read or change Remote Control. Other signed-in accounts are blocked without a request; server 401/403 responses clear all remote state.",
       "scopeRows": 4,
-      "transportNote": "No mobile network transport, relay, push provider or phone UI is included in this slice. Paired devices cannot connect until a transport is wired; these owner-authenticated desktop routes are the whole remote-control surface today.",
+      "transportNote": "Availability is read from the additive mobileTransport block of the real status response; the legacy transport.mobileNetworkTransport slice field is not used for this card.",
       "search": {
         "cardVisible": true,
         "navVisible": true,
@@ -48,23 +48,51 @@
       "navClickFocusedRemote": true
     },
     "initialStatus": {
-      "hostId": "host_29f15f10",
-      "text": "\n      Host statusGET /api/v1/remote-control/status — host id, counts, journal and the transport boundary. Read-only.\n      \n        Host idhost_29f15f10\n        Paired credentials0 total · 0 active\n        Pending challenges0\n        Connections0 connected of 0\n        Commands0 total · accepted as pending · executed requires a host receipt\n        Journal0 of limit 5,000 entries\n        TransportMobile transport not included. Owner desktop API: wired · mobile network transport: not_wired_in_this_slice · relay: not_wired_in_this_slice · push provider: not_configured\n        Paired phone cookieno — paired credentials are not owner session cookies\n      \n      No mobile network transport, relay, push provider or phone UI is included in this slice. Paired devices cannot connect until a transport is wired; these owner-authenticated desktop routes are the whole remote-control surface today.\n    ",
+      "hostId": "host_1b846485",
+      "text": "\n      Host statusGET /api/v1/remote-control/status — host id, counts and journal. Phone transport availability is read from mobileTransport above. Read-only.\n      \n        Host idhost_1b846485\n        Paired credentials0 total · 0 active\n        Pending challenges0\n        Connections0 connected of 0\n        Commands0 total · accepted as pending · executed requires a host receipt\n        Journal0 of limit 5,000 entries\n        Owner desktop APIwired — owner-authenticated desktop routes\n        Paired phone cookieno — paired credentials are not owner session cookies\n      \n    ",
       "fullAdmin": "\n      Grantable scopesGET /api/v1/remote-control/scopes — four independent scopes. Full Admin is never grantable (confirmed false).\n      viewView progress, Goals, results and redacted live logs. No mutation.submit_promptsSubmit prompts (typed or voice transcript) to the desktop queue. No approval or stop power.approve_scopedApprove only the approval scopes explicitly granted with this credential. High-impact approvals need a fresh stronger confirmation.emergency_stopRequest a stop for a task, project, workspace or the whole account. The request is pending until the host confirms receipt; never shown as executed without a host receipt.\n      Emergency stop maps to existing host controls:\n      task → stop_current_taskproject → stop_all_managed_executionworkspace → pause_workspaceaccount → pause_all_authorized_jobs\n    ",
+      "phoneSection": "\n      Phone transportAvailability comes from the real GET /api/v1/remote-control/status → mobileTransport block; it is never a hard-coded yes. Read-only.available · local HTTP\n      Phone transport available — same-origin local HTTP\n      This runtime reports mobileTransport.state wired_local_loopback_lan_http from GET /api/v1/remote-control/status. Paired phones use the same-origin page below with their own scoped bearer credential — never your owner cookie.\n      Open phone page /remote/Same-origin page for a paired phone; opens in a new tab.\n      \n        Reported statewired_local_loopback_lan_http\n        Phone page/remote/\n        Mobile API base/api/v1/remote-mobile\n        Transportsame-origin HTTP over loopback or a host-allowed LAN address\n        TLSnot provided — plain HTTP\n        Off-LAN verifiednot verified\n        Relaynot_configured\n        Push providernot_configured\n      \n      Local loopback/LAN HTTP only — not off-LAN verified. No TLS, relay, push provider, Tailscale/WireGuard or public-internet exposure is provided, and a real phone or off-LAN access has not been verified. HTTPS is required for the service worker and an installable PWA: over plain HTTP on a LAN address the page still loads, but it is not installable; loopback (127.0.0.1) is a Chromium secure context.\n      Availability is read from the additive mobileTransport block of the real status response; the legacy transport.mobileNetworkTransport slice field is not used for this card.\n    ",
+      "phoneReported": "true",
+      "phoneAvailable": "true",
+      "phoneState": "wired_local_loopback_lan_http",
+      "phoneLinkHref": "/remote/",
+      "phoneLinkTarget": "_blank",
+      "phoneLinkRel": "noopener",
+      "phoneLinkVisible": true,
+      "limitations": "Local loopback/LAN HTTP only — not off-LAN verified. No TLS, relay, push provider, Tailscale/WireGuard or public-internet exposure is provided, and a real phone or off-LAN access has not been verified. HTTPS is required for the service worker and an installable PWA: over plain HTTP on a LAN address the page still loads, but it is not installable; loopback (127.0.0.1) is a Chromium secure context.",
       "transport": {
         "ownerDesktopApi": "wired",
         "mobileNetworkTransport": "not_wired_in_this_slice",
         "relay": "not_wired_in_this_slice",
         "pushProvider": "not_configured",
         "pairedMobileUsesOwnerCookie": false
+      },
+      "mobileTransport": {
+        "state": "wired_local_loopback_lan_http",
+        "phonePage": "/remote/",
+        "apiBase": "/api/v1/remote-mobile",
+        "transport": "same-origin HTTP over loopback or a host-allowed LAN address",
+        "relay": "not_configured",
+        "pushProvider": "not_configured",
+        "tls": false,
+        "offLanVerified": false,
+        "publicInternetExposure": "not_supported_by_this_slice",
+        "ownerCookieAccepted": false,
+        "credentialHeader": "Authorization: Bearer <device-credential>",
+        "note": "The transport.mobileNetworkTransport value above is the legacy w230 slice field retained for the existing Settings Remote Control card/test; paired devices use /remote/ and /api/v1/remote-mobile with their own scoped bearer credential."
+      },
+      "phoneProbe": {
+        "status": 200,
+        "hasTitle": true,
+        "hasPairForm": true
       }
     },
     "challenge": {
-      "createdId": "pair_4cb9419410371d018b73f159",
-      "expiresAt": "2026-12-22T15:57:59.354Z",
+      "createdId": "pair_069cd216718b8dd594c81ce3",
+      "expiresAt": "2026-12-22T17:10:22.002Z",
       "manualCodeCopied": true,
       "qrPayloadCopied": true,
-      "challengeText": "\n      New pairing challenge — shown oncePOST /api/v1/remote-control/pairings. This QR payload and manual code are short-lived single-use challenges, not device credentials. They cannot be retrieved again after leaving this page.\n      Expires Dec 22, 07:57 PM (5 min remaining) · 2026-12-22T15:57:59.354Z\n      \n        Pairing idpair_4cb9419410371d018b73f159\n        Requested scopesview, submit_pr"
+      "challengeText": "\n      New pairing challenge — shown oncePOST /api/v1/remote-control/pairings. This QR payload and manual code are short-lived single-use challenges, not device credentials. They cannot be retrieved again after leaving this page.\n      Expires Dec 22, 09:10 PM (5 min remaining) · 2026-12-22T17:10:22.002Z\n      \n        Pairing idpair_069cd216718b8dd594c81ce3\n        Requested scopesview, submit_pr"
     },
     "claim": {
       "status": 200,
@@ -75,7 +103,7 @@
           "platform": "ios"
         }
       },
-      "identitySubject": "account:acc_u_3d20ce39a07ad9fb",
+      "identitySubject": "account:acc_u_6b3e8a2e944cff3e",
       "deviceFingerprint": "40cdd539308f8e23be3dd52dd47c5dfbd59874497c55ab206fae79713b78c839",
       "proofCleared": true
     },
@@ -83,18 +111,18 @@
       "status": 200,
       "request": {
         "deviceFingerprint": "40cdd539308f8e23be3dd52dd47c5dfbd59874497c55ab206fae79713b78c839",
-        "identitySubject": "account:acc_u_3d20ce39a07ad9fb",
+        "identitySubject": "account:acc_u_6b3e8a2e944cff3e",
         "scopes": [
           "view",
           "submit_prompts",
           "emergency_stop"
         ]
       },
-      "credentialId": "credential_83fea9f3e85800abc2cc3b5c",
-      "deviceId": "device_fff15c29e3e9ce58563787d8",
+      "credentialId": "credential_7612898a2a4a26ecc0b7fb89",
+      "deviceId": "device_80f6bab52cbb196f364875ad",
       "rawInDom": false,
       "rawInStorage": false,
-      "notice": "Pairing pair_4cb9419410371d018b73f159 confirmed; credential credential_83fea9f3e85800abc2cc3b5c is issued once. The raw device credential returned by the API was intentionally not displayed or stored in this page. Re-reading live state…",
+      "notice": "Pairing pair_069cd216718b8dd594c81ce3 confirmed; credential credential_7612898a2a4a26ecc0b7fb89 is issued once. The raw device credential returned by the API was intentionally not displayed or stored in this page. Re-reading live state…",
       "scopes": [
         "view",
         "submit_prompts",
@@ -151,7 +179,7 @@
       "sweep": {
         "expiredPairings": 0,
         "expiredCredentials": 0,
-        "at": "2026-12-22T15:52:59.354Z"
+        "at": "2026-12-22T17:05:22.002Z"
       }
     },
     "deviceRevoke": {
@@ -159,7 +187,7 @@
       "state": "revoked",
       "deviceButton": false,
       "credentialButton": false,
-      "revokedAt": "2026-12-22T15:52:59.354Z"
+      "revokedAt": "2026-12-22T17:05:22.002Z"
     },
     "mobile": {
       "viewport": "390×844",
@@ -180,7 +208,9 @@
         "formWidth": 332,
         "viewportWidth": 390
       },
-      "minButtonHeight": 38
+      "minButtonHeight": 38,
+      "phoneLinkHref": "/remote/",
+      "phoneState": "wired_local_loopback_lan_http"
     },
     "baselineUpdatesStatus503": 2,
     "noPageErrors": true,
@@ -200,7 +230,7 @@
   "dialogs": [
     {
       "type": "confirm",
-      "message": "Revoke paired device “W233 live phone” (device_fff15c29e3e9ce58563787d8)? All 1 credential(s) for this device are revoked and its open connections close immediately. This cannot be undone — pair the phone again."
+      "message": "Revoke paired device “W233 live phone” (device_80f6bab52cbb196f364875ad)? All 1 credential(s) for this device are revoked and its open connections close immediately. This cannot be undone — pair the phone again."
     }
   ],
   "consoleErrors": [
@@ -209,14 +239,14 @@
   ],
   "pageErrors": [],
   "serverErrors": [
-    "503 http://127.0.0.1:62302/api/v1/updates/status",
-    "503 http://127.0.0.1:62302/api/v1/updates/status"
+    "503 http://127.0.0.1:59455/api/v1/updates/status",
+    "503 http://127.0.0.1:59455/api/v1/updates/status"
   ],
   "requestFailures": [],
   "limits": [
     "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.",
     "Temp in-memory SQLite + a fresh temp data dir + loopback test IdP. The pairing, device, credential, command, audit and travel data are synthetic; no real owner data, paid provider, external tool or notification delivery is involved.",
-    "No mobile network transport, relay, push provider, QR renderer or phone UI exists in this slice: the phone is simulated by the owner-bridged claim route and by the host service seeding command status.",
+    "The w243 phone transport is a same-origin /remote/ page over loopback/LAN HTTP only. No TLS, relay, push provider, Tailscale/WireGuard, public-internet exposure, real phone or off-LAN verification is included; the pairing and command data remain simulated through the owner-bridged claim route and Node host-service seeding.",
     "The UI never acknowledges or executes commands. The one host-receipted command is seeded in Node through the real remoteControl service acknowledgeCommand with a receipt; the UI only reads GET /commands.",
     "Travel readiness is read from the real evaluator over the safe runtime snapshot; it reports Untested. No off-LAN access, remote wake or offline emergency-stop delivery is claimed or tested.",
     "Only Chromium desktop 1440×900 and mobile 390×844 viewport emulation are covered; no pixel-diff baseline is asserted.",

@@ -469,6 +469,40 @@ function remoteAuditFixture() {
     { seq: 3, at: iso(now - 5000), action: 'command_settled', detail: { outcome: 'executed' } },
   ];
 }
+function remoteStatusFixture(server) {
+  const activeCredentials = server.credentials.filter((c) => c.state === 'active').length;
+  const pendingPairings = [...server.pairings.values()].filter((p) => p.status === 'pending' || p.status === 'claimed').length;
+  return {
+    hostId: 'host-w233', schema: 'v7.remoteControl.state.v1', version: 1,
+    stats: {
+      credentialCount: server.credentials.length, activeCredentials, pendingPairings,
+      connectionCount: 0, connectedConnections: 0, commandCount: server.commands.length,
+      eventBufferCount: 0, latestSeq: 0, snapshotRevision: 0, auditCount: server.audit.length,
+    },
+    journal: { entries: 4, limit: 5000 },
+    persistence: { storage: 'workforce_settings', key: 'v7.remoteControl.state.v1', updatedAt: iso(Date.now()) },
+    transport: {
+      ownerDesktopApi: 'wired', mobileNetworkTransport: 'not_wired_in_this_slice',
+      relay: 'not_wired_in_this_slice', pushProvider: 'not_configured', pairedMobileUsesOwnerCookie: false,
+    },
+    mobileTransport: {
+      state: 'wired_local_loopback_lan_http',
+      phonePage: '/remote/',
+      apiBase: '/api/v1/remote-mobile',
+      transport: 'same-origin HTTP over loopback or a host-allowed LAN address',
+      relay: 'not_configured',
+      pushProvider: 'not_configured',
+      tls: false,
+      offLanVerified: false,
+      publicInternetExposure: 'not_supported_by_this_slice',
+      ownerCookieAccepted: false,
+      credentialHeader: 'Authorization: Bearer <device-credential>',
+    },
+    scopes: { grantable: [...REMOTE_SCOPE_LIST], descriptions: REMOTE_SCOPE_DESCRIPTIONS, fullAdminGrantable: false },
+    commands: { kinds: ['submit_prompt', 'approve_scoped', 'emergency_stop'], acceptedStatus: 'pending', executedRequiresHostReceipt: true },
+    travel: { offLanVerified: false, remoteWakeSupported: false, offlineEmergencyStopGuaranteed: false },
+  };
+}
 
 function makeRemoteServer() {
   const server = {
@@ -522,25 +556,7 @@ function makeRemoteServer() {
       if (overridden !== undefined) return overridden;
     }
     if (pathname === '/api/v1/remote-control/status' && method === 'GET') {
-      const activeCredentials = server.credentials.filter((c) => c.state === 'active').length;
-      const pendingPairings = pendingList().length;
-      return jsonResponse({
-        hostId: 'host-w233', schema: 'v7.remoteControl.state.v1', version: 1,
-        stats: {
-          credentialCount: server.credentials.length, activeCredentials, pendingPairings,
-          connectionCount: 0, connectedConnections: 0, commandCount: server.commands.length,
-          eventBufferCount: 0, latestSeq: 0, snapshotRevision: 0, auditCount: server.audit.length,
-        },
-        journal: { entries: 4, limit: 5000 },
-        persistence: { storage: 'workforce_settings', key: 'v7.remoteControl.state.v1', updatedAt: iso(Date.now()) },
-        transport: {
-          ownerDesktopApi: 'wired', mobileNetworkTransport: 'not_wired_in_this_slice',
-          relay: 'not_wired_in_this_slice', pushProvider: 'not_configured', pairedMobileUsesOwnerCookie: false,
-        },
-        scopes: { grantable: [...REMOTE_SCOPE_LIST], descriptions: REMOTE_SCOPE_DESCRIPTIONS, fullAdminGrantable: false },
-        commands: { kinds: ['submit_prompt', 'approve_scoped', 'emergency_stop'], acceptedStatus: 'pending', executedRequiresHostReceipt: true },
-        travel: { offLanVerified: false, remoteWakeSupported: false, offlineEmergencyStopGuaranteed: false },
-      });
+      return jsonResponse(remoteStatusFixture(server));
     }
     if (pathname === '/api/v1/remote-control/scopes' && method === 'GET') {
       return jsonResponse({
@@ -761,6 +777,8 @@ test('Remote Control static: real /api/v1/remote-control routes, additive Settin
     'data-remote-travel-status="${esc(status)}"', 'data-remote-audit-list="1"',
     'data-remote-challenge-code="1"', 'data-remote-challenge-qr="1"', 'data-remote-copy="manual"',
     'data-remote-copy="qr"', 'data-remote-claim-form="1"', 'data-remote-confirm-form="1"',
+    'data-remote-mobile-transport="1"', 'data-remote-phone-link="1"',
+    'data-remote-mobile-limitations="1"', 'data-remote-mobile-transport-state=',
   ]) assert.ok(SOURCE.includes(needle), `source ships ${needle}`);
   for (const route of ['/api/v1/remote-control/status', '/api/v1/remote-control/scopes', '/api/v1/remote-control/pairings',
     '/api/v1/remote-control/devices', '/api/v1/remote-control/commands', '/api/v1/remote-control/audit',
@@ -781,7 +799,12 @@ test('Remote Control static: real /api/v1/remote-control routes, additive Settin
   assert.equal(block.includes('localStorage'), false, 'no credential/token storage in localStorage');
   assert.equal(block.includes('sessionStorage'), false, 'no credential/token storage in sessionStorage');
   assert.ok(block.includes('never displayed or stored'), 'the UI states the one-time credential is never displayed/stored');
-  assert.ok(block.includes('Mobile transport not included'), 'the UI states mobile transport is not included');
+  assert.equal(block.includes('Mobile transport not included'), false, 'stale "no mobile transport" copy is gone');
+  assert.equal(block.includes('No mobile network transport'), false, 'stale "no mobile network transport" copy is gone');
+  assert.ok(block.includes('mobileTransport'), 'the card reads the additive mobileTransport truth');
+  assert.ok(block.includes('HTTPS is required for the service worker and an installable PWA'), 'limitations state the PWA HTTPS requirement');
+  assert.ok(block.includes('Local loopback/LAN HTTP only — not off-LAN verified'), 'limitations stay local-http only');
+  assert.ok(block.includes('target="_blank" rel="noopener"'), 'the phone page link opens a new tab without opener');
   assert.equal(SOURCE.includes('data-settings-section="remote-control"'), false, 'remote control stays outside the canonical 15-section namespace');
 
   assert.equal(api.SETTINGS_SEARCH_SECTIONS.length, 15, 'canonical 15-section index untouched');
@@ -799,6 +822,7 @@ test('Remote Control static: real /api/v1/remote-control routes, additive Settin
   assert.equal(tail.includes('url(') || tail.includes('@import'), false, 'no external assets in remote CSS');
   assert.ok(CSS.includes('.v7r-code'), 'remote code CSS exists');
   assert.ok(CSS.includes('@media (max-width: 620px)'), 'remote mobile breakpoint exists');
+  assert.ok(CSS.includes('.v7r-phone-link'), 'phone page link CSS exists');
 });
 
 // ---------------------------------------------------------------------------
@@ -910,9 +934,11 @@ test('Remote Control render: loading/idle placeholders, real status/scopes/pairi
   let html = remoteBody(h);
   assert.ok(html.includes('host-w233'));
   assert.ok(html.includes('data-remote-transport-note="1"'));
-  assert.ok(html.includes('Mobile transport not included.'));
-  assert.ok(html.includes('Owner desktop API: wired'));
-  assert.ok(html.includes('mobile network transport: not_wired_in_this_slice'));
+  assert.ok(html.includes('data-remote-section="phone-transport"'));
+  assert.ok(html.includes('data-remote-mobile-transport-state="wired_local_loopback_lan_http"'));
+  assert.ok(html.includes('<dt>Owner desktop API</dt><dd>wired'));
+  assert.equal(html.includes('not_wired_in_this_slice'), false, 'legacy slice value is not rendered as current transport truth');
+  assert.equal(html.includes('Mobile transport not included'), false, 'stale transport copy is not rendered');
   assert.equal(countOf(html, 'data-remote-scope="'), 4, 'four real scopes rendered');
   assert.ok(html.includes('Full Admin is never grantable (confirmed false)'));
   assert.ok(html.includes('stop_current_task'));
@@ -1358,4 +1384,113 @@ test('Remote Control revoke/sweep: confirm gate, exact empty bodies, real re-rea
   assert.ok(remoteBody(h).includes('data-remote-section="devices"'));
 });
 
+// ---------------------------------------------------------------------------
+// 7. Additive mobileTransport truth, /remote/ link, limitations, fallbacks
+// ---------------------------------------------------------------------------
+test('Remote Control phone transport: real additive mobileTransport truth, /remote/ link with noopener, honest limitations, and absent/unknown/malformed fallback', async () => {
+  const server = makeRemoteServer();
+  const h = attachRemote(createHarness({ url: CODE_BOOT }), server);
+  await openRemote(h);
+  const ui = h.api.settingsRemoteUi;
+  assert.equal(ui.status.transport.mobileNetworkTransport, 'not_wired_in_this_slice', 'legacy w230 field stays in the API shape');
+  assert.equal(ui.status.mobileTransport.state, 'wired_local_loopback_lan_http', 'UI reads the additive mobileTransport block');
+  assert.equal(ui.status.mobileTransport.phonePage, '/remote/');
 
+  let html = remoteBody(h);
+  assert.ok(html.includes('data-remote-mobile-transport="1"'));
+  assert.ok(html.includes('data-remote-mobile-transport-reported="true"'));
+  assert.ok(html.includes('data-remote-mobile-transport-available="true"'));
+  assert.ok(html.includes('data-remote-mobile-transport-state="wired_local_loopback_lan_http"'));
+  assert.ok(html.includes('<code>wired_local_loopback_lan_http</code>'), 'the reported state is shown from the real API field');
+  assert.ok(html.includes('Transport</dt><dd>same-origin HTTP over loopback or a host-allowed LAN address'), 'transport facts come from the additive block');
+  assert.ok(html.includes('Off-LAN verified</dt><dd>not verified'), 'off-LAN is not claimed');
+  assert.ok(html.includes('TLS</dt><dd>not provided — plain HTTP'), 'TLS absence is shown honestly');
+  assert.ok(html.includes('data-remote-phone-link-row="1"'));
+  assert.equal(countOf(html, 'data-remote-phone-link="1"'), 1, 'exactly one phone page link');
+  const link = html.match(/<a[^>]*data-remote-phone-link="1"[^>]*>/);
+  assert.ok(link, 'phone page link anchor exists');
+  assert.match(link[0], /href="\/remote\/"/);
+  assert.match(link[0], /target="_blank"/);
+  assert.match(link[0], /rel="noopener"/);
+  assert.equal(/href="(?:https?:)?\/\//.test(link[0]), false, 'the phone link stays same-origin');
+  assert.ok(html.includes('data-remote-mobile-limitations="1"'));
+  assert.ok(html.includes('HTTPS is required for the service worker and an installable PWA'));
+  assert.ok(html.includes('Local loopback/LAN HTTP only — not off-LAN verified'));
+  assert.ok(html.includes('plain HTTP on a LAN address the page still loads, but it is not installable'));
+  assert.ok(html.includes('a real phone or off-LAN access has not been verified'));
+  assert.equal(html.includes('Mobile transport not included'), false);
+  assert.equal(html.includes('No mobile network transport'), false);
+  assert.equal(html.includes('not_wired_in_this_slice'), false, 'the legacy slice value is not presented as the current truth');
+
+  const statusOverride = (mutate) => ({ method, pathname }) => {
+    if (method === 'GET' && pathname === '/api/v1/remote-control/status') {
+      const payload = remoteStatusFixture(server);
+      mutate(payload);
+      return jsonResponse(payload);
+    }
+    return undefined;
+  };
+
+  // Absent additive block (older runtime): still a valid status, rest of the card renders,
+  // availability is not claimed and no /remote/ link is shown.
+  server.override = statusOverride((payload) => { delete payload.mobileTransport; });
+  assert.equal(await h.api.refreshSettingsRemote(), true, 'missing mobileTransport is a valid older status shape');
+  html = remoteBody(h);
+  assert.ok(html.includes('data-remote-mobile-transport-reported="false"'));
+  assert.ok(html.includes('data-remote-mobile-transport-available="false"'));
+  assert.ok(html.includes('data-remote-mobile-transport-fallback="1"'));
+  assert.ok(html.includes('does not report the additive'));
+  assert.equal(html.includes('data-remote-mobile-transport-state='), false);
+  assert.equal(html.includes('data-remote-phone-link="1"'), false, 'no phone link without reported transport');
+  assert.ok(html.includes('data-remote-section="status"'), 'host status still renders on fallback');
+  assert.ok(html.includes('host-w233'));
+  assert.equal(ui.status.transport.mobileNetworkTransport, 'not_wired_in_this_slice', 'legacy field still present but ignored for availability');
+
+  // Malformed, state-less, non-record and unsafe-phonePage variants all stay fail-closed:
+  // the response is accepted (no stale-data wipe) and availability/link are not claimed.
+  const badShapes = [
+    null,
+    'not-a-record',
+    {},
+    { state: 7, phonePage: '/remote/' },
+    { state: 'wired_local_loopback_lan_http' },
+    { state: 'wired_local_loopback_lan_http', phonePage: 'https://evil.example/remote/' },
+    { state: 'wired_local_loopback_lan_http', phonePage: '//evil.example/remote/' },
+    { state: 'wired_local_loopback_lan_http', phonePage: 'javascript:alert(1)' },
+    { state: 'wired_local_loopback_lan_http', phonePage: '/remote/\\evil' },
+  ];
+  for (const bad of badShapes) {
+    server.override = statusOverride((payload) => { payload.mobileTransport = bad; });
+    assert.equal(await h.api.refreshSettingsRemote(), true, `bad mobileTransport ${JSON.stringify(bad)} is treated as a reported fallback, not a failed load`);
+    html = remoteBody(h);
+    assert.equal(html.includes('data-remote-phone-link="1"'), false, 'no phone link for missing/unsafe phonePage');
+    assert.equal(html.includes('data-remote-mobile-transport-available="true"'), false, 'no availability claim without a safe reported page');
+    assert.ok(html.includes('data-remote-section="phone-transport"'));
+    assert.ok(html.includes('data-remote-section="status"'), 'rest of the live card remains visible');
+  }
+
+  // A reported but unrecognised state is shown verbatim without an availability claim.
+  server.override = statusOverride((payload) => {
+    payload.mobileTransport = { ...payload.mobileTransport, state: 'wired_fixture_unknown_state', phonePage: '/remote/?fixture=1' };
+  });
+  assert.equal(await h.api.refreshSettingsRemote(), true);
+  html = remoteBody(h);
+  assert.ok(html.includes('data-remote-mobile-transport-state="wired_fixture_unknown_state"'));
+  assert.ok(html.includes('does not recognise as an available phone transport'));
+  assert.ok(html.includes('data-remote-mobile-transport-available="false"'));
+  assert.equal(html.includes('data-remote-phone-link="1"'), false, 'unrecognised state is not rendered as an available link');
+
+  // The link href is the runtime-reported phonePage (not a hard-coded URL) when it is a safe same-origin path.
+  server.override = statusOverride((payload) => {
+    payload.mobileTransport = { ...payload.mobileTransport, phonePage: '/remote/?via=status' };
+  });
+  assert.equal(await h.api.refreshSettingsRemote(), true);
+  html = remoteBody(h);
+  assert.match(html, /<a[^>]*href="\/remote\/\?via=status"[^>]*data-remote-phone-link="1"/, 'href comes from the real mobileTransport.phonePage');
+  assert.ok(html.includes('target="_blank" rel="noopener"'));
+
+  server.override = null;
+  assert.equal(await h.api.refreshSettingsRemote(), true);
+  html = remoteBody(h);
+  assert.match(html, /<a[^>]*href="\/remote\/"[^>]*data-remote-phone-link="1"/, 'baseline link points at /remote/');
+});

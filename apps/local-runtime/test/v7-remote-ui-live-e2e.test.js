@@ -15,7 +15,9 @@
 // and the host service seeds one pending command plus one host-receipted
 // command for the read-only commands list. Device revoke, travel readiness,
 // audit and sweep then run through the real routes at 1440×900 and 390×844.
-// No mobile network transport exists or is claimed.
+// The additive status.mobileTransport block (w243) is read by the card: it links
+// to the public same-origin /remote/ page over loopback/LAN HTTP only. No TLS,
+// relay, push, real-phone or off-LAN proof is claimed.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -136,7 +138,7 @@ test('V7 Remote Control UI live E2E — real Chromium + temp runtime + loopback 
     limits: [
       'Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.',
       'Temp in-memory SQLite + a fresh temp data dir + loopback test IdP. The pairing, device, credential, command, audit and travel data are synthetic; no real owner data, paid provider, external tool or notification delivery is involved.',
-      'No mobile network transport, relay, push provider, QR renderer or phone UI exists in this slice: the phone is simulated by the owner-bridged claim route and by the host service seeding command status.',
+      'The w243 phone transport is a same-origin /remote/ page over loopback/LAN HTTP only. No TLS, relay, push provider, Tailscale/WireGuard, public-internet exposure, real phone or off-LAN verification is included; the pairing and command data remain simulated through the owner-bridged claim route and Node host-service seeding.',
       'The UI never acknowledges or executes commands. The one host-receipted command is seeded in Node through the real remoteControl service acknowledgeCommand with a receipt; the UI only reads GET /commands.',
       'Travel readiness is read from the real evaluator over the safe runtime snapshot; it reports Untested. No off-LAN access, remote wake or offline emergency-stop delivery is claimed or tested.',
       'Only Chromium desktop 1440×900 and mobile 390×844 viewport emulation are covered; no pixel-diff baseline is asserted.',
@@ -304,7 +306,8 @@ test('V7 Remote Control UI live E2E — real Chromium + temp runtime + loopback 
     assert.equal(initialNav.group, true, 'Remote Control has its own labelled nav group');
     assert.match(initialNav.ownerNote, /Owner-only/);
     assert.equal(initialNav.scopeRows, 4, 'the four real grantable scopes rendered');
-    assert.match(initialNav.transportNote, /No mobile network transport/);
+    assert.match(initialNav.transportNote, /additive mobileTransport/);
+    assert.match(initialNav.transportNote, /not used for this card/);
 
     await page.locator('#v3-settings-search').fill('handshake');
     await page.waitForFunction(() => {
@@ -336,18 +339,62 @@ test('V7 Remote Control UI live E2E — real Chromium + temp runtime + loopback 
     assert.equal(statusTruth.body.transport.mobileNetworkTransport, 'not_wired_in_this_slice');
     assert.equal(statusTruth.body.transport.ownerDesktopApi, 'wired');
     assert.equal(statusTruth.body.scopes.fullAdminGrantable, false);
+    assert.equal(statusTruth.body.mobileTransport.state, 'wired_local_loopback_lan_http');
+    assert.equal(statusTruth.body.mobileTransport.phonePage, '/remote/');
+    assert.equal(statusTruth.body.mobileTransport.tls, false);
+    assert.equal(statusTruth.body.mobileTransport.offLanVerified, false);
     const statusView = await page.evaluate(() => ({
       hostId: [...document.querySelectorAll('[data-remote-section="status"] code')].map((el) => el.textContent.trim())[0] || '',
       text: document.querySelector('[data-remote-section="status"]')?.textContent || '',
       fullAdmin: document.querySelector('[data-remote-section="scopes"]')?.textContent || '',
+      phoneSection: document.querySelector('[data-remote-section="phone-transport"]')?.textContent || '',
+      phoneReported: document.querySelector('[data-remote-mobile-transport]')?.getAttribute('data-remote-mobile-transport-reported') || '',
+      phoneAvailable: document.querySelector('[data-remote-mobile-transport]')?.getAttribute('data-remote-mobile-transport-available') || '',
+      phoneState: document.querySelector('[data-remote-mobile-transport]')?.getAttribute('data-remote-mobile-transport-state') || '',
+      phoneLinkHref: document.querySelector('[data-remote-phone-link]')?.getAttribute('href') || '',
+      phoneLinkTarget: document.querySelector('[data-remote-phone-link]')?.getAttribute('target') || '',
+      phoneLinkRel: document.querySelector('[data-remote-phone-link]')?.getAttribute('rel') || '',
+      phoneLinkVisible: (() => {
+        const link = document.querySelector('[data-remote-phone-link]');
+        if (!link) return false;
+        const rect = link.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      })(),
+      limitations: document.querySelector('[data-remote-mobile-limitations="1"]')?.textContent || '',
     }));
-    assert.ok(statusView.text.includes('Mobile transport not included.'));
-    assert.ok(statusView.text.includes('not_wired_in_this_slice'));
+    assert.equal(statusView.phoneReported, 'true', 'the additive mobileTransport block is rendered');
+    assert.equal(statusView.phoneAvailable, 'true', 'availability comes from the real status.');
+    assert.equal(statusView.phoneState, statusTruth.body.mobileTransport.state, 'the real mobileTransport.state is shown');
+    assert.ok(statusView.phoneSection.includes('wired_local_loopback_lan_http'));
+    assert.equal(statusView.phoneLinkHref, '/remote/', 'link points at the same-origin /remote/ page');
+    assert.equal(statusView.phoneLinkTarget, '_blank');
+    assert.match(statusView.phoneLinkRel, /noopener/);
+    assert.equal(statusView.phoneLinkVisible, true, 'the phone page link is visible');
+    assert.match(statusView.limitations, /HTTPS is required for the service worker and an installable PWA/);
+    assert.match(statusView.limitations, /Local loopback\/LAN HTTP only — not off-LAN verified/);
+    assert.match(statusView.limitations, /real phone or off-LAN access has not been verified/);
+    assert.equal(statusView.text.includes('Mobile transport not included'), false, 'stale transport copy is gone');
+    assert.equal(statusView.text.includes('not_wired_in_this_slice'), false, 'legacy slice value is not shown as current truth');
     assert.match(statusView.fullAdmin, /Full Admin is never grantable \(confirmed false\)/);
+    const phoneProbe = await page.evaluate(async () => {
+      const res = await fetch('/remote/', { credentials: 'omit' });
+      const text = await res.text();
+      return {
+        status: res.status,
+        hasTitle: text.includes('<title>Shall Remote — paired device</title>'),
+        hasPairForm: text.includes('id="pair-form"'),
+      };
+    });
+    assert.equal(phoneProbe.status, 200, 'the linked /remote/ page is really served same-origin');
+    assert.equal(phoneProbe.hasTitle, true);
+    assert.equal(phoneProbe.hasPairForm, true);
     await scrollToTopOf('#v3-settings-remote-control');
     await sleep(120);
     await shot('v7-remote-ui-desktop.png');
-    evidence.checks.initialStatus = { ...statusView, hostId: statusTruth.body.hostId, transport: statusTruth.body.transport };
+    evidence.checks.initialStatus = {
+      ...statusView, hostId: statusTruth.body.hostId, transport: statusTruth.body.transport,
+      mobileTransport: statusTruth.body.mobileTransport, phoneProbe,
+    };
 
     // ------------------------------------------------------------------
     // 3. Create a real pairing challenge: ephemeral QR payload/manual code,
@@ -692,12 +739,17 @@ test('V7 Remote Control UI live E2E — real Chromium + temp runtime + loopback 
       travelStatus: document.querySelector('[data-remote-travel-status]')?.textContent?.trim() || '',
       revokedRow: document.querySelector(`[data-remote-device="${devId}"]`)?.getAttribute('data-remote-device-state') || '',
       rawInDom: (document.body.textContent || '').includes(raw) || document.documentElement.innerHTML.includes(raw),
+      phoneLinkHref: document.querySelector('[data-remote-phone-link]')?.getAttribute('href') || '',
+      phoneState: document.querySelector('[data-remote-mobile-transport]')?.getAttribute('data-remote-mobile-transport-state') || '',
     }), { raw: rawCredential, devId: deviceId });
     assert.equal(mobileContent.travelStatus, 'Needs attention', 'after the only paired device is revoked, travel readiness honestly reports Needs attention (no eligible active paired device)');
     assert.equal(mobileContent.rawInDom, false, 'raw one-time device credential still absent from the mobile DOM');
+    assert.equal(mobileContent.phoneLinkHref, '/remote/', 'the phone link is present at 390×844');
+    assert.equal(mobileContent.phoneState, 'wired_local_loopback_lan_http', 'the additive transport state is present at 390×844');
     evidence.checks.mobile = {
       viewport: '390×844', collapsedByDefault: true, toggleOpened: true, navClickFocusedRemote: true,
       overflow: mobileOverflow, formOverflow: mobileFormOverflow, minButtonHeight: mobileOverflow.minButtonHeight,
+      phoneLinkHref: mobileContent.phoneLinkHref, phoneState: mobileContent.phoneState,
     };
 
     // ------------------------------------------------------------------
@@ -728,4 +780,3 @@ test('V7 Remote Control UI live E2E — real Chromium + temp runtime + loopback 
     for (const [key, value] of savedShallEnv) process.env[key] = value;
   }
 });
-
