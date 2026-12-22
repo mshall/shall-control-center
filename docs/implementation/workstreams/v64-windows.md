@@ -198,11 +198,12 @@ Artifacts (in this worktree, gitignored):
 
 | Channel | ZIP | Bytes | SHA-256 |
 | --- | --- | --- | --- |
-| stable | `artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.zip` | {{STABLE_SIZE}} | `{{STABLE_SHA}}` |
-| development | `artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip` | {{DEV_SIZE}} | `{{DEV_SHA}}` |
+| stable | `artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.zip` | 45,795,083 | `125ab5398a3c3839ce94361958f7184ccdce79a0a7d25f9351b8b44f81281c78` |
+| development | `artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip` | 45,808,890 | `6e359b581067f7d67ee2eda1c250f431b4ee5139e30365ab9f156082563eb06e` |
 
+Sidecar sha256: stable manifest `4c9435f540ff5687b85c4d2e424a2db8f3aef9f096972a2dbbfe5225fefef564`, dev manifest `7f416fa8a3df1b997f823ddf61301f1363e0cc0cf7642625e13ebe325671db2e`.
 Each has a sibling `<name>.manifest.json` and `<name>.zip.sha256`. Both were
-rebuilt on a clean tree at code commit `{{CODE_COMMIT}}`
+rebuilt on a clean tree at code commit `0ceccbb2f6feb66e95c1dc30650aa53031ca6dac`
 (`sources.git.dirty=false`; the docs-only commit that fills this table is the
 tip and is not part of the packaged runtime). Version is `package.json`'s
 `0.1.0` (override with `--version`).
@@ -274,7 +275,7 @@ $zip  = 'C:\Path\To\Shall-Control-Center-0.1.0-windows-x64-portable.zip'
 $dest = 'C:\Shall Windows Test'
 $root = Join-Path $dest 'Shall-Control-Center-0.1.0-windows-x64-portable'
 '{0}.{1}' -f $PSVersionTable.PSVersion.Major, $PSVersionTable.PSVersion.Minor   # expect 5.1
-Get-FileHash -Algorithm SHA256 -LiteralPath $zip | Format-List                   # compare with {{STABLE_SHA}}
+Get-FileHash -Algorithm SHA256 -LiteralPath $zip | Format-List                   # compare with 125ab5398a3c3839ce94361958f7184ccdce79a0a7d25f9351b8b44f81281c78
 Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force
 $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'package-manifest.json') | ConvertFrom-Json
 $bad = @()
