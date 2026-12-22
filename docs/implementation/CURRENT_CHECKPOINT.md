@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-311 - V7.1 P0-01 first vertical slice merged; core suite 2465 tests
+
+**Status: active; P0-01 Partial; full core suite 2465/2421/0/44; secret scan 0; no workers.**
+
+- w265 merged (fae5184/2e8b6fb): lifecycleRuntime.js + app.js owner routes /api/v1/v7/lifecycle (status/runs/create/plan/run/advance/stop/revoke/resume), persisted v7.lifecycle.run.<runId>; goal snapshot/digest editable plan/tasks/criteria; explicit Run expectedRevision confirm deriv owner; same owner POST /api/v1/prompts route in-process through existing DurablePromptScheduler (no second queue); worker claim fail-closed lifecycle admission + outcome hook; independent reviewer distinct identity fresh conversation clean text, seeded defect -> max correction -> re-review -> ready_for_integration + prDraft metadata only; evidence criterion verified from worker result; duplicate Run/advance, stale lease, restart, revoked/suspended, workspace moved, stop/revoke cancel, resume preview+confirm; no raw output/secrets. 3 fixture tests real SQLite 67 migrations/temp repo/node test; 36 related regression. Limits: no integration queue/merge/PR/delivery; real LocalCodingAgent/provider workers do not emit lifecycleResult yet; fixture only not real provider; policy/budget/egress/stop partial; no UI; single SQLite serialization, no MAC. V7.1-V8.0 register adopted 0086347; P0-01 now Partial. No workers.
+
 ## CP-2026-12-22-310 - V7.1-V8.0 consolidated directive read in full; Context Manager prompt injection merged; P0-01 worker started
 
 **Status: active; V7.1-V8.0 backlog adopted; w264 merged; w265 P0-01 running.**
