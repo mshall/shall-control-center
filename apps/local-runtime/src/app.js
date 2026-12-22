@@ -46,6 +46,9 @@ import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lif
 import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { createV7ExecutionPolicyRuntime } from './executionPolicyRuntime.js';
+// V7.1 P0-02: ONE execution boundary facade composing policy + spending +
+// egress with a single classification/destination snapshot and one decision.
+import { createExecutionBoundaryFacade } from './executionBoundaryFacade.js';
 import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
 } from './lifecycleEvidence.js';
@@ -791,6 +794,12 @@ export function createApp({
   // dispatch/retry; an owner write through /api/v1/v7/policy/* also activates
   // the persisted state. Default OFF keeps every existing flow unchanged.
   v7ExecutionPolicy = process.env.SHALL_V7_EXECUTION_POLICY === '1',
+  // V7.1 P0-02 execution boundary facade. OPT-IN and DEFAULT OFF: when ON the
+  // three component runtimes are activated and driven through ONE facade
+  // (policy -> spending -> egress) with one effective classification snapshot
+  // and one decision per phase. With it OFF every existing flow/flag is
+  // unchanged. See docs/implementation/workstreams/v7-execution-boundary-facade.md.
+  v7BoundaryFacade = process.env.SHALL_V7_BOUNDARY_FACADE === '1',
   // V7.1 P0-12 real wall-time qualification runner. Auto-tick is OPT-IN and
   // DEFAULT OFF (SHALL_V7_QUALIFICATION_TICK=1 or this createApp option). It
   // runs ONLY inside the existing schedule tick timer — no new timer — and
@@ -832,6 +841,11 @@ export function createApp({
     } catch { return Date.now(); }
   })();
   const v7ReadinessCapturedAt = new Date(v7ReadinessCapturedAtMs).toISOString();
+  // V7.1 P0-02: activating the facade activates the three component runtimes
+  // it composes (policy, unified spending, egress) — one flag, one order.
+  // It is DEFAULT OFF: none of the existing flags/flows change without it.
+  const v7BoundaryFacadeOn = v7BoundaryFacade === true;
+  let v7Boundary = null;
 
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -846,7 +860,7 @@ export function createApp({
   const v7Egress = createV7EgressRuntime({
     db,
     now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
-    enabled: v7EgressEnforcement === true,
+    enabled: v7EgressEnforcement === true || v7BoundaryFacadeOn,
     region: v7EgressRegion,
   });
   // V6.4 O01 durable offline outbox. Constructing the service ensures its four
@@ -898,7 +912,16 @@ export function createApp({
     // The guarded fetch evaluates the exact outbound body + destination as the
     // `telemetry` channel immediately before the real fetch; no-op when egress
     // enforcement is inactive.
-    fetchImpl: v7Egress.wrapWebhookFetch(typeof v7EgressWebhookFetch === 'function' ? v7EgressWebhookFetch : globalThis.fetch),
+    // V7.1 P0-02: when the boundary facade is ON the webhook remote adapter
+    // goes through the facade module too (it delegates to the same egress
+    // final gate on the exact body + destination). Lazy because the facade is
+    // composed after this deliverer; when OFF the existing egress wrapper runs.
+    fetchImpl: (url, init) => {
+      const base = typeof v7EgressWebhookFetch === 'function' ? v7EgressWebhookFetch : globalThis.fetch;
+      return v7BoundaryFacadeOn && v7Boundary
+        ? v7Boundary.wrapWebhookFetch(base)(url, init)
+        : v7Egress.wrapWebhookFetch(base)(url, init);
+    },
     now: () => new Date(v7Egress.now()),
   });
   const proactiveOsNotifier = new ProactiveOsNotifier({ db, proactive, ...(typeof proactiveOsSender === 'function' ? { sender: proactiveOsSender } : {}) });
@@ -1337,7 +1360,7 @@ export function createApp({
   const v7Policy = createV7ExecutionPolicyRuntime({
     db,
     now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
-    enabled: v7ExecutionPolicy === true,
+    enabled: v7ExecutionPolicy === true || v7BoundaryFacadeOn,
     ownerUserId: bootstrap.owner.id,
     ownerAccountId: () => authInstanceOwnerAccountId(),
     authGateEnabled: () => authRouteGateEnabled,
@@ -6153,9 +6176,18 @@ export function createApp({
   // facts; a valid approval is consumed once (persisted) BEFORE the call runs.
   // Returns null when allowed, or a blocked worker outcome.
   const v7PolicyFinalGate = (run, destination) => {
-    if (!v7Policy || typeof v7Policy.isEnforced !== 'function' || !v7Policy.isEnforced()) return null;
+    const viaBoundaryFacade = Boolean(v7BoundaryFacadeOn && v7Boundary && typeof v7Boundary.isEnforced === 'function' && v7Boundary.isEnforced());
+    if (!viaBoundaryFacade && (!v7Policy || typeof v7Policy.isEnforced !== 'function' || !v7Policy.isEnforced())) return null;
     let result;
-    try { result = v7Policy.evaluatePromptDispatch(run, { phase: 'side_effect', destination }); }
+    try {
+      // V7.1 P0-02: when the facade is ON it resolves the ONE classification
+      // snapshot, evaluates policy at the real destination, consumes an exact
+      // approval once and registers the same classification for the egress
+      // final gate on the exact outgoing payload bytes.
+      result = viaBoundaryFacade
+        ? v7Boundary.authorizePromptSideEffect(run, destination)
+        : v7Policy.evaluatePromptDispatch(run, { phase: 'side_effect', destination });
+    }
     catch (error) {
       result = { allowed: false, code: error?.code ?? 'execution_policy/evaluation_failed',
         reasons: [{ code: error?.code ?? 'execution_policy/evaluation_failed', message: error?.message ?? 'execution policy evaluation failed' }] };
@@ -7254,7 +7286,30 @@ export function createApp({
     // same pure decision is evaluated again immediately before dispatch below.
     // No approval is consumed here (only the final pre-side-effect gate does).
     let v7PolicyClaim = null;
-    if (v7Policy.isEnforced()) {
+    let v7BudgetGate = null;
+    if (v7BoundaryFacadeOn && v7Boundary) {
+      // V7.1 P0-02: ONE claim decision through the facade: policy claim decision
+      // first, then ONE spending reservation. No approval is consumed here.
+      try { v7PolicyClaim = v7Boundary.claimPrompt(restored); }
+      catch (error) {
+        v7PolicyClaim = { allowed: false, decision: 'deny', code: error?.code ?? 'execution_boundary/claim_error',
+          reasons: [{ code: error?.code ?? 'execution_boundary/claim_error', message: error?.message ?? 'execution boundary claim failed' }], disposition: 'blocked' };
+      }
+      if (v7PolicyClaim.disposition === 'waiting') {
+        try { v7HoldPromptForSpending(restored, v7PolicyClaim.spending ?? v7PolicyClaim); } catch { /* the hold marker is best effort */ }
+        return { status: 'waiting', error: `spending hold: ${v7PolicyClaim.code ?? 'spending_blocked'} — ${v7PolicyClaim.reasons?.[0]?.message ?? ''}`.slice(0, 1000) };
+      }
+      if (!v7PolicyClaim || v7PolicyClaim.allowed !== true) {
+        const code = v7PolicyClaim?.code ?? 'execution_policy/denied';
+        const message = v7PolicyClaim?.reasons?.[0]?.message ?? 'blocked by execution policy';
+        pushStep(run.id, 'Execution policy', `blocked at claim: ${code} · ${message}`.slice(0, 1000));
+        return { status: 'blocked', error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000), code };
+      }
+      v7BudgetGate = v7PolicyClaim.spending ?? null;
+      if (v7BudgetGate && v7BudgetGate.allowed === true) {
+        try { v7ClearPromptSpendingHold(restored); } catch { /* metadata cleanup only */ }
+      }
+    } else if (v7Policy.isEnforced()) {
       try { v7PolicyClaim = v7Policy.evaluatePromptDispatch(restored, { phase: 'claim' }); }
       catch (error) {
         v7PolicyClaim = { allowed: false, decision: 'deny', code: error?.code ?? 'execution_policy/evaluation_failed',
@@ -7270,8 +7325,7 @@ export function createApp({
     // V7 C1 (opt-in): reserve a bounded cost estimate atomically before a goal
     // dispatch round is consumed or any prompt/model dispatch starts. A denial
     // returns the prompt to waiting with a durable budget hold marker.
-    let v7BudgetGate = null;
-    if (v7UnifiedSpendingOn && v7Spending) {
+    if (!(v7BoundaryFacadeOn && v7Boundary) && v7UnifiedSpendingOn && v7Spending) {
       // V7.1 P0-04: ONE SpendingAuthority (never both gates) atomically
       // reserves the maximum for this prompt attempt before dispatch. A
       // denial holds the prompt in waiting with a durable spending-hold
@@ -7294,7 +7348,7 @@ export function createApp({
       if (v7BudgetGate && v7BudgetGate.allowed === true) {
         try { v7ClearPromptSpendingHold(restored); } catch { /* metadata cleanup only */ }
       }
-    } else {
+    } else if (!(v7BoundaryFacadeOn && v7Boundary)) {
       try { v7BudgetGate = v7Runtime?.reservePromptBudget?.(restored) ?? null; } catch (error) {
         v7BudgetGate = { allowed: false, code: 'budget_gate_error', reason: error?.message ?? String(error) };
       }
@@ -7328,7 +7382,23 @@ export function createApp({
     // with fresh facts (grant expiry/revocation, account switch, policy edits,
     // approval revocation all take effect; a queued retry cannot bypass them).
     let v7PolicyPreDispatch = null;
-    if (v7Policy.isEnforced()) {
+    if (v7BoundaryFacadeOn && v7Boundary) {
+      // V7.1 P0-02: facade re-evaluates policy with fresh facts immediately
+      // before dispatch. No second reservation is made (the claim-time one is
+      // reused); a deny releases it exactly once.
+      try { v7PolicyPreDispatch = v7Boundary.authorizePromptDispatch(restored); }
+      catch (error) {
+        v7PolicyPreDispatch = { allowed: false, decision: 'deny', code: error?.code ?? 'execution_policy/evaluation_failed',
+          reasons: [{ code: error?.code ?? 'execution_policy/evaluation_failed', message: error?.message ?? 'execution policy evaluation failed' }] };
+      }
+      if (!v7PolicyPreDispatch || v7PolicyPreDispatch.allowed !== true) {
+        const code = v7PolicyPreDispatch?.code ?? 'execution_policy/denied';
+        const message = v7PolicyPreDispatch?.reasons?.[0]?.message ?? 'blocked by execution policy';
+        try { v7Boundary.releasePromptClaim(restored.id, { reason: 'facade denied dispatch' }); v7SpendingMutated(); } catch { /* best effort */ }
+        pushStep(run.id, 'Execution policy', `blocked before dispatch: ${code} · ${message}`.slice(0, 1000));
+        return { status: 'blocked', error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000), code };
+      }
+    } else if (v7Policy.isEnforced()) {
       try { v7PolicyPreDispatch = v7Policy.evaluatePromptDispatch(restored, { phase: 'dispatch' }); }
       catch (error) {
         v7PolicyPreDispatch = { allowed: false, decision: 'deny', code: error?.code ?? 'execution_policy/evaluation_failed',
@@ -7560,7 +7630,7 @@ export function createApp({
   // workforce_settings untouched. State is tamper-evident (sha256 envelope)
   // and reloaded here at boot; a tampered/unreadable row fails closed (503 on
   // routes, prompt budget gate holds instead of dispatching).
-  v7UnifiedSpendingOn = v7UnifiedSpending === true;
+  v7UnifiedSpendingOn = v7UnifiedSpending === true || v7BoundaryFacadeOn;
   v7Spending = createSpendingRuntime({
     db,
     now: v7NowFn,
@@ -7614,6 +7684,26 @@ export function createApp({
       ...(note ? { note } : {}),
     }, 409);
   };
+
+  // V7.1 P0-02 execution boundary facade (opt-in, DEFAULT OFF). When ON it is
+  // the ONE caller of policy + spending + egress for the prompt, mobile, Night
+  // Shift and direct /api/v1/execute work-item boundaries: one classification
+  // snapshot, one decision per phase, one reservation, one approval
+  // consumption. The app's legacy per-layer gates below are skipped.
+  if (v7BoundaryFacadeOn) {
+    v7Boundary = createExecutionBoundaryFacade({
+      db,
+      policy: v7Policy,
+      spending: v7Spending,
+      egress: v7Egress,
+      enabled: true,
+      legacyBudgetGuard: v7LegacyBudgetGuard,
+      now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
+    });
+    if (typeof v7Egress.setBoundaryClassificationResolver === 'function') {
+      v7Egress.setBoundaryClassificationResolver(({ context, promptRun }) => v7Boundary.classificationForEgress(context, promptRun));
+    }
+  }
 
   // V7 C3 Context Manager + C4 encrypted backup runtime wiring. Two additive
   // workforce_settings rows (no migration); see docs/implementation/workstreams/
@@ -7694,6 +7784,14 @@ export function createApp({
     } : null;
     const metadata = {
       commandId,
+      // V7.1 P0-02: a Night Shift-materialized prompt is UNATTENDED work on the
+      // night_shift boundary. Without these server-stamped markers its
+      // claim/dispatch was evaluated as an ordinary supervised agent attempt.
+      // The execution policy runtime reads them and applies the unattended
+      // protections / forbidden actions (fail closed until those protections
+      // are wired to runtime evidence).
+      executionPolicy: { unattended: true },
+      v7ExecutionBoundary: { boundary: 'night_shift', source: 'night_shift_materializer' },
       nightShift: {
         version: 1,
         sessionId: session.id,
@@ -9312,6 +9410,13 @@ export function createApp({
     const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
     if (parsed.body?.confirm !== true) return c.json({ error: 'reset requires confirm:true', code: 'execution_policy/reset_confirmation_required' }, 400);
     try { return c.json(v7Policy.reset()); } catch (error) { return v7PolError(c, error); }
+  });
+  // V7.1 P0-02 execution boundary facade — owner-only read-only status.
+  app.get('/api/v1/v7/boundary/status', (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    if (!v7Boundary) return c.json({ schema: 'shall.executionBoundary.facade.v1', enabled: false, flagEnabled: false, flag: 'SHALL_V7_BOUNDARY_FACADE' });
+    try { return c.json({ ...v7Boundary.status(), flagEnabled: true }); }
+    catch (error) { return c.json({ error: error?.message ?? 'boundary status failed', code: error?.code ?? 'execution_boundary/status_failed' }, 500); }
   });
 
   // ---- C4 encrypted backup routes ------------------------------------------
@@ -10948,11 +11053,16 @@ export function createApp({
       const boundaryHeader = String(c.req.header('x-shall-execution-boundary') ?? '').toLowerCase();
       const admissionBoundary = ['mobile', 'night_shift'].includes(boundaryHeader) ? boundaryHeader : 'api';
       try {
-        v7PolicyAdmission = v7Policy.evaluatePromptAdmission({
+        const admissionInput = {
           prompt: { id, projectId: ctx.projectId, promptText: body.promptText, mode: requestedMode, permissionMode, metadata: suppliedPromptMetadata ?? {} },
           actor: { userId: actorUserId, sessionId: authContext?.session?.id ?? null },
           boundary: admissionBoundary,
-        });
+        };
+        // V7.1 P0-02: when the facade is ON it is the ONE admission decision
+        // (one classification snapshot); otherwise the existing policy gate.
+        v7PolicyAdmission = v7BoundaryFacadeOn && v7Boundary
+          ? v7Boundary.admitPrompt(admissionInput)
+          : v7Policy.evaluatePromptAdmission(admissionInput);
       } catch (error) {
         v7PolicyAdmission = { active: true, allowed: false, decision: 'deny', code: error?.code ?? 'execution_policy/admission_error',
           reasons: [{ code: error?.code ?? 'execution_policy/admission_error', message: error?.message ?? 'execution policy admission failed' }] };
@@ -11589,6 +11699,30 @@ export function createApp({
           ? () => principalAuthz.check(authContext, { type: 'project', id: item.project_id, action: 'execute' }).allowed === true
           : undefined,
       });
+      // V7.1 P0-02: direct POST /api/v1/execute/:workItemId was the unwrapped
+      // boundary. With the facade ON, the work item becomes one immutable
+      // operation (action execute, one classification snapshot, the same
+      // destination) evaluated by policy BEFORE executor.dispatch: a deny or
+      // approval requirement writes no execution context/checkpoint/provider
+      // side effect. The classification is registered for the egress final
+      // gate that runs on the exact provider prompt inside executor.dispatch.
+      if (v7BoundaryFacadeOn && v7Boundary) {
+        const boundaryDecision = v7Boundary.authorizeDirectExecute({
+          workItem: item, ctx, provider: body.provider ?? 'codex', body,
+          userId: initiatorUserId, sessionId: authContext?.session?.id ?? null,
+        });
+        if (!boundaryDecision || boundaryDecision.allowed !== true) {
+          const code = boundaryDecision?.code ?? 'execution_boundary/denied';
+          const message = boundaryDecision?.reasons?.[0]?.message ?? 'blocked by the execution boundary';
+          return c.json({
+            error: `Execution boundary blocked direct execution (${code}): ${message}`.slice(0, 1000),
+            code,
+            executionBoundary: boundaryDecision?.publicDecision ?? null,
+            operationDigest: boundaryDecision?.operationDigest ?? null,
+            promptCreated: false,
+          }, 403);
+        }
+      }
       const result = await executor.dispatch({
         workItemId: item.id, provider: body.provider ?? 'codex', category,
         context: ctx, progress: () => {},
@@ -18113,6 +18247,7 @@ self.addEventListener('fetch', (e) => {
     v7Runtime, v7Spending, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
     v7Egress,
     v7Policy,
+    v7Boundary,
     v7Qualification,
     nightShiftExecutor,
     emergencyControl,
