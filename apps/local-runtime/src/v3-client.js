@@ -2196,6 +2196,8 @@ async function loadCurrentView() {
       loadSettingsV7Mission({ reason: 'settings-open' }).catch(() => {});
       // Schedules: owner-only GET /api/v1/schedules list (on-demand; no timer).
       loadSettingsSchedules({ reason: 'settings-open' }).catch(() => {});
+      // Remote Control: owner-only /api/v1/remote-control reads (on-demand; no timer).
+      loadSettingsRemote({ reason: 'settings-open' }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -9412,6 +9414,18 @@ const SETTINGS_SCHEDULES_SEARCH = Object.freeze({
   keywordsAr: 'الجداول جدول تكرار متكرر يومي أسبوعي منطقة زمنية ساعات هادئة تداخل فشل إعادة محاولة إيقاف استئناف تخطي انتهاء صلاحية التكرار معاينة السجل التشغيل الأحداث حذف إنشاء تحديث الفاصل',
 });
 
+// Remote Control is a sixth supplemental Settings destination for the real
+// /api/v1/remote-control routes (w230). It has its own match flag and nav
+// attribute (data-remote-nav) so the canonical 15-section index, the pinned
+// w202 20-entry sidebar and the additive V7/Schedules entries stay untouched.
+const SETTINGS_REMOTE_SEARCH = Object.freeze({
+  id: 'remote-control', titleEn: 'Remote Control', titleAr: 'التحكم عن بُعد',
+  descriptionEn: 'Owner-only paired phone control: pairing challenges, credentials, paired devices, read-only commands, audit and Travel Mode readiness from the wired /api/v1/remote-control routes.',
+  descriptionAr: 'تحكم المالك بالهاتف المزدوج: تحديات الاقتران وبيانات الاعتماد والأجهزة المزدوجة والأوامر للقراءة فقط والتدقيق وجاهزية السفر من مسارات التحكم عن بُعد الموصولة.',
+  keywordsEn: 'remote control paired phone pairing pairings challenge manual code qr credential credentials device devices revoke revoked read only commands command audit events travel readiness wake offline sweep emergency stop scopes refresh handshake bridge',
+  keywordsAr: 'التحكم عن بعد التحكم عن بُعد اقتران اقتران هاتف جوال جهاز أجهزة رمز يدوي مسح بيانات اعتماد إبطال إلغاء الأوامر سجل التدقيق أحداث السفر الجاهزية إعادة المحاولة استيقاظ دون اتصال كنس نطاقات',
+});
+
 // V6.5 settings UX — three entirely new Settings panels (Themes, Plugins and
 // System permissions). They are supplemental like sharing/capture: they use
 // data-settings-card (NOT the canonical data-settings-section namespace), so
@@ -9463,7 +9477,7 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false, v7MissionMatch: false, schedulesMatch: false };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false, v7MissionMatch: false, schedulesMatch: false, remoteMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
@@ -9492,7 +9506,11 @@ function filterSettingsSections(query = settingsSearchQuery) {
   // and the additive w220/w224/w227 flags are untouched.
   const schedulesHaystack = normalizeSettingsSearchText(`${SETTINGS_SCHEDULES_SEARCH.titleEn} ${SETTINGS_SCHEDULES_SEARCH.titleAr} ${SETTINGS_SCHEDULES_SEARCH.descriptionEn} ${SETTINGS_SCHEDULES_SEARCH.descriptionAr} ${SETTINGS_SCHEDULES_SEARCH.keywordsEn} ${SETTINGS_SCHEDULES_SEARCH.keywordsAr}`);
   const schedulesMatch = tokens.every((token) => schedulesHaystack.includes(token));
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch, v7MissionMatch, schedulesMatch };
+  // Remote Control keeps its own flag: the pinned supplemental-panel list
+  // stays three and the additive w220/w224/w227/Schedules flags are untouched.
+  const remoteHaystack = normalizeSettingsSearchText(`${SETTINGS_REMOTE_SEARCH.titleEn} ${SETTINGS_REMOTE_SEARCH.titleAr} ${SETTINGS_REMOTE_SEARCH.descriptionEn} ${SETTINGS_REMOTE_SEARCH.descriptionAr} ${SETTINGS_REMOTE_SEARCH.keywordsEn} ${SETTINGS_REMOTE_SEARCH.keywordsAr}`);
+  const remoteMatch = tokens.every((token) => remoteHaystack.includes(token));
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch, v7MissionMatch, schedulesMatch, remoteMatch };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9515,7 +9533,7 @@ function settingsSearchStatusText(filter) {
     // V6.5 settings UX: a query that matches only a new supplemental panel
     // (for example "accessibility helper") must not look like an empty result.
     const panelMatches = Array.isArray(filter.panelMatches) ? filter.panelMatches.length : 0;
-    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0) + (filter.v7MissionMatch ? 1 : 0) + (filter.schedulesMatch ? 1 : 0);
+    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0) + (filter.v7MissionMatch ? 1 : 0) + (filter.schedulesMatch ? 1 : 0) + (filter.remoteMatch ? 1 : 0);
     if (supplementalMatches > 0) {
       return currentLocale() === 'ar'
         ? `${supplementalMatches} من أقسام الإعدادات الجديدة`
@@ -9597,6 +9615,7 @@ function settingsNavDescriptor(id) {
   if (id === 'v7-data') return SETTINGS_V7_DATA_SEARCH;
   if (id === 'v7-mission') return SETTINGS_V7_MISSION_SEARCH;
   if (id === 'schedules') return SETTINGS_SCHEDULES_SEARCH;
+  if (id === 'remote-control') return SETTINGS_REMOTE_SEARCH;
   return SETTINGS_PANEL_SEARCH.find((panel) => panel.id === id) || null;
 }
 function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9607,6 +9626,7 @@ function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearch
   if (id === 'v7-data') return Boolean(filter.v7DataMatch);
   if (id === 'v7-mission') return Boolean(filter.v7MissionMatch);
   if (id === 'schedules') return Boolean(filter.schedulesMatch);
+  if (id === 'remote-control') return Boolean(filter.remoteMatch);
   return Array.isArray(filter.panelMatches) && filter.panelMatches.includes(id);
 }
 function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9619,6 +9639,7 @@ function settingsNavEntryVisible(id, filter = filterSettingsSections(settingsSea
   if (id === 'v7-data') return settingsPanelVisible(id, filter);
   if (id === 'v7-mission') return settingsPanelVisible(id, filter);
   if (id === 'schedules') return settingsPanelVisible(id, filter);
+  if (id === 'remote-control') return settingsPanelVisible(id, filter);
   if (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id)) return settingsPanelVisible(id, filter);
   if (filter.matchedIds.includes(id)) return true;
   // Same registry card reveal rule the content uses (e.g. "font size").
@@ -9651,7 +9672,10 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const schedulesVisible = settingsPanelVisible('schedules', filter);
   const schedulesLabel = isAr ? (SETTINGS_SCHEDULES_SEARCH.titleAr || SETTINGS_SCHEDULES_SEARCH.titleEn) : SETTINGS_SCHEDULES_SEARCH.titleEn;
   const schedulesGroupLabel = isAr ? 'الجداول' : 'Schedules';
-  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible) || (settingsActiveSectionId === 'v7-mission' && v7MissionVisible) || (settingsActiveSectionId === 'schedules' && schedulesVisible);
+  const remoteVisible = settingsPanelVisible('remote-control', filter);
+  const remoteLabel = isAr ? (SETTINGS_REMOTE_SEARCH.titleAr || SETTINGS_REMOTE_SEARCH.titleEn) : SETTINGS_REMOTE_SEARCH.titleEn;
+  const remoteGroupLabel = isAr ? 'التحكم عن بُعد' : 'Remote control';
+  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible) || (settingsActiveSectionId === 'v7-mission' && v7MissionVisible) || (settingsActiveSectionId === 'schedules' && schedulesVisible) || (settingsActiveSectionId === 'remote-control' && remoteVisible);
   const activeId = additiveActive
     ? ''
     : (visibleSet.has(settingsActiveSectionId) ? settingsActiveSectionId : (visibleIds[0] || ''));
@@ -9659,6 +9683,7 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const v7DataActive = v7DataVisible && (settingsActiveSectionId === 'v7-data' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active));
   const v7MissionActive = v7MissionVisible && (settingsActiveSectionId === 'v7-mission' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive));
   const schedulesActive = schedulesVisible && (settingsActiveSectionId === 'schedules' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive && !v7MissionActive));
+  const remoteActive = remoteVisible && (settingsActiveSectionId === 'remote-control' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive && !v7MissionActive && !schedulesActive));
   const groupsHtml = SETTINGS_NAV_GROUPS.map((group) => {
     const groupVisible = group.entries.some((id) => visibleSet.has(id));
     const items = group.entries.map((id) => {
@@ -9674,9 +9699,10 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const v7DataGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-data-nav-group="v7-data"${v7DataVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7DataGroupLabel)}</div><button type="button" class="settings-nav-item${v7DataActive ? ' active' : ''}" data-v7-data-nav="v7-data"${v7DataActive ? ' aria-current="true"' : ''}${v7DataVisible ? '' : ' hidden'}>${esc(v7DataLabel)}</button></div>`;
   const v7MissionGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-mission-nav-group="v7-mission"${v7MissionVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7MissionGroupLabel)}</div><button type="button" class="settings-nav-item${v7MissionActive ? ' active' : ''}" data-v7-mission-nav="v7-mission"${v7MissionActive ? ' aria-current="true"' : ''}${v7MissionVisible ? '' : ' hidden'}>${esc(v7MissionLabel)}</button></div>`;
   const schedulesGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-schedules-nav-group="schedules"${schedulesVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(schedulesGroupLabel)}</div><button type="button" class="settings-nav-item${schedulesActive ? ' active' : ''}" data-schedules-nav="schedules"${schedulesActive ? ' aria-current="true"' : ''}${schedulesVisible ? '' : ' hidden'}>${esc(schedulesLabel)}</button></div>`;
-  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0);
-  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0);
-  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible && !v7MissionVisible && !schedulesVisible
+  const remoteGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-remote-nav-group="remote-control"${remoteVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(remoteGroupLabel)}</div><button type="button" class="settings-nav-item${remoteActive ? ' active' : ''}" data-remote-nav="remote-control"${remoteActive ? ' aria-current="true"' : ''}${remoteVisible ? '' : ' hidden'}>${esc(remoteLabel)}</button></div>`;
+  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0) + (filter.active && remoteVisible ? 1 : 0);
+  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0) + (filter.active && remoteVisible ? 1 : 0);
+  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible && !v7MissionVisible && !schedulesVisible && !remoteVisible
     ? `<p class="settings-nav-empty muted small" data-settings-nav-empty="1">${isAr ? `لا توجد أقسام تطابق «${esc(filter.query)}». امسح البحث لعرض كل الأقسام.` : `No sections match “${esc(filter.query)}”. Clear the search to see every section.`}</p>`
     : '';
   let narrow = false;
@@ -9688,7 +9714,7 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
         <div class="settings-nav-body" id="v3-settings-nav-body"${open ? '' : ' hidden'}>
           ${settingsSearchHtml(filter)}
           <div class="settings-nav-status muted small" id="v3-settings-nav-status" data-settings-nav-status>${esc(settingsNavStatusText(navVisibleCount, navTotalCount, filter))}</div>
-          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}${v7MissionGroupHtml}${schedulesGroupHtml}</nav>
+          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}${v7MissionGroupHtml}${schedulesGroupHtml}${remoteGroupHtml}</nav>
           ${empty}
         </div>
       </div>`;
@@ -9696,9 +9722,9 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
 function updateSettingsNavActiveDom() {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
   let nodes = [];
-  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav], [data-v7-mission-nav], [data-schedules-nav]')]; } catch { nodes = []; }
+  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav], [data-v7-mission-nav], [data-schedules-nav], [data-remote-nav]')]; } catch { nodes = []; }
   for (const node of nodes) {
-    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || node.dataset.v7MissionNav || node.dataset.schedulesNav || '') : '';
+    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || node.dataset.v7MissionNav || node.dataset.schedulesNav || node.dataset.remoteNav || '') : '';
     const hidden = typeof node.hasAttribute === 'function' && node.hasAttribute('hidden');
     const active = id === settingsActiveSectionId && !hidden;
     if (node.classList && typeof node.classList.toggle === 'function') node.classList.toggle('active', active);
@@ -9707,19 +9733,19 @@ function updateSettingsNavActiveDom() {
   }
 }
 function setSettingsActiveNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules' && id !== 'remote-control') return false;
   settingsActiveSectionId = id;
   updateSettingsNavActiveDom();
   return true;
 }
 function settingsAnchorForId(id) {
   if (!id || typeof document === 'undefined' || typeof document.querySelector !== 'function') return null;
-  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || id === 'v7-mission' || id === 'schedules' || SETTINGS_PANEL_IDS.includes(id))
+  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || id === 'v7-mission' || id === 'schedules' || id === 'remote-control' || SETTINGS_PANEL_IDS.includes(id))
     ? `[data-settings-card="${id}"]` : `[data-settings-section="${id}"]`;
   try { return document.querySelector(selector); } catch { return null; }
 }
 function selectSettingsNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules' && id !== 'remote-control') return false;
   let el = settingsAnchorForId(id);
   if (el && typeof el.hasAttribute === 'function' && el.hasAttribute('hidden') && settingsSearchQuery) {
     // A hidden destination (for example a nav entry kept alive by a registry
@@ -9763,7 +9789,7 @@ function syncActiveSettingsFromScroll() {
   // The additive V7 card follows the canonical/supplemental cards in the DOM,
   // so without this the legacy nav order would leave Diagnostics highlighted
   // while the user is visibly inside V7 Controls.
-  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data', 'v7-mission', 'schedules']) {
+  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data', 'v7-mission', 'schedules', 'remote-control']) {
     const el = settingsAnchorForId(id);
     if (!el || typeof el.getBoundingClientRect !== 'function') continue;
     if (el.hasAttribute && el.hasAttribute('hidden')) continue;
@@ -11721,6 +11747,7 @@ function renderSettings() {
       ${settingsV7DataHtml(settingsFilter)}
       ${settingsV7MissionHtml(settingsFilter)}
       ${settingsSchedulesHtml(settingsFilter)}
+      ${settingsRemoteHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
@@ -15738,6 +15765,895 @@ async function deleteSchedule(id) {
   return ok;
 }
 
+// ---------------------------------------------------------------------------
+// V7 D3 — Settings → Remote Control (owner-managed; real /api/v1/remote-control)
+//
+// Owner-only destination backed ONLY by the real w230 routes:
+//   GET  /status, /scopes, /pairings, /pairings/:id, /devices, /commands, /audit,
+//        /travel-readiness
+//   POST /pairings, /pairings/:id/cancel, /pairings/:id/claim, /pairings/:id/confirm,
+//        /devices/:deviceId/revoke, /credentials/:credentialId/revoke, /sweep
+// There is no mobile network transport in this slice. The UI never acknowledges
+// or executes a command, never displays the one-time device credential or any
+// confirmation proof, and only shows the ephemeral single-use QR payload /
+// manual code returned once by the create call. Every load replaces state; any
+// 401/403/404/503 or malformed response clears it. A positively identified
+// non-owner sends zero requests.
+// ---------------------------------------------------------------------------
+const V7_REMOTE = Object.freeze({
+  base: '/api/v1/remote-control',
+  status: '/api/v1/remote-control/status',
+  scopes: '/api/v1/remote-control/scopes',
+  pairings: '/api/v1/remote-control/pairings',
+  devices: '/api/v1/remote-control/devices',
+  commands: '/api/v1/remote-control/commands?limit=200',
+  audit: '/api/v1/remote-control/audit?limit=50',
+  travel: '/api/v1/remote-control/travel-readiness',
+  sweep: '/api/v1/remote-control/sweep',
+});
+const V7_REMOTE_SCOPE_FALLBACK = Object.freeze(['view', 'submit_prompts', 'approve_scoped', 'emergency_stop']);
+const settingsRemoteUi = {
+  loaded: false, loading: false, loadedAt: null, loadSeq: 0, detailSeq: 0,
+  blocked: false, blockedKind: null, blockedMessage: null,
+  error: null,
+  status: null, scopes: null, pairings: null, devices: null, commands: null, audit: null, travel: null,
+  busy: null, actionError: null, actionNotice: null,
+  challenge: null,
+  pairingDetail: null,
+  claim: { pairingId: '', method: 'manual', proof: '', deviceName: '', platform: '', appVersion: '' },
+  confirm: { pairingId: '', scopes: [], approvalScopeIds: '', label: '' },
+  pairingForm: { label: '', scopes: ['view'] },
+};
+function v7RemoteFreshClaim() { return { pairingId: '', method: 'manual', proof: '', deviceName: '', platform: '', appVersion: '' }; }
+function v7RemoteFreshConfirm() { return { pairingId: '', scopes: [], approvalScopeIds: '', label: '' }; }
+function v7RemoteFreshPairingForm() { return { label: '', scopes: ['view'] }; }
+function v7RemoteUiError(error, label) {
+  const status = Number(error?.status) || 0;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const code = String(error?.code || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : (typeof error?.message === 'string' ? error.message : '');
+  if (status === 401 || code === 'auth/not-signed-in' || error?.code === 'auth/epoch-changed') {
+    return { kind: 'owner', status, code, message: 'Owner-only: sign in with the instance owner account to read or change Remote Control.' };
+  }
+  if (status === 403) {
+    return { kind: 'owner', status, code, message: 'Owner-only: this signed-in account is not the instance owner. Remote Control requires the owner account.' };
+  }
+  if (status === 404) {
+    return { kind: 'unsupported', status, code, message: `${label} is not supported by this runtime (404). No remote-control state is shown.` };
+  }
+  if (status === 503) {
+    return { kind: 'unavailable', status, code, message: `${label} is unavailable (503${code ? ` · ${code}` : ''}). ${serverMessage || 'The runtime state could not be read.'}` };
+  }
+  if (status) {
+    return { kind: 'error', status, code, message: `${label} failed (${status}${code ? ` · ${code}` : ''}). ${serverMessage || 'No detail was returned.'}` };
+  }
+  return { kind: 'network', status: 0, code, message: `${label} could not be reached. ${serverMessage || 'Check the local runtime and retry.'}` };
+}
+function v7RemoteShapeError(label) {
+  return { kind: 'invalid', status: 200, code: 'ui/unexpected-shape', message: `${label} returned an unexpected payload; it is treated as unavailable.` };
+}
+function v7RemoteUnexpected(message) {
+  const error = new Error(message);
+  error.code = 'ui/unexpected-shape'; error.status = 200;
+  return error;
+}
+function v7RemoteShortJson(value) {
+  let text;
+  try { text = JSON.stringify(value); } catch { text = String(value); }
+  if (text === undefined) text = 'null';
+  return text.length > 280 ? `${text.slice(0, 279)}…` : text;
+}
+function v7RemoteBadgeClass(status) {
+  if (['active', 'executed', 'confirmed', 'Ready'].includes(status)) return 'green';
+  if (['revoked', 'failed', 'rejected', 'locked', 'expired', 'Needs attention'].includes(status)) return 'red';
+  if (['pending', 'claimed', 'Untested'].includes(status)) return 'orange';
+  return 'neutral';
+}
+function v7RemoteScopesText(scopes) {
+  return Array.isArray(scopes) && scopes.length ? scopes.join(', ') : 'none';
+}
+function v7RemoteConfirm(text) {
+  try { return typeof confirm === 'function' ? Boolean(confirm(text)) : true; } catch { return false; }
+}
+function v7RemoteClearData() {
+  const ui = settingsRemoteUi;
+  ui.status = null; ui.scopes = null; ui.pairings = null; ui.devices = null;
+  ui.commands = null; ui.audit = null; ui.travel = null;
+  ui.challenge = null; ui.pairingDetail = null;
+  ui.claim = v7RemoteFreshClaim(); ui.confirm = v7RemoteFreshConfirm();
+  ui.pairingForm = v7RemoteFreshPairingForm();
+  ui.busy = null;
+}
+function v7RemoteApplyBlocked(message) {
+  const ui = settingsRemoteUi;
+  ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = message; ui.error = null;
+  v7RemoteClearData();
+}
+function v7RemoteApplyError(error) {
+  const ui = settingsRemoteUi;
+  ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null; ui.error = error;
+  v7RemoteClearData();
+}
+function v7RemoteFormError(message) {
+  const ui = settingsRemoteUi;
+  ui.actionError = message; ui.actionNotice = null;
+  paintSettingsRemotePanel();
+  return false;
+}
+function v7RemoteBusyStart(name) {
+  const ui = settingsRemoteUi;
+  ui.busy = name; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsRemotePanel();
+}
+function v7RemoteStringArray(values) {
+  return Array.isArray(values) && values.every((value) => typeof value === 'string');
+}
+function v7RemotePairingValid(p) {
+  return v7IsRecord(p) && typeof p.pairingId === 'string' && p.pairingId.length > 0
+    && typeof p.status === 'string' && p.status.length > 0 && v7RemoteStringArray(p.requestedScopes);
+}
+function v7RemoteStatusValid(raw) {
+  return v7IsRecord(raw) && typeof raw.hostId === 'string' && raw.hostId.length > 0
+    && v7IsRecord(raw.transport) && v7IsRecord(raw.scopes) && v7RemoteStringArray(raw.scopes.grantable);
+}
+function v7RemoteScopesValid(raw) {
+  return v7IsRecord(raw) && v7RemoteStringArray(raw.scopes) && raw.scopes.length > 0
+    && v7IsRecord(raw.descriptions) && raw.fullAdminGrantable === false && v7IsRecord(raw.emergencyStopMapsTo);
+}
+function v7RemotePairingsValid(raw) {
+  return v7IsRecord(raw) && Array.isArray(raw.pairings) && typeof raw.count === 'number'
+    && raw.pairings.every(v7RemotePairingValid);
+}
+function v7RemoteDevicesValid(raw) {
+  return v7IsRecord(raw) && Array.isArray(raw.devices) && typeof raw.count === 'number'
+    && raw.devices.every((d) => v7IsRecord(d) && typeof d.credentialId === 'string' && d.credentialId.length > 0
+      && typeof d.deviceId === 'string' && d.deviceId.length > 0 && typeof d.state === 'string'
+      && v7RemoteStringArray(d.scopes) && v7IsRecord(d.device));
+}
+function v7RemoteCommandsValid(raw) {
+  return v7IsRecord(raw) && Array.isArray(raw.commands) && typeof raw.count === 'number' && typeof raw.total === 'number'
+    && raw.commands.every((c) => v7IsRecord(c) && typeof c.clientCommandId === 'string' && typeof c.deviceId === 'string'
+      && typeof c.kind === 'string' && typeof c.status === 'string' && typeof c.executed === 'boolean');
+}
+function v7RemoteAuditValid(raw) {
+  return v7IsRecord(raw) && Array.isArray(raw.entries) && typeof raw.count === 'number'
+    && raw.entries.every((e) => v7IsRecord(e) && typeof e.action === 'string' && typeof e.seq === 'number');
+}
+function v7RemoteTravelValid(raw) {
+  if (!v7IsRecord(raw) || !v7IsRecord(raw.report) || !v7IsRecord(raw.honesty)) return false;
+  const h = raw.honesty; const r = raw.report;
+  if (h.remoteWakeSupported !== false || h.offlineEmergencyStopGuaranteed !== false) return false;
+  if (!v7IsRecord(r.overall) || typeof r.overall.status !== 'string' || !Array.isArray(r.checklist) || !Array.isArray(r.limitations)) return false;
+  if (!v7IsRecord(r.guarantees) || r.guarantees.remoteWakeSupported !== false || r.guarantees.offlineEmergencyStopGuaranteed !== false) return false;
+  return r.checklist.every((item) => v7IsRecord(item) && typeof item.key === 'string' && typeof item.status === 'string');
+}
+async function loadSettingsRemote(options = {}) {
+  void options;
+  const ui = settingsRemoteUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+    v7RemoteApplyBlocked('This account is signed in but is not the instance owner. Remote Control cannot be read or changed; no request was sent.');
+    paintSettingsRemotePanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  const seq = ++ui.loadSeq;
+  ui.loading = true;
+  paintSettingsRemotePanel();
+  let result = null;
+  let error = null;
+  try {
+    result = await Promise.all([
+      api(V7_REMOTE.status), api(V7_REMOTE.scopes), api(V7_REMOTE.pairings), api(V7_REMOTE.devices),
+      api(V7_REMOTE.commands), api(V7_REMOTE.audit), api(V7_REMOTE.travel),
+    ]);
+  } catch (caught) {
+    error = v7RemoteUiError(caught, 'Remote Control state');
+  }
+  if (seq !== ui.loadSeq) return false;
+  ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+  if (error) {
+    if (error.kind === 'owner') v7RemoteApplyBlocked(error.message); else v7RemoteApplyError(error);
+    paintSettingsRemotePanel();
+    return false;
+  }
+  const [status, scopes, pairings, devices, commands, audit, travel] = Array.isArray(result) ? result : [];
+  const invalid = !v7RemoteStatusValid(status) ? 'Remote Control status'
+    : !v7RemoteScopesValid(scopes) ? 'Remote Control scopes'
+      : !v7RemotePairingsValid(pairings) ? 'Pending pairings list'
+        : !v7RemoteDevicesValid(devices) ? 'Paired devices list'
+          : !v7RemoteCommandsValid(commands) ? 'Remote command list'
+            : !v7RemoteAuditValid(audit) ? 'Remote audit log'
+              : !v7RemoteTravelValid(travel) ? 'Travel readiness report' : null;
+  if (invalid) {
+    v7RemoteApplyError(v7RemoteShapeError(invalid));
+    paintSettingsRemotePanel();
+    return false;
+  }
+  ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null; ui.error = null;
+  ui.status = status; ui.scopes = scopes; ui.pairings = pairings; ui.devices = devices;
+  ui.commands = commands; ui.audit = audit; ui.travel = travel;
+  paintSettingsRemotePanel();
+  return true;
+}
+function refreshSettingsRemote() {
+  const ui = settingsRemoteUi;
+  ui.actionError = null; ui.actionNotice = null;
+  return loadSettingsRemote({ reason: 'manual-refresh' });
+}
+async function v7RemoteAfterMutation() {
+  await loadSettingsRemote({ reason: 'after-mutation' });
+  return settingsRemoteUi.blocked === false && settingsRemoteUi.error === null;
+}
+
+function v7RemoteChallengeHtml() {
+  const ui = settingsRemoteUi; const c = ui.challenge;
+  if (!v7IsRecord(c)) return '';
+  const expiresMs = Date.parse(c.expiresAt);
+  const remaining = Number.isFinite(expiresMs) ? expiresMs - Date.now() : 0;
+  const expired = !(remaining > 0);
+  return `<section class="v7-section v7r-challenge" data-remote-challenge="1" data-remote-challenge-status="${expired ? 'expired' : 'active'}">
+      <div class="v7-section-head"><div><h4>New pairing challenge — shown once</h4><p class="muted small">POST /api/v1/remote-control/pairings. This QR payload and manual code are short-lived single-use challenges, not device credentials. They cannot be retrieved again after leaving this page.</p></div></div>
+      <div class="v7-alert" role="status"><strong>${expired ? 'Expired — create a new challenge.' : `Expires ${esc(v7FmtWhen(c.expiresAt))} (${Math.max(1, Math.ceil(remaining / 60000))} min remaining)`}</strong> · <code>${esc(c.expiresAt || 'not reported')}</code></div>
+      <dl class="v7-dl">
+        <dt>Pairing id</dt><dd><code>${esc(c.pairingId)}</code></dd>
+        <dt>Requested scopes</dt><dd>${esc(v7RemoteScopesText(c.requestedScopes))}</dd>
+        <dt>Expires</dt><dd>${esc(c.expiresAt || 'not reported')}</dd>
+      </dl>
+      <div class="v7r-code-row"><div class="v7-subhead">Manual code (accessible fallback)</div><code class="v7r-code" data-remote-challenge-code="1">${esc(c.manualCode || 'not reported')}</code><button type="button" class="btn small" data-remote-copy="manual"${expired ? ' disabled' : ''}>Copy manual code</button></div>
+      <div class="v7r-code-row"><div class="v7-subhead">QR payload (text — no QR renderer is included)</div><code class="v7r-code" data-remote-challenge-qr="1">${esc(c.qrPayload || 'not reported')}</code><button type="button" class="btn small" data-remote-copy="qr"${expired ? ' disabled' : ''}>Copy QR payload</button></div>
+      <div class="v7-form-actions"><span class="muted small">Single-use and expiring. Never a device credential or long-lived secret.</span><button type="button" class="btn small" data-remote-challenge-dismiss="1">Dismiss</button></div>
+    </section>`;
+}
+function v7RemotePairingCreateHtml() {
+  const ui = settingsRemoteUi;
+  const scopes = Array.isArray(ui.scopes?.scopes) ? ui.scopes.scopes : [...V7_REMOTE_SCOPE_FALLBACK];
+  const busy = Boolean(ui.busy || ui.loading);
+  const dis = busy ? ' disabled' : '';
+  const chosen = new Set(Array.isArray(ui.pairingForm.scopes) ? ui.pairingForm.scopes : []);
+  const scopeChoices = scopes.map((scope) => `<label class="v7s-check" for="v3-remote-pair-scope-${esc(scope)}"><input type="checkbox" id="v3-remote-pair-scope-${esc(scope)}" data-remote-pairing-scope="${esc(scope)}"${chosen.has(scope) ? ' checked' : ''}${dis} /> <code>${esc(scope)}</code></label>`).join('');
+  return `<section class="v7-section" data-remote-section="pairing-create" aria-labelledby="v3-remote-create-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-create-title">Create pairing challenge</h4><p class="muted small">POST /api/v1/remote-control/pairings with only scopes and an optional label. The response returns the ephemeral QR payload / manual code once and its expiry; no device credential exists until a separate claim + confirm.</p></div></div>
+      <div class="v7-limit-form" data-remote-pairing-form="1">
+        <label class="v7-field" for="v3-remote-pair-label">Label (optional, ≤ 80 chars)<input class="input" id="v3-remote-pair-label" type="text" data-remote-field="pairLabel" value="${esc(ui.pairingForm.label || '')}" maxlength="80" autocomplete="off"${dis} /></label>
+        <div class="v7-field v7s-field-wide" role="group" aria-label="Requested scopes"><span>Requested scopes (choose one or more; Full Admin is never grantable)</span><span class="v7s-days">${scopeChoices || '<span class="muted small">No scopes loaded yet.</span>'}</span></div>
+        <div class="v7-form-actions"><button type="button" class="btn primary" data-remote-pairing-create="1"${dis}>Create challenge</button><span class="muted small">Creates a short-lived single-use challenge; it appears above with its manual code and expiry. Nothing is sent to a phone.</span></div>
+      </div>
+    </section>`;
+}
+function v7RemotePairingRowHtml(p) {
+  const ui = settingsRemoteUi;
+  const busy = Boolean(ui.busy || ui.loading);
+  const id = String(p.pairingId || '');
+  const status = String(p.status || 'unknown');
+  const requested = v7RemoteScopesText(p.requestedScopes);
+  const device = v7IsRecord(p.device) ? p.device : null;
+  const claimed = device ? `${esc(String(device.name || 'unnamed device'))} · ${esc(String(device.platform || 'platform not reported'))}` : 'not claimed yet';
+  const cancellable = status === 'pending' || status === 'claimed';
+  const open = ui.pairingDetail && ui.pairingDetail.pairingId === id;
+  const actions = [];
+  actions.push(`<button type="button" class="btn small" data-remote-pairing-view="${esc(id)}"${busy ? ' disabled' : ''}>${open ? 'Hide details' : 'View details'}</button>`);
+  if (cancellable) actions.push(`<button type="button" class="btn small danger" data-remote-pairing-cancel="${esc(id)}"${busy ? ' disabled' : ''}>Cancel challenge…</button>`);
+  if (status === 'pending') actions.push(`<button type="button" class="btn small" data-remote-pairing-prefill="${esc(id)}"${busy ? ' disabled' : ''}>Use in claim form</button>`);
+  return `<article class="v7-row" data-remote-pairing="${esc(id)}" data-remote-pairing-status="${esc(status)}">
+      <div class="v7-row-head"><span class="badge ${v7RemoteBadgeClass(status)}">${esc(status)}</span><strong><code>${esc(id)}</code></strong></div>
+      <dl class="v7-dl">
+        <dt>Requested scopes</dt><dd>${esc(requested)}</dd>
+        <dt>Device</dt><dd>${claimed}</dd>
+        <dt>Created</dt><dd>${esc(v7FmtWhen(p.createdAt))}</dd>
+        <dt>Expires</dt><dd>${esc(v7FmtWhen(p.expiresAt))} · <code>${esc(p.expiresAt || 'not reported')}</code></dd>
+        <dt>Claimed</dt><dd>${p.claimedAt ? esc(v7FmtWhen(p.claimedAt)) : 'not yet'}</dd>
+      </dl>
+      <div class="v7s-actions" data-remote-pairing-actions="1">${actions.join('')}</div>
+    </article>`;
+}
+function v7RemotePairingDetailHtml() {
+  const ui = settingsRemoteUi; const detail = ui.pairingDetail;
+  if (!detail || !v7IsRecord(detail.pairing)) return '';
+  const p = detail.pairing; const busy = Boolean(ui.busy || ui.loading); const dis = busy ? ' disabled' : '';
+  const identity = v7IsRecord(p.identity) ? p.identity : {};
+  const device = v7IsRecord(p.device) ? p.device : null;
+  const requested = Array.isArray(p.requestedScopes) ? p.requestedScopes : [];
+  const chosen = new Set(ui.confirm.pairingId === p.pairingId ? (Array.isArray(ui.confirm.scopes) ? ui.confirm.scopes : []) : requested);
+  const canConfirm = p.status === 'claimed' && typeof p.deviceFingerprint === 'string' && typeof identity.subject === 'string';
+  const scopeChoices = requested.map((scope) => `<label class="v7s-check" for="v3-remote-confirm-scope-${esc(scope)}"><input type="checkbox" id="v3-remote-confirm-scope-${esc(scope)}" data-remote-confirm-scope="${esc(scope)}"${chosen.has(scope) ? ' checked' : ''}${dis} /> <code>${esc(scope)}</code></label>`).join('');
+  const confirmForm = canConfirm ? `<div class="v7-limit-form" data-remote-confirm-form="1">
+        <div class="v7-field v7s-field-wide" role="group" aria-label="Granted scopes"><span>Granted scopes (may only shrink from the requested list)</span><span class="v7s-days">${scopeChoices}</span></div>
+        <label class="v7-field" for="v3-remote-confirm-approvals">approvalScopeIds (comma separated; required only when approve_scoped is granted)<input class="input" id="v3-remote-confirm-approvals" type="text" data-remote-field="confirmApprovalScopes" value="${esc(ui.confirm.pairingId === p.pairingId ? ui.confirm.approvalScopeIds : '')}" autocomplete="off" placeholder="scope-1, scope-2"${dis} /></label>
+        <label class="v7-field" for="v3-remote-confirm-label">Device label (optional, ≤ 80 chars)<input class="input" id="v3-remote-confirm-label" type="text" data-remote-field="confirmLabel" value="${esc(ui.confirm.pairingId === p.pairingId ? ui.confirm.label : '')}" maxlength="80" autocomplete="off"${dis} /></label>
+        <div class="v7-form-actions"><button type="button" class="btn primary" data-remote-confirm="1"${dis}>Confirm pairing</button><span class="muted small">POST /confirm echoes the server-claimed deviceFingerprint + identitySubject; scopes may only shrink. The one-time device credential in the response is intentionally never displayed or stored in this page.</span></div>
+      </div>` : `<p class="muted small" data-remote-confirm-unavailable="1">This pairing is ${esc(String(p.status || 'unknown'))}; confirmation is available only for a claimed challenge.</p>`;
+  return `<section class="v7-section v7r-detail" data-remote-pairing-detail="${esc(p.pairingId)}" aria-labelledby="v3-remote-detail-title">
+      <div class="v7-section-head"><div class="v7s-history-head"><h4 id="v3-remote-detail-title">Pairing detail · ${esc(p.pairingId)}</h4><button type="button" class="btn small" data-remote-detail-close="1">Close</button></div>
+        <p class="muted small">GET /api/v1/remote-control/pairings/${esc(p.pairingId)} — sanitised pairing view (no QR token or manual code is returned).</p></div>
+      <dl class="v7-dl">
+        <dt>Status</dt><dd><span class="badge ${v7RemoteBadgeClass(String(p.status || ''))}">${esc(String(p.status || 'unknown'))}</span></dd>
+        <dt>Requested scopes</dt><dd>${esc(v7RemoteScopesText(requested))}</dd>
+        <dt>Device</dt><dd>${device ? `${esc(String(device.name || 'unnamed'))} · ${esc(String(device.platform || 'platform not reported'))}` : 'not claimed yet'}</dd>
+        <dt>Identity subject</dt><dd><code>${esc(typeof identity.subject === 'string' && identity.subject ? identity.subject : 'not claimed yet')}</code></dd>
+        <dt>Device fingerprint</dt><dd><code>${esc(typeof p.deviceFingerprint === 'string' && p.deviceFingerprint ? p.deviceFingerprint : 'not reported')}</code></dd>
+        <dt>Expires</dt><dd>${esc(v7FmtWhen(p.expiresAt))} · <code>${esc(p.expiresAt || 'not reported')}</code></dd>
+      </dl>
+      ${confirmForm}
+    </section>`;
+}
+function v7RemotePairingsSectionHtml() {
+  const ui = settingsRemoteUi;
+  const list = Array.isArray(ui.pairings?.pairings) ? ui.pairings.pairings : [];
+  return `<section class="v7-section" data-remote-section="pairings" aria-labelledby="v3-remote-pairings-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-pairings-title">Pairing challenges (${list.length})</h4><p class="muted small">GET /api/v1/remote-control/pairings — pending and claimed challenges for this owner. Sanitised views only: no manual code, QR token or credential hash.</p></div></div>
+      ${v7RemoteChallengeHtml()}
+      ${v7RemotePairingCreateHtml()}
+      ${list.length ? `<div class="v7-list" data-remote-pairings-list="1">${list.map(v7RemotePairingRowHtml).join('')}</div>` : '<p class="muted small" data-remote-pairings-empty="1">No pending or claimed pairing challenges.</p>'}
+      ${v7RemotePairingDetailHtml()}
+    </section>`;
+}
+function v7RemoteClaimFormHtml() {
+  const ui = settingsRemoteUi; const c = ui.claim;
+  const busy = Boolean(ui.busy || ui.loading); const dis = busy ? ' disabled' : '';
+  const isQr = c.method === 'qr';
+  return `<section class="v7-section" data-remote-section="pairing-claim" aria-labelledby="v3-remote-claim-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-claim-title">Bridged desktop claim</h4><p class="muted small">POST /api/v1/remote-control/pairings/:pairingId/claim. The mobile identity is derived server-side from your owner session; no identity field is sent and no mobile transport is included. This step claims the challenge for matched device details — the phone still has to be confirmed explicitly.</p></div></div>
+      <div class="v7-limit-form" data-remote-claim-form="1">
+        <label class="v7-field" for="v3-remote-claim-pairing">Pairing id<input class="input" id="v3-remote-claim-pairing" type="text" data-remote-field="claimPairingId" value="${esc(c.pairingId || '')}" autocomplete="off" spellcheck="false" placeholder="pair_…"${dis} /></label>
+        <label class="v7-field" for="v3-remote-claim-method">Proof type<select class="select" id="v3-remote-claim-method" data-remote-field="claimMethod"${dis}><option value="manual"${isQr ? '' : ' selected'}>Manual code</option><option value="qr"${isQr ? ' selected' : ''}>QR payload</option></select></label>
+        <label class="v7-field v7s-field-wide" for="v3-remote-claim-proof">${isQr ? 'QR payload' : 'Manual code'} (single-use)<input class="input" id="v3-remote-claim-proof" type="text" data-remote-field="claimProof" value="${esc(c.proof || '')}" autocomplete="off" spellcheck="false"${dis} /></label>
+        <label class="v7-field" for="v3-remote-claim-device-name">Device name<input class="input" id="v3-remote-claim-device-name" type="text" data-remote-field="claimDeviceName" value="${esc(c.deviceName || '')}" maxlength="120" autocomplete="off"${dis} /></label>
+        <label class="v7-field" for="v3-remote-claim-platform">Platform<input class="input" id="v3-remote-claim-platform" type="text" data-remote-field="claimPlatform" value="${esc(c.platform || '')}" maxlength="60" placeholder="ios / android" autocomplete="off"${dis} /></label>
+        <label class="v7-field" for="v3-remote-claim-version">App version (optional)<input class="input" id="v3-remote-claim-version" type="text" data-remote-field="claimAppVersion" value="${esc(c.appVersion || '')}" maxlength="40" autocomplete="off"${dis} /></label>
+        <div class="v7-form-actions"><button type="button" class="btn primary" data-remote-claim="1"${dis}>Claim challenge</button><span class="muted small">Sends exactly { ${isQr ? 'qrPayload' : 'manualCode'}, device: { name, platform, appVersion? } }. No identity, actor or credential fields are added.</span></div>
+      </div>
+    </section>`;
+}
+function v7RemoteDeviceRowHtml(d) {
+  const ui = settingsRemoteUi; const busy = Boolean(ui.busy || ui.loading); const dis = busy ? ' disabled' : '';
+  const state = String(d.state || 'unknown');
+  const device = v7IsRecord(d.device) ? d.device : {};
+  const identity = v7IsRecord(d.identity) ? d.identity : {};
+  const activeish = state !== 'revoked';
+  return `<article class="v7-row" data-remote-device="${esc(String(d.deviceId || ''))}" data-remote-credential="${esc(String(d.credentialId || ''))}" data-remote-device-state="${esc(state)}">
+      <div class="v7-row-head"><span class="badge ${v7RemoteBadgeClass(state)}">${esc(state)}</span><strong>${esc(String(d.label || 'Unnamed device'))}</strong><code>${esc(String(d.credentialId || ''))}</code></div>
+      <dl class="v7-dl">
+        <dt>Device</dt><dd>${esc(String(device.name || 'not reported'))} · ${esc(String(device.platform || 'platform not reported'))}${device.appVersion ? ` · app ${esc(String(device.appVersion))}` : ''}</dd>
+        <dt>Device id</dt><dd><code>${esc(String(d.deviceId || ''))}</code></dd>
+        <dt>Identity</dt><dd><code>${esc(typeof identity.subject === 'string' ? identity.subject : 'not reported')}</code></dd>
+        <dt>Scopes</dt><dd>${esc(v7RemoteScopesText(d.scopes))}</dd>
+        <dt>Approval scopes</dt><dd>${esc(v7RemoteScopesText(d.approvalScopeIds))}</dd>
+        <dt>Paired</dt><dd>${esc(v7FmtWhen(d.pairedAt || d.issuedAt))}</dd>
+        <dt>Expires</dt><dd>${esc(v7FmtWhen(d.expiresAt))} · <code>${esc(d.expiresAt || 'not reported')}</code></dd>
+        <dt>Last seen</dt><dd>${d.lastSeenAt ? esc(v7FmtWhen(d.lastSeenAt)) : 'never'}</dd>
+        <dt>Full admin</dt><dd>${d.fullAdminGranted === true ? 'unexpected — reported granted' : 'never granted'}</dd>
+        ${d.revokedAt ? `<dt>Revoked</dt><dd>${esc(v7FmtWhen(d.revokedAt))}${d.revokeReason ? ` · ${esc(String(d.revokeReason))}` : ''}</dd>` : ''}
+      </dl>
+      <div class="v7s-actions" data-remote-device-actions="1">
+        ${activeish ? `<button type="button" class="btn small danger" data-remote-device-revoke="${esc(String(d.deviceId || ''))}"${dis}>Revoke device…</button>` : ''}
+        ${activeish ? `<button type="button" class="btn small danger" data-remote-credential-revoke="${esc(String(d.credentialId || ''))}"${dis}>Revoke credential…</button>` : ''}
+      </div>
+    </article>`;
+}
+function v7RemoteDevicesSectionHtml() {
+  const ui = settingsRemoteUi;
+  const list = Array.isArray(ui.devices?.devices) ? ui.devices.devices : [];
+  return `<section class="v7-section" data-remote-section="devices" aria-labelledby="v3-remote-devices-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-devices-title">Paired devices &amp; credentials (${list.length})</h4><p class="muted small">GET /api/v1/remote-control/devices — credential views from the runtime (revoked included). No raw credential, hash or proof is returned by this route or shown here.</p></div></div>
+      ${list.length ? `<div class="v7-list" data-remote-devices-list="1">${list.map(v7RemoteDeviceRowHtml).join('')}</div>` : '<p class="muted small" data-remote-devices-empty="1">No paired devices yet.</p>'}
+    </section>`;
+}
+function v7RemoteCommandRowHtml(c) {
+  const executed = c.executed === true;
+  const receiptText = c.receipt === null || c.receipt === undefined ? 'no receipt' : v7RemoteShortJson(c.receipt);
+  const payload = c.payload === undefined ? null : v7RemoteShortJson(c.payload);
+  return `<article class="v7-row" data-remote-command="${esc(String(c.clientCommandId || ''))}" data-remote-command-status="${esc(String(c.status || 'unknown'))}" data-remote-command-executed="${executed ? 'true' : 'false'}">
+      <div class="v7-row-head"><span class="badge ${v7RemoteBadgeClass(String(c.status || ''))}">${esc(String(c.status || 'unknown'))}</span><strong><code>${esc(String(c.clientCommandId || ''))}</code></strong><span class="badge ${executed ? 'green' : 'neutral'}">${executed ? 'host receipt: executed' : 'not executed'}</span></div>
+      <dl class="v7-dl">
+        <dt>Device</dt><dd><code>${esc(String(c.deviceId || ''))}</code></dd>
+        <dt>Kind / required scope</dt><dd>${esc(String(c.kind || 'unknown'))} · ${esc(String(c.scope || 'not reported'))}</dd>
+        <dt>Accepted</dt><dd>${esc(v7FmtWhen(c.acceptedAt))}</dd>
+        <dt>Settled</dt><dd>${c.settledAt ? esc(v7FmtWhen(c.settledAt)) : 'not settled'}</dd>
+        <dt>Receipt</dt><dd><code>${esc(receiptText)}</code></dd>
+        <dt>Payload (server-redacted)</dt><dd><code>${esc(payload === null ? 'not reported' : payload)}</code></dd>
+        ${c.emergency ? `<dt>Emergency flag</dt><dd>${esc(v7RemoteShortJson(c.emergency))}</dd>` : ''}
+      </dl>
+    </article>`;
+}
+function v7RemoteCommandsSectionHtml() {
+  const ui = settingsRemoteUi;
+  const list = Array.isArray(ui.commands?.commands) ? ui.commands.commands : [];
+  const total = Number.isFinite(Number(ui.commands?.total)) ? Number(ui.commands.total) : list.length;
+  return `<section class="v7-section" data-remote-section="commands" aria-labelledby="v3-remote-commands-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-commands-title">Commands — read only (${list.length} shown of ${v7FmtInt(total)})</h4><p class="muted small">GET /api/v1/remote-control/commands?limit=200. Statuses are host-recorded; "executed" is shown only when the host record says executed with a receipt. This page never settles or executes a command and offers no acknowledgement control.</p></div></div>
+      ${list.length ? `<div class="v7-list" data-remote-commands-list="1">${list.map(v7RemoteCommandRowHtml).join('')}</div>` : '<p class="muted small" data-remote-commands-empty="1">No remote commands have been recorded.</p>'}
+    </section>`;
+}
+function v7RemoteTravelSectionHtml() {
+  const ui = settingsRemoteUi; const t = ui.travel; const report = v7IsRecord(t) && v7IsRecord(t.report) ? t.report : {};
+  const overall = v7IsRecord(report.overall) ? report.overall : {};
+  const counts = v7IsRecord(overall.counts) ? overall.counts : {};
+  const honesty = v7IsRecord(t) && v7IsRecord(t.honesty) ? t.honesty : {};
+  const guarantees = v7IsRecord(report.guarantees) ? report.guarantees : {};
+  const checklist = Array.isArray(report.checklist) ? report.checklist.filter(v7IsRecord) : [];
+  const limitations = Array.isArray(report.limitations) ? report.limitations.filter(v7IsRecord) : [];
+  const status = String(overall.status || 'Untested');
+  return `<section class="v7-section" data-remote-section="travel" aria-labelledby="v3-remote-travel-title">
+      <div class="v7-section-head"><div class="v7s-history-head"><h4 id="v3-remote-travel-title">Travel Mode readiness</h4><button type="button" class="btn small" data-remote-refresh${ui.loading ? ' disabled' : ''}>Re-check readiness</button></div>
+        <p class="muted small">GET /api/v1/remote-control/travel-readiness — evaluated from a safe snapshot. Untested is not Ready.</p></div>
+      <div class="v7-row-head"><span class="badge ${v7RemoteBadgeClass(status)}" data-remote-travel-status="${esc(status)}">${esc(status)}</span><strong>${esc(String(overall.summary || 'No summary returned'))}</strong></div>
+      <p class="muted small" data-remote-travel-counts="1">Ready ${v7FmtInt(counts.ready)} · Needs attention ${v7FmtInt(counts.needsAttention)} · Untested ${v7FmtInt(counts.untested)} · Total ${v7FmtInt(counts.total)} · generated ${esc(v7FmtWhen(report.generatedAt))}</p>
+      <div class="v7-alert" role="note" data-remote-travel-honesty="1"><strong>Remote wake: ${guarantees.remoteWakeSupported === true || honesty.remoteWakeSupported === true ? 'unexpectedly claimed' : 'not supported'}.</strong> Offline emergency-stop delivery: ${guarantees.offlineEmergencyStopGuaranteed === true || honesty.offlineEmergencyStopGuaranteed === true ? 'unexpectedly guaranteed' : 'not guaranteed'}. Off-LAN verification: ${honesty.offLanVerified === true ? 'claimed' : 'not verified'}. ${esc(String(guarantees.statement || honesty.statement || ''))}</div>
+      <div class="v7-subhead">Checklist (${checklist.length})</div>
+      <ul class="v7-event-list" data-remote-travel-checklist="1">${checklist.map((item) => `<li class="v7-event" data-remote-travel-check="${esc(String(item.key || ''))}" data-remote-travel-check-status="${esc(String(item.status || ''))}">
+          <div class="v7-row-head"><span class="badge ${v7RemoteBadgeClass(String(item.status || ''))}">${esc(String(item.status || 'unknown'))}</span><strong>${esc(String(item.title || item.key || 'check'))}</strong></div>
+          <div class="muted small">${esc(String(item.summary || ''))}</div>
+          ${item.remediation ? `<div class="muted small">Remediation: ${esc(String(item.remediation))}</div>` : ''}
+        </li>`).join('') || '<li class="muted small">No checklist returned.</li>'}</ul>
+      <div class="v7-subhead">Limitations (${limitations.length})</div>
+      <ul class="v7-event-list" data-remote-travel-limitations="1">${limitations.map((item) => `<li class="v7-event"><strong>${esc(String(item.title || item.key || 'limitation'))}</strong><div class="muted small">${esc(String(item.detail || ''))}</div></li>`).join('') || '<li class="muted small">No limitations returned.</li>'}</ul>
+    </section>`;
+}
+function v7RemoteAuditSectionHtml() {
+  const ui = settingsRemoteUi;
+  const entries = Array.isArray(ui.audit?.entries) ? ui.audit.entries.slice().reverse() : [];
+  return `<section class="v7-section" data-remote-section="audit" aria-labelledby="v3-remote-audit-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-audit-title">Audit log (${entries.length} shown of ${v7FmtInt(ui.audit?.count)})</h4><p class="muted small">GET /api/v1/remote-control/audit?limit=50 — newest first. The runtime returns redacted, length-bounded action metadata only.</p></div></div>
+      ${entries.length ? `<ul class="v7-event-list" data-remote-audit-list="1">${entries.map((e) => `<li class="v7-event" data-remote-audit="${esc(String(e.action || ''))}"><div class="v7-row-head"><span class="badge neutral">#${esc(String(e.seq ?? '?'))}</span><strong>${esc(String(e.action || 'event'))}</strong><span class="muted small">${esc(v7FmtWhen(e.at))}</span></div><div class="muted small">detail <code>${esc(v7RemoteShortJson(e.detail ?? {}))}</code></div></li>`).join('')}</ul>` : '<p class="muted small" data-remote-audit-empty="1">No audit entries were returned.</p>'}
+    </section>`;
+}
+function v7RemoteStatusSectionHtml() {
+  const ui = settingsRemoteUi; const s = ui.status;
+  const st = v7IsRecord(s.stats) ? s.stats : {};
+  const transport = v7IsRecord(s.transport) ? s.transport : {};
+  const journal = v7IsRecord(s.journal) ? s.journal : {};
+  const commandsInfo = v7IsRecord(s.commands) ? s.commands : {};
+  return `<section class="v7-section" data-remote-section="status" aria-labelledby="v3-remote-status-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-status-title">Host status</h4><p class="muted small">GET /api/v1/remote-control/status — host id, counts, journal and the transport boundary. Read-only.</p></div></div>
+      <dl class="v7-dl">
+        <dt>Host id</dt><dd><code>${esc(s.hostId || 'not reported')}</code></dd>
+        <dt>Paired credentials</dt><dd>${v7FmtInt(st.credentialCount)} total · ${v7FmtInt(st.activeCredentials)} active</dd>
+        <dt>Pending challenges</dt><dd>${v7FmtInt(st.pendingPairings)}</dd>
+        <dt>Connections</dt><dd>${v7FmtInt(st.connectedConnections)} connected of ${v7FmtInt(st.connectionCount)}</dd>
+        <dt>Commands</dt><dd>${v7FmtInt(st.commandCount)} total · accepted as ${esc(String(commandsInfo.acceptedStatus || 'pending'))} · executed requires a host receipt</dd>
+        <dt>Journal</dt><dd>${v7FmtInt(journal.entries)} of limit ${v7FmtInt(journal.limit)} entries</dd>
+        <dt>Transport</dt><dd><strong>Mobile transport not included.</strong> Owner desktop API: ${esc(String(transport.ownerDesktopApi || 'not reported'))} · mobile network transport: ${esc(String(transport.mobileNetworkTransport || 'not reported'))} · relay: ${esc(String(transport.relay || 'not reported'))} · push provider: ${esc(String(transport.pushProvider || 'not reported'))}</dd>
+        <dt>Paired phone cookie</dt><dd>${transport.pairedMobileUsesOwnerCookie === true ? 'owner cookie (unexpected)' : 'no — paired credentials are not owner session cookies'}</dd>
+      </dl>
+      <p class="muted small" data-remote-transport-note="1">No mobile network transport, relay, push provider or phone UI is included in this slice. Paired devices cannot connect until a transport is wired; these owner-authenticated desktop routes are the whole remote-control surface today.</p>
+    </section>`;
+}
+function v7RemoteScopesSectionHtml() {
+  const ui = settingsRemoteUi; const sc = ui.scopes;
+  const descriptions = v7IsRecord(sc.descriptions) ? sc.descriptions : {};
+  const rows = (Array.isArray(sc.scopes) ? sc.scopes : []).map((scope) => `<li class="v7-row" data-remote-scope="${esc(scope)}"><div class="v7-row-head"><span class="badge neutral"><code>${esc(scope)}</code></span></div><div class="muted small">${esc(typeof descriptions[scope] === 'string' ? descriptions[scope] : v7RemoteShortJson(descriptions[scope] ?? 'description not reported'))}</div></li>`).join('');
+  const mapping = v7IsRecord(sc.emergencyStopMapsTo) ? Object.entries(sc.emergencyStopMapsTo).map(([key, value]) => `<li><code>${esc(key)}</code> → <code>${esc(String(value))}</code></li>`).join('') : '';
+  return `<section class="v7-section" data-remote-section="scopes" aria-labelledby="v3-remote-scopes-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-scopes-title">Grantable scopes</h4><p class="muted small">GET /api/v1/remote-control/scopes — four independent scopes. Full Admin is never grantable (${sc.fullAdminGrantable === false ? 'confirmed false' : 'not confirmed'}).</p></div></div>
+      <ul class="v7-list" data-remote-scope-list="1">${rows || '<li class="muted small">No scopes were returned.</li>'}</ul>
+      <div class="muted small"><strong>Emergency stop maps to existing host controls:</strong></div>
+      <ul class="v7-event-list" data-remote-emergency-map="1">${mapping || '<li class="muted small">No mapping returned.</li>'}</ul>
+    </section>`;
+}
+function v7RemoteSweepSectionHtml() {
+  const ui = settingsRemoteUi; const busy = Boolean(ui.busy || ui.loading);
+  return `<section class="v7-section" data-remote-section="sweep" aria-labelledby="v3-remote-sweep-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-sweep-title">Expiry sweep</h4><p class="muted small">POST /api/v1/remote-control/sweep — runs the runtime's lazy expiry sweep for pending pairings and credentials, then re-reads every section. No credential is revoked by this action beyond its own expiry.</p></div></div>
+      <div class="v7-form-actions"><button type="button" class="btn" data-remote-sweep="1"${busy ? ' disabled' : ''}>Sweep expired challenges</button><span class="muted small">Server-side expiry only; nothing is claimed or executed.</span></div>
+    </section>`;
+}
+function settingsRemoteBodyHtml() {
+  const ui = settingsRemoteUi;
+  if (ui.blocked) {
+    return `<div class="v7-alert" role="alert" data-remote-blocked="1" data-remote-owner-only-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'This account cannot read or change Remote Control.')} <button type="button" class="btn small" data-remote-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  }
+  if (ui.error) {
+    const title = ui.error.kind === 'unsupported' ? 'Not supported by this runtime.'
+      : ui.error.kind === 'unavailable' ? 'Remote Control runtime unavailable.'
+        : ui.error.kind === 'invalid' ? 'Unexpected runtime response'
+          : ui.error.kind === 'owner' ? 'Owner-only.'
+            : 'Could not read Remote Control state.';
+    return `<div class="v7-alert" role="alert" data-remote-error="1" data-remote-error-kind="${esc(ui.error.kind || 'error')}" data-remote-error-status="${esc(String(ui.error.status || ''))}"><strong>${esc(title)}</strong> ${esc(ui.error.message || 'The request failed.')} <button type="button" class="btn small" data-remote-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  }
+  if (ui.status === null) {
+    if (ui.loading) return `<div class="v7-loading" role="status" data-remote-loading="1">Loading Remote Control state from /api/v1/remote-control…</div>`;
+    return `<div class="v7-idle muted small" data-remote-idle="1">Not loaded yet. Choose Refresh to read the live remote-control state.</div>`;
+  }
+  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-remote-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-remote-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''} · on-demand reads only (no polling timer)</span></div>`;
+  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-remote-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-remote-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  return `${toolbar}${action}${v7RemoteStatusSectionHtml()}${v7RemoteScopesSectionHtml()}${v7RemotePairingsSectionHtml()}${v7RemoteClaimFormHtml()}${v7RemoteDevicesSectionHtml()}${v7RemoteCommandsSectionHtml()}${v7RemoteTravelSectionHtml()}${v7RemoteAuditSectionHtml()}${v7RemoteSweepSectionHtml()}`;
+}
+function settingsRemoteHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card settings-v7-card" id="v3-settings-remote-control" data-settings-card="remote-control"${settingsPanelHiddenAttr('remote-control', filter)} aria-labelledby="v3-settings-remote-title">
+      <div class="v7-head"><div><h3 id="v3-settings-remote-title">Remote Control</h3><p class="muted small">Owner-only paired-phone control from the real /api/v1/remote-control routes: pair challenges, list and revoke devices, read command statuses, audit and Travel Mode readiness. No mobile network transport is included; no command is acknowledged or executed here; raw device credentials and confirmation proofs are never shown.</p></div></div>
+      <p class="v7-owner-note muted small" data-remote-owner-note="1"><strong>Owner-only.</strong> Only the instance owner can read or change Remote Control. Other signed-in accounts are blocked without a request; server 401/403 responses clear all remote state.</p>
+      <div id="v3-settings-remote-body" class="v7-body" aria-live="polite">${settingsRemoteBodyHtml()}</div>
+    </section>`;
+}
+function paintSettingsRemotePanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-settings-remote-body');
+  if (!body) return false;
+  const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? active.id : null;
+  const activeValue = active && typeof active.value === 'string' ? active.value : null;
+  const activeChecked = active && typeof active.checked === 'boolean' ? active.checked : null;
+  body.innerHTML = settingsRemoteBodyHtml();
+  if (activeId) {
+    let el = null;
+    try { el = document.getElementById(activeId); } catch { el = null; }
+    if (el) {
+      if (activeValue !== null && el !== active && 'value' in el) { try { el.value = activeValue; } catch { /* focus restoration is best effort */ } }
+      if (activeChecked !== null && el !== active && 'checked' in el) { try { el.checked = activeChecked; } catch { /* best effort */ } }
+      try { if (typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* best effort */ }
+    }
+  }
+  return true;
+}
+
+function handleSettingsRemoteInput(target) {
+  const ds = target && target.dataset ? target.dataset : null;
+  if (!ds) return false;
+  const ui = settingsRemoteUi;
+  if (ds.remotePairingScope !== undefined && ds.remotePairingScope !== null && ds.remotePairingScope !== '') {
+    const scope = String(ds.remotePairingScope);
+    const set = new Set(Array.isArray(ui.pairingForm.scopes) ? ui.pairingForm.scopes : []);
+    if (target.checked) set.add(scope); else set.delete(scope);
+    ui.pairingForm.scopes = [...set];
+    return true;
+  }
+  if (ds.remoteConfirmScope !== undefined && ds.remoteConfirmScope !== null && ds.remoteConfirmScope !== '') {
+    const scope = String(ds.remoteConfirmScope);
+    const set = new Set(Array.isArray(ui.confirm.scopes) ? ui.confirm.scopes : []);
+    if (target.checked) set.add(scope); else set.delete(scope);
+    ui.confirm.scopes = [...set];
+    return true;
+  }
+  if (!ds.remoteField) return false;
+  const value = String(target.value ?? '');
+  switch (ds.remoteField) {
+    case 'pairLabel': ui.pairingForm.label = value; return true;
+    case 'claimPairingId': ui.claim.pairingId = value; return true;
+    case 'claimMethod': ui.claim.method = value === 'qr' ? 'qr' : 'manual'; return true;
+    case 'claimProof': ui.claim.proof = value; return true;
+    case 'claimDeviceName': ui.claim.deviceName = value; return true;
+    case 'claimPlatform': ui.claim.platform = value; return true;
+    case 'claimAppVersion': ui.claim.appVersion = value; return true;
+    case 'confirmApprovalScopes': ui.confirm.approvalScopeIds = value; return true;
+    case 'confirmLabel': ui.confirm.label = value; return true;
+    default: return false;
+  }
+}
+function handleSettingsRemoteChange(target) {
+  return handleSettingsRemoteInput(target);
+}
+
+async function createRemotePairing() {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot create pairing challenges. Nothing was sent.');
+  if (ui.blocked || ui.error || !ui.scopes) return v7RemoteFormError('Remote Control is not loaded. Refresh and try again — nothing was sent.');
+  const scopes = [...new Set((Array.isArray(ui.pairingForm.scopes) ? ui.pairingForm.scopes : []).map(String))];
+  if (!scopes.length) return v7RemoteFormError('Choose at least one scope for this pairing challenge. Nothing was sent.');
+  if (scopes.includes('full_admin')) return v7RemoteFormError('Full Admin is never grantable. Nothing was sent.');
+  const grantable = Array.isArray(ui.scopes.scopes) ? ui.scopes.scopes : [];
+  if (scopes.some((scope) => !grantable.includes(scope))) return v7RemoteFormError('One or more chosen scopes are not grantable by this runtime. Nothing was sent.');
+  const label = String(ui.pairingForm.label || '').trim();
+  if (label.length > 80) return v7RemoteFormError('Label must be at most 80 characters. Nothing was sent.');
+  const body = { scopes };
+  if (label) body.label = label;
+  v7RemoteBusyStart('create-pairing');
+  let ok = false;
+  try {
+    const result = await post(V7_REMOTE.pairings, body);
+    const pairing = v7IsRecord(result) && v7IsRecord(result.pairing) ? result.pairing : null;
+    if (!pairing || typeof pairing.pairingId !== 'string' || !pairing.pairingId
+      || typeof pairing.qrPayload !== 'string' || !pairing.qrPayload
+      || typeof pairing.manualCode !== 'string' || !pairing.manualCode
+      || typeof pairing.expiresAt !== 'string' || !Number.isFinite(Date.parse(pairing.expiresAt))) {
+      throw v7RemoteUnexpected('The runtime returned an unexpected pairing create payload.');
+    }
+    ui.challenge = {
+      pairingId: pairing.pairingId,
+      qrPayload: pairing.qrPayload,
+      manualCode: pairing.manualCode,
+      expiresAt: pairing.expiresAt,
+      createdAt: typeof pairing.createdAt === 'string' ? pairing.createdAt : null,
+      requestedScopes: Array.isArray(pairing.requestedScopes) ? pairing.requestedScopes.slice() : scopes.slice(),
+    };
+    ui.pairingForm = { label: '', scopes: scopes.slice() };
+    ui.actionNotice = `Pairing challenge ${pairing.pairingId} created. It expires ${pairing.expiresAt} and is shown once. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteUiError(error, 'Create pairing challenge');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) paintSettingsRemotePanel();
+  return ok;
+}
+async function cancelRemotePairing(id) {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot cancel pairing challenges. Nothing was sent.');
+  if (ui.blocked || ui.error || !ui.pairings) return v7RemoteFormError('Remote Control is not loaded. Refresh and try again — nothing was sent.');
+  const pairing = (Array.isArray(ui.pairings.pairings) ? ui.pairings.pairings : []).find((p) => p && p.pairingId === id);
+  if (!pairing) return v7RemoteFormError('That pairing is not in the last real read. Refresh and try again — nothing was sent.');
+  if (!v7RemoteConfirm(`Cancel pairing challenge ${id} (${pairing.status || 'unknown'})? The single-use QR payload and manual code stop working and the challenge can no longer be claimed.`)) return false;
+  v7RemoteBusyStart(`cancel:${id}`);
+  let ok = false;
+  try {
+    const result = await post(`${V7_REMOTE.pairings}/${encodeURIComponent(id)}/cancel`, {});
+    if (!v7IsRecord(result) || !v7IsRecord(result.pairing) || result.pairing.pairingId !== id || typeof result.pairing.status !== 'string') {
+      throw v7RemoteUnexpected('The runtime returned an unexpected pairing cancel payload.');
+    }
+    if (ui.challenge && ui.challenge.pairingId === id) ui.challenge = null;
+    if (ui.pairingDetail && ui.pairingDetail.pairingId === id) ui.pairingDetail = null;
+    ui.actionNotice = `Pairing challenge ${id} cancelled. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteUiError(error, 'Cancel pairing challenge');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) paintSettingsRemotePanel();
+  return ok;
+}
+async function loadRemotePairingDetail(id) {
+  const ui = settingsRemoteUi;
+  if (!ownerOnlyUiAllowed()) return false;
+  if (typeof id !== 'string' || !id) return false;
+  const seq = ++ui.detailSeq;
+  let result = null; let error = null;
+  try { result = await api(`${V7_REMOTE.pairings}/${encodeURIComponent(id)}`); }
+  catch (caught) { error = v7RemoteUiError(caught, 'Pairing detail'); }
+  if (seq !== ui.detailSeq) return false;
+  if (error) {
+    ui.pairingDetail = null;
+    if (error.kind === 'owner') { v7RemoteApplyBlocked(error.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = error.message;
+    paintSettingsRemotePanel();
+    return false;
+  }
+  if (!v7IsRecord(result) || !v7RemotePairingValid(result.pairing) || result.pairing.pairingId !== id) {
+    ui.pairingDetail = null;
+    ui.actionError = v7RemoteShapeError('Pairing detail').message;
+    paintSettingsRemotePanel();
+    return false;
+  }
+  const p = result.pairing;
+  ui.pairingDetail = {
+    pairingId: p.pairingId,
+    pairing: {
+      pairingId: p.pairingId,
+      status: p.status,
+      requestedScopes: Array.isArray(p.requestedScopes) ? p.requestedScopes.slice() : [],
+      device: v7IsRecord(p.device) ? { name: p.device.name ?? null, platform: p.device.platform ?? null, appVersion: p.device.appVersion ?? null, model: p.device.model ?? null } : null,
+      identity: v7IsRecord(p.identity) ? { subject: p.identity.subject ?? null, provider: p.identity.provider ?? null } : null,
+      deviceFingerprint: typeof p.deviceFingerprint === 'string' ? p.deviceFingerprint : null,
+      createdAt: p.createdAt ?? null,
+      expiresAt: p.expiresAt ?? null,
+      claimedAt: p.claimedAt ?? null,
+    },
+  };
+  if (ui.confirm.pairingId !== p.pairingId) {
+    ui.confirm = { pairingId: p.pairingId, scopes: Array.isArray(p.requestedScopes) ? p.requestedScopes.slice() : [], approvalScopeIds: '', label: '' };
+  }
+  ui.actionError = null;
+  paintSettingsRemotePanel();
+  return true;
+}
+function toggleRemotePairingDetail(id) {
+  const ui = settingsRemoteUi;
+  if (!ownerOnlyUiAllowed()) return Promise.resolve(false);
+  if (ui.pairingDetail && ui.pairingDetail.pairingId === id) {
+    ui.pairingDetail = null;
+    paintSettingsRemotePanel();
+    return Promise.resolve(false);
+  }
+  return loadRemotePairingDetail(id);
+}
+function prefillRemoteClaim(id) {
+  const ui = settingsRemoteUi;
+  if (!ownerOnlyUiAllowed()) return false;
+  ui.claim.pairingId = String(id || '');
+  ui.actionError = null;
+  ui.actionNotice = `Pairing ${ui.claim.pairingId} is ready in the claim form. Enter its single-use manual code or QR payload.`;
+  paintSettingsRemotePanel();
+  return true;
+}
+async function claimRemotePairing() {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot claim pairing challenges. Nothing was sent.');
+  if (ui.blocked || ui.error || !ui.scopes) return v7RemoteFormError('Remote Control is not loaded. Refresh and try again — nothing was sent.');
+  const pairingId = String(ui.claim.pairingId || '').trim();
+  if (!pairingId) return v7RemoteFormError('Enter the pairing id to claim. Nothing was sent.');
+  const method = ui.claim.method === 'qr' ? 'qr' : 'manual';
+  const proof = String(ui.claim.proof || '').trim();
+  if (!proof) return v7RemoteFormError(`Enter the single-use ${method === 'qr' ? 'QR payload' : 'manual code'}. Nothing was sent.`);
+  const deviceName = String(ui.claim.deviceName || '').trim();
+  if (!deviceName) return v7RemoteFormError('Enter a device name. Nothing was sent.');
+  if (deviceName.length > 120) return v7RemoteFormError('Device name must be at most 120 characters. Nothing was sent.');
+  const platform = String(ui.claim.platform || '').trim();
+  if (!platform) return v7RemoteFormError('Enter the device platform (for example ios or android). Nothing was sent.');
+  if (platform.length > 60) return v7RemoteFormError('Platform must be at most 60 characters. Nothing was sent.');
+  const appVersion = String(ui.claim.appVersion || '').trim();
+  if (appVersion.length > 40) return v7RemoteFormError('App version must be at most 40 characters. Nothing was sent.');
+  const device = { name: deviceName, platform };
+  if (appVersion) device.appVersion = appVersion;
+  const body = method === 'qr' ? { qrPayload: proof, device } : { manualCode: proof, device };
+  v7RemoteBusyStart(`claim:${pairingId}`);
+  let ok = false;
+  try {
+    const result = await post(`${V7_REMOTE.pairings}/${encodeURIComponent(pairingId)}/claim`, body);
+    const claim = v7IsRecord(result) && v7IsRecord(result.claim) ? result.claim : null;
+    if (!claim || claim.pairingId !== pairingId || typeof claim.deviceFingerprint !== 'string'
+      || !v7IsRecord(claim.identity) || typeof claim.identity.subject !== 'string') {
+      throw v7RemoteUnexpected('The runtime returned an unexpected pairing claim payload.');
+    }
+    ui.claim = v7RemoteFreshClaim();
+    ui.actionNotice = `Pairing challenge ${pairingId} claimed for the bridged desktop identity. It is not confirmed or paired yet — review the detail and confirm explicitly. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteUiError(error, 'Claim pairing challenge');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) {
+    await loadRemotePairingDetail(pairingId);
+    paintSettingsRemotePanel();
+  }
+  return ok;
+}
+async function confirmRemotePairing() {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot confirm pairing challenges. Nothing was sent.');
+  const detail = ui.pairingDetail;
+  if (!detail || !v7IsRecord(detail.pairing)) return v7RemoteFormError('Open a claimed pairing detail first. Nothing was sent.');
+  const p = detail.pairing;
+  if (p.status !== 'claimed') return v7RemoteFormError(`Pairing ${p.pairingId} is ${String(p.status || 'unknown')}; only a claimed challenge can be confirmed. Nothing was sent.`);
+  if (typeof p.deviceFingerprint !== 'string' || !p.deviceFingerprint || !v7IsRecord(p.identity) || typeof p.identity.subject !== 'string' || !p.identity.subject) {
+    return v7RemoteFormError('The claimed pairing detail is missing its device fingerprint or identity subject. Refresh the detail — nothing was sent.');
+  }
+  const requested = Array.isArray(p.requestedScopes) ? p.requestedScopes : [];
+  const chosen = [...new Set((Array.isArray(ui.confirm.scopes) ? ui.confirm.scopes : []).map(String))];
+  if (!chosen.length) return v7RemoteFormError('Choose at least one granted scope. Nothing was sent.');
+  if (chosen.some((scope) => !requested.includes(scope))) return v7RemoteFormError('Granted scopes may only shrink from the requested scopes. Nothing was sent.');
+  if (chosen.includes('full_admin')) return v7RemoteFormError('Full Admin is never grantable. Nothing was sent.');
+  const body = { deviceFingerprint: p.deviceFingerprint, identitySubject: p.identity.subject };
+  if (chosen.length !== requested.length) body.scopes = chosen;
+  if (chosen.includes('approve_scoped')) {
+    const ids = String(ui.confirm.approvalScopeIds || '').split(/[\n,]/).map((value) => value.trim()).filter(Boolean);
+    if (!ids.length) return v7RemoteFormError('approve_scoped requires at least one explicit approvalScopeId. Nothing was sent.');
+    body.approvalScopeIds = [...new Set(ids)];
+  }
+  const label = String(ui.confirm.label || '').trim();
+  if (label.length > 80) return v7RemoteFormError('Device label must be at most 80 characters. Nothing was sent.');
+  if (label) body.label = label;
+  v7RemoteBusyStart(`confirm:${p.pairingId}`);
+  let ok = false;
+  let credentialId = '';
+  try {
+    const result = await post(`${V7_REMOTE.pairings}/${encodeURIComponent(p.pairingId)}/confirm`, body);
+    // The response carries a one-time raw device credential. It is deliberately
+    // NOT read into state, rendered or stored anywhere in this browser page.
+    const pairing = v7IsRecord(result) && v7IsRecord(result.pairing) ? result.pairing : null;
+    if (!pairing || pairing.pairingId !== p.pairingId || typeof pairing.credentialId !== 'string' || !pairing.credentialId) {
+      throw v7RemoteUnexpected('The runtime returned an unexpected pairing confirm payload.');
+    }
+    credentialId = pairing.credentialId;
+    ui.confirm = v7RemoteFreshConfirm();
+    ui.pairingDetail = null;
+    if (ui.challenge && ui.challenge.pairingId === p.pairingId) ui.challenge = null;
+    ui.actionNotice = `Pairing ${p.pairingId} confirmed; credential ${credentialId} is issued once. The raw device credential returned by the API was intentionally not displayed or stored in this page. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteUiError(error, 'Confirm pairing');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) paintSettingsRemotePanel();
+  return ok;
+}
+async function revokeRemoteDevice(deviceId) {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot revoke devices. Nothing was sent.');
+  if (ui.blocked || ui.error || !ui.devices) return v7RemoteFormError('Remote Control is not loaded. Refresh and try again — nothing was sent.');
+  const rows = (Array.isArray(ui.devices.devices) ? ui.devices.devices : []).filter((d) => d && d.deviceId === deviceId);
+  if (!rows.length) return v7RemoteFormError('That device is not in the last real read. Refresh and try again — nothing was sent.');
+  const label = rows[0].label || deviceId;
+  if (!v7RemoteConfirm(`Revoke paired device “${label}” (${deviceId})? All ${rows.length} credential(s) for this device are revoked and its open connections close immediately. This cannot be undone — pair the phone again.`)) return false;
+  v7RemoteBusyStart(`revoke-device:${deviceId}`);
+  let ok = false; let closedCount = 0;
+  try {
+    const result = await post(`${V7_REMOTE.devices}/${encodeURIComponent(deviceId)}/revoke`, {});
+    if (!v7IsRecord(result) || !v7IsRecord(result.revocation) || result.revocation.revoked !== true) {
+      throw v7RemoteUnexpected('The runtime returned an unexpected device revoke payload.');
+    }
+    closedCount = Array.isArray(result.revocation.connectionsClosed) ? result.revocation.connectionsClosed.length : 0;
+    ui.pairingDetail = null;
+    ui.actionNotice = `Device ${deviceId} revoked; ${closedCount} open connection(s) closed. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteUiError(error, 'Revoke device');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) paintSettingsRemotePanel();
+  return ok;
+}
+async function revokeRemoteCredential(credentialId) {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot revoke credentials. Nothing was sent.');
+  if (ui.blocked || ui.error || !ui.devices) return v7RemoteFormError('Remote Control is not loaded. Refresh and try again — nothing was sent.');
+  const row = (Array.isArray(ui.devices.devices) ? ui.devices.devices : []).find((d) => d && d.credentialId === credentialId);
+  if (!row) return v7RemoteFormError('That credential is not in the last real read. Refresh and try again — nothing was sent.');
+  if (!v7RemoteConfirm(`Revoke credential ${credentialId} for device “${row.label || row.deviceId}” (${row.deviceId})? Open connections close immediately and the credential can never be used again. This cannot be undone.`)) return false;
+  v7RemoteBusyStart(`revoke-credential:${credentialId}`);
+  let ok = false; let closedCount = 0;
+  try {
+    const result = await post(`${V7_REMOTE.base}/credentials/${encodeURIComponent(credentialId)}/revoke`, {});
+    if (!v7IsRecord(result) || !v7IsRecord(result.revocation) || result.revocation.revoked !== true) {
+      throw v7RemoteUnexpected('The runtime returned an unexpected credential revoke payload.');
+    }
+    closedCount = Array.isArray(result.revocation.connectionsClosed) ? result.revocation.connectionsClosed.length : 0;
+    ui.actionNotice = `Credential ${credentialId} revoked; ${closedCount} open connection(s) closed. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteUiError(error, 'Revoke credential');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) paintSettingsRemotePanel();
+  return ok;
+}
+async function sweepRemote() {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot sweep expired challenges. Nothing was sent.');
+  if (ui.blocked || ui.error || !ui.status) return v7RemoteFormError('Remote Control is not loaded. Refresh and try again — nothing was sent.');
+  v7RemoteBusyStart('sweep');
+  let ok = false;
+  try {
+    const result = await post(V7_REMOTE.sweep, {});
+    if (!v7IsRecord(result) || !v7IsRecord(result.sweep)
+      || typeof result.sweep.expiredPairings !== 'number' || typeof result.sweep.expiredCredentials !== 'number') {
+      throw v7RemoteUnexpected('The runtime returned an unexpected sweep payload.');
+    }
+    ui.actionNotice = `Sweep complete: ${v7FmtInt(result.sweep.expiredPairings)} expired pairing(s), ${v7FmtInt(result.sweep.expiredCredentials)} expired credential(s). Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteUiError(error, 'Expiry sweep');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) paintSettingsRemotePanel();
+  return ok;
+}
+function copyRemoteChallenge(which) {
+  const ui = settingsRemoteUi; const challenge = ui.challenge;
+  if (!challenge) return false;
+  const isQr = which === 'qr';
+  const value = isQr ? challenge.qrPayload : challenge.manualCode;
+  if (typeof value !== 'string' || !value) return false;
+  const label = isQr ? 'QR payload' : 'manual code';
+  let pending;
+  try { pending = navigator.clipboard.writeText(value); }
+  catch { pending = Promise.reject(new Error('clipboard unavailable')); }
+  Promise.resolve(pending).then(() => {
+    ui.actionNotice = `${label} copied. It is a single-use challenge, not a device credential.`;
+    paintSettingsRemotePanel();
+  }).catch(() => { toast('Copy failed; select the code text manually.'); });
+  return true;
+}
+
 // V6.5 — Settings → Models: auto-detected installed Ollama models with
 // persisted enable/disable switches + the curated offline marketplace.
 //
@@ -18046,6 +18962,7 @@ async function openAccountSettings() {
     if (state.view === 'settings') loadSettingsV7Data({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsV7Mission({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsSchedules({ reason: 'account-menu' }).catch(() => {});
+    if (state.view === 'settings') loadSettingsRemote({ reason: 'account-menu' }).catch(() => {});
     const meta = viewMetaFor('settings'); setHeaderText(meta[0], meta[1]);
     a.settingsOpen = true;
   }
@@ -19101,6 +20018,20 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.v7DataNav) { selectSettingsNav(t.dataset.v7DataNav); return; }
     if (t.dataset && t.dataset.v7MissionNav) { selectSettingsNav(t.dataset.v7MissionNav); return; }
     if (t.dataset && t.dataset.schedulesNav) { selectSettingsNav(t.dataset.schedulesNav); return; }
+    if (t.dataset && t.dataset.remoteNav) { selectSettingsNav(t.dataset.remoteNav); return; }
+    if (t.dataset && t.dataset.remoteRefresh !== undefined) { refreshSettingsRemote().catch(() => {}); return; }
+    if (t.dataset && t.dataset.remotePairingCreate !== undefined) { createRemotePairing().catch(() => {}); return; }
+    if (t.dataset && t.dataset.remotePairingCancel) { cancelRemotePairing(t.dataset.remotePairingCancel).catch(() => {}); return; }
+    if (t.dataset && t.dataset.remotePairingView) { toggleRemotePairingDetail(t.dataset.remotePairingView).catch(() => {}); return; }
+    if (t.dataset && t.dataset.remotePairingPrefill) { prefillRemoteClaim(t.dataset.remotePairingPrefill); return; }
+    if (t.dataset && t.dataset.remoteDetailClose !== undefined) { settingsRemoteUi.pairingDetail = null; paintSettingsRemotePanel(); return; }
+    if (t.dataset && t.dataset.remoteClaim !== undefined) { claimRemotePairing().catch(() => {}); return; }
+    if (t.dataset && t.dataset.remoteConfirm !== undefined) { confirmRemotePairing().catch(() => {}); return; }
+    if (t.dataset && t.dataset.remoteDeviceRevoke) { revokeRemoteDevice(t.dataset.remoteDeviceRevoke).catch(() => {}); return; }
+    if (t.dataset && t.dataset.remoteCredentialRevoke) { revokeRemoteCredential(t.dataset.remoteCredentialRevoke).catch(() => {}); return; }
+    if (t.dataset && t.dataset.remoteSweep !== undefined) { sweepRemote().catch(() => {}); return; }
+    if (t.dataset && t.dataset.remoteChallengeDismiss !== undefined) { settingsRemoteUi.challenge = null; paintSettingsRemotePanel(); return; }
+    if (t.dataset && t.dataset.remoteCopy) { copyRemoteChallenge(t.dataset.remoteCopy); return; }
     if (t.dataset && t.dataset.schedulesRefresh !== undefined) { refreshSettingsSchedules().catch(() => {}); return; }
     if (t.dataset && t.dataset.schedulesCreate !== undefined) { submitScheduleForm().catch(() => {}); return; }
     if (t.dataset && t.dataset.schedulesPreview !== undefined) { previewScheduleRule().catch(() => {}); return; }
@@ -19178,6 +20109,7 @@ function handleViewChange(e) {
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
   if (state.view === 'settings' && handleSettingsV7DataChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;
+  if (state.view === 'settings' && handleSettingsRemoteChange(t)) return;
   if (state.view === 'settings' && handleSettingsSchedulesChange(t)) return;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
   if (t && handleSettingsModelsFilter(t)) return;
@@ -19664,6 +20596,7 @@ function bindStatic() {
     if (state.view === 'settings' && handleSettingsV7DataFieldInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7MissionInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsSchedulesInput(e.target)) return;
+    if (state.view === 'settings' && handleSettingsRemoteInput(e.target)) return;
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;
     if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }

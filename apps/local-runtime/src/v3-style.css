@@ -1468,3 +1468,21 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .v7s-actions .btn, .v7s-history-head .btn { min-height: 38px; }
   .v7s-history-head { align-items: stretch; }
 }
+
+/* Remote Control — additive Settings card for the real /api/v1/remote-control
+   routes. Theme tokens only (no fixed colours, no external assets); long ids,
+   QR payload text and timestamps wrap and controls meet the mobile tap target. */
+.v7r-code-row { display: grid; gap: 5px; min-width: 0; }
+.v7r-code { display: block; width: 100%; max-width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 12px; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+.v7r-code-row .btn { justify-self: start; min-width: 0; min-height: 30px; }
+.v7r-challenge { border-top: 1px solid var(--line); }
+.v7r-detail { min-width: 0; }
+[data-remote-section] { min-width: 0; overflow-wrap: anywhere; }
+[data-remote-section] code, [data-remote-pairing-detail] code { overflow-wrap: anywhere; word-break: break-word; }
+[data-remote-section] .v7-row, [data-remote-section] .v7-event, [data-remote-pairing-detail] .v7-row { min-width: 0; }
+[data-remote-section] .btn { min-width: 0; }
+@media (max-width: 620px) {
+  .v7r-code-row .btn, [data-remote-section] .v7s-actions .btn, [data-remote-section] .v7s-history-head .btn, [data-remote-pairing-detail] .btn { min-height: 38px; }
+  [data-remote-section] .v7s-history-head { align-items: stretch; }
+  .v7r-code-row .btn { justify-self: stretch; }
+}
