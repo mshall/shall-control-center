@@ -354,17 +354,30 @@ function conversationStorageKey(projectId = state.projectId) { return `shall.v3.
 function rememberConversation(id) { if (!state.projectId) return; if (id) localStorage.setItem(conversationStorageKey(), id); else localStorage.removeItem(conversationStorageKey()); }
 function savedConversation(projectId = state.projectId) { if (!projectId) return null; try { return localStorage.getItem(conversationStorageKey(projectId)); } catch { return null; } }
 function draftKey(tab = state.primaryTab || 'chat', projectId = state.projectId, conversationId = state.conversationId) { return `shall.v3.draft.${projectId || 'none'}.${conversationId || 'new'}.${tab}`; }
-function writeDraftNow(text = $('#v3-input')?.value ?? '', tab = state.primaryTab || 'chat', projectId = state.projectId, conversationId = state.conversationId) { if (!tab) return; const key = draftKey(tab, projectId, conversationId); if (text.trim()) localStorage.setItem(key, text); else localStorage.removeItem(key); }
+// The key whose composer text is newer than its (not yet debounce-written)
+// localStorage row. A chat poll / tray refresh calls restoreDraft after
+// loadChat; without this guard that restore replaced the text the owner was
+// still typing with the previously stored value.
+let draftPendingKey = null;
+function writeDraftNow(text = $('#v3-input')?.value ?? '', tab = state.primaryTab || 'chat', projectId = state.projectId, conversationId = state.conversationId) {
+  if (!tab) return;
+  const key = draftKey(tab, projectId, conversationId);
+  if (text.trim()) localStorage.setItem(key, text); else localStorage.removeItem(key);
+  if (draftPendingKey === key) draftPendingKey = null;
+}
 function saveDraft() {
   clearTimeout(state.draftTimer);
   // Capture the route values now: the timer must not write the text under a
   // later route if the owner switches experience/conversation within 250 ms.
   const tab = state.primaryTab || 'chat', projectId = state.projectId, conversationId = state.conversationId;
+  draftPendingKey = draftKey(tab, projectId, conversationId);
   state.draftTimer = setTimeout(() => { writeDraftNow($('#v3-input')?.value ?? '', tab, projectId, conversationId); }, 250);
 }
 function restoreDraft(tab = state.primaryTab || 'chat') {
   const ta = $('#v3-input'); if (!ta) return;
-  ta.value = localStorage.getItem(draftKey(tab)) || ''; autosize();
+  const key = draftKey(tab);
+  if (draftPendingKey === key) return; // the debounce has not run yet: keep the newer composer text
+  ta.value = localStorage.getItem(key) || ''; autosize();
 }
 function autosize() {
   const ta = $('#v3-input'); if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(210, Math.max(27, ta.scrollHeight)) + 'px';
@@ -2162,6 +2175,7 @@ async function sendPrompt() {
     ta.value = ''; autosize();
     state.pendingFiles = []; renderAttachChips();
     localStorage.removeItem(draftKey(state.primaryTab, state.projectId, state.conversationId));
+    draftPendingKey = null;
     if (createdConversationId) rememberConversation(createdConversationId);
     await loadConversations(state.projectId);
     if (createdConversationId && createdConversationId !== state.conversationId) {
@@ -2188,6 +2202,7 @@ async function sendPrompt() {
         ta.value = ''; autosize();
         state.pendingFiles = []; renderAttachChips();
         localStorage.removeItem(draftKey(state.primaryTab, state.projectId, state.conversationId));
+        draftPendingKey = null;
         outboxRefresh().catch(() => {});
         toast(queued && queued.duplicate
           ? 'Already saved in the offline outbox — it will send when the connection returns.'
@@ -11232,6 +11247,7 @@ function resetWorkspaceMemory() {
   state.auth.epoch += 1;
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer); clearTimeout(state.queueTimer);
   state.chatTimer = null; state.progressTimer = null; state.draftTimer = null; state.queueTimer = null;
+  draftPendingKey = null;
   resetEmergencyState();
   // The previous account's queued-action metadata must never flash after a
   // sign-out/lock/account switch; the next authorized boot reloads it.
