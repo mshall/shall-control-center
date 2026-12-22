@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-263 — Round 65: provider UI live E2E, 21/21 opt-ins green, register reconciliation; 1837 tests
+
+**Status: goal round 65; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w145 (`da663ad`): two-account provider UI live Chromium 1/1 pass in main: A two loopback OAuth accounts/PKCE/default/disconnect/revocation/history/vault removal; B isolated own account; secrets absent; fixed non-owner owner-only plugins fetch (Installed honest owner-managed note).
+- Merged w146 (`e5dcc63`): registers at fdfd528 79 rows no status change (V6.4 6P+1P*+16 Partial+4 Pending+3 Blocked; V6.5 0P+9 Partial; 5/40 live).
+- Merged w147 (`3841c97`): all 20 opt-in gates + playwright probe 21/21 pass, 46/46 node tests, 132 screenshots, npm test 1849/1827/0/22; shares 6/6; no defects. Full suite **1837 tests, 1814 pass, 0 fail, 23 skipped**. No active workers.
+
 ## CP-2026-12-22-262 — Round 64: per-account provider connections + capture polish; 1836 tests
 
 **Status: goal round 64; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
