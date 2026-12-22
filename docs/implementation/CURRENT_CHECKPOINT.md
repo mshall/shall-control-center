@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-265 — Round 67: live idle model unload, cold-load defaults, signed-bundle updater prototype; 1864 tests
+
+**Status: goal round 67; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w151 (`60e7cac` + `f8233cc`): live qwen2.5:0.5b load through app route, real facts owned/busy/idle, release callback once at simulated 11 min idle, unloadModel once, /api/ps empty/tags intact, no repeat, cleanup; default loadTimeoutMs 60s (probe/unload 5s) and load route contextWindow 4096 default; live rerun passed. O02 real unload observed (single run/injected clock only).
+- Merged w150 (`f1848a6`): temp app-bundle updater prototype 10 tests: strict full-tree manifest/source signed ad-hoc, version bump Info.plist, backup/atomic swap/codesign verify/rollback on failures; ad-hoc only, template minimal app, no publisher/notarization/nested signing/journal/wiring; D08 shipped updater open.
+- Full suite **1864 tests, 1840 pass, 0 fail, 24 skipped**. No active workers.
+
 ## CP-2026-12-22-264 — Round 66: final DMG evidence + idle Ollama model release consumer; 1850 tests
 
 **Status: goal round 66; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
