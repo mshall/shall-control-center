@@ -71,6 +71,9 @@ import {
 import {
   ScheduleService, ScheduleError,
 } from '../../../packages/shall-product/src/schedules.js';
+// V7 schedule executor: consumes queued safe schedule_runs into ordinary
+// prompt_runs rows for the existing DurablePromptScheduler (opt-in wiring).
+import { ScheduleExecutor } from './scheduleExecutor.js';
 // V6.2 workspace lifecycle: direct source import (index.js is intentionally
 // untouched so this stays an additive wiring of the already-merged service).
 import { WorkspaceLifecycleService, WorkspaceLifecycleError } from '../../../packages/shall-product/src/workspaceLifecycle.js';
@@ -666,6 +669,11 @@ export function createApp({
   scheduleNow = null,
   scheduleLateGraceMs = 60_000,
   scheduleTickMs = 30_000,
+  // V7 schedule executor is OPT-IN and default OFF: explicit createApp option or
+  // SHALL_SCHEDULE_EXECUTOR=1. It only runs from the existing schedule tick
+  // timer, so autoStartScheduler must also be true (default). Safe by default:
+  // existing deployments / tests keep queued schedule_runs unconsumed.
+  autoRunSchedules = process.env.SHALL_SCHEDULE_EXECUTOR === '1',
   // V7 runtime wiring seams (C1 budget ledger / B4 watchdog / C2 hardware
   // intelligence). Tests inject a deterministic clock, synthetic host facts and
   // hardware job/model lists; production defaults are the real local probes.
@@ -6819,6 +6827,74 @@ export function createApp({
     ...(resourceProfileAware ? { resourceProfile: resourceProfileAware } : {}),
     ...schedulerRestOptions,
   });
+
+  // V7 schedule executor — materializes a queued safe schedule_run into an
+  // ordinary prompt_runs row (same context/permission shape as the owner
+  // POST /api/v1/prompts route) and lets the existing DurablePromptScheduler
+  // claim and run it. Runs inside the executor's claim transaction.
+  const materializeScheduledPrompt = ({ run, schedule, nowIso, commandId, promptText, title }) => {
+    const projectId = schedule.project_id;
+    if (typeof projectId !== 'string' || !projectId) {
+      const error = new Error('schedule has no project target; set projectId before automatic execution');
+      error.code = 'schedules/no-project-target';
+      throw error;
+    }
+    const projectRow = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(projectId);
+    if (!projectRow || projectRow.workspace_id !== schedule.workspace_id) {
+      const error = new Error('schedule target project is missing or outside the schedule workspace');
+      error.code = 'schedules/project-target-invalid';
+      throw error;
+    }
+    const backlogRow = db.prepare('SELECT id, archived_at FROM backlogs WHERE id = ?').get('bl_general');
+    if (!backlogRow || backlogRow.archived_at) throw new Error('the General backlog is unavailable for scheduled prompts');
+    const actorUserId = schedule.owner_user_id;
+    const conversationId = `conv_${randomUUID().slice(0, 12)}`;
+    const context = createExecutionContext(db, {
+      projectId, conversationId, mode: 'ask',
+    }, {
+      ownerId: actorUserId,
+      // Same explicit shared-principal path as the owner prompt/schedule routes.
+      initiatorAuthorizer: (input) => goalSharedActorAccess(input),
+    });
+    const promptPermission = permissions.resolvePromptPermission({ projectId, userId: actorUserId, permissionMode: 'auto' });
+    const id = `pr_${randomUUID().slice(0, 8)}`;
+    const position = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM prompt_runs WHERE project_id = ?').get(projectId).p ?? 0) + 1;
+    const model = pickConversationModel();
+    const capacity = model ? {
+      type: 'local_model', identifier: model.identifier, modelId: model.id, modelIdentifier: model.identifier,
+    } : null;
+    const metadata = {
+      commandId,
+      schedule: {
+        version: 1, runId: run.id, scheduleId: schedule.id,
+        occurrenceId: run.occurrence_id, attempt: run.attempt, catchUp: Boolean(run.catch_up),
+      },
+    };
+    conversations.ensure({ id: conversationId, projectId, title: String(title).slice(0, 160) });
+    db.prepare(`INSERT INTO prompt_runs
+        (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
+         conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, created_at, updated_at, status, metadata_json,
+         permission_mode, permission_grant_id, requested_model_id, manual_proposal_id)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      id, projectId, promptText, title, 'medium', position, context.mode, null, JSON.stringify(context),
+      capacity ? JSON.stringify(capacity) : null, conversationId, 'bl_general', null, null, '[]',
+      nowIso, nowIso, 'queued', JSON.stringify(metadata),
+      'auto', promptPermission.grant?.id ?? null, null, null,
+    );
+    persistExecutionContext(db, context, { promptRunId: id });
+    conversations.markMessage(conversationId, projectId, { titleHint: title });
+    pushStep(id, 'Scheduled run', `schedule ${schedule.id} · occurrence ${run.occurrence_id} · attempt ${run.attempt} · safe prompt`);
+    return { id, conversationId, promptText, status: 'queued' };
+  };
+
+  const scheduleExecutor = new ScheduleExecutor({
+    db, schedules, scheduler,
+    clock: typeof scheduleNow === 'function' ? scheduleNow : () => Date.now(),
+    materializePrompt: materializeScheduledPrompt,
+  });
+  // Wrap the scheduler worker so every terminal prompt outcome is written
+  // through ScheduleService.finishRun (retry / pause / skip policy lives there).
+  scheduler.worker = scheduleExecutor.wrapWorker(scheduler.worker);
 
   app.get('/api/v1/execution/resources', (c) => c.json(
     typeof scheduler.resourceStatus === 'function'
@@ -15209,6 +15285,12 @@ self.addEventListener('fetch', (e) => {
     if (Number.isFinite(scheduleTickMs) && scheduleTickMs > 0) {
       const runScheduleTick = () => {
         try { schedules.tick(); } catch { /* never crash the runtime on a schedule tick */ }
+        // V7 schedule executor is opt-in (autoRunSchedules, default OFF). Every
+        // tick reconciles interrupted claims first, then consumes eligible
+        // queued safe runs; external_write runs stay queued pending approval.
+        if (autoRunSchedules === true) {
+          try { scheduleExecutor.tick(); } catch { /* tick never throws, belt and braces */ }
+        }
       };
       runScheduleTick();
       scheduleTickTimer = setInterval(runScheduleTick, Math.max(1000, Math.floor(scheduleTickMs)));
@@ -15228,7 +15310,7 @@ self.addEventListener('fetch', (e) => {
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
-    schedules, scheduleTickTimer,
+    schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime,
     emergencyControl,
     offlineOutbox,
