@@ -1,0 +1,4010 @@
+{
+  "schemaVersion": 1,
+  "kind": "shall-control-center/v7-final-artifacts-ac1",
+  "evidenceId": "v7-final-artifacts-ac1-2026-12-22",
+  "worker": "w257-final-artifacts",
+  "generatedAt": "2026-12-22T18:26:18.105Z",
+  "verdict": "pass",
+  "label": "VERIFIED_TEST — V7 final-tip ac1f434 macOS Stable+Development staging apps+DMGs built with minimal env and independently verified (ad-hoc, no GUI/live claim); BUILT + STATIC_VERIFIED + PACKAGE_TESTED — Windows x64 portable ZIPs from the same commit, Windows runtime execution UNVERIFIED.",
+  "timeline": {
+    "tree": "tree-5b69afa374319480",
+    "tasks": [
+      "v7-qualification",
+      "e3-release-gates",
+      "g-windows-run"
+    ],
+    "note": "Task IDs from the lead assignment; no replacement IDs received."
+  },
+  "source": {
+    "repo": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-257-final-artifacts",
+    "worktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-257-final-artifacts",
+    "branch": "swarm/v7-final-artifacts-ac1",
+    "commit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+    "baseCommit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+    "trackedDirtyDuringBuild": false,
+    "worktreeCleanBeforeAndAfter": true,
+    "scopeFilesAdded": [
+      "reports/evidence/v7-final-artifacts-ac1-2026-12-22.json",
+      "docs/implementation/workstreams/v7-final-artifacts-ac1.md"
+    ],
+    "packageScriptsModified": false,
+    "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+    "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+    "windowsBuilderSha256": "6d3d828b0ba75a2926afb10563d43e08829e21549a70da11b17d34ba866abc79",
+    "hostSourceSha256": "1896b0d0fba71164ac2791eb8c3ac9967877f09b0b23304adc13600b42fd9e64",
+    "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+    "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+    "note": "git status was clean at ac1f434 before the builds and after the builds/tests; only the two new scope files are added to git after verification. Build outputs live in gitignored artifacts/ and the temp base only. No source/script/test/template edit."
+  },
+  "supersedes": {
+    "previousReport": "reports/evidence/v7-exact-tip-artifacts-2026-12-22.json",
+    "previousBaseCommit": "0946eb3cdcbd20a7e5162e187d036e8eb9f3afde",
+    "note": "This handoff supersedes the artifact values for base 0946eb3 only; the prior report remains history for 0946eb3."
+  },
+  "priorReportComparison": {
+    "priorBaseCommit": "0946eb3cdcbd20a7e5162e187d036e8eb9f3afde",
+    "commitsSincePrior": 11,
+    "commitsSincePriorSubjects": [
+      "docs(v7): record Night Shift real execution and provider update core",
+      "merge(v7): opt-in Night Shift executor — controlled dispatch to real prompt queue, stable commandIds, budget/stop/window/reconciliation and cost resolution from w255",
+      "feat(v7): night shift executor materializes controller-approved tasks as real prompts",
+      "merge(v7): B2.2 provider update eligibility, staged apply/smoke/switch/commit, rollback and interrupted-resume pure module from w256",
+      "feat(v7): add deterministic provider update manager core (B2.2)",
+      "merge(v7): final register, matrix and bilingual handover at exact artifact tip 0946eb3",
+      "docs(v7): final reconcile at 0946eb3 — w251 owner Command inbox, w252 exact-tip artifacts, w253 42-gate sweep (w254)",
+      "merge(v7): exact-tip opt-in sweep at 0946eb3 — 42 gates + probe 43/43 pass, 90/90 tests, new mobile-commands gate",
+      "docs(v7): record exact-tip 0946eb3 opt-in sweep — 42 gates, 43/43 runs, default 2420/2376/44",
+      "merge(v7): exact-tip artifacts at 0946eb3 — new DMGs + Windows ZIPs with mobile command inbox/white icon",
+      "docs(v7): record exact-tip 0946eb3 macOS DMGs and Windows portable artifacts (w252)"
+    ],
+    "changesInShippedRuntimeSource": [
+      "apps/local-runtime/src/app.js (M, +164/-6)",
+      "apps/local-runtime/src/nightShiftExecutor.js (A, NEW)",
+      "packages/shall-product/src/providerUpdates.js (A, NEW)"
+    ],
+    "changesInShippedRuntimeSourceRaw": [
+      "M\tapps/local-runtime/src/app.js",
+      "A\tapps/local-runtime/src/nightShiftExecutor.js",
+      "A\tpackages/shall-product/src/providerUpdates.js"
+    ],
+    "appFileCountUnchanged": false,
+    "appFileCountPrior": 1477,
+    "appFileCountNow": 1479,
+    "symlinkCountUnchanged": true,
+    "migrationSqlCountUnchanged": true,
+    "migrationHeadUnchanged": true,
+    "whiteMacIconUnchanged": true,
+    "whiteWindowsIconUnchanged": true,
+    "packagingScriptsUnchanged": true,
+    "hostAndLauncherAndNodeUnchanged": true,
+    "appBytesDeltaStable": 110560,
+    "appBytesDeltaDevelopment": 110560,
+    "dmgSizeDeltaStable": -782487,
+    "dmgSizeDeltaDevelopment": 1181,
+    "zipSizeDeltaStable": 52982,
+    "zipSizeDeltaDevelopment": 53023,
+    "priorValues": {
+      "macosStableDmgSize": 108328928,
+      "macosDevelopmentDmgSize": 108329114,
+      "macosStableAppBytes": 271820494,
+      "macosDevelopmentAppBytes": 271820534,
+      "macosStableAppFileCount": 1477,
+      "windowsStableZipSize": 46843714,
+      "windowsDevelopmentZipSize": 46857920,
+      "windowsStableZipSha256": "acc156d88a8f643fcbcdec51be1055c5280a97b0407f41e624f8e4e6b41aa0d0",
+      "windowsDevelopmentZipSha256": "3ee0c9a361ce663c8e162bc7219acad94258bd4c9094b2c0a7f2b534de16dcf9",
+      "windowsStableEntryCount": 1768,
+      "windowsStableManifestFileCount": 1766,
+      "windowsStableManifestTotalBytes": 128967085,
+      "windowsDevelopmentManifestTotalBytes": 128967138
+    },
+    "shippedRuntimeFileHashes": {
+      "prior": {
+        "apps/local-runtime/src/app.js": "d0ba56b7644493ea85bd5a2b36f3c59c6d7dc159b1bc5bd7dc996281060b07fd",
+        "apps/local-runtime/src/v3-client.js": "b172a8135c5a2f58c62f13b82876c810f6c4d083064ca9f8bf25a0d817e3cf0f",
+        "apps/local-runtime/src/v3-style.css": "fcaa4432c3fdbbeab681b42bea2d0079fe4415cb15f54a8bd4f8aa0b3f46bc74",
+        "apps/local-runtime/src/v7RemoteRuntime.js": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c"
+      },
+      "current": {
+        "apps/local-runtime/src/app.js": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+        "apps/local-runtime/src/nightShiftExecutor.js": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+        "packages/shall-product/src/providerUpdates.js": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+        "apps/local-runtime/src/v3-client.js": "b172a8135c5a2f58c62f13b82876c810f6c4d083064ca9f8bf25a0d817e3cf0f",
+        "apps/local-runtime/src/v3-style.css": "fcaa4432c3fdbbeab681b42bea2d0079fe4415cb15f54a8bd4f8aa0b3f46bc74",
+        "apps/local-runtime/src/v7RemoteRuntime.js": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c"
+      },
+      "unchangedSincePrior": {
+        "apps/local-runtime/src/v3-client.js": "b172a8135c5a2f58c62f13b82876c810f6c4d083064ca9f8bf25a0d817e3cf0f",
+        "apps/local-runtime/src/v3-style.css": "fcaa4432c3fdbbeab681b42bea2d0079fe4415cb15f54a8bd4f8aa0b3f46bc74",
+        "apps/local-runtime/src/v7RemoteRuntime.js": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c"
+      },
+      "unchangedRuntimeFileHashes": {
+        "apps/local-runtime/src/remoteMobile.js": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+        "apps/local-runtime/src/v7RoutingTeamRuntime.js": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+        "apps/local-runtime/src/remote-mobile/app.js": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+        "apps/local-runtime/src/remote-mobile/index.html": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+        "apps/local-runtime/src/remote-mobile/style.css": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+        "apps/local-runtime/src/remote-mobile/manifest.webmanifest": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+        "apps/local-runtime/src/remote-mobile/sw.js": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9"
+      }
+    },
+    "dmgVarianceNote": "DMG bytes are not bit-reproducible (hdiutil UUID/timestamps/chunking). One build per channel hashed; hdiutil verify passes and each mounted app tree equals its staged app exactly. Stable DMG delta -782,487 B; Development DMG delta +1,181 B vs 0946eb3."
+  },
+  "environment": {
+    "platform": "darwin",
+    "osProductVersion": "27.0.1",
+    "osBuildVersion": "26A434",
+    "arch": "arm64",
+    "node": "v24.15.0",
+    "nodeExecutable": "/usr/local/bin/node",
+    "npm": "11.12.1",
+    "pwsh": "PowerShell 7.7.1 (macOS, parse only)",
+    "pwshPath": "/Users/shall/.cache/pwsh-7.7.1/pwsh",
+    "windowsVmAvailable": false,
+    "wineAvailable": false,
+    "windowsContainerAvailable": false,
+    "dockerCliAvailable": true,
+    "dockerDaemonOsType": "linux",
+    "timezone": "Asia/Dubai",
+    "sampledAtUtc": "2026-12-22T18:16:50Z",
+    "ownerListenersBefore": {
+      "port3995": {
+        "address": "127.0.0.1:3995",
+        "pid": 36439,
+        "process": "node"
+      },
+      "port3996": {
+        "address": "127.0.0.1:3996",
+        "pid": 36750,
+        "process": "node"
+      }
+    },
+    "ownerListenersAfter": {
+      "observedAtUtc": "2026-12-22T18:26:18Z",
+      "port3995": {
+        "address": "127.0.0.1:3995",
+        "pid": 36439,
+        "process": "node"
+      },
+      "port3996": {
+        "address": "127.0.0.1:3996",
+        "pid": 36750,
+        "process": "node"
+      },
+      "unchanged": true
+    },
+    "postChecks": {
+      "hdiutilInfoEntriesMatchingTempBase": 0,
+      "processesMatchingTempBase": 0,
+      "bothAttachMountDirsEmpty": true,
+      "applicationsShallEntries": 0
+    },
+    "windowsRuntimeVerification": "UNVERIFIED — no Windows VM, Wine or Windows container was available; nothing was executed on Windows."
+  },
+  "buildEnvironment": {
+    "macos": {
+      "launcher": "env -i",
+      "variablesKept": {
+        "HOME": "/Users/shall",
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "TMPDIR": "<TEMP_BASE>/tmpbuild",
+        "LANG": "en_US.UTF-8"
+      },
+      "notes": "No ambient PORT/SHALL_* variables. HOME kept only for npm cache/git tooling; the launcher probe uses a throwaway probe HOME under the temp base. No app window launched and no connection to 3995/3996 or owner profiles."
+    },
+    "windows": {
+      "command": "node scripts/build-windows-portable.mjs --channel all",
+      "cwd": "worktree root",
+      "env": "ambient shell env (not env -i); Node v24.15.0; official Node win-x64 ZIP from cache ~/.cache/shall-windows-node; npm ci --omit=dev --ignore-scripts inside staged payload",
+      "stderrWarnings": "hdiutil deprecation warnings only (macOS builds); no build errors"
+    }
+  },
+  "commands": {
+    "buildStable": "env -i HOME=/Users/shall PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=<TEMP_BASE>/tmpbuild LANG=en_US.UTF-8 /bin/bash scripts/package-macos-dmg.sh --channel stable --output <TEMP_BASE>/stable",
+    "buildDevelopment": "env -i HOME=/Users/shall PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=<TEMP_BASE>/tmpbuild LANG=en_US.UTF-8 /bin/bash scripts/package-macos-dmg.sh --channel development --output <TEMP_BASE>/development",
+    "verifyStable": "env -i HOME=/Users/shall PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=<TEMP_BASE>/tmpbuild LANG=en_US.UTF-8 /bin/bash scripts/package-macos-dmg.sh --verify <TEMP_BASE>/stable/package-manifest.json",
+    "verifyDevelopment": "env -i HOME=/Users/shall PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=<TEMP_BASE>/tmpbuild LANG=en_US.UTF-8 /bin/bash scripts/package-macos-dmg.sh --verify <TEMP_BASE>/development/package-manifest.json",
+    "windowsBuild": "node scripts/build-windows-portable.mjs --channel all",
+    "windowsVerifyStable": "node scripts/build-windows-portable.mjs --verify artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.zip",
+    "windowsVerifyDevelopment": "node scripts/build-windows-portable.mjs --verify artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip",
+    "independentChecks": "Node scripts in <TEMP_BASE> (not committed): independent recursive app walk + hash vs manifest, DMG read-only attach/detach and mounted-tree hash, plist/codesign/spctl, payload path/content scans, extracted ZIP manifest recount, ICO/PE inspection, PowerShell Parser::ParseFile.",
+    "tests": [
+      "node --test apps/local-runtime/test/v64-package.test.js",
+      "node --test apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "node --test apps/local-runtime/test/v64-channel-isolation.test.js",
+      "node --test apps/local-runtime/test/v63-installer.test.js apps/local-runtime/test/v63-native-host-static.test.js apps/local-runtime/test/v63-runtime-profile.test.js",
+      "node --test apps/local-runtime/test/v64-windows-package.test.js",
+      "SHALL_WINDOWS_PACKAGE_E2E=1 node --test apps/local-runtime/test/v64-windows-package.test.js",
+      "node --test apps/local-runtime/test/v7-nightshift-execution.test.js",
+      "node --test packages/shall-product/test/providerUpdates.test.js",
+      "node --test apps/local-runtime/test/v7-orchestration-wiring.test.js apps/local-runtime/test/v7-schedule-executor.test.js",
+      "node --test apps/local-runtime/test/v7-mobile-commands.test.js apps/local-runtime/test/v64-win-icon.test.js apps/local-runtime/test/v64-icon-white.test.js apps/local-runtime/test/v7-remote-ui.test.js",
+      "node scripts/secret-scan.mjs"
+    ]
+  },
+  "timings": {
+    "macBuildStableMs": 42740,
+    "macBuildDevelopmentMs": 38700,
+    "manifestVerifyStableMs": 1181,
+    "manifestVerifyDevelopmentMs": 904,
+    "dmgAttachStableMs": 373,
+    "dmgDetachStableMs": 776,
+    "dmgAttachDevelopmentMs": 578,
+    "dmgDetachDevelopmentMs": 249,
+    "launcherProbeStable": {
+      "printConfig": 170,
+      "checkConfig": 93
+    },
+    "launcherProbeDevelopment": {
+      "printConfig": 76,
+      "checkConfig": 75
+    },
+    "windowsBuildAllMs": 33590,
+    "windowsVerifyStableMs": 1091,
+    "windowsVerifyDevelopmentMs": 1092,
+    "macosDefaultTestsWallMs": 69028,
+    "windowsDefaultTestWallMs": 1423,
+    "windowsOptInTestWallMs": 13072,
+    "newScopeTestsWallMs": 7554,
+    "nightShiftRegressionWallMs": 6352,
+    "changedScopeTestsWallMs": 3299,
+    "allTestsWallMs": 100728,
+    "note": "Measured with /usr/bin/time -p (real seconds, rounded to ms) and Node Date.now() around each command; test wallMs includes Node process startup. Build timings are wall-clock on this host and vary run to run."
+  },
+  "macos": {
+    "channels": {
+      "stable": {
+        "channel": "stable",
+        "outputDir": "<TEMP_BASE>/stable",
+        "app": {
+          "directory": "Shall Control Center.app",
+          "fileName": "Shall Control Center.app",
+          "appName": "Shall Control Center",
+          "bundleId": "com.shall.controlcenter.personal",
+          "version": "3.1.0",
+          "build": "301",
+          "channel": "stable",
+          "profileName": "shall-control-center",
+          "defaultPort": 3995,
+          "fileCount": 1479,
+          "symlinkCount": 30,
+          "totalBytes": 271931054,
+          "independentFileCount": 1479,
+          "independentSymlinkCount": 30,
+          "independentTotalBytes": 271931054,
+          "treeSha256": "d8088249a2a7ad1d76afd81f7127b40004df45d64516357bfac8ab171d2183d2",
+          "manifestDerivedTreeSha256": "d8088249a2a7ad1d76afd81f7127b40004df45d64516357bfac8ab171d2183d2",
+          "symlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+          "manifestDerivedSymlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+          "manifestFileListMatchesIndependentWalk": true,
+          "manifestSymlinkListMatchesIndependentWalk": true,
+          "manifestDerivedTreeSha256EqualsDisk": true,
+          "manifestDerivedSymlinksSha256EqualsDisk": true,
+          "independentMigrationSqlCount": 67,
+          "workspaceShallSymlinkCount": 28,
+          "iconSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "newRuntime": [
+            {
+              "repoPath": "apps/local-runtime/src/app.js",
+              "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/app.js",
+              "presentInAppList": true,
+              "presentOnDisk": true,
+              "bundledSize": 973727,
+              "bundledSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+              "repoSize": 973727,
+              "repoSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/nightShiftExecutor.js",
+              "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/nightShiftExecutor.js",
+              "presentInAppList": true,
+              "presentOnDisk": true,
+              "bundledSize": 42868,
+              "bundledSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+              "repoSize": 42868,
+              "repoSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "packages/shall-product/src/providerUpdates.js",
+              "bundledPath": "Contents/Resources/runtime/packages/shall-product/src/providerUpdates.js",
+              "presentInAppList": true,
+              "presentOnDisk": true,
+              "bundledSize": 57633,
+              "bundledSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+              "repoSize": 57633,
+              "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+              "equalsRepoSource": true
+            }
+          ],
+          "newRuntimeNote": "app.js (modified +164/-6), nightShiftExecutor.js (NEW), providerUpdates.js (NEW) — all shipped and sha256-equal to repo source"
+        },
+        "dmg": {
+          "file": "Shall-Control-Center-3.1.0.dmg",
+          "size": 107546441,
+          "manifestSize": 107546441,
+          "sha256": "d6ca7188677a4a4c02358c7fcbe6b01327a51dd90eaa7aa51448c1d684a224ea",
+          "manifestSha256": "d6ca7188677a4a4c02358c7fcbe6b01327a51dd90eaa7aa51448c1d684a224ea",
+          "format": "UDZO",
+          "formatDescription": "UDIF read-only compressed (zlib)",
+          "hdiutilVerify": true,
+          "hdiutilVerifyExit": 0,
+          "attachCheck": {
+            "attachExit": 0,
+            "attachMs": 373,
+            "readOnly": true,
+            "mountedAt": "<TEMP_BASE>/attach-stable",
+            "rootEntries": [
+              "Applications",
+              "Shall Control Center.app"
+            ],
+            "applicationsSymlinkTarget": "/Applications",
+            "applicationsSymlinkExact": true,
+            "mountedFileCount": 1479,
+            "mountedSymlinkCount": 30,
+            "mountedTotalBytes": 271931054,
+            "mountedTreeSha256": "d8088249a2a7ad1d76afd81f7127b40004df45d64516357bfac8ab171d2183d2",
+            "mountedSymlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+            "equalsStagedApp": true,
+            "fileListEqualsStaged": true,
+            "symlinkListEqualsStaged": true,
+            "mountedBundleId": "com.shall.controlcenter.personal",
+            "mountedDisplayName": "Shall Control Center",
+            "mountedChannel": "stable",
+            "mountedProfileName": "shall-control-center",
+            "mountedPort": 3995,
+            "mountedSourceCommit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+            "hostBinaryIdentical": true,
+            "launcherIdentical": true,
+            "nodeIdentical": true,
+            "packageInfoIdentical": true,
+            "mountSourceExtras": [],
+            "detachExit": 0,
+            "detachMs": 776,
+            "remainingEntriesInMountDir": 0,
+            "detachedCleanly": true,
+            "dmgHdiutilVerifyExit": 0
+          }
+        },
+        "manifest": {
+          "file": "package-manifest.json",
+          "size": 329064,
+          "sha256": "adc65e24d83da6b3e2b91eb71ccfa0d37b199c21b10c638982d2a1d0b5de9e03",
+          "generatedAt": "2026-12-22T18:17:56.096Z",
+          "verification": {
+            "plistLint": true,
+            "codesignVerified": true,
+            "bundleId": "com.shall.controlcenter.personal",
+            "noPersonalData": true,
+            "structureMissing": [],
+            "dmgHdiutilVerify": true,
+            "dmgAttachCheck": true
+          },
+          "source": {
+            "commit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+            "branch": "swarm/v7-final-artifacts-ac1",
+            "trackedDirty": false
+          },
+          "signing": {
+            "mode": "ad-hoc",
+            "developerId": false,
+            "notarized": false
+          },
+          "stagingOnly": true,
+          "inputs": {
+            "hostSourceSha256": "1896b0d0fba71164ac2791eb8c3ac9967877f09b0b23304adc13600b42fd9e64",
+            "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+            "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+            "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+            "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+            "packageInfoSha256": "f48c8c3853a7a77189be4e23b99290a07ab21c79afe0f4fcee6250f4a76c8b4b"
+          },
+          "node": {
+            "version": "v24.15.0",
+            "platform": "darwin arm64",
+            "sha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+            "relativePath": "Contents/Helpers/node"
+          },
+          "limits": [
+            "Ad-hoc signed only: no Developer ID signature, no notarization, no Gatekeeper distribution claim.",
+            "Staging output only; nothing is installed into /Applications by this workflow.",
+            "vendor/cezar is an uninitialized submodule in this checkout and is not bundled.",
+            "Git-worktree features assume a source checkout; the bundled runtime is not a git repository."
+          ]
+        },
+        "packageInfo": {
+          "schema": 1,
+          "product": "Shall Control Center",
+          "channel": "stable",
+          "appName": "Shall Control Center",
+          "bundleId": "com.shall.controlcenter.personal",
+          "version": "3.1.0",
+          "build": "301",
+          "profileName": "shall-control-center",
+          "port": 3995,
+          "sourceCommit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+          "sourceBranch": "swarm/v7-final-artifacts-ac1",
+          "sourceTrackedDirty": false,
+          "bundledNodeVersion": "v24.15.0",
+          "bundledNodePlatform": "darwin arm64",
+          "staging": true,
+          "signing": "ad-hoc",
+          "notarized": false,
+          "developerId": false
+        },
+        "packageInfoSha256": "f48c8c3853a7a77189be4e23b99290a07ab21c79afe0f4fcee6250f4a76c8b4b",
+        "infoPlist": {
+          "CFBundleIdentifier": "com.shall.controlcenter.personal",
+          "CFBundleDisplayName": "Shall Control Center",
+          "CFBundleName": "Shall Control Center",
+          "CFBundleExecutable": "Shall",
+          "CFBundleShortVersionString": "3.1.0",
+          "CFBundleVersion": "301",
+          "LSMinimumSystemVersion": "13.0",
+          "NSHighResolutionCapable": true,
+          "LSUIElement": false,
+          "NSPrincipalClass": "NSApplication",
+          "CFBundleIconFile": "Shall.icns",
+          "ShallChannel": "stable",
+          "ShallProfileName": "shall-control-center",
+          "ShallDefaultPort": 3995,
+          "keyCount": 21
+        },
+        "plistLintExit": 0,
+        "icon": {
+          "appResourcePath": "Contents/Resources/Shall.icns",
+          "appResourceSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "runtimeBrandIconPath": "Contents/Resources/runtime/brand/shall-53B/derivatives/macos/Shall.icns",
+          "runtimeBrandIconSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "repoTemplateIconSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "repoBrandIconSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "isWhiteIcon": true,
+          "matchesRepo": true
+        },
+        "structure": {
+          "requiredEntries": 20,
+          "requiredEntriesAllPresentOnDisk": true,
+          "requiredEntriesMissing": [],
+          "plistLint": true,
+          "codesignVerified": true,
+          "noPersonalData": true,
+          "verificationFlagsAllTrue": true,
+          "verificationFlags": {
+            "plistLint": true,
+            "codesignVerified": true,
+            "bundleId": "com.shall.controlcenter.personal",
+            "noPersonalData": true,
+            "structureMissing": [],
+            "dmgHdiutilVerify": true,
+            "dmgAttachCheck": true
+          },
+          "hasPrebakedRuntimeConfig": false,
+          "hasWorkspaceTests": false,
+          "hasBundledHono": true,
+          "hasBundledHonoPackageFiles": true,
+          "shallStoreWorkspaceSymlink": true,
+          "migrationSqlCount": 67,
+          "migrationHead": "0067_v66_schedules.sql",
+          "migrationHeadPath": "Contents/Resources/runtime/packages/shall-store/migrations/0067_v66_schedules.sql",
+          "repoMigrationSqlCount": 67,
+          "repoMigrationHead": "0067_v66_schedules.sql",
+          "migrationsMatchRepoCount": true,
+          "migrationsMatchRepoList": true,
+          "workspaceShallSymlinkCount": 28,
+          "vendorCezarFiles": 0,
+          "remotePwaAssets": {
+            "pattern": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/** + remoteMobile.js",
+            "expectedCount": 6,
+            "presentCount": 6,
+            "allPresent": true,
+            "allEqualRepoSource": true,
+            "files": [
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/app.js",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/app.js",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 40769,
+                "bundledSha256": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+                "repoSize": 40769,
+                "repoSha256": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/index.html",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/index.html",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 9949,
+                "bundledSha256": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+                "repoSize": 9949,
+                "repoSha256": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 858,
+                "bundledSha256": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+                "repoSize": 858,
+                "repoSha256": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/style.css",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/style.css",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 8774,
+                "bundledSha256": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+                "repoSize": 8774,
+                "repoSha256": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/sw.js",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/sw.js",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 1776,
+                "bundledSha256": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9",
+                "repoSize": 1776,
+                "repoSha256": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remoteMobile.js",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remoteMobile.js",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 35846,
+                "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+                "repoSize": 35846,
+                "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+                "equalsRepoSource": true
+              }
+            ]
+          },
+          "v7Modules": [
+            {
+              "name": "v7ContextBackup.js",
+              "bundledSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+              "repoSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "v7Orchestration.js",
+              "bundledSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+              "repoSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "v7RemoteRuntime.js",
+              "bundledSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+              "repoSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "v7RoutingTeamRuntime.js",
+              "bundledSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+              "repoSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "v7Runtime.js",
+              "bundledSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+              "repoSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "remoteMobile.js",
+              "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "equalsRepoSource": true
+            }
+          ],
+          "mobileCommandInbox": {
+            "checkedFrom": "bundled files after the build; static content check only (no live request)",
+            "appJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "v3ClientSha256": "b172a8135c5a2f58c62f13b82876c810f6c4d083064ca9f8bf25a0d817e3cf0f",
+            "v3StyleSha256": "fcaa4432c3fdbbeab681b42bea2d0079fe4415cb15f54a8bd4f8aa0b3f46bc74",
+            "v7RemoteRuntimeSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+            "routeRegistrations": [
+              {
+                "needle": "app.get('/api/v1/remote-control/command-inbox'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/execute'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/reject'",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allThreeRoutesPresent": true,
+            "routeHandlerCount": 3,
+            "appErrorMarkers": [
+              {
+                "needle": "command_confirmation_required",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_project_required",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_execution_in_progress",
+                "present": true,
+                "occurrences": 6
+              },
+              {
+                "needle": "command_already_settled",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "command_not_executable",
+                "present": true,
+                "occurrences": 4
+              },
+              {
+                "needle": "command_not_found",
+                "present": true,
+                "occurrences": 4
+              },
+              {
+                "needle": "command_expired",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "command_device_inactive",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_scope_denied",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_prompt_too_long",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_reject_reason_required",
+                "present": true,
+                "occurrences": 2
+              }
+            ],
+            "allAppErrorMarkersPresent": true,
+            "clientMarkerChecks": [
+              {
+                "needle": "data-remote-section=\"command-inbox\"",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-row=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-project=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-reason=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-execute=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-reject=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "Execute once",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "Reject with reason",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "commandInboxBase: '/api/v1/remote-control/command-inbox'",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allClientMarkersPresent": true,
+            "styleMarkerChecks": [
+              {
+                "needle": ".v7r-inbox-row",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": ".v7r-inbox-prompt",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": ".v7r-inbox-form",
+                "present": true,
+                "occurrences": 5
+              },
+              {
+                "needle": ".v7r-inbox-actions",
+                "present": true,
+                "occurrences": 4
+              }
+            ],
+            "allStyleMarkersPresent": true,
+            "runtimeMarkerChecks": [
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_SCHEMA",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_TTL_MS",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_MAX_PROMPT_CHARS",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "listCommandInbox",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "commandInboxEntry",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "shall.v7RemoteCommandInbox.v1",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allRuntimeMarkersPresent": true
+          },
+          "nightShiftExecutor": {
+            "checkedFrom": "bundled files after the build; static content check only (no live request)",
+            "appJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "nightShiftExecutorSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+            "repoAppJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "repoNightShiftExecutorSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+            "equalsRepoSource": true,
+            "appMarkers": [
+              {
+                "needle": "import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } from './nightShiftExecutor.js'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/v7/night-shift/execute'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/v7/night-shift/unknown-costs/:unknownId/resolve'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "SHALL_NIGHT_SHIFT_EXECUTOR === '1'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "new NightShiftExecutor({",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "nightShiftExecutor.wrapWorker(scheduler.worker)",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "v7NightShiftActualCost",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "executionAcks",
+                "present": true,
+                "occurrences": 8
+              }
+            ],
+            "allAppMarkersPresent": true,
+            "executorMarkers": [
+              {
+                "needle": "export class NightShiftExecutor",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function nightShiftCommandId",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function buildNightShiftPromptText",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function nightShiftPromptTitle",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "v7.nightshift.execution-acks.v1",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "shall.nightShift.execution.v1",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "nightshift/prompt-link-conflict",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "active_no_kill",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "not_started_cancelled",
+                "present": true,
+                "occurrences": 2
+              }
+            ],
+            "allExecutorMarkersPresent": true
+          },
+          "providerUpdates": {
+            "checkedFrom": "bundled files after the build; static content check only (pure module; not wired into app.js)",
+            "shippedSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+            "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+            "equalsRepoSource": true,
+            "markers": [
+              {
+                "needle": "export function buildUpdateInventory",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function checkProviderUpdates",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function checkUpdateEligibility",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function planProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function beginProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function rollbackProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function resumeProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function prunePreviousVersion",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "PROVIDER_UPDATES_STATE_SCHEMA",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "shall.providerUpdates.state.v1",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allMarkersPresent": true,
+            "wiredIntoLedger": false,
+            "wiringNote": "pure module only (w256); app.js has zero references to providerUpdates - not wired"
+          },
+          "payloadScan": {
+            "forbiddenPathMatches": [],
+            "contentNeedles": [
+              "/Users/shall",
+              "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-257-final-artifacts"
+            ],
+            "contentHits": [],
+            "fullBinaryGrepFiles": {
+              "/Users/shall": [],
+              "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-257-final-artifacts": []
+            },
+            "fullBinaryGrepHitCount": 0,
+            "hasDbFiles": false,
+            "hasEnvFiles": false,
+            "hasRuntimeConfigFiles": false,
+            "symlinksEscapeOrDangling": []
+          }
+        },
+        "node": {
+          "version": "v24.15.0",
+          "platform": "darwin arm64",
+          "sha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+          "relativePath": "Contents/Helpers/node"
+        },
+        "binaries": {
+          "shallHostSha256": "54e21a1fe17da9c50adcf8039bd9f2ed065ed6f02caf4c0689ff767fa09cafae",
+          "launcherSha256": "5f17817be73abb8993ff08b3d479e280ffc605c224ee7d431eb336e93631a8df",
+          "nodeSha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+          "shallHostFormat": "Mach-O thin (arm64)",
+          "nodeFormat": "Mach-O universal (x86_64 arm64)",
+          "packageInfoSha256": "f48c8c3853a7a77189be4e23b99290a07ab21c79afe0f4fcee6250f4a76c8b4b",
+          "nodeVersionOutput": "v24.15.0",
+          "nodePlatformOutput": "darwin arm64",
+          "nodeBinaryArchitectures": [
+            "x86_64",
+            "arm64"
+          ]
+        },
+        "codesign": {
+          "app": {
+            "identifier": "com.shall.controlcenter.personal",
+            "format": "app bundle with generic",
+            "codeDirectoryFlags": "0x2(adhoc)",
+            "signature": "adhoc",
+            "teamIdentifier": "not set",
+            "cdhash": "42089ca716a1a02e71fa6817507cc7fe76bad0c6",
+            "infoPlistEntries": "21",
+            "sealedResourcesFiles": "1503"
+          },
+          "host": {
+            "identifier": "ShallHost-55554944d59325c1cbd23776a65a7503fcc86817",
+            "format": "Mach-O thin (arm64)",
+            "codeDirectoryFlags": "0x2(adhoc)",
+            "signature": "adhoc",
+            "teamIdentifier": "not set",
+            "cdhash": "26a812e267a1221ba392f2df5a35b6923f10f9e2",
+            "infoPlistEntries": null,
+            "sealedResourcesFiles": null
+          },
+          "node": {
+            "identifier": "node-55554944fa952850f02536458f4c277d1e167fd6",
+            "format": "Mach-O universal (x86_64 arm64)",
+            "codeDirectoryFlags": "0x2(adhoc)",
+            "signature": "adhoc",
+            "teamIdentifier": "not set",
+            "cdhash": "5bcdbde677e318430518de137234696773e1ca83",
+            "infoPlistEntries": null,
+            "sealedResourcesFiles": null
+          },
+          "appDeepStrictVerify": {
+            "exitCode": 0,
+            "ok": true,
+            "output": "--prepared:<TEMP_BASE>/stable/Shall Control Center.app/Contents/MacOS/ShallHost\n--validated:<TEMP_BASE>/stable/Shall Control Center.app/Contents/MacOS/ShallHost\n--prepared:<TEMP_BASE>/stable/Shall Control Center.app/Contents/Helpers/node\n--validated:<TEMP_BASE>/stable/Shall Control Center.app/Contents/Helpers/node\n<TEMP_BASE>/stable/Shall Control Center.app: valid on disk\n<TEMP_BASE>/stable/Shall Control Center.app: satisfies its Designated Requirement"
+          },
+          "dmg": {
+            "signed": false,
+            "codesignVerifyExit": 1,
+            "detail": "<TEMP_BASE>/stable/Shall-Control-Center-3.1.0.dmg: code object is not signed at all"
+          },
+          "entitlements": "none emitted",
+          "signedBy": "adhoc",
+          "developerId": false,
+          "notarized": false
+        },
+        "launcherProbe": {
+          "printConfigExit": 0,
+          "printConfigMs": 170,
+          "printConfigPath": "<TEMP_BASE>/probe-home-stable/Library/Application Support/shall-control-center/runtime-config",
+          "configPathIsUnderProbeHome": true,
+          "configMode": "600",
+          "stateDirMode": "700",
+          "configMentionsBundledRoot": true,
+          "configMentionsBundledNode": true,
+          "configMentionsStateDir": true,
+          "configMentionsPort": true,
+          "checkConfigExit": 0,
+          "checkConfigMs": 93,
+          "checkConfigStdout": "configuration ok\nport=3995\nroot=<TEMP_BASE>/stable/Shall Control Center.app/Contents/Resources/runtime\nlog=<TEMP_BASE>/probe-home-stable/Library/Application Support/shall-control-center/logs/local-runtime.log",
+          "checkConfigStderr": ""
+        },
+        "manifestVerify": {
+          "ok": true,
+          "manifest": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-final-artifacts-2026-12-22.6cs7VS/stable/package-manifest.json",
+          "appFiles": 1479,
+          "symlinks": 30,
+          "totalBytes": 271931054,
+          "plistLint": true,
+          "codesignVerified": true,
+          "dmg": {
+            "file": "Shall-Control-Center-3.1.0.dmg",
+            "size": 107546441,
+            "sha256": "d6ca7188677a4a4c02358c7fcbe6b01327a51dd90eaa7aa51448c1d684a224ea"
+          },
+          "ms": 1181
+        },
+        "spctl": {
+          "exitCode": 3,
+          "output": "<TEMP_BASE>/stable/Shall Control Center.app: rejected"
+        }
+      },
+      "development": {
+        "channel": "development",
+        "outputDir": "<TEMP_BASE>/development",
+        "app": {
+          "directory": "Shall Control Center Dev.app",
+          "fileName": "Shall Control Center Dev.app",
+          "appName": "Shall Control Center Dev",
+          "bundleId": "com.shall.controlcenter.dev",
+          "version": "3.1.0",
+          "build": "301",
+          "channel": "development",
+          "profileName": "shall-control-center-dev",
+          "defaultPort": 3996,
+          "fileCount": 1479,
+          "symlinkCount": 30,
+          "totalBytes": 271931094,
+          "independentFileCount": 1479,
+          "independentSymlinkCount": 30,
+          "independentTotalBytes": 271931094,
+          "treeSha256": "cfcca24d576026ae483c02bae3e8933fe4f15757187ffb9d29b1408b481f7a86",
+          "manifestDerivedTreeSha256": "cfcca24d576026ae483c02bae3e8933fe4f15757187ffb9d29b1408b481f7a86",
+          "symlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+          "manifestDerivedSymlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+          "manifestFileListMatchesIndependentWalk": true,
+          "manifestSymlinkListMatchesIndependentWalk": true,
+          "manifestDerivedTreeSha256EqualsDisk": true,
+          "manifestDerivedSymlinksSha256EqualsDisk": true,
+          "independentMigrationSqlCount": 67,
+          "workspaceShallSymlinkCount": 28,
+          "iconSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "newRuntime": [
+            {
+              "repoPath": "apps/local-runtime/src/app.js",
+              "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/app.js",
+              "presentInAppList": true,
+              "presentOnDisk": true,
+              "bundledSize": 973727,
+              "bundledSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+              "repoSize": 973727,
+              "repoSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/nightShiftExecutor.js",
+              "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/nightShiftExecutor.js",
+              "presentInAppList": true,
+              "presentOnDisk": true,
+              "bundledSize": 42868,
+              "bundledSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+              "repoSize": 42868,
+              "repoSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "packages/shall-product/src/providerUpdates.js",
+              "bundledPath": "Contents/Resources/runtime/packages/shall-product/src/providerUpdates.js",
+              "presentInAppList": true,
+              "presentOnDisk": true,
+              "bundledSize": 57633,
+              "bundledSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+              "repoSize": 57633,
+              "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+              "equalsRepoSource": true
+            }
+          ],
+          "newRuntimeNote": "app.js (modified +164/-6), nightShiftExecutor.js (NEW), providerUpdates.js (NEW) — all shipped and sha256-equal to repo source"
+        },
+        "dmg": {
+          "file": "Shall-Control-Center-Dev-3.1.0.dmg",
+          "size": 108330295,
+          "manifestSize": 108330295,
+          "sha256": "bf26c29e8fe7f02b3a464bef64e5713955abeda2893df811a210bbb71b787895",
+          "manifestSha256": "bf26c29e8fe7f02b3a464bef64e5713955abeda2893df811a210bbb71b787895",
+          "format": "UDZO",
+          "formatDescription": "UDIF read-only compressed (zlib)",
+          "hdiutilVerify": true,
+          "hdiutilVerifyExit": 0,
+          "attachCheck": {
+            "attachExit": 0,
+            "attachMs": 578,
+            "readOnly": true,
+            "mountedAt": "<TEMP_BASE>/attach-development",
+            "rootEntries": [
+              "Applications",
+              "Shall Control Center Dev.app"
+            ],
+            "applicationsSymlinkTarget": "/Applications",
+            "applicationsSymlinkExact": true,
+            "mountedFileCount": 1479,
+            "mountedSymlinkCount": 30,
+            "mountedTotalBytes": 271931094,
+            "mountedTreeSha256": "cfcca24d576026ae483c02bae3e8933fe4f15757187ffb9d29b1408b481f7a86",
+            "mountedSymlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+            "equalsStagedApp": true,
+            "fileListEqualsStaged": true,
+            "symlinkListEqualsStaged": true,
+            "mountedBundleId": "com.shall.controlcenter.dev",
+            "mountedDisplayName": "Shall Control Center Dev",
+            "mountedChannel": "development",
+            "mountedProfileName": "shall-control-center-dev",
+            "mountedPort": 3996,
+            "mountedSourceCommit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+            "hostBinaryIdentical": true,
+            "launcherIdentical": true,
+            "nodeIdentical": true,
+            "packageInfoIdentical": true,
+            "mountSourceExtras": [],
+            "detachExit": 0,
+            "detachMs": 249,
+            "remainingEntriesInMountDir": 0,
+            "detachedCleanly": true,
+            "dmgHdiutilVerifyExit": 0
+          }
+        },
+        "manifest": {
+          "file": "package-manifest.json",
+          "size": 329075,
+          "sha256": "261193cda19d55604aa0f774a87d3f55df0c7ff00a116093f595eb9fe46b4863",
+          "generatedAt": "2026-12-22T18:18:37.057Z",
+          "verification": {
+            "plistLint": true,
+            "codesignVerified": true,
+            "bundleId": "com.shall.controlcenter.dev",
+            "noPersonalData": true,
+            "structureMissing": [],
+            "dmgHdiutilVerify": true,
+            "dmgAttachCheck": true
+          },
+          "source": {
+            "commit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+            "branch": "swarm/v7-final-artifacts-ac1",
+            "trackedDirty": false
+          },
+          "signing": {
+            "mode": "ad-hoc",
+            "developerId": false,
+            "notarized": false
+          },
+          "stagingOnly": true,
+          "inputs": {
+            "hostSourceSha256": "1896b0d0fba71164ac2791eb8c3ac9967877f09b0b23304adc13600b42fd9e64",
+            "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+            "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+            "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+            "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+            "packageInfoSha256": "05c188b64ac82cee9c5392322216711cb5c263168e0f2ea599ac1bdd7e3e9d6d"
+          },
+          "node": {
+            "version": "v24.15.0",
+            "platform": "darwin arm64",
+            "sha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+            "relativePath": "Contents/Helpers/node"
+          },
+          "limits": [
+            "Ad-hoc signed only: no Developer ID signature, no notarization, no Gatekeeper distribution claim.",
+            "Staging output only; nothing is installed into /Applications by this workflow.",
+            "vendor/cezar is an uninitialized submodule in this checkout and is not bundled.",
+            "Git-worktree features assume a source checkout; the bundled runtime is not a git repository."
+          ]
+        },
+        "packageInfo": {
+          "schema": 1,
+          "product": "Shall Control Center",
+          "channel": "development",
+          "appName": "Shall Control Center Dev",
+          "bundleId": "com.shall.controlcenter.dev",
+          "version": "3.1.0",
+          "build": "301",
+          "profileName": "shall-control-center-dev",
+          "port": 3996,
+          "sourceCommit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+          "sourceBranch": "swarm/v7-final-artifacts-ac1",
+          "sourceTrackedDirty": false,
+          "bundledNodeVersion": "v24.15.0",
+          "bundledNodePlatform": "darwin arm64",
+          "staging": true,
+          "signing": "ad-hoc",
+          "notarized": false,
+          "developerId": false
+        },
+        "packageInfoSha256": "05c188b64ac82cee9c5392322216711cb5c263168e0f2ea599ac1bdd7e3e9d6d",
+        "infoPlist": {
+          "CFBundleIdentifier": "com.shall.controlcenter.dev",
+          "CFBundleDisplayName": "Shall Control Center Dev",
+          "CFBundleName": "Shall Control Center Dev",
+          "CFBundleExecutable": "Shall",
+          "CFBundleShortVersionString": "3.1.0",
+          "CFBundleVersion": "301",
+          "LSMinimumSystemVersion": "13.0",
+          "NSHighResolutionCapable": true,
+          "LSUIElement": false,
+          "NSPrincipalClass": "NSApplication",
+          "CFBundleIconFile": "Shall.icns",
+          "ShallChannel": "development",
+          "ShallProfileName": "shall-control-center-dev",
+          "ShallDefaultPort": 3996,
+          "keyCount": 21
+        },
+        "plistLintExit": 0,
+        "icon": {
+          "appResourcePath": "Contents/Resources/Shall.icns",
+          "appResourceSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "runtimeBrandIconPath": "Contents/Resources/runtime/brand/shall-53B/derivatives/macos/Shall.icns",
+          "runtimeBrandIconSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "repoTemplateIconSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "repoBrandIconSha256": "d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c",
+          "isWhiteIcon": true,
+          "matchesRepo": true
+        },
+        "structure": {
+          "requiredEntries": 20,
+          "requiredEntriesAllPresentOnDisk": true,
+          "requiredEntriesMissing": [],
+          "plistLint": true,
+          "codesignVerified": true,
+          "noPersonalData": true,
+          "verificationFlagsAllTrue": true,
+          "verificationFlags": {
+            "plistLint": true,
+            "codesignVerified": true,
+            "bundleId": "com.shall.controlcenter.dev",
+            "noPersonalData": true,
+            "structureMissing": [],
+            "dmgHdiutilVerify": true,
+            "dmgAttachCheck": true
+          },
+          "hasPrebakedRuntimeConfig": false,
+          "hasWorkspaceTests": false,
+          "hasBundledHono": true,
+          "hasBundledHonoPackageFiles": true,
+          "shallStoreWorkspaceSymlink": true,
+          "migrationSqlCount": 67,
+          "migrationHead": "0067_v66_schedules.sql",
+          "migrationHeadPath": "Contents/Resources/runtime/packages/shall-store/migrations/0067_v66_schedules.sql",
+          "repoMigrationSqlCount": 67,
+          "repoMigrationHead": "0067_v66_schedules.sql",
+          "migrationsMatchRepoCount": true,
+          "migrationsMatchRepoList": true,
+          "workspaceShallSymlinkCount": 28,
+          "vendorCezarFiles": 0,
+          "remotePwaAssets": {
+            "pattern": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/** + remoteMobile.js",
+            "expectedCount": 6,
+            "presentCount": 6,
+            "allPresent": true,
+            "allEqualRepoSource": true,
+            "files": [
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/app.js",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/app.js",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 40769,
+                "bundledSha256": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+                "repoSize": 40769,
+                "repoSha256": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/index.html",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/index.html",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 9949,
+                "bundledSha256": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+                "repoSize": 9949,
+                "repoSha256": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 858,
+                "bundledSha256": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+                "repoSize": 858,
+                "repoSha256": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/style.css",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/style.css",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 8774,
+                "bundledSha256": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+                "repoSize": 8774,
+                "repoSha256": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remote-mobile/sw.js",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remote-mobile/sw.js",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 1776,
+                "bundledSha256": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9",
+                "repoSize": 1776,
+                "repoSha256": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9",
+                "equalsRepoSource": true
+              },
+              {
+                "repoPath": "apps/local-runtime/src/remoteMobile.js",
+                "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/remoteMobile.js",
+                "presentInAppList": true,
+                "presentOnDisk": true,
+                "bundledSize": 35846,
+                "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+                "repoSize": 35846,
+                "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+                "equalsRepoSource": true
+              }
+            ]
+          },
+          "v7Modules": [
+            {
+              "name": "v7ContextBackup.js",
+              "bundledSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+              "repoSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "v7Orchestration.js",
+              "bundledSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+              "repoSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "v7RemoteRuntime.js",
+              "bundledSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+              "repoSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "v7RoutingTeamRuntime.js",
+              "bundledSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+              "repoSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "v7Runtime.js",
+              "bundledSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+              "repoSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+              "equalsRepoSource": true
+            },
+            {
+              "name": "remoteMobile.js",
+              "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "equalsRepoSource": true
+            }
+          ],
+          "mobileCommandInbox": {
+            "checkedFrom": "bundled files after the build; static content check only (no live request)",
+            "appJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "v3ClientSha256": "b172a8135c5a2f58c62f13b82876c810f6c4d083064ca9f8bf25a0d817e3cf0f",
+            "v3StyleSha256": "fcaa4432c3fdbbeab681b42bea2d0079fe4415cb15f54a8bd4f8aa0b3f46bc74",
+            "v7RemoteRuntimeSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+            "routeRegistrations": [
+              {
+                "needle": "app.get('/api/v1/remote-control/command-inbox'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/execute'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/reject'",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allThreeRoutesPresent": true,
+            "routeHandlerCount": 3,
+            "appErrorMarkers": [
+              {
+                "needle": "command_confirmation_required",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_project_required",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_execution_in_progress",
+                "present": true,
+                "occurrences": 6
+              },
+              {
+                "needle": "command_already_settled",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "command_not_executable",
+                "present": true,
+                "occurrences": 4
+              },
+              {
+                "needle": "command_not_found",
+                "present": true,
+                "occurrences": 4
+              },
+              {
+                "needle": "command_expired",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "command_device_inactive",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_scope_denied",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_prompt_too_long",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_reject_reason_required",
+                "present": true,
+                "occurrences": 2
+              }
+            ],
+            "allAppErrorMarkersPresent": true,
+            "clientMarkerChecks": [
+              {
+                "needle": "data-remote-section=\"command-inbox\"",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-row=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-project=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-reason=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-execute=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-reject=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "Execute once",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "Reject with reason",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "commandInboxBase: '/api/v1/remote-control/command-inbox'",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allClientMarkersPresent": true,
+            "styleMarkerChecks": [
+              {
+                "needle": ".v7r-inbox-row",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": ".v7r-inbox-prompt",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": ".v7r-inbox-form",
+                "present": true,
+                "occurrences": 5
+              },
+              {
+                "needle": ".v7r-inbox-actions",
+                "present": true,
+                "occurrences": 4
+              }
+            ],
+            "allStyleMarkersPresent": true,
+            "runtimeMarkerChecks": [
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_SCHEMA",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_TTL_MS",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_MAX_PROMPT_CHARS",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "listCommandInbox",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "commandInboxEntry",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "shall.v7RemoteCommandInbox.v1",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allRuntimeMarkersPresent": true
+          },
+          "nightShiftExecutor": {
+            "checkedFrom": "bundled files after the build; static content check only (no live request)",
+            "appJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "nightShiftExecutorSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+            "repoAppJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "repoNightShiftExecutorSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+            "equalsRepoSource": true,
+            "appMarkers": [
+              {
+                "needle": "import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } from './nightShiftExecutor.js'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/v7/night-shift/execute'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/v7/night-shift/unknown-costs/:unknownId/resolve'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "SHALL_NIGHT_SHIFT_EXECUTOR === '1'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "new NightShiftExecutor({",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "nightShiftExecutor.wrapWorker(scheduler.worker)",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "v7NightShiftActualCost",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "executionAcks",
+                "present": true,
+                "occurrences": 8
+              }
+            ],
+            "allAppMarkersPresent": true,
+            "executorMarkers": [
+              {
+                "needle": "export class NightShiftExecutor",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function nightShiftCommandId",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function buildNightShiftPromptText",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function nightShiftPromptTitle",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "v7.nightshift.execution-acks.v1",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "shall.nightShift.execution.v1",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "nightshift/prompt-link-conflict",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "active_no_kill",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "not_started_cancelled",
+                "present": true,
+                "occurrences": 2
+              }
+            ],
+            "allExecutorMarkersPresent": true
+          },
+          "providerUpdates": {
+            "checkedFrom": "bundled files after the build; static content check only (pure module; not wired into app.js)",
+            "shippedSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+            "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+            "equalsRepoSource": true,
+            "markers": [
+              {
+                "needle": "export function buildUpdateInventory",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function checkProviderUpdates",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function checkUpdateEligibility",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function planProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function beginProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function rollbackProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function resumeProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function prunePreviousVersion",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "PROVIDER_UPDATES_STATE_SCHEMA",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "shall.providerUpdates.state.v1",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allMarkersPresent": true,
+            "wiredIntoLedger": false,
+            "wiringNote": "pure module only (w256); app.js has zero references to providerUpdates - not wired"
+          },
+          "payloadScan": {
+            "forbiddenPathMatches": [],
+            "contentNeedles": [
+              "/Users/shall",
+              "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-257-final-artifacts"
+            ],
+            "contentHits": [],
+            "fullBinaryGrepFiles": {
+              "/Users/shall": [],
+              "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-257-final-artifacts": []
+            },
+            "fullBinaryGrepHitCount": 0,
+            "hasDbFiles": false,
+            "hasEnvFiles": false,
+            "hasRuntimeConfigFiles": false,
+            "symlinksEscapeOrDangling": []
+          }
+        },
+        "node": {
+          "version": "v24.15.0",
+          "platform": "darwin arm64",
+          "sha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+          "relativePath": "Contents/Helpers/node"
+        },
+        "binaries": {
+          "shallHostSha256": "398f7936e2af6a5262943c29a3e8011dade826535f63ca1341dc97b311826524",
+          "launcherSha256": "5e75aff089d124c15e489fa6dc930cc0143dbac3d7355fadbf9db6bca5285cac",
+          "nodeSha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+          "shallHostFormat": "Mach-O thin (arm64)",
+          "nodeFormat": "Mach-O universal (x86_64 arm64)",
+          "packageInfoSha256": "05c188b64ac82cee9c5392322216711cb5c263168e0f2ea599ac1bdd7e3e9d6d",
+          "nodeVersionOutput": "v24.15.0",
+          "nodePlatformOutput": "darwin arm64",
+          "nodeBinaryArchitectures": [
+            "x86_64",
+            "arm64"
+          ]
+        },
+        "codesign": {
+          "app": {
+            "identifier": "com.shall.controlcenter.dev",
+            "format": "app bundle with generic",
+            "codeDirectoryFlags": "0x2(adhoc)",
+            "signature": "adhoc",
+            "teamIdentifier": "not set",
+            "cdhash": "b5bc09c3aaf8f251b37b16918638b142705f3588",
+            "infoPlistEntries": "21",
+            "sealedResourcesFiles": "1503"
+          },
+          "host": {
+            "identifier": "ShallHost-555549443ebca5369ac7330d9fd462a34ce66b7f",
+            "format": "Mach-O thin (arm64)",
+            "codeDirectoryFlags": "0x2(adhoc)",
+            "signature": "adhoc",
+            "teamIdentifier": "not set",
+            "cdhash": "cc368860d87c85598e6c26c06ac17e54f7b72853",
+            "infoPlistEntries": null,
+            "sealedResourcesFiles": null
+          },
+          "node": {
+            "identifier": "node-55554944fa952850f02536458f4c277d1e167fd6",
+            "format": "Mach-O universal (x86_64 arm64)",
+            "codeDirectoryFlags": "0x2(adhoc)",
+            "signature": "adhoc",
+            "teamIdentifier": "not set",
+            "cdhash": "5bcdbde677e318430518de137234696773e1ca83",
+            "infoPlistEntries": null,
+            "sealedResourcesFiles": null
+          },
+          "appDeepStrictVerify": {
+            "exitCode": 0,
+            "ok": true,
+            "output": "--prepared:<TEMP_BASE>/development/Shall Control Center Dev.app/Contents/MacOS/ShallHost\n--validated:<TEMP_BASE>/development/Shall Control Center Dev.app/Contents/MacOS/ShallHost\n--prepared:<TEMP_BASE>/development/Shall Control Center Dev.app/Contents/Helpers/node\n--validated:<TEMP_BASE>/development/Shall Control Center Dev.app/Contents/Helpers/node\n<TEMP_BASE>/development/Shall Control Center Dev.app: valid on disk\n<TEMP_BASE>/development/Shall Control Center Dev.app: satisfies its Designated Requirement"
+          },
+          "dmg": {
+            "signed": false,
+            "codesignVerifyExit": 1,
+            "detail": "<TEMP_BASE>/development/Shall-Control-Center-Dev-3.1.0.dmg: code object is not signed at all"
+          },
+          "entitlements": "none emitted",
+          "signedBy": "adhoc",
+          "developerId": false,
+          "notarized": false
+        },
+        "launcherProbe": {
+          "printConfigExit": 0,
+          "printConfigMs": 76,
+          "printConfigPath": "<TEMP_BASE>/probe-home-development/Library/Application Support/shall-control-center-dev/runtime-config",
+          "configPathIsUnderProbeHome": true,
+          "configMode": "600",
+          "stateDirMode": "700",
+          "configMentionsBundledRoot": true,
+          "configMentionsBundledNode": true,
+          "configMentionsStateDir": true,
+          "configMentionsPort": true,
+          "checkConfigExit": 0,
+          "checkConfigMs": 75,
+          "checkConfigStdout": "configuration ok\nport=3996\nroot=<TEMP_BASE>/development/Shall Control Center Dev.app/Contents/Resources/runtime\nlog=<TEMP_BASE>/probe-home-development/Library/Application Support/shall-control-center-dev/logs/local-runtime.log",
+          "checkConfigStderr": ""
+        },
+        "manifestVerify": {
+          "ok": true,
+          "manifest": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-final-artifacts-2026-12-22.6cs7VS/development/package-manifest.json",
+          "appFiles": 1479,
+          "symlinks": 30,
+          "totalBytes": 271931094,
+          "plistLint": true,
+          "codesignVerified": true,
+          "dmg": {
+            "file": "Shall-Control-Center-Dev-3.1.0.dmg",
+            "size": 108330295,
+            "sha256": "bf26c29e8fe7f02b3a464bef64e5713955abeda2893df811a210bbb71b787895"
+          },
+          "ms": 904
+        },
+        "spctl": {
+          "exitCode": 3,
+          "output": "<TEMP_BASE>/development/Shall Control Center Dev.app: rejected"
+        }
+      }
+    },
+    "shared": {
+      "node": {
+        "version": "v24.15.0",
+        "platform": "darwin arm64",
+        "binaryArchitectures": [
+          "x86_64",
+          "arm64"
+        ],
+        "fileSha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+        "executedArch": "arm64",
+        "executedCommandResults": "v24.15.0; platform=darwin arm64"
+      },
+      "inputs": {
+        "hostSourceSha256": "1896b0d0fba71164ac2791eb8c3ac9967877f09b0b23304adc13600b42fd9e64",
+        "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+        "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+        "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+        "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+        "packageInfoSha256": "f48c8c3853a7a77189be4e23b99290a07ab21c79afe0f4fcee6250f4a76c8b4b"
+      },
+      "versions": {
+        "version": "3.1.0",
+        "build": "301"
+      },
+      "signingSummary": "Outer app, nested ShallHost and nested node are ad-hoc (CodeDirectory flags=0x2(adhoc), TeamIdentifier=not set); DMG itself unsigned. No Developer ID, no notarization, no entitlements emitted. appDeepStrictVerify exit 0; spctl --assess exit 3 (rejected) expected for ad-hoc staging.",
+      "plistSummary": "Both Info.plists lint clean (21 keys each); CFBundleExecutable=Shall; CFBundleShortVersionString=3.1.0; CFBundleVersion=301; LSMinimumSystemVersion=13.0; NSHighResolutionCapable=true; LSUIElement=false; NSPrincipalClass=NSApplication; CFBundleIconFile=Shall.icns. ShallChannel/ShallProfileName/ShallDefaultPort differ per channel (stable 3995, development 3996).",
+      "structureSummary": "Both apps: 1479 files, 30 symlinks, 67 migration SQL files (equals repo count 67, head 0067_v66_schedules.sql), 28 @shall/* workspace symlinks, bundled hono + @hono/node-server package files and @shall/shall-store symlink; structureMissing []; no workspace tests; no pre-baked runtime-config/cli-profile-config; no .env/.sqlite/.db/.pem/.key files; independent full grep for /Users/shall and the worktree path found 0 files per channel; vendor/cezar 0 files; all 6 /remote PWA assets present and sha256-equal to repo source; new nightShiftExecutor.js and providerUpdates.js present and sha256-equal to repo source; latest app.js has the Night Shift owner routes and all three mobile command-inbox route registrations.",
+      "iconSummary": "White rounded-square Shall.icns sha256 d2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c is identical at Contents/Resources/Shall.icns and the runtime brand macOS icon in both channels, equals repo template and brand source, and is unchanged from the prior tip.",
+      "remotePwaSummary": "Both channels' manifest app.files include all 6 /remote PWA assets (5 remote-mobile files + remoteMobile.js), each sha256-equal to repo source; all 6 V7 modules are present and sha256-equal to repo source.",
+      "mobileCommandInboxSummary": "Shipped app.js registers the three owner command-inbox routes (GET /api/v1/remote-control/command-inbox, POST .../:deviceId/:clientCommandId/execute, POST .../:deviceId/:clientCommandId/reject); shipped v3-client.js has data-remote-section=\"command-inbox\" and Execute once/Reject controls; shipped v7RemoteRuntime.js has the inbox schema/helpers. Static content check only, no live request.",
+      "nightShiftExecutorSummary": "Shipped app.js imports NightShiftExecutor, registers POST /api/v1/v7/night-shift/execute and POST /api/v1/v7/night-shift/unknown-costs/:unknownId/resolve, reads SHALL_NIGHT_SHIFT_EXECUTOR / autoRunNightShift (default OFF), calls scheduler.worker = nightShiftExecutor.wrapWorker(scheduler.worker) and emits executionAcks; shipped nightShiftExecutor.js is sha256-identical to repo source. Static content check only, no live request.",
+      "providerUpdatesSummary": "Shipped packages/shall-product/src/providerUpdates.js is sha256-identical to repo source (57,633 B, c7c6adf7...). It is a pure module (w256) and app.js has zero references to providerUpdates: present in the bundle but NOT wired into app.js. Static presence only.",
+      "v7Modules": [
+        {
+          "name": "v7ContextBackup.js",
+          "bundledSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+          "repoSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+          "equalsRepoSource": true
+        },
+        {
+          "name": "v7Orchestration.js",
+          "bundledSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+          "repoSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+          "equalsRepoSource": true
+        },
+        {
+          "name": "v7RemoteRuntime.js",
+          "bundledSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+          "repoSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+          "equalsRepoSource": true
+        },
+        {
+          "name": "v7RoutingTeamRuntime.js",
+          "bundledSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+          "repoSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+          "equalsRepoSource": true
+        },
+        {
+          "name": "v7Runtime.js",
+          "bundledSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+          "repoSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+          "equalsRepoSource": true
+        },
+        {
+          "name": "remoteMobile.js",
+          "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+          "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+          "equalsRepoSource": true
+        }
+      ],
+      "newRuntimeFiles": [
+        {
+          "repoPath": "apps/local-runtime/src/app.js",
+          "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/app.js",
+          "presentInAppList": true,
+          "presentOnDisk": true,
+          "bundledSize": 973727,
+          "bundledSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+          "repoSize": 973727,
+          "repoSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+          "equalsRepoSource": true
+        },
+        {
+          "repoPath": "apps/local-runtime/src/nightShiftExecutor.js",
+          "bundledPath": "Contents/Resources/runtime/apps/local-runtime/src/nightShiftExecutor.js",
+          "presentInAppList": true,
+          "presentOnDisk": true,
+          "bundledSize": 42868,
+          "bundledSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+          "repoSize": 42868,
+          "repoSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+          "equalsRepoSource": true
+        },
+        {
+          "repoPath": "packages/shall-product/src/providerUpdates.js",
+          "bundledPath": "Contents/Resources/runtime/packages/shall-product/src/providerUpdates.js",
+          "presentInAppList": true,
+          "presentOnDisk": true,
+          "bundledSize": 57633,
+          "bundledSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+          "repoSize": 57633,
+          "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+          "equalsRepoSource": true
+        }
+      ]
+    }
+  },
+  "windows": {
+    "channels": {
+      "stable": {
+        "channel": "stable",
+        "zip": {
+          "fileName": "Shall-Control-Center-0.1.0-windows-x64-portable.zip",
+          "size": 46896696,
+          "sha256": "70fed4a0ee48bf6d01558f96f8dde573a535a04fe0d3c972f46be52319512497",
+          "crcTestExit": 0,
+          "crcTestPassed": true,
+          "crcTestOutput": "unzip -t: No errors detected in compressed data for Shall-Control-Center-0.1.0-windows-x64-portable.zip"
+        },
+        "sidecar": {
+          "fileName": "Shall-Control-Center-0.1.0-windows-x64-portable.zip.sha256",
+          "size": 118,
+          "sha256": "215c46686d142281170e106cc0ab2fe2dd60013aafa6478371dd104b117f739f",
+          "content": "70fed4a0ee48bf6d01558f96f8dde573a535a04fe0d3c972f46be52319512497  Shall-Control-Center-0.1.0-windows-x64-portable.zip",
+          "matchesZipSha256": true
+        },
+        "externalManifest": {
+          "fileName": "Shall-Control-Center-0.1.0-windows-x64-portable.manifest.json",
+          "size": 334911,
+          "sha256": "092efa91351aa8109d00220b48dee3ce0e2338137aaf39c9552950c02fe608b9",
+          "artifactSize": 46896696,
+          "artifactSha256": "70fed4a0ee48bf6d01558f96f8dde573a535a04fe0d3c972f46be52319512497",
+          "artifactSizeMatchesZip": true,
+          "artifactSha256MatchesZip": true,
+          "equalsInternalExceptArtifactSizeSha": true,
+          "sameTopLevelKeysAsInternal": true,
+          "equalsNote": "external artifact field fills size/sha256 that are null in the in-archive manifest; all other fields identical"
+        },
+        "internalManifest": {
+          "size": 334845,
+          "sha256": "75ff03c4c6bb3d5ae46199c121a03b767acd6a02e86c97b6a75812453f1b7d5b",
+          "generatedAt": "2026-12-22T18:19:28.087Z",
+          "channel": "stable",
+          "appName": "Shall Control Center",
+          "profileName": "shall-control-center",
+          "version": "0.1.0",
+          "port": 3997,
+          "stateRootPrefix": "ShallControlCenter",
+          "executable": {
+            "launcher": "Shall Control Center.cmd",
+            "stopLauncher": "Stop Shall Control Center.cmd",
+            "icon": "Shall Control Center.ico"
+          },
+          "sources": {
+            "git": {
+              "commit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+              "branch": "swarm/v7-final-artifacts-ac1",
+              "dirty": false
+            },
+            "builderSha256": "6d3d828b0ba75a2926afb10563d43e08829e21549a70da11b17d34ba866abc79",
+            "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+            "packageJsonSha256": "88d23430aeb29278cb2b05bde03be9bc58193c7fb87b7e2bee68bb130b86f9a1",
+            "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+            "templateHashes": {
+              "launch.ps1": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+              "stop.ps1": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+              "launcher-host.mjs": "494060fe922c60852bb57be73dec60dccbccfe5ce913d5021bb7b97127adeff8",
+              "Shall Control Center.cmd": "e4f5245b369351e5ae8f227e5fd5890f691fc64ea0d5f69c436dfd58da4f8513",
+              "Stop Shall Control Center.cmd": "bb94b68bca99dae4bec0c7f6dcacc1b892063a5585d9ff20cfbefb9e0141c178"
+            }
+          },
+          "node": {
+            "version": "v24.24.0",
+            "target": "win-x64",
+            "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+            "zipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+            "exePath": "runtime/node/node.exe",
+            "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+            "exeBytes": 91081032,
+            "licensePath": "runtime/node/LICENSE",
+            "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+            "pe": {
+              "machine": "0x8664",
+              "optionalMagic": "0x20b",
+              "peOffset": 120
+            },
+            "expectedVersionOutput": "v24.24.0"
+          },
+          "icon": {
+            "file": "Shall Control Center.ico",
+            "source": "brand/shall-53B/derivatives/windows/Shall.ico",
+            "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+            "bytes": 15284,
+            "format": "ico",
+            "sizes": [
+              16,
+              24,
+              32,
+              48,
+              64,
+              128,
+              256
+            ],
+            "background": "#FFFFFF",
+            "note": "White rounded-square 53B tile behind the approved mark, PNG-in-ICO at 16/24/32/48/64/128/256 px (transparent corners; mark colors unchanged). Provided for shortcuts the user creates; the .cmd launchers cannot show a custom Explorer icon."
+          },
+          "fileCount": 1770,
+          "totalBytes": 129186961,
+          "limits": [
+            "Runtime execution on real Windows x64 is UNVERIFIED: no Windows VM, Wine or Windows container was available in the build environment.",
+            "The .cmd/.ps1 launchers were not executed on Windows; the Node launcher-host was exercised on macOS with the local Node.js only. PowerShell 7.7.1 parsed the scripts and macOS smoke-tested selected pure helper functions; Windows PowerShell 5.1 and the Windows-only cmdlets remain unverified.",
+            "The archive is not code-signed: Windows SmartScreen may warn on first launch. No installer, auto-update, file association, URL scheme or Start-menu registration is included.",
+            "portable ZIP only: runtime config/data/logs go under %LOCALAPPDATA%\\ShallControlCenter\\<profile>, never the install directory.",
+            "Windows requires 64-bit Windows 10/11 with Windows PowerShell 5.1, Microsoft Edge or Google Chrome for the app-window mode (an installed WebView2 runtime alone does not provide an app window), or the documented default-browser fallback.",
+            "The bundled shortcut icon is the white rounded-square 53B tile behind the approved mark (PNG-in-ICO at 16/24/32/48/64/128/256 px, transparent corners). The .cmd launchers cannot show a custom Explorer icon; the .ico is for shortcuts the user creates. The web favicon derivatives stay transparent.",
+            "The runtime stays browser-hosted (Edge/Chrome --app window). No WinUI/WebView2 native shell is included."
+          ]
+        },
+        "counts": {
+          "entryCount": 1772,
+          "manifestFileCount": 1770,
+          "extractedFileCount": 1772,
+          "extractedSymlinkCount": 0,
+          "extraFilesOutsideManifest": [
+            "SHA256SUMS.txt",
+            "package-manifest.json"
+          ],
+          "extraFilesCount": 2,
+          "actualFilesMatchingManifestCount": true,
+          "manifestEntriesMissing": 0,
+          "sizeMismatches": [],
+          "hashMismatches": [],
+          "manifestTotalBytes": 129186961,
+          "extractedTotalBytes": 129733925,
+          "zipListingCount": 1772,
+          "filesOutsideRoot": 0,
+          "symlinkEntries": 0,
+          "directoryEntries": 0,
+          "topLevelExtractionEntries": [
+            "Shall-Control-Center-0.1.0-windows-x64-portable"
+          ]
+        },
+        "sha256sums": {
+          "file": "SHA256SUMS.txt",
+          "size": 212119,
+          "sha256": "78c0d519beb060e061f78a70b2220fea0ba0470e8472184a321ff0a41c428169",
+          "lines": 1771,
+          "okCount": 1771,
+          "failed": [],
+          "exitCode": 0
+        },
+        "builderVerify": {
+          "ok": true,
+          "problems": [],
+          "entryCount": 1772,
+          "manifestFileCount": 1770,
+          "channel": "stable",
+          "port": 3997,
+          "zipSize": 46896696,
+          "zipSha256": "70fed4a0ee48bf6d01558f96f8dde573a535a04fe0d3c972f46be52319512497",
+          "totalBytes": 129733925,
+          "rootDirectory": "Shall-Control-Center-0.1.0-windows-x64-portable",
+          "appName": "Shall Control Center",
+          "version": "0.1.0"
+        },
+        "contentVerification": {
+          "runtimeSrcFilesExpected": 41,
+          "runtimeSrcFilesPresent": 41,
+          "runtimeSrcFilesAllHashMatchSource": true,
+          "runtimeSrcMismatches": [],
+          "runtimeSrcMissingFromArchive": [],
+          "v7Modules": [
+            {
+              "repoPath": "apps/local-runtime/src/v7ContextBackup.js",
+              "shippedPath": "app/apps/local-runtime/src/v7ContextBackup.js",
+              "present": true,
+              "bundledSize": 67241,
+              "bundledSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+              "repoSize": 67241,
+              "repoSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/v7Orchestration.js",
+              "shippedPath": "app/apps/local-runtime/src/v7Orchestration.js",
+              "present": true,
+              "bundledSize": 51341,
+              "bundledSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+              "repoSize": 51341,
+              "repoSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/v7RemoteRuntime.js",
+              "shippedPath": "app/apps/local-runtime/src/v7RemoteRuntime.js",
+              "present": true,
+              "bundledSize": 55842,
+              "bundledSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+              "repoSize": 55842,
+              "repoSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/v7RoutingTeamRuntime.js",
+              "shippedPath": "app/apps/local-runtime/src/v7RoutingTeamRuntime.js",
+              "present": true,
+              "bundledSize": 64936,
+              "bundledSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+              "repoSize": 64936,
+              "repoSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/v7Runtime.js",
+              "shippedPath": "app/apps/local-runtime/src/v7Runtime.js",
+              "present": true,
+              "bundledSize": 76409,
+              "bundledSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+              "repoSize": 76409,
+              "repoSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remoteMobile.js",
+              "shippedPath": "app/apps/local-runtime/src/remoteMobile.js",
+              "present": true,
+              "bundledSize": 35846,
+              "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "repoSize": 35846,
+              "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "equalsRepoSource": true
+            }
+          ],
+          "v7ModulesAllPresentAndMatch": true,
+          "remotePwaAssets": [
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/app.js",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/app.js",
+              "present": true,
+              "bundledSize": 40769,
+              "bundledSha256": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+              "repoSize": 40769,
+              "repoSha256": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/index.html",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/index.html",
+              "present": true,
+              "bundledSize": 9949,
+              "bundledSha256": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+              "repoSize": 9949,
+              "repoSha256": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+              "present": true,
+              "bundledSize": 858,
+              "bundledSha256": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+              "repoSize": 858,
+              "repoSha256": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/style.css",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/style.css",
+              "present": true,
+              "bundledSize": 8774,
+              "bundledSha256": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+              "repoSize": 8774,
+              "repoSha256": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/sw.js",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/sw.js",
+              "present": true,
+              "bundledSize": 1776,
+              "bundledSha256": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9",
+              "repoSize": 1776,
+              "repoSha256": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remoteMobile.js",
+              "shippedPath": "app/apps/local-runtime/src/remoteMobile.js",
+              "present": true,
+              "bundledSize": 35846,
+              "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "repoSize": 35846,
+              "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "equalsRepoSource": true
+            }
+          ],
+          "remotePwaAssetsAllPresentAndMatch": true,
+          "newRuntimeFiles": [
+            {
+              "repoPath": "apps/local-runtime/src/app.js",
+              "shippedPath": "app/apps/local-runtime/src/app.js",
+              "present": true,
+              "bundledSize": 973727,
+              "bundledSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+              "repoSize": 973727,
+              "repoSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/nightShiftExecutor.js",
+              "shippedPath": "app/apps/local-runtime/src/nightShiftExecutor.js",
+              "present": true,
+              "bundledSize": 42868,
+              "bundledSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+              "repoSize": 42868,
+              "repoSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "packages/shall-product/src/providerUpdates.js",
+              "shippedPath": "app/packages/shall-product/src/providerUpdates.js",
+              "present": true,
+              "bundledSize": 57633,
+              "bundledSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+              "repoSize": 57633,
+              "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+              "equalsRepoSource": true
+            }
+          ],
+          "newRuntimeAllPresentAndMatch": true,
+          "mobileCommandInbox": {
+            "checkedFrom": "extracted bundle files; static content check only (no live request)",
+            "appJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "v3ClientSha256": "b172a8135c5a2f58c62f13b82876c810f6c4d083064ca9f8bf25a0d817e3cf0f",
+            "v3StyleSha256": "fcaa4432c3fdbbeab681b42bea2d0079fe4415cb15f54a8bd4f8aa0b3f46bc74",
+            "v7RemoteRuntimeSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+            "routeRegistrations": [
+              {
+                "needle": "app.get('/api/v1/remote-control/command-inbox'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/execute'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/reject'",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allThreeRoutesPresent": true,
+            "routeHandlerCount": 3,
+            "appErrorMarkers": [
+              {
+                "needle": "command_confirmation_required",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_project_required",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_execution_in_progress",
+                "present": true,
+                "occurrences": 6
+              },
+              {
+                "needle": "command_already_settled",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "command_not_executable",
+                "present": true,
+                "occurrences": 4
+              },
+              {
+                "needle": "command_not_found",
+                "present": true,
+                "occurrences": 4
+              },
+              {
+                "needle": "command_expired",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "command_device_inactive",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_scope_denied",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_prompt_too_long",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_reject_reason_required",
+                "present": true,
+                "occurrences": 2
+              }
+            ],
+            "allAppErrorMarkersPresent": true,
+            "clientMarkerChecks": [
+              {
+                "needle": "data-remote-section=\"command-inbox\"",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-row=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-project=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-reason=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-execute=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-reject=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "Execute once",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "Reject with reason",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "commandInboxBase: '/api/v1/remote-control/command-inbox'",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allClientMarkersPresent": true,
+            "styleMarkerChecks": [
+              {
+                "needle": ".v7r-inbox-row",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": ".v7r-inbox-prompt",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": ".v7r-inbox-form",
+                "present": true,
+                "occurrences": 5
+              },
+              {
+                "needle": ".v7r-inbox-actions",
+                "present": true,
+                "occurrences": 4
+              }
+            ],
+            "allStyleMarkersPresent": true,
+            "runtimeMarkerChecks": [
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_SCHEMA",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_TTL_MS",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_MAX_PROMPT_CHARS",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "listCommandInbox",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "commandInboxEntry",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "shall.v7RemoteCommandInbox.v1",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allRuntimeMarkersPresent": true
+          },
+          "nightShiftExecutor": {
+            "checkedFrom": "extracted bundle files; static content check only (no live request)",
+            "appJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "nightShiftExecutorSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+            "repoAppJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "repoNightShiftExecutorSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+            "equalsRepoSource": true,
+            "appMarkers": [
+              {
+                "needle": "import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } from './nightShiftExecutor.js'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/v7/night-shift/execute'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/v7/night-shift/unknown-costs/:unknownId/resolve'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "SHALL_NIGHT_SHIFT_EXECUTOR === '1'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "new NightShiftExecutor({",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "nightShiftExecutor.wrapWorker(scheduler.worker)",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "v7NightShiftActualCost",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "executionAcks",
+                "present": true,
+                "occurrences": 8
+              }
+            ],
+            "allAppMarkersPresent": true,
+            "executorMarkers": [
+              {
+                "needle": "export class NightShiftExecutor",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function nightShiftCommandId",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function buildNightShiftPromptText",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function nightShiftPromptTitle",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "v7.nightshift.execution-acks.v1",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "shall.nightShift.execution.v1",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "nightshift/prompt-link-conflict",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "active_no_kill",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "not_started_cancelled",
+                "present": true,
+                "occurrences": 2
+              }
+            ],
+            "allExecutorMarkersPresent": true
+          },
+          "providerUpdates": {
+            "checkedFrom": "extracted bundle files; static content check only (pure module; not wired into app.js)",
+            "shippedSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+            "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+            "equalsRepoSource": true,
+            "markers": [
+              {
+                "needle": "export function buildUpdateInventory",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function checkProviderUpdates",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function checkUpdateEligibility",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function planProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function beginProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function rollbackProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function resumeProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function prunePreviousVersion",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "PROVIDER_UPDATES_STATE_SCHEMA",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "shall.providerUpdates.state.v1",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allMarkersPresent": true,
+            "wiredIntoLedger": false,
+            "wiringNote": "pure module only (w256); app.js has zero references to providerUpdates - not wired"
+          },
+          "payloadCompleteness": {
+            "appFilesOutsideNodeModules": 425,
+            "checkedAgainstRepo": 425,
+            "missingOrMismatched": [],
+            "repoMissing": []
+          },
+          "projectTestFiles": [],
+          "thirdPartyTestFiles": [
+            "app/node_modules/dijkstrajs/test/dijkstra.test.js"
+          ],
+          "macAssetEntries": [],
+          "exeEntries": [
+            "runtime/node/node.exe"
+          ],
+          "nativeAddons": [],
+          "nodeExeEntry": {
+            "path": "runtime/node/node.exe",
+            "size": 91081032,
+            "sha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e"
+          }
+        },
+        "icon": {
+          "file": "Shall Control Center.ico",
+          "bytes": 15284,
+          "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "inspectIco": {
+            "ok": true,
+            "reason": null,
+            "count": 7,
+            "sizes": [
+              16,
+              24,
+              32,
+              48,
+              64,
+              128,
+              256
+            ],
+            "problems": []
+          },
+          "equalsRepoSource": true,
+          "equalsStagedAppBrand": true,
+          "manifestIconSha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "manifestIconBytes": 15284,
+          "manifestIconSizes": [
+            16,
+            24,
+            32,
+            48,
+            64,
+            128,
+            256
+          ],
+          "manifestIconBackground": "#FFFFFF",
+          "manifestExecutionIcon": "Shall Control Center.ico",
+          "fileEntryMatches": true
+        },
+        "nodeFacts": {
+          "version": "v24.24.0",
+          "target": "win-x64",
+          "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+          "zipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+          "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+          "exeBytes": 91081032,
+          "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+          "pe": {
+            "ok": true,
+            "peOffset": 120,
+            "machine": 34404,
+            "optionalMagic": 523,
+            "machineHex": "0x8664",
+            "optionalMagicHex": "0x20b"
+          },
+          "versionVerificationMethod": "pinned official ZIP SHA-256 -> node.exe SHA-256/size -> PE check; node.exe --version was NOT executed",
+          "bundledNodeExeExecuted": false,
+          "executionOnWindows": false
+        },
+        "powershellScripts": [
+          {
+            "script": "launch.ps1",
+            "channel": "stable",
+            "path": "packaging/windows/launch.ps1",
+            "exists": true,
+            "sha256": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+            "equalsRepo": true,
+            "bytes": 12748
+          },
+          {
+            "script": "stop.ps1",
+            "channel": "stable",
+            "path": "packaging/windows/stop.ps1",
+            "exists": true,
+            "sha256": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+            "equalsRepo": true,
+            "bytes": 7194
+          }
+        ],
+        "powershellParse": {
+          "available": true,
+          "version": "PowerShell 7.7.1 (macOS, x86_64 binary via Rosetta)",
+          "path": "/Users/shall/.cache/pwsh-7.7.1/pwsh",
+          "totalScripts": 2,
+          "totalErrors": 0,
+          "note": "Parser::ParseFile on the extracted ZIP scripts; Windows PowerShell 5.1 not used; no script executed."
+        },
+        "powershellParseRows": [
+          {
+            "script": "launch.ps1",
+            "channel": "stable",
+            "path": "packaging/windows/launch.ps1",
+            "exitCode": 0,
+            "tokens": 1770,
+            "errors": 0,
+            "stdout": "tokens=1770 errors=0",
+            "stderr": ""
+          },
+          {
+            "script": "stop.ps1",
+            "channel": "stable",
+            "path": "packaging/windows/stop.ps1",
+            "exitCode": 0,
+            "tokens": 984,
+            "errors": 0,
+            "stdout": "tokens=984 errors=0",
+            "stderr": ""
+          }
+        ]
+      },
+      "development": {
+        "channel": "development",
+        "zip": {
+          "fileName": "Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip",
+          "size": 46910943,
+          "sha256": "5faf3382afb77783584f9cab3ea5457d2d0e1ee82f73322b0d6003cee4806434",
+          "crcTestExit": 0,
+          "crcTestPassed": true,
+          "crcTestOutput": "unzip -t: No errors detected in compressed data for Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip"
+        },
+        "sidecar": {
+          "fileName": "Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip.sha256",
+          "size": 122,
+          "sha256": "a2bc376f40a0e61a31faefee906b70082a6102af6009602b2d2b3bd16442b1d9",
+          "content": "5faf3382afb77783584f9cab3ea5457d2d0e1ee82f73322b0d6003cee4806434  Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip",
+          "matchesZipSha256": true
+        },
+        "externalManifest": {
+          "fileName": "Shall-Control-Center-Dev-0.1.0-windows-x64-portable.manifest.json",
+          "size": 334968,
+          "sha256": "dc9997d69918006af76c2f31d9d9e34420e9037e7f9e36dc3fcbc17fef9cebef",
+          "artifactSize": 46910943,
+          "artifactSha256": "5faf3382afb77783584f9cab3ea5457d2d0e1ee82f73322b0d6003cee4806434",
+          "artifactSizeMatchesZip": true,
+          "artifactSha256MatchesZip": true,
+          "equalsInternalExceptArtifactSizeSha": true,
+          "sameTopLevelKeysAsInternal": true,
+          "equalsNote": "external artifact field fills size/sha256 that are null in the in-archive manifest; all other fields identical"
+        },
+        "internalManifest": {
+          "size": 334902,
+          "sha256": "f22f4e0eee27956b98e91a7c0957d9a9f5c0c94a22904fa35e83e1f311cd678a",
+          "generatedAt": "2026-12-22T18:19:42.434Z",
+          "channel": "development",
+          "appName": "Shall Control Center Dev",
+          "profileName": "shall-control-center-dev",
+          "version": "0.1.0",
+          "port": 3998,
+          "stateRootPrefix": "ShallControlCenter",
+          "executable": {
+            "launcher": "Shall Control Center Dev.cmd",
+            "stopLauncher": "Stop Shall Control Center Dev.cmd",
+            "icon": "Shall Control Center Dev.ico"
+          },
+          "sources": {
+            "git": {
+              "commit": "ac1f434843feb38dcbbc033322fbdb72312d989d",
+              "branch": "swarm/v7-final-artifacts-ac1",
+              "dirty": false
+            },
+            "builderSha256": "6d3d828b0ba75a2926afb10563d43e08829e21549a70da11b17d34ba866abc79",
+            "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+            "packageJsonSha256": "88d23430aeb29278cb2b05bde03be9bc58193c7fb87b7e2bee68bb130b86f9a1",
+            "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+            "templateHashes": {
+              "launch.ps1": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+              "stop.ps1": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+              "launcher-host.mjs": "494060fe922c60852bb57be73dec60dccbccfe5ce913d5021bb7b97127adeff8",
+              "Shall Control Center Dev.cmd": "b4abbd315a1867e1bb725b1535fb9b012a6b6c007dec08e6dd065de2612af965",
+              "Stop Shall Control Center Dev.cmd": "db9e5eb6632eb2bd541132b2d550a9a82e312b9e2da70107a27c403ac201083b"
+            }
+          },
+          "node": {
+            "version": "v24.24.0",
+            "target": "win-x64",
+            "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+            "zipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+            "exePath": "runtime/node/node.exe",
+            "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+            "exeBytes": 91081032,
+            "licensePath": "runtime/node/LICENSE",
+            "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+            "pe": {
+              "machine": "0x8664",
+              "optionalMagic": "0x20b",
+              "peOffset": 120
+            },
+            "expectedVersionOutput": "v24.24.0"
+          },
+          "icon": {
+            "file": "Shall Control Center Dev.ico",
+            "source": "brand/shall-53B/derivatives/windows/Shall.ico",
+            "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+            "bytes": 15284,
+            "format": "ico",
+            "sizes": [
+              16,
+              24,
+              32,
+              48,
+              64,
+              128,
+              256
+            ],
+            "background": "#FFFFFF",
+            "note": "White rounded-square 53B tile behind the approved mark, PNG-in-ICO at 16/24/32/48/64/128/256 px (transparent corners; mark colors unchanged). Provided for shortcuts the user creates; the .cmd launchers cannot show a custom Explorer icon."
+          },
+          "fileCount": 1770,
+          "totalBytes": 129187014,
+          "limits": [
+            "Runtime execution on real Windows x64 is UNVERIFIED: no Windows VM, Wine or Windows container was available in the build environment.",
+            "The .cmd/.ps1 launchers were not executed on Windows; the Node launcher-host was exercised on macOS with the local Node.js only. PowerShell 7.7.1 parsed the scripts and macOS smoke-tested selected pure helper functions; Windows PowerShell 5.1 and the Windows-only cmdlets remain unverified.",
+            "The archive is not code-signed: Windows SmartScreen may warn on first launch. No installer, auto-update, file association, URL scheme or Start-menu registration is included.",
+            "portable ZIP only: runtime config/data/logs go under %LOCALAPPDATA%\\ShallControlCenter\\<profile>, never the install directory.",
+            "Windows requires 64-bit Windows 10/11 with Windows PowerShell 5.1, Microsoft Edge or Google Chrome for the app-window mode (an installed WebView2 runtime alone does not provide an app window), or the documented default-browser fallback.",
+            "The bundled shortcut icon is the white rounded-square 53B tile behind the approved mark (PNG-in-ICO at 16/24/32/48/64/128/256 px, transparent corners). The .cmd launchers cannot show a custom Explorer icon; the .ico is for shortcuts the user creates. The web favicon derivatives stay transparent.",
+            "The runtime stays browser-hosted (Edge/Chrome --app window). No WinUI/WebView2 native shell is included."
+          ]
+        },
+        "counts": {
+          "entryCount": 1772,
+          "manifestFileCount": 1770,
+          "extractedFileCount": 1772,
+          "extractedSymlinkCount": 0,
+          "extraFilesOutsideManifest": [
+            "SHA256SUMS.txt",
+            "package-manifest.json"
+          ],
+          "extraFilesCount": 2,
+          "actualFilesMatchingManifestCount": true,
+          "manifestEntriesMissing": 0,
+          "sizeMismatches": [],
+          "hashMismatches": [],
+          "manifestTotalBytes": 129187014,
+          "extractedTotalBytes": 129734047,
+          "zipListingCount": 1772,
+          "filesOutsideRoot": 0,
+          "symlinkEntries": 0,
+          "directoryEntries": 0,
+          "topLevelExtractionEntries": [
+            "Shall-Control-Center-Dev-0.1.0-windows-x64-portable"
+          ]
+        },
+        "sha256sums": {
+          "file": "SHA256SUMS.txt",
+          "size": 212131,
+          "sha256": "668efd313ec2df9485bde5df2ee17f4126f72703347b18adbf6b29ca796a4de3",
+          "lines": 1771,
+          "okCount": 1771,
+          "failed": [],
+          "exitCode": 0
+        },
+        "builderVerify": {
+          "ok": true,
+          "problems": [],
+          "entryCount": 1772,
+          "manifestFileCount": 1770,
+          "channel": "development",
+          "port": 3998,
+          "zipSize": 46910943,
+          "zipSha256": "5faf3382afb77783584f9cab3ea5457d2d0e1ee82f73322b0d6003cee4806434",
+          "totalBytes": 129734047,
+          "rootDirectory": "Shall-Control-Center-Dev-0.1.0-windows-x64-portable",
+          "appName": "Shall Control Center Dev",
+          "version": "0.1.0"
+        },
+        "contentVerification": {
+          "runtimeSrcFilesExpected": 41,
+          "runtimeSrcFilesPresent": 41,
+          "runtimeSrcFilesAllHashMatchSource": true,
+          "runtimeSrcMismatches": [],
+          "runtimeSrcMissingFromArchive": [],
+          "v7Modules": [
+            {
+              "repoPath": "apps/local-runtime/src/v7ContextBackup.js",
+              "shippedPath": "app/apps/local-runtime/src/v7ContextBackup.js",
+              "present": true,
+              "bundledSize": 67241,
+              "bundledSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+              "repoSize": 67241,
+              "repoSha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/v7Orchestration.js",
+              "shippedPath": "app/apps/local-runtime/src/v7Orchestration.js",
+              "present": true,
+              "bundledSize": 51341,
+              "bundledSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+              "repoSize": 51341,
+              "repoSha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/v7RemoteRuntime.js",
+              "shippedPath": "app/apps/local-runtime/src/v7RemoteRuntime.js",
+              "present": true,
+              "bundledSize": 55842,
+              "bundledSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+              "repoSize": 55842,
+              "repoSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/v7RoutingTeamRuntime.js",
+              "shippedPath": "app/apps/local-runtime/src/v7RoutingTeamRuntime.js",
+              "present": true,
+              "bundledSize": 64936,
+              "bundledSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+              "repoSize": 64936,
+              "repoSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/v7Runtime.js",
+              "shippedPath": "app/apps/local-runtime/src/v7Runtime.js",
+              "present": true,
+              "bundledSize": 76409,
+              "bundledSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+              "repoSize": 76409,
+              "repoSha256": "3d532b6f474475cd75775cac72052d2bd417075c82acd276bd569ac2636e1d3e",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remoteMobile.js",
+              "shippedPath": "app/apps/local-runtime/src/remoteMobile.js",
+              "present": true,
+              "bundledSize": 35846,
+              "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "repoSize": 35846,
+              "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "equalsRepoSource": true
+            }
+          ],
+          "v7ModulesAllPresentAndMatch": true,
+          "remotePwaAssets": [
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/app.js",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/app.js",
+              "present": true,
+              "bundledSize": 40769,
+              "bundledSha256": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+              "repoSize": 40769,
+              "repoSha256": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/index.html",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/index.html",
+              "present": true,
+              "bundledSize": 9949,
+              "bundledSha256": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+              "repoSize": 9949,
+              "repoSha256": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+              "present": true,
+              "bundledSize": 858,
+              "bundledSha256": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+              "repoSize": 858,
+              "repoSha256": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/style.css",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/style.css",
+              "present": true,
+              "bundledSize": 8774,
+              "bundledSha256": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+              "repoSize": 8774,
+              "repoSha256": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remote-mobile/sw.js",
+              "shippedPath": "app/apps/local-runtime/src/remote-mobile/sw.js",
+              "present": true,
+              "bundledSize": 1776,
+              "bundledSha256": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9",
+              "repoSize": 1776,
+              "repoSha256": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/remoteMobile.js",
+              "shippedPath": "app/apps/local-runtime/src/remoteMobile.js",
+              "present": true,
+              "bundledSize": 35846,
+              "bundledSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "repoSize": 35846,
+              "repoSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+              "equalsRepoSource": true
+            }
+          ],
+          "remotePwaAssetsAllPresentAndMatch": true,
+          "newRuntimeFiles": [
+            {
+              "repoPath": "apps/local-runtime/src/app.js",
+              "shippedPath": "app/apps/local-runtime/src/app.js",
+              "present": true,
+              "bundledSize": 973727,
+              "bundledSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+              "repoSize": 973727,
+              "repoSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "apps/local-runtime/src/nightShiftExecutor.js",
+              "shippedPath": "app/apps/local-runtime/src/nightShiftExecutor.js",
+              "present": true,
+              "bundledSize": 42868,
+              "bundledSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+              "repoSize": 42868,
+              "repoSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+              "equalsRepoSource": true
+            },
+            {
+              "repoPath": "packages/shall-product/src/providerUpdates.js",
+              "shippedPath": "app/packages/shall-product/src/providerUpdates.js",
+              "present": true,
+              "bundledSize": 57633,
+              "bundledSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+              "repoSize": 57633,
+              "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+              "equalsRepoSource": true
+            }
+          ],
+          "newRuntimeAllPresentAndMatch": true,
+          "mobileCommandInbox": {
+            "checkedFrom": "extracted bundle files; static content check only (no live request)",
+            "appJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "v3ClientSha256": "b172a8135c5a2f58c62f13b82876c810f6c4d083064ca9f8bf25a0d817e3cf0f",
+            "v3StyleSha256": "fcaa4432c3fdbbeab681b42bea2d0079fe4415cb15f54a8bd4f8aa0b3f46bc74",
+            "v7RemoteRuntimeSha256": "812501dfa646fb35f7498a5a32e95cdf2831da0321387949c80383c5087df39c",
+            "routeRegistrations": [
+              {
+                "needle": "app.get('/api/v1/remote-control/command-inbox'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/execute'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/reject'",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allThreeRoutesPresent": true,
+            "routeHandlerCount": 3,
+            "appErrorMarkers": [
+              {
+                "needle": "command_confirmation_required",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_project_required",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_execution_in_progress",
+                "present": true,
+                "occurrences": 6
+              },
+              {
+                "needle": "command_already_settled",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "command_not_executable",
+                "present": true,
+                "occurrences": 4
+              },
+              {
+                "needle": "command_not_found",
+                "present": true,
+                "occurrences": 4
+              },
+              {
+                "needle": "command_expired",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "command_device_inactive",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_scope_denied",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_prompt_too_long",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "command_reject_reason_required",
+                "present": true,
+                "occurrences": 2
+              }
+            ],
+            "allAppErrorMarkersPresent": true,
+            "clientMarkerChecks": [
+              {
+                "needle": "data-remote-section=\"command-inbox\"",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-row=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-project=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-reason=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-execute=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "data-remote-inbox-reject=",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "Execute once",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "Reject with reason",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "commandInboxBase: '/api/v1/remote-control/command-inbox'",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allClientMarkersPresent": true,
+            "styleMarkerChecks": [
+              {
+                "needle": ".v7r-inbox-row",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": ".v7r-inbox-prompt",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": ".v7r-inbox-form",
+                "present": true,
+                "occurrences": 5
+              },
+              {
+                "needle": ".v7r-inbox-actions",
+                "present": true,
+                "occurrences": 4
+              }
+            ],
+            "allStyleMarkersPresent": true,
+            "runtimeMarkerChecks": [
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_SCHEMA",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_TTL_MS",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "V7_REMOTE_COMMAND_INBOX_MAX_PROMPT_CHARS",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "listCommandInbox",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "commandInboxEntry",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "shall.v7RemoteCommandInbox.v1",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allRuntimeMarkersPresent": true
+          },
+          "nightShiftExecutor": {
+            "checkedFrom": "extracted bundle files; static content check only (no live request)",
+            "appJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "nightShiftExecutorSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+            "repoAppJsSha256": "9d6ceaa582bfc21d62e5f1a1cf2fc7146067a47c269256eead1ec50a84c93e7f",
+            "repoNightShiftExecutorSha256": "5c6890476c2beef26e65fbbbd2c290220bc7b37d19d828f4fa0703cb0b28f76f",
+            "equalsRepoSource": true,
+            "appMarkers": [
+              {
+                "needle": "import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } from './nightShiftExecutor.js'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/v7/night-shift/execute'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "app.post('/api/v1/v7/night-shift/unknown-costs/:unknownId/resolve'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "SHALL_NIGHT_SHIFT_EXECUTOR === '1'",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "new NightShiftExecutor({",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "nightShiftExecutor.wrapWorker(scheduler.worker)",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "v7NightShiftActualCost",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "executionAcks",
+                "present": true,
+                "occurrences": 8
+              }
+            ],
+            "allAppMarkersPresent": true,
+            "executorMarkers": [
+              {
+                "needle": "export class NightShiftExecutor",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function nightShiftCommandId",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function buildNightShiftPromptText",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function nightShiftPromptTitle",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "v7.nightshift.execution-acks.v1",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "shall.nightShift.execution.v1",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "nightshift/prompt-link-conflict",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "active_no_kill",
+                "present": true,
+                "occurrences": 2
+              },
+              {
+                "needle": "not_started_cancelled",
+                "present": true,
+                "occurrences": 2
+              }
+            ],
+            "allExecutorMarkersPresent": true
+          },
+          "providerUpdates": {
+            "checkedFrom": "extracted bundle files; static content check only (pure module; not wired into app.js)",
+            "shippedSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+            "repoSha256": "c7c6adf73546fb13c40ca013c546bf2443d796124da904984ceddc9baa62052e",
+            "equalsRepoSource": true,
+            "markers": [
+              {
+                "needle": "export function buildUpdateInventory",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function checkProviderUpdates",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function checkUpdateEligibility",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function planProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function beginProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function rollbackProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function resumeProviderUpdate",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "export function prunePreviousVersion",
+                "present": true,
+                "occurrences": 1
+              },
+              {
+                "needle": "PROVIDER_UPDATES_STATE_SCHEMA",
+                "present": true,
+                "occurrences": 3
+              },
+              {
+                "needle": "shall.providerUpdates.state.v1",
+                "present": true,
+                "occurrences": 1
+              }
+            ],
+            "allMarkersPresent": true,
+            "wiredIntoLedger": false,
+            "wiringNote": "pure module only (w256); app.js has zero references to providerUpdates - not wired"
+          },
+          "payloadCompleteness": {
+            "appFilesOutsideNodeModules": 425,
+            "checkedAgainstRepo": 425,
+            "missingOrMismatched": [],
+            "repoMissing": []
+          },
+          "projectTestFiles": [],
+          "thirdPartyTestFiles": [
+            "app/node_modules/dijkstrajs/test/dijkstra.test.js"
+          ],
+          "macAssetEntries": [],
+          "exeEntries": [
+            "runtime/node/node.exe"
+          ],
+          "nativeAddons": [],
+          "nodeExeEntry": {
+            "path": "runtime/node/node.exe",
+            "size": 91081032,
+            "sha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e"
+          }
+        },
+        "icon": {
+          "file": "Shall Control Center Dev.ico",
+          "bytes": 15284,
+          "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "inspectIco": {
+            "ok": true,
+            "reason": null,
+            "count": 7,
+            "sizes": [
+              16,
+              24,
+              32,
+              48,
+              64,
+              128,
+              256
+            ],
+            "problems": []
+          },
+          "equalsRepoSource": true,
+          "equalsStagedAppBrand": true,
+          "manifestIconSha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "manifestIconBytes": 15284,
+          "manifestIconSizes": [
+            16,
+            24,
+            32,
+            48,
+            64,
+            128,
+            256
+          ],
+          "manifestIconBackground": "#FFFFFF",
+          "manifestExecutionIcon": "Shall Control Center Dev.ico",
+          "fileEntryMatches": true
+        },
+        "nodeFacts": {
+          "version": "v24.24.0",
+          "target": "win-x64",
+          "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+          "zipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+          "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+          "exeBytes": 91081032,
+          "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+          "pe": {
+            "ok": true,
+            "peOffset": 120,
+            "machine": 34404,
+            "optionalMagic": 523,
+            "machineHex": "0x8664",
+            "optionalMagicHex": "0x20b"
+          },
+          "versionVerificationMethod": "pinned official ZIP SHA-256 -> node.exe SHA-256/size -> PE check; node.exe --version was NOT executed",
+          "bundledNodeExeExecuted": false,
+          "executionOnWindows": false
+        },
+        "powershellScripts": [
+          {
+            "script": "launch.ps1",
+            "channel": "development",
+            "path": "packaging/windows/launch.ps1",
+            "exists": true,
+            "sha256": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+            "equalsRepo": true,
+            "bytes": 12748
+          },
+          {
+            "script": "stop.ps1",
+            "channel": "development",
+            "path": "packaging/windows/stop.ps1",
+            "exists": true,
+            "sha256": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+            "equalsRepo": true,
+            "bytes": 7194
+          }
+        ],
+        "powershellParse": {
+          "available": true,
+          "version": "PowerShell 7.7.1 (macOS, x86_64 binary via Rosetta)",
+          "path": "/Users/shall/.cache/pwsh-7.7.1/pwsh",
+          "totalScripts": 2,
+          "totalErrors": 0,
+          "note": "Parser::ParseFile on the extracted ZIP scripts; Windows PowerShell 5.1 not used; no script executed."
+        },
+        "powershellParseRows": [
+          {
+            "script": "launch.ps1",
+            "channel": "development",
+            "path": "packaging/windows/launch.ps1",
+            "exitCode": 0,
+            "tokens": 1770,
+            "errors": 0,
+            "stdout": "tokens=1770 errors=0",
+            "stderr": ""
+          },
+          {
+            "script": "stop.ps1",
+            "channel": "development",
+            "path": "packaging/windows/stop.ps1",
+            "exitCode": 0,
+            "tokens": 984,
+            "errors": 0,
+            "stdout": "tokens=984 errors=0",
+            "stderr": ""
+          }
+        ]
+      }
+    },
+    "shared": {
+      "builderSha256": "6d3d828b0ba75a2926afb10563d43e08829e21549a70da11b17d34ba866abc79",
+      "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+      "packageJsonSha256": "88d23430aeb29278cb2b05bde03be9bc58193c7fb87b7e2bee68bb130b86f9a1",
+      "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+      "builderDiffVsPrior": "unchanged 6d3d828b...",
+      "crossChannel": {
+        "stableZipSize": 46896696,
+        "developmentZipSize": 46910943,
+        "onlyStable": [
+          "Shall Control Center.cmd",
+          "Shall Control Center.ico",
+          "Stop Shall Control Center.cmd"
+        ],
+        "onlyDevelopment": [
+          "Shall Control Center Dev.cmd",
+          "Shall Control Center Dev.ico",
+          "Stop Shall Control Center Dev.cmd"
+        ],
+        "differingContent": [
+          "SHA256SUMS.txt",
+          "package-manifest.json",
+          "windows-channel.json"
+        ],
+        "runtimeJsIdentical": true
+      },
+      "pwshAvailable": true,
+      "node": {
+        "version": "v24.24.0",
+        "target": "win-x64",
+        "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+        "zipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+        "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+        "exeBytes": 91081032,
+        "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+        "pe": {
+          "ok": true,
+          "peOffset": 120,
+          "machine": 34404,
+          "optionalMagic": 523,
+          "machineHex": "0x8664",
+          "optionalMagicHex": "0x20b"
+        },
+        "versionVerificationMethod": "pinned official ZIP SHA-256 -> node.exe SHA-256/size -> PE check; node.exe --version was NOT executed",
+        "bundledNodeExeExecuted": false,
+        "executionOnWindows": false
+      },
+      "pwshVersion": "PowerShell 7.7.1 (macOS, parse only)",
+      "pwshPath": "/Users/shall/.cache/pwsh-7.7.1/pwsh"
+    },
+    "crossChannel": {
+      "stableZipSize": 46896696,
+      "developmentZipSize": 46910943,
+      "onlyStable": [
+        "Shall Control Center.cmd",
+        "Shall Control Center.ico",
+        "Stop Shall Control Center.cmd"
+      ],
+      "onlyDevelopment": [
+        "Shall Control Center Dev.cmd",
+        "Shall Control Center Dev.ico",
+        "Stop Shall Control Center Dev.cmd"
+      ],
+      "differingContent": [
+        "SHA256SUMS.txt",
+        "package-manifest.json",
+        "windows-channel.json"
+      ],
+      "runtimeJsIdentical": true
+    },
+    "channelDiff": {
+      "stableZipSize": 46896696,
+      "developmentZipSize": 46910943,
+      "onlyStable": [
+        "Shall Control Center.cmd",
+        "Shall Control Center.ico",
+        "Stop Shall Control Center.cmd"
+      ],
+      "onlyDevelopment": [
+        "Shall Control Center Dev.cmd",
+        "Shall Control Center Dev.ico",
+        "Stop Shall Control Center Dev.cmd"
+      ],
+      "differingContent": [
+        "SHA256SUMS.txt",
+        "package-manifest.json",
+        "windows-channel.json"
+      ],
+      "runtimeJsIdentical": true
+    }
+  },
+  "tests": {
+    "description": "Default macOS package suite + default Windows package test + opt-in Windows package test + new-scope Night Shift/provider-update suites + regression + prior changed-scope suites, all run after the artifact builds from this worktree; every command exited 0 on its first attempt.",
+    "macosDefault": [
+      {
+        "command": "node --test apps/local-runtime/test/v64-package.test.js",
+        "files": [
+          "apps/local-runtime/test/v64-package.test.js"
+        ],
+        "exitCode": 0,
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 62993.078167,
+        "wallMs": 63073,
+        "notes": "All default tests ran, including macOS e2e: Development app+DMG build in temp, start via bundled Node on an isolated free port, health, stop; Stable staging app build (--no-dmg) without starting anything."
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v64-stable-package-cold.test.js",
+        "files": [
+          "apps/local-runtime/test/v64-stable-package-cold.test.js"
+        ],
+        "exitCode": 0,
+        "tests": 2,
+        "pass": 1,
+        "fail": 0,
+        "skipped": 1,
+        "todo": 0,
+        "durationMs": 58.437833,
+        "wallMs": 129,
+        "notes": "Launcher HOME contract passed; GUI cold-launch skipped by design (SHALL_V64_COLD_GUI=1 opt-in)."
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v64-channel-isolation.test.js",
+        "files": [
+          "apps/local-runtime/test/v64-channel-isolation.test.js"
+        ],
+        "exitCode": 0,
+        "tests": 3,
+        "pass": 2,
+        "fail": 0,
+        "skipped": 1,
+        "todo": 0,
+        "durationMs": 62.459333,
+        "wallMs": 125,
+        "notes": "Launcher channel-isolation contract and owner-log leak check passed; two-GUI-app test skipped by design (SHALL_V64_CHANNEL_ISOLATION=1 opt-in)."
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v63-installer.test.js apps/local-runtime/test/v63-native-host-static.test.js apps/local-runtime/test/v63-runtime-profile.test.js",
+        "files": [
+          "apps/local-runtime/test/v63-installer.test.js",
+          "apps/local-runtime/test/v63-native-host-static.test.js",
+          "apps/local-runtime/test/v63-runtime-profile.test.js"
+        ],
+        "exitCode": 0,
+        "tests": 23,
+        "pass": 23,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 5636.111833,
+        "wallMs": 5701,
+        "notes": "Regression: installer, native host static, runtime profile."
+      }
+    ],
+    "macosDefaultTotals": {
+      "tests": 34,
+      "pass": 32,
+      "fail": 0,
+      "skipped": 2,
+      "todo": 0,
+      "wallMs": 69028
+    },
+    "windowsDefault": {
+      "command": "node --test apps/local-runtime/test/v64-windows-package.test.js",
+      "files": [
+        "apps/local-runtime/test/v64-windows-package.test.js"
+      ],
+      "exitCode": 0,
+      "tests": 11,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 1,
+      "todo": 0,
+      "durationMs": 1345.466458,
+      "wallMs": 1423,
+      "notes": "Default suite: ZIP writer/reader/PE/launcher-host contract tests pass; full-build opt-in test skipped by design (SHALL_WINDOWS_PACKAGE_E2E=1)."
+    },
+    "windowsOptIn": {
+      "command": "SHALL_WINDOWS_PACKAGE_E2E=1 node --test apps/local-runtime/test/v64-windows-package.test.js",
+      "files": [
+        "apps/local-runtime/test/v64-windows-package.test.js"
+      ],
+      "exitCode": 0,
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 12977.56675,
+      "wallMs": 13072,
+      "notes": "Opt-in full-build test passed: builds its own temp ZIP, verifies it, removes it; launcher-host lifecycle runs on local macOS Node.js."
+    },
+    "windowsTotals": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "note": "Opt-in counts; default run seen in windowsDefault (10 pass, 1 opt-in skip)."
+    },
+    "newScopeTests": [
+      {
+        "command": "node --test apps/local-runtime/test/v7-nightshift-execution.test.js",
+        "files": [
+          "apps/local-runtime/test/v7-nightshift-execution.test.js"
+        ],
+        "exitCode": 0,
+        "tests": 12,
+        "pass": 12,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 7337.289041,
+        "wallMs": 7414,
+        "notes": "w255 Night Shift executor: temp SQLite through all 67 migrations, temp dataDir, fake clock, loopback IdP, injected deterministic prompt worker; default OFF and opt-in tick timer covered."
+      },
+      {
+        "command": "node --test packages/shall-product/test/providerUpdates.test.js",
+        "files": [
+          "packages/shall-product/test/providerUpdates.test.js"
+        ],
+        "exitCode": 0,
+        "tests": 28,
+        "pass": 28,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 76.720834,
+        "wallMs": 140,
+        "notes": "w256 provider update manager core: pure deterministic inventory/eligibility/plan/apply/rollback/resume unit tests."
+      }
+    ],
+    "newScopeTotals": {
+      "tests": 40,
+      "pass": 40,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0,
+      "wallMs": 7554
+    },
+    "regressionTests": [
+      {
+        "command": "node --test apps/local-runtime/test/v7-orchestration-wiring.test.js apps/local-runtime/test/v7-schedule-executor.test.js",
+        "files": [
+          "apps/local-runtime/test/v7-orchestration-wiring.test.js",
+          "apps/local-runtime/test/v7-schedule-executor.test.js"
+        ],
+        "exitCode": 0,
+        "tests": 20,
+        "pass": 20,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 6269.108959,
+        "wallMs": 6352,
+        "notes": "Regression: 4 + 16 = 20 pass; orchestration wiring and schedule executor unchanged."
+      }
+    ],
+    "regressionTotals": {
+      "tests": 20,
+      "pass": 20,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0,
+      "wallMs": 6352
+    },
+    "additionalChangedScope": [
+      {
+        "command": "node --test apps/local-runtime/test/v7-mobile-commands.test.js apps/local-runtime/test/v64-win-icon.test.js apps/local-runtime/test/v64-icon-white.test.js apps/local-runtime/test/v7-remote-ui.test.js",
+        "files": [
+          "apps/local-runtime/test/v7-mobile-commands.test.js",
+          "apps/local-runtime/test/v64-win-icon.test.js",
+          "apps/local-runtime/test/v64-icon-white.test.js",
+          "apps/local-runtime/test/v7-remote-ui.test.js"
+        ],
+        "exitCode": 0,
+        "tests": 21,
+        "pass": 21,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 3241.553167,
+        "wallMs": 3299,
+        "notes": "w251 inbox unit/UI-contract, white icons, w245 remote UI."
+      }
+    ],
+    "additionalChangedScopeTotals": {
+      "tests": 21,
+      "pass": 21,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0,
+      "wallMs": 3299
+    },
+    "allTotals": {
+      "tests": 137,
+      "pass": 134,
+      "fail": 0,
+      "skipped": 3,
+      "todo": 0,
+      "wallMs": 100728
+    }
+  },
+  "testAttempts": [],
+  "secretScan": {
+    "repo": {
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "resultBeforeScopeFilesAdded": "secret scan passed: 1329 tracked text files, 0 findings (current tree only)",
+      "resultAfterScopeFilesAdded": "secret scan passed: 1331 tracked text files, 0 findings (current tree only)",
+      "note": "Both runs exit 0 at ac1f434; the second includes the two new evidence/handoff files."
+    },
+    "packagedPayload": {
+      "stable": {
+        "noPersonalData": true,
+        "forbiddenPathMatches": 0,
+        "contentHits": 0,
+        "fullBinaryGrepHits": 0,
+        "symlinksEscapeOrDangling": 0,
+        "hasDbFiles": false,
+        "hasEnvFiles": false,
+        "hasRuntimeConfigFiles": false
+      },
+      "development": {
+        "noPersonalData": true,
+        "forbiddenPathMatches": 0,
+        "contentHits": 0,
+        "fullBinaryGrepHits": 0,
+        "symlinksEscapeOrDangling": 0,
+        "hasDbFiles": false,
+        "hasEnvFiles": false,
+        "hasRuntimeConfigFiles": false
+      },
+      "note": "Full grep -a -r -l over every staged file (including the ~241 MB node binary) for /Users/shall and the worktree path: 0 files per channel. This is a focused personal-data/secret-path guard, not a claim that every possible secret pattern was exhaustively ruled out."
+    }
+  },
+  "ownerRuntimeIsolation": {
+    "method": "No build, verify, probe or test connected to port 3995 or 3996 or wrote either owner profile. lsof read-only before the builds (18:16Z) and after all tests; listener PIDs unchanged.",
+    "before": {
+      "port3995Pid": 36439,
+      "port3996Pid": 36750
+    },
+    "after": {
+      "port3995Pid": 36439,
+      "port3996Pid": 36750
+    },
+    "unchanged": true,
+    "postChecks": "hdiutil info entries matching <TEMP_BASE>: 0; processes matching <TEMP_BASE>: 0; both attach mount dirs empty/removed; /Applications has no Shall entry; artifacts only under gitignored artifacts/ and <TEMP_BASE>.",
+    "ownerProfileWritten": false
+  },
+  "checksSummary": {
+    "macosManifestVerifyBothOk": true,
+    "macosManifestVerificationFlagsAllTrue": true,
+    "macosIndependentWalkMatchesManifest": true,
+    "macosDmgAttachTreeEqualsStaged": true,
+    "macosMigrations67MatchRepo": true,
+    "macosWhiteIconMatches": true,
+    "macosNoPersonalDataScan": true,
+    "macosNightShiftExecutorPresentAndMatched": true,
+    "macosProviderUpdatesPresentAndMatched": true,
+    "windowsBuilderVerifyBothOk": true,
+    "windowsExtractedManifestAllHashesMatch": true,
+    "windowsSha256sumsAllOk": true,
+    "windowsWhiteIconMatches": true,
+    "windowsRemotePwaAssetsPresent": true,
+    "windowsV7ModulesPresent": true,
+    "windowsNightShiftExecutorPresent": true,
+    "windowsProviderUpdatesPresent": true,
+    "windowsMobileCommandInboxRoutesPresent": true,
+    "windowsPowerShellParse0Errors": true,
+    "windowsRuntimeExecution": "UNVERIFIED",
+    "noGuiOrLiveClaim": true
+  },
+  "limits": [
+    "macOS ad-hoc staging only. No Developer ID, no notarization, no Gatekeeper distribution claim; spctl --assess rejected both apps (exit 3), as expected. Nothing installed. DMGs unsigned.",
+    "macOS 27.0.1 arm64 only; bundled Node universal but only arm64 slice executed.",
+    "No GUI/live verification of these exact ac1f434 artifacts. Only --print-config/--check-config probes; default v64-package.test.js started a separately built temp Development runtime (health/stop); opt-in GUI suites skipped; changed-scope suites are unit/source-contract checks only. /remote/ PWA and inbox routes are static presence/hash checks, not served/loaded from these exact artifacts.",
+    "Windows runtime execution is UNVERIFIED. No Windows VM, Wine or Windows container; node.exe not executed; .cmd/.ps1 not executed on Windows; Windows PowerShell 5.1 not used; named mutex, TcpListener probe, Get-CimInstance, window styles, Edge/Chrome app mode, SQLite/file locking, graceful shutdown and persistence remain untested. Docker Desktop on this host is linux containers only (docker info OSType=linux). The bundled Node version comes from pinned ZIP hash + node.exe hash/size + PE facts only (node.exe --version not run).",
+    "Windows package tests ran on macOS host Node.js (default 10 pass/1 skip; opt-in 11 pass). The opt-in test builds its own temp ZIP, not the main artifacts. PowerShell parse is 7.7.1 on macOS only (4 scripts, 0 errors; tokens launch 1770/stop 984 per channel).",
+    "Windows ZIPs are unsigned portable archives; inherited v64 limits (no installer, auto-update, signing, native WinUI/WebView2 shell, Start-menu registration, file association, ARM64 build).",
+    "vendor/cezar is an uninitialized empty submodule (0 bundled files).",
+    "DMG bytes are not claimed bit-reproducible (hdiutil UUID/timestamps/chunking). One build per channel hashed. Deltas vs prior 0946eb3: Stable DMG -782,487 B; Development DMG +1,181 B; both hdiutil verify and mounted-tree equality pass.",
+    "The Windows archive contains one third-party dependency test file (app/node_modules/dijkstrajs/test/dijkstra.test.js); 0 first-party app/package test paths.",
+    "Builds used host Node v24.15.0 / npm 11.12.1; macOS used minimal env, Windows used ambient shell env; official Node win-x64 ZIP came from local cache; npm ci --omit=dev --ignore-scripts ran inside the temp staged payloads (network/cache). The worktree had no local node_modules; tests resolved dependencies from the parent checkout node_modules (read-only). No source/lockfile change.",
+    "Packaging/build tooling unchanged. Shipped runtime changes vs 0946eb3: app.js (M, +164/-6), nightShiftExecutor.js (NEW 42,868 B), providerUpdates.js (NEW 57,633 B). App file count 1,479 (was 1,477), migrations 67, icons/ShallHost/launcher/Node hashes unchanged.",
+    "providerUpdates.js is the w256 pure module and is NOT wired into app.js (0 references); static presence only - no provider update UI/route/execution is claimed.",
+    "Night Shift executor default OFF (autoRunNightShift defaults false; env SHALL_NIGHT_SHIFT_EXECUTOR=1 opt-in). Static presence + deterministic unit tests only; no live Night Shift execution from these exact artifacts is claimed.",
+    "ZIP sizes vs prior: Stable 46,896,696 (+52,982), Development 46,910,943 (+53,023); app bytes +110,560 per channel; Windows manifest totalBytes stable 129,186,961 (+219,876), development 129,187,014 (+219,876).",
+    "Build outputs/logs are not committed. No live provider/model/paid call was made by tests; Night Shift tests use a deterministic injected worker and temp SQLite."
+  ],
+  "defectsFound": [],
+  "defectsFixed": [],
+  "packageScriptsChanged": false,
+  "tempBaseKept": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-final-artifacts-2026-12-22.6cs7VS (not committed)",
+  "artifactsCommitted": false,
+  "artifactsLocation": {
+    "macos": "<TEMP_BASE>/stable | <TEMP_BASE>/development",
+    "windows": "artifacts/windows/ (gitignored)"
+  },
+  "reproduce": [
+    "From worktree .worktrees/worker-257-final-artifacts at ac1f434 (branch swarm/v7-final-artifacts-ac1): run the two minimal-env macOS build commands above with fresh temp outputs, then the two --verify commands.",
+    "Run node scripts/build-windows-portable.mjs --channel all from the clean worktree; verify with --verify <zip> for both, extract, check SHA256SUMS.txt, and parse both launch.ps1/stop.ps1 with PowerShell 7.7.1 [System.Management.Automation.Language.Parser]::ParseFile.",
+    "Run the test commands above (macOS package suite, Windows default + opt-in, nightShiftExecutor, providerUpdates, regression, changed-scope) and node scripts/secret-scan.mjs.",
+    "Inspect this JSON: macos.channels.stable|development (app, dmg.attachCheck, manifest.verification, structure.remotePwaAssets, structure.mobileCommandInbox, structure.nightShiftExecutor, structure.providerUpdates, icon, structure.payloadScan), windows.channels.stable|development (zip, counts, sha256sums, contentVerification, icon, powershellParseRows), checksSummary, limits."
+  ]
+}
