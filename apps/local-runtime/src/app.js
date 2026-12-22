@@ -88,6 +88,11 @@ import {
 // prompt_runs rows for the existing DurablePromptScheduler (opt-in wiring).
 import { ScheduleExecutor } from './scheduleExecutor.js';
 import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } from './nightShiftExecutor.js';
+// V7.1 P0-04 unified spending authority runtime adapter (opt-in, DEFAULT OFF:
+// SHALL_V7_UNIFIED_SPENDING=1). One durable SpendingAuthority for prompt,
+// scheduler, retry and Night Shift reservations (state key
+// v7.spending.state.v1, no migration).
+import { createSpendingRuntime, SpendingRuntimeError } from './spendingRuntime.js';
 // V6.2 workspace lifecycle: direct source import (index.js is intentionally
 // untouched so this stays an additive wiring of the already-merged service).
 import { WorkspaceLifecycleService, WorkspaceLifecycleError } from '../../../packages/shall-product/src/workspaceLifecycle.js';
@@ -717,6 +722,11 @@ export function createApp({
   v7HardwareEnforcement = process.env.SHALL_V7_HARDWARE_ENFORCEMENT === '1',
   v7BudgetEnforcement = process.env.SHALL_V7_BUDGET_ENFORCEMENT === '1',
   v7WatchdogAdmissionBlock = process.env.SHALL_V7_WATCHDOG_ADMISSION_BLOCK === '1',
+  // V7.1 P0-04 unified SpendingAuthority for every prompt dispatch + Night
+  // Shift session budget. OPT-IN, DEFAULT OFF: when ON this gate replaces the
+  // legacy v7 budget ledger prompt gate (never both, so one reservation per
+  // attempt). See docs/implementation/workstreams/v7-p004-spending-runtime.md.
+  v7UnifiedSpending = process.env.SHALL_V7_UNIFIED_SPENDING === '1',
   // V7 C2 hardware idle-model release executor. EXPLICIT opt-in, DEFAULT OFF:
   // only the pure evaluator's releaseIdleModelIds for proven-idle, Shall-owned
   // (allow-list) models are passed to the existing Ollama runtime client's
@@ -943,6 +953,8 @@ export function createApp({
   // exists; the pushStep and prompt-worker hooks below consult it at call time
   // (the scheduler only starts after createApp has finished wiring).
   let v7Runtime = null;
+  let v7Spending = null;
+  let v7UnifiedSpendingOn = false;
   let v7WatchdogTimer = null;
 
   // --- V6.4 auth runtime configuration (additive; no legacy route is re-gated) ---
@@ -7133,12 +7145,29 @@ export function createApp({
     // dispatch round is consumed or any prompt/model dispatch starts. A denial
     // returns the prompt to waiting with a durable budget hold marker.
     let v7BudgetGate = null;
-    try { v7BudgetGate = v7Runtime?.reservePromptBudget?.(restored) ?? null; } catch (error) {
-      v7BudgetGate = { allowed: false, code: 'budget_gate_error', reason: error?.message ?? String(error) };
-    }
-    if (v7BudgetGate && v7BudgetGate.allowed === false) {
-      v7HoldPromptForBudget(restored, v7BudgetGate);
-      return { status: 'waiting', error: `budget hold: ${v7BudgetGate.code ?? 'budget_blocked'} — ${v7BudgetGate.reason ?? ''}`.slice(0, 1000) };
+    if (v7UnifiedSpendingOn && v7Spending) {
+      // V7.1 P0-04: ONE SpendingAuthority (never both gates) atomically
+      // reserves the maximum for this prompt attempt before dispatch. A
+      // denial holds the prompt in waiting with a durable spending-hold
+      // marker; headroom/permission changes promote it through preflight.
+      try { v7BudgetGate = v7Spending.reservePromptDispatch(restored); } catch (error) {
+        v7BudgetGate = { allowed: false, code: error?.code ?? 'spending_gate_error', reason: error?.message ?? String(error) };
+      }
+      if (v7BudgetGate && v7BudgetGate.allowed === false) {
+        v7HoldPromptForSpending(restored, v7BudgetGate);
+        return { status: 'waiting', error: `spending hold: ${v7BudgetGate.code ?? 'spending_blocked'} — ${v7BudgetGate.reason ?? ''}`.slice(0, 1000) };
+      }
+      if (v7BudgetGate && v7BudgetGate.allowed === true) {
+        try { v7ClearPromptSpendingHold(restored); } catch { /* metadata cleanup only */ }
+      }
+    } else {
+      try { v7BudgetGate = v7Runtime?.reservePromptBudget?.(restored) ?? null; } catch (error) {
+        v7BudgetGate = { allowed: false, code: 'budget_gate_error', reason: error?.message ?? String(error) };
+      }
+      if (v7BudgetGate && v7BudgetGate.allowed === false) {
+        v7HoldPromptForBudget(restored, v7BudgetGate);
+        return { status: 'waiting', error: `budget hold: ${v7BudgetGate.code ?? 'budget_blocked'} — ${v7BudgetGate.reason ?? ''}`.slice(0, 1000) };
+      }
     }
     for (const attachment of goalAttachmentRowsForPrompt(restored)) {
       try {
@@ -7150,6 +7179,12 @@ export function createApp({
         const reasons = (Array.isArray(error.details?.reasons) ? error.details.reasons : [{ code: error.code, message: error.message }])
           .map((reason) => ({ ...reason, goalId: attachment.goal_id }));
         try { v7Runtime?.releasePromptBudget?.(restored.id, { reason: 'goal dispatch gate blocked after the budget reservation' }); } catch { /* the outcome path also settles */ }
+        if (v7UnifiedSpendingOn && v7Spending) {
+          try {
+            v7Spending.releasePromptDispatch(restored.id, { reason: 'goal dispatch gate blocked after the spending reservation' });
+            v7SpendingMutated();
+          } catch { /* the outcome path also settles */ }
+        }
         holdMetadataForBlockers(restored, reasons);
         pushStep(run.id, 'Goal gate', `dispatch blocked: ${reasons.map((reason) => reason.code).join(', ')}`.slice(0, 1000));
         return { status: 'waiting', error: `goal dispatch blocked: ${error.message}` };
@@ -7166,6 +7201,14 @@ export function createApp({
           status: 'failed', error: error?.message ?? String(error), code: error?.code,
         }, { aborted: Boolean(ctx?.signal?.aborted), shutdown: ctx?.signal?.reason === 'shutdown' });
       } catch { /* never mask the worker error */ }
+      if (v7UnifiedSpendingOn && v7Spending) {
+        try {
+          v7Spending.finalizePromptDispatch(restored.id, {
+            status: 'failed', error: error?.message ?? String(error), code: error?.code,
+          }, { aborted: Boolean(ctx?.signal?.aborted), shutdown: ctx?.signal?.reason === 'shutdown' });
+          v7SpendingMutated();
+        } catch { /* never mask the worker error */ }
+      }
       // V7.1 P0-01: record the failed real worker outcome for a lifecycle task
       // (only from the actual worker result path; never invents artifacts).
       try { v7Lifecycle?.recordPromptOutcome?.(restored, ctx, { status: 'failed', error: error?.message ?? String(error), code: error?.code }); } catch { /* bookkeeping must not mask the worker error */ }
@@ -7175,6 +7218,14 @@ export function createApp({
     try { v7Runtime?.finalizePromptBudget?.(restored.id, outcome, {
       aborted: Boolean(ctx?.signal?.aborted), shutdown: ctx?.signal?.reason === 'shutdown',
     }); } catch { /* bookkeeping must never change the outcome */ }
+    if (v7UnifiedSpendingOn && v7Spending) {
+      try {
+        v7Spending.finalizePromptDispatch(restored.id, outcome, {
+          aborted: Boolean(ctx?.signal?.aborted), shutdown: ctx?.signal?.reason === 'shutdown',
+        });
+        v7SpendingMutated();
+      } catch { /* bookkeeping must never change the outcome */ }
+    }
     // V7 B4: record the terminal outcome (success or bounded failure signature)
     // with a truthful side-effect state. Nothing here acts on the decision.
     try { v7Runtime?.observePromptOutcome?.(restored.id, outcome); } catch { /* observation must never change the outcome */ }
@@ -7345,6 +7396,26 @@ export function createApp({
     promptCostActual: typeof v7PromptCostActual === 'function' ? v7PromptCostActual : null,
   });
 
+  // V7.1 P0-04 unified SpendingAuthority runtime (ONE durable authority for
+  // prompt/scheduler/retry/Night Shift reservations). Opt-in, DEFAULT OFF:
+  // when v7UnifiedSpending is false this adapter is read/config-only and the
+  // legacy v7 budget gate (if opted in) is unchanged. The state row is written
+  // lazily on the first mutation (never at boot) so a flag-off runtime leaves
+  // workforce_settings untouched. State is tamper-evident (sha256 envelope)
+  // and reloaded here at boot; a tampered/unreadable row fails closed (503 on
+  // routes, prompt budget gate holds instead of dispatching).
+  v7UnifiedSpendingOn = v7UnifiedSpending === true;
+  v7Spending = createSpendingRuntime({
+    db,
+    now: v7NowFn,
+    ownerUserId: bootstrap.owner.id,
+    currency: v7BudgetCurrency,
+    timezone: v7BudgetTimezone,
+    estimator: typeof v7PromptCostEstimator === 'function' ? v7PromptCostEstimator : null,
+    actual: typeof v7PromptCostActual === 'function' ? v7PromptCostActual : null,
+    enabled: v7UnifiedSpendingOn,
+  });
+
   // V7 C3 Context Manager + C4 encrypted backup runtime wiring. Two additive
   // workforce_settings rows (no migration); see docs/implementation/workstreams/
   // v7-context-backup-wiring.md. Routes below are owner-only through the
@@ -7434,6 +7505,11 @@ export function createApp({
         projectId,
         workspaceId: session.workspaceId,
         category: task.category,
+        // V7.1 P0-04: the owner-confirmed task estimate + session currency
+        // let the unified SpendingAuthority gate scope/reserve the linked
+        // prompt with the session's overnight_session budget node.
+        estimatedMaxMinor: Number.isSafeInteger(task.estimatedMaxMinor) ? task.estimatedMaxMinor : null,
+        currency: session.currency ?? null,
         tools: Array.isArray(task.tools) ? [...task.tools] : [],
         writeScopes: Array.isArray(task.writeScopes) ? [...task.writeScopes] : [],
       },
@@ -7455,6 +7531,26 @@ export function createApp({
     return { id, conversationId, promptText, status: 'queued' };
   };
 
+  // V7.1 P0-04: when unified spending is ON, the Night Shift controller gets
+  // its actual cost from the SAME SpendingAuthority receipt that settled the
+  // prompt (never an independently guessed number); unknown stays unknown.
+  const v7NightShiftSpendingActual = (typeof v7NightShiftActualCost === 'function' || v7UnifiedSpendingOn)
+    ? (input) => {
+      if (typeof v7NightShiftActualCost === 'function') {
+        const value = v7NightShiftActualCost(input);
+        if (value !== null && value !== undefined) return value;
+      }
+      if (v7UnifiedSpendingOn && v7Spending) {
+        try {
+          const settled = v7Spending.settledPromptCost(input?.prompt?.id);
+          if (settled?.known === true && Number.isSafeInteger(settled.amountMinor) && settled.amountMinor >= 0) {
+            return settled.amountMinor;
+          }
+        } catch { /* unknown stays unknown */ }
+      }
+      return null;
+    }
+    : null;
   const nightShiftExecutor = new NightShiftExecutor({
     db, scheduler,
     clock: v7NowFn,
@@ -7462,7 +7558,8 @@ export function createApp({
     actor: V7_NIGHT_SHIFT_ACTOR,
     authorizedActors: [V7_NIGHT_SHIFT_ACTOR],
     materializePrompt: materializeNightShiftPrompt,
-    actualCostMinor: typeof v7NightShiftActualCost === 'function' ? v7NightShiftActualCost : null,
+    actualCostMinor: v7NightShiftSpendingActual,
+    spending: v7UnifiedSpendingOn ? v7Spending : null,
   });
   // Outermost wrapper: a linked prompt of a stopped/expired session is refused
   // before it starts and a real prompt outcome is reported to the controller.
@@ -7579,7 +7676,10 @@ export function createApp({
   // re-queued once a pure preflight allows it again.
   // =========================================================================
   const v7HardwareEnforcementOn = v7HardwareEnforcement === true;
-  const v7BudgetEnforcementOn = v7BudgetEnforcement === true;
+  // When the unified authority is ON it is the ONLY prompt spend gate (the
+  // legacy v7 budget ledger gate is not called, so an attempt is never held
+  // twice). The legacy gate remains unchanged when the unified flag is OFF.
+  const v7BudgetEnforcementOn = v7BudgetEnforcement === true && v7UnifiedSpendingOn !== true;
   const v7WatchdogAdmissionOn = v7WatchdogAdmissionBlock === true;
 
   const v7HoldPromptForBudget = (run, decision) => {
@@ -7623,7 +7723,62 @@ export function createApp({
     return released;
   };
 
-  if (v7HardwareEnforcementOn || v7BudgetEnforcementOn || v7WatchdogAdmissionOn) {
+  // ---- V7.1 P0-04 unified spending hold helpers -------------------------
+  const v7HoldPromptForSpending = (run, decision) => {
+    const meta = promptMeta(run);
+    meta.v7SpendingHold = {
+      at: queueNowIso(),
+      code: typeof decision?.code === 'string' ? decision.code : 'spending_blocked',
+      message: String(decision?.reason ?? 'the unified spending authority blocks dispatch').slice(0, 500),
+      source: decision?.source ?? null,
+      metric: decision?.metric ?? null,
+    };
+    db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?').run(promptMetaJson(meta), queueNowIso(), run.id);
+    pushStep(run.id, 'Spending hold', `${meta.v7SpendingHold.code}: ${meta.v7SpendingHold.message}`.slice(0, 1000));
+  };
+
+  const v7ClearPromptSpendingHold = (run) => {
+    const meta = promptMeta(run);
+    if (!meta.v7SpendingHold) return false;
+    delete meta.v7SpendingHold;
+    db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?').run(promptMetaJson(meta), queueNowIso(), run.id);
+    return true;
+  };
+
+  const v7PromoteSpendingHeldPrompts = () => {
+    if (!v7UnifiedSpendingOn || !v7Spending) return 0;
+    let rows;
+    try { rows = db.prepare("SELECT * FROM prompt_runs WHERE status = 'waiting' ORDER BY rowid ASC").all(); } catch { return 0; }
+    let released = 0;
+    for (const row of rows) {
+      const meta = promptMeta(row);
+      if (!meta.v7SpendingHold) continue;
+      const nextMeta = { ...meta };
+      delete nextMeta.v7SpendingHold;
+      const trial = { ...row, status: 'queued', metadata_json: promptMetaJson(nextMeta) };
+      let blockers;
+      try { blockers = promptDispatchBlockers(trial); } catch { continue; }
+      if (blockers.length) continue;
+      let gate;
+      try { gate = v7Spending.preflightPromptDispatch(trial); } catch { continue; }
+      if (!gate?.allowed) continue;
+      const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
+          WHERE id = ? AND status = 'waiting' AND lease_owner IS NULL`)
+        .run(promptMetaJson(nextMeta), queueNowIso(), row.id);
+      if (Number(changed.changes ?? 0) === 1) {
+        released += 1;
+        pushStep(row.id, 'Spending released', `the unified spending gate allows dispatch again (${gate.reason ?? gate.code ?? 'allowed'})`.slice(0, 1000));
+      }
+    }
+    return released;
+  };
+
+  const v7SpendingMutated = () => {
+    if (!v7UnifiedSpendingOn || !v7Spending) return;
+    try { if (v7PromoteSpendingHeldPrompts() > 0) scheduler.kick(); } catch { /* promotion retries on the next tick */ }
+  };
+
+  if (v7HardwareEnforcementOn || v7BudgetEnforcementOn || v7WatchdogAdmissionOn || v7UnifiedSpendingOn) {
     const v7OriginalSchedulerTick = scheduler.tick;
     let v7TickRetryTimer = null;
     const v7ScheduleGateRetry = () => {
@@ -7638,6 +7793,10 @@ export function createApp({
       if (v7BudgetEnforcementOn) {
         try { v7ReleaseBudgetHeldPrompts(); } catch { /* promotion retries on the next tick */ }
         try { v7Runtime?.sweepPromptBudgetHolds?.(); } catch { /* sweep retries on the next tick */ }
+      }
+      if (v7UnifiedSpendingOn) {
+        try { v7PromoteSpendingHeldPrompts(); } catch { /* promotion retries on the next tick */ }
+        try { v7Spending?.sweepPromptReservations?.(); } catch { /* sweep retries on the next tick */ }
       }
       if (v7HardwareEnforcementOn) {
         let queued = 0;
@@ -7680,6 +7839,10 @@ export function createApp({
     if (v7BudgetEnforcementOn) {
       try { v7Runtime?.sweepPromptBudgetHolds?.(); } catch { /* retried on the next tick */ }
       try { v7ReleaseBudgetHeldPrompts(); } catch { /* retried on the next tick */ }
+    }
+    if (v7UnifiedSpendingOn) {
+      try { v7Spending?.sweepPromptReservations?.(); } catch { /* retried on the next tick */ }
+      try { v7PromoteSpendingHeldPrompts(); } catch { /* retried on the next tick */ }
     }
   }
 
@@ -7814,6 +7977,119 @@ export function createApp({
   });
   app.post('/api/v1/v7/budget/billing-permissions/:id/revoke', (c) => {
     try { return c.json({ billingPermission: v7Runtime.budget.revokeBillingPermission(c.req.param('id')) }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+
+  // ---- V7.1 P0-04 unified spending authority (owner-only) -----------------
+  // Central auth gate applies unchanged: signed-out -> 401 auth/not-signed-in,
+  // signed-in non-owner -> 403 authz/route-not-wired, instance owner -> 200.
+  // No body actor/owner/tenant/grantedBy is trusted. A tampered or unreadable
+  // sha256 state row returns 503 and the prompt gate holds (fail closed).
+  const v7SpendingErrorResponse = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'v7/error';
+    if (error instanceof SpendingRuntimeError || error?.name === 'SpendingRuntimeError') {
+      return c.json({ error: error.message, code }, Number.isInteger(error.status) ? error.status : 400);
+    }
+    if (error?.name === 'SpendingAuthorityError' || code.startsWith('spending/')) {
+      const status = /unknown-usage|unknown-reservation|not-found/.test(code) ? 404
+        : /already-reconciled|budget-path-mismatch|budget-id-mismatch|scope-hierarchy-mismatch|scope-id-conflict/.test(code) ? 409 : 400;
+      return c.json({ error: error?.message ?? 'spending authority error', code }, status);
+    }
+    return v7ErrorResponse(c, error);
+  };
+
+  app.get('/api/v1/v7/spending/status', (c) => {
+    try { return c.json({ spending: v7Spending.status() }); } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.get('/api/v1/v7/spending/budgets', (c) => {
+    try {
+      return c.json({
+        budgets: v7Spending.listBudgets(),
+        currency: v7Spending.status().currency,
+        timezone: v7Spending.status().timezone,
+      });
+    } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/spending/budgets', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const budget = v7Spending.setBudget(parsed.body);
+      v7SpendingMutated();
+      return c.json({ budget }, 201);
+    } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.get('/api/v1/v7/spending/reservations', (c) => {
+    try { return c.json(v7Spending.listReservations()); } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.get('/api/v1/v7/spending/receipts', (c) => {
+    try {
+      const receipts = v7Spending.listReceipts({
+        reservationId: c.req.query('reservationId'),
+        operationId: c.req.query('operationId'),
+      });
+      return c.json({ receipts });
+    } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/spending/unknown/:usageId/resolve', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const allowed = new Set(['kind', 'amountMinor', 'at', 'note', 'receipt']);
+    for (const key of Object.keys(parsed.body)) {
+      if (!allowed.has(key)) return c.json({ error: `unknown resolution field "${key}"`, code: 'v7/invalid-body' }, 400);
+    }
+    try {
+      const resolution = v7Spending.resolveUnknown(c.req.param('usageId'), parsed.body);
+      v7SpendingMutated();
+      return c.json({ resolution });
+    } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/spending/quarantine', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const quarantine = v7Spending.quarantineExpired(parsed.body);
+      v7SpendingMutated();
+      return c.json({ quarantine });
+    } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.get('/api/v1/v7/spending/billing-permissions', (c) => {
+    try { return c.json({ billingPermissions: v7Spending.listBillingPermissions() }); } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/spending/billing-permissions', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const body = { ...parsed.body };
+    delete body.grantedBy;
+    try {
+      const billingPermission = v7Spending.grantBillingPermission({
+        ...body,
+        grantedBy: ownerIdForRequest(c) || 'instance-owner',
+      });
+      v7SpendingMutated();
+      return c.json({ billingPermission }, 201);
+    } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/spending/billing-permissions/:id/revoke', (c) => {
+    try {
+      const billingPermission = v7Spending.revokeBillingPermission(c.req.param('id'));
+      v7SpendingMutated();
+      return c.json({ billingPermission });
+    } catch (error) { return v7SpendingErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/spending/unattended-profiles', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    if (typeof parsed.body.id !== 'string' || !parsed.body.id.trim()) {
+      return c.json({ error: 'profile id is required', code: 'v7/invalid-body' }, 400);
+    }
+    try {
+      const profile = v7Spending.setUnattendedProfile(parsed.body.id, {
+        ...(parsed.body.additionalPaidLimitMinor !== undefined
+          ? { additionalPaidLimitMinor: parsed.body.additionalPaidLimitMinor } : {}),
+      });
+      v7SpendingMutated();
+      return c.json({ profile }, 201);
+    } catch (error) { return v7SpendingErrorResponse(c, error); }
   });
 
   // ---- B4 run watchdog routes (advisory decisions; no kill/reassign) ------
@@ -16763,7 +17039,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     schedules, scheduleTickTimer, scheduleExecutor,
-    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
+    v7Runtime, v7Spending, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
     v7Egress,
     nightShiftExecutor,
     emergencyControl,

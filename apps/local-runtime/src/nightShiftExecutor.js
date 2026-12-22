@@ -164,6 +164,13 @@ export class NightShiftExecutor {
    * @param {(input:object)=> (number|null)} [options.actualCostMinor] optional
    *   actual-cost seam; the default reads `actualCostMinor`/`costMinor` from
    *   the worker outcome and otherwise reports UNKNOWN (never zero)
+   * @param {object|null} [options.spending] optional unified spending runtime
+   *   (v7.1 P0-04). When supplied, each tick upserts the session's confirmed
+   *   maxSpendMinor as an overnight_session budget node + unattended profile
+   *   in the ONE SpendingAuthority and settles terminal prompt reservations
+   *   before reporting the authority's actual back to the controller. The
+   *   pure controller's own reservedMinor remains a planning mirror; the
+   *   authority makes the one real hold per prompt attempt.
    * @param {number} [options.limit] max prompts materialized per tick (1..64)
    */
   constructor({
@@ -173,6 +180,7 @@ export class NightShiftExecutor {
     actor = 'owner',
     authorizedActors,
     actualCostMinor = null,
+    spending = null,
     limit = NIGHT_SHIFT_EXECUTOR_DEFAULT_LIMIT,
     onError = null,
   } = {}) {
@@ -203,6 +211,7 @@ export class NightShiftExecutor {
     this.actor = actor;
     this.authorizedActors = actors;
     this.actualCostMinor = typeof actualCostMinor === 'function' ? actualCostMinor : null;
+    this.spending = spending && typeof spending === 'object' ? spending : null;
     this.limit = limit;
     this.onError = typeof onError === 'function' ? onError : null;
     this.lastError = null;
@@ -733,17 +742,46 @@ export class NightShiftExecutor {
       summary.sessionId = session.id;
 
       summary.tick = controller.tick();
+      // V7.1 P0-04: settle any terminal prompt's outstanding SpendingAuthority
+      // reservation before the controller reads its actual, so both views
+      // report the same settled amount.
+      if (this.spending) {
+        try { this.spending.sweepPromptReservations?.(); }
+        catch (error) { summary.errors.push({ taskId: null, message: errorMessage(error), code: error?.code ?? null }); }
+      }
+      let spendingSync = null;
+      if (this.spending) {
+        try { spendingSync = this.spending.syncNightShiftSession?.(session) ?? null; }
+        catch (error) {
+          spendingSync = { ok: false, code: error?.code ?? 'spending_session_sync_failed', message: errorMessage(error) };
+        }
+        if (spendingSync) {
+          summary.spending = spendingSync;
+          if (spendingSync.ok === false) {
+            summary.errors.push({
+              taskId: null, message: spendingSync.message ?? spendingSync.code ?? 'spending session budget sync failed',
+              code: spendingSync.code ?? null,
+            });
+          }
+        }
+      }
       this.#reconcileTerminalPrompts(controller, session, summary);
 
-      for (let index = 0; index < limit; index += 1) {
-        const decision = controller.dispatchNext();
-        if (!decision.dispatched) {
-          summary.dispatchBlockedReason = decision.reason;
-          break;
+      if (!(spendingSync && spendingSync.ok === false)) {
+        for (let index = 0; index < limit; index += 1) {
+          const decision = controller.dispatchNext();
+          if (!decision.dispatched) {
+            summary.dispatchBlockedReason = decision.reason;
+            break;
+          }
+          this.#materializeDispatch(controller, decision, session, nowIso, summary);
         }
-        this.#materializeDispatch(controller, decision, session, nowIso, summary);
+        if (summary.dispatched.length >= limit) summary.tickLimitReached = true;
+      } else {
+        // A session whose currency/budget cannot be represented by the one
+        // spending authority never dispatches paid or unpriced work.
+        summary.dispatchBlockedReason = spendingSync.code ?? 'spending_session_sync_failed';
       }
-      if (summary.dispatched.length >= limit) summary.tickLimitReached = true;
 
       this.#acknowledgeSignals(controller, summary);
       this.#writeState(controller.serialize());
