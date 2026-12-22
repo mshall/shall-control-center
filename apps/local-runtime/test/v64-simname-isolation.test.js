@@ -309,30 +309,42 @@ async function seedPrincipals(runtime) {
   const meOf = async (session) => {
     const res = await get(runtime.app, '/api/v1/auth/me', session.cookie);
     assert.equal(res.status, 200, `auth/me failed: ${res.text}`);
-    return res.body.principal;
+    return res.body;
   };
-  const [ownerMe, aMe, bMe, cMe] = await Promise.all([meOf(ownerSession), meOf(aSession), meOf(bSession), meOf(cSession)]);
+  const [ownerBody, aBody, bBody, cBody] = await Promise.all(
+    [meOf(ownerSession), meOf(aSession), meOf(bSession), meOf(cSession)]);
+  const ownerMe = ownerBody.principal;
+  const aMe = aBody.principal;
+  const bMe = bBody.principal;
+  const cMe = cBody.principal;
   for (const [label, me] of [['A', aMe], ['B', bMe], ['C', cMe]]) {
     assert.equal(me.tenantId, tenantId, `${label} is in the same tenant for the tenant-predicate test`);
     assert.equal(me.accountId, `acc_u_w139_${label.toLowerCase()}`, `${label} got its own normalized account`);
   }
   assert.equal(new Set([ownerMe.accountId, aMe.accountId, bMe.accountId, cMe.accountId]).size, 4,
     'all four accounts are distinct');
+  // Additive UI capability hint from /auth/me: only the linked bootstrap
+  // owner account is the instance owner; org_owner is NOT enough.
+  assert.equal(ownerBody.isInstanceOwner, true, 'instance owner hint is true for O');
+  assert.equal(aBody.isInstanceOwner, false, 'A is not the instance owner');
+  assert.equal(bBody.isInstanceOwner, false, 'B is not the instance owner');
+  assert.equal(cBody.isInstanceOwner, false, 'C is not the instance owner');
 
-  const principal = (session, me, key) => ({
+  const principal = (session, me, key, isInstanceOwner) => ({
     key, cookie: session.cookie,
     accountId: me.accountId, userId: me.userId, tenantId: me.tenantId,
     displayName: me.displayName, email: me.email,
+    isInstanceOwner,
     orgId: key === 'owner' ? undefined : orgId(key),
     workspaceId: key === 'owner' ? runtime.bootstrap.workspaceId : workspaceId(key),
     projectId: key === 'owner' ? ownerProjectId : projectId(key),
   });
 
   return {
-    owner: principal(ownerSession, ownerMe, 'owner'),
-    a: principal(aSession, aMe, 'a'),
-    b: principal(bSession, bMe, 'b'),
-    c: principal(cSession, cMe, 'c'),
+    owner: principal(ownerSession, ownerMe, 'owner', ownerBody.isInstanceOwner),
+    a: principal(aSession, aMe, 'a', aBody.isInstanceOwner),
+    b: principal(bSession, bMe, 'b', bBody.isInstanceOwner),
+    c: principal(cSession, cMe, 'c', cBody.isInstanceOwner),
     ownerProjectId,
     tenantId,
   };
@@ -985,14 +997,13 @@ test('V6.5 A05 similar names: by-id reads + history are denied across accounts a
 });
 
 // ---------------------------------------------------------------------------
-// 5. Notifications / unread badges. Non-owner sessions get no notifications
-//    route at all in auth mode (403 authz/route-not-wired) — the route is not
-//    wired into the project gate. The instance owner reaches the legacy
-//    handler, whose own project stays scoped, but the same owner can read /
-//    mark-read ANOTHER account's project notifications by project id
-//    (documented owner-legacy breadth: see the handoff §defects).
+// 5. Notifications / unread badges. The routes are now wired into the w67
+//    principal gate with w58 project `read`: every signed-in principal (A/B/C
+//    and the instance owner) sees ONLY notifications attributable to an
+//    explicitly readable project; cross-project ids are 404 authz; missing
+//    projectId is the handler's 400; signed-out is 401 (asserted in test 9).
 // ---------------------------------------------------------------------------
-test('V6.5 A05 similar names: notifications are owner-only for A/B/C; owner unread is own-scoped but owner legacy can read A\'s feed', async () => {
+test('V6.5 A05 similar names: notifications are w58 project-scoped for every session (owner cannot read foreign)', async () => {
   const provider = await startIdp();
   try {
     await withSimnameRuntime(provider, async (runtime) => {
@@ -1000,102 +1011,152 @@ test('V6.5 A05 similar names: notifications are owner-only for A/B/C; owner unre
       const data = await seedSimilarData(runtime, ctx);
       const ownerNotif = seedOwnerNotification(runtime, ctx);
       const db = runtime.db;
+      const readAt = (id) => db.prepare('SELECT read_at FROM notifications WHERE id = ?').get(id).read_at;
 
       for (const key of ['a', 'b', 'c']) {
         const p = ctx[key];
         const d = data[key];
         const others = ['a', 'b', 'c'].filter((k) => k !== key);
-        // Every non-owner (including the org_owner-looking "Shall Owner 2" and
-        // the Cyrillic lookalike) is denied before the handler runs.
-        for (const projectId of [p.projectId, ...others.map((k) => ctx[k].projectId)]) {
-          const res = await get(runtime.app,
-            `/api/v1/notifications?projectId=${projectId}`, p.cookie);
-          assert.equal(res.status, 403, `${key}: notifications ${projectId}: ${res.text}`);
-          assert.equal(res.body.code, 'authz/route-not-wired');
-          assert.equal(res.text.includes(TOKEN), false, `${key}: denied notification body leaks no content`);
+        const otherNotifIds = others.flatMap((k) => data[k].notificationIds);
+
+        // Own project → own notifications and own unread count only.
+        const own = await get(runtime.app,
+          `/api/v1/notifications?projectId=${p.projectId}`, p.cookie);
+        assert.equal(own.status, 200, own.text);
+        assert.deepEqual(idsOf(own.body.notifications), [...d.notificationIds].sort(), `${key}: own notifications`);
+        assert.equal(own.body.unread, 2, `${key}: unread count is own`);
+        assertNoLeakedIds(own.text, [...otherNotifIds, ctx.ownerProjectId], `${key} notifications`);
+        assert.equal(own.text.includes(TOKEN), true, 'own notification body is visible');
+        const ownUnread = await get(runtime.app,
+          `/api/v1/notifications?projectId=${p.projectId}&unread=1`, p.cookie);
+        assert.equal(ownUnread.status, 200);
+        assert.equal(ownUnread.body.notifications.length, 2);
+
+        // Cross-project ids are denied by the w58 gate (404 authz), for every
+        // other account and for the owner's project.
+        for (const foreignProjectId of [...others.map((k) => ctx[k].projectId), ctx.ownerProjectId]) {
+          const cross = await get(runtime.app,
+            `/api/v1/notifications?projectId=${foreignProjectId}`, p.cookie);
+          assertAuthzDenied(cross, `${key}: notifications of foreign project ${foreignProjectId}`);
+          assert.equal(cross.text.includes(TOKEN), false, 'denied notification list leaks no content');
         }
-        assert.equal((await get(runtime.app, '/api/v1/notifications', p.cookie)).status, 403);
-        for (const request of [
-          ['POST', '/api/v1/notifications/read-all', { projectId: p.projectId }],
-          ['POST', `/api/v1/notifications/${d.notificationIds[0]}/read`, { projectId: p.projectId }],
-          ['POST', `/api/v1/notifications/${data.a.notificationIds[0]}/read`, { projectId: p.projectId }],
-        ]) {
-          const res = await api(runtime.app, request[0], request[1], p.cookie, request[2]);
-          assert.equal(res.status, 403, `${key}: ${request[1]} ${res.text}`);
-          assert.equal(res.body.code, 'authz/route-not-wired');
+        // Missing explicit project stays the existing 400 (no implicit scope).
+        const missing = await get(runtime.app, '/api/v1/notifications', p.cookie);
+        assert.equal(missing.status, 400, `${key}: missing projectId: ${missing.text}`);
+        assert.equal(missing.text.includes(TOKEN), false);
+
+        // Mark one own notification read: 200 and the row flips; list count
+        // drops to 1.
+        const markOne = await post(runtime.app,
+          `/api/v1/notifications/${d.notificationIds[0]}/read`, p.cookie, { projectId: p.projectId });
+        assert.equal(markOne.status, 200, markOne.text);
+        assert.ok(readAt(d.notificationIds[0]), `${key}: own mark-read persisted`);
+        const afterOne = await get(runtime.app,
+          `/api/v1/notifications?projectId=${p.projectId}`, p.cookie);
+        assert.equal(afterOne.body.unread, 1, `${key}: unread badge dropped to 1`);
+        assert.equal(afterOne.body.notifications.length, 2);
+
+        // Read-state snapshot for "changed nothing" checks (earlier loop
+        // iterations legitimately marked their own notifications read).
+        const snap = () => [...d.notificationIds, ...otherNotifIds].map((id) => readAt(id));
+
+        // A foreign notification id with the caller's own project → handler
+        // 404 (not in the explicit project); a foreign projectId → gate 404.
+        const beforeForeign = snap();
+        const foreignIdOwnProject = await post(runtime.app,
+          `/api/v1/notifications/${otherNotifIds[0]}/read`, p.cookie, { projectId: p.projectId });
+        assert.equal(foreignIdOwnProject.status, 404, foreignIdOwnProject.text);
+        assert.equal(foreignIdOwnProject.text.includes(TOKEN), false);
+        assert.deepEqual(snap(), beforeForeign, 'foreign-id mark-read changed nothing');
+        assertAuthzDenied(await post(runtime.app,
+          `/api/v1/notifications/${d.notificationIds[1]}/read`, p.cookie,
+          { projectId: ctx[others[0]].projectId }), `${key}: mark-read with foreign projectId`);
+        assert.deepEqual(snap(), beforeForeign, 'foreign-project mark-read changed nothing');
+
+        // query/body projectId must agree (no authorize-body/apply-query trick).
+        const mismatch = await post(runtime.app,
+          `/api/v1/notifications/${d.notificationIds[1]}/read?projectId=${p.projectId}`, p.cookie,
+          { projectId: ctx[others[0]].projectId });
+        assert.equal(mismatch.status, 400, `mismatch: ${mismatch.text}`);
+        assert.equal(mismatch.body.code, 'authz/invalid-request');
+        assert.deepEqual(snap(), beforeForeign, 'mismatched projectId changed nothing');
+
+        // read-all names the caller's own project: only own unread row flips;
+        // every other account's rows stay exactly as they were.
+        const beforeReadAll = snap();
+        const readAll = await post(runtime.app, '/api/v1/notifications/read-all', p.cookie,
+          { projectId: p.projectId });
+        assert.equal(readAll.status, 200, readAll.text);
+        assert.equal(readAll.body.marked, 1, `${key}: read-all marks only own remaining unread`);
+        assert.ok(readAt(d.notificationIds[1]), `${key}: own read-all persisted`);
+        for (const id of otherNotifIds) {
+          assert.equal(readAt(id), beforeReadAll[[...d.notificationIds, ...otherNotifIds].indexOf(id)],
+            `${key}: own read-all must not touch another account's notification`);
         }
-        // None of the denied mutations changed a notification row.
-        for (const id of d.notificationIds) {
-          assert.equal(db.prepare('SELECT read_at FROM notifications WHERE id = ?').get(id).read_at, null,
-            `${key}: denied notification mutation must not mark rows read`);
-        }
+        // Foreign read-all is denied and changes nothing.
+        const beforeForeignAll = snap();
+        const foreignProject = ctx[others[0]].projectId;
+        assertAuthzDenied(await post(runtime.app, '/api/v1/notifications/read-all', p.cookie,
+          { projectId: foreignProject }), `${key}: read-all on foreign project`);
+        assert.deepEqual(snap(), beforeForeignAll, `${key}: denied foreign read-all changed nothing`);
       }
 
-      // Owner's OWN project notifications: project-scoped list and unread
-      // count only include rows whose ref_id resolves inside that project.
+      // ---- instance owner: same w58 project scope, no legacy bypass --------
       const ownerOwn = await get(runtime.app,
         `/api/v1/notifications?projectId=${ctx.ownerProjectId}`, ctx.owner.cookie);
       assert.equal(ownerOwn.status, 200, ownerOwn.text);
       assert.deepEqual(idsOf(ownerOwn.body.notifications), [ownerNotif.notificationId]);
       assert.equal(ownerOwn.body.unread, 1, 'owner unread count is only its own project rows');
-      assert.equal(ownerOwn.text.includes('for A '), false, 'owner list does not include A\'s notification');
-      assert.equal(ownerOwn.text.includes('for B '), false);
-      assert.equal(ownerOwn.text.includes('for C '), false);
       assertNoLeakedIds(ownerOwn.text, [
         ...data.a.notificationIds, ...data.b.notificationIds, ...data.c.notificationIds,
       ], 'owner own-project notifications');
+      assert.equal(ownerOwn.text.includes('for A '), false);
+      assert.equal(ownerOwn.text.includes('for B '), false);
+      assert.equal(ownerOwn.text.includes('for C '), false);
       const ownerUnread = await get(runtime.app,
         `/api/v1/notifications?projectId=${ctx.ownerProjectId}&unread=1`, ctx.owner.cookie);
       assert.equal(ownerUnread.body.notifications.length, 1);
       assert.equal(ownerUnread.body.unread, 1);
 
+      // The previously reported owner bypass is closed: A's/B's project ids
+      // are now 404 authz for the instance owner (no w58 membership/share).
+      const allForeignNotifIds = ['a', 'b', 'c'].flatMap((k) => data[k].notificationIds);
+      const ownerSnapForeign = () => allForeignNotifIds.map((id) => readAt(id));
+      for (const key of ['a', 'b', 'c']) {
+        const foreign = await get(runtime.app,
+          `/api/v1/notifications?projectId=${ctx[key].projectId}`, ctx.owner.cookie);
+        assertAuthzDenied(foreign, `owner GET notifications of ${key} project`);
+        assert.equal(foreign.text.includes(TOKEN), false, 'owner-denied notification list leaks no content');
+        const before = ownerSnapForeign();
+        const foreignReadAll = await post(runtime.app, '/api/v1/notifications/read-all', ctx.owner.cookie,
+          { projectId: ctx[key].projectId });
+        assertAuthzDenied(foreignReadAll, `owner read-all of ${key} project`);
+        const foreignOne = await post(runtime.app,
+          `/api/v1/notifications/${data[key].notificationIds[0]}/read`, ctx.owner.cookie,
+          { projectId: ctx[key].projectId });
+        assertAuthzDenied(foreignOne, `owner mark-read of ${key} notification`);
+        assert.deepEqual(ownerSnapForeign(), before, `owner denied mutations (${key}) changed nothing`);
+      }
+      assert.equal((await get(runtime.app, '/api/v1/notifications', ctx.owner.cookie)).status, 400,
+        'owner missing projectId is the handler 400, not a global feed');
+
       // A foreign notification id with the owner's own projectId is 404.
+      const beforeOwnScope = ownerSnapForeign();
       const foreignWithOwnProject = await post(runtime.app,
         `/api/v1/notifications/${data.a.notificationIds[0]}/read`, ctx.owner.cookie,
         { projectId: ctx.ownerProjectId });
       assert.equal(foreignWithOwnProject.status, 404, foreignWithOwnProject.text);
-      assert.equal(db.prepare('SELECT read_at FROM notifications WHERE id = ?').get(data.a.notificationIds[0]).read_at,
-        null, 'the 404 mark-read changed nothing');
+      assert.deepEqual(ownerSnapForeign(), beforeOwnScope, 'the 404 mark-read changed nothing');
 
       // read-all on the owner's own project marks ONLY that project's rows.
+      const beforeOwnerReadAll = ownerSnapForeign();
       const markOwn = await post(runtime.app, '/api/v1/notifications/read-all', ctx.owner.cookie,
         { projectId: ctx.ownerProjectId });
       assert.equal(markOwn.status, 200, markOwn.text);
       assert.equal(markOwn.body.marked, 1);
-      assert.ok(db.prepare('SELECT read_at FROM notifications WHERE id = ?').get(ownerNotif.notificationId).read_at);
-      for (const key of ['a', 'b', 'c']) {
-        assert.equal(db.prepare('SELECT read_at FROM notifications WHERE id = ?')
-          .get(data[key].notificationIds[0]).read_at, null, `read-all on owner project left ${key} unread`);
-      }
-
-      // ---- documented owner-legacy breadth (existing owner-only fallthrough):
-      // the instance owner can list and mark-read A's project notifications by
-      // supplying A's project id. This is NOT a w58-authorized access; the
-      // route is not wired into the per-principal gate. Reported as a gap in
-      // the handoff; this assertion pins the observed current behaviour.
-      const legacy = await get(runtime.app,
-        `/api/v1/notifications?projectId=${ctx.a.projectId}`, ctx.owner.cookie);
-      assert.equal(legacy.status, 200, legacy.text);
-      assert.deepEqual(idsOf(legacy.body.notifications), [...data.a.notificationIds].sort());
-      assert.equal(legacy.body.unread, 2);
-      assert.equal(legacy.text.includes('for B '), false, 'owner-legacy list is still project-scoped to A');
-      assert.equal(legacy.text.includes('for C '), false);
-      const legacyMark = await post(runtime.app, '/api/v1/notifications/read-all', ctx.owner.cookie,
-        { projectId: ctx.a.projectId });
-      assert.equal(legacyMark.status, 200, legacyMark.text);
-      assert.equal(legacyMark.body.marked, 2);
-      for (const key of ['a', 'b', 'c']) {
-        const read = db.prepare('SELECT read_at FROM notifications WHERE id = ?')
-          .get(data[key].notificationIds[0]).read_at;
-        if (key === 'a') assert.ok(read, 'owner-legacy read-all marked A\'s notifications read');
-        else assert.equal(read, null, `owner-legacy read-all on A did not touch ${key}`);
-      }
-      const legacyMarkOne = await post(runtime.app,
-        `/api/v1/notifications/${data.b.notificationIds[0]}/read`, ctx.owner.cookie,
-        { projectId: ctx.b.projectId });
-      assert.equal(legacyMarkOne.status, 200, legacyMarkOne.text);
-      assert.ok(db.prepare('SELECT read_at FROM notifications WHERE id = ?')
-        .get(data.b.notificationIds[0]).read_at, 'owner-legacy mark-read reached B\'s notification');
+      assert.ok(readAt(ownerNotif.notificationId));
+      assert.deepEqual(ownerSnapForeign(), beforeOwnerReadAll,
+        'read-all on owner project left every foreign notification untouched');
     });
   } finally { await provider.close(); }
 });
@@ -1334,6 +1395,21 @@ test('V6.5 A05 similar names: explicit read share opens only the shared project 
         'an approval on the shared project becomes readable');
       for (const id of data.c.approvalIds) assert.equal(approvals.text.includes(id), false);
 
+      // A read share also makes the shared project's notifications readable
+      // and mark-read (w58 project read); lookalike C still cannot see them.
+      const sharedNotif = await get(runtime.app,
+        `/api/v1/notifications?projectId=${ctx.a.projectId}`, ctx.b.cookie);
+      assert.equal(sharedNotif.status, 200, sharedNotif.text);
+      assert.deepEqual(idsOf(sharedNotif.body.notifications), [...data.a.notificationIds].sort());
+      assert.equal(sharedNotif.body.unread, 2);
+      const sharedRead = await post(runtime.app,
+        `/api/v1/notifications/${data.a.notificationIds[0]}/read`, ctx.b.cookie, { projectId: ctx.a.projectId });
+      assert.equal(sharedRead.status, 200, sharedRead.text);
+      const sharedReadAll = await post(runtime.app, '/api/v1/notifications/read-all', ctx.b.cookie,
+        { projectId: ctx.a.projectId });
+      assert.equal(sharedReadAll.status, 200, sharedReadAll.text);
+      assert.equal(sharedReadAll.body.marked, 1);
+
       // Read share does not permit writes on A's project.
       const promptCountBefore = db.prepare('SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ?')
         .get(ctx.a.projectId).c;
@@ -1370,6 +1446,9 @@ test('V6.5 A05 similar names: explicit read share opens only the shared project 
       assert.equal(cProjects.text.includes(ctx.a.projectId), false, 'C project list excludes A');
       const cMine = await get(runtime.app, '/api/v1/shares/mine', ctx.c.cookie);
       assert.deepEqual(cMine.body.shares, [], 'C holds no share');
+      assertAuthzDenied(await get(runtime.app,
+        `/api/v1/notifications?projectId=${ctx.a.projectId}`, ctx.c.cookie),
+      'C notifications(A) after A→B share');
 
       // Revoke removes B's access on the very next request.
       const revoke = await post(runtime.app,
@@ -1384,6 +1463,9 @@ test('V6.5 A05 similar names: explicit read share opens only the shared project 
       assert.equal(afterRevoke.text.includes(ctx.a.projectId), false, 'B project list excludes A after revoke');
       const afterMine = await get(runtime.app, '/api/v1/shares/mine', ctx.b.cookie);
       assert.deepEqual(afterMine.body.shares, [], 'revoked share leaves B\'s active mine list');
+      assertAuthzDenied(await get(runtime.app,
+        `/api/v1/notifications?projectId=${ctx.a.projectId}`, ctx.b.cookie),
+      'B notifications(A) after revoke');
     });
   } finally { await provider.close(); }
 });
@@ -1392,8 +1474,10 @@ test('V6.5 A05 similar names: explicit read share opens only the shared project 
 // 8. Owner-legacy breadth (documented, not a similar-name regression). The
 //    instance owner account keeps the pre-auth full-visibility fallthrough on
 //    families that were never wired to w58: global aggregates, the progress
-//    list and the global event feeds. This is reported for the Lead to decide;
-//    the test pins the current behaviour so a future wiring change updates it.
+//    list and the global event feeds. (Notifications were wired in the w139
+//    follow-up and are no longer part of this set — see test 5.) Reported for
+//    the Lead to decide; the test pins the current behaviour so a future
+//    wiring change updates it.
 // ---------------------------------------------------------------------------
 test('V6.5 A05 similar names: INSTANCE OWNER legacy fallthrough exposes cross-account counts/progress/events (documented gap)', async () => {
   const provider = await startIdp();
@@ -1454,7 +1538,6 @@ test('V6.5 A05 similar names: INSTANCE OWNER legacy fallthrough exposes cross-ac
         for (const path of [
           '/api/v1/state/summary',
           `/api/v1/progress?projectId=${ctx[key].projectId}`,
-          `/api/v1/notifications?projectId=${ctx[key].projectId}`,
           '/api/v1/plugins/connections',
           '/api/v1/plugins',
           '/api/v1/model-evolution/reviews',
@@ -1464,6 +1547,110 @@ test('V6.5 A05 similar names: INSTANCE OWNER legacy fallthrough exposes cross-ac
           assert.equal(res.status, 403, `${key}: ${path} must stay fail-closed: ${res.status} ${res.text}`);
           assert.equal(res.body.code, 'authz/route-not-wired', `${key}: ${path}`);
         }
+      }
+    });
+  } finally { await provider.close(); }
+});
+
+// ---------------------------------------------------------------------------
+// 9. Notification gate boundaries: signed-out is 401 before the handler, and
+//    the unconfigured legacy runtime (no auth) keeps its exact previous
+//    project-scoped behaviour. No session gate is applied there.
+// ---------------------------------------------------------------------------
+test('V6.5 A05 similar names: notifications are 401 signed-out and legacy unconfigured behaviour is unchanged', async () => {
+  const provider = await startIdp();
+  try {
+    await withSimnameRuntime(provider, async (runtime) => {
+      const ctx = await seedPrincipals(runtime);
+      const data = await seedSimilarData(runtime, ctx);
+      const ownerNotif = seedOwnerNotification(runtime, ctx);
+      const db = runtime.db;
+
+      // No session cookie at all.
+      const unauthList = await get(runtime.app,
+        `/api/v1/notifications?projectId=${ctx.a.projectId}`, undefined);
+      assert.equal(unauthList.status, 401, unauthList.text);
+      assert.equal(unauthList.body.code, 'auth/not-signed-in');
+      assert.equal(unauthList.text.includes(TOKEN), false);
+      for (const [method, path, body] of [
+        ['POST', '/api/v1/notifications/read-all', { projectId: ctx.a.projectId }],
+        ['POST', `/api/v1/notifications/${data.a.notificationIds[0]}/read`, { projectId: ctx.a.projectId }],
+      ]) {
+        const res = await api(runtime.app, method, path, undefined, body);
+        assert.equal(res.status, 401, `${method} ${path} signed-out: ${res.text}`);
+        assert.equal(res.body.code, 'auth/not-signed-in');
+        assert.equal(res.text.includes(TOKEN), false);
+      }
+      // An invalid/stale cookie is also 401 at the session gate.
+      const badCookie = await get(runtime.app,
+        `/api/v1/notifications?projectId=${ctx.a.projectId}`, 'shall_web_session=not-a-real-session');
+      assert.equal(badCookie.status, 401, badCookie.text);
+      for (const id of [...data.a.notificationIds, ...data.b.notificationIds, ...data.c.notificationIds]) {
+        assert.equal(db.prepare('SELECT read_at FROM notifications WHERE id = ?').get(id).read_at, null,
+          'signed-out requests marked nothing read');
+      }
+      assert.equal(db.prepare('SELECT read_at FROM notifications WHERE id = ?').get(ownerNotif.notificationId).read_at,
+        null);
+    });
+
+    // Legacy, auth-unconfigured runtime on a fresh temp SQLite.
+    await withAuthEnv({}, async () => {
+      const temp = tempSimnameDatabase();
+      const legacy = createApp({
+        dbPath: temp.dbPath, dataDir: temp.dir, autoStartScheduler: false,
+        pluginHealthTimeoutMs: 50, pluginHealthCacheTtlMs: 0,
+      });
+      try {
+        const db = legacy.db;
+        const projectA = 'p_w139_legacy_a';
+        const projectB = 'p_w139_legacy_b';
+        for (const [id, name] of [[projectA, 'Legacy Similar A'], [projectB, 'Legacy Similar B']]) {
+          db.prepare(`INSERT INTO projects (id, workspace_id, name, kind, status) VALUES (?,?,?,?,?)`)
+            .run(id, legacy.bootstrap.workspaceId, name, 'greenfield', 'active');
+        }
+        const insertPrompt = db.prepare(`INSERT INTO prompt_runs
+          (id, project_id, prompt_text, backlog_id, position, status, title, created_at)
+          VALUES (?,?,?,?,?,?,?,?)`);
+        insertPrompt.run('pr_w139_legacy_a', projectA, `${TOKEN} legacy prompt A`, 'bl_general', 1,
+          'completed', 'Legacy Prompt A', '2026-12-22T00:00:00.000Z');
+        insertPrompt.run('pr_w139_legacy_b', projectB, `${TOKEN} legacy prompt B`, 'bl_general', 1,
+          'completed', 'Legacy Prompt B', '2026-12-22T00:00:00.000Z');
+        const insertNotif = db.prepare(`INSERT INTO notifications
+          (id, type, severity, title, body, ref_id, created_at) VALUES (?,?,?,?,?,?,?)`);
+        insertNotif.run('nt_w139_legacy_a', 'simname', 'info', 'Legacy Notification A',
+          `${TOKEN} legacy notification A`, 'pr_w139_legacy_a', '2026-12-22T00:00:00.000Z');
+        insertNotif.run('nt_w139_legacy_b', 'simname', 'info', 'Legacy Notification B',
+          `${TOKEN} legacy notification B`, 'pr_w139_legacy_b', '2026-12-22T00:00:00.000Z');
+
+        // Same project-scoped read behaviour the legacy suite already asserts:
+        // no session is required, projectId is still explicit, and a foreign
+        // notification id in another project is 404.
+        const listA = await get(legacy.app, `/api/v1/notifications?projectId=${projectA}`, undefined);
+        assert.equal(listA.status, 200, listA.text);
+        assert.deepEqual(idsOf(listA.body.notifications), ['nt_w139_legacy_a']);
+        assert.equal(listA.body.unread, 1);
+        const listB = await get(legacy.app, `/api/v1/notifications?projectId=${projectB}`, undefined);
+        assert.equal(listB.status, 200, listB.text);
+        assert.deepEqual(idsOf(listB.body.notifications), ['nt_w139_legacy_b']);
+        assert.equal((await get(legacy.app, '/api/v1/notifications', undefined)).status, 400);
+        assert.equal((await post(legacy.app,
+          '/api/v1/notifications/nt_w139_legacy_a/read', undefined, { projectId: projectB })).status, 404);
+        assert.equal((await post(legacy.app,
+          '/api/v1/notifications/nt_w139_legacy_a/read', undefined, {})).status, 400);
+
+        const markOne = await post(legacy.app,
+          '/api/v1/notifications/nt_w139_legacy_a/read?projectId=' + projectA, undefined, {});
+        assert.equal(markOne.status, 200, markOne.text);
+        assert.ok(db.prepare('SELECT read_at FROM notifications WHERE id = ?').get('nt_w139_legacy_a').read_at);
+        assert.equal(db.prepare('SELECT read_at FROM notifications WHERE id = ?').get('nt_w139_legacy_b').read_at, null);
+
+        const readAllA = await post(legacy.app, '/api/v1/notifications/read-all', undefined,
+          { projectId: projectA });
+        assert.equal(readAllA.status, 200, readAllA.text);
+        assert.equal(db.prepare('SELECT read_at FROM notifications WHERE id = ?').get('nt_w139_legacy_b').read_at,
+          null, 'legacy read-all on A never touches B');
+      } finally {
+        try { legacy.db.close(); } finally { temp.cleanup(); }
       }
     });
   } finally { await provider.close(); }
@@ -1569,7 +1756,7 @@ test('V6.5 A05 similar names LIVE: two Chromium contexts keep sidebar/search/bac
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
       const page = await context.newPage();
       const diag = { consoleErrors: [], pageErrors: [], apiCalls: [] };
-      page.on('pageerror', (error) => diag.pageErrors.push(String(error)));
+      page.on('pageerror', (error) => diag.pageErrors.push(error?.stack || String(error)));
       page.on('console', (message) => { if (message.type() === 'error') diag.consoleErrors.push(message.text()); });
       page.on('response', (response) => {
         try {
@@ -1751,9 +1938,56 @@ test('V6.5 A05 similar names LIVE: two Chromium contexts keep sidebar/search/bac
     await A.page.keyboard.press('Escape');
     await snap(A.page, 'v64-simname-isolation-a-sidebar.png');
 
-    // Diagnostics are evidence only: one account's UI may call owner-only
-    // routes that return 403 route-not-wired (documented gap), which must not
-    // render another account's data. Record any uncaught page error.
+    // --- follow-up: owner-only optional background fetches are skipped, no
+    // uncaught page errors, and notifications are w58 project-scoped through
+    // the real browser session cookies. --------------------------------------
+    const apiPathsOf = (diag) => diag.apiCalls.map((line) => line.split(' ')[1].split('?')[0]);
+    const ownerOnlyPaths = ['/api/v1/models', '/api/v1/workforce/roles', '/api/v1/inbox', '/api/v1/plugins/adapters/status'];
+    for (const [label, contextDiag] of [['a', A.diag], ['b', B.diag]]) {
+      assert.equal(contextDiag.pageErrors.length, 0, `${label}: no uncaught page error: ${JSON.stringify(contextDiag.pageErrors)}`);
+      assert.equal(contextDiag.consoleErrors.length, 0, `${label}: no console/network errors: ${JSON.stringify(contextDiag.consoleErrors)}`);
+      assert.equal(contextDiag.apiCalls.some((line) => line.endsWith(' -> 403')), false,
+        `${label}: non-owner UI made no 403 background request: ${JSON.stringify(contextDiag.apiCalls.filter((l) => l.endsWith(' -> 403')))}`);
+      for (const pathName of ownerOnlyPaths) {
+        assert.equal(apiPathsOf(contextDiag).includes(pathName), false,
+          `${label}: owner-only background fetch skipped (${pathName})`);
+      }
+    }
+    const bOwnNotifications = await B.page.evaluate(async (projectId) => {
+      const res = await fetch('/api/v1/notifications?projectId=' + encodeURIComponent(projectId));
+      return { status: res.status, body: await res.json() };
+    }, ctx.b.projectId);
+    assert.equal(bOwnNotifications.status, 200, JSON.stringify(bOwnNotifications.body));
+    assert.deepEqual(idsOf(bOwnNotifications.body.notifications), [...data.b.notificationIds].sort());
+    assert.equal(bOwnNotifications.body.unread, 2);
+    const bForeignNotifications = await B.page.evaluate(async (projectId) => {
+      const res = await fetch('/api/v1/notifications?projectId=' + encodeURIComponent(projectId));
+      return { status: res.status, body: await res.json() };
+    }, ctx.a.projectId);
+    assert.equal(bForeignNotifications.status, 404, JSON.stringify(bForeignNotifications.body));
+    assert.equal(bForeignNotifications.body.code, 'authz/not-found');
+    assert.equal(JSON.stringify(bForeignNotifications.body).includes(TOKEN), false);
+    const aOwnNotifications = await A.page.evaluate(async (projectId) => {
+      const res = await fetch('/api/v1/notifications?projectId=' + encodeURIComponent(projectId));
+      return { status: res.status, body: await res.json() };
+    }, ctx.a.projectId);
+    assert.equal(aOwnNotifications.status, 200);
+    assert.deepEqual(idsOf(aOwnNotifications.body.notifications), [...data.a.notificationIds].sort());
+    const aForeignNotifications = await A.page.evaluate(async (projectId) => {
+      const res = await fetch('/api/v1/notifications?projectId=' + encodeURIComponent(projectId));
+      return { status: res.status, body: await res.json() };
+    }, ctx.b.projectId);
+    assert.equal(aForeignNotifications.status, 404);
+    evidence.checks.notificationsScopedInBrowser = {
+      bOwnStatus: bOwnNotifications.status, bOwnCount: bOwnNotifications.body.notifications.length,
+      bForeignStatus: bForeignNotifications.status, aOwnStatus: aOwnNotifications.status,
+      aForeignStatus: aForeignNotifications.status,
+    };
+    evidence.checks.ownerOnlyBackgroundSkipped = {
+      paths: ownerOnlyPaths, aApiCallCount: A.diag.apiCalls.length, bApiCallCount: B.diag.apiCalls.length,
+    };
+
+    // Diagnostics are evidence only.
     evidence.diagnostics = {
       b: { consoleErrors: B.diag.consoleErrors, pageErrors: B.diag.pageErrors,
         apiStatuses: [...new Set(B.diag.apiCalls.map((line) => line.replace(/^.* -> /, '')))],

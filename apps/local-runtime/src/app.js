@@ -2451,6 +2451,40 @@ export function createApp({
     if (read && (path === '/api/v1/model-evolution/events' || path === '/api/v1/commercial/events')) return null;
     if (read && /^\/api\/v1\/plugins\/[^/]+\/events$/.test(path)) return null;
 
+    // ---- V6.5 A05 follow-up: project-scoped notifications --------------------
+    // notifications carry no owner column: NOTIFICATION_SCOPE_SQL in the
+    // handlers attributes each row only through a ref_id that resolves to a row
+    // of the EXPLICIT project. Every session principal — including the instance
+    // owner, who used to reach the legacy handler for ANY projectId — must hold
+    // w58 project `read` for that explicit project. A project read share makes
+    // its notifications readable; foreign/cross-tenant ids are 404 authz.
+    // Signed-out callers were already rejected by the session gate above and
+    // legacy (unconfigured) mode skips this gate entirely, so its behaviour is
+    // unchanged. A missing projectId is left to the handler's existing 400.
+    if (read && path === '/api/v1/notifications') {
+      const projectId = c.req.query('projectId');
+      if (!projectId) return null;
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+      if (denied) return denied;
+      return null;
+    }
+    if (method === 'POST' && (path === '/api/v1/notifications/read-all'
+      || /^\/api\/v1\/notifications\/[^/]+\/read$/.test(path))) {
+      const body = await c.req.json().catch(() => null);
+      const bodyProjectId = body && typeof body === 'object' && !Array.isArray(body)
+        && typeof body.projectId === 'string' ? body.projectId.trim() : '';
+      const queryProjectId = c.req.query('projectId');
+      if (bodyProjectId && typeof queryProjectId === 'string' && queryProjectId.trim()
+        && bodyProjectId !== queryProjectId.trim()) {
+        return authGateDeny(c, 400, 'authz/invalid-request', 'projectId in query and body must match');
+      }
+      const projectId = bodyProjectId || (typeof queryProjectId === 'string' ? queryProjectId.trim() : '');
+      if (!projectId) return null;
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+      if (denied) return denied;
+      return null;
+    }
+
     // ---- V6.4 O01 offline outbox ------------------------------------------
     // A live session is still required by the gate above when auth is
     // configured. Every outbox handler resolves the per-principal service and
@@ -3034,6 +3068,11 @@ export function createApp({
       const identityRow = db.prepare('SELECT issuer, subject, verified_at FROM shall_account_identities WHERE account_id = ? ORDER BY created_at ASC LIMIT 1').get(principal.accountId) ?? null;
       return c.json({
         signedIn: true,
+        // Additive capability hint for the UI: whether this session is the
+        // DB instance-owner account (the documented owner-legacy fallthrough).
+        // It is derived from the resolved session, never from the request, and
+        // is NOT an authorization grant — w58/w67 checks still run per route.
+        isInstanceOwner: authIsInstanceOwner({ principal }),
         principal,
         session: {
           id: session.id, createdAt: session.createdAt, lastSeenAt: session.lastSeenAt,
