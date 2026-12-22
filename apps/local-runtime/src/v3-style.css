@@ -645,10 +645,38 @@ textarea.queue-edit-text { width: 100%; min-height: 120px; resize: vertical; bor
 .goal-proof-list { margin: 4px 0 6px; padding-inline-start: 16px; font-size: 11.5px; overflow-wrap: anywhere; }
 .prompt-detail-goals { margin: 8px 0; padding: 8px 9px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; display: grid; gap: 5px; }
 .prompt-detail-goal-row { gap: 5px; }
+/* V6.5 Goals lifecycle completeness — workflow moves, completion requirements,
+   honest refusals, revision/event history and the deleted-goals restore list. */
+.goal-strip-lifecycle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; min-width: 0; }
+.goal-state-facts { margin: 2px 0 5px; overflow-wrap: anywhere; }
+.goal-workflow-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 3px 0 5px; }
+.goal-requirements { list-style: none; margin: 3px 0; padding: 0; display: grid; gap: 4px; }
+.goal-requirement { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; font-size: 12px; background: var(--surface); min-width: 0; }
+.goal-requirement.unmet { border-color: color-mix(in srgb, var(--orange) 38%, var(--line)); }
+.goal-requirement-text { flex: 1 1 170px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.goal-refusal { border: 1px solid color-mix(in srgb, var(--red) 40%, var(--line)); border-radius: 10px; padding: 9px 11px; background: color-mix(in srgb, var(--red) 6%, var(--surface)); display: grid; gap: 6px; font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.goal-refusal p { margin: 0; }
+.goal-refusal-details { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; min-width: 0; }
+.goal-refusal-details ul { margin: 3px 0; padding-inline-start: 18px; }
+.goal-history-integrity { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; margin: 4px 0 8px; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.goal-history-integrity.ok { border-color: color-mix(in srgb, var(--green) 30%, var(--line)); }
+.goal-history-integrity.blocked { border-color: color-mix(in srgb, var(--red) 38%, var(--line)); }
+.goal-history-integrity ul { margin: 0; padding-inline-start: 18px; flex-basis: 100%; }
+.goal-history-list { list-style: none; margin: 3px 0; padding: 0; display: grid; gap: 5px; min-width: 0; }
+.goal-history-revision, .goal-history-event { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--surface); font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.goal-history-revision > details > summary { cursor: pointer; }
+.goal-history-event-detail { color: var(--text); overflow-wrap: anywhere; margin-top: 2px; }
+.goal-history-revision-summary { margin: 5px 0; display: grid; gap: 3px; }
+.goal-history-criteria { margin: 2px 0; padding-inline-start: 18px; }
+.goal-history-json { margin: 5px 0 0; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 7px; padding: 6px 7px; background: var(--surface-2); font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.goal-deleted-section { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 12px; }
+.goal-deleted-section > summary { cursor: pointer; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+.goal-deleted-list { margin-top: 7px; display: grid; gap: 6px; }
+.goal-complete-state-hint { border: 1px solid color-mix(in srgb, var(--orange) 36%, var(--line)); border-radius: 9px; padding: 7px 9px; background: color-mix(in srgb, var(--orange) 6%, var(--surface)); margin: 8px 0; }
 @media (max-width: 620px) {
   .queue-ui { margin-bottom: 5px; }
   .queue-tray-toggle { padding: 7px 10px; min-height: 40px; }
-  .queue-row-actions .btn, .queue-edit-actions .btn, .goal-strip .btn, .queue-send-option { min-height: 38px; }
+  .queue-row-actions .btn, .queue-edit-actions .btn, .goal-strip .btn, .goal-workflow-actions .btn, .queue-send-option { min-height: 38px; }
   .queue-md-btn { min-width: 38px; min-height: 36px; }
   .queue-row-model { max-width: 100%; }
   .queue-rows { max-height: min(36vh, 300px); padding-inline: 6px; }

@@ -6411,6 +6411,13 @@ export function createApp({
   //   POST   /api/v1/goals/:id/evidence        append evidence (optionally criterion-bound)
   //   POST   /api/v1/goals/:id/verify          record a verified/rejected criterion verdict
   //   GET    /api/v1/goals/:id/progress        progress + proof trail
+  //   POST   /api/v1/goals/:id/transition      workflow state move (verifying/waiting/blocked/...)
+  //   POST   /api/v1/goals/:id/complete        Verifying → Completed (verified criteria + rationale)
+  //   POST   /api/v1/goals/:id/archive         archive (keeps attachments + history; freezes dispatch)
+  //   GET    /api/v1/goals/:id/history         immutable revisions + chronological event trail
+  //   GET    /api/v1/goals/:id/integrity       revision hash-chain + projection check (read only)
+  //   POST   /api/v1/goals/:id/meet-checkpoint mark a checkpoint met (hash-bound)
+  //   POST   /api/v1/goals/:id/approve         approve/reject a gated scope for the current revision
   // V6.4 A09: the owner/actor is the verified session principal when auth is
   // configured, else the legacy bootstrap owner. Workspace/project come from
   // validated DB rows (a project fixes its workspace) and the route gate has
@@ -6631,6 +6638,79 @@ export function createApp({
         acceptanceCriteria: view.acceptanceCriteria, checkpoints: view.checkpoints,
         roundGuard: view.roundGuard, dispatch: view.dispatch, revision: view.revision, proof,
       });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  // V6.5 Goals lifecycle completeness: expose the remaining GoalService state
+  // transitions (only the service decides what is legal — invalid moves surface
+  // as 409 goals/invalid-transition with the current state), completion gating
+  // (the service refuses with goals/incomplete, goals/checkpoint-unmet,
+  // goals/predecessor-incomplete, goals/approval-required, goals/no-criteria),
+  // archive/restore, and the read-only revision/event history + integrity check.
+  // Like pause/resume, every state that can no longer dispatch immediately moves
+  // attached queued prompts to waiting (goalHold), and returning to Active
+  // releases the prompts whose hold is now clean again. The service remains the
+  // authority: these side effects never bypass its preflight or its audit trail.
+  const goalAfterStateChange = (goal) => {
+    if (goal.state === 'active') return { releasedPromptCount: releaseGoalHeldPrompts(goal.id) };
+    return { heldPromptCount: holdQueuedPromptsForGoal(goal.id, `goal_${goal.state}`) };
+  };
+  app.post('/api/v1/goals/:id/transition', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goal = goals.transition({
+        goalId: c.req.param('id'), actorId: goalActorFor(c), to: body.to, reason: body.reason ?? null,
+      });
+      return c.json({ goal, ...goalAfterStateChange(goal) });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/complete', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      // `note` is the owner's explicit completion rationale: GoalService stores
+      // it as the state reason and in the append-only completed event. Never
+      // force-complete: every unmet criterion/checkpoint/approval/predecessor
+      // keeps the goal in Verifying with the service's 409 refusal details.
+      const goal = goals.complete({
+        goalId: c.req.param('id'), actorId: goalActorFor(c),
+        note: body.note ?? body.rationale ?? null,
+      });
+      return c.json({ goal, ...goalAfterStateChange(goal) });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/archive', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goal = goals.archive({
+        goalId: c.req.param('id'), actorId: goalActorFor(c), reason: body.reason ?? null,
+      });
+      return c.json({ goal, ...goalAfterStateChange(goal) });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.get('/api/v1/goals/:id/history', (c) => {
+    try { return c.json(goals.history({ goalId: c.req.param('id'), actorId: goalActorFor(c) })); }
+    catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.get('/api/v1/goals/:id/integrity', (c) => {
+    try { return c.json(goals.verifyIntegrity({ goalId: c.req.param('id'), actorId: goalActorFor(c) })); }
+    catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/meet-checkpoint', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goal = goals.meetCheckpoint({
+        goalId: c.req.param('id'), actorId: goalActorFor(c), checkpointId: body.checkpointId,
+        evidenceId: body.evidenceId ?? null, note: body.note ?? null,
+      });
+      return c.json({ goal });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/approve', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json({ goal: goals.approve({
+        goalId: c.req.param('id'), actorId: goalActorFor(c), scope: body.scope,
+        decision: body.decision ?? 'approved', note: body.note ?? null,
+      }) });
     } catch (error) { return queueErrorResponse(c, error); }
   });
 

@@ -237,7 +237,7 @@ const state = {
   projectRuns: [], queueItems: [], queueCounts: { running: 0, queued: 0, waiting: 0 }, queueOpen: true,
   queueExpanded: new Set(), queueEdit: null, queueUndo: null, queueNotice: null, queueError: null,
   queueLoaded: false, queueTimer: null, queueUiBound: false,
-  goals: [], goalsLoaded: false, goalSelectionId: null, goalPickerContext: null, goalCreateContext: null,
+  goals: [], deletedGoals: [], goalsLoaded: false, goalSelectionId: null, goalPickerContext: null, goalCreateContext: null,
   permissionMode: 'auto', permissionGrant: null,
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
   auth: defaultAuthState(),
@@ -1267,7 +1267,7 @@ async function applyRouteChange(previous, next) {
     clearTimeout(state.queueTimer); state.queueTimer = null;
     state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 };
     state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null;
-    state.goals = []; state.goalsLoaded = false;
+    state.goals = []; state.deletedGoals = []; state.goalsLoaded = false;
   }
   if (!previous || previous.projectId !== next.projectId || previous.workspaceId !== next.workspaceId) {
     sidebarOffsets = { pinned: 0, projects: 0, recents: 0 };
@@ -1687,18 +1687,42 @@ async function loadGoalsView() {
   if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Goals', 'Goals are project-scoped outcomes. Pick an explicit project to see its goals.'); return; }
   await loadGoals({ silent: true });
   if (!authContentAllowed()) return;
+  // Soft-deleted goals stay restorable: list them explicitly (state=deleted) for
+  // the separate "Deleted goals" section; they never enter the picker/strips.
+  try {
+    const deleted = await api('/api/v1/goals' + projectQuery({ state: 'deleted', includeDeleted: '1' }));
+    if (!authContentAllowed()) return;
+    state.deletedGoals = Array.isArray(deleted?.items) ? deleted.items : [];
+  } catch { state.deletedGoals = []; }
   renderGoalsView();
 }
 function renderGoalsView() {
   const goals = state.goals || [];
+  const cardActions = (g) => {
+    const id = esc(g.id);
+    const terminal = ['completed', 'cancelled', 'archived', 'deleted'].includes(g.state);
+    const parts = [`<button class="btn small" data-goal-open="${id}">Open goal</button>`, `<button class="btn small ghost" data-goal-progress="${id}">Progress &amp; proof</button>`, `<button class="btn small ghost" data-goal-history="${id}">History</button>`];
+    if (g.state === 'verifying') parts.push(`<button class="btn small primary" data-goal-complete="${id}">Complete…</button>`);
+    if (g.state === 'archived' || g.state === 'deleted') parts.push(`<button class="btn small" data-goal-restore="${id}">Restore…</button>`);
+    else parts.push(`<button class="btn small ghost" data-goal-archive="${id}">Archive…</button>`);
+    if (!terminal) parts.push(`<button class="btn small ghost" data-goal-edit="${id}">Edit</button>`);
+    return parts.join('');
+  };
   const cards = goals.map((g) => `<article class="card" style="margin-bottom:8px;padding:12px;">
     <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
     ${g.objective ? `<p class="muted small" style="margin:6px 0;white-space:pre-wrap;">${esc(g.objective)}</p>` : ''}
     <div class="muted small">${Array.isArray(g.acceptanceCriteria) ? `${g.acceptanceCriteria.length} acceptance criteria` : 'Acceptance criteria not recorded'} · priority ${esc(g.priority || 'normal')}${g.deadlineAt ? ` · due ${esc(fmtTime(g.deadlineAt))}` : ''}</div>
-    <div class="row" style="margin-top:8px;"><button class="btn small" data-goal-open="${esc(g.id)}">Open goal</button><button class="btn small ghost" data-goal-progress="${esc(g.id)}">Progress &amp; proof</button><button class="btn small ghost" data-goal-edit="${esc(g.id)}">Edit</button></div>
+    <div class="row" style="margin-top:8px;">${cardActions(g)}</div>
   </article>`).join('');
+  const deleted = state.deletedGoals || [];
+  const deletedCards = deleted.map((g) => `<article class="card" style="margin-bottom:8px;padding:12px;">
+    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+    <div class="muted small">${g.deletedAt ? `Deleted ${esc(fmtTime(g.deletedAt))}` : 'Deleted'}${g.deleteReason ? ` · ${esc(g.deleteReason)}` : ''} — history, revisions and evidence are preserved.</div>
+    <div class="row" style="margin-top:8px;"><button class="btn small" data-goal-restore="${esc(g.id)}">Restore…</button><button class="btn small ghost" data-goal-history="${esc(g.id)}">History</button><button class="btn small ghost" data-goal-open="${esc(g.id)}">Open goal</button></div>
+  </article>`).join('');
+  const deletedSection = deleted.length ? `<details class="goal-deleted-section"><summary>Deleted goals (${deleted.length}) — restore returns them to Paused</summary><div class="goal-deleted-list">${deletedCards}</div></details>` : '';
   const empty = `<div class="empty"><h3>No goals yet</h3><p>Set an outcome with measurable acceptance criteria so verified progress can be measured. Goals are separate from individual prompts.</p><button class="btn primary" data-goal-new>＋ New goal</button></div>`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('goals')[0])}</h2><p>Owner-set outcomes with acceptance criteria and verified progress. A goal is not completed by an agent's claim alone.</p></div><button class="btn primary" data-goal-new>＋ New goal</button></div>${cards || empty}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('goals')[0])}</h2><p>Owner-set outcomes with acceptance criteria and verified progress. A goal is not completed by an agent's claim alone.</p></div><button class="btn primary" data-goal-new>＋ New goal</button></div>${cards || empty}${deletedSection}</div>`;
 }
 
 async function loadQueueView() {
@@ -2207,6 +2231,19 @@ function goalQuickStateButtonHtml(goal) {
   if (['active', 'waiting', 'blocked', 'needs_action', 'verifying', 'pausing'].includes(goal.state)) return `<button type="button" class="btn small" data-goal-pause="${esc(goal.id)}">Pause</button>`;
   return '';
 }
+// V6.5 Goals lifecycle completeness: compact strip actions. State-appropriate
+// only — Complete is offered on Verifying, Restore on Archived/Deleted, Archive
+// on everything that can still be archived (the runtime refuses invalid moves).
+function goalStripLifecycleButtonsHtml(goal) {
+  if (!goal || !goal.id) return '';
+  const id = esc(goal.id);
+  const parts = [];
+  if (goal.state === 'verifying') parts.push(`<button type="button" class="btn small primary" data-goal-complete="${id}">Complete…</button>`);
+  if (goal.state === 'archived' || goal.state === 'deleted') parts.push(`<button type="button" class="btn small primary" data-goal-restore="${id}">Restore…</button>`);
+  else if (goal.state) parts.push(`<button type="button" class="btn small ghost" data-goal-archive="${id}">Archive…</button>`);
+  parts.push(`<button type="button" class="btn small ghost" data-goal-history="${id}">History</button>`);
+  return `<span class="goal-strip-lifecycle">${parts.join('')}</span>`;
+}
 function goalConversationStripHtml(goal) {
   return `<div class="goal-strip goal-strip-conversation" role="group" aria-label="Conversation goal">
     <span class="goal-strip-kicker">Conversation goal</span>
@@ -2214,6 +2251,7 @@ function goalConversationStripHtml(goal) {
     <button type="button" class="goal-strip-title" data-goal-open="${esc(goal.id)}" title="Open goal details">${esc(goal.title)}</button>
     <span class="muted small goal-strip-progress">${esc(goalPercentText(goal.progress))}</span>
     ${goalQuickStateButtonHtml(goal)}
+    ${goalStripLifecycleButtonsHtml(goal)}
     <button type="button" class="btn small ghost" data-goal-progress="${esc(goal.id)}">Progress &amp; proof</button>
     <button type="button" class="btn small ghost" data-goal-edit="${esc(goal.id)}">Edit</button>
     <button type="button" class="btn small ghost" data-goal-detach-conversation="${esc(goal.id)}">Detach</button>
@@ -2229,6 +2267,7 @@ function composerGoalStripHtml() {
     <button type="button" class="goal-strip-title" data-goal-open="${esc(sel.id)}" title="Open goal details">${esc(sel.title)}</button>
     <span class="muted small goal-strip-progress">${esc(goalPercentText(sel.progress))}</span>
     ${goalQuickStateButtonHtml(sel)}
+    ${goalStripLifecycleButtonsHtml(sel)}
     <button type="button" class="btn small ghost" data-goal-pick="next">Change</button>
     <button type="button" class="btn small ghost" data-goal-clear>Clear</button>
     <span class="muted small goal-strip-hint">This prompt only — not carried over.</span>
@@ -2339,6 +2378,13 @@ function handleGoalActionClick(t) {
   if (d.goalPause) { goalAction(d.goalPause, 'pause').catch(() => {}); return true; }
   if (d.goalResume) { goalAction(d.goalResume, 'resume').catch(() => {}); return true; }
   if (d.goalActivate) { goalAction(d.goalActivate, 'activate').catch(() => {}); return true; }
+  if (d.goalComplete) { openGoalCompleteModal(d.goalComplete).catch(() => {}); return true; }
+  if (d.goalArchive) { openGoalArchiveModal(d.goalArchive).catch(() => {}); return true; }
+  if (d.goalRestore) { openGoalRestoreModal(d.goalRestore).catch(() => {}); return true; }
+  if (d.goalHistory) { openGoalHistoryModal(d.goalHistory).catch(() => {}); return true; }
+  if (d.goalWorkflow) { openGoalTransitionModal(d.goalId || '', d.goalWorkflow).catch(() => {}); return true; }
+  if (d.goalMeetCheckpoint) { openGoalMeetCheckpointModal(d.goalId || '', d.goalMeetCheckpoint).catch(() => {}); return true; }
+  if (d.goalApproveScope) { openGoalApproveModal(d.goalId || '', d.goalApproveScope).catch(() => {}); return true; }
   if (d.goalEdit) { openGoalEditModal(d.goalEdit).catch(() => {}); return true; }
   if (d.goalProgress) { openGoalProgressModal(d.goalProgress).catch(() => {}); return true; }
   if (d.goalDelete) { openGoalDeleteModal(d.goalDelete); return true; }
@@ -2493,7 +2539,7 @@ function scheduleQueuePoll() {
 async function loadGoals({ silent = true } = {}) {
   if (!authContentAllowed()) return;
   const projectId = state.projectId;
-  if (!projectId) { state.goals = []; if (!state.queueEdit) renderQueueUi(); else renderGoalButton(); if (state.view === 'chat') renderChat(); return; }
+  if (!projectId) { state.goals = []; state.deletedGoals = []; if (!state.queueEdit) renderQueueUi(); else renderGoalButton(); if (state.view === 'chat') renderChat(); return; }
   try {
     const data = await api('/api/v1/goals' + projectQuery({ includeArchived: '1' }));
     if (!authContentAllowed() || state.projectId !== projectId) return;
@@ -2898,10 +2944,13 @@ async function goalAction(id, action) {
     };
     await loadGoals({ silent: true }); await loadQueueTray({ silent: true });
     if (state.view === 'chat') await loadChat({ silent: true });
+    if (state.view === 'goals') await loadGoalsView().catch(() => {});
     renderQueueUi();
     return true;
   } catch (error) {
     state.queueNotice = { tone: 'error', text: `Goal ${action} refused: ${apiErrorText(error)}` };
+    await loadGoals({ silent: true }).catch(() => {});
+    if (state.view === 'goals') await loadGoalsView().catch(() => {});
     renderQueueUi();
     if (Array.isArray(error?.data?.details?.blockers) && error.data.details.blockers.length) {
       openModal(`<h2 id="v3-modal-title">Goal ${esc(action)} blocked</h2><p>${esc(error.message || 'The runtime refused this transition.')}</p>${queueReasonsHtml(error.data.details.blockers)}<div class="form-actions"><button class="btn" id="goal-blocked-close">Close</button></div>`);
@@ -2923,10 +2972,16 @@ function goalCriterionListHtml(criteria) {
 function goalProofSectionHtml(proof) {
   if (!proof) return '<div class="muted small">Proof trail is not available from this runtime.</div>';
   const evidence = proof.evidence || []; const verifications = proof.verifications || [];
+  const checkpointEvents = proof.checkpointEvents || [];
+  const approvals = proof.approvals || [];
+  const accepted = proof.acceptedResults || [];
   return `<div class="goal-proof">
-    <div class="muted small">Evidence ${evidence.length} · Verifications ${verifications.length} · Checkpoint events ${(proof.checkpointEvents || []).length} · Approvals ${(proof.approvals || []).length} · Accepted results ${(proof.acceptedResults || []).length}</div>
+    <div class="muted small">Evidence ${evidence.length} · Verifications ${verifications.length} · Checkpoint events ${checkpointEvents.length} · Approvals ${approvals.length} · Accepted results ${accepted.length}${proof.generatedAt ? ` · generated ${esc(fmtTime(proof.generatedAt))}` : ''}</div>
     ${evidence.length ? `<h4>Evidence</h4><ul class="goal-proof-list">${evidence.map((e) => `<li><strong>${esc(e.title || 'Evidence')}</strong> <span class="badge neutral">${esc(e.kind || 'evidence')}</span>${e.criterionId ? ` <code>${esc(e.criterionId)}</code>` : ''}${e.summary ? ` — ${esc(e.summary)}` : ''}</li>`).join('')}</ul>` : '<div class="muted small">No evidence recorded yet.</div>'}
     ${verifications.length ? `<h4>Verifications</h4><ul class="goal-proof-list">${verifications.map((v) => `<li><span class="badge ${v.verdict === 'verified' ? 'green' : 'red'}">${esc(v.verdict || 'verdict')}</span> <code>${esc(v.criterionId || '')}</code>${v.note ? ` — ${esc(v.note)}` : ''}</li>`).join('')}</ul>` : ''}
+    ${checkpointEvents.length ? `<h4>Checkpoint events</h4><ul class="goal-proof-list">${checkpointEvents.map((c) => `<li><code>${esc(c.checkpointId || '')}</code>${c.note ? ` — ${esc(c.note)}` : ''} <span class="muted small">${esc(fmtTime(c.createdAt))}</span></li>`).join('')}</ul>` : ''}
+    ${approvals.length ? `<h4>Approvals</h4><ul class="goal-proof-list">${approvals.map((a) => `<li><span class="badge ${a.decision === 'approved' ? 'green' : 'red'}">${esc(a.decision || 'decision')}</span> <code>${esc(a.scope || '')}</code>${a.note ? ` — ${esc(a.note)}` : ''}</li>`).join('')}</ul>` : ''}
+    ${accepted.length ? `<h4>Accepted results</h4><ul class="goal-proof-list">${accepted.map((r) => `<li><code>${esc(r.resultKey || r.id || '')}</code>${r.summary ? ` — ${esc(r.summary)}` : ''}</li>`).join('')}</ul>` : ''}
   </div>`;
 }
 function renderGoalDetailModal(g, p) {
@@ -2935,25 +2990,35 @@ function renderGoalDetailModal(g, p) {
   const checkpoints = p?.checkpoints || g.checkpoints || [];
   const reasons = g.dispatch?.reasons || [];
   const attachments = g.attachments || [];
+  const terminal = ['completed', 'cancelled', 'archived', 'deleted'].includes(g.state);
   const attSummary = attachments.map((a) => a.promptRunId ? `prompt ${a.promptRunId}` : a.conversationId ? `conversation ${a.conversationId}` : a.id).join(', ') || 'None';
   const attachedConv = Boolean(state.conversationId) && attachments.some((a) => a.conversationId === state.conversationId && !a.detachedAt);
   const actions = [];
   if (g.state === 'draft') actions.push(`<button type="button" class="btn primary" data-goal-activate="${esc(g.id)}">Activate goal</button>`);
   if (['active', 'waiting', 'blocked', 'needs_action', 'verifying', 'pausing'].includes(g.state)) actions.push(`<button type="button" class="btn" data-goal-pause="${esc(g.id)}">Pause goal</button>`);
   if (g.state === 'paused') actions.push(`<button type="button" class="btn primary" data-goal-resume="${esc(g.id)}">Resume goal</button>`);
-  actions.push(`<button type="button" class="btn" data-goal-edit="${esc(g.id)}">Edit goal</button>`);
+  if (g.state === 'verifying') actions.push(`<button type="button" class="btn primary" data-goal-complete="${esc(g.id)}">Complete goal…</button>`);
+  if (g.state === 'archived' || g.state === 'deleted') actions.push(`<button type="button" class="btn primary" data-goal-restore="${esc(g.id)}">Restore goal…</button>`);
+  else actions.push(`<button type="button" class="btn" data-goal-archive="${esc(g.id)}">Archive goal…</button>`);
+  if (!terminal) actions.push(`<button type="button" class="btn" data-goal-edit="${esc(g.id)}">Edit goal</button>`);
   actions.push(`<button type="button" class="btn" data-goal-progress="${esc(g.id)}">View progress &amp; proof</button>`);
+  actions.push(`<button type="button" class="btn ghost" data-goal-history="${esc(g.id)}">History &amp; revisions</button>`);
   if (state.conversationId && !attachedConv) actions.push(`<button type="button" class="btn ghost" data-goal-attach-conversation="${esc(g.id)}">Attach to this conversation</button>`);
   if (attachedConv) actions.push(`<button type="button" class="btn ghost" data-goal-detach-conversation="${esc(g.id)}">Detach from this conversation</button>`);
   actions.push(`<button type="button" class="btn ghost" data-goal-use="${esc(g.id)}">Use for next prompt</button>`);
   actions.push(`<button type="button" class="btn danger" data-goal-delete="${esc(g.id)}">Delete goal</button>`);
+  const checkpointRows = checkpoints.map((c) => `<li class="goal-criterion"><span class="status st-${c.met ? 'done' : 'pending'}">${c.met ? 'Met' : 'Not met'}</span><span class="goal-criterion-text">${esc(c.title || '')}</span>${c.required ? '<span class="muted small">required</span>' : ''}${!c.met && !terminal ? ` <button type="button" class="btn small" data-goal-meet-checkpoint="${esc(c.id)}" data-goal-id="${esc(g.id)}">Mark met…</button>` : ''}</li>`).join('');
   openModal(`<h2 id="v3-modal-title">${esc(g.title)}</h2>
     <div class="row goal-detail-row">${goalBadgeHtml(g)}<span class="muted small">revision ${esc(g.revision?.number ?? '—')} · priority ${esc(g.priority || 'normal')}</span>${g.deadlineAt ? `<span class="muted small">due ${esc(fmtTime(g.deadlineAt))}</span>` : ''}</div>
+    ${goalLifecycleStateFactsHtml(g)}
     ${goalProgressHtml(progress)}
     <div class="goal-detail-section"><h3>Objective</h3><p dir="auto">${esc(g.objective || '')}</p></div>
     <div class="goal-detail-section"><h3>Acceptance criteria</h3>${goalCriterionListHtml(criteria)}</div>
-    ${checkpoints.length ? `<div class="goal-detail-section"><h3>Checkpoints</h3><ul class="goal-criteria">${checkpoints.map((c) => `<li class="goal-criterion"><span class="status st-${c.met ? 'done' : 'pending'}">${c.met ? 'Met' : 'Not met'}</span><span>${esc(c.title || '')}</span>${c.required ? '<span class="muted small">required</span>' : ''}</li>`).join('')}</ul></div>` : ''}
+    ${checkpoints.length ? `<div class="goal-detail-section"><h3>Checkpoints</h3><ul class="goal-criteria">${checkpointRows}</ul></div>` : ''}
     <div class="goal-detail-section"><h3>Dispatch</h3>${queueReasonsHtml(reasons, { empty: g.dispatch?.allowed === false ? '' : 'Dispatch allowed.' })}<div class="muted small">Rounds ${esc(g.roundGuard?.roundsUsed ?? 0)} / ${esc(g.roundGuard?.maxRounds ?? '—')}${g.roundGuard?.exhausted ? ' · round limit reached' : ''}</div></div>
+    ${goalApprovalsHtml(g)}
+    ${goalWorkflowButtonsHtml(g)}
+    ${p?.proof ? `<div class="goal-detail-section"><h3>Proof trail</h3>${goalProofSectionHtml(p.proof)}</div>` : ''}
     <div class="muted small">Attachments: ${esc(attSummary)}</div>
     <div class="row goal-detail-actions">${actions.join('')}</div>
     <div class="form-actions"><button type="button" class="btn ghost" id="goal-detail-close">Close</button></div>`);
@@ -2983,7 +3048,7 @@ async function openGoalProgressModal(id) {
       <div class="goal-detail-section"><h3>Checkpoints</h3>${backups.length ? `<ul class="goal-criteria">${backups.map((c) => `<li class="goal-criterion"><span class="status st-${c.met ? 'done' : 'pending'}">${c.met ? 'Met' : 'Not met'}</span><span>${esc(c.title || '')}</span></li>`).join('')}</ul>` : '<div class="muted small">No checkpoints defined.</div>'}</div>
       <div class="goal-detail-section"><h3>Dispatch &amp; rounds</h3>${queueReasonsHtml((p?.dispatch || g.dispatch)?.reasons || [], { empty: (p?.dispatch || g.dispatch)?.allowed === false ? '' : 'Dispatch allowed.' })}<div class="muted small">Rounds ${esc(p?.roundGuard?.roundsUsed ?? g.roundGuard?.roundsUsed ?? 0)} / ${esc(p?.roundGuard?.maxRounds ?? g.roundGuard?.maxRounds ?? '—')} · state ${esc(p?.state || g.state || 'unknown')}${p?.isDone ? ' · Done' : ' · Not done'}</div></div>
       <div class="goal-detail-section"><h3>Proof trail</h3>${goalProofSectionHtml(proof)}</div>
-      <div class="form-actions"><button type="button" class="btn ghost" id="goal-progress-close">Close</button></div>`, { wide: true });
+      <div class="form-actions"><button type="button" class="btn" data-goal-history="${esc(id)}">History &amp; revisions</button><button type="button" class="btn ghost" id="goal-progress-close">Close</button></div>`, { wide: true });
     const close = $('#goal-progress-close'); if (close) close.onclick = closeModal;
   } catch (error) { toast(apiErrorText(error)); }
 }
@@ -3116,6 +3181,7 @@ async function deleteGoal(id) {
     state.queueNotice = { tone: 'ok', text: 'Goal deleted — history, revisions and evidence are preserved.' };
     await loadGoals({ silent: true }); await loadQueueTray({ silent: true });
     if (state.view === 'chat') await loadChat({ silent: true });
+    if (state.view === 'goals') await loadGoalsView().catch(() => {});
     renderQueueUi();
     toast('Goal deleted (history preserved).');
   } catch (error) {
@@ -3124,6 +3190,420 @@ async function deleteGoal(id) {
     renderQueueUi();
     toast(apiErrorText(error));
   }
+}
+
+// ---------------------------------------------------------------------------
+// V6.5 Goals lifecycle completeness — transitions, completion, archive/restore,
+// history/revisions approval + checkpoint controls. GoalService remains the
+// authority for every move: the UI only offers the documented edges and shows
+// the runtime's own refusal details (never a forced completion or fake %).
+// ---------------------------------------------------------------------------
+const GOAL_WORKFLOW_FROM = Object.freeze({
+  waiting: ['active', 'blocked', 'needs_action', 'verifying'],
+  blocked: ['active', 'waiting', 'needs_action', 'verifying'],
+  needs_action: ['active', 'waiting', 'blocked', 'verifying'],
+  verifying: ['active', 'waiting', 'needs_action'],
+  active: ['pausing', 'waiting', 'blocked', 'needs_action', 'verifying'],
+  cancelled: ['draft', 'active', 'pausing', 'paused', 'waiting', 'blocked', 'needs_action', 'verifying'],
+});
+const GOAL_WORKFLOW_ORDER = ['verifying', 'waiting', 'blocked', 'needs_action', 'active', 'cancelled'];
+const GOAL_WORKFLOW_LABELS = {
+  verifying: 'Start verification', waiting: 'Mark waiting', blocked: 'Mark blocked',
+  needs_action: 'Mark needs action', active: 'Return to active', cancelled: 'Cancel goal',
+};
+function goalAllowedTransitions(state) {
+  return GOAL_WORKFLOW_ORDER.filter((to) => (GOAL_WORKFLOW_FROM[to] || []).includes(state));
+}
+function goalLifecycleStateFactsHtml(g) {
+  const bits = [];
+  if (g.stateReason) bits.push(`Reason: ${g.stateReason}`);
+  if (g.pausedAt) bits.push(`paused ${fmtTime(g.pausedAt)}`);
+  if (g.resumedAt) bits.push(`resumed ${fmtTime(g.resumedAt)}`);
+  if (g.completedAt) bits.push(`completed ${fmtTime(g.completedAt)}`);
+  if (g.cancelledAt) bits.push(`cancelled ${fmtTime(g.cancelledAt)}`);
+  if (g.archivedAt) bits.push(`archived ${fmtTime(g.archivedAt)}`);
+  if (g.deletedAt) bits.push(`deleted ${fmtTime(g.deletedAt)}`);
+  return bits.length ? `<div class="muted small goal-state-facts">${esc(bits.join(' · '))}</div>` : '';
+}
+function goalWorkflowButtonsHtml(g) {
+  const targets = goalAllowedTransitions(g.state);
+  if (!targets.length) return '';
+  const buttons = targets.map((to) => `<button type="button" class="btn small${to === 'cancelled' ? ' danger' : ''}" data-goal-workflow="${esc(to)}" data-goal-id="${esc(g.id)}">${esc(GOAL_WORKFLOW_LABELS[to] || to)}…</button>`).join('');
+  return `<div class="goal-detail-section goal-workflow"><h3>Workflow</h3>
+    <div class="goal-workflow-actions" role="group" aria-label="Allowed goal state transitions">${buttons}</div>
+    <div class="muted small">Only transitions the goal service allows from “${esc(goalStateText(g))}” are offered. The runtime validates every move again.</div>
+  </div>`;
+}
+function goalApprovalsHtml(g) {
+  const policy = g.approvalPolicy || {};
+  const requiredFor = Array.isArray(policy.requiredFor) ? policy.requiredFor : [];
+  if (!policy.mode || policy.mode === 'auto' || !requiredFor.length) return '';
+  const approvals = Array.isArray(g.approvals) ? g.approvals : [];
+  const terminal = ['completed', 'cancelled', 'archived', 'deleted'].includes(g.state);
+  const rows = requiredFor.map((scope) => {
+    const a = approvals.find((x) => x && x.scope === scope);
+    const ok = Boolean(a && a.decision === 'approved');
+    const cls = a ? (ok ? 'done' : 'blocked') : 'pending';
+    const label = a ? (ok ? 'Approved' : 'Rejected') : 'Required';
+    const who = policy.mode === 'owner' ? ' — owner' : policy.mode === 'designated' ? ' — designated approver' : '';
+    const button = !terminal && !ok ? ` <button type="button" class="btn small" data-goal-approve-scope="${esc(scope)}" data-goal-id="${esc(g.id)}">Approve ${esc(scope)}…</button>` : '';
+    return `<li class="goal-criterion"><span class="status st-${cls}">${esc(label)}</span><span class="goal-criterion-text">${esc(scope)} approval${esc(who)}</span>${a?.note ? `<span class="muted small">${esc(a.note)}</span>` : ''}${button}</li>`;
+  }).join('');
+  return `<div class="goal-detail-section"><h3>Approvals (current revision)</h3><ul class="goal-criteria">${rows}</ul><div class="muted small">Approvals bind to the exact revision content hash — any edit resets them.</div></div>`;
+}
+function goalRefusalDetailsHtml(error, context = {}) {
+  const data = error?.data || {};
+  const details = data.details || {};
+  const rows = [];
+  if (Array.isArray(details.blockers) && details.blockers.length) rows.push(`<li><strong>Blockers</strong>${queueReasonsHtml(details.blockers)}</li>`);
+  if (Array.isArray(details.unverified) && details.unverified.length) {
+    rows.push(`<li><strong>Unverified criteria</strong><ul>${details.unverified.map((id) => {
+      const c = (context.criteria || []).find((x) => x.id === id);
+      return `<li>${esc(id)}${c ? ` — ${esc(c.text || '')}` : ''}</li>`;
+    }).join('')}</ul></li>`);
+  }
+  if (Array.isArray(details.checkpoints) && details.checkpoints.length) {
+    rows.push(`<li><strong>Unmet required checkpoints</strong><ul>${details.checkpoints.map((id) => {
+      const c = (context.checkpoints || []).find((x) => x.id === id);
+      return `<li>${esc(id)}${c ? ` — ${esc(c.title || '')}` : ''}</li>`;
+    }).join('')}</ul></li>`);
+  }
+  if (Array.isArray(details.dependencies) && details.dependencies.length) {
+    rows.push(`<li><strong>Incomplete predecessors</strong><ul>${details.dependencies.map((d) => `<li>${esc(d.goalId || d.id || 'predecessor')} — ${esc(d.state || 'incomplete')}${d.title ? ` · ${esc(d.title)}` : ''}</li>`).join('')}</ul></li>`);
+  }
+  if (details.percent !== undefined && details.percent !== null) rows.push(`<li><strong>Verified weight</strong> ${esc(details.percent)}%</li>`);
+  if (details.state) rows.push(`<li><strong>Current state</strong> <code>${esc(details.state)}</code>${details.to ? ` — attempted <code>${esc(details.to)}</code>` : ''}</li>`);
+  return rows.length ? `<ul class="goal-refusal-details">${rows.join('')}</ul>` : '';
+}
+function showGoalRefusalModal(action, error, context = {}) {
+  const data = error?.data || {};
+  const titles = { complete: 'Goal completion refused', archive: 'Goal archive refused', restore: 'Goal restore refused', transition: 'Goal transition refused', 'meet-checkpoint': 'Checkpoint refused', approve: 'Approval refused' };
+  const hints = {
+    'goals/incomplete': 'Every acceptance criterion must be verified at its current revision hash before completion. Record evidence, verify the remaining criteria, then try again.',
+    'goals/no-criteria': 'A goal needs at least one measurable acceptance criterion; add criteria in Edit goal first.',
+    'goals/checkpoint-unmet': 'Every required checkpoint must be marked met for the current checkpoint definition.',
+    'goals/predecessor-incomplete': 'Every predecessor goal must be Completed before this goal can complete.',
+    'goals/approval-required': 'A gated approval for this scope on the current revision is missing or rejected. Approve it from the goal detail, then try again.',
+    'goals/invalid-transition': 'The goal is not in a state that allows this action (completion requires Verifying). Nothing was changed.',
+    'goals/forbidden': 'Only the goal owner or a workspace admin may change this goal.',
+    'goals/not-found': 'The goal is not readable by this actor (or no longer exists).',
+  };
+  openModal(`<h2 id="v3-modal-title">${esc(titles[action] || 'Goal action refused')}</h2>
+    <div class="goal-refusal" role="alert">
+      <p>${esc(error?.message || 'The runtime refused this action.')}</p>
+      ${data.code ? `<div class="muted small">Code <code>${esc(data.code)}</code></div>` : ''}
+      ${hints[data.code] ? `<p>${esc(hints[data.code])}</p>` : ''}
+      ${goalRefusalDetailsHtml(error, context)}
+      <p class="muted small">Nothing was forced. The goal stays in its current state; closing this dialog reloads the authoritative state from the runtime.</p>
+    </div>
+    <div class="form-actions"><button type="button" class="btn" id="goal-refusal-close">Close</button></div>`);
+  const close = $('#goal-refusal-close');
+  if (close) close.onclick = () => { closeModal(); reloadAfterGoalLifecycle(context.goalId || null).catch(() => {}); };
+}
+function goalFindCached(id) {
+  return (state.goals || []).find((g) => g.id === id) || (state.deletedGoals || []).find((g) => g.id === id) || null;
+}
+async function fetchGoalForLifecycle(id) {
+  try {
+    const res = await api(`/api/v1/goals/${encodeURIComponent(id)}`);
+    const goal = res?.goal || res;
+    if (goal && goal.id) return goal;
+  } catch (error) { if (!goalFindCached(id)) { toast(apiErrorText(error)); return null; } }
+  const cached = goalFindCached(id);
+  if (!cached) toast('Goal not found.');
+  return cached;
+}
+async function reloadAfterGoalLifecycle(goalId = null) {
+  await loadGoals({ silent: true }).catch(() => {});
+  await loadQueueTray({ silent: true }).catch(() => {});
+  if (state.view === 'chat') await loadChat({ silent: true }).catch(() => {});
+  if (state.view === 'goals') await loadGoalsView().catch(() => {});
+  renderQueueUi();
+  if (goalId) { try { await openGoalDetailModal(goalId); } catch { /* the goal may no longer be readable */ } }
+}
+function goalRequirementHtml(ok, label, detail = '') {
+  return `<li class="goal-requirement ${ok ? 'met' : 'unmet'}"><span class="status st-${ok ? 'done' : 'pending'}">${ok ? 'Met' : 'Pending'}</span><span class="goal-requirement-text">${esc(label)}</span>${detail ? `<span class="muted small">${esc(detail)}</span>` : ''}</li>`;
+}
+function goalCompleteRequirementsHtml(g, p) {
+  const prog = p?.progress || g.progress || {};
+  const criteria = p?.acceptanceCriteria || g.acceptanceCriteria || [];
+  const checkpoints = p?.checkpoints || g.checkpoints || [];
+  const required = checkpoints.filter((c) => c.required);
+  const metRequired = required.filter((c) => c.met);
+  const deps = Array.isArray(g.dependencies) ? g.dependencies : [];
+  const unmetDeps = deps.filter((d) => !d.completed);
+  const scopes = Array.isArray(g.approvalPolicy?.requiredFor) ? g.approvalPolicy.requiredFor : [];
+  const gated = g.approvalPolicy?.mode && g.approvalPolicy.mode !== 'auto' && scopes.includes('complete');
+  const approval = gated ? (g.approvals || []).find((a) => a.scope === 'complete' && a.decision === 'approved') : null;
+  const assessing = Boolean(prog.assessing);
+  const total = Number(prog.criteriaTotal ?? criteria.length);
+  const verified = Number(prog.criteriaVerified ?? criteria.filter((c) => c.status === 'verified').length);
+  const allVerified = !assessing && total > 0 && verified === total;
+  const items = [
+    goalRequirementHtml(g.state === 'verifying', 'Goal is in Verifying', `current state: ${goalStateText(g)}`),
+    goalRequirementHtml(allVerified, assessing ? 'Measurable acceptance criteria exist' : `Acceptance criteria verified: ${verified} / ${total}`, assessing ? 'No criteria — completion is refused (goals/no-criteria)' : `${prog.percent}% verified weight`),
+    goalRequirementHtml(required.length === 0 || metRequired.length === required.length, `Required checkpoints met: ${metRequired.length} / ${required.length}`, required.length ? required.map((c) => `${c.title || c.id}: ${c.met ? 'met' : 'not met'}`).join(' · ') : 'No required checkpoints'),
+    goalRequirementHtml(unmetDeps.length === 0, `Predecessor goals completed: ${deps.length - unmetDeps.length} / ${deps.length}`, unmetDeps.length ? unmetDeps.map((d) => `${d.title || d.goalId} (${d.state})`).join(' · ') : 'No incomplete predecessors'),
+  ];
+  if (gated) items.push(goalRequirementHtml(Boolean(approval), 'Completion approval on the current revision', approval ? `approved${approval.note ? ` — ${approval.note}` : ''}` : 'required — approve it from the goal detail first'));
+  return `<ul class="goal-requirements">${items.join('')}</ul>`;
+}
+async function openGoalCompleteModal(id) {
+  let goalRes = null;
+  try { goalRes = await api(`/api/v1/goals/${encodeURIComponent(id)}`); }
+  catch (error) { toast(apiErrorText(error)); return; }
+  const g = goalRes?.goal || goalRes;
+  if (!g || !g.id) { toast('Goal not found.'); return; }
+  const p = await api(`/api/v1/goals/${encodeURIComponent(id)}/progress`).catch(() => null);
+  const verifying = g.state === 'verifying';
+  const canStartVerifying = !verifying && goalAllowedTransitions(g.state).includes('verifying');
+  openModal(`<h2 id="v3-modal-title">Complete this goal?</h2>
+    <p><strong>${esc(g.title || 'Goal')}</strong>${g.state === 'completed' ? ' is already completed.' : ''}</p>
+    <div class="row goal-detail-row">${goalBadgeHtml(g)}<span class="muted small">revision ${esc(g.revision?.number ?? '—')}</span></div>
+    ${goalProgressHtml(p?.progress || g.progress || {})}
+    <div class="goal-detail-section"><h3>Verified criteria</h3>${goalCriterionListHtml(p?.acceptanceCriteria || g.acceptanceCriteria || [])}</div>
+    <div class="goal-detail-section"><h3>Completion requirements</h3>${goalCompleteRequirementsHtml(g, p)}</div>
+    <p class="muted small">Completion is recorded only when the runtime accepts it: every criterion verified at its current hash, every required checkpoint met, predecessors completed and any required approval granted. A refusal is shown with its exact reason and the goal stays ${esc(goalStateText(g))}.</p>
+    ${verifying ? '' : `<p class="goal-complete-state-hint">${canStartVerifying ? `<button type="button" class="btn small" data-goal-workflow="verifying" data-goal-id="${esc(g.id)}">Start verification…</button> ` : ''}Only a goal in <strong>Verifying</strong> can be completed. Current state: ${esc(goalStateText(g))}.</p>`}
+    <div class="form-row"><label for="goal-complete-note">Completion rationale (required — stored with the audit event)</label><textarea id="goal-complete-note" class="input" rows="3" maxlength="2000" placeholder="What verified evidence makes this goal complete?"></textarea></div>
+    <div class="form-actions"><button type="button" class="btn" id="goal-complete-cancel">Cancel</button><button type="button" class="btn primary" id="goal-complete-confirm"${verifying ? '' : ' disabled'}>Complete goal</button></div>`);
+  const cancel = $('#goal-complete-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirm = $('#goal-complete-confirm');
+  if (confirm && verifying) confirm.onclick = () => { submitGoalComplete(g.id, p).catch((e) => toast(apiErrorText(e))); };
+}
+async function submitGoalComplete(id, p = null) {
+  const btn = $('#goal-complete-confirm');
+  const note = String($('#goal-complete-note')?.value ?? '').trim();
+  if (!note) { toast('Add a completion rationale before completing the goal.'); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const res = await post(`/api/v1/goals/${encodeURIComponent(id)}/complete`, { note });
+    closeModal();
+    state.queueNotice = { tone: 'ok', text: `Goal completed${res?.heldPromptCount ? `; ${res.heldPromptCount} queued prompt(s) held` : ''}.` };
+    await reloadAfterGoalLifecycle(id);
+    toast('Goal completed — the verified criteria and rationale are recorded.');
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (btn) btn.disabled = false;
+    showGoalRefusalModal('complete', error, {
+      goalId: id, criteria: p?.acceptanceCriteria || [], checkpoints: p?.checkpoints || [],
+      dependencies: state.goals?.find((g) => g.id === id)?.dependencies || [],
+    });
+  }
+}
+async function openGoalArchiveModal(id) {
+  const g = await fetchGoalForLifecycle(id); if (!g) return;
+  openModal(`<h2 id="v3-modal-title">Archive this goal?</h2>
+    <p><strong>${esc(g.title || 'Goal')}</strong> moves to <strong>Archived</strong>. New dispatch is frozen immediately and attached queued prompts move to waiting. Its history, revisions, evidence and attachments are kept.</p>
+    <p class="muted small">Archive is reversible: <strong>Restore</strong> brings the goal back to <strong>Paused</strong> — never Active — so a resume preflight is required before work can continue.</p>
+    <div class="form-row"><label for="goal-archive-reason">Reason (optional)</label><textarea id="goal-archive-reason" class="input" rows="2" maxlength="2000"></textarea></div>
+    <div class="form-actions"><button type="button" class="btn" id="goal-archive-cancel">Cancel</button><button type="button" class="btn primary" id="goal-archive-confirm">Archive goal</button></div>`);
+  const cancel = $('#goal-archive-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirm = $('#goal-archive-confirm'); if (confirm) confirm.onclick = () => { submitGoalArchive(id).catch((e) => toast(apiErrorText(e))); };
+}
+async function submitGoalArchive(id) {
+  const btn = $('#goal-archive-confirm'); if (btn) btn.disabled = true;
+  const reason = String($('#goal-archive-reason')?.value ?? '').trim();
+  try {
+    const res = await post(`/api/v1/goals/${encodeURIComponent(id)}/archive`, { reason: reason || null });
+    closeModal();
+    state.queueNotice = { tone: 'ok', text: `Goal archived${res?.heldPromptCount ? ` — ${res.heldPromptCount} queued prompt(s) held` : ''}. Restore returns it to Paused.` };
+    await reloadAfterGoalLifecycle(id);
+    toast('Goal archived — attachments, history and evidence are kept.');
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (btn) btn.disabled = false;
+    showGoalRefusalModal('archive', error, { goalId: id });
+  }
+}
+async function openGoalRestoreModal(id) {
+  const g = await fetchGoalForLifecycle(id); if (!g) return;
+  openModal(`<h2 id="v3-modal-title">Restore this goal?</h2>
+    <p><strong>${esc(g.title || 'Goal')}</strong> is ${esc(goalStateText(g))}. Restoring clears the archive/delete markers and keeps every revision, evidence, verification and accepted result.</p>
+    <p class="muted small">A restored goal always comes back <strong>Paused</strong>, never Active. No prompt is dispatched; use <strong>Resume</strong> to run the full preflight.</p>
+    <div class="form-actions"><button type="button" class="btn" id="goal-restore-cancel">Cancel</button><button type="button" class="btn primary" id="goal-restore-confirm">Restore to Paused</button></div>`);
+  const cancel = $('#goal-restore-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirm = $('#goal-restore-confirm'); if (confirm) confirm.onclick = () => { submitGoalRestore(id).catch((e) => toast(apiErrorText(e))); };
+}
+async function submitGoalRestore(id) {
+  const btn = $('#goal-restore-confirm'); if (btn) btn.disabled = true;
+  try {
+    const res = await post(`/api/v1/goals/${encodeURIComponent(id)}/restore`, {});
+    closeModal();
+    state.queueNotice = { tone: 'ok', text: `Goal restored to ${goalStateText(res?.goal || 'paused')} — not active; resume to continue.` };
+    await reloadAfterGoalLifecycle(id);
+    toast('Goal restored to Paused. Resume runs the preflight; nothing was auto-started.');
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (btn) btn.disabled = false;
+    showGoalRefusalModal('restore', error, { goalId: id });
+  }
+}
+async function openGoalTransitionModal(id, to) {
+  if (!GOAL_WORKFLOW_FROM[to]) { toast('Unknown goal transition.'); return; }
+  const g = await fetchGoalForLifecycle(id); if (!g) return;
+  const label = GOAL_WORKFLOW_LABELS[to] || to;
+  if (!GOAL_WORKFLOW_FROM[to].includes(g.state)) {
+    showGoalRefusalModal('transition', { message: `${label} is not allowed from ${goalStateText(g)}.`, data: { code: 'goals/invalid-transition', details: { state: g.state, to } } }, { goalId: id });
+    return;
+  }
+  const explain = {
+    verifying: 'Verifying freezes new dispatch and holds attached queued prompts. Completion stays gated by every verified criterion, required checkpoint, predecessor and required approval.',
+    active: 'Returning to active re-runs the resume preflight (membership, budget, credentials, predecessors, checkpoints, approval). If it refuses, the goal stays in its current state with the exact blockers.',
+    waiting: 'Waiting freezes new dispatch and holds attached queued prompts.',
+    blocked: 'Blocked freezes new dispatch and holds attached queued prompts.',
+    needs_action: 'Needs action freezes new dispatch and holds attached queued prompts.',
+    cancelled: 'Cancelling is terminal: the goal can never be completed or resumed. History and evidence are kept; the goal is NOT done. It can still be archived and restored to Paused.',
+  }[to] || 'The goal state changes; the runtime validates this transition.';
+  openModal(`<h2 id="v3-modal-title">${esc(label)} — ${esc(g.title || 'Goal')}?</h2>
+    <p>${esc(explain)}</p>
+    <div class="muted small">${esc(goalStateText(g))} → ${esc(GOAL_STATE_LABELS[to] || to)}</div>
+    <div class="form-row"><label for="goal-transition-reason">Reason (optional — stored in the audit event)</label><textarea id="goal-transition-reason" class="input" rows="2" maxlength="2000"></textarea></div>
+    <div class="form-actions"><button type="button" class="btn" id="goal-transition-cancel">Cancel</button><button type="button" class="btn ${to === 'cancelled' ? 'danger' : 'primary'}" id="goal-transition-confirm">${esc(label)}</button></div>`);
+  const cancel = $('#goal-transition-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirm = $('#goal-transition-confirm'); if (confirm) confirm.onclick = () => { submitGoalTransition(id, to).catch((e) => toast(apiErrorText(e))); };
+}
+async function submitGoalTransition(id, to) {
+  const btn = $('#goal-transition-confirm'); if (btn) btn.disabled = true;
+  const reason = String($('#goal-transition-reason')?.value ?? '').trim();
+  try {
+    const res = await post(`/api/v1/goals/${encodeURIComponent(id)}/transition`, { to, reason: reason || null });
+    closeModal();
+    const held = Number(res?.heldPromptCount) || 0; const released = Number(res?.releasedPromptCount) || 0;
+    state.queueNotice = { tone: 'ok', text: `Goal moved to ${goalStateText(res?.goal || to)}${held ? ` — ${held} queued prompt(s) held` : ''}${released ? ` — ${released} prompt(s) released` : ''}.` };
+    await reloadAfterGoalLifecycle(id);
+    toast(`Goal is now ${goalStateText(res?.goal || to)}.`);
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (btn) btn.disabled = false;
+    showGoalRefusalModal('transition', error, { goalId: id });
+  }
+}
+async function openGoalMeetCheckpointModal(id, checkpointId) {
+  const g = await fetchGoalForLifecycle(id); if (!g) return;
+  const cp = (g.checkpoints || []).find((c) => c.id === checkpointId);
+  if (!cp) { toast('Checkpoint not found in the current revision.'); return; }
+  openModal(`<h2 id="v3-modal-title">Mark checkpoint met?</h2>
+    <p><strong>${esc(cp.title || cp.id)}</strong> ${cp.required ? '(required)' : '(optional)'}</p>
+    <p class="muted small">The met record is bound to the current checkpoint definition hash; changing the checkpoint later invalidates it.</p>
+    <div class="form-row"><label for="goal-checkpoint-note">Note (optional)</label><textarea id="goal-checkpoint-note" class="input" rows="2" maxlength="2000"></textarea></div>
+    <div class="form-actions"><button type="button" class="btn" id="goal-checkpoint-cancel">Cancel</button><button type="button" class="btn primary" id="goal-checkpoint-confirm">Mark checkpoint met</button></div>`);
+  const cancel = $('#goal-checkpoint-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirm = $('#goal-checkpoint-confirm'); if (confirm) confirm.onclick = () => { submitGoalMeetCheckpoint(id, checkpointId).catch((e) => toast(apiErrorText(e))); };
+}
+async function submitGoalMeetCheckpoint(id, checkpointId) {
+  const btn = $('#goal-checkpoint-confirm'); if (btn) btn.disabled = true;
+  const note = String($('#goal-checkpoint-note')?.value ?? '').trim();
+  try {
+    await post(`/api/v1/goals/${encodeURIComponent(id)}/meet-checkpoint`, { checkpointId, note: note || null });
+    closeModal();
+    state.queueNotice = { tone: 'ok', text: 'Checkpoint marked met for the current checkpoint definition.' };
+    await reloadAfterGoalLifecycle(id);
+    toast('Checkpoint met.');
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (btn) btn.disabled = false;
+    showGoalRefusalModal('meet-checkpoint', error, { goalId: id });
+  }
+}
+async function openGoalApproveModal(id, scope) {
+  const g = await fetchGoalForLifecycle(id); if (!g) return;
+  const policy = g.approvalPolicy || {};
+  if (!policy.mode || policy.mode === 'auto' || !(policy.requiredFor || []).includes(scope)) {
+    showGoalRefusalModal('approve', { message: `The current goal policy does not require a ${scope} approval.`, data: { code: 'goals/approval-not-required' } }, { goalId: id });
+    return;
+  }
+  openModal(`<h2 id="v3-modal-title">Approve ${esc(scope)} for this revision?</h2>
+    <p>Approval is bound to <strong>revision ${esc(g.revision?.number ?? '—')}</strong> of <strong>${esc(g.title || 'Goal')}</strong>. Any later edit invalidates it.</p>
+    <p class="muted small">Only the owner or a designated approver is eligible; the runtime re-checks that.</p>
+    <div class="form-row"><label for="goal-approve-note">Approval note (optional)</label><textarea id="goal-approve-note" class="input" rows="2" maxlength="2000"></textarea></div>
+    <div class="form-actions"><button type="button" class="btn" id="goal-approve-cancel">Cancel</button><button type="button" class="btn primary" id="goal-approve-confirm">Approve ${esc(scope)}</button></div>`);
+  const cancel = $('#goal-approve-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirm = $('#goal-approve-confirm'); if (confirm) confirm.onclick = () => { submitGoalApprove(id, scope).catch((e) => toast(apiErrorText(e))); };
+}
+async function submitGoalApprove(id, scope) {
+  const btn = $('#goal-approve-confirm'); if (btn) btn.disabled = true;
+  const note = String($('#goal-approve-note')?.value ?? '').trim();
+  try {
+    await post(`/api/v1/goals/${encodeURIComponent(id)}/approve`, { scope, decision: 'approved', note: note || null });
+    closeModal();
+    state.queueNotice = { tone: 'ok', text: `Approved ${scope} for the current goal revision.` };
+    await reloadAfterGoalLifecycle(id);
+    toast(`${scope} approved for the current revision.`);
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (btn) btn.disabled = false;
+    showGoalRefusalModal('approve', error, { goalId: id });
+  }
+}
+function goalHistoryEventText(event) {
+  const d = event?.detail || {};
+  const bits = [];
+  if (d.reason) bits.push(`reason: ${d.reason}`);
+  if (d.note) bits.push(`note: ${d.note}`);
+  if (d.fromState || d.toState) bits.push(`${d.fromState || '?'} → ${d.toState || '?'}`);
+  if (d.criterionId) bits.push(`criterion ${d.criterionId}`);
+  if (d.checkpointId) bits.push(`checkpoint ${d.checkpointId}`);
+  if (d.scope) bits.push(`scope ${d.scope}${d.decision ? `: ${d.decision}` : ''}`);
+  if (d.percent !== undefined && d.percent !== null) bits.push(`${d.percent}% verified weight`);
+  if (Array.isArray(d.blockers) && d.blockers.length) bits.push(`blockers: ${d.blockers.map((b) => (typeof b === 'string' ? b : (b.code || 'blocker'))).join(', ')}`);
+  if (Array.isArray(d.reasons) && d.reasons.length) bits.push(`reasons: ${d.reasons.map((r) => (typeof r === 'string' ? r : (r.code || 'reason'))).join(', ')}`);
+  if (d.title) bits.push(`title: ${d.title}`);
+  if (d.evidenceId) bits.push(`evidence ${d.evidenceId}`);
+  if (d.contentHash) bits.push(`contentHash ${String(d.contentHash).slice(0, 16)}…`);
+  if (d.changeSummary) bits.push(`summary: ${d.changeSummary}`);
+  if (d.error) bits.push(`error: ${d.error}`);
+  if (!bits.length) { try { return JSON.stringify(d).slice(0, 240); } catch { return ''; } }
+  return bits.join(' · ');
+}
+function goalRevisionSummaryHtml(revision) {
+  const c = revision?.content || {};
+  const criteria = Array.isArray(c.acceptanceCriteria) ? c.acceptanceCriteria : [];
+  const cps = Array.isArray(c.checkpoints) ? c.checkpoints : [];
+  return `<div class="goal-history-revision-summary">
+    <div><strong>${esc(c.title || '')}</strong></div>
+    <div>${esc(c.objective || '')}</div>
+    <div class="muted small">priority ${esc(c.priority || 'normal')} · ${criteria.length} criteria · ${cps.length} checkpoints · max rounds ${esc(c.maxRounds ?? '—')}${Array.isArray(c.dependencies) && c.dependencies.length ? ` · depends on ${esc(c.dependencies.join(', '))}` : ''}</div>
+    ${criteria.length ? `<ul class="goal-history-criteria">${criteria.map((x) => `<li>${esc(x.text || '')} <span class="muted small">weight ${esc(x.weight ?? 1)}</span></li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+function goalHistoryIntegrityHtml(integrity, error) {
+  if (error) return `<div class="goal-history-integrity"><span class="status st-blocked">Not checked</span> <span class="muted small">Integrity check unavailable: ${esc(apiErrorText(error))}</span></div>`;
+  if (!integrity) return '';
+  if (integrity.ok) return `<div class="goal-history-integrity ok" role="status"><span class="status st-done">Integrity OK</span> <span class="muted small">Revision hash chain and projections check out (${esc(integrity.revisionCount ?? 0)} revision${Number(integrity.revisionCount) === 1 ? '' : 's'}).</span></div>`;
+  return `<div class="goal-history-integrity blocked" role="status"><span class="status st-blocked">Integrity errors</span><ul>${(integrity.errors || []).map((e) => `<li><code>${esc(e.code || 'goals/integrity')}</code> ${esc(e.message || '')}</li>`).join('')}</ul></div>`;
+}
+async function openGoalHistoryModal(id) {
+  try {
+    const [goalRes, historyRes, integrityRes] = await Promise.all([
+      api(`/api/v1/goals/${encodeURIComponent(id)}`).catch(() => null),
+      api(`/api/v1/goals/${encodeURIComponent(id)}/history`),
+      api(`/api/v1/goals/${encodeURIComponent(id)}/integrity`).catch((error) => ({ __error: error })),
+    ]);
+    const g = goalRes?.goal || goalRes || goalFindCached(id) || { id, title: 'Goal' };
+    const history = historyRes || {};
+    const revisions = Array.isArray(history.revisions) ? history.revisions : [];
+    const events = Array.isArray(history.events) ? history.events : [];
+    const integrity = integrityRes && !integrityRes.__error ? integrityRes : null;
+    const integrityError = integrityRes?.__error || null;
+    const revRows = revisions.slice().reverse().map((r) => `<li class="goal-history-revision">
+      <details>
+        <summary><strong>Revision ${esc(r.version)}</strong>${Number(r.version) === Number(g.revision?.number) ? ' <span class="badge neutral">current</span>' : ''} <span class="muted small">${esc(fmtTime(r.createdAt))}${r.changeSummary ? ` · ${esc(r.changeSummary)}` : ''}</span></summary>
+        <div class="muted small">contentHash <code>${esc(String(r.contentHash || '').slice(0, 24))}…</code>${r.prevHash ? ` · prev <code>${esc(String(r.prevHash).slice(0, 16))}…</code>` : ' · first revision'}</div>
+        ${goalRevisionSummaryHtml(r)}
+        <details><summary>Revision content JSON</summary><pre class="goal-history-json">${esc(JSON.stringify(r.content ?? {}, null, 2))}</pre></details>
+      </details>
+    </li>`).join('');
+    const eventRows = events.slice().reverse().map((e) => `<li class="goal-history-event"><span class="badge neutral">${esc(e.type || 'event')}</span> <span class="muted small">${esc(fmtTime(e.createdAt))}${e.revisionNumber != null ? ` · revision ${esc(e.revisionNumber)}` : ''}${e.actorUserId ? ` · ${esc(e.actorUserId)}` : ''}</span><div class="goal-history-event-detail">${esc(goalHistoryEventText(e))}</div></li>`).join('');
+    openModal(`<h2 id="v3-modal-title">Goal history — ${esc(g.title || id)}</h2>
+      <div class="row goal-detail-row">${goalBadgeHtml(g)}<span class="muted small">revision ${esc(g.revision?.number ?? '—')} · ${revisions.length} revisions · ${events.length} events</span></div>
+      ${goalHistoryIntegrityHtml(integrity, integrityError)}
+      <div class="goal-detail-section"><h3>Revisions (newest first)</h3>${revRows ? `<ol class="goal-history-list">${revRows}</ol>` : '<div class="muted small">No revisions recorded.</div>'}</div>
+      <div class="goal-detail-section"><h3>Events (newest first)</h3>${eventRows ? `<ol class="goal-history-list goal-history-events">${eventRows}</ol>` : '<div class="muted small">No events recorded.</div>'}</div>
+      <div class="form-actions"><button type="button" class="btn" id="goal-history-progress">View progress &amp; proof</button><button type="button" class="btn ghost" id="goal-history-close">Close</button></div>`, { wide: true });
+    const close = $('#goal-history-close'); if (close) close.onclick = closeModal;
+    const progressBtn = $('#goal-history-progress'); if (progressBtn) progressBtn.onclick = () => { openGoalProgressModal(id).catch(() => {}); };
+  } catch (error) { toast(apiErrorText(error)); }
 }
 
 // ---------------------------------------------------------------------------
@@ -9449,7 +9929,7 @@ function resetWorkspaceMemory() {
   resetEmergencyState();
   state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 };
   state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null; state.queueLoaded = false;
-  state.goals = []; state.goalsLoaded = false; state.goalSelectionId = null; state.goalPickerContext = null; state.goalCreateContext = null;
+  state.goals = []; state.deletedGoals = []; state.goalsLoaded = false; state.goalSelectionId = null; state.goalPickerContext = null; state.goalCreateContext = null;
   state.workspaces = []; state.workspacesError = null; state.projects = []; state.projectsWorkspaceId = null; state.projectsError = null;
   state.conversations = []; state.messages = []; state.actions = []; state.actionCounts = 0; state.roles = []; state.devices = []; state.remotePair = null;
   state.backlogs = []; state.backlogItems = []; state.backlogSelected = new Set(); state.progress = []; state.progressDetails = {}; state.progressExpanded = new Set(); state.pendingFiles = [];

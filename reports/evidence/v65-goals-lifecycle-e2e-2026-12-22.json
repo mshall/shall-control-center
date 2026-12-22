@@ -1,0 +1,132 @@
+{
+  "kind": "v65-goals-lifecycle-e2e",
+  "startedAt": "2026-12-22T02:53:09.705Z",
+  "finishedAt": "2026-12-22T02:53:12.188Z",
+  "ok": true,
+  "branch": "swarm/v65-goals-lifecycle",
+  "baseCommit": "e8ea01f",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4"
+  },
+  "runtime": {
+    "dataDirIsTemp": true,
+    "db": ":memory:",
+    "autoStartScheduler": false,
+    "port": 49348,
+    "note": "real createApp + temp dataDir + real migrations; no model/worker/tool/network call — Goal lifecycle HTTP routes only",
+    "projectId": "p_d29d0d3a",
+    "goalId": "goal_c242130430390d83ca"
+  },
+  "checks": {
+    "goalsView": true,
+    "activate": true,
+    "transitionToVerifying": true,
+    "checkpointViaDialog": true,
+    "complete": {
+      "state": "completed",
+      "rationaleStored": true,
+      "percent": 100
+    },
+    "history": true,
+    "archive": true,
+    "restore": {
+      "state": "paused",
+      "isDone": false,
+      "percent": 100
+    },
+    "mutations": [
+      {
+        "method": "POST",
+        "path": "/api/v1/goals/goal_c242130430390d83ca/activate",
+        "status": 200,
+        "code": null
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/goals/goal_c242130430390d83ca/transition",
+        "status": 200,
+        "code": null
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/goals/goal_c242130430390d83ca/meet-checkpoint",
+        "status": 200,
+        "code": null
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/goals/goal_c242130430390d83ca/complete",
+        "status": 200,
+        "code": null
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/goals/goal_c242130430390d83ca/archive",
+        "status": 200,
+        "code": null
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/goals/goal_c242130430390d83ca/restore",
+        "status": 200,
+        "code": null
+      }
+    ]
+  },
+  "screenshots": [
+    "v65-goals-lifecycle-e2e-completed.png",
+    "v65-goals-lifecycle-e2e-history.png",
+    "v65-goals-lifecycle-e2e-restored.png"
+  ],
+  "console": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "requestFailures": []
+  },
+  "limits": [
+    "Headless Chromium at 1440×900 (light) only; no mobile/screen-reader/WKWebView pass.",
+    "Criterion evidence + verification are produced through the real /evidence and /verify HTTP routes (the existing UI exposes only progress/proof rendering, not evidence entry).",
+    "No model inference or provider call is executed; this E2E covers the Goals lifecycle UI + HTTP contract only.",
+    "The browser is headless Chromium driven by playwright-core from the local node_modules cache; no page.route / fetch mocking."
+  ],
+  "goalMutations": [
+    {
+      "method": "POST",
+      "path": "/api/v1/goals/goal_c242130430390d83ca/activate",
+      "status": 200,
+      "code": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/goals/goal_c242130430390d83ca/transition",
+      "status": 200,
+      "code": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/goals/goal_c242130430390d83ca/meet-checkpoint",
+      "status": 200,
+      "code": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/goals/goal_c242130430390d83ca/complete",
+      "status": 200,
+      "code": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/goals/goal_c242130430390d83ca/archive",
+      "status": 200,
+      "code": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/goals/goal_c242130430390d83ca/restore",
+      "status": 200,
+      "code": null
+    }
+  ]
+}
