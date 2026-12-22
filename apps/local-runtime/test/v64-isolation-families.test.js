@@ -1227,7 +1227,6 @@ test('V6.4 A05 isolation: remaining owner-only families stay fail-closed for a n
       seedOwnerProject(runtime);
 
       for (const path of [
-        '/api/v1/state/summary',
         '/api/v1/cost',
         '/api/v1/memory/export',
         '/api/v1/memory/export?projectId=p_w104_owner',
@@ -1239,6 +1238,13 @@ test('V6.4 A05 isolation: remaining owner-only families stay fail-closed for a n
         assert.equal(denied.status, 403, `${path} must stay owner-only: ${await denied.clone().text()}`);
         assert.equal((await denied.json()).code, 'authz/route-not-wired', path);
       }
+      // V6.5 A09 D2: state/summary is a w58-scoped read for any session now;
+      // the second account's counts exclude the owner's project.
+      const summary = await getWithCookie(runtime.app, '/api/v1/state/summary', accounts.other.cookie);
+      assert.equal(summary.status, 200, 'state summary is scoped, not owner-only');
+      const summaryBody = await summary.json();
+      assert.equal(summaryBody.projects, 1, 'state summary excludes the owner project');
+      assert.equal(summaryBody.pendingApprovals, 0, 'state summary excludes the owner approvals');
       // Signed-out requests still get 401 for the same routes.
       assert.equal((await runtime.app.request('http://localhost/api/v1/cost')).status, 401);
       assert.equal((await runtime.app.request('http://localhost/api/v1/memory/export')).status, 401);

@@ -11,9 +11,10 @@
 //     event-producing mutations (body-supplied actor text cannot override it);
 //   * list filtering happens IN SQL BEFORE the service LIMIT, using only the
 //     caller's account / w58-readable projects / w58-readable organizations;
-//   * legacy rows with NULL ownership stay instance-owner-only;
-//   * the instance-owner session and the unconfigured legacy runtime keep
-//     their previous full-feed behaviour;
+//   * legacy rows with NULL ownership stay visible only on the session-free
+//     unconfigured legacy runtime (V6.5 A09 D2: the instance-owner session is
+//     filtered by the same account/tenant/project predicate as any session);
+//   * only the unconfigured legacy runtime keeps the previous full-feed behaviour;
 //   * mutations around these feeds stay owner-only (no privilege escalation)
 //     and a cross-tenant scope id is rejected before any event is written.
 import { test } from 'node:test';
@@ -489,8 +490,11 @@ test('V6.4 0065: model-evolution events carry the session actor and are filtered
       const ownerScoped = await getWithCookie(runtime.app, '/api/v1/model-evolution/events', owner.cookie);
       assert.equal(ownerScoped.status, 200, await ownerScoped.clone().text());
       const ownerIds = (await ownerScoped.json()).events.map((e) => e.id);
-      assert.ok(ownerIds.includes('mpe_legacy_null'), 'instance owner still sees NULL-ownership legacy rows');
-      assert.ok(ownerIds.includes('mpe_d_account'), 'instance owner keeps the unchanged legacy global feed');
+      assert.equal(ownerIds.includes('mpe_legacy_null'), false, 'instance owner no longer sees NULL-ownership legacy rows');
+      assert.equal(ownerIds.includes('mpe_d_account'), false, 'instance owner no longer sees another tenant/account rows');
+      assert.equal(ownerIds.includes('mpe_b_account'), false, 'instance owner no longer sees another account rows');
+      assert.ok(ownerIds.includes('mpe_b_project'), 'rows attributed to the owner own account stay visible');
+      assert.ok(ownerIds.includes('mpe_owner_account'), 'rows attributed to the owner own account stay visible');
 
       const secondEvents = await getWithCookie(runtime.app, '/api/v1/model-evolution/events', second.cookie);
       assert.equal(secondEvents.status, 200, await secondEvents.clone().text());
@@ -587,8 +591,11 @@ test('V6.4 0065: plugin events attribute the session actor, expose only own-acco
 
       const ownerEvents = await getWithCookie(runtime.app, '/api/v1/plugins/w132-plugin/events', owner.cookie);
       assert.equal(ownerEvents.status, 200, await ownerEvents.clone().text());
-      const ownerIds = (await ownerEvents.json()).events.map((e) => e.id);
-      assert.ok(ownerIds.includes('pev_legacy_null'), 'instance owner keeps the legacy feed incl NULL rows');
+      const ownerEventList = (await ownerEvents.json()).events;
+      const ownerIds = ownerEventList.map((e) => e.id);
+      assert.equal(ownerIds.includes('pev_legacy_null'), false, 'instance owner no longer sees NULL-ownership legacy rows');
+      assert.equal(ownerEventList.length, 1, 'instance owner sees only its own-account plugin event');
+      assert.equal(ownerEventList[0].type, 'installed');
 
       const secondEvents = await getWithCookie(runtime.app, '/api/v1/plugins/w132-plugin/events', second.cookie);
       assert.equal(secondEvents.status, 200, await secondEvents.clone().text());
@@ -606,7 +613,8 @@ test('V6.4 0065: plugin events attribute the session actor, expose only own-acco
       assert.equal(missing.status, 200, await missing.clone().text());
       assert.deepEqual((await missing.json()).events, []);
       const missingOwner = await getWithCookie(runtime.app, '/api/v1/plugins/w132-no-such-plugin/events', owner.cookie);
-      assert.equal(missingOwner.status, 404, 'instance owner keeps the legacy missing-plugin 404');
+      assert.equal(missingOwner.status, 200, 'missing plugin is empty for the owner too (no existence oracle)');
+      assert.deepEqual((await missingOwner.json()).events, []);
 
       // LIMIT 100 runs AFTER the own-account predicate: 100 newer owner events
       // must not evict B's older row (ORDER BY created_at DESC).
@@ -724,14 +732,18 @@ test('V6.4 0065: commercial events attribute the session actor and filter by ten
       const ownerList = await getWithCookie(runtime.app, '/api/v1/commercial/events', owner.cookie);
       assert.equal(ownerList.status, 200, await ownerList.clone().text());
       const ownerIds = (await ownerList.json()).events.map((e) => e.id);
-      assert.ok(ownerIds.includes('cme_legacy_null'), 'instance owner still sees NULL-ownership legacy rows');
+      assert.equal(ownerIds.includes('cme_legacy_null'), false, 'instance owner no longer sees NULL-ownership legacy rows');
       assert.ok(!ownerIds.includes('cme_d_tenant'), 'legacy tenant filter still excludes another tenant');
+      assert.ok(ownerIds.includes('cme_owner_org'), 'instance owner sees rows from its readable organization');
+      assert.ok(ownerIds.includes('cme_owner_project'), 'instance owner sees rows from its readable project');
 
       const secondList = await getWithCookie(runtime.app, '/api/v1/commercial/events', second.cookie);
       assert.equal(secondList.status, 200, await secondList.clone().text());
       assert.deepEqual((await secondList.json()).events.map((e) => e.id).sort(),
         ['cme_b_account', 'cme_b_org', 'cme_b_project']);
-      assert.ok(ownerIds.includes('cme_b_account'), 'owner legacy feed includes same-tenant rows');
+      assert.equal(ownerIds.includes('cme_b_account'), false, 'owner feed excludes another account rows');
+      assert.equal(ownerIds.includes('cme_b_org'), false, 'owner feed excludes another account org rows');
+      assert.equal(ownerIds.includes('cme_b_project'), false, 'owner feed excludes another account project rows');
 
       // Query parameters cannot retitle the scope.
       const tampered = await getWithCookie(runtime.app,

@@ -1196,8 +1196,6 @@ test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; prov
         ['POST', '/api/v1/plugins/connections/github/begin', {}],
         ['GET', '/api/v1/integrations/providers/github/connect', undefined],
         ['GET', '/api/v1/game-studio/creative-providers', undefined],
-        ['GET', '/api/v1/progress?projectId=p_w139_a', undefined],
-        ['GET', '/api/v1/state/summary', undefined],
       ];
 
       for (const key of ['a', 'b', 'c']) {
@@ -1250,6 +1248,24 @@ test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; prov
           assert.equal(res.body.code, 'authz/route-not-wired', `${key}: ${method} ${path}`);
         }
 
+        // V6.5 A09 D2: progress and state/summary are w58-scoped for every
+        // session; own project reads work, foreign project reads are 404 authz,
+        // and the summary counts only the caller's accessible rows.
+        const ownProgress = await get(runtime.app,
+          `/api/v1/progress?projectId=${p.projectId}`, p.cookie);
+        assert.equal(ownProgress.status, 200, `${key}: own progress: ${ownProgress.text}`);
+        const foreignProgress = await get(runtime.app,
+          `/api/v1/progress?projectId=${ctx[others[0]].projectId}`, p.cookie);
+        assertAuthzDenied(foreignProgress, `${key}: foreign progress`);
+        const unscopedProgress = await get(runtime.app, '/api/v1/progress', p.cookie);
+        assert.equal(unscopedProgress.status, 200, `${key}: unscoped progress: ${unscopedProgress.text}`);
+        assert.deepEqual(unscopedProgress.body.prompts, [], `${key}: no prompts have been seeded yet`);
+        const ownSummary = await get(runtime.app, '/api/v1/state/summary', p.cookie);
+        assert.equal(ownSummary.status, 200, `${key}: own state summary: ${ownSummary.text}`);
+        assert.equal(ownSummary.body.projects, 1, `${key}: summary counts only the caller's own project`);
+        assert.equal(ownSummary.body.workItems, 0, `${key}: summary excludes other accounts' work items`);
+        assert.equal(ownSummary.body.pendingApprovals, 0, `${key}: summary excludes other accounts' approvals`);
+
         // Ordinary provider accounts: B/C have no provider-account scope. The
         // owner-legacy state never appears in their 403 body.
         const conns = await get(runtime.app, '/api/v1/plugins/connections', p.cookie);
@@ -1257,26 +1273,26 @@ test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; prov
         assert.equal(conns.text.includes(TOKEN), false);
       }
 
-      // Instance owner keeps the documented legacy full feeds (all accounts).
+      // V6.5 A09 D2: the instance owner session uses the same w58 / account /
+      // tenant predicate as every other session; no global legacy feed.
       const ownerModel = await get(runtime.app, '/api/v1/model-evolution/events', ctx.owner.cookie);
       assert.equal(ownerModel.status, 200, ownerModel.text);
-      const ownerModelIds = (ownerModel.body.events ?? []).map((e) => e.id);
-      for (const id of ['mpe_w139_a', 'mpe_w139_b', 'mpe_w139_c', events.legacyModelId]) {
-        assert.ok(ownerModelIds.includes(id), `owner legacy model feed contains ${id}`);
-      }
+      assert.deepEqual(ownerModel.body.events, [], 'owner model feed excludes other accounts and legacy NULL rows');
       const ownerPlugin = await get(runtime.app,
         '/api/v1/plugins/w139-simname-plugin/events', ctx.owner.cookie);
       assert.equal(ownerPlugin.status, 200, ownerPlugin.text);
       const ownerPluginIds = (ownerPlugin.body.events ?? []).map((e) => e.id);
+      assert.equal(ownerPlugin.body.events.length, 1, 'owner plugin feed contains only the owner-installed event');
+      assert.equal(ownerPlugin.body.events[0].type, 'installed');
       for (const id of ['pev_w139_a', 'pev_w139_b', 'pev_w139_c', events.legacyPluginId]) {
-        assert.ok(ownerPluginIds.includes(id), `owner legacy plugin feed contains ${id}`);
+        assert.equal(ownerPluginIds.includes(id), false, `owner plugin feed excludes ${id}`);
       }
       const ownerCommercial = await get(runtime.app, '/api/v1/commercial/events', ctx.owner.cookie);
       assert.equal(ownerCommercial.status, 200, ownerCommercial.text);
-      const ownerCommercialIds = (ownerCommercial.body.events ?? []).map((e) => e.id);
-      for (const id of ['ce_w139_a', 'ce_w139_b', 'ce_w139_c', events.legacyCommercialId]) {
-        assert.ok(ownerCommercialIds.includes(id), `owner legacy commercial feed contains ${id}`);
-      }
+      assert.deepEqual(ownerCommercial.body.events, [], 'owner commercial feed excludes same-tenant account rows');
+      const ownerForeignProgress = await get(runtime.app,
+        `/api/v1/progress?projectId=${ctx.a.projectId}`, ctx.owner.cookie);
+      assertAuthzDenied(ownerForeignProgress, 'owner foreign project progress');
 
       // Provider connections: the owner's scope is its own userKey/workspace
       // only; no B/C account appears. (A/B/C themselves are 403 above, so no
@@ -1479,7 +1495,7 @@ test('V6.5 A05 similar names: explicit read share opens only the shared project 
 //    the Lead to decide; the test pins the current behaviour so a future
 //    wiring change updates it.
 // ---------------------------------------------------------------------------
-test('V6.5 A05 similar names: INSTANCE OWNER legacy fallthrough exposes cross-account counts/progress/events (documented gap)', async () => {
+test('V6.5 A05 similar names: INSTANCE OWNER is w58-scoped like any session (D2 fixed)', async () => {
   const provider = await startIdp();
   try {
     await withSimnameRuntime(provider, async (runtime) => {
@@ -1493,51 +1509,67 @@ test('V6.5 A05 similar names: INSTANCE OWNER legacy fallthrough exposes cross-ac
       const events = seedEventFeeds(runtime, ctx);
       const db = runtime.db;
 
-      // The global state summary is an unfiltered COUNT(*) over the canonical
-      // store: the instance-owner session sees the other accounts' totals.
+      // The state summary is filtered by the caller's w58-accessible ids for
+      // every session, including the instance owner.
       const totalProjects = db.prepare('SELECT COUNT(*) c FROM projects').get().c;
       assert.equal(totalProjects, 4, 'A + B + C + owner project');
       const summary = await get(runtime.app, '/api/v1/state/summary', ctx.owner.cookie);
       assert.equal(summary.status, 200, summary.text);
-      assert.equal(summary.body.projects, totalProjects,
-        'state/summary counts every account\'s projects for the instance owner (legacy)');
-      assert.ok(summary.body.projects > 1, 'cross-account count observed');
+      assert.equal(summary.body.projects, 1,
+        'state/summary counts only the instance owner\'s accessible project');
+      assert.ok(summary.body.projects < totalProjects, 'cross-account projects are excluded');
+      assert.equal(summary.body.workItems, 0, 'state/summary excludes A/B/C work items');
+      assert.equal(summary.body.pendingApprovals, 0, 'state/summary excludes A/B/C approvals');
+      assert.equal(summary.body.devices, 0, 'state/summary excludes other accounts\' devices');
+      assert.equal(summary.body.owner.email, ctx.owner.email);
 
-      // /api/v1/progress has no w58 gate: with A's projectId the owner sees
-      // A's prompts even though the w58 prompt/project routes deny the owner.
+      // /api/v1/progress with an explicit foreign projectId requires w58
+      // project read — the instance owner is denied like any other principal.
       const progress = await get(runtime.app,
         `/api/v1/progress?projectId=${ctx.a.projectId}`, ctx.owner.cookie);
-      assert.equal(progress.status, 200, progress.text);
+      assertAuthzDenied(progress, 'owner foreign project progress');
       for (const id of data.a.promptIds) {
-        assert.ok(progress.text.includes(id), `owner-legacy progress exposes A prompt ${id}`);
+        assert.equal(progress.text.includes(id), false, `owner progress must not expose A prompt ${id}`);
       }
-      assert.equal(progress.text.includes(data.b.promptIds[0]), false,
-        'legacy progress is still restricted to the named project');
+      // The owner's own explicit project and the unscoped list remain readable
+      // and contain only rows from w58-accessible projects (none here).
+      const ownerProgress = await get(runtime.app,
+        `/api/v1/progress?projectId=${ctx.ownerProjectId}`, ctx.owner.cookie);
+      assert.equal(ownerProgress.status, 200, ownerProgress.text);
+      assert.deepEqual(ownerProgress.body.prompts, []);
+      const ownerUnscoped = await get(runtime.app, '/api/v1/progress', ctx.owner.cookie);
+      assert.equal(ownerUnscoped.status, 200, ownerUnscoped.text);
+      assert.deepEqual(ownerUnscoped.body.prompts, [], 'unscoped owner progress excludes A/B/C prompts');
 
-      // And the w58 gate does stop the owner on the wired prompt route.
+      // The w58 gate also stops the owner on the wired prompt route.
       assertAuthzDenied(await get(runtime.app,
         `/api/v1/prompts?projectId=${ctx.a.projectId}`, ctx.owner.cookie), 'owner w58-wired prompts route');
 
-      // Global event feeds: owner sees every attributed account + legacy row.
+      // Event feeds use the same account/tenant/project predicate for the
+      // instance owner: no other-account rows and no legacy NULL-ownership rows.
       const model = await get(runtime.app, '/api/v1/model-evolution/events', ctx.owner.cookie);
       const commercial = await get(runtime.app, '/api/v1/commercial/events', ctx.owner.cookie);
       const plugin = await get(runtime.app, '/api/v1/plugins/w139-simname-plugin/events', ctx.owner.cookie);
       for (const res of [model, commercial, plugin]) assert.equal(res.status, 200, res.text);
-      for (const id of ['mpe_w139_a', 'mpe_w139_b', 'mpe_w139_c', events.legacyModelId]) {
-        assert.ok(model.text.includes(id), `owner model feed includes ${id}`);
+      assert.deepEqual(model.body.events, [], 'owner model feed excludes A/B/C and legacy rows');
+      assert.deepEqual(commercial.body.events, [], 'owner commercial feed excludes same-tenant account rows');
+      const ownerPluginIds = (plugin.body.events ?? []).map((e) => e.id);
+      assert.equal(plugin.body.events.length, 1, 'owner plugin feed has only the owner-installed event');
+      assert.equal(plugin.body.events[0].type, 'installed');
+      for (const id of ['pev_w139_a', 'pev_w139_b', 'pev_w139_c', events.legacyPluginId]) {
+        assert.equal(ownerPluginIds.includes(id), false, `owner plugin feed excludes ${id}`);
       }
-      // The plugin events belong to a plugin installed by the owner (see
-      // test 6); here no plugin row exists, so the owner gets the legacy 404 —
-      // both outcomes prove the owner path does not apply an account predicate.
-      assert.ok([200, 404].includes(plugin.status), 'owner plugin-events path is the legacy owner path');
-      assert.ok(commercial.text.includes('ce_w139_a') && commercial.text.includes('ce_w139_b')
-        && commercial.text.includes('ce_w139_c'), 'owner commercial feed is tenant-wide');
+      for (const id of ['mpe_w139_a', 'mpe_w139_b', 'mpe_w139_c', events.legacyModelId]) {
+        assert.equal(model.text.includes(id), false, `owner model feed excludes ${id}`);
+      }
+      for (const id of ['ce_w139_a', 'ce_w139_b', 'ce_w139_c', events.legacyCommercialId]) {
+        assert.equal(commercial.text.includes(id), false, `owner commercial feed excludes ${id}`);
+      }
 
-      // A/B/C cannot reach any of these owner-legacy routes.
+      // A/B/C stay fail-closed on the remaining owner-only families, while the
+      // now w58-scoped summary/progress return only each caller's own rows.
       for (const key of ['a', 'b', 'c']) {
         for (const path of [
-          '/api/v1/state/summary',
-          `/api/v1/progress?projectId=${ctx[key].projectId}`,
           '/api/v1/plugins/connections',
           '/api/v1/plugins',
           '/api/v1/model-evolution/reviews',
@@ -1547,6 +1579,25 @@ test('V6.5 A05 similar names: INSTANCE OWNER legacy fallthrough exposes cross-ac
           assert.equal(res.status, 403, `${key}: ${path} must stay fail-closed: ${res.status} ${res.text}`);
           assert.equal(res.body.code, 'authz/route-not-wired', `${key}: ${path}`);
         }
+        const ownSummary = await get(runtime.app, '/api/v1/state/summary', ctx[key].cookie);
+        assert.equal(ownSummary.status, 200, `${key}: own state summary: ${ownSummary.text}`);
+        assert.equal(ownSummary.body.projects, 1, `${key}: only its own project is counted`);
+        assert.equal(ownSummary.body.workItems, data[key].counts.workItems, `${key}: own work item count`);
+        assert.equal(ownSummary.body.pendingApprovals, data[key].counts.approvals, `${key}: own approval count`);
+        assert.equal(ownSummary.body.devices, 0, `${key}: no devices are owned by this account`);
+        const ownProgress = await get(runtime.app,
+          `/api/v1/progress?projectId=${ctx[key].projectId}`, ctx[key].cookie);
+        assert.equal(ownProgress.status, 200, `${key}: own project progress: ${ownProgress.text}`);
+        assert.deepEqual((ownProgress.body.prompts ?? []).map((p) => p.id).sort(),
+          [...data[key].promptIds].sort(), `${key}: own project progress lists its own prompts`);
+        const ownUnscoped = await get(runtime.app, '/api/v1/progress', ctx[key].cookie);
+        assert.equal(ownUnscoped.status, 200, `${key}: unscoped progress: ${ownUnscoped.text}`);
+        assert.deepEqual((ownUnscoped.body.prompts ?? []).map((p) => p.id).sort(),
+          [...data[key].promptIds].sort(), `${key}: unscoped progress lists only its own prompts`);
+        const foreignKey = key === 'a' ? 'b' : 'a';
+        assertAuthzDenied(await get(runtime.app,
+          `/api/v1/progress?projectId=${ctx[foreignKey].projectId}`, ctx[key].cookie),
+        `${key}: foreign project progress`);
       }
     });
   } finally { await provider.close(); }

@@ -1455,13 +1455,14 @@ export function createApp({
   // ---------------------------------------------------------------------------
   // V6.4 A05 follow-up: additive event ownership attribution (migration 0065).
   // model_promotion_events / plugin_events / commercial_events gained nullable
-  // account/tenant/project (commercial also organization) columns. For a
-  // non-owner session the predicate runs IN SQL BEFORE the query's LIMIT: only
+  // account/tenant/project (commercial also organization) columns. For every
+  // session principal the predicate runs IN SQL BEFORE the query's LIMIT: only
   // rows explicitly attributed to the caller's own account, one of its
   // w58-readable projects, or (commercial) one of its readable organizations
   // are returned. NULL ownership never matches, so legacy rows remain visible
-  // only on the instance-owner legacy path. The instance owner and the
-  // session-free legacy runtime keep the exact legacy service path.
+  // only on the session-free legacy runtime path. V6.5 A09 (D2): the instance
+  // owner session uses exactly the same predicate and no longer gets a global
+  // feed; only unconfigured auth (no authContext) keeps the legacy service path.
   // ---------------------------------------------------------------------------
   const eventRowIdCeiling = (table) => Number(db.prepare(`SELECT COALESCE(MAX(rowid), 0) AS m FROM ${table}`).get().m);
 
@@ -1539,7 +1540,7 @@ export function createApp({
 
   const modelEvolutionEventsForRequest = (c, { taskCategory = null } = {}) => {
     const ctx = c.get('authContext') ?? null;
-    if (!ctx || authIsInstanceOwner(ctx)) return modelEvolution.events({ taskCategory });
+    if (!ctx) return modelEvolution.events({ taskCategory });
     const args = [ctx.principal.accountId, ctx.principal.tenantId,
       JSON.stringify(authzAccessibleIds(ctx, 'project', 'read'))];
     let sql = `SELECT id, task_category, type, from_identifier, to_identifier, review_id, actor, evidence, created_at
@@ -1553,7 +1554,7 @@ export function createApp({
 
   const pluginEventsForRequest = (c, pluginId, { limit = 100 } = {}) => {
     const ctx = c.get('authContext') ?? null;
-    if (!ctx || authIsInstanceOwner(ctx)) return plugins.events(pluginId, { limit });
+    if (!ctx) return plugins.events(pluginId, { limit });
     // Only events attributed to the caller's own account are visible. The plugin
     // registry itself stays instance-global/owner-only, so a missing or foreign
     // plugin yields the same empty list (no existence oracle).
@@ -1571,7 +1572,7 @@ export function createApp({
 
   const commercialEventsForRequest = (c) => {
     const ctx = c.get('authContext') ?? null;
-    if (!ctx || authIsInstanceOwner(ctx)) return commercial.listEvents({ tenantId: bootstrap.owner.tenant_id });
+    if (!ctx) return commercial.listEvents({ tenantId: bootstrap.owner.tenant_id });
     const rows = db.prepare(`SELECT * FROM commercial_events
       WHERE tenant_id = ?
         AND (account_id = ?
@@ -2553,6 +2554,26 @@ export function createApp({
     // mutators stay on the instance-owner fallthrough.
     if (read && (path === '/api/v1/model-evolution/events' || path === '/api/v1/commercial/events')) return null;
     if (read && /^\/api\/v1\/plugins\/[^/]+\/events$/.test(path)) return null;
+
+    // ---- V6.5 A09 D2: principal-scoped state summary and progress ----------
+    // Both handlers now compute counts / lists from the caller's w58-accessible
+    // projects (never a global table COUNT(*)). They are readable by any signed
+    // in session, and the instance owner is no exception: an owner session only
+    // sees its own account / readable projects / own devices / accessible
+    // approvals. `/progress` with an explicit projectId additionally needs w58
+    // project read BEFORE the handler runs, so a foreign (or cross-tenant) id is
+    // a 404 authz/not-found and a read share works as intended. Session-free
+    // (unconfigured auth) requests never reach this gate and keep the legacy
+    // global behaviour.
+    if (read && path === '/api/v1/state/summary') return null;
+    if (read && path === '/api/v1/progress') {
+      const projectId = c.req.query('projectId');
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+        if (denied) return denied;
+      }
+      return null;
+    }
 
     // ---- V6.5 A05 follow-up: project-scoped notifications --------------------
     // notifications carry no owner column: NOTIFICATION_SCOPE_SQL in the
@@ -3760,19 +3781,53 @@ export function createApp({
   }));
 
   // Verified platform state only — counts derived from the canonical store, never invented.
+  // V6.5 A09 (D2): with a session principal every account-scoped count is
+  // filtered by w58-accessible ids BEFORE it is counted — projects, devices,
+  // work items and pending approvals. The instance owner uses the same filter
+  // as any other session (own account / readable projects / own devices /
+  // accessible approvals), never a global COUNT(*). The provider/model
+  // catalogue remains the shared instance-level configuration (no per-account
+  // rows), and the unconfigured legacy runtime keeps the original global counts.
   app.get('/api/v1/state/summary', (c) => {
-    const count = (sql) => db.prepare(sql).get().c;
+    const count = (sql, ...args) => db.prepare(sql).get(...args).c;
+    const authContext = c.get('authContext') ?? null;
+    const executionPolicies = DEFAULT_EXECUTION_POLICIES;
+    const spendingPolicy = (() => { const p = policy.getPolicy('tenant', 'personal'); return { monthlyAdditionalBudgetCents: p.monthly_additional_budget_cents, categoriesEnabled: p.categoriesEnabled }; })();
+    const cockpit = process.env.SHALL_COCKPIT_URL || 'http://localhost:5467/p/cezar/';
+    if (!authContext) {
+      return c.json({
+        owner: { email: bootstrap.owner.email, displayName: bootstrap.owner.display_name, role: bootstrap.owner.role, bootstrapped: bootstrap.created },
+        projects: count('SELECT COUNT(*) c FROM projects'),
+        devices: count('SELECT COUNT(*) c FROM devices'),
+        providers: count('SELECT COUNT(*) c FROM providers'),
+        models: count('SELECT COUNT(*) c FROM models'),
+        workItems: count('SELECT COUNT(*) c FROM work_items WHERE deleted_at IS NULL'),
+        pendingApprovals: count("SELECT COUNT(*) c FROM approvals WHERE status='pending'"),
+        executionPolicies,
+        spendingPolicy,
+        cockpit,
+      });
+    }
+    const accessibleProjects = JSON.stringify(authzAccessibleIds(authContext, 'project', 'read'));
+    const accessibleDevices = JSON.stringify(authzAccessibleIds(authContext, 'device', 'read'));
+    const accessibleWorkItems = JSON.stringify(authzAccessibleIds(authContext, 'work_item', 'read'));
+    const accessibleApprovals = JSON.stringify(authzAccessibleIds(authContext, 'approval', 'read'));
     return c.json({
-      owner: { email: bootstrap.owner.email, displayName: bootstrap.owner.display_name, role: bootstrap.owner.role, bootstrapped: bootstrap.created },
-      projects: count('SELECT COUNT(*) c FROM projects'),
-      devices: count('SELECT COUNT(*) c FROM devices'),
+      owner: {
+        email: authContext.principal.email ?? bootstrap.owner.email,
+        displayName: authContext.principal.displayName ?? bootstrap.owner.display_name,
+        role: authContext.principal.platformRole ?? bootstrap.owner.role,
+        bootstrapped: bootstrap.created,
+      },
+      projects: count('SELECT COUNT(*) c FROM projects WHERE id IN (SELECT value FROM json_each(?))', accessibleProjects),
+      devices: count('SELECT COUNT(*) c FROM devices WHERE id IN (SELECT value FROM json_each(?))', accessibleDevices),
       providers: count('SELECT COUNT(*) c FROM providers'),
       models: count('SELECT COUNT(*) c FROM models'),
-      workItems: count('SELECT COUNT(*) c FROM work_items WHERE deleted_at IS NULL'),
-      pendingApprovals: count("SELECT COUNT(*) c FROM approvals WHERE status='pending'"),
-      executionPolicies: DEFAULT_EXECUTION_POLICIES,
-      spendingPolicy: (() => { const p = policy.getPolicy('tenant', 'personal'); return { monthlyAdditionalBudgetCents: p.monthly_additional_budget_cents, categoriesEnabled: p.categoriesEnabled }; })(),
-      cockpit: process.env.SHALL_COCKPIT_URL || 'http://localhost:5467/p/cezar/',
+      workItems: count('SELECT COUNT(*) c FROM work_items WHERE deleted_at IS NULL AND id IN (SELECT value FROM json_each(?))', accessibleWorkItems),
+      pendingApprovals: count("SELECT COUNT(*) c FROM approvals WHERE status='pending' AND id IN (SELECT value FROM json_each(?))", accessibleApprovals),
+      executionPolicies,
+      spendingPolicy,
+      cockpit,
     });
   });
 
@@ -8093,7 +8148,7 @@ export function createApp({
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
     try {
-      const result = progress.listProgress({
+      const query = {
         projectId, backlogId: c.req.query('backlogId') ?? null, conversationId: c.req.query('conversationId') ?? null,
         categories: c.req.query('category') ?? c.req.query('categories') ?? null,
         filters: {
@@ -8101,7 +8156,32 @@ export function createApp({
           model: c.req.query('model') ?? null, provider: c.req.query('provider') ?? null,
           from: c.req.query('from') ?? null, to: c.req.query('to') ?? null,
         },
-      });
+      };
+      const authContext = c.get('authContext') ?? null;
+      let result;
+      if (!authContext || projectId) {
+        // Explicit projectId already passed the w58 project-read gate; the
+        // session-free legacy runtime keeps its original unscoped behaviour.
+        result = progress.listProgress(query);
+      } else {
+        // V6.5 A09 (D2): an unscoped session list unions only the caller's
+        // w58-readable projects. Each project's own list runs the same filters
+        // (so a foreign backlogId/conversationId cannot leak either) and the
+        // merged result is re-sorted by createdAt. The instance owner uses
+        // this path too; only the unconfigured legacy runtime stays unfiltered.
+        const accessibleProjectIds = authzAccessibleIds(authContext, 'project', 'read');
+        result = {
+          prompts: [],
+          counts: { all: 0, in_progress: 0, done: 0, blocked: 0, pending: 0, action_required: 0, cancelled: 0 },
+        };
+        for (const accessibleProjectId of accessibleProjectIds) {
+          const part = progress.listProgress({ ...query, projectId: accessibleProjectId });
+          result.prompts.push(...part.prompts);
+          for (const key of Object.keys(result.counts)) result.counts[key] += Number(part.counts?.[key] ?? 0);
+        }
+        result.prompts.sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))
+          || String(b.id ?? '').localeCompare(String(a.id ?? '')));
+      }
       return c.json({ ...result, categories: STATUS_CATEGORIES });
     } catch (error) { return productError(c, error); }
   });
