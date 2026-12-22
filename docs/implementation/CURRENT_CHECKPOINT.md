@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-313 - P0-01/P0-05 real local git integration wiring + P0-11 pure egress core; 2507 tests
+
+**Status: active; core suite 2507/2463/0/44; secret scan 0; no workers.**
+
+- w268 merged (5ef8b3f/42a5297): lifecycleIntegration.js + lifecycleRuntime/app owner routes /api/v1/v7/lifecycle/runs/:id/integration status/enqueue/integrate/lease/requeue/reject; real local git candidate commit/disposable worktree/cherry-pick on base drift/real allowlisted combined checks/exclusive writer token/CAS ref update only after pass; delivered verifiedRefSha; joint failure conflict diagnostics; dirty target untouched; restart resumes once; idempotent replay; 4 integration tests + prior suite. Limits local path only no push/PR/CI, deterministic fake local model/reviewer, checks declared commands only, sync no mid-check heartbeat, no UI/P0-03/P0-11 runtime ledger. P0-01 remains Partial (no real external provider/independent LLM). w269 merged (a624bc6/69cb6c8): egressPolicy.js pure max classification/quarantine/local-only/approval exact digest+destination+channels/8 channels/redacted ledger/redaction 19 tests, unwired. Full suite 2507/2463/0/44; secret scan 1356 files 0.
+
 ## CP-2026-12-22-312 - P0-01 real local worker evidence adapter + P0-05 integration queue pure core; 2484 tests
 
 **Status: active; P0-01/P0-05 Partial; core suite 2484/2440/0/44; secret scan 0; no workers.**
