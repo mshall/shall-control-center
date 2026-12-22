@@ -76,9 +76,19 @@ export function contextHash(context) {
  *
  * @param {import('node:sqlite').DatabaseSync} db canonical store
  * @param {object} input explicit target and safe policy hints
- * @param {{ownerId:string}} options authenticated owner id
+ * @param {{ownerId:string, initiatorAuthorizer?:Function}} options
+ *   ownerId is the authenticated user id for this execution. The legacy check
+ *   requires that user to be an active org member of the project organization.
+ *   A caller that verified an explicit shared-account grant (for example the
+ *   runtime's w58 authorization core) may pass `initiatorAuthorizer`, which is
+ *   consulted ONLY when the legacy membership check fails. It receives the
+ *   immutable project hierarchy of the initiator candidate and must return
+ *   `true` only for an explicitly authorized shared principal. Anything else
+ *   (missing/throwing/non-true) keeps the fail-closed initiator error. This
+ *   option never adds organization membership and never resurrects a legacy
+ *   fallback to a different owner.
  */
-export function createExecutionContext(db, input = {}, { ownerId } = {}) {
+export function createExecutionContext(db, input = {}, { ownerId, initiatorAuthorizer } = {}) {
   const projectId = requiredString(input.projectId, 'projectId', 120);
   const project = db.prepare(`
     SELECT p.id, p.name, p.workspace_id, p.repo_url, p.repo_path,
@@ -94,8 +104,32 @@ export function createExecutionContext(db, input = {}, { ownerId } = {}) {
   if (!initiator || initiator.status !== 'active' || initiator.tenant_id !== project.tenant_id) {
     throw new ExecutionContextError('context/initiator-invalid', 'initiating user is not an active member of the project tenant');
   }
+  // Normalized accounts (0062) are authoritative when present: a suspended
+  // account cannot initiate an execution even if its user row is active.
+  const initiatorAccount = db.prepare('SELECT id, status FROM shall_accounts WHERE user_id = ?').get(initiator.id);
+  if (initiatorAccount && initiatorAccount.status !== 'active') {
+    throw new ExecutionContextError('context/initiator-inactive', 'initiating account is not active');
+  }
   const membership = db.prepare('SELECT 1 AS ok FROM org_members WHERE org_id = ? AND user_id = ?').get(project.org_id, initiator.id);
-  if (!membership) throw new ExecutionContextError('context/initiator-invalid', 'initiating user is not a member of the project organization');
+  let initiatorAllowed = Boolean(membership);
+  if (!initiatorAllowed && typeof initiatorAuthorizer === 'function') {
+    // Shared-account path: the caller has already derived the explicit grant
+    // from the authenticated principal (never a request body field). The
+    // authorizer gets only the DB-derived hierarchy so it can re-check that
+    // the grant covers THIS project/workspace before approving.
+    try {
+      initiatorAllowed = initiatorAuthorizer(Object.freeze({
+        userId: initiator.id,
+        projectId: project.id,
+        workspaceId: project.workspace_id,
+        organizationId: project.org_id,
+        tenantId: project.tenant_id,
+      })) === true;
+    } catch {
+      initiatorAllowed = false;
+    }
+  }
+  if (!initiatorAllowed) throw new ExecutionContextError('context/initiator-invalid', 'initiating user is not a member of the project organization');
 
   const mode = executionMode(input.mode);
   let repositoryId = optionalString(input.repositoryId, 'repositoryId', 120);

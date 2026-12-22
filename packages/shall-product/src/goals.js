@@ -364,9 +364,15 @@ function applyRevisionChanges(current, changes) {
 export class GoalService {
   /**
    * @param {object} db openStore() SQLite handle with the 0063 migration applied.
-   * @param {{now?: () => (Date|string), credentialCheck?: (ref: string, context: object) => boolean, maxOngoingGoals?: number}} [options]
+   * @param {{now?: () => (Date|string), credentialCheck?: (ref: string, context: object) => boolean, maxOngoingGoals?: number,
+   *   authorizeSharedActor?: (input: {userId:string, workspaceId:string, projectId:string|null, organizationId:string, tenantId:string}) => (boolean|{roles?:string[], admin?:boolean}|null)}} [options]
    *   credentialCheck is the integration point for credentials the store does not own;
    *   when a goal declares requiredCredentials and no checker is supplied, resume is blocked.
+   *   authorizeSharedActor is an optional, default-off shared-account adapter: it is
+   *   consulted ONLY when a normalized account has no active organization membership
+   *   for the workspace's organization. Callers wire it to an explicit DB-derived
+   *   share grant (e.g. the w58 principal authorization core). It never adds
+   *   membership and a missing/false/throwing hook leaves the legacy denial in place.
    */
   constructor(db, options = {}) {
     if (!db || typeof db.prepare !== 'function' || typeof db.exec !== 'function') {
@@ -375,12 +381,16 @@ export class GoalService {
     if (options.credentialCheck != null && typeof options.credentialCheck !== 'function') {
       fail('goals/invalid-option', 'credentialCheck must be a function', 500);
     }
+    if (options.authorizeSharedActor != null && typeof options.authorizeSharedActor !== 'function') {
+      fail('goals/invalid-option', 'authorizeSharedActor must be a function', 500);
+    }
     const maxOngoing = options.maxOngoingGoals ?? GOAL_DEFAULT_MAX_ONGOING;
     if (!Number.isInteger(maxOngoing) || maxOngoing < 1 || maxOngoing > GOAL_MAX_ONGOING_LIMIT) {
       fail('goals/invalid-option', `maxOngoingGoals must be an integer between 1 and ${GOAL_MAX_ONGOING_LIMIT}`, 500);
     }
     this.db = db;
     this.credentialCheck = options.credentialCheck ?? null;
+    this.authorizeSharedActor = options.authorizeSharedActor ?? null;
     this.maxOngoingGoals = maxOngoing;
     this.now = typeof options.now === 'function' ? options.now : () => new Date();
   }
@@ -431,7 +441,7 @@ export class GoalService {
    * has an account (0062), otherwise the legacy org_members row. Never trusts roles or
    * tenant ids supplied by a caller.
    */
-  #membership(userId, workspaceId) {
+  #membership(userId, workspaceId, projectId = null) {
     if (typeof userId !== 'string' || !userId) return null;
     const row = this.db.prepare(`SELECT w.id AS workspace_id, w.org_id AS org_id, o.tenant_id AS tenant_id,
         u.id AS user_id, u.status AS user_status, u.role AS user_role, u.tenant_id AS user_tenant_id,
@@ -446,7 +456,7 @@ export class GoalService {
     if (account) {
       if (account.status !== 'active') return null;
       const membership = this.db.prepare('SELECT id, status FROM shall_account_memberships WHERE account_id = ? AND organization_id = ?').get(account.id, row.org_id);
-      if (!membership || membership.status !== 'active') return null;
+      if (!membership || membership.status !== 'active') return this.#sharedMembership(row, userId, workspaceId, projectId);
       const roles = this.db.prepare('SELECT role FROM shall_account_membership_roles WHERE membership_id = ?').all(membership.id).map((r) => r.role);
       return { ...row, roles, admin: roles.includes('org_owner') || roles.includes('org_admin') || row.user_role === 'platform_admin' };
     }
@@ -455,10 +465,34 @@ export class GoalService {
     return { ...row, roles, admin: roles.includes('org_owner') || roles.includes('org_admin') || row.user_role === 'platform_admin' };
   }
 
+  /**
+   * Optional, default-off shared-account adapter. Consulted only after a
+   * normalized account exists but has no active membership for the goal's
+   * organization. The caller supplies a fresh DB-derived grant decision for
+   * THIS workspace; no membership row is written and any error/absence fails
+   * closed (returns null, keeping the legacy not-found behaviour).
+   */
+  #sharedMembership(row, userId, workspaceId, projectId) {
+    if (typeof this.authorizeSharedActor !== 'function') return null;
+    let shared;
+    try {
+      shared = this.authorizeSharedActor(Object.freeze({
+        userId, workspaceId, projectId: typeof projectId === 'string' && projectId ? projectId : null,
+        organizationId: row.org_id, tenantId: row.tenant_id,
+      }));
+    } catch {
+      return null;
+    }
+    if (shared === true) return { ...row, roles: [], admin: false };
+    if (!shared || typeof shared !== 'object' || Array.isArray(shared)) return null;
+    const roles = Array.isArray(shared.roles) ? shared.roles.filter((role) => typeof role === 'string') : [];
+    return { ...row, roles, admin: shared.admin === true };
+  }
+
   /** Read access: an active member of the goal's workspace. Non-members see not-found. */
   #accessible(goal, actorId) {
     if (typeof actorId !== 'string' || !actorId) fail('goals/invalid-input', 'actorId is required', 400, { field: 'actorId' });
-    const membership = this.#membership(actorId, goal.workspace_id);
+    const membership = this.#membership(actorId, goal.workspace_id, goal.project_id ?? null);
     if (!membership) fail('goals/not-found', 'goal not found', 404, { goalId: goal.id });
     return membership;
   }
@@ -712,7 +746,7 @@ export class GoalService {
 
   #preflightBlockers(goal, content, purpose, revisionHash) {
     const blockers = [];
-    const membership = this.#membership(goal.owner_user_id, goal.workspace_id);
+    const membership = this.#membership(goal.owner_user_id, goal.workspace_id, goal.project_id ?? null);
     if (!membership) blockers.push({ code: 'owner_membership_inactive', message: 'the goal owner is no longer an active member of the workspace', ownerUserId: goal.owner_user_id });
     if ((content.budget.limitUsd > 0 && goal.budget_spent_usd >= content.budget.limitUsd) || goal.budget_spent_usd > content.budget.limitUsd) {
       blockers.push({ code: 'budget_exhausted', message: 'the goal budget is exhausted', limitUsd: content.budget.limitUsd, spentUsd: goal.budget_spent_usd });
@@ -818,7 +852,8 @@ export class GoalService {
     if (!isRecord(input)) fail('goals/invalid-input', 'goal input must be an object');
     const actorId = idField(input.actorId, 'actorId', { required: true, max: 200 });
     const workspaceId = idField(input.workspaceId, 'workspaceId', { required: true, max: 200 });
-    const membership = this.#membership(actorId, workspaceId);
+    const requestedProjectId = typeof input.projectId === 'string' && input.projectId ? input.projectId : null;
+    const membership = this.#membership(actorId, workspaceId, requestedProjectId);
     if (!membership) fail('goals/workspace-not-found', 'workspace not found for this actor', 404, { workspaceId });
     const content = normalizeNewContent(input);
     const errors = this.#validateCandidate(content, { workspaceId, tenantId: membership.tenant_id });
@@ -859,7 +894,7 @@ export class GoalService {
     const actorId = idField(input.actorId, 'actorId', { required: true, max: 200 });
     if (input.workspaceId != null) {
       const workspaceId = idField(input.workspaceId, 'workspaceId', { max: 200 });
-      if (!this.#membership(actorId, workspaceId)) fail('goals/workspace-not-found', 'workspace not found for this actor', 404, { workspaceId });
+      if (!this.#membership(actorId, workspaceId, input.projectId ?? null)) fail('goals/workspace-not-found', 'workspace not found for this actor', 404, { workspaceId });
     }
     if (input.state != null && !GOAL_STATES.includes(input.state)) {
       fail('goals/invalid-input', `state must be one of ${GOAL_STATES.join(', ')}`, 400, { field: 'state' });
@@ -871,7 +906,7 @@ export class GoalService {
       : this.db.prepare('SELECT * FROM goals ORDER BY updated_at DESC, id ASC').all();
     const items = [];
     for (const goal of all) {
-      if (!this.#membership(actorId, goal.workspace_id)) continue;
+      if (!this.#membership(actorId, goal.workspace_id, goal.project_id ?? null)) continue;
       if (input.ownerUserId != null && goal.owner_user_id !== input.ownerUserId) continue;
       if (input.projectId != null && (goal.project_id ?? null) !== input.projectId) continue;
       if (input.state != null) {
@@ -1354,7 +1389,7 @@ export class GoalService {
     if (!policy.requiredFor.includes(scope)) fail('goals/invalid-input', `approval scope ${scope} is not required by this goal policy`, 400, { field: 'scope' });
     const eligible = goal.owner_user_id === actorId || (policy.mode === 'designated' && policy.approvers.includes(actorId));
     if (!eligible) fail('goals/forbidden', 'actor is not an eligible approver for this goal', 403, { goalId: goal.id });
-    if (!this.#membership(actorId, goal.workspace_id)) fail('goals/not-found', 'goal not found', 404, { goalId: goal.id });
+    if (!this.#membership(actorId, goal.workspace_id, goal.project_id ?? null)) fail('goals/not-found', 'goal not found', 404, { goalId: goal.id });
     const id = this.#newId('gapr');
     const now = this.#nowIso();
     return this.#transaction(() => {

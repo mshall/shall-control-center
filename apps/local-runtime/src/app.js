@@ -71,7 +71,7 @@ import {
 // V6.4 §5 route gate: DB-derived session context + central resource authorization.
 // Direct source import keeps packages/shall-product/src/index.js untouched.
 import {
-  PrincipalAuthorizationService, PrincipalAuthorizationError,
+  PrincipalAuthorizationService, PrincipalAuthorizationError, roleCan,
 } from '../../../packages/shall-product/src/principalAuthorization.js';
 // V6.4 §5 explicit per-resource shares (migration 0064). Direct source import;
 // the shared package index stays untouched so this stays additive.
@@ -618,7 +618,11 @@ export function createApp({
   // the server-bound bootstrap owner; never a request field. No credential
   // checker is invented here, so goals that declare requiredCredentials stay
   // blocked on activate/resume until a real checker is wired.
-  const goals = new GoalService(db);
+  // V6.4 A09: an explicitly shared account (verified w58 share grant, no org
+  // membership) is admitted to goal reads/writes for that shared workspace
+  // only through the default-off adapter below. Legacy behaviour and normal
+  // membership checks are untouched when the adapter is absent/returns null.
+  const goals = new GoalService(db, { authorizeSharedActor: (input) => goalSharedActorAccess(input) });
   // Register the fresh bootstrap workspace as its organization's explicit
   // default. `bootstrapOwner()` only returns workspaceId/orgId when it created
   // the row; a reused database returns `created: false`, in which case we never
@@ -738,6 +742,107 @@ export function createApp({
     now: () => new Date(authNowMs()),
     shareProvider: resourceShareService.shareProvider,
   });
+  // ---------------------------------------------------------------------------
+  // V6.4 A09 — per-principal execution isolation helpers.
+  // A shared account is never turned into an organization member. Instead the
+  // same DB-backed explicit share provider that authorized the request is
+  // re-read at every execution boundary, scoped to the initiating user and the
+  // concrete project/workspace. Anything missing, expired, revoked or of the
+  // wrong action fails closed (safe blocked state — never a fallback to owner).
+  // ---------------------------------------------------------------------------
+  function shareGrantsForUser(userId) {
+    try {
+      if (typeof userId !== 'string' || !userId) return null;
+      const account = db.prepare('SELECT id, status FROM shall_accounts WHERE user_id = ?').get(userId);
+      if (!account || account.status !== 'active') return null;
+      const grants = resourceShareService.shareProvider({
+        accountId: account.id, userId, now: new Date(authNowMs()),
+      });
+      return { accountId: account.id, grants: Array.isArray(grants) ? grants : [] };
+    } catch {
+      return null;
+    }
+  }
+  function grantCoversProjectWorkspace(grant, project) {
+    if (!grant || typeof grant !== 'object' || !Array.isArray(grant.actions)) return false;
+    if (grant.resourceType === 'workspace') return grant.resourceId === project.workspace_id;
+    if (grant.resourceType === 'project') return grant.resourceId === project.id;
+    return false;
+  }
+  function goalSharedActorAccess(input) {
+    try {
+      const userId = input?.userId;
+      const workspaceId = input?.workspaceId;
+      const requestedProjectId = typeof input?.projectId === 'string' && input.projectId ? input.projectId : null;
+      if (typeof userId !== 'string' || !userId || typeof workspaceId !== 'string' || !workspaceId) return null;
+      const workspace = db.prepare(`SELECT w.id, w.org_id, o.tenant_id FROM workspaces w
+        JOIN organizations o ON o.id = w.org_id WHERE w.id = ?`).get(workspaceId);
+      if (!workspace) return null;
+      const user = db.prepare('SELECT id, tenant_id, status FROM users WHERE id = ?').get(userId);
+      if (!user || user.status !== 'active' || user.tenant_id !== workspace.tenant_id) return null;
+      const shared = shareGrantsForUser(userId);
+      if (!shared) return null;
+      const projectIds = new Set(db.prepare('SELECT id FROM projects WHERE workspace_id = ?')
+        .all(workspaceId).map((row) => row.id));
+      let canRead = false;
+      let canWrite = false;
+      for (const grant of shared.grants) {
+        const applies = (grant.resourceType === 'workspace' && grant.resourceId === workspaceId)
+          || (grant.resourceType === 'project' && requestedProjectId !== null
+            && grant.resourceId === requestedProjectId && projectIds.has(grant.resourceId));
+        if (!applies) continue;
+        if (grant.actions.includes('read')) canRead = true;
+        if (grant.actions.some((action) => ['write', 'delete', 'manage', 'approve'].includes(action))) canWrite = true;
+      }
+      if (!canRead && !canWrite) return null;
+      // `admin` mirrors the write capability the HTTP gate already required for
+      // goal mutations; reads stay possible with a read-only share.
+      return { roles: canWrite ? ['engineer'] : ['observer'], admin: canWrite };
+    } catch {
+      return null;
+    }
+  }
+  function membershipRolesForOrg(userId, orgId) {
+    const account = db.prepare('SELECT id, status FROM shall_accounts WHERE user_id = ?').get(userId);
+    if (account) {
+      if (account.status !== 'active') return null;
+      const membership = db.prepare('SELECT id, status FROM shall_account_memberships WHERE account_id = ? AND organization_id = ?')
+        .get(account.id, orgId);
+      if (!membership || membership.status !== 'active') return [];
+      return db.prepare('SELECT role FROM shall_account_membership_roles WHERE membership_id = ?')
+        .all(membership.id).map((row) => row.role);
+    }
+    const legacy = db.prepare('SELECT org_role FROM org_members WHERE org_id = ? AND user_id = ?').get(orgId, userId);
+    return legacy?.org_role ? [legacy.org_role] : [];
+  }
+  // Is this initiating user still allowed to run a prompt / dispatch in the
+  // project's own hierarchy? `mode` selects the minimum action: execute for
+  // execute/autonomous runs, read otherwise. Re-read from DB every call.
+  function principalExecutionBasis(userId, projectId, mode = 'execute') {
+    const project = db.prepare(`SELECT p.id, p.workspace_id, w.org_id, o.tenant_id
+      FROM projects p JOIN workspaces w ON w.id = p.workspace_id
+      JOIN organizations o ON o.id = w.org_id WHERE p.id = ?`).get(projectId);
+    if (!project) return { allowed: false, code: 'authz/not-found' };
+    const user = db.prepare('SELECT id, tenant_id, status FROM users WHERE id = ?').get(userId);
+    if (!user || user.status !== 'active' || user.tenant_id !== project.tenant_id) {
+      return { allowed: false, code: 'execution/initiator-invalid' };
+    }
+    const executeMode = ['execute', 'autonomous'].includes(mode);
+    const roles = membershipRolesForOrg(userId, project.org_id);
+    if (roles === null) return { allowed: false, code: 'execution/initiator-invalid' };
+    if (roles.some((role) => roleCan(role, executeMode ? 'execute' : 'read'))) {
+      return { allowed: true, basis: 'membership', project };
+    }
+    const shared = shareGrantsForUser(userId);
+    if (!shared) return { allowed: false, code: executeMode ? 'authz/execute-share-required' : 'authz/not-found' };
+    const grants = shared.grants.filter((grant) => grantCoversProjectWorkspace(grant, project));
+    if (executeMode) {
+      if (grants.some((grant) => grant.actions.includes('execute'))) return { allowed: true, basis: 'share', project };
+    } else if (grants.some((grant) => grant.actions.some((action) => ['read', 'write', 'execute'].includes(action)))) {
+      return { allowed: true, basis: 'share', project };
+    }
+    return { allowed: false, code: executeMode ? 'authz/execute-share-required' : 'authz/not-found' };
+  }
   // V6.4 §11 / O04 scoped emergency controls (w63 service, additive wiring).
   // Constructing the service runs ensureEmergencySchema(db) once at boot: the
   // additive emergency_* tables plus the DB dispatch-gate triggers exist before
@@ -3872,7 +3977,14 @@ export function createApp({
       const cur = db.prepare('SELECT stage FROM work_items WHERE id = ?').get(wiId);
       if (!cur || cur.stage === to) return;
       if (['done', 'cancelled', 'failed', 'rolled_back'].includes(cur.stage)) return;
-      workflow.transition(wiId, { to, evidence, actor: 'shall-runtime' });
+      // V6.4 A09: the work-item transition is attributed to the prompt's
+      // DB-derived initiating principal (legacy owner for unconfigured runs).
+      let actor = 'shall-runtime';
+      try {
+        const ctx = JSON.parse(db.prepare('SELECT context_json FROM prompt_runs WHERE id = ?').get(runId)?.context_json ?? 'null');
+        if (ctx && typeof ctx.initiatingUserId === 'string' && ctx.initiatingUserId) actor = ctx.initiatingUserId;
+      } catch { /* keep the system actor for legacy contexts */ }
+      workflow.transition(wiId, { to, evidence, actor });
       pushStep(runId, 'Workflow', `${cur.stage} → ${to}`);
     } catch (error) {
       pushStep(runId, 'Workflow note', `${to} not applied: ${error.message}`);
@@ -3957,11 +4069,27 @@ export function createApp({
       const cancelled = () => signal.aborted;
       const ctx = JSON.parse(run.context_json ?? 'null');
       if (!ctx || ctx.projectId !== run.project_id) throw new Error('run has no valid immutable execution context');
+      // V6.4 A09: re-derive — never snapshot — the initiating principal's
+      // authority at claim time. A shared grant that was revoked/expired (or a
+      // principal that lost the role) blocks the run before any work item,
+      // checkpoint, provider or shell side effect. Legacy owner runs keep the
+      // owner membership path unchanged.
+      const runInitiatorId = typeof ctx.initiatingUserId === 'string' && ctx.initiatingUserId
+        ? ctx.initiatingUserId : GOAL_ACTOR;
+      const initiatorAuthorization = principalExecutionBasis(runInitiatorId, run.project_id, run.mode);
+      if (!initiatorAuthorization.allowed) {
+        pushStep(run.id, 'Execution principal', `blocked: ${initiatorAuthorization.code}`);
+        return {
+          status: 'blocked',
+          error: 'the initiating principal is no longer authorized to run in this project',
+          code: initiatorAuthorization.code,
+        };
+      }
       const promptMode = run.permission_mode ?? 'auto';
-      permissions.resolvePromptPermission({ projectId: run.project_id, userId: bootstrap.owner.id, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null });
+      permissions.resolvePromptPermission({ projectId: run.project_id, userId: runInitiatorId, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null });
       let manualApprovedOnce = false;
       if (promptMode === 'manual' && ['execute','autonomous'].includes(run.mode)) {
-        try { permissions.claimManualProposal({ id: run.manual_proposal_id, promptId: run.id, userId: bootstrap.owner.id, projectId: run.project_id }); manualApprovedOnce = true; pushStep(run.id, 'Manual approval consumed', 'one-shot owner approval for this run'); }
+        try { permissions.claimManualProposal({ id: run.manual_proposal_id, promptId: run.id, userId: runInitiatorId, projectId: run.project_id }); manualApprovedOnce = true; pushStep(run.id, 'Manual approval consumed', 'one-shot owner approval for this run'); }
         catch (error) { return { status: 'blocked', error: error.message, code: error.code ?? 'permission/manual-approval-required' }; }
       }
       let runSignal = signal;
@@ -4108,7 +4236,7 @@ export function createApp({
       pushStep(run.id, 'Directory authorized', target.directory);
       if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
 
-      const assertPermissionStillValid = () => { if (promptMode === 'full_admin') permissions.resolvePromptPermission({ projectId: run.project_id, userId: bootstrap.owner.id, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null }); };
+      const assertPermissionStillValid = () => { if (promptMode === 'full_admin') permissions.resolvePromptPermission({ projectId: run.project_id, userId: runInitiatorId, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null }); };
       assertPermissionStillValid();
       if (decision.capacity.type === 'provider_cli') {
         const kind = decision.capacity.kind;
@@ -4209,11 +4337,20 @@ export function createApp({
 
   // -------------------------------------------------------------------------
   // V6.5 §3/§4 — inline queue + Goal dispatch guard helpers.
-  // Owner is always the server-bound bootstrap owner; workspace/project come
-  // from validated DB rows. No request body field is trusted as identity,
+  // V6.4 A09: the actor is the verified session principal when auth is
+  // configured, else the legacy server-bound bootstrap owner. Workspace/project
+  // come from validated DB rows. No request body field is trusted as identity,
   // ownership, workspace or project scope.
   // -------------------------------------------------------------------------
   const GOAL_ACTOR = bootstrap.owner.id;
+  const goalActorFor = (c) => c?.get?.('authContext')?.principal?.userId ?? GOAL_ACTOR;
+  const runActorId = (run) => {
+    try {
+      const parsed = JSON.parse(run?.context_json ?? 'null');
+      if (parsed && typeof parsed.initiatingUserId === 'string' && parsed.initiatingUserId) return parsed.initiatingUserId;
+    } catch { /* legacy context */ }
+    return GOAL_ACTOR;
+  };
   const QUEUE_UNDO_WINDOW_MS = Number.isFinite(queueUndoWindowMs) && queueUndoWindowMs >= 0 ? Math.floor(queueUndoWindowMs) : 60_000;
   const QUEUE_CANCEL_ACK_TIMEOUT_MS = Number.isFinite(queueCancelAckTimeoutMs) && queueCancelAckTimeoutMs > 0 ? Math.floor(queueCancelAckTimeoutMs) : 5_000;
   const QUEUE_COMMAND_PREFIX = 'v65q:';
@@ -4281,7 +4418,7 @@ export function createApp({
     for (const attachment of goalAttachmentRowsForPrompt(run)) {
       let view = cache.get(attachment.goal_id);
       if (view === undefined) {
-        try { view = goals.get({ goalId: attachment.goal_id, actorId: GOAL_ACTOR }); } catch { view = null; }
+        try { view = goals.get({ goalId: attachment.goal_id, actorId: runActorId(run) }); } catch { view = null; }
         cache.set(attachment.goal_id, view);
       }
       if (!view) continue;
@@ -4368,10 +4505,11 @@ export function createApp({
     const attachments = goalAttachmentRowsForPrompt(run);
     if (!attachments.length) return [];
     const reasons = [];
+    const actorId = runActorId(run);
     const binding = promptModelBinding(run);
     for (const attachment of attachments) {
       let view;
-      try { view = goals.get({ goalId: attachment.goal_id, actorId: GOAL_ACTOR }); }
+      try { view = goals.get({ goalId: attachment.goal_id, actorId }); }
       catch (error) { reasons.push({ code: 'goal_not_found', goalId: attachment.goal_id, message: error?.message ?? 'goal not found' }); continue; }
       if (!view.dispatch.allowed) {
         for (const reason of view.dispatch.reasons) reasons.push({ ...reason, goalId: view.id, goalTitle: view.title });
@@ -4380,7 +4518,7 @@ export function createApp({
       const restrictsModelName = (policy.allowed?.length ?? 0) > 0 || (policy.denied?.length ?? 0) > 0;
       if (binding.identifier) {
         try {
-          const checked = goals.checkModelPolicy({ goalId: view.id, actorId: GOAL_ACTOR, model: binding.identifier, local: binding.local });
+          const checked = goals.checkModelPolicy({ goalId: view.id, actorId, model: binding.identifier, local: binding.local });
           for (const violation of checked.violations ?? []) reasons.push({ ...violation, goalId: view.id, goalTitle: view.title, model: binding.identifier });
         } catch (error) {
           if (error instanceof GoalError) reasons.push({ code: error.code ?? 'goals/model-policy-error', goalId: view.id, goalTitle: view.title, message: error.message });
@@ -4615,7 +4753,7 @@ export function createApp({
     for (const attachment of goalAttachmentRowsForPrompt(restored)) {
       try {
         const kind = Number(restored.attempts ?? 0) > 1 ? 'retry' : (restored.scheduled_for ? 'scheduled' : 'dispatch');
-        const claim = goals.claimDispatch({ goalId: attachment.goal_id, actorId: GOAL_ACTOR, kind, promptRunId: restored.id });
+        const claim = goals.claimDispatch({ goalId: attachment.goal_id, actorId: runActorId(restored), kind, promptRunId: restored.id });
         pushStep(run.id, 'Goal dispatch claimed', `goal ${attachment.goal_id} · round ${claim.round}/${claim.maxRounds}`);
       } catch (error) {
         if (!(error instanceof GoalError) && error?.name !== 'GoalError') throw error;
@@ -4659,6 +4797,10 @@ export function createApp({
 
   app.post('/api/v1/prompts', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    // V6.4 A09: attribute the prompt context and all child records to the
+    // verified session principal (legacy unconfigured mode keeps the owner).
+    const authContext = c.get('authContext') ?? null;
+    const actorUserId = authContext?.principal?.userId ?? bootstrap.owner.id;
     if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
     if (!body.projectId) return c.json({ error: 'projectId is required; the UI active project is not an execution target' }, 400);
     const commandId = body.commandId ?? c.req.header('idempotency-key') ?? null;
@@ -4683,7 +4825,7 @@ export function createApp({
     let requestedGoal = null;
     if (body.goalId != null) {
       if (typeof body.goalId !== 'string' || !body.goalId.trim()) return c.json({ error: 'goalId must be a non-empty string', code: 'goals/invalid-input' }, 400);
-      try { requestedGoal = goals.get({ goalId: body.goalId.trim(), actorId: GOAL_ACTOR }); }
+      try { requestedGoal = goals.get({ goalId: body.goalId.trim(), actorId: actorUserId }); }
       catch (error) { return queueErrorResponse(c, error); }
       const projectRow = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(body.projectId);
       if (!projectRow) return c.json({ error: 'project not found' }, 404);
@@ -4715,9 +4857,40 @@ export function createApp({
     }
     const permissionMode = body.permissionMode ?? 'auto';
     let promptPermission;
-    try { promptPermission = permissions.resolvePromptPermission({ projectId: body.projectId, userId: bootstrap.owner.id, permissionMode, permissionGrantId: body.permissionGrantId ?? null }); }
+    try { promptPermission = permissions.resolvePromptPermission({ projectId: body.projectId, userId: actorUserId, permissionMode, permissionGrantId: body.permissionGrantId ?? null }); }
     catch (error) { return c.json({ error: error.message, code: error.code ?? 'permission/invalid' }, 400); }
     const requestedMode = body.mode ?? 'ask';
+    // A shared principal may create an execute/autonomous prompt only when the
+    // explicit execute action still covers the project's workspace + project.
+    // A write-only share can still create conversational prompts (w98) but can
+    // never schedule engineering execution by escalating mode through the body.
+    if (authContext && ['execute', 'autonomous'].includes(requestedMode)) {
+      const projectRow = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(body.projectId);
+      if (!projectRow) return c.json({ error: 'project not found' }, 404);
+      try {
+        principalAuthz.assertExecutionTarget(authContext, {
+          workspaceId: projectRow.workspace_id, projectId: projectRow.id, action: 'execute',
+        });
+      } catch (error) { return authzErrorResponse(c, error); }
+    }
+    // A non-owner authenticated principal cannot request owner-only policy
+    // escalation through the prompt body either (same clamp as execute route).
+    if (authContext && !authIsInstanceOwner(authContext)) {
+      if (body.permissionProfile === 'owner-authorized') {
+        return c.json({
+          error: 'the owner-authorized permission profile is reserved to the instance owner',
+          code: 'execution/permission-escalation',
+        }, 403);
+      }
+      const requestedPolicy = body.executionPolicy && typeof body.executionPolicy === 'object' && !Array.isArray(body.executionPolicy)
+        ? body.executionPolicy : {};
+      if (requestedPolicy.network === 'allow-explicit' || requestedPolicy.selfModification === true || requestedPolicy.allowFallback === true) {
+        return c.json({
+          error: 'network, self-modification and fallback execution policy escalation cannot be requested by a non-owner principal',
+          code: 'execution/policy-escalation',
+        }, 403);
+      }
+    }
     const manualApprovalRequired = permissionMode === 'manual' && ['execute','autonomous'].includes(requestedMode);
     const effectivePermissionProfile = permissionMode === 'full_admin' ? (['execute','autonomous'].includes(requestedMode) ? 'owner-authorized' : undefined) : permissionMode === 'manual' ? (manualApprovalRequired ? 'workspace-write' : 'read-only') : (['ask-only','read-only','project-default'].includes(body.permissionProfile) ? body.permissionProfile : undefined);
     const requestedModelId = body.modelId == null || body.modelId === '' || body.modelId === 'auto' ? null : String(body.modelId);
@@ -4741,7 +4914,15 @@ export function createApp({
         environment: body.environment,
         executionPolicy: body.executionPolicy,
         mode: requestedMode,
-      }, { ownerId: bootstrap.owner.id });
+      }, {
+        ownerId: actorUserId,
+        initiatorAuthorizer: authContext
+          ? () => principalAuthz.check(authContext, {
+            type: 'project', id: body.projectId,
+            action: ['execute', 'autonomous'].includes(requestedMode) ? 'execute' : 'write',
+          }).allowed === true
+          : undefined,
+      });
     } catch (error) {
       return c.json({ error: error.message, code: error.code ?? 'context/invalid' }, 400);
     }
@@ -4801,7 +4982,7 @@ export function createApp({
     }
     persistExecutionContext(db, ctx, { promptRunId: id });
     if (requestedGoal) {
-      try { goals.attach({ goalId: requestedGoal.id, actorId: GOAL_ACTOR, promptRunId: id }); }
+      try { goals.attach({ goalId: requestedGoal.id, actorId: actorUserId, promptRunId: id }); }
       catch (error) { return queueErrorResponse(c, error); }
       const inserted = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id);
       const goalBlockers = promptHoldBlockers(inserted);
@@ -4815,7 +4996,7 @@ export function createApp({
     }
     let proposal = null;
     if (manualApprovalRequired) {
-      proposal = permissions.createProposal({ userId: bootstrap.owner.id, projectId: ctx.projectId, promptId: id, requestedMode, payload: { promptText: body.promptText, title, requestedMode, requestedRole, conversationId: conversation.id, backlogId, attachmentIds }, ttlSeconds: 3600 });
+      proposal = permissions.createProposal({ userId: actorUserId, projectId: ctx.projectId, promptId: id, requestedMode, payload: { promptText: body.promptText, title, requestedMode, requestedRole, conversationId: conversation.id, backlogId, attachmentIds }, ttlSeconds: 3600 });
       db.prepare('UPDATE prompt_runs SET manual_proposal_id = ?, updated_at = ? WHERE id = ?').run(proposal.id, new Date().toISOString(), id);
       pushStep(id, 'Manual approval required', `proposal ${proposal.id} · scope project ${ctx.projectId} · expires ${proposal.expiresAt}`);
     }
@@ -5293,14 +5474,50 @@ export function createApp({
     if (scope.error) return c.json({ error: scope.error }, scope.status);
     const item = workItemInProject(c.req.param('workItemId'), scope.projectId);
     if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
+    // V6.4 A09: the execution's initiating principal is the verified session
+    // user (never body fields), and dispatch inputs are bounded for any
+    // authenticated principal that is not the instance owner: they cannot
+    // spend the owner's budget authorization or self-grant owner-only policies
+    // through the request body. Legacy unconfigured runtime is unchanged.
+    const authContext = c.get('authContext') ?? null;
+    const initiatorUserId = authContext?.principal?.userId ?? bootstrap.owner.id;
+    const authenticatedNonOwner = Boolean(authContext && !authIsInstanceOwner(authContext));
+    const category = body.category ?? 'B';
+    if (authenticatedNonOwner) {
+      if (!['A', 'B'].includes(category)) {
+        return c.json({
+          error: 'a shared or non-owner execution is limited to free/existing-subscription categories A/B; it does not inherit the instance owner\'s budget authorization',
+          code: 'execution/budget-not-inherited',
+        }, 403);
+      }
+      if (body.permissionProfile === 'owner-authorized') {
+        return c.json({
+          error: 'the owner-authorized permission profile is reserved to the instance owner; it cannot be self-granted by request body',
+          code: 'execution/permission-escalation',
+        }, 403);
+      }
+      const requestedPolicy = body.executionPolicy && typeof body.executionPolicy === 'object' && !Array.isArray(body.executionPolicy)
+        ? body.executionPolicy : {};
+      if (requestedPolicy.network === 'allow-explicit' || requestedPolicy.selfModification === true || requestedPolicy.allowFallback === true) {
+        return c.json({
+          error: 'network, self-modification and fallback execution policy escalation cannot be requested by a non-owner principal',
+          code: 'execution/policy-escalation',
+        }, 403);
+      }
+    }
     try {
       const ctx = createExecutionContext(db, {
         projectId: item.project_id, repositoryId: body.repositoryId, worktreeId: body.worktreeId,
         agentId: body.agentId, mode: 'execute', permissionProfile: body.permissionProfile,
         executionPolicy: body.executionPolicy,
-      }, { ownerId: bootstrap.owner.id });
+      }, {
+        ownerId: initiatorUserId,
+        initiatorAuthorizer: authContext
+          ? () => principalAuthz.check(authContext, { type: 'project', id: item.project_id, action: 'execute' }).allowed === true
+          : undefined,
+      });
       const result = await executor.dispatch({
-        workItemId: item.id, provider: body.provider ?? 'codex', category: body.category ?? 'B',
+        workItemId: item.id, provider: body.provider ?? 'codex', category,
         context: ctx, progress: () => {},
       });
       const code = result.status === 'completed' ? 200 : result.status === 'blocked' ? 403 : result.status.startsWith('waiting') ? 202 : 500;
@@ -6164,11 +6381,13 @@ export function createApp({
   //   POST   /api/v1/goals/:id/evidence        append evidence (optionally criterion-bound)
   //   POST   /api/v1/goals/:id/verify          record a verified/rejected criterion verdict
   //   GET    /api/v1/goals/:id/progress        progress + proof trail
-  // The owner is always bootstrap.owner.id. Workspace/project come from
-  // validated DB rows (a project fixes its workspace; a workspace must belong to
-  // the bootstrap owner). Caller-supplied actorId/ownerUserId/tenantId are ignored.
+  // V6.4 A09: the owner/actor is the verified session principal when auth is
+  // configured, else the legacy bootstrap owner. Workspace/project come from
+  // validated DB rows (a project fixes its workspace) and the route gate has
+  // already authorized the action. Caller-supplied actorId/ownerUserId/tenantId
+  // are ignored.
   // =========================================================================
-  const goalCreateTarget = (body) => {
+  const goalCreateTarget = (body, actorId = GOAL_ACTOR, authConfigured = false) => {
     const projectId = body.projectId;
     const requestedWorkspaceId = body.workspaceId;
     if (projectId != null && projectId !== '') {
@@ -6184,7 +6403,15 @@ export function createApp({
       queueFail(400, 'goals/workspace-required', 'projectId or workspaceId is required; no workspace is selected automatically');
     }
     let workspaceId = null;
-    try { workspaceId = workspaceLifecycle.get({ ownerId: GOAL_ACTOR, workspaceId: requestedWorkspaceId }).id; } catch { workspaceId = null; }
+    if (!authConfigured) {
+      try { workspaceId = workspaceLifecycle.get({ ownerId: actorId, workspaceId: requestedWorkspaceId }).id; } catch { workspaceId = null; }
+    }
+    if (!workspaceId) {
+      // In auth mode the w67 gate already authorized this workspace id for the
+      // session principal (including an explicit share). The row must exist.
+      const workspaceRow = db.prepare('SELECT id FROM workspaces WHERE id = ?').get(requestedWorkspaceId);
+      workspaceId = workspaceRow?.id ?? null;
+    }
     if (!workspaceId) queueFail(404, 'goals/workspace-not-found', 'workspace not found for the bootstrap owner');
     return { projectId: null, workspaceId };
   };
@@ -6196,7 +6423,7 @@ export function createApp({
       const state = c.req.query('state') || undefined;
       const ownerUserId = c.req.query('ownerUserId') || undefined;
       const listed = goals.list({
-        actorId: GOAL_ACTOR, workspaceId, projectId, state, ownerUserId,
+        actorId: goalActorFor(c), workspaceId, projectId, state, ownerUserId,
         includeArchived: flag('includeArchived'), includeDeleted: flag('includeDeleted'),
       });
       // V6.4 §5: report only goals the session principal may read; total is the
@@ -6211,9 +6438,10 @@ export function createApp({
   app.post('/api/v1/goals', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      const target = goalCreateTarget(body);
+      const actorId = goalActorFor(c);
+      const target = goalCreateTarget(body, actorId, Boolean(c.get('authContext')));
       const created = goals.create({
-        actorId: GOAL_ACTOR, workspaceId: target.workspaceId, projectId: target.projectId ?? undefined,
+        actorId, workspaceId: target.workspaceId, projectId: target.projectId ?? undefined,
         missionId: body.missionId, title: body.title, objective: body.objective,
         acceptanceCriteria: body.acceptanceCriteria, scope: body.scope, exclusions: body.exclusions,
         priority: body.priority, deadlineAt: body.deadlineAt, budget: body.budget,
@@ -6225,14 +6453,14 @@ export function createApp({
     } catch (error) { return queueErrorResponse(c, error); }
   });
   app.get('/api/v1/goals/:id', (c) => {
-    try { return c.json({ goal: goals.get({ goalId: c.req.param('id'), actorId: GOAL_ACTOR }) }); }
+    try { return c.json({ goal: goals.get({ goalId: c.req.param('id'), actorId: goalActorFor(c) }) }); }
     catch (error) { return queueErrorResponse(c, error); }
   });
   app.post('/api/v1/goals/:id/revise', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
       return c.json({ goal: goals.revise({
-        goalId: c.req.param('id'), actorId: GOAL_ACTOR, expectedRevision: body.expectedRevision,
+        goalId: c.req.param('id'), actorId: goalActorFor(c), expectedRevision: body.expectedRevision,
         changes: body.changes ?? {}, summary: body.summary ?? body.changeSummary,
       }) });
     } catch (error) { return queueErrorResponse(c, error); }
@@ -6240,7 +6468,7 @@ export function createApp({
   app.post('/api/v1/goals/:id/activate', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      const goal = goals.activate({ goalId: c.req.param('id'), actorId: GOAL_ACTOR });
+      const goal = goals.activate({ goalId: c.req.param('id'), actorId: goalActorFor(c) });
       const releasedPromptCount = releaseGoalHeldPrompts(goal.id);
       return c.json({ goal, releasedPromptCount });
     } catch (error) { return queueErrorResponse(c, error); }
@@ -6248,14 +6476,14 @@ export function createApp({
   app.post('/api/v1/goals/:id/pause', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      const goal = goals.pause({ goalId: c.req.param('id'), actorId: GOAL_ACTOR, reason: body.reason ?? null });
+      const goal = goals.pause({ goalId: c.req.param('id'), actorId: goalActorFor(c), reason: body.reason ?? null });
       const heldPromptCount = holdQueuedPromptsForGoal(goal.id, 'goal_paused');
       return c.json({ goal, heldPromptCount });
     } catch (error) { return queueErrorResponse(c, error); }
   });
   app.post('/api/v1/goals/:id/resume', async (c) => {
     try {
-      const goal = goals.resume({ goalId: c.req.param('id'), actorId: GOAL_ACTOR });
+      const goal = goals.resume({ goalId: c.req.param('id'), actorId: goalActorFor(c) });
       const releasedPromptCount = releaseGoalHeldPrompts(goal.id);
       return c.json({ goal, releasedPromptCount });
     } catch (error) { return queueErrorResponse(c, error); }
@@ -6264,7 +6492,7 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     try {
       const goal = goals.delete({
-        goalId: c.req.param('id'), actorId: GOAL_ACTOR,
+        goalId: c.req.param('id'), actorId: goalActorFor(c),
         reason: body.reason ?? c.req.query('reason') ?? null,
         hard: body.hard === true, mode: body.mode,
       });
@@ -6274,7 +6502,7 @@ export function createApp({
   app.delete('/api/v1/goals/:id', goalDeleteHandler);
   app.post('/api/v1/goals/:id/delete', goalDeleteHandler);
   app.post('/api/v1/goals/:id/restore', async (c) => {
-    try { return c.json({ goal: goals.restore({ goalId: c.req.param('id'), actorId: GOAL_ACTOR }) }); }
+    try { return c.json({ goal: goals.restore({ goalId: c.req.param('id'), actorId: goalActorFor(c) }) }); }
     catch (error) { return queueErrorResponse(c, error); }
   });
   app.post('/api/v1/goals/:id/attach', async (c) => {
@@ -6282,7 +6510,7 @@ export function createApp({
     try {
       const goalId = c.req.param('id');
       const attachment = goals.attach({
-        goalId, actorId: GOAL_ACTOR,
+        goalId, actorId: goalActorFor(c),
         promptRunId: body.promptRunId ?? null, conversationId: body.conversationId ?? null,
       });
       // A newly attached, already-queued prompt is held immediately when the
@@ -6301,7 +6529,7 @@ export function createApp({
       }
       return c.json({
         attachment, duplicate: Boolean(attachment.duplicate), heldPromptIds,
-        goal: goals.get({ goalId, actorId: GOAL_ACTOR }),
+        goal: goals.get({ goalId, actorId: goalActorFor(c) }),
       }, attachment.duplicate ? 200 : 201);
     } catch (error) { return queueErrorResponse(c, error); }
   });
@@ -6310,7 +6538,7 @@ export function createApp({
     try {
       const goalId = c.req.param('id');
       const detached = goals.detach({
-        goalId, actorId: GOAL_ACTOR, attachmentId: body.attachmentId ?? null,
+        goalId, actorId: goalActorFor(c), attachmentId: body.attachmentId ?? null,
         promptRunId: body.promptRunId ?? null, conversationId: body.conversationId ?? null,
         reason: body.reason ?? null,
       });
@@ -6338,7 +6566,7 @@ export function createApp({
         if (Number(changed.changes ?? 0) === 1) { releasedPromptCount++; pushStep(row.id, 'Goal detached', `goal ${goalId} detached; prompt returned to the queue`); }
       }
       if (releasedPromptCount) scheduler.kick();
-      return c.json({ detached, releasedPromptCount, goal: goals.get({ goalId, actorId: GOAL_ACTOR }) });
+      return c.json({ detached, releasedPromptCount, goal: goals.get({ goalId, actorId: goalActorFor(c) }) });
     } catch (error) { return queueErrorResponse(c, error); }
   });
   app.post('/api/v1/goals/:id/evidence', async (c) => {
@@ -6346,10 +6574,10 @@ export function createApp({
     try {
       const goalId = c.req.param('id');
       const evidence = goals.addEvidence({
-        goalId, actorId: GOAL_ACTOR, criterionId: body.criterionId ?? null, kind: body.kind,
+        goalId, actorId: goalActorFor(c), criterionId: body.criterionId ?? null, kind: body.kind,
         title: body.title, locator: body.locator, summary: body.summary, digest: body.digest,
       });
-      return c.json({ evidence, goal: goals.get({ goalId, actorId: GOAL_ACTOR }) }, 201);
+      return c.json({ evidence, goal: goals.get({ goalId, actorId: goalActorFor(c) }) }, 201);
     } catch (error) { return queueErrorResponse(c, error); }
   });
   // Additive helper so the API can reach verified progress (not in the core
@@ -6358,7 +6586,7 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     try {
       return c.json({ goal: goals.verifyCriterion({
-        goalId: c.req.param('id'), actorId: GOAL_ACTOR, criterionId: body.criterionId,
+        goalId: c.req.param('id'), actorId: goalActorFor(c), criterionId: body.criterionId,
         evidenceId: body.evidenceId, verdict: body.verdict ?? 'verified', note: body.note ?? null,
       }) });
     } catch (error) { return queueErrorResponse(c, error); }
@@ -6366,8 +6594,8 @@ export function createApp({
   app.get('/api/v1/goals/:id/progress', (c) => {
     try {
       const goalId = c.req.param('id');
-      const view = goals.get({ goalId, actorId: GOAL_ACTOR });
-      const proof = goals.proof({ goalId, actorId: GOAL_ACTOR });
+      const view = goals.get({ goalId, actorId: goalActorFor(c) });
+      const proof = goals.proof({ goalId, actorId: goalActorFor(c) });
       return c.json({
         goalId: view.id, state: view.state, isDone: view.isDone, progress: view.progress,
         acceptanceCriteria: view.acceptanceCriteria, checkpoints: view.checkpoints,
@@ -6449,7 +6677,7 @@ export function createApp({
         const unchanged = nextText === row.prompt_text && nextTitle === (row.title ?? null);
         if (!unchanged) {
           db.prepare('INSERT INTO prompt_revisions (id, prompt_id, version, title, prompt_text, changed_by, created_at) VALUES (?,?,?,?,?,?,?)')
-            .run(`prr_${randomUUID().slice(0, 12)}`, row.id, currentRevision, row.title ?? null, row.prompt_text, GOAL_ACTOR, queueNowIso());
+            .run(`prr_${randomUUID().slice(0, 12)}`, row.id, currentRevision, row.title ?? null, row.prompt_text, ownerIdForRequest(c), queueNowIso());
           const changed = db.prepare(`UPDATE prompt_runs SET prompt_text = ?, title = ?, version = COALESCE(version, 1) + 1, updated_at = ?
               WHERE id = ? AND version = ? AND status IN ('queued', 'waiting') AND lease_owner IS NULL AND cancel_requested = 0`)
             .run(nextText, nextTitle, queueNowIso(), row.id, currentRevision);
@@ -6502,7 +6730,7 @@ export function createApp({
         }
         const at = queueNowIso();
         const tombstone = {
-          id: `qt_${randomBytes(9).toString('hex')}`, deletedAt: at, deletedBy: GOAL_ACTOR,
+          id: `qt_${randomBytes(9).toString('hex')}`, deletedAt: at, deletedBy: ownerIdForRequest(c),
           priorStatus: row.status, priorPriority: row.priority, priorPosition: row.position,
           priorScheduledFor: row.scheduled_for ?? null, priorVersion: currentRevision,
           expiresAt: new Date(Date.now() + QUEUE_UNDO_WINDOW_MS).toISOString(), reason,
@@ -6596,6 +6824,11 @@ export function createApp({
   });
   const createAndClaimParallelFork = (source, { commandId = null } = {}) => {
     const sourceContext = parseJsonLoose(source.context_json, null);
+    // V6.4 A09: a fork is attributed to the source run's initiating principal,
+    // never unconditionally to the instance owner; it must still be able to
+    // execute in that project (re-derived from DB, no snapshot).
+    const sourceInitiator = typeof sourceContext?.initiatingUserId === 'string' && sourceContext.initiatingUserId
+      ? sourceContext.initiatingUserId : GOAL_ACTOR;
     let newContext;
     try {
       // Independent snapshot: new executionId/contextHash and a fresh session;
@@ -6607,14 +6840,17 @@ export function createApp({
         permissionProfile: sourceContext?.permissionProfile ?? undefined,
         environment: sourceContext?.environment ?? undefined, executionPolicy: sourceContext?.executionPolicy ?? undefined,
         mode: source.mode, allowRepositoryChoice: true,
-      }, { ownerId: GOAL_ACTOR });
+      }, {
+        ownerId: sourceInitiator,
+        initiatorAuthorizer: () => principalExecutionBasis(sourceInitiator, source.project_id, source.mode).allowed === true,
+      });
     } catch (error) {
       return { ok: false, code: 'queue/fork-context-failed', error: error?.message ?? 'could not create an independent fork context', reasons: [{ code: 'fork_context_failed', message: error?.message ?? '' }] };
     }
     const forkId = `pr_${randomUUID().slice(0, 8)}`;
     const at = queueNowIso();
     const position = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM prompt_runs WHERE project_id = ?').get(source.project_id).p ?? 0) + 1;
-    const meta = { forkOf: source.id, forkReason: 'send-now parallel', forkedBy: GOAL_ACTOR, createdAt: at };
+    const meta = { forkOf: source.id, forkReason: 'send-now parallel', forkedBy: sourceInitiator, createdAt: at };
     if (commandId) meta.forkCommandId = commandId;
     db.prepare(`INSERT INTO prompt_runs
         (id, project_id, prompt_text, title, priority, position, mode, requested_role, role, context_json, capacity_json,
@@ -6628,7 +6864,7 @@ export function createApp({
     try {
       persistExecutionContext(db, newContext, { promptRunId: forkId });
       for (const attachment of db.prepare('SELECT goal_id FROM goal_attachments WHERE detached_at IS NULL AND prompt_run_id = ? ORDER BY rowid ASC').all(source.id)) {
-        try { goals.attach({ goalId: attachment.goal_id, actorId: GOAL_ACTOR, promptRunId: forkId }); }
+        try { goals.attach({ goalId: attachment.goal_id, actorId: sourceInitiator, promptRunId: forkId }); }
         catch { /* the same-conversation attachment still governs the fork; never fail the claim for a duplicate attach */ }
       }
       pushStep(forkId, 'Parallel fork', `independent fork of ${source.id}; the original queue item is unchanged`);
