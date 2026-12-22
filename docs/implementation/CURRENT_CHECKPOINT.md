@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-316 - P0-07 Readiness runtime/UI wired + P0-12 qualification runner core; 2607 tests
+
+**Status: active; core 2607/2562/0/45; secret scan 1376 files 0; no workers.**
+
+- w274 merged (b3e3c5a/5719626): readinessRuntime.js + app.js owner GET /api/v1/v7/readiness POST /recheck with boot effective createApp/env flags provenance, host report, gate identity, actual leases/reservations, permissions, EmergencyControlService state, backups + recovery_tests restore evidence; source errors Unknown/Blocked; UI on-demand Execution Readiness in V7 Controls card with 12 checks status/evidence/remedy/recheck diff/fail closed; 13 tests + opt-in live Chromium 1/1 4 screenshots default-off vs enabled desktop/mobile; existing controls UI 7/7. Limits in-memory recheck not persisted, fixtures for host/restore, legacy unconfigured identity blocked, egress optional. w275 merged (adc3272/f1df065): qualificationRunner.js pure six windows/10 cases/checkpoints/sleep/interventions/build invalidation/tamper seal/guided start/morning summary 30 tests; unwired no ticker/persistence/auth/UI, injected clock trusted, unkeyed SHA-256, no real days. Full suite 2607/2562/0/45; secret scan 1376 0.
+
 ## CP-2026-12-23-315 - P0-04 unified spending runtime wired (opt-in) + P0-07 readiness pure core; 2563 tests
 
 **Status: active; core 2563/2519/0/44; secret scan 1368 files 0; no workers.**
