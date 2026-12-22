@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-23-321 — ExecutionBoundaryFacade + queue/Goals characterization; round cap raised to 10000; 2743 tests
+
+**Status: active; core 2743/2696/0/47; secret scan 1412 0; no workers.**
+
+- Goal maxGoalRounds raised 500→10000 (revision 15) so authorized work does not stop at round cap.
+- w287 merged (93a049e/232ff8f): executionBoundaryFacade.js + SHALL_V7_BOUNDARY_FACADE=1 default OFF; one policy→spending→egress decision with max classification snapshot/digest, one approval consumed, no double holds when ON; gates prompt admission/claim/pre-final, mobile inbox, direct POST /api/v1/execute/:workItemId before executor (no reservation), Night Shift prompts unattended+boundary markers, webhook delegated; 8 tests + regressions; limits direct execute no spending reserve, egress approvals separate, generic tools/plugins/repair/capture unwrapped, NightShift unattended protections fail closed, ON needs estimator. w288 merged (8b9811b/e2434a3): P0-02 queue/Goals characterization baseline 5 tests/423 asserts/43-route inventory, send-now real claim and restart pinned; auth-mode Goal restore 403 discrepancy documented; extraction not started. Integrated core suite 2743/2696/0/47; secret 1412 0. No workers.
+
 ## CP-2026-12-23-320 — Owner re-baselining applied: crosswalk, architecture reassessment, replay, Plugin Health, single spending authority; 2730 tests
 
 **Status: active; re-baseline steer applied; core 2730/2683/0/47; secret scan 1407 0; no workers.**
