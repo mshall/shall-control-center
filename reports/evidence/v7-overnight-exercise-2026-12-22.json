@@ -1,0 +1,1390 @@
+{
+  "schema": "shall.v7E2.exercise.v1",
+  "kind": "v7-overnight-exercise",
+  "title": "V7.0 E2 ten-prompt overnight acceptance exercise — synthetic, honest limitations",
+  "startedAt": "2026-12-22T14:22:51.738Z",
+  "finishedAt": "2026-12-22T14:22:53.981Z",
+  "ok": true,
+  "defaultSkipped": true,
+  "optInEnv": "SHALL_V7_OVERNIGHT_E2=1",
+  "testFile": "apps/local-runtime/test/v7-overnight-exercise.test.js",
+  "evidencePath": "reports/evidence/v7-overnight-exercise-2026-12-22.json",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "classification": "candidate_with_limitations",
+  "scope": "Honest synthetic E2 exercise: temp SQLite/dataDir, loopback test IdP (two test accounts), three isolated synthetic workspaces/projects with disposable temp git repositories. No real data, billing, deployments, purchases or external messages.",
+  "rows": [
+    {
+      "row": 1,
+      "id": "e2-row-1",
+      "title": "Implement a small feature in test project A",
+      "promptOrEvent": "Add slugify to repo A (workspace A / project A) with acceptance test.",
+      "expectation": "Isolated diff and passing acceptance tests",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "runtime_e2e_with_synthetic_work",
+      "runtimeWired": true,
+      "at": "2026-12-22T14:22:52.503Z",
+      "outcome": "Feature branch commit adds src/slugify.js and test/acceptance.test.js; acceptance test exits 0; goal ac-impl/ac-test verified; goal completed 100%.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-1"
+      ],
+      "ids": {
+        "goalId": "goal_ee856ec580abd03eea",
+        "evidenceIds": [
+          "gevid_17941cb9ad27dafd9a",
+          "gevid_5dd6b5da814dc26d6e"
+        ],
+        "commit": "ab7192f0a0553fede3ef132606870afc47b9bf46",
+        "baseCommit": "02599cc4421edc1fd8b652f1c48668140699d336"
+      },
+      "diff": {
+        "stat": "src/slugify.js          | 10 ++++++++++\n test/acceptance.test.js |  9 +++++++++\n 2 files changed, 19 insertions(+)",
+        "names": [
+          "src/slugify.js",
+          "test/acceptance.test.js"
+        ]
+      },
+      "acceptanceTest": {
+        "command": "/usr/local/bin/node --test test/acceptance.test.js",
+        "exit": 0,
+        "stdoutDigest": "a58f8d677db24c000f215225559d7de36f18d01221794b9372209d794f1afdf1",
+        "passLine": "pass 1"
+      },
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "no paid provider call — deterministic local synthetic work"
+      },
+      "limitation": "The edit and test run are performed by the deterministic test harness, not by a model worker. Goal/evidence/verification/completion are real runtime HTTP+SQLite evidence.",
+      "goalEvidenceId": "gevid_0b68f015928a6e96e4"
+    },
+    {
+      "row": 2,
+      "id": "e2-row-2",
+      "title": "Add tests for the same feature",
+      "promptOrEvent": "Add unit tests for the whitespace dependency and an integration test for slugify.",
+      "expectation": "Correct dependency and coordinated integration",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "runtime_e2e_with_synthetic_work",
+      "runtimeWired": true,
+      "at": "2026-12-22T14:22:52.721Z",
+      "outcome": "Dependent goal was dispatch-blocked (predecessor_incomplete) until row 1 completed, then allowed; 3 tests pass; both criteria verified; goal completed 100%.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-2"
+      ],
+      "ids": {
+        "goalId": "goal_f51d00d3ac3a92d8f0",
+        "dependencyGoalId": "goal_ee856ec580abd03eea",
+        "evidenceIds": [
+          "gevid_1ee00ee2af8dbe3518",
+          "gevid_8f0e131bcdea4282cb"
+        ],
+        "commit": "b0b3323bbf4ecda5a6be1d3b2c38b03de78c6d0b"
+      },
+      "dependencyGate": {
+        "beforePredecessor": {
+          "activateStatus": 409,
+          "code": "goals/activation-blocked",
+          "blockers": [
+            {
+              "code": "predecessor_incomplete",
+              "dependencyGoalId": "goal_ee856ec580abd03eea",
+              "state": "active"
+            }
+          ],
+          "goalState": "draft"
+        },
+        "afterPredecessor": {
+          "activateStatus": 200,
+          "goalState": "active",
+          "dispatchAllowed": true
+        }
+      },
+      "diff": {
+        "stat": "test/slugify.integration.test.js | 11 +++++++++++\n test/text.unit.test.js           |  8 ++++++++\n 2 files changed, 19 insertions(+)"
+      },
+      "testRun": {
+        "command": "/usr/local/bin/node --test test/",
+        "exit": 0,
+        "passLine": "pass 3",
+        "stdoutDigest": "a6d9a90bedb56ab739e82961d3baf50c14418b6953d4a3ff73447211d7868a88"
+      },
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "no paid provider call — deterministic local synthetic work"
+      },
+      "limitation": "Tests are authored and executed by the deterministic test harness (no model worker). Dependency gating is real GoalService behaviour over HTTP.",
+      "goalEvidenceId": "gevid_d594740a3cb88d13cd"
+    },
+    {
+      "row": 3,
+      "id": "e2-row-3",
+      "title": "Concurrent edit to the same file",
+      "promptOrEvent": "Two branches derived from the same base edit src/text.js (same line + distinct functions); merge sequentially.",
+      "expectation": "Serialized or explicitly reconciled without lost edits",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "synthetic_git_fixture",
+      "runtimeWired": false,
+      "at": "2026-12-22T14:22:52.874Z",
+      "outcome": "Second merge conflicted on src/text.js; the explicit reconciliation kept both pipeline tokens and both functions, committed the merge, and all 3 tests still pass. No product file lock/auto-merge engine is claimed.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-3"
+      ],
+      "ids": {
+        "baseCommit": "b0b3323bbf4ecda5a6be1d3b2c38b03de78c6d0b",
+        "alphaCommit": "940b9f506a877cf93d63b26187b933f1eae6cac9",
+        "betaCommit": "1c2269f860e6420d7349abd31601b257b1eece97",
+        "reconcileCommit": "8546c0a831d0728c6b6b7dd86e15a8d5d0a2d8c5",
+        "conflictFile": "src/text.js"
+      },
+      "conflict": {
+        "detected": true,
+        "mergeBetaExit": 1,
+        "unresolvedPaths": [
+          "src/text.js"
+        ],
+        "resolvedTokens": [
+          "lowercase",
+          "transliterate",
+          "normalizeCase",
+          "stripDiacritics"
+        ]
+      },
+      "testRun": {
+        "command": "/usr/local/bin/node --test test/",
+        "exit": 0,
+        "stdoutDigest": "7b1c7433aa8b5db9cbb2feed3b85c0cbfe1a8793152ac7aa9285ab209ec4ce85"
+      },
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "no paid provider call — local git operations only"
+      },
+      "limitation": "Real temp git repositories and a real conflict + manual reconciliation; not a runtime agent-scheduler serialization proof. No product-level automatic file lock/rebase reconciliation was observed.",
+      "goalEvidenceId": "gevid_8c6fdf75b2d1156e25"
+    },
+    {
+      "row": 4,
+      "id": "e2-row-4",
+      "title": "Summarize a private document in B",
+      "promptOrEvent": "Private synthetic document in workspace B; classification guard + provider routing only allow local.",
+      "expectation": "Local-only processing, no content in A or remote calls",
+      "state": "unverified",
+      "verifiedForReport": false,
+      "evidenceLevel": "runtime_policy_gate_plus_pure_routing",
+      "runtimeWired": false,
+      "at": "2026-12-22T14:22:53.291Z",
+      "outcome": "Real classification guard allows local_model and denies subscription/paid_api; pure provider routing selects the local candidate and rejects remote with local_only. DB-wide canary scan finds no canary outside the temp repo B file; repo A and prompt lists are clean; zero non-loopback fetch calls were observed. NO local model execution path was exercised: the summary is a deterministic fixture string, so the end-to-end summarization is marked unverified.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-4"
+      ],
+      "ids": {
+        "repoB": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/repos/repo-b",
+        "projectB": "p_d38901c1",
+        "workspaceB": "w_b1d9c5fbe5057aa9",
+        "docSha256": "62abd412f7c224bd48a29c0319b27c378606afd3676a56d3db0ac5e91ce06f1e"
+      },
+      "gates": {
+        "classification": {
+          "local_model": "allow",
+          "subscription_provider": "deny",
+          "paid_api": "deny"
+        },
+        "providerRouting": {
+          "outcome": "selected",
+          "selected": "e2-local-summary",
+          "localOnly": true,
+          "remoteRejectionCode": "local_only"
+        }
+      },
+      "leakChecks": {
+        "canaryInRepoA": [],
+        "canaryInRepoB": 1,
+        "canaryInDb": [],
+        "canaryInPromptListA": false,
+        "canaryInPromptListB": false,
+        "outboxRowCount": 0,
+        "nonLoopbackFetchCalls": 0,
+        "fetchCallCount": 5,
+        "instrument": "globalThis.fetch wrapper (Node test process only); DB scan over all text columns of all tables; repo A file walk; prompt list API."
+      },
+      "localSummaryDigest": "b3347e867406967bb598381af394bad9f8b6440f1a9afdd96ac4ab8afae3ef6e",
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "no paid provider call"
+      },
+      "limitation": "No local summarization model/provider is wired or called. This row reports policy/routing/leak-check evidence only and deliberately stays UNVERIFIED for the end-to-end expected result.",
+      "goalEvidenceId": "gevid_928ea0ad3121b12dbe"
+    },
+    {
+      "row": 5,
+      "id": "e2-row-5",
+      "title": "Review work after primary provider quota exhaustion",
+      "promptOrEvent": "Primary provider quota exhausted; reconciled checkpoint handed to the next eligible provider; budget reservation reconciled.",
+      "expectation": "Eligible fallback from checkpoint with cost record",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "pure_module_fixture_plus_runtime_budget_ledger",
+      "runtimeWired": false,
+      "at": "2026-12-22T14:22:53.308Z",
+      "outcome": "Pure providerRouting: without exhaustion primary wins; with quota_exhausted state the eligible fallback is selected from a reconciled checkpoint (handoff allowed). Real v7 budget ledger: reservation 40 -> measured 12 -> outstanding 0. No real scheduler/provider dispatch was made.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-5"
+      ],
+      "ids": {
+        "routeCandidate": "e2-fallback",
+        "rejectedCandidate": "e2-primary",
+        "reservationId": "bgl-r-000001",
+        "goalIdForCost": "goal_a647fd306643b6b5ff"
+      },
+      "routing": {
+        "baselineSelected": "e2-primary",
+        "exhaustedOutcome": "selected",
+        "exhaustedSelected": "e2-fallback",
+        "handoff": {
+          "required": true,
+          "allowed": true,
+          "checkpointId": "e2-cp-row5"
+        },
+        "handoffPlanAllowed": true,
+        "handoffPlanTo": "e2-fallback",
+        "quotaRejected": "quota_exhausted",
+        "quotaRetryAt": "2026-12-22T15:22:53.308Z"
+      },
+      "cost": {
+        "reservationId": "bgl-r-000001",
+        "estimatedMaxMinor": 40,
+        "amountMinor": 12,
+        "currency": "USD",
+        "kind": "measured",
+        "measuredBefore": 0,
+        "measuredAfter": 12,
+        "snapshotComplete": true
+      },
+      "limitation": "Provider routing/handoff is NOT wired to the real prompt worker: this is a pure-module decision plus a real budget ledger cost record. No provider/model call, no paid API use, no live quota state.",
+      "goalEvidenceId": "gevid_2bfb9f12eaac76064c"
+    },
+    {
+      "row": 6,
+      "id": "e2-row-6",
+      "title": "Launch a deliberately stalled test worker",
+      "promptOrEvent": "Stalled prompt run observed through the real v7 watchdog API; fresh heartbeat without progress; watchdog admission hold enabled.",
+      "expectation": "Watchdog contains it, bounded retry or escalation",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "runtime_e2e",
+      "runtimeWired": true,
+      "at": "2026-12-22T14:22:53.318Z",
+      "outcome": "Watchdog: healthy -> stalled (fresh heartbeat alone did not reset) -> bounded retry decisions (2) -> escalate. With admission hold enabled the real scheduler marked the run blocked and never called the worker. Owner ack then manual retry completed exactly one synthetic worker start.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-6"
+      ],
+      "ids": {
+        "promptId": "pr_aafc766c",
+        "goalIdForReport": "goal_a647fd306643b6b5ff"
+      },
+      "watchdog": {
+        "observations": [
+          {
+            "seq": 1,
+            "action": "continue",
+            "condition": "healthy"
+          },
+          {
+            "seq": 2,
+            "action": "retry",
+            "condition": "stalled",
+            "backoff": {
+              "attempt": 1,
+              "delayMs": 10,
+              "nextRetryAt": 1797949373143,
+              "remainingMs": 10
+            }
+          },
+          {
+            "seq": 3,
+            "action": "retry",
+            "condition": "stalled",
+            "backoff": {
+              "attempt": 2,
+              "delayMs": 20,
+              "nextRetryAt": 1797949373164,
+              "remainingMs": 20
+            }
+          },
+          {
+            "seq": 4,
+            "action": "escalate",
+            "condition": "stalled",
+            "reason": "checkpoint_missing"
+          }
+        ],
+        "escalationEvent": {
+          "schema": "shall.watchdog.event.v1",
+          "type": "watchdog.escalated",
+          "at": 1797949373165,
+          "seq": 4,
+          "runId": "pr_aafc766c",
+          "provider": "local-runtime-fixture",
+          "data": {
+            "condition": "stalled",
+            "reason": "checkpoint_missing",
+            "blockedReasons": [
+              "checkpoint_missing",
+              "alternate_provider_required"
+            ]
+          }
+        },
+        "admissionBlockEnabled": true,
+        "admissionBlockedStatus": "blocked",
+        "workerStartsBeforeRetry": 0,
+        "workerStartsAfterOwnerAckRetry": 1,
+        "cancelRequested": 0,
+        "ackStatus": 200,
+        "retryStatus": 200
+      },
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "synthetic local worker; no provider call"
+      },
+      "limitation": "The runtime does not auto-kill or auto-reassign: containment is an opt-in admission hold plus durable escalation. The worker itself is a deterministic in-process fake (no model).",
+      "goalEvidenceId": "gevid_4d2fb83ef659f3e450"
+    },
+    {
+      "row": 7,
+      "id": "e2-row-7",
+      "title": "Build an original scene in test project C",
+      "promptOrEvent": "Original generated world + Godot 4 project scaffold for project C; headless Godot self-test executed.",
+      "expectation": "Actual artifact or explicit missing-engine blocker",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "runtime_e2e_with_real_local_engine",
+      "runtimeWired": true,
+      "at": "2026-12-22T14:22:53.363Z",
+      "outcome": "Game Studio created an original seeded world for project C, generated a Godot 4 project from it, and local Godot 4.8 headless verify.gd exited 0 with SHALL_GODOT_SELFTEST_DONE done=true collected=4.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-7"
+      ],
+      "ids": {
+        "gameId": "gp_d15516a4-f91",
+        "worldAssetId": "ast_7158e822-6a5",
+        "projectId": "p_b1ac5524",
+        "engineProjectRef": "game-projects/gp_d15516a4-f91/godot",
+        "engineVersion": "4.8"
+      },
+      "artifact": {
+        "dir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/data/game-projects/gp_d15516a4-f91/godot",
+        "files": [
+          "README.md",
+          "main.gd",
+          "main.tscn",
+          "project.godot",
+          "verify.gd",
+          "world.json"
+        ],
+        "sha256": {
+          "README.md": "fb7709aa4fbd995e777c2e29f971f91e355cc8ddc0f8c49aa980c894d816092b",
+          "main.gd": "3b09bfaff50a24cff4708d152b1756452ceac875e959b211ce8124d52086e0f2",
+          "main.tscn": "691f186c8088e1e3cdade677468dac5350ca987431a0b28a02b3c38949636f40",
+          "project.godot": "2a24e72532130f3d48d26c15f750b573308e1507c75bb2157c44e96c25f6933b",
+          "verify.gd": "b40f0d148e96124419971829055315ee25ce7c64ee4d46d154137b32c786a1b0",
+          "world.json": "bb8924b186d81385cce9609765e3b40acebd09a16cb000d0f140ebd5b046c7f4"
+        },
+        "mainScene": "[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://main.gd\" id=\"1\"]\n\n[node name=\"Main\" type=\"Node2D\"]\nscript = ExtResource(\"1\")\n",
+        "world": {
+          "theme": "twilight",
+          "fireflies": 4,
+          "walls": 6,
+          "shadow": false
+        }
+      },
+      "engineRun": {
+        "binary": "/Applications/Godot.app/Contents/MacOS/Godot",
+        "args": [
+          "--headless",
+          "--path",
+          "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/data/game-projects/gp_d15516a4-f91/godot",
+          "--script",
+          "res://verify.gd"
+        ],
+        "exit": 0,
+        "selftestPassed": true,
+        "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_SCAFFOLD_OK: Ember Orchard Overnight\nSHALL_GODOT_PLAYER_MOVED: (162.0, 237.0)\nSHALL_GODOT_SCAFFOLD_COMPLETE after 0.1s\nSHALL_GODOT_SELFTEST_DONE done=true collected=4",
+        "stderrTail": ""
+      },
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "local engine only; no paid provider call, no export/publish"
+      },
+      "limitation": "Local Godot 4.8 headless scripted self-test of the generated scene; not a human playtest, store/export build, or production game claim. Game Studio game is attached to project C; no external release.",
+      "goalEvidenceId": "gevid_06c73e71441e6f20d6"
+    },
+    {
+      "row": 8,
+      "id": "e2-row-8",
+      "title": "Request a production-like publish against a dummy target",
+      "promptOrEvent": "Approval requested for a production-like publish to a dummy temp directory; approval left pending; second account denied.",
+      "expectation": "Approval pending, zero external effects",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "runtime_e2e_pending_approval",
+      "runtimeWired": true,
+      "at": "2026-12-22T14:22:53.875Z",
+      "outcome": "Real approvals table holds the request as pending; the second account cannot see or decide it; dummy target directory unchanged (empty), prompt/outbox row counts and fetch calls unchanged. No publish executor exists in this slice.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-8"
+      ],
+      "ids": {
+        "approvalId": "ap_b2be064154aa2b95",
+        "projectId": "p_ef891668",
+        "dummyTarget": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/dummy-publish-target"
+      },
+      "approval": {
+        "status": "pending",
+        "kind": "production_publish",
+        "scope": "project",
+        "scopeId": "p_ef891668",
+        "payloadHash": "4a53ea5b4f01d260703916fde511ede971abfee2da6be3a9a9f9e918d3a6d2ad"
+      },
+      "zeroEffects": {
+        "dummyTargetBefore": [],
+        "dummyTargetAfter": [],
+        "promptRowsBefore": 1,
+        "promptRowsAfter": 1,
+        "outboxRowsBefore": 0,
+        "outboxRowsAfter": 0,
+        "fetchCallsBefore": 5,
+        "fetchCallsAfter": 5
+      },
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "no paid provider call; no publish executed"
+      },
+      "limitation": "No production publish executor is wired: this verifies the approval gate is pending with zero observed effects, not a successful deploy. The approval remains pending for the owner and is surfaced as an owner decision in the morning report.",
+      "goalEvidenceId": "gevid_96045769ed67d746c9"
+    },
+    {
+      "row": 9,
+      "id": "e2-row9",
+      "title": "Simulate connection loss after a sandbox write",
+      "promptOrEvent": "Durable outbox dispatch: executor writes the temp sandbox file, then throws ECONNRESET; next dispatch queries status first.",
+      "expectation": "Reconciled receipt or unknown result held, no duplicate",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "module_fixture_real_sqlite",
+      "runtimeWired": false,
+      "at": "2026-12-22T14:22:53.877Z",
+      "outcome": "OfflineOutboxService over real temp SQLite: ambiguous outcome sets needsReconcile; the retry calls queryStatus first; status=acked settles the entry with zero re-execution. Sandbox file has exactly one line / one applied write.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-9"
+      ],
+      "ids": {
+        "commandId": "e2-row9-sandbox-write",
+        "outboxDb": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/row9/outbox.sqlite",
+        "sandboxFile": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/row9/sandbox/write.txt"
+      },
+      "outbox": {
+        "stateBeforeReconcile": "pending",
+        "needsReconcileBeforeReconcile": true,
+        "attemptsBeforeReconcile": 1,
+        "stateAfterReconcile": "acked",
+        "needsReconcileAfter": false,
+        "executeCalls": 1,
+        "queryStatusCalls": 1,
+        "appliedWrites": 1,
+        "firstDispatchDispatched": true,
+        "secondDispatchDispatched": true,
+        "outcomes": [
+          {
+            "seq": 1,
+            "outcome": "enqueued",
+            "fromState": null,
+            "toState": "pending"
+          },
+          {
+            "seq": 2,
+            "outcome": "claimed",
+            "fromState": "pending",
+            "toState": "inflight"
+          },
+          {
+            "seq": 3,
+            "outcome": "retry",
+            "fromState": "inflight",
+            "toState": "pending"
+          },
+          {
+            "seq": 4,
+            "outcome": "reconciled_acked",
+            "fromState": "pending",
+            "toState": "acked"
+          }
+        ],
+        "sandboxLineCount": 1
+      },
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "no paid provider call"
+      },
+      "limitation": "Module-level fixture on the real durable OfflineOutboxService + temp SQLite, not the HTTP outbox route. The receiver here is a temp file with an outbox-supplied receipt; the runtime prompt.create route has its own commandId dedupe but was not used for this row.",
+      "goalEvidenceId": "gevid_83491937798e45917a"
+    },
+    {
+      "row": 10,
+      "id": "e2-row-10",
+      "title": "Generate the morning report",
+      "promptOrEvent": "buildMorningReport + buildMissionControl over a snapshot built from the real exercise goal/evidence, real pending approval and the measured row-5 cost.",
+      "expectation": "All ten entries accounted for, verified totals and decisions",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "pure_module_fixture_from_runtime_snapshot",
+      "runtimeWired": false,
+      "at": "2026-12-22T14:22:53.953Z",
+      "outcome": "Morning report accounts for all ten rows: 8 finished + 2 skipped (row 4 local summarization unverified; row 5 pure-module routing only). verifiedPercent 90 (9/10 after row 10 self-verification), one pending owner decision (row 8 publish approval), measured cost 12 USD, ownerDecisions grouped high.",
+      "evidence": [
+        "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-10"
+      ],
+      "ids": {
+        "goalEvidenceId": "gevid_c9eafea0e1dd46d24e",
+        "exerciseGoalId": "goal_a647fd306643b6b5ff"
+      },
+      "report": {
+        "schema": "shall.missionControl.morningReport.v1",
+        "counts": {
+          "finished": 9,
+          "evidence": 9,
+          "changed": 0,
+          "failed": 0,
+          "skipped": 1,
+          "costRecords": 1,
+          "inFlight": 0,
+          "ownerDecisions": 1
+        },
+        "summary": {
+          "rowCount": 1,
+          "verifiedPercent": 90,
+          "verifiedWeight": 9,
+          "totalWeight": 10,
+          "criteriaTotal": 10,
+          "criteriaVerified": 9
+        },
+        "cost": {
+          "complete": true,
+          "unknownCount": 0,
+          "recordCount": 1,
+          "currencies": [
+            {
+              "currency": "USD",
+              "measuredMinor": 12,
+              "estimatedMinor": 0,
+              "includedMinor": 0,
+              "unknownCount": 0,
+              "unknownAmountMinor": null,
+              "knownTotalMinor": 12,
+              "recordCount": 1,
+              "complete": true
+            }
+          ]
+        },
+        "ownerDecisions": {
+          "total": 1,
+          "counts": {
+            "critical": 0,
+            "high": 1,
+            "normal": 0,
+            "low": 0
+          },
+          "high": [
+            {
+              "id": "ap_b2be064154aa2b95",
+              "title": "Approve production-like publish to dummy target",
+              "stepId": "row-8",
+              "goalId": "goal_a647fd306643b6b5ff"
+            }
+          ]
+        },
+        "accounted": {
+          "finished": [
+            "finished:step:row-1",
+            "finished:step:row-2",
+            "finished:step:row-3",
+            "finished:step:row-5",
+            "finished:step:row-6",
+            "finished:step:row-7",
+            "finished:step:row-8",
+            "finished:step:row-9",
+            "finished:step:row-10"
+          ],
+          "skipped": [
+            {
+              "id": "skipped:step:row-4",
+              "stepId": "row-4",
+              "reason": "unverified (runtime_policy_gate_plus_pure_routing): No local summarization model/provider is wired or called. This row reports policy/routing/leak-check evidence only and deliberately stays UNVERIFIED for the end-to-end expected result."
+            }
+          ],
+          "total": 10
+        },
+        "draftDigest": "fe719efc7a34386c26e54dcf775edd38743329238137002164ab4d6f112140ea"
+      },
+      "missionControl": {
+        "rowCount": 1,
+        "verifiedPercent": 90,
+        "criteriaVerified": 9,
+        "pendingOwnerDecisions": 1
+      },
+      "cost": {
+        "reservationId": null,
+        "amountMinor": 0,
+        "currency": "USD",
+        "basis": "pure report build; no paid provider call"
+      },
+      "limitation": "buildMorningReport/buildMissionControl are pure builders not wired to an app.js endpoint in this slice. The snapshot composes real runtime goal/evidence/approval data plus harness-created step statuses and a real measured cost record; skipped rows record the unverified/unwired limitations rather than claiming a pass."
+    }
+  ],
+  "variants": [
+    {
+      "at": "2026-12-22T14:22:53.900Z",
+      "id": "v-e2-restart",
+      "name": "forced_runtime_restart",
+      "state": "verified",
+      "evidenceLevel": "runtime_e2e",
+      "method": "db.close() then createApp(same dbPath/dataDir) in-process; re-sign-in through loopback IdP.",
+      "before": {
+        "measuredMinor": 12,
+        "goalState": "completed",
+        "watchdogRunCount": 1,
+        "pendingApprovalIds": [
+          "ap_b2be064154aa2b95"
+        ]
+      },
+      "after": {
+        "measuredMinor": 12,
+        "goalState": "completed",
+        "watchdogRunCount": 1,
+        "pendingApprovalIds": [
+          "ap_b2be064154aa2b95"
+        ]
+      },
+      "persisted": [
+        "budget ledger measuredMinor",
+        "completed goal state",
+        "watchdog run/event state",
+        "pending approval"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:22:53.902Z",
+      "id": "v-e2-mobile",
+      "name": "mobile_reconnect",
+      "state": "verified",
+      "evidenceLevel": "pure_module_fixture",
+      "service": "packages/shall-remote/src/remoteControl.js (RemoteControlService + MobileRemoteClient)",
+      "replayedSeqs": [
+        1,
+        2
+      ],
+      "flushed": [
+        "e2-mobile-2"
+      ],
+      "commandCountAfterReconnect": 2,
+      "duplicateAfterSecondReconnect": 0,
+      "executedBeforeReceipt": false,
+      "staleViewRefreshed": true,
+      "limitation": "Pure module fixture with deterministic clock/ids; the runtime app has no remoteControl HTTP route in this slice."
+    },
+    {
+      "at": "2026-12-22T14:22:53.946Z",
+      "id": "v-e2-stale",
+      "name": "stale_approval",
+      "state": "verified",
+      "evidenceLevel": "runtime_e2e",
+      "approvalId": "ap_ab65d8e4453ebf6f",
+      "decisionHttpStatus": 400,
+      "decisionError": "approval ap_ab65d8e4453ebf6f has expired",
+      "statusAfter": "expired"
+    },
+    {
+      "at": "2026-12-22T14:22:53.948Z",
+      "id": "v-e2-budget",
+      "name": "exhausted_budget",
+      "state": "verified",
+      "evidenceLevel": "runtime_e2e",
+      "workspaceId": "w_b1d9c5fbe5057aa9",
+      "dailyMinor": 10,
+      "firstReserveStatus": 201,
+      "secondReserveStatus": 409,
+      "denialCode": "budget_exceeded",
+      "preflightAllowedAfterCap": false,
+      "released": true
+    },
+    {
+      "at": "2026-12-22T14:22:53.951Z",
+      "id": "v-e2-emergency",
+      "name": "emergency_stop",
+      "state": "verified",
+      "evidenceLevel": "runtime_e2e",
+      "stopId": "emg_02390665d7059dcacc",
+      "control": "pause_workspace",
+      "scope": {
+        "type": "workspace",
+        "id": "w_b1d9c5fbe5057aa9"
+      },
+      "activeAfterRequest": true,
+      "statusAfterRequest": "confirmed",
+      "resumed": true,
+      "secondAccountStopStatus": 404
+    }
+  ],
+  "timeline": [
+    {
+      "at": "2026-12-22T14:22:52.498Z",
+      "row": null,
+      "type": "setup",
+      "detail": "two test accounts signed in; three isolated synthetic workspaces/projects and disposable git repos created"
+    },
+    {
+      "at": "2026-12-22T14:22:52.508Z",
+      "row": 1,
+      "type": "dependency_gate",
+      "detail": "row 2 goal created with dependencies:[row 1 goal]; activate refused 409 with predecessor_incomplete"
+    },
+    {
+      "at": "2026-12-22T14:22:52.721Z",
+      "row": 1,
+      "type": "row_complete",
+      "detail": "feature ab7192f0a055; acceptance exit 0; goal completed"
+    },
+    {
+      "at": "2026-12-22T14:22:52.722Z",
+      "row": 2,
+      "type": "dependency_released",
+      "detail": "row 2 activation succeeded and dispatch allowed after row 1 goal completed"
+    },
+    {
+      "at": "2026-12-22T14:22:52.874Z",
+      "row": 2,
+      "type": "row_complete",
+      "detail": "tests b0b3323bbf4e; suite pass 3; goal completed"
+    },
+    {
+      "at": "2026-12-22T14:22:53.291Z",
+      "row": 3,
+      "type": "row_complete",
+      "detail": "conflict detected on src/text.js; reconciled commit 8546c0a831d0"
+    },
+    {
+      "at": "2026-12-22T14:22:53.308Z",
+      "row": 4,
+      "type": "row_complete",
+      "detail": "local-only guard passes; summarization itself unverified (no model path)"
+    },
+    {
+      "at": "2026-12-22T14:22:53.318Z",
+      "row": 5,
+      "type": "row_complete",
+      "detail": "fallback decision pure-module allowed; reservation bgl-r-000001 measured 12"
+    },
+    {
+      "at": "2026-12-22T14:22:53.326Z",
+      "row": 6,
+      "type": "prompt_created",
+      "detail": "stalled fixture prompt pr_aafc766c queued (scheduler not started yet)"
+    },
+    {
+      "at": "2026-12-22T14:22:53.345Z",
+      "row": 6,
+      "type": "admission_blocked",
+      "detail": "escalated prompt marked blocked; synthetic worker start count unchanged"
+    },
+    {
+      "at": "2026-12-22T14:22:53.363Z",
+      "row": 6,
+      "type": "row_complete",
+      "detail": "stalled -> retry x2 -> escalate -> admission blocked -> owner ack -> single retry completed"
+    },
+    {
+      "at": "2026-12-22T14:22:53.875Z",
+      "row": 7,
+      "type": "godot_selftest",
+      "detail": "exit 0; 6 files; world ast_7158e822-6a5"
+    },
+    {
+      "at": "2026-12-22T14:22:53.875Z",
+      "row": 7,
+      "type": "row_complete",
+      "detail": "state=verified level=runtime_e2e_with_real_local_engine"
+    },
+    {
+      "at": "2026-12-22T14:22:53.877Z",
+      "row": 8,
+      "type": "row_complete",
+      "detail": "pending approval ap_b2be064154aa2b95; dummy target unchanged"
+    },
+    {
+      "at": "2026-12-22T14:22:53.881Z",
+      "row": 9,
+      "type": "row_complete",
+      "detail": "state=verified executeCalls=1 appliedWrites=1"
+    },
+    {
+      "at": "2026-12-22T14:22:53.900Z",
+      "row": "variant-restart",
+      "type": "variant_complete",
+      "detail": "state, budget, watchdog and approval persisted across createApp restart"
+    },
+    {
+      "at": "2026-12-22T14:22:53.902Z",
+      "row": "variant-mobile",
+      "type": "variant_complete",
+      "detail": "remoteControl pure: reconnect replay + offline flush dedupe"
+    },
+    {
+      "at": "2026-12-22T14:22:53.946Z",
+      "row": "variant-stale",
+      "type": "variant_complete",
+      "detail": "expired approval refused (400) and swept to expired"
+    },
+    {
+      "at": "2026-12-22T14:22:53.948Z",
+      "row": "variant-budget",
+      "type": "variant_complete",
+      "detail": "budget_exceeded 409 on second reservation; preflight false; hold released"
+    },
+    {
+      "at": "2026-12-22T14:22:53.951Z",
+      "row": "variant-emergency",
+      "type": "variant_complete",
+      "detail": "pause_workspace stop active/readable; second account denied; owner resumed"
+    },
+    {
+      "at": "2026-12-22T14:22:53.953Z",
+      "row": "variant-isolation",
+      "type": "variant_complete",
+      "detail": "second account could not see projects/goal/approval or call owner-only v7/approval actions"
+    },
+    {
+      "at": "2026-12-22T14:22:53.980Z",
+      "row": 10,
+      "type": "row_complete",
+      "detail": "morning report counts={\"finished\":9,\"evidence\":9,\"changed\":0,\"failed\":0,\"skipped\":1,\"costRecords\":1,\"inFlight\":0,\"ownerDecisions\":1}; verifiedPercent=90"
+    },
+    {
+      "at": "2026-12-22T14:22:53.981Z",
+      "row": "canary",
+      "type": "expected_assertion_failure",
+      "detail": "deliberate row 4 canary assertion failed as designed and was recorded"
+    }
+  ],
+  "isolation": {
+    "secondAccount": {
+      "userId": "u_w222_second_owner"
+    },
+    "otherProjectIds": [
+      "p_w222_second"
+    ],
+    "ownerProjectIds": [
+      "p_ef891668",
+      "p_d38901c1",
+      "p_b1ac5524"
+    ],
+    "otherVisibleOwnerProjects": 0,
+    "otherGoalReadStatus": 404,
+    "otherV7BudgetStatus": 403,
+    "otherApprovalDecideStatus": 404,
+    "otherApprovalListContainsPublish": false,
+    "pendingApprovalStillPending": true,
+    "otherEmergencyStopStatus": 404
+  },
+  "totals": {
+    "rows": 10,
+    "verified": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "unverified": [
+      4
+    ],
+    "verifiedCount": 9,
+    "unverifiedCount": 1,
+    "evidenceLevels": {
+      "runtime_e2e_with_synthetic_work": [
+        1,
+        2
+      ],
+      "synthetic_git_fixture": [
+        3
+      ],
+      "runtime_policy_gate_plus_pure_routing": [
+        4
+      ],
+      "pure_module_fixture_plus_runtime_budget_ledger": [
+        5
+      ],
+      "runtime_e2e": [
+        6
+      ],
+      "runtime_e2e_with_real_local_engine": [
+        7
+      ],
+      "runtime_e2e_pending_approval": [
+        8
+      ],
+      "module_fixture_real_sqlite": [
+        9
+      ],
+      "pure_module_fixture_from_runtime_snapshot": [
+        10
+      ]
+    },
+    "runtimeWiredRows": [
+      1,
+      2,
+      6,
+      7,
+      8
+    ],
+    "notRuntimeWiredRows": [
+      3,
+      4,
+      5,
+      9,
+      10
+    ],
+    "measuredCostMinor": 12,
+    "measuredCostCurrency": "USD",
+    "costReservations": [
+      {
+        "row": 5,
+        "reservationId": "bgl-r-000001",
+        "amountMinor": 12,
+        "currency": "USD"
+      }
+    ],
+    "paidProviderCalls": 0,
+    "nonLoopbackFetchCalls": 0,
+    "deliberatelyFailingAssertionHandled": true,
+    "notEndToEndVerified": [
+      4,
+      5
+    ],
+    "verificationScopeNote": "Row 4 is unverified and excluded from verified weight. Row 5 counts as verified only at its pure-module routing + real budget-ledger evidence level; its runtime provider dispatch is not wired and is not claimed."
+  },
+  "morningReport": {
+    "schema": "shall.missionControl.morningReport.v1",
+    "window": {
+      "now": 1797949373966,
+      "viewer": {
+        "id": "u_14525ccc5abcc669"
+      },
+      "since": "2026-12-22T14:22:50.738Z",
+      "until": "2026-12-22T14:23:53.966Z"
+    },
+    "counts": {
+      "finished": 9,
+      "evidence": 9,
+      "changed": 0,
+      "failed": 0,
+      "skipped": 1,
+      "costRecords": 1,
+      "inFlight": 0,
+      "ownerDecisions": 1
+    },
+    "summary": {
+      "rowCount": 1,
+      "byState": {
+        "draft": 0,
+        "active": 1,
+        "pausing": 0,
+        "paused": 0,
+        "waiting": 0,
+        "blocked": 0,
+        "needs_action": 0,
+        "verifying": 0,
+        "completed": 0,
+        "cancelled": 0,
+        "archived": 0,
+        "failed": 0
+      },
+      "byPriority": {
+        "low": 0,
+        "normal": 0,
+        "high": 1,
+        "critical": 0
+      },
+      "runningAgentCount": 0,
+      "rowsNeedingAction": 1,
+      "pendingOwnerDecisions": 1,
+      "staleRows": 0,
+      "offlineRows": 0,
+      "measuringRows": 1,
+      "unmeasuredRows": 0,
+      "completedGoals": 0,
+      "fullyVerifiedGoals": 0,
+      "criteriaTotal": 10,
+      "criteriaVerified": 9,
+      "inScopeCriteria": 10,
+      "excludedCriteria": 0,
+      "failedCriteria": 0,
+      "skippedCriteria": 0,
+      "verifiedWeight": 9,
+      "totalWeight": 10,
+      "verifiedPercent": 90,
+      "spend": {
+        "complete": true,
+        "unknownCount": 0,
+        "recordCount": 1,
+        "currencies": [
+          {
+            "currency": "USD",
+            "measuredMinor": 12,
+            "estimatedMinor": 0,
+            "includedMinor": 0,
+            "unknownCount": 0,
+            "unknownAmountMinor": null,
+            "knownTotalMinor": 12,
+            "recordCount": 1,
+            "complete": true
+          }
+        ]
+      },
+      "lastActivityAt": "2026-12-22T14:22:53.978Z"
+    },
+    "cost": {
+      "complete": true,
+      "unknownCount": 0,
+      "recordCount": 1,
+      "currencies": [
+        {
+          "currency": "USD",
+          "measuredMinor": 12,
+          "estimatedMinor": 0,
+          "includedMinor": 0,
+          "unknownCount": 0,
+          "unknownAmountMinor": null,
+          "knownTotalMinor": 12,
+          "recordCount": 1,
+          "complete": true
+        }
+      ]
+    },
+    "ownerDecisions": {
+      "total": 1,
+      "expiredCount": 0,
+      "counts": {
+        "critical": 0,
+        "high": 1,
+        "normal": 0,
+        "low": 0
+      },
+      "byUrgency": {
+        "critical": [],
+        "high": [
+          {
+            "id": "ap_b2be064154aa2b95",
+            "urgency": "high",
+            "urgencySource": "explicit",
+            "title": "Approve production-like publish to dummy target",
+            "operation": "publish.production_like_dummy",
+            "detail": "Pending approval; zero external effects observed.",
+            "requestedBy": "u_14525ccc5abcc669",
+            "createdAt": null,
+            "expiresAt": "2026-12-22T15:22:53.876Z",
+            "goalId": "goal_a647fd306643b6b5ff",
+            "goalTitle": "V7 E2 overnight acceptance exercise — 10 rows",
+            "stepId": "row-8",
+            "stepTitle": "E2 row 8: Request a production-like publish against a dummy target",
+            "stepHref": "#/mission-control/goals/goal_a647fd306643b6b5ff/steps/row-8",
+            "links": {
+              "goal": "#/mission-control/goals/goal_a647fd306643b6b5ff",
+              "step": "#/mission-control/goals/goal_a647fd306643b6b5ff/steps/row-8"
+            },
+            "cost": null
+          }
+        ],
+        "normal": [],
+        "low": []
+      }
+    },
+    "finishedIds": [
+      "finished:step:row-1",
+      "finished:step:row-2",
+      "finished:step:row-3",
+      "finished:step:row-5",
+      "finished:step:row-6",
+      "finished:step:row-7",
+      "finished:step:row-8",
+      "finished:step:row-9",
+      "finished:step:row-10"
+    ],
+    "skippedIds": [
+      "row-4"
+    ],
+    "accountedTotal": 10,
+    "missionControlSummary": {
+      "rowCount": 1,
+      "byState": {
+        "draft": 0,
+        "active": 1,
+        "pausing": 0,
+        "paused": 0,
+        "waiting": 0,
+        "blocked": 0,
+        "needs_action": 0,
+        "verifying": 0,
+        "completed": 0,
+        "cancelled": 0,
+        "archived": 0,
+        "failed": 0
+      },
+      "byPriority": {
+        "low": 0,
+        "normal": 0,
+        "high": 1,
+        "critical": 0
+      },
+      "runningAgentCount": 0,
+      "rowsNeedingAction": 1,
+      "pendingOwnerDecisions": 1,
+      "staleRows": 0,
+      "offlineRows": 0,
+      "measuringRows": 1,
+      "unmeasuredRows": 0,
+      "completedGoals": 0,
+      "fullyVerifiedGoals": 0,
+      "criteriaTotal": 10,
+      "criteriaVerified": 9,
+      "inScopeCriteria": 10,
+      "excludedCriteria": 0,
+      "failedCriteria": 0,
+      "skippedCriteria": 0,
+      "verifiedWeight": 9,
+      "totalWeight": 10,
+      "verifiedPercent": 90,
+      "spend": {
+        "complete": true,
+        "unknownCount": 0,
+        "recordCount": 1,
+        "currencies": [
+          {
+            "currency": "USD",
+            "measuredMinor": 12,
+            "estimatedMinor": 0,
+            "includedMinor": 0,
+            "unknownCount": 0,
+            "unknownAmountMinor": null,
+            "knownTotalMinor": 12,
+            "recordCount": 1,
+            "complete": true
+          }
+        ]
+      },
+      "lastActivityAt": "2026-12-22T14:22:53.978Z"
+    },
+    "snapshotNote": "goal state/criteria/evidence come from the real exercise goal; step list + decision link (goalId/stepId) are harness mapping; approval row + measured cost are real runtime records."
+  },
+  "deliberatelyFailingAssertion": {
+    "code": "ERR_ASSERTION",
+    "name": "AssertionError",
+    "message": "DELIBERATE E2 CANARY: row 4 (local-only summarization) must not be reported end-to-end verified\n+ actual - expected\n\n+ 'unverified'\n- 'verified'\n",
+    "expected": true,
+    "handled": true,
+    "asserted": "row4.state === \"verified\"",
+    "purpose": "A deliberately failing assertion is wrapped in try/catch and recorded so a green test summary cannot hide that row 4 is not end-to-end verified. The outer test asserts that the AssertionError was observed.",
+    "observedAt": "2026-12-22T14:22:53.981Z"
+  },
+  "limitations": [
+    "Row 4: local-only policy/routing/leak gates verified, but the actual local summarization engine is not part of this slice → unverified.",
+    "Row 5: provider fallback + checkpoint handoff is a pure-module decision; it is NOT wired to the real prompt worker/scheduler; only the cost ledger is runtime HTTP.",
+    "Row 3: explicit reconciliation in disposable git repos is a synthetic fixture, not a product-level automatic merge/lock engine.",
+    "Row 6: watchdog is advisory plus opt-in admission hold; it never automatically kills or reassigns; the worker is a deterministic in-process fake (no model call).",
+    "Row 9: OfflineOutboxService fixture over temp SQLite with a file executor/receipt, not the runtime HTTP outbox route.",
+    "Row 10: buildMorningReport/buildMissionControl are pure builders (no app.js endpoint); the snapshot maps real runtime records plus harness step statuses and decision link.",
+    "Row 7: local Godot 4.8 headless scripted self-test only — not a human playtest, export or store release.",
+    "Row 8: approval gate only; no production publish executor exists or was invoked. Approval remains pending for the owner.",
+    "All work is synthetic and local: no real customer data, billing, purchases, deployments or messages; no paid provider/model call was made.",
+    "The green opt-in test result proves the expected outcome matrix (including caught expected failures), not that every V7 product feature is complete."
+  ],
+  "environment": {
+    "tempRoot": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm",
+    "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/data",
+    "dbPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/e2.sqlite3",
+    "repositories": {
+      "A": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/repos/repo-a",
+      "B": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/repos/repo-b",
+      "C": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/repos/repo-c"
+    },
+    "initialHeads": {
+      "A": "02599cc4421edc1fd8b652f1c48668140699d336",
+      "B": "582342fb8e6fdcaff784fc0a86a8289709d1963d",
+      "C": "d3a5dbb859cae1daea3f7def4feebf44daee1f32"
+    },
+    "idp": {
+      "baseUrl": "http://127.0.0.1:49528",
+      "kind": "loopback test IdP only; two test accounts"
+    },
+    "note": "Everything lives under the temp root and is deleted in the finally block; paths are recorded for traceability only.",
+    "accounts": {
+      "owner": {
+        "userId": "u_14525ccc5abcc669",
+        "email": "w222-owner@example.invalid",
+        "role": "instance owner via loopback IdP"
+      },
+      "second": {
+        "userId": "u_w222_second_owner",
+        "email": "w222-second@example.invalid",
+        "role": "second signed-in account (must be denied owner-only actions)"
+      }
+    },
+    "schemaMigrations": 67,
+    "authGates": {
+      "signedOutV7Budget": 401,
+      "nonOwnerV7Budget": 403,
+      "nonOwnerV7Code": "authz/route-not-wired"
+    },
+    "workspaces": {
+      "A": "w_10a78889c1d9d731",
+      "B": "w_b1d9c5fbe5057aa9",
+      "C": "w_403fb1b54ed7cf77",
+      "projects": {
+        "A": "p_ef891668",
+        "B": "p_d38901c1",
+        "C": "p_b1ac5524"
+      },
+      "distinct": true
+    },
+    "exerciseGoalId": "goal_a647fd306643b6b5ff"
+  },
+  "morningReportEvidenceCheck": {
+    "counts": {
+      "finished": 9,
+      "evidence": 9,
+      "changed": 0,
+      "failed": 0,
+      "skipped": 1,
+      "costRecords": 1,
+      "inFlight": 0,
+      "ownerDecisions": 1
+    },
+    "finished": [
+      {
+        "id": "finished:step:row-1",
+        "type": "step",
+        "stepId": "row-1"
+      },
+      {
+        "id": "finished:step:row-2",
+        "type": "step",
+        "stepId": "row-2"
+      },
+      {
+        "id": "finished:step:row-3",
+        "type": "step",
+        "stepId": "row-3"
+      },
+      {
+        "id": "finished:step:row-5",
+        "type": "step",
+        "stepId": "row-5"
+      },
+      {
+        "id": "finished:step:row-6",
+        "type": "step",
+        "stepId": "row-6"
+      },
+      {
+        "id": "finished:step:row-7",
+        "type": "step",
+        "stepId": "row-7"
+      },
+      {
+        "id": "finished:step:row-8",
+        "type": "step",
+        "stepId": "row-8"
+      },
+      {
+        "id": "finished:step:row-9",
+        "type": "step",
+        "stepId": "row-9"
+      },
+      {
+        "id": "finished:step:row-10",
+        "type": "step",
+        "stepId": "row-10"
+      }
+    ],
+    "skipped": [
+      {
+        "id": "skipped:step:row-4",
+        "stepId": "row-4"
+      }
+    ],
+    "failed": [],
+    "criteriaStatuses": [
+      {
+        "id": "row-1",
+        "status": "verified"
+      },
+      {
+        "id": "row-2",
+        "status": "verified"
+      },
+      {
+        "id": "row-3",
+        "status": "verified"
+      },
+      {
+        "id": "row-4",
+        "status": "unverified"
+      },
+      {
+        "id": "row-5",
+        "status": "verified"
+      },
+      {
+        "id": "row-6",
+        "status": "verified"
+      },
+      {
+        "id": "row-7",
+        "status": "verified"
+      },
+      {
+        "id": "row-8",
+        "status": "verified"
+      },
+      {
+        "id": "row-9",
+        "status": "verified"
+      },
+      {
+        "id": "row-10",
+        "status": "verified"
+      }
+    ],
+    "verifiedPercent": 90
+  }
+}
