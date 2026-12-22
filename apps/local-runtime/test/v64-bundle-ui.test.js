@@ -629,7 +629,7 @@ test('D08 real engine temp dir: bundle-shaped install preview is refused, render
   const { controller, calls } = engineBackedController(root, source, () => T0);
   try {
     await controller.refresh();
-    assert.equal(controller.getView({ now: NOW }).appBundle.disabled, false, 'real engine status on the base shape has no appBundleSafety yet');
+    assert.equal(controller.getView({ now: NOW }).appBundle.disabled, false, 'direct engine getStatus has no safety field; the HTTP status route adds it (see v64-bundle-status.test.js)');
     await controller.checkNow();
     assert.equal(controller.getState().check.available, true, 'Check now still stages the local candidate (inert state)');
 
@@ -818,7 +818,7 @@ const LIVE_SKIP = !RUN_LIVE_E2E
   ? 'opt-in live Chromium D08 bundle UI E2E: set SHALL_V64_BUNDLE_UI_E2E=1 (playwright-core must be resolvable)'
   : (livePlaywright ? false : 'playwright-core not resolvable — set SHALL_PLAYWRIGHT_CORE_PATH to its module directory');
 
-test('D08 live Chromium: real Settings → Updates & Versions shows the app-bundle banner (real refused preview + status.appBundleSafety), disables Preview, never POSTs apply', { skip: LIVE_SKIP }, async (t) => {
+test('D08 live Chromium: real GET /api/v1/updates/status makes Settings open immediately app-bundle-blocked — banner + Check disabled, no Preview/Install control, 0 check/preview/apply POSTs', { skip: LIVE_SKIP }, async (t) => {
   const { chromium } = livePlaywright;
   const startedAt = new Date().toISOString();
 
@@ -870,8 +870,8 @@ test('D08 live Chromium: real Settings → Updates & Versions shows the app-bund
   let failed = null;
   const evidence = {
     kind: 'v64-bundle-ui-live-e2e',
-    branch: 'swarm/v64-bundle-ui',
-    baseCommit: '69ed76f05b453ede44e463d8da16268c2783d12a',
+    branch: 'swarm/v64-bundle-status',
+    baseCommit: '63c39bb73d04f36c970bd488db56dc238e1a2dea',
     startedAt,
     finishedAt: null,
     ok: false,
@@ -883,12 +883,14 @@ test('D08 live Chromium: real Settings → Updates & Versions shows the app-bund
       statement: STATEMENT,
     },
     checks: {},
+    statusSafety: null,
     updateRequests: [],
     screenshots: [],
     limits: [
       'Headless Chromium 1440×900 desktop viewport + a 1440×2400 screenshot viewport; light theme only; no screen reader / WKWebView / physical keyboard pass.',
-      'The preview-refusal phase is fully real: real /v3 UI, real /api/v1/updates preview route, real engine on a temp bundle-shaped managed install. The status-level phase intercepts GET /api/v1/updates/status in the browser to add appBundleSafety/gates/blockers, because the base backend getStatus/getUpdateStatus does not yet emit an appBundleSafety field; the intercepted request is still fetched from the real server.',
-      'No consent token is ever issued in this flow (preview refused before consent); no apply is ever called.',
+      'Fully real: real /v3 UI, real GET /api/v1/updates/status route (emits appBundleSafety from the engine detector), real engine on a temp bundle-shaped managed install. No browser-level route interception or status patch is used.',
+      'The real status block disables Check now before any check result exists, so no Preview button is rendered. The run sends zero check/preview/apply POSTs.',
+      'No consent token is ever issued in this flow (preview is never reachable); no apply is ever called.',
       'No downloader, signer, codesign, installed .app or owner data is used; every root is a fresh mkdtemp removed in finally.',
     ],
   };
@@ -931,12 +933,18 @@ test('D08 live Chromium: real Settings → Updates & Versions shows the app-bund
     const countUpdates = (method, path) => updateRequests.filter((r) => r.method === method && r.path === path).length;
 
     const openSettings = async () => {
+      // Let the Settings plugin adapter probe settle before any later reload;
+      // aborting that unrelated in-flight GET by navigating is not a failure.
+      const adapterProbe = page.waitForResponse((res) => {
+        try { return new URL(res.url()).pathname === '/api/v1/plugins/adapters/status'; } catch { return false; }
+      }, { timeout: 30000 }).catch(() => null);
       await page.goto(`${base}/v3?workspaceId=${encodeURIComponent(ws)}&experience=chat&view=chat&projectId=${encodeURIComponent(projectId)}`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#v3-input', { state: 'visible', timeout: 30000 });
       await page.waitForFunction(() => (document.querySelector('#v3-account-button')?.innerText || '').includes('Local workspace'), null, { timeout: 30000 });
       await page.locator('#v3-account-gear').click();
       await page.waitForSelector('#v3-updates-mount [data-update-installed-version]', { timeout: 30000 });
       await page.waitForFunction(() => document.querySelector('#v3-updates-mount [data-update-installed-version]')?.innerText.trim() === '3.0.0', null, { timeout: 30000 });
+      await adapterProbe;
     };
 
     const readUi = () => page.evaluate(() => {
@@ -953,6 +961,7 @@ test('D08 live Chromium: real Settings → Updates & Versions shows the app-bund
         bannerText: q('[data-update-app-bundle]')?.innerText ?? '',
         detailsText: q('[data-update-app-bundle] [data-update-app-bundle-details]')?.innerText ?? '',
         previewDisabled: qa('[data-update-action="preview"]').map((b) => b.disabled),
+        previewEnabledCount: qa('[data-update-action="preview"]:not([disabled])').length,
         checkDisabled: q('[data-update-action="check"]')?.disabled ?? null,
         applyCount: qa('[data-update-action="apply"]').length,
         askInstallCount: qa('[data-update-action="ask-install"]').length,
@@ -978,103 +987,85 @@ test('D08 live Chromium: real Settings → Updates & Versions shows the app-bund
       return file;
     };
 
-    // ---- Phase A: real bundle-shaped install, real preview refusal ----
+    // ---- Real status blocks Settings open immediately, no preview needed ----
+    const statusProbe = await fetch(`${base}/api/v1/updates/status`);
+    const statusProbeBody = await statusProbe.json();
+    assert.equal(statusProbe.status, 200);
+    assert.equal(statusProbeBody.ok, true);
+    assert.equal(statusProbeBody.appBundleSafety.code, 'unsupported_app_bundle');
+    assert.equal(statusProbeBody.appBundleSafety.scope, 'managed_app_tree');
+    assert.equal(statusProbeBody.appBundleSafety.reason, 'info_plist');
+    assert.equal(statusProbeBody.appBundleSafety.path, 'Contents/Info.plist');
+    assert.equal(statusProbeBody.appBundleSafety.target, null);
+    assert.equal(statusProbeBody.appBundleSafety.requiredCapability, 'signed_app_bundle_updater');
+    evidence.statusSafety = statusProbeBody.appBundleSafety;
+
     await openSettings();
+    await page.waitForSelector('#v3-updates-mount [data-update-app-bundle="disabled"][data-update-app-bundle-source="status"]', { timeout: 30000 });
     let ui = await readUi();
     assert.equal(ui.installedVersion, '3.0.0');
-    assert.equal(ui.appBundle, null, 'no banner before the refusal/status gate is known');
-    assert.equal(ui.checkDisabled, false, 'Check now is enabled on the base status shape');
-
-    const [checkResponse] = await Promise.all([
-      page.waitForResponse((res) => { try { return new URL(res.url()).pathname === '/api/v1/updates/check' && res.request().method() === 'POST'; } catch { return false; } }),
-      page.locator('#v3-updates-mount [data-update-action="check"]').click(),
-    ]);
-    const checkBody = await checkResponse.json();
-    assert.equal(checkBody.ok, true);
-    assert.equal(checkBody.available, true, `candidate available (code=${checkBody.code ?? 'none'})`);
-    await page.waitForSelector('#v3-updates-mount [data-update-available="true"]', { timeout: 30000 });
-
-    const [previewResponse] = await Promise.all([
-      page.waitForResponse((res) => { try { return new URL(res.url()).pathname === '/api/v1/updates/preview' && res.request().method() === 'POST'; } catch { return false; } }),
-      page.locator('#v3-updates-mount [data-update-action="preview"]:not([disabled])').first().click(),
-    ]);
-    const previewBody = await previewResponse.json();
-    assert.equal(previewResponse.status(), 200);
-    assert.equal(previewBody.ok, false);
-    assert.equal(previewBody.code, 'unsupported_app_bundle');
-    assert.equal(previewBody.consent, null);
-    assert.equal(previewBody.appBundleSafety.scope, 'managed_app_tree');
-    assert.equal(previewBody.appBundleSafety.reason, 'info_plist');
-    assert.equal(previewBody.appBundleSafety.path, 'Contents/Info.plist');
-    await page.waitForSelector('#v3-updates-mount [data-update-app-bundle="disabled"][data-update-app-bundle-source="preview"]', { timeout: 30000 });
-
-    ui = await readUi();
-    assert.ok(ui.bannerText.includes(STATEMENT), 'the exact statement is visible in the real card');
+    assert.ok(ui.bannerText.includes(STATEMENT), 'the exact statement is visible in the real card on Settings open');
+    assert.equal(ui.appBundle, 'disabled');
+    assert.equal(ui.appBundleSource, 'status', 'the block came from the real status response, not a preview refusal');
     assert.equal(ui.appBundleDisabledAttr, 'true');
     assert.equal(ui.phase, 'blocked');
-    assert.equal(ui.installedVersion, '3.0.0');
+    assert.equal(ui.checkDisabled, true, 'Check now is disabled from the real status block');
+    assert.equal(ui.previewDisabled.length, 0, 'no Preview control is rendered before any check result');
+    assert.equal(ui.previewEnabledCount, 0, 'no enabled Preview control exists');
+    assert.equal(ui.applyCount, 0);
+    assert.equal(ui.askInstallCount, 0);
+    assert.equal(ui.confirmInstallCount, 0);
     assert.ok(ui.detailsText.includes('managed_app_tree'));
     assert.ok(ui.detailsText.includes('info_plist'));
     assert.ok(ui.detailsText.includes('Contents/Info.plist'));
     assert.ok(ui.detailsText.includes('signed_app_bundle_updater'));
-    assert.ok(ui.previewDisabled.length >= 1, 'at least one Preview control is rendered');
-    assert.equal(ui.previewDisabled.every((disabled) => disabled === true), true, 'every Preview control is disabled');
-    assert.equal(ui.applyCount, 0, 'no Apply control exists');
-    assert.equal(ui.askInstallCount, 0, 'no Install confirmation control exists');
-    assert.equal(ui.confirmInstallCount, 0);
-    assert.ok(ui.blockerCount >= 1, 'the app-bundle blocker is rendered');
-    assert.equal(ui.checkDisabled, false, 'preview-level refusal keeps Check now available (status has no gate)');
-    assert.equal(countUpdates('POST', '/api/v1/updates/apply'), 0, 'no apply POST');
-    assert.equal(existsSync(join(installRoot, 'state', 'pending-consent.json')), false);
-    assert.equal(appSnapshot(installRoot), snapshotBefore, 'app tree + install.json unchanged after the refused preview');
-    assert.equal(shaFile(ownerNotes), ownerNotesSha);
-    await shot('v64-bundle-ui-e2e-01-preview-refusal.png');
-    evidence.checks.previewRefusal = {
-      previewOk: previewBody.ok, code: previewBody.code, consent: previewBody.consent,
-      appBundleSafety: previewBody.appBundleSafety,
-      ui: { appBundle: ui.appBundle, source: ui.appBundleSource, phase: ui.phase, previewDisabled: ui.previewDisabled, checkDisabled: ui.checkDisabled, applyCount: ui.applyCount, askInstallCount: ui.askInstallCount, blockerCount: ui.blockerCount },
-      exactStatementVisible: true, applyPosts: countUpdates('POST', '/api/v1/updates/apply'),
-      pendingConsentExists: false, appSnapshotUnchanged: true,
+    assert.equal(updateRequests.filter((r) => r.method === 'POST').length, 0, 'opening Settings with the real status sends zero POSTs');
+    assert.equal(countUpdates('POST', '/api/v1/updates/check'), 0);
+    assert.equal(countUpdates('POST', '/api/v1/updates/preview'), 0);
+    assert.equal(countUpdates('POST', '/api/v1/updates/apply'), 0);
+    assert.ok(countUpdates('GET', '/api/v1/updates/status') >= 1);
+    await shot('v64-bundle-ui-e2e-01-status-blocked-open.png');
+    evidence.checks.statusBlockOnOpen = {
+      appBundle: ui.appBundle, source: ui.appBundleSource, phase: ui.phase, checkDisabled: ui.checkDisabled,
+      previewDisabled: ui.previewDisabled, previewEnabledCount: ui.previewEnabledCount,
+      applyCount: ui.applyCount, askInstallCount: ui.askInstallCount, confirmInstallCount: ui.confirmInstallCount,
+      exactStatementVisible: true,
+      detailsVisible: ['managed_app_tree', 'info_plist', 'Contents/Info.plist', 'signed_app_bundle_updater'],
+      postRequests: updateRequests.filter((r) => r.method === 'POST').length,
     };
 
-    // ---- Phase B: status.appBundleSafety shape (browser-level status patch) ----
-    const statusSafety = {
-      ok: false, code: 'unsupported_app_bundle', scope: 'managed_app_tree', reason: 'info_plist',
-      path: 'Contents/Info.plist', target: null, requiredCapability: 'signed_app_bundle_updater',
-    };
-    await context.route('**/api/v1/updates/status', async (route) => {
-      const response = await route.fetch();
-      const json = await response.json();
-      const patched = {
-        ...json,
-        appBundleSafety: statusSafety,
-        gates: [{ id: 'appBundleSafety', ok: false, code: 'unsupported_app_bundle', message: 'macOS app bundle detected in the managed install (info_plist: Contents/Info.plist)' }],
-        blockers: [{ gate: 'appBundleSafety', code: 'unsupported_app_bundle', message: 'macOS app bundle detected in the managed install (info_plist: Contents/Info.plist)' }],
-      };
-      await route.fulfill({ status: response.status(), contentType: 'application/json', body: JSON.stringify(patched) });
-    });
-    const postsBeforeReload = updateRequests.filter((r) => r.method === 'POST').length;
+    // ---- Reload: the same real status blocks again immediately, still zero POSTs ----
+    const statusGetsBeforeReload = countUpdates('GET', '/api/v1/updates/status');
     await openSettings();
     await page.waitForSelector('#v3-updates-mount [data-update-app-bundle="disabled"][data-update-app-bundle-source="status"]', { timeout: 30000 });
     ui = await readUi();
-    assert.ok(ui.bannerText.includes(STATEMENT), 'status-level banner carries the exact statement');
+    assert.ok(ui.bannerText.includes(STATEMENT), 'status-level banner carries the exact statement after reload');
     assert.equal(ui.appBundleSource, 'status');
     assert.equal(ui.appBundleDisabledAttr, 'true');
-    assert.equal(ui.checkDisabled, true, 'status-level block disables Check now');
+    assert.equal(ui.phase, 'blocked');
+    assert.equal(ui.checkDisabled, true, 'status-level block disables Check now after reload');
     assert.equal(ui.previewDisabled.length, 0, 'no Preview button is offered without a check result');
+    assert.equal(ui.previewEnabledCount, 0);
     assert.equal(ui.applyCount, 0);
     assert.equal(ui.askInstallCount, 0);
+    assert.equal(ui.confirmInstallCount, 0);
+    assert.ok(ui.detailsText.includes('managed_app_tree'));
+    assert.ok(ui.detailsText.includes('info_plist'));
     assert.ok(ui.detailsText.includes('Contents/Info.plist'));
     assert.ok(ui.detailsText.includes('signed_app_bundle_updater'));
-    assert.equal(updateRequests.filter((r) => r.method === 'POST').length, postsBeforeReload, 'reload + status block triggers no new POST');
+    assert.ok(countUpdates('GET', '/api/v1/updates/status') > statusGetsBeforeReload, 'reload fetches the real status again');
+    assert.equal(updateRequests.filter((r) => r.method === 'POST').length, 0, 'reload + real status block triggers no POST');
     assert.equal(countUpdates('POST', '/api/v1/updates/apply'), 0, 'still no apply POST after reload');
-    assert.equal(countUpdates('POST', '/api/v1/updates/preview'), 1, 'only the one real preview POST from phase A');
-    await shot('v64-bundle-ui-e2e-02-status-blocked.png');
-    evidence.checks.statusBlock = {
+    assert.equal(countUpdates('POST', '/api/v1/updates/preview'), 0, 'no preview POST ever');
+    assert.equal(countUpdates('POST', '/api/v1/updates/check'), 0, 'no check POST ever');
+    await shot('v64-bundle-ui-e2e-02-status-blocked-reload.png');
+    evidence.checks.statusBlockAfterReload = {
       appBundle: ui.appBundle, source: ui.appBundleSource, phase: ui.phase, checkDisabled: ui.checkDisabled,
-      previewDisabled: ui.previewDisabled, applyCount: ui.applyCount, askInstallCount: ui.askInstallCount,
+      previewDisabled: ui.previewDisabled, previewEnabledCount: ui.previewEnabledCount,
+      applyCount: ui.applyCount, askInstallCount: ui.askInstallCount, confirmInstallCount: ui.confirmInstallCount,
       exactStatementVisible: true, detailsVisible: ['managed_app_tree', 'info_plist', 'Contents/Info.plist', 'signed_app_bundle_updater'],
-      postsAfterReload: 0, applyPostsTotal: countUpdates('POST', '/api/v1/updates/apply'),
+      statusGetsBeforeReload, statusGetsAfterReload: countUpdates('GET', '/api/v1/updates/status'),
+      postRequestsTotal: updateRequests.filter((r) => r.method === 'POST').length,
     };
 
     // ---- Final invariants ----
@@ -1105,7 +1096,7 @@ test('D08 live Chromium: real Settings → Updates & Versions shows the app-bund
     evidence.ok = true;
     mkdirSync(dirname(LIVE_EVIDENCE_PATH), { recursive: true });
     writeFileSync(LIVE_EVIDENCE_PATH, `${JSON.stringify(evidence, null, 2)}\n`);
-    t.diagnostic(`V6.4 D08 bundle UI live E2E ok — chromium ${evidence.browser.version}; preview refusal + status block rendered; 0 apply POSTs; ${evidence.screenshots.length} screenshots`);
+    t.diagnostic(`V6.4 D08 bundle UI live E2E ok — chromium ${evidence.browser.version}; real status block on Settings open + reload; 0 check/preview/apply POSTs; ${evidence.screenshots.length} screenshots`);
   } catch (error) {
     failed = error;
     evidence.finishedAt = new Date().toISOString();

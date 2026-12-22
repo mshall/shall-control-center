@@ -131,6 +131,7 @@ import { createMacosKeychainVault } from '../../../scripts/macos-keychain-vault.
 import {
   getStatus as getUpdateStatus, checkNow as checkUpdatesNow, previewUpdate as previewUpdates,
   applyUpdate as applyUpdates, rollbackUpdate as rollbackUpdates, setChannel as setUpdateEngineChannel,
+  appBundleSafetyForRoot as getUpdateAppBundleSafety,
 } from '../../../scripts/shall-updates.mjs';
 import { UPDATE_CHANNELS } from '../../../packages/shall-product/src/updatePolicy.js';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -9956,7 +9957,17 @@ export function createApp({
     const root = updateRoot();
     if (!root) return updateNoStoreError(c, 'update_root_not_configured', 'no managed update install root is configured; set SHALL_UPDATE_ROOT and retry', 503);
     try {
-      return pluginJson(c, { ...getUpdateStatus({ root }), activeTasks: activePromptTaskCount() });
+      const status = getUpdateStatus({ root });
+      // Immediate app-bundle honesty: reuse the engine's own managed-install
+      // safety decision (read-only, no lock/recovery/write) so the UI shows the
+      // disabled statement on Settings open, before any preview. Plain content
+      // roots keep the exact previous response shape (no field).
+      const appBundleSafety = status?.ok === true ? getUpdateAppBundleSafety({ root }) : null;
+      return pluginJson(c, {
+        ...status,
+        ...(appBundleSafety ? { appBundleSafety } : {}),
+        activeTasks: activePromptTaskCount(),
+      });
     } catch { return updateNoStoreError(c, 'update_failed', 'the local update status could not be read'); }
   });
 
