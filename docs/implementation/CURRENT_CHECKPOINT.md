@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-299 — Authenticated approvals + actionable inbox + E2 row4 real local model verified; 2331 tests
+
+**Status: active; full suite 2331/2293/0/38; no workers.**
+
+- w228 merged (f11386f/5a36ecb): AUTHZ_APPROVAL_SCOPE_TYPES step/criterion maps to exact current goal revision via central w58; create writes/logic checks goal/revision/criterion/digest/operation/expiry, decide binds session actor/digest/revision/criterion/expiry and invalidates on mismatch, terminal approve-once/reject/request_changes (request_changes stored rejected + distinct audit because no schema status); GET/decide requires relevant read/approve; observer read-only; cross-account/tenant 403/404; Mission/morning-report approvals decorated with impact/cost/alternatives/rollback/environment/revision/digest/highImpact/canDecide; UI approve/request changes/reject explicit confirm, real refresh, fail closed. 2 backend +2 VM + live Chromium 1/1 (4 shots). Limits no executor; request_changes terminal; removed criterion pending but inaccessible; instance-owner Mission UI.
+- w229 merged (f9f7dfa/e1b7adc): E2 row4 real local qwen2.5:0.5b summary via default runPromptRun dedicated second createApp over same temp DB; HIGHLY_CONFIDENTIAL guard local allow remote deny + pure routing local; worker classification INTERNAL honesty caveat; canary only repo B absent elsewhere, no non-loopback fetch, model unloaded/tags intact; row4 verified -> 10/10 accounted/100%, remaining fixture rows 3,5,9,10, classification caveat; new deliberate failing control assert subscription allow actual deny recorded; optin passes; 2 live runs output differed 130→144 chars. No product edits. Apps rebuild pending/latest code after approvals.
+
 ## CP-2026-12-22-298 — E3 findings fixed + Mission Control/Night Shift UI merged; 2326 tests
 
 **Status: active; full suite 2326/2289/0/37 skip after transient benchmark rerun; no workers.**
