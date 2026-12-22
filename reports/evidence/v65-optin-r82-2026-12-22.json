@@ -1,0 +1,4114 @@
+{
+  "kind": "v65-optin-r82-sweep",
+  "title": "V6.5 opt-in acceptance E2E regression sweep at c3dc762 (round 82)",
+  "generatedAt": "2026-12-22T11:07:44.590Z",
+  "ok": true,
+  "verdict": "ALL GREEN — 26/26 opt-in env-gated single-var E2E gates (including the NEW SHALL_V65_DRAFT_LIVE_E2E draft live gate, SHALL_V64_RESTART_RECOVERY_E2E, SHALL_V64_BUNDLE_UI_E2E and SHALL_V64_MODEL_RELEASE_E2E) plus the optional playwright adapter probe pass on one sequential sweep at c3dc762 (27/27 runs, 64/64 node tests, 0 fail, 0 skipped); default full npm test exit 0 (1966 tests / 1938 pass / 0 fail / 28 skipped, 26 workspaces). Gate inventory now 26 opt-in gates (28 === '1' matches / 27 unique vars). All evidence/screenshot writes redirected to /tmp/w192-optin only — 0 report writes, no git checkout -- reports needed. No code/test edits.",
+  "branch": "swarm/v65-optin-r82",
+  "baseCommit": "c3dc762b1a0da5373586a69d6d5680632bd1e675",
+  "baseCommitSubject": "docs(v65): record round 82 live draft race fix and evidence",
+  "worktree": ".worktrees/worker-192-optin-r82",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v65-optin-r82",
+    "owner": "w192-optin-r82"
+  },
+  "environment": {
+    "platform": "darwin arm64, macOS 27.0.1 (26A434)",
+    "node": "v24.15.0",
+    "npm": "11.12.1",
+    "playwrightCore": "1.66.1 (root package.json dependency, installed in the worktree via npm ci)",
+    "browser": "Chromium 161.0.8219.4 (~/Library/Caches/ms-playwright/chromium-1260/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing)",
+    "install": "npm ci --no-audit --no-fund -> added 65 packages in 2s",
+    "network": "No real Google/OAuth or external service used; loopback test IdP/OAuth provider only. No owner data/ports touched. Ollama loopback 127.0.0.1:11434 for model-release-live only.",
+    "hostBefore": "2026-12-22T10:59:02.791Z: loadAverage1m 9.42, memory pressure normal (code 1), thermal nominal; /api/ps []; /api/tags 4 (qwen2.5:0.5b installed=true); owner port 3995 listener PID 46525; node --test processes 0."
+  },
+  "method": {
+    "sequential": true,
+    "testEdits": "none (no code/test changes; only the new report JSON + handoff doc are added)",
+    "evidenceRedirect": "Every test that supports evidence/screenshot env overrides pointed at /tmp/w192-optin/evidence and /tmp/w192-optin/screenshots/<gate>; logs under /tmp/w192-optin/logs. All 27 sweep runs wrote to /tmp only: reportsChangedBeforeRestore and dirtyAfterRestore recorded per run; full git status --porcelain was empty after the sweep and after the default suite (before adding the two scoped files). New draft gate used SHALL_V65_DRAFT_LIVE_E2E_EVIDENCE and SHALL_V65_DRAFT_LIVE_E2E_SCREENSHOT_DIR.",
+    "afterEachRun": "git status --porcelain -- reports inspected after every run; any entry would be reverted with git checkout -- reports + git clean -fd -- reports and recorded per run.",
+    "envStripping": "all inherited SHALL_* env vars stripped for every run; only the per-run gate + path overrides were added. Optional probe used SHALL_V65_PLAYWRIGHT_CORE_PATH=<worktree>/node_modules/playwright-core and SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH=<cached Chromium 1260 binary>. The other gates resolved playwright-core from the worktree node_modules, including the new draft-live and bundle-ui gates.",
+    "evidenceMetadataNote": "Most evidence JSONs embed static branch/baseCommit constants from the worker that authored the test - not this run provenance. Only v64-channel-isolation.json records live source (see channelIsolationLiveProvenance below). The new draft-live evidence also embeds the authoring branch/baseCommit (swarm/v65-draft-live, bd57847). All opt-in evidence files were freshly written during this sweep; the app-bundle-updater evidence was written during the default suite.",
+    "tempArtifacts": "Logs/evidence/screenshots live under /tmp/w192-optin only and are not committed; this JSON carries the per-run command/env/duration/counts/evidence metadata/evidenceDigest/highlights.",
+    "inventoryGrep": "grep -rhoE \"process\\.env\\.[A-Z0-9_]+ *=== *'1'\" apps/local-runtime/test packages/*/test -> 28 matches; 27 unique vars = 26 single-var opt-in gates + 1 non-gate keep-temp flag SHALL_V64_CHANNEL_ISOLATION_KEEP. CHANGED since r81: +1 opt-in gate SHALL_V65_DRAFT_LIVE_E2E in apps/local-runtime/test/v65-draft-live-e2e.test.js (1 test); all 26 gates plus optional playwright probe (2 path vars) were run. Also path-only evidence override SHALL_V64_APP_BUNDLE_UPDATER_EVIDENCE for the always-on updater test in the default suite.",
+    "repeatRuns": "none as assigned; one sequential pass of all 26 gates + optional probe. No env-correction or other rerun was needed this round.",
+    "defaultSuite": "npm test once after the sweep with all SHALL_* stripped and only SHALL_V64_APP_BUNDLE_UPDATER_EVIDENCE=/tmp/w192-optin/evidence/v64-app-bundle-updater-2026-12-22.json set.",
+    "envNameVerification": "All 73 env keys across the 27-run plan were checked against each test source at c3dc762 before the sweep (0 missing names). Test-file diff 35dc24f..c3dc762 adds exactly one opt-in gate file (v65-draft-live-e2e.test.js, 1 test) and no other test file. New gate uses SHALL_V65_DRAFT_LIVE_E2E=1 + _EVIDENCE + _SCREENSHOT_DIR."
+  },
+  "gateInventory": {
+    "inventoryGrepCommand": "grep -rhoE \"process\\\\.env\\\\.[A-Z0-9_]+ *=== *'1'\" apps/local-runtime/test packages/*/test",
+    "matches": 28,
+    "uniqueVarCount": 27,
+    "singleVarGatesFound": 26,
+    "singleVarGatesRun": 26,
+    "optionalMultiVarProbe": 1,
+    "totalRuns": 27,
+    "filesCovered": [
+      "apps/local-runtime/test/v64-auth-ui-reload.test.js",
+      "apps/local-runtime/test/v64-emergency-e2e.test.js",
+      "apps/local-runtime/test/v64-repair-live-e2e.test.js",
+      "apps/local-runtime/test/v64-shares-live-e2e.test.js",
+      "apps/local-runtime/test/v64-myshares-live-e2e.test.js",
+      "apps/local-runtime/test/v64-owner-migration-live-e2e.test.js",
+      "apps/local-runtime/test/v64-updates-apply-e2e.test.js",
+      "apps/local-runtime/test/v65-connections-live-e2e.test.js",
+      "apps/local-runtime/test/v65-live-ui-e2e.test.js",
+      "apps/local-runtime/test/v65-icon-live-e2e.test.js",
+      "apps/local-runtime/test/v65-queue-browser-e2e.test.js",
+      "apps/local-runtime/test/v65-goals-lifecycle-e2e.test.js",
+      "apps/local-runtime/test/v65-a11y-matrix.test.js",
+      "apps/local-runtime/test/v64-switch-live-e2e.test.js",
+      "apps/local-runtime/test/v64-resource-claims-e2e.test.js",
+      "apps/local-runtime/test/v64-capture-live-e2e.test.js",
+      "apps/local-runtime/test/v64-outbox-live-e2e.test.js",
+      "apps/local-runtime/test/v64-app-bundle-update-e2e.test.js",
+      "apps/local-runtime/test/v64-simname-isolation.test.js",
+      "apps/local-runtime/test/v64-channel-isolation.test.js",
+      "apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "apps/local-runtime/test/v64-provider-ui-live-e2e.test.js",
+      "apps/local-runtime/test/v64-model-release-live-e2e.test.js",
+      "apps/local-runtime/test/v64-bundle-ui.test.js",
+      "apps/local-runtime/test/v64-restart-recovery.test.js",
+      "apps/local-runtime/test/v65-draft-live-e2e.test.js",
+      "packages/shall-plugins/test/v65-local-adapters.test.js"
+    ],
+    "changedSinceR81": "NEW opt-in gate SHALL_V65_DRAFT_LIVE_E2E === '1' in apps/local-runtime/test/v65-draft-live-e2e.test.js (1 live-browser test, default skip). r81 had 25 single-var gates / 27 matches / 26 unique vars; now 26 gates / 28 matches / 27 unique vars (+1 gate). The non-gate keep-temp flag SHALL_V64_CHANNEL_ISOLATION_KEEP is unchanged.",
+    "newGate": {
+      "varName": "SHALL_V65_DRAFT_LIVE_E2E",
+      "file": "apps/local-runtime/test/v65-draft-live-e2e.test.js",
+      "matchesInFile": 1,
+      "tests": 1,
+      "optionalEnvNames": [
+        "SHALL_V65_DRAFT_LIVE_E2E_EVIDENCE",
+        "SHALL_V65_DRAFT_LIVE_E2E_SCREENSHOT_DIR",
+        "SHALL_PLAYWRIGHT_CORE_PATH"
+      ],
+      "note": "real headless Chromium against a temp runtime with real auth gate + loopback IdP + real DurablePromptScheduler + deterministic gate worker; 20 evidence check groups, 23 screenshots, 1 historically fixed defect recorded in evidence (live-typing-poll-restore-clobber, fixed in 5e4e348 at this base)."
+    },
+    "restartRecoveryGate": {
+      "varName": "SHALL_V64_RESTART_RECOVERY_E2E",
+      "file": "apps/local-runtime/test/v64-restart-recovery.test.js",
+      "matchesInFile": 2,
+      "note": "combined real-process SIGTERM/SIGKILL restart recovery E2E (2 tests in the file: 1 always-on static seam + 1 opt-in live); same single env var appears twice (RUN definition + the pure flag assertion)."
+    },
+    "previousSweepGates": "r81 at 35dc24f covered 25 single-var gates + optional playwright probe (26 runs, 63 tests); all 25 gates, the new draft gate and the probe were re-run at c3dc762 (27 runs).",
+    "nonGateOneVarFlags": [
+      {
+        "name": "SHALL_V64_CHANNEL_ISOLATION_KEEP",
+        "note": "keep-temp option, not set"
+      }
+    ],
+    "otherSkippedNotOptIn": [
+      "vendor/cezar submodule uninitialized",
+      "optional playwright adapter probe (2 path env vars unset in baseline)"
+    ],
+    "alwaysOnNewTestsSinceR81": []
+  },
+  "hostSnapshots": {
+    "preflight": {
+      "capturedAt": "2026-12-22T10:59:02.791Z",
+      "head": "c3dc762b1a0da5373586a69d6d5680632bd1e675",
+      "branch": "swarm/v65-optin-r82",
+      "trackedDirty": false,
+      "thermal": "nominal",
+      "memoryPressure": {
+        "level": "normal",
+        "code": 1,
+        "source": "kern.memorystatus_vm_pressure_level"
+      },
+      "loadAverage1m": 9.42,
+      "swapUsedBytes": 15304165949.44,
+      "swapTotalBytes": 16106127360,
+      "ollamaPsModelNames": [],
+      "ollamaTagCount": 4,
+      "qwen005Installed": true,
+      "ownerPort3995ListenerPid": 46525,
+      "nodeTestProcesses": 0
+    },
+    "afterSweep": {
+      "capturedAt": "2026-12-22T11:06:05.369Z",
+      "head": "c3dc762b1a0da5373586a69d6d5680632bd1e675",
+      "branch": "swarm/v65-optin-r82",
+      "trackedDirty": false,
+      "thermal": "nominal",
+      "memoryPressure": {
+        "level": "warning",
+        "code": 2,
+        "source": "kern.memorystatus_vm_pressure_level"
+      },
+      "loadAverage1m": 7.41,
+      "swapUsedBytes": 15264708034.56,
+      "swapTotalBytes": 16106127360,
+      "cpuCount": 18,
+      "batteryPercent": 100,
+      "onAc": true,
+      "ollamaPsModelNames": [],
+      "ollamaTagCount": 4,
+      "qwen005Installed": true,
+      "ownerPort3995ListenerPid": 46525
+    },
+    "afterDefaultSuite": {
+      "capturedAt": "2026-12-22T11:07:31.702Z",
+      "head": "c3dc762b1a0da5373586a69d6d5680632bd1e675",
+      "branch": "swarm/v65-optin-r82",
+      "trackedDirty": false,
+      "thermal": "nominal",
+      "memoryPressure": {
+        "level": "warning",
+        "code": 2,
+        "source": "kern.memorystatus_vm_pressure_level"
+      },
+      "loadAverage1m": 8.9,
+      "swapUsedBytes": 15264708034.56,
+      "swapTotalBytes": 16106127360,
+      "cpuCount": 18,
+      "batteryPercent": 100,
+      "onAc": true,
+      "ollamaPsModelNames": [],
+      "ollamaTagCount": 4,
+      "qwen005Installed": true,
+      "ownerPort3995ListenerPid": 46525
+    }
+  },
+  "optInRuns": [
+    {
+      "order": 1,
+      "name": "auth-ui-reload",
+      "gate": "SHALL_V64_AUTH_UI_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-auth-ui-reload.test.js",
+      "command": "SHALL_V64_AUTH_UI_E2E=1 SHALL_V64_AUTH_UI_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-auth-ui-reload-live-e2e-2026-12-22.json SHALL_V64_AUTH_UI_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/auth-ui-reload node --test --test-reporter=spec apps/local-runtime/test/v64-auth-ui-reload.test.js",
+      "env": {
+        "SHALL_V64_AUTH_UI_E2E": "1",
+        "SHALL_V64_AUTH_UI_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-auth-ui-reload-live-e2e-2026-12-22.json",
+        "SHALL_V64_AUTH_UI_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/auth-ui-reload"
+      },
+      "startedAt": "2026-12-22T10:59:04.473Z",
+      "exitCode": 0,
+      "durationSec": 5,
+      "nodeTestDurationMs": 4950.883375,
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 4,
+      "screenshotsTotalInGateDir": 4,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-auth-ui-reload-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 10,
+      "evidenceScreenshots": 4,
+      "evidenceSha256": "842e71307125599b0645184d86ceadd9708d90c555c17931047ae6ef732e8f7f",
+      "evidenceBytes": 9019,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "base",
+          "browser",
+          "runtime",
+          "identityProvider",
+          "accounts",
+          "checks",
+          "wire",
+          "screenshots",
+          "defectsFound",
+          "observations",
+          "optInEnv",
+          "command",
+          "limits",
+          "diagnostics"
+        ],
+        "kind": "v64-auth-ui-reload-live-e2e",
+        "startedAt": "2026-12-22T10:59:04.749Z",
+        "finishedAt": "2026-12-22T10:59:09.437Z",
+        "ok": true,
+        "branch": "swarm/v64-auth-ui-reload",
+        "base": "ff349f2",
+        "browser": "161.0.8219.4",
+        "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1) — real Google never contacted",
+        "optInEnv": "SHALL_V64_AUTH_UI_E2E=1",
+        "command": "SHALL_V64_AUTH_UI_E2E=1 SHALL_V64_AUTH_UI_E2E_SCREENSHOT_DIR=reports/screenshots SHALL_V64_AUTH_UI_E2E_EVIDENCE=reports/evidence/v64-auth-ui-reload-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-auth-ui-reload.test.js",
+        "checkGroupKeys": [
+          "signInOwnerUI",
+          "twoAccounts",
+          "sessionsRevoke",
+          "lock423InPage",
+          "signOutFromLock",
+          "signOutEverywhere",
+          "lockedReload",
+          "wrongAccountReauth",
+          "unlockReauth",
+          "otherAccountUnaffected"
+        ],
+        "evidenceScreenshots": 4
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/01-auth-ui-reload.log",
+      "logBytes": 1722,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "11/11 tests pass; evidence ok true; 10 evidence check groups; 4 screenshots in evidence; 42 boolean evidence leaves (3 false)",
+        "details": "fresh evidence written at this run (5s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, base, browser, runtime, identityProvider, accounts, checks, wire, screenshots, defectsFound, observations, optInEnv, command, limits, diagnostics; evidenceFragments: [{\"id\":\"A08-UI-1\",\"status\":\"fixed in this branch\",\"summary\":\"The w47 account button click was delegated again by the unified sidebar, toggling the menu open→closed so Sessions/Sign out were unreachable by real click. bindAccountUi now stops propagation and the sidebar handler ignores the account ent"
+      }
+    },
+    {
+      "order": 2,
+      "name": "emergency",
+      "gate": "SHALL_V64_EMERGENCY_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-emergency-e2e.test.js",
+      "command": "SHALL_V64_EMERGENCY_E2E=1 SHALL_V64_EMERGENCY_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-emergency-e2e-2026-12-22.json SHALL_V64_EMERGENCY_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/emergency node --test --test-reporter=spec apps/local-runtime/test/v64-emergency-e2e.test.js",
+      "env": {
+        "SHALL_V64_EMERGENCY_E2E": "1",
+        "SHALL_V64_EMERGENCY_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-emergency-e2e-2026-12-22.json",
+        "SHALL_V64_EMERGENCY_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/emergency"
+      },
+      "startedAt": "2026-12-22T10:59:09.494Z",
+      "exitCode": 0,
+      "durationSec": 6.7,
+      "nodeTestDurationMs": 6659.765417,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 6,
+      "screenshotsTotalInGateDir": 6,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-emergency-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 17,
+      "evidenceScreenshots": 6,
+      "evidenceSha256": "00116aea2a210dc90b9219d8e04e4d84733e49f795949c7b468ab7ff0af18304",
+      "evidenceBytes": 30293,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "baseCommit",
+          "timeline",
+          "browser",
+          "runtime",
+          "fixture",
+          "checks",
+          "defectsFound",
+          "console",
+          "limits",
+          "screenshots"
+        ],
+        "kind": "v64-emergency-e2e",
+        "startedAt": "2026-12-22T10:59:09.669Z",
+        "finishedAt": "2026-12-22T10:59:15.657Z",
+        "ok": true,
+        "branch": "swarm/v64-emergency-e2e",
+        "baseCommit": "01fabc8c0c28544c6c575df48e70db09f94936c7",
+        "checkGroupKeys": [
+          "topbarOpen",
+          "controlMatrix",
+          "requested",
+          "confirmWhilePending",
+          "acknowledge",
+          "confirmed",
+          "resumed",
+          "workspacePause",
+          "audit",
+          "effectsReport",
+          "workspaceResume",
+          "queueClaimsAfterGoalResume",
+          "desktopConsole",
+          "mobile390",
+          "zeroPageErrors",
+          "emergencyRequests",
+          "emergencyResponses"
+        ],
+        "evidenceScreenshots": 6
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/02-emergency.log",
+      "logBytes": 499,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 17 evidence check groups; 6 screenshots in evidence; 23 boolean evidence leaves (4 false)",
+        "details": "fresh evidence written at this run (6.7s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, baseCommit, timeline, browser, runtime, fixture, checks, defectsFound, console, limits, screenshots; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 3,
+      "name": "repair",
+      "gate": "SHALL_V64_REPAIR_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-repair-live-e2e.test.js",
+      "command": "SHALL_V64_REPAIR_E2E=1 SHALL_V64_REPAIR_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-repair-live-e2e-2026-12-22.json SHALL_V64_REPAIR_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/repair node --test --test-reporter=spec apps/local-runtime/test/v64-repair-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_REPAIR_E2E": "1",
+        "SHALL_V64_REPAIR_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-repair-live-e2e-2026-12-22.json",
+        "SHALL_V64_REPAIR_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/repair"
+      },
+      "startedAt": "2026-12-22T10:59:16.324Z",
+      "exitCode": 0,
+      "durationSec": 6.1,
+      "nodeTestDurationMs": 6096.72475,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 7,
+      "screenshotsTotalInGateDir": 7,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-repair-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 12,
+      "evidenceScreenshots": 7,
+      "evidenceSha256": "8ff44c0dfd4021082be562bc4cc7cc01694b63bdf86c7b50e189eacf1d08aa81",
+      "evidenceBytes": 13389,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "baseCommit",
+          "timeline",
+          "browser",
+          "runtime",
+          "fixture",
+          "checks",
+          "defectsFound",
+          "console",
+          "screenshots",
+          "limits",
+          "observations"
+        ],
+        "kind": "v64-repair-live-e2e",
+        "startedAt": "2026-12-22T10:59:16.554Z",
+        "finishedAt": "2026-12-22T10:59:22.337Z",
+        "ok": true,
+        "branch": "swarm/v64-repair-ui",
+        "baseCommit": "fd86878",
+        "checkGroupKeys": [
+          "settingsEntry",
+          "baseline",
+          "preview",
+          "review",
+          "stale409",
+          "apply",
+          "filesystem",
+          "ownerDb",
+          "audit",
+          "refresh",
+          "browserHealth",
+          "requests"
+        ],
+        "evidenceScreenshots": 7
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/03-repair.log",
+      "logBytes": 453,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 12 evidence check groups; 7 screenshots in evidence; 51 boolean evidence leaves (8 false)",
+        "details": "fresh evidence written at this run (6.1s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, baseCommit, timeline, browser, runtime, fixture, checks, defectsFound, console, screenshots, limits, observations; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 4,
+      "name": "shares",
+      "gate": "SHALL_V64_SHARES_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-shares-live-e2e.test.js",
+      "command": "SHALL_V64_SHARES_E2E=1 SHALL_V64_SHARES_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-shares-live-e2e-2026-12-22.json SHALL_V64_SHARES_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/shares node --test --test-reporter=spec apps/local-runtime/test/v64-shares-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_SHARES_E2E": "1",
+        "SHALL_V64_SHARES_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-shares-live-e2e-2026-12-22.json",
+        "SHALL_V64_SHARES_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/shares"
+      },
+      "startedAt": "2026-12-22T10:59:22.548Z",
+      "exitCode": 0,
+      "durationSec": 5,
+      "nodeTestDurationMs": 4863.175709,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 5,
+      "screenshotsTotalInGateDir": 5,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-shares-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 17,
+      "evidenceScreenshots": 5,
+      "evidenceSha256": "8c50006a15af4a8a109892c19ca9f68802cf07ba531c4781893805c7f8a00d01",
+      "evidenceBytes": 14900,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "base",
+          "browser",
+          "runtime",
+          "identityProvider",
+          "accounts",
+          "resources",
+          "checks",
+          "defectsFoundAndFixed",
+          "screenshots",
+          "limits"
+        ],
+        "kind": "v64-shares-live-e2e",
+        "startedAt": "2026-12-22T10:59:23.228Z",
+        "finishedAt": "2026-12-22T10:59:27.484Z",
+        "ok": true,
+        "branch": "swarm/v64-shares-e2e",
+        "base": "659d33d",
+        "browser": "161.0.8219.4",
+        "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
+        "checkGroupKeys": [
+          "signInOwnerA",
+          "ownerSidebar",
+          "settingsSearch",
+          "loadedShares",
+          "createShare",
+          "duplicateConflict",
+          "auditCreate",
+          "ownerSecretHygiene",
+          "signInRecipientB",
+          "bSidebarAfterGrant",
+          "bSeamAfterGrant",
+          "revoke",
+          "ownerListAfterRevoke",
+          "bAfterRevoke",
+          "observedShareResponses",
+          "console",
+          "toleratedNavigationAborts"
+        ],
+        "evidenceScreenshots": 5
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/04-shares.log",
+      "logBytes": 228,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 17 evidence check groups; 5 screenshots in evidence; 25 boolean evidence leaves (4 false)",
+        "details": "fresh evidence written at this run (5s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, base, browser, runtime, identityProvider, accounts, resources, checks, defectsFoundAndFixed, screenshots, limits; evidenceFragments: [{\"file\":\"apps/local-runtime/src/v3-client.js\",\"defect\":\"Settings → Sharing & access expected the audit response to be {entries} but the real w95 route GET /api/v1/shares/audit returns {shareId, events}. In the live browser a successful audit read was shown as \\\"The runtime returned an unexpected au"
+      }
+    },
+    {
+      "order": 5,
+      "name": "myshares",
+      "gate": "SHALL_V64_MYSHARES_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-myshares-live-e2e.test.js",
+      "command": "SHALL_V64_MYSHARES_E2E=1 SHALL_V64_MYSHARES_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-myshares-live-e2e-2026-12-22.json SHALL_V64_MYSHARES_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/myshares node --test --test-reporter=spec apps/local-runtime/test/v64-myshares-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_MYSHARES_E2E": "1",
+        "SHALL_V64_MYSHARES_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-myshares-live-e2e-2026-12-22.json",
+        "SHALL_V64_MYSHARES_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/myshares"
+      },
+      "startedAt": "2026-12-22T10:59:27.608Z",
+      "exitCode": 0,
+      "durationSec": 9.1,
+      "nodeTestDurationMs": 9043.58925,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 6,
+      "screenshotsTotalInGateDir": 6,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-myshares-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 14,
+      "evidenceScreenshots": 6,
+      "evidenceSha256": "2e0a8b8b386fe10c36767ddc40084a541431429cf337323ea302b812e924a9c7",
+      "evidenceBytes": 12982,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "base",
+          "browser",
+          "runtime",
+          "identityProvider",
+          "accounts",
+          "resources",
+          "checks",
+          "defectsFoundAndFixed",
+          "screenshots",
+          "limits"
+        ],
+        "kind": "v64-myshares-live-e2e",
+        "startedAt": "2026-12-22T10:59:27.911Z",
+        "finishedAt": "2026-12-22T10:59:36.658Z",
+        "ok": true,
+        "branch": "swarm/v64-myshares-e2e",
+        "base": "0562148",
+        "browser": "161.0.8219.4",
+        "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
+        "checkGroupKeys": [
+          "initialApiState",
+          "signInRecipientB",
+          "emptyStateInitial",
+          "signInOwnerA",
+          "ownerCreateShare",
+          "recipientListActive",
+          "recipientCannotUseOwnerRevoke",
+          "recipientAccessBeforeRevoke",
+          "ownerRevoke",
+          "recipientListAfterRevoke",
+          "recipientAccessAfterRevoke",
+          "secretHygiene",
+          "observedMineResponses",
+          "console"
+        ],
+        "evidenceScreenshots": 6
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/05-myshares.log",
+      "logBytes": 242,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 14 evidence check groups; 6 screenshots in evidence; 29 boolean evidence leaves (8 false)",
+        "details": "fresh evidence written at this run (9.1s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, base, browser, runtime, identityProvider, accounts, resources, checks, defectsFoundAndFixed, screenshots, limits; evidenceFragments: [{\"file\":\"apps/local-runtime/src/v3-client.js\",\"defect\":\"In the signed-in Settings screen opened from the gear without a navigation route (state.view stays the \\\"chat\\\" getter default; state.auth.settingsOpen is true — a fresh recipient with no grant yet, or a recipient after its only share was revo"
+      }
+    },
+    {
+      "order": 6,
+      "name": "migration",
+      "gate": "SHALL_V64_MIGRATION_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-owner-migration-live-e2e.test.js",
+      "command": "SHALL_V64_MIGRATION_E2E=1 SHALL_V64_MIGRATION_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-owner-migration-live-e2e-2026-12-22.json SHALL_V64_MIGRATION_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/migration node --test --test-reporter=spec apps/local-runtime/test/v64-owner-migration-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_MIGRATION_E2E": "1",
+        "SHALL_V64_MIGRATION_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-owner-migration-live-e2e-2026-12-22.json",
+        "SHALL_V64_MIGRATION_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/migration"
+      },
+      "startedAt": "2026-12-22T10:59:36.812Z",
+      "exitCode": 0,
+      "durationSec": 6.9,
+      "nodeTestDurationMs": 6902.51475,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 9,
+      "screenshotsTotalInGateDir": 9,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-owner-migration-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 11,
+      "evidenceScreenshots": 9,
+      "evidenceSha256": "06e209bc0baad38c912c3d5c2a039401460e31877ab5b93229b78ae7ed5bac6d",
+      "evidenceBytes": 36802,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "base",
+          "browser",
+          "runtime",
+          "identityProvider",
+          "owner",
+          "seededLegacyData",
+          "checks",
+          "wire",
+          "screenshots",
+          "defectsFound",
+          "observations",
+          "optInEnv",
+          "command",
+          "limits"
+        ],
+        "kind": "v64-owner-migration-live-e2e",
+        "startedAt": "2026-12-22T10:59:37.021Z",
+        "finishedAt": "2026-12-22T10:59:43.707Z",
+        "ok": true,
+        "branch": "swarm/v64-migration-e2e",
+        "base": "1900fab",
+        "browser": "161.0.8219.4",
+        "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
+        "optInEnv": "SHALL_V64_MIGRATION_E2E=1",
+        "command": "SHALL_V64_MIGRATION_E2E=1 SHALL_V64_MIGRATION_E2E_SCREENSHOT_DIR=reports/screenshots SHALL_V64_MIGRATION_E2E_EVIDENCE=reports/evidence/v64-owner-migration-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-owner-migration-live-e2e.test.js",
+        "checkGroupKeys": [
+          "landing",
+          "signedOutPreviewNoTicket",
+          "leakScans",
+          "verifyGoogleIdentity",
+          "readyPreview",
+          "link",
+          "normalSignInAndStatus",
+          "rollback",
+          "blockedPreview",
+          "blockerRecoveryAndRelink",
+          "console"
+        ],
+        "evidenceScreenshots": 9
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/06-migration.log",
+      "logBytes": 265,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 11 evidence check groups; 9 screenshots in evidence; 207 boolean evidence leaves (57 false)",
+        "details": "fresh evidence written at this run (6.9s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, base, browser, runtime, identityProvider, owner, seededLegacyData, checks, wire, screenshots, defectsFound, observations, optInEnv, command, limits; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 7,
+      "name": "updates",
+      "gate": "SHALL_V64_UPDATES_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-updates-apply-e2e.test.js",
+      "command": "SHALL_V64_UPDATES_E2E=1 SHALL_V64_UPDATES_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-updates-apply-e2e-2026-12-22.json SHALL_V64_UPDATES_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/updates node --test --test-reporter=spec apps/local-runtime/test/v64-updates-apply-e2e.test.js",
+      "env": {
+        "SHALL_V64_UPDATES_E2E": "1",
+        "SHALL_V64_UPDATES_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-updates-apply-e2e-2026-12-22.json",
+        "SHALL_V64_UPDATES_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/updates"
+      },
+      "startedAt": "2026-12-22T10:59:43.818Z",
+      "exitCode": 0,
+      "durationSec": 7.3,
+      "nodeTestDurationMs": 7296.846459,
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 9,
+      "screenshotsTotalInGateDir": 9,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-updates-apply-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 10,
+      "evidenceScreenshots": 9,
+      "evidenceSha256": "0f6d3ed223a610cb21b3cf514b0f5652ad9d12fb402cc12d93c777ee88029a03",
+      "evidenceBytes": 15302,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "branch",
+          "baseCommit",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "browser",
+          "runtime",
+          "fixture",
+          "checks",
+          "tokenHandling",
+          "screenshots",
+          "defects",
+          "observations",
+          "limits"
+        ],
+        "kind": "v64-updates-apply-e2e",
+        "branch": "swarm/v64-updates-apply-e2e",
+        "baseCommit": "722a7dd",
+        "startedAt": "2026-12-22T10:59:44.087Z",
+        "finishedAt": "2026-12-22T10:59:51.107Z",
+        "ok": true,
+        "checkGroupKeys": [
+          "initial",
+          "checkNow",
+          "preview",
+          "confirm",
+          "apply",
+          "rollback",
+          "activeTaskGate",
+          "applyAfterIdle",
+          "browser",
+          "final"
+        ],
+        "evidenceScreenshots": 9
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/07-updates.log",
+      "logBytes": 652,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "3/3 tests pass; evidence ok true; 10 evidence check groups; 9 screenshots in evidence; 46 boolean evidence leaves (11 false)",
+        "details": "fresh evidence written at this run (7.3s); evidence top-level keys: kind, branch, baseCommit, startedAt, finishedAt, ok, browser, runtime, fixture, checks, tokenHandling, screenshots, defects, observations, limits; evidenceFragments: [{\"id\":\"v64-updates-last-result-unknown-time\",\"severity\":\"low — cosmetic timestamp text only\",\"status\":\"FIXED in this branch after lead approval — apps/local-runtime/src/updateCenter.js only\",\"summary\":\"Settings → Updates & Versions “Last result … unknown time” for check / preview / apply / rollback"
+      }
+    },
+    {
+      "order": 8,
+      "name": "connections",
+      "gate": "SHALL_V65_CONNECTIONS_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v65-connections-live-e2e.test.js",
+      "command": "SHALL_V65_CONNECTIONS_E2E=1 SHALL_V65_CONNECTIONS_E2E_EVIDENCE=/tmp/w192-optin/evidence/v65-connections-live-e2e-2026-12-22.json SHALL_V65_CONNECTIONS_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/connections node --test --test-reporter=spec apps/local-runtime/test/v65-connections-live-e2e.test.js",
+      "env": {
+        "SHALL_V65_CONNECTIONS_E2E": "1",
+        "SHALL_V65_CONNECTIONS_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v65-connections-live-e2e-2026-12-22.json",
+        "SHALL_V65_CONNECTIONS_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/connections"
+      },
+      "startedAt": "2026-12-22T10:59:51.196Z",
+      "exitCode": 0,
+      "durationSec": 4.7,
+      "nodeTestDurationMs": 4629.24225,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 7,
+      "screenshotsTotalInGateDir": 7,
+      "evidenceFile": "/tmp/w192-optin/evidence/v65-connections-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 16,
+      "evidenceScreenshots": 7,
+      "evidenceSha256": "cac7185436cc6b1be3a703788972cfdd7e9bbb1202f22c035d8ac4b2ea638ead",
+      "evidenceBytes": 15285,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "baseCommit",
+          "timeline",
+          "browser",
+          "runtime",
+          "checks",
+          "defectsFoundAndFixed",
+          "limits",
+          "screenshots"
+        ],
+        "kind": "v65-connections-live-e2e",
+        "startedAt": "2026-12-22T10:59:51.446Z",
+        "finishedAt": "2026-12-22T10:59:55.841Z",
+        "ok": true,
+        "branch": "swarm/v65-connections-live",
+        "baseCommit": "722a7dd",
+        "browser": "161.0.8219.4",
+        "checkGroupKeys": [
+          "signIn",
+          "connectionsTab",
+          "loopbackCookieObservation",
+          "beginConnect",
+          "providerRedirect",
+          "callbackPage",
+          "returnToV3",
+          "connectedAccount",
+          "replay",
+          "disconnect",
+          "denied",
+          "wrongState",
+          "bindingOnlyAdmission",
+          "secretHygiene",
+          "attemptSnapshot",
+          "console"
+        ],
+        "evidenceScreenshots": 7
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/08-connections.log",
+      "logBytes": 506,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 16 evidence check groups; 7 screenshots in evidence; 72 boolean evidence leaves (10 false)",
+        "details": "fresh evidence written at this run (4.7s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, baseCommit, timeline, browser, runtime, checks, defectsFoundAndFixed, limits, screenshots; evidenceFragments: [{\"id\":\"auth-public-sidebar-model\",\"file\":\"apps/local-runtime/src/app.js\",\"severity\":\"blocker (auth-gated UI unusable signed-out)\",\"symptom\":\"Signed-out GET /v3 loaded the static shell but the client module graph failed: GET /v3/sidebarModel.js returned 401 auth/not-signed-in, so v3-client.js never "
+      }
+    },
+    {
+      "order": 9,
+      "name": "live-ui",
+      "gate": "SHALL_V65_LIVE_UI_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v65-live-ui-e2e.test.js",
+      "command": "SHALL_V65_LIVE_UI_E2E=1 SHALL_V65_E2E_EVIDENCE=/tmp/w192-optin/evidence/v65-live-ui-e2e-2026-12-22.json SHALL_V65_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/live-ui node --test --test-reporter=spec apps/local-runtime/test/v65-live-ui-e2e.test.js",
+      "env": {
+        "SHALL_V65_LIVE_UI_E2E": "1",
+        "SHALL_V65_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v65-live-ui-e2e-2026-12-22.json",
+        "SHALL_V65_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/live-ui"
+      },
+      "startedAt": "2026-12-22T10:59:55.920Z",
+      "exitCode": 0,
+      "durationSec": 13.4,
+      "nodeTestDurationMs": 13383.427125,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 10,
+      "screenshotsTotalInGateDir": 10,
+      "evidenceFile": "/tmp/w192-optin/evidence/v65-live-ui-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 13,
+      "evidenceScreenshots": null,
+      "evidenceSha256": "a82a2c6128778829fe96711fbe21a5bb5301900febba33084bd911a73bcb4b30",
+      "evidenceBytes": 7340,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "browser",
+          "runtime",
+          "checks",
+          "defectsFoundAndFixed",
+          "reconciliation",
+          "limits",
+          "finishedAt",
+          "ok"
+        ],
+        "kind": "v65-live-ui-e2e",
+        "startedAt": "2026-12-22T10:59:56.116Z",
+        "browser": "161.0.8219.4",
+        "finishedAt": "2026-12-22T11:00:09.282Z",
+        "ok": true,
+        "checkGroupKeys": [
+          "boot",
+          "sidebar",
+          "updates",
+          "logoMotion",
+          "quickControls",
+          "discover",
+          "activeExperienceTabReturns",
+          "composerQueueGoal",
+          "toolsPicker",
+          "installedBadgeAfterEnable",
+          "desktopConsoleErrors",
+          "updatesUnconfigured",
+          "mobile390"
+        ]
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/09-live-ui.log",
+      "logBytes": 373,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 13 evidence check groups; 27 boolean evidence leaves (3 false)",
+        "details": "fresh evidence written at this run (13.4s); evidence top-level keys: kind, startedAt, browser, runtime, checks, defectsFoundAndFixed, reconciliation, limits, finishedAt, ok; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 10,
+      "name": "icon",
+      "gate": "SHALL_V65_ICON_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v65-icon-live-e2e.test.js",
+      "command": "SHALL_V65_ICON_E2E=1 SHALL_V65_ICON_E2E_EVIDENCE=/tmp/w192-optin/evidence/v65-icon-live-e2e-2026-12-22.json SHALL_V65_ICON_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/icon node --test --test-reporter=spec apps/local-runtime/test/v65-icon-live-e2e.test.js",
+      "env": {
+        "SHALL_V65_ICON_E2E": "1",
+        "SHALL_V65_ICON_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v65-icon-live-e2e-2026-12-22.json",
+        "SHALL_V65_ICON_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/icon"
+      },
+      "startedAt": "2026-12-22T11:00:09.373Z",
+      "exitCode": 0,
+      "durationSec": 20.5,
+      "nodeTestDurationMs": 20453.281209,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 12,
+      "screenshotsTotalInGateDir": 12,
+      "evidenceFile": "/tmp/w192-optin/evidence/v65-icon-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 13,
+      "evidenceScreenshots": null,
+      "evidenceSha256": "ea7e0d240c928b6f75093077092290a9075f98301ccc958c04079953ea88b7f9",
+      "evidenceBytes": 22591,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "sourceRef",
+          "branch",
+          "node",
+          "platform",
+          "playwright",
+          "browser",
+          "runtime",
+          "checks",
+          "defectsFoundAndFixed",
+          "envGated",
+          "defaultSkipped",
+          "limits"
+        ],
+        "kind": "v65-icon-live-e2e",
+        "startedAt": "2026-12-22T11:00:09.556Z",
+        "finishedAt": "2026-12-22T11:00:29.812Z",
+        "ok": true,
+        "sourceRef": "28ff144",
+        "branch": "swarm/v65-icon-e2e",
+        "node": "v24.15.0",
+        "platform": "darwin",
+        "playwright": "1.66.1",
+        "browser": "161.0.8219.4",
+        "envGated": true,
+        "defaultSkipped": true,
+        "checkGroupKeys": [
+          "http",
+          "light",
+          "dark",
+          "search",
+          "groupFilter",
+          "gitDetail",
+          "huaweiDetail",
+          "viewFilter",
+          "desktopConsole",
+          "navigation",
+          "fallback404",
+          "networkFailure",
+          "mobile390"
+        ]
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/10-icon.log",
+      "logBytes": 385,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 13 evidence check groups; 103 boolean evidence leaves (1 false)",
+        "details": "fresh evidence written at this run (20.5s); evidence top-level keys: kind, startedAt, finishedAt, ok, sourceRef, branch, node, platform, playwright, browser, runtime, checks, defectsFoundAndFixed, envGated, defaultSkipped, limits; evidenceFragments: [{\"id\":\"discover-view-tab-route-hijack\",\"severity\":\"medium\",\"file\":\"apps/local-runtime/src/v3-client.js\",\"foundBy\":\"the live Recents view-filter check in this E2E\",\"symptom\":\"Clicking a Discover view tab (All plugins / Favorites / Recently viewed) — or its empty-state set-view button — also matched "
+      }
+    },
+    {
+      "order": 11,
+      "name": "queue",
+      "gate": "SHALL_V65_QUEUE_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v65-queue-browser-e2e.test.js",
+      "command": "SHALL_V65_QUEUE_E2E=1 SHALL_V65_QUEUE_E2E_EVIDENCE=/tmp/w192-optin/evidence/v65-queue-browser-e2e-2026-12-22.json SHALL_V65_QUEUE_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/queue node --test --test-reporter=spec apps/local-runtime/test/v65-queue-browser-e2e.test.js",
+      "env": {
+        "SHALL_V65_QUEUE_E2E": "1",
+        "SHALL_V65_QUEUE_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v65-queue-browser-e2e-2026-12-22.json",
+        "SHALL_V65_QUEUE_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/queue"
+      },
+      "startedAt": "2026-12-22T11:00:29.908Z",
+      "exitCode": 0,
+      "durationSec": 13,
+      "nodeTestDurationMs": 13013.426417,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 13,
+      "screenshotsTotalInGateDir": 13,
+      "evidenceFile": "/tmp/w192-optin/evidence/v65-queue-browser-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 11,
+      "evidenceScreenshots": 13,
+      "evidenceSha256": "556d45300cb47187599fa8930748985412fce738b207820bace0f3c8e7a0a01e",
+      "evidenceBytes": 16591,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "baseCommit",
+          "browser",
+          "runtime",
+          "fixture",
+          "checks",
+          "defectsFound",
+          "console",
+          "limits",
+          "screenshots"
+        ],
+        "kind": "v65-queue-browser-e2e",
+        "startedAt": "2026-12-22T11:00:30.132Z",
+        "finishedAt": "2026-12-22T11:00:42.434Z",
+        "ok": true,
+        "branch": "swarm/v65-queue-browser-e2e",
+        "baseCommit": "2f060b884a18a73efe65a46d0404fa4473b6d768",
+        "checkGroupKeys": [
+          "seed",
+          "editConflict",
+          "editSaved",
+          "deleteUndo",
+          "sendNowParallel",
+          "goalAttach",
+          "goalPaused",
+          "pauseFreeze",
+          "resumeContinue",
+          "progressDisplay",
+          "console"
+        ],
+        "evidenceScreenshots": 13
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/11-queue.log",
+      "logBytes": 404,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 11 evidence check groups; 13 screenshots in evidence; 12 boolean evidence leaves (2 false)",
+        "details": "fresh evidence written at this run (13s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, baseCommit, browser, runtime, fixture, checks, defectsFound, console, limits, screenshots; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 12,
+      "name": "goals-lifecycle",
+      "gate": "SHALL_V65_GOALS_LIFECYCLE_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v65-goals-lifecycle-e2e.test.js",
+      "command": "SHALL_V65_GOALS_LIFECYCLE_E2E=1 SHALL_V65_GOALS_LIFECYCLE_EVIDENCE=/tmp/w192-optin/evidence/v65-goals-lifecycle-e2e-2026-12-22.json SHALL_V65_GOALS_LIFECYCLE_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/goals node --test --test-reporter=spec apps/local-runtime/test/v65-goals-lifecycle-e2e.test.js",
+      "env": {
+        "SHALL_V65_GOALS_LIFECYCLE_E2E": "1",
+        "SHALL_V65_GOALS_LIFECYCLE_EVIDENCE": "/tmp/w192-optin/evidence/v65-goals-lifecycle-e2e-2026-12-22.json",
+        "SHALL_V65_GOALS_LIFECYCLE_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/goals"
+      },
+      "startedAt": "2026-12-22T11:00:43.010Z",
+      "exitCode": 0,
+      "durationSec": 3.1,
+      "nodeTestDurationMs": 3034.391959,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 3,
+      "screenshotsTotalInGateDir": 3,
+      "evidenceFile": "/tmp/w192-optin/evidence/v65-goals-lifecycle-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 9,
+      "evidenceScreenshots": 3,
+      "evidenceSha256": "b2e7839e84a85780d21aa856772f0e199b8dbfcb3459b8cf76d8973ec4ed8d25",
+      "evidenceBytes": 3621,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "baseCommit",
+          "browser",
+          "runtime",
+          "checks",
+          "screenshots",
+          "console",
+          "limits",
+          "goalMutations"
+        ],
+        "kind": "v65-goals-lifecycle-e2e",
+        "startedAt": "2026-12-22T11:00:43.243Z",
+        "finishedAt": "2026-12-22T11:00:46.026Z",
+        "ok": true,
+        "branch": "swarm/v65-goals-lifecycle",
+        "baseCommit": "e8ea01f",
+        "checkGroupKeys": [
+          "goalsView",
+          "activate",
+          "transitionToVerifying",
+          "checkpointViaDialog",
+          "complete",
+          "history",
+          "archive",
+          "restore",
+          "mutations"
+        ],
+        "evidenceScreenshots": 3
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/12-goals-lifecycle.log",
+      "logBytes": 220,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 9 evidence check groups; 3 screenshots in evidence; 12 boolean evidence leaves (2 false)",
+        "details": "fresh evidence written at this run (3.1s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, baseCommit, browser, runtime, checks, screenshots, console, limits, goalMutations; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 13,
+      "name": "a11y",
+      "gate": "SHALL_V65_A11Y_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v65-a11y-matrix.test.js",
+      "command": "SHALL_V65_A11Y_E2E=1 SHALL_V65_A11Y_EVIDENCE=/tmp/w192-optin/evidence/v65-a11y-matrix-2026-12-22.json SHALL_V65_A11Y_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/a11y node --test --test-reporter=spec apps/local-runtime/test/v65-a11y-matrix.test.js",
+      "env": {
+        "SHALL_V65_A11Y_E2E": "1",
+        "SHALL_V65_A11Y_EVIDENCE": "/tmp/w192-optin/evidence/v65-a11y-matrix-2026-12-22.json",
+        "SHALL_V65_A11Y_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/a11y"
+      },
+      "startedAt": "2026-12-22T11:00:46.105Z",
+      "exitCode": 0,
+      "durationSec": 86,
+      "nodeTestDurationMs": 85923.772791,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 19,
+      "screenshotsTotalInGateDir": 19,
+      "evidenceFile": "/tmp/w192-optin/evidence/v65-a11y-matrix-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": null,
+      "evidenceScreenshots": 19,
+      "evidenceSha256": "7dd590e33112e857c8d1b3c341caa400f375559c80bc590b04e5442cd598e1ba",
+      "evidenceBytes": 169225,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "title",
+          "branch",
+          "base",
+          "startedAt",
+          "finishedAt",
+          "node",
+          "browser",
+          "playwright",
+          "optIn",
+          "runtime",
+          "method",
+          "matrix",
+          "reducedMotion",
+          "defectsFoundAndFixed",
+          "screenshots",
+          "limitations",
+          "ok",
+          "summary"
+        ],
+        "kind": "v65-a11y-matrix",
+        "title": "V6.5 §8 — automated accessibility matrix (real headless Chromium, isolated temp runtime)",
+        "branch": "swarm/v65-a11y-matrix",
+        "base": "816cf38",
+        "startedAt": "2026-12-22T11:00:46.281Z",
+        "finishedAt": "2026-12-22T11:02:11.999Z",
+        "node": "v24.15.0",
+        "browser": "161.0.8219.4",
+        "playwright": "1.66.1",
+        "optIn": "SHALL_V65_A11Y_E2E=1",
+        "method": "Automated DOM metrics + computed styles + real keyboard input in headless Chromium. NOT a screen-reader/VoiceOver audit, not native WKWebView, not a WCAG conformance claim.",
+        "ok": true,
+        "evidenceScreenshots": 19
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/13-a11y.log",
+      "logBytes": 226,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 19 screenshots in evidence; 1665 boolean evidence leaves (57 false)",
+        "details": "fresh evidence written at this run (86s); evidence top-level keys: kind, title, branch, base, startedAt, finishedAt, node, browser, playwright, optIn, runtime, method, matrix, reducedMotion, defectsFoundAndFixed, screenshots, limitations, ok, summary; evidenceFragments: [{\"id\":\"A11Y-MATRIX-1\",\"title\":\"Closed mobile sidebar stayed in the sequential tab order and accessibility tree\",\"severity\":\"high\",\"where\":\"v3-client.js syncSidebarChrome\",\"evidence\":\"Before the fix, Tab on 390/320/600/820/1024? (all ≤980) focused the off-canvas sidebar controls (theme/locale/collap"
+      }
+    },
+    {
+      "order": 14,
+      "name": "switch",
+      "gate": "SHALL_V64_SWITCH_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-switch-live-e2e.test.js",
+      "command": "SHALL_V64_SWITCH_E2E=1 SHALL_V64_SWITCH_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-switch-live-e2e-2026-12-22.json SHALL_V64_SWITCH_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/switch node --test --test-reporter=spec apps/local-runtime/test/v64-switch-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_SWITCH_E2E": "1",
+        "SHALL_V64_SWITCH_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-switch-live-e2e-2026-12-22.json",
+        "SHALL_V64_SWITCH_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/switch"
+      },
+      "startedAt": "2026-12-22T11:02:12.109Z",
+      "exitCode": 0,
+      "durationSec": 18.7,
+      "nodeTestDurationMs": 18664.999083,
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 5,
+      "screenshotsTotalInGateDir": 5,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-switch-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 13,
+      "evidenceScreenshots": 5,
+      "evidenceSha256": "f24e4fee7faf76e92d6e86cf19cc1c1995648f4ea38b742ae9e1a24dbe053148",
+      "evidenceBytes": 23297,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "base",
+          "browser",
+          "runtime",
+          "identityProvider",
+          "accounts",
+          "fixture",
+          "checks",
+          "wire",
+          "epochSamples",
+          "screenshots",
+          "defectsFound",
+          "observations",
+          "optInEnv",
+          "command",
+          "limits",
+          "diagnostics"
+        ],
+        "kind": "v64-switch-live-e2e",
+        "startedAt": "2026-12-22T11:02:12.441Z",
+        "finishedAt": "2026-12-22T11:02:25.772Z",
+        "ok": true,
+        "branch": "swarm/v64-switch-e2e",
+        "base": "01b6711",
+        "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1) — real Google never contacted; the browser context route only appends ?test_user=<index> to the real authorization URL to pick the loopback test account (no response is faked)",
+        "optInEnv": "SHALL_V64_SWITCH_E2E=1",
+        "command": "SHALL_V64_SWITCH_E2E=1 SHALL_V64_SWITCH_E2E_SCREENSHOT_DIR=reports/screenshots SHALL_V64_SWITCH_E2E_EVIDENCE=reports/evidence/v64-switch-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-switch-live-e2e.test.js",
+        "checkGroupKeys": [
+          "signInOwnerUI",
+          "ownerAState",
+          "signOutClearsA",
+          "lateResponseAfterSignOut",
+          "signInOtherB",
+          "serverIsolation",
+          "bOwnData",
+          "jobContinuesServerSide",
+          "twoSimultaneousSessions",
+          "switchBackA",
+          "afterSwitchBackA",
+          "authEpoch",
+          "redirectsAndAborts"
+        ],
+        "evidenceScreenshots": 5
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/14-switch.log",
+      "logBytes": 448,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "2/2 tests pass; evidence ok true; 13 evidence check groups; 5 screenshots in evidence; 68 boolean evidence leaves (23 false)",
+        "details": "fresh evidence written at this run (18.7s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, base, browser, runtime, identityProvider, accounts, fixture, checks, wire, epochSamples, screenshots, defectsFound, observations, optInEnv, command, limits, diagnostics; evidenceFragments: [{\"id\":\"A07-UI-1\",\"status\":\"FIXED upstream by w128 at 160ce4e (merged into this branch); observed fixed in this rerun\",\"summary\":\"Before the fix, sign-out left the hidden composer plugin-tools host (#v3-tools-picker) restriction summary naming the previous account project. resetWorkspaceMemory now c"
+      }
+    },
+    {
+      "order": 15,
+      "name": "resource-claims",
+      "gate": "SHALL_V64_RESOURCE_CLAIMS_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-resource-claims-e2e.test.js",
+      "command": "SHALL_V64_RESOURCE_CLAIMS_E2E=1 SHALL_V64_RESOURCE_CLAIMS_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-resource-claims-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-resource-claims-e2e.test.js",
+      "env": {
+        "SHALL_V64_RESOURCE_CLAIMS_E2E": "1",
+        "SHALL_V64_RESOURCE_CLAIMS_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-resource-claims-2026-12-22.json"
+      },
+      "startedAt": "2026-12-22T11:02:30.866Z",
+      "exitCode": 0,
+      "durationSec": 5.9,
+      "nodeTestDurationMs": 5879.590083,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 0,
+      "screenshotsTotalInGateDir": 0,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-resource-claims-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": null,
+      "evidenceScreenshots": null,
+      "evidenceSha256": "8501a8dc9d8229148db9d28ba4720a20131dbea2126885278f6f9905fc39fd90",
+      "evidenceBytes": 13563,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "title",
+          "branch",
+          "base",
+          "timeline",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "node",
+          "platform",
+          "arch",
+          "evidenceClass",
+          "configuration",
+          "baselineFlagOff",
+          "flagOnRealHostFacts",
+          "processSafety",
+          "limits"
+        ],
+        "kind": "v64-resource-claims-e2e",
+        "title": "V6.4 §O02 — REAL macOS host resource facts → scheduler claim ceiling; flag-off baseline, live claims and live tightening",
+        "branch": "swarm/v64-resource-claims",
+        "base": "01b6711",
+        "startedAt": "2026-12-22T11:02:31.080Z",
+        "finishedAt": "2026-12-22T11:02:34.827Z",
+        "ok": true,
+        "node": "v24.15.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "evidenceClass": "LIVE_REAL_HOST_FACTS + TEMP_SQLITE + TEMP_DATA_DIR + DETERMINISTIC_BLOCKING_WORKER (opt-in E2E)"
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/15-resource-claims.log",
+      "logBytes": 244,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 42 boolean evidence leaves (20 false)",
+        "details": "fresh evidence written at this run (5.9s); evidence top-level keys: kind, title, branch, base, timeline, startedAt, finishedAt, ok, node, platform, arch, evidenceClass, configuration, baselineFlagOff, flagOnRealHostFacts, processSafety, limits; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 16,
+      "name": "capture",
+      "gate": "SHALL_V64_CAPTURE_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-capture-live-e2e.test.js",
+      "command": "SHALL_V64_CAPTURE_E2E=1 SHALL_V64_CAPTURE_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-capture-live-e2e-2026-12-22.json SHALL_V64_CAPTURE_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/capture node --test --test-reporter=spec apps/local-runtime/test/v64-capture-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_CAPTURE_E2E": "1",
+        "SHALL_V64_CAPTURE_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-capture-live-e2e-2026-12-22.json",
+        "SHALL_V64_CAPTURE_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/capture"
+      },
+      "startedAt": "2026-12-22T11:02:36.854Z",
+      "exitCode": 0,
+      "durationSec": 7.7,
+      "nodeTestDurationMs": 7620.728041,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 11,
+      "screenshotsTotalInGateDir": 11,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-capture-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 23,
+      "evidenceScreenshots": 11,
+      "evidenceSha256": "e08a04293777cd7cbe4327009d894918bbd0afff3abe183009fff8430d8ca774",
+      "evidenceBytes": 12933,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "worker",
+          "branch",
+          "base",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "browser",
+          "runtime",
+          "identityProvider",
+          "accounts",
+          "fixture",
+          "checks",
+          "defectsFound",
+          "limits",
+          "screenshots"
+        ],
+        "kind": "v64-capture-live-e2e",
+        "worker": "w144-capture-polish",
+        "branch": "swarm/v64-capture-polish",
+        "base": "2717ceb",
+        "startedAt": "2026-12-22T11:02:37.164Z",
+        "finishedAt": "2026-12-22T11:02:44.498Z",
+        "ok": true,
+        "browser": "161.0.8219.4",
+        "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
+        "checkGroupKeys": [
+          "defaultOptIn",
+          "signInOwnerA",
+          "settingsSearch",
+          "openModal",
+          "optIn",
+          "finderPreview",
+          "nonexistentSelection",
+          "finderConsent",
+          "dispatchRereadAndComplete",
+          "foreignOriginRefused",
+          "disabledPrimaryAffordance",
+          "screenshotFlow",
+          "revoke",
+          "audit",
+          "permissionDenied",
+          "cancel",
+          "deny",
+          "postPreviewRefusals",
+          "twoAccounts",
+          "auditSinkDb",
+          "serviceStatus",
+          "noCaptureBytesOrClipboard",
+          "diagnostics"
+        ],
+        "evidenceScreenshots": 11
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/16-capture.log",
+      "logBytes": 254,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 23 evidence check groups; 11 screenshots in evidence; 84 boolean evidence leaves (10 false)",
+        "details": "fresh evidence written at this run (7.7s); evidence top-level keys: kind, worker, branch, base, startedAt, finishedAt, ok, browser, runtime, identityProvider, accounts, fixture, checks, defectsFound, limits, screenshots; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 17,
+      "name": "outbox-live",
+      "gate": "SHALL_V64_OUTBOX_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-outbox-live-e2e.test.js",
+      "command": "SHALL_V64_OUTBOX_E2E=1 SHALL_V64_OUTBOX_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-outbox-live-e2e-2026-12-22.json SHALL_V64_OUTBOX_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/outbox node --test --test-reporter=spec apps/local-runtime/test/v64-outbox-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_OUTBOX_E2E": "1",
+        "SHALL_V64_OUTBOX_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-outbox-live-e2e-2026-12-22.json",
+        "SHALL_V64_OUTBOX_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/outbox"
+      },
+      "startedAt": "2026-12-22T11:02:44.547Z",
+      "exitCode": 0,
+      "durationSec": 41.5,
+      "nodeTestDurationMs": 41448.555666,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 8,
+      "screenshotsTotalInGateDir": 8,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-outbox-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 9,
+      "evidenceScreenshots": 8,
+      "evidenceSha256": "bad5979c25aa68bd02e060698a11982b11c9c783fd9ccd5045e53b0d5fcc484c",
+      "evidenceBytes": 10861,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "baseCommit",
+          "browser",
+          "runtime",
+          "identityProvider",
+          "account",
+          "project",
+          "optInEnv",
+          "command",
+          "checks",
+          "screenshots",
+          "defectsFound",
+          "observations",
+          "limits",
+          "diagnostics"
+        ],
+        "kind": "v64-outbox-live-e2e",
+        "startedAt": "2026-12-22T11:02:44.704Z",
+        "finishedAt": "2026-12-22T11:03:25.945Z",
+        "ok": true,
+        "branch": "swarm/v64-outbox-live",
+        "baseCommit": "8c239d2c50eeb2d14211b841b4cf3dabbbdf8d72",
+        "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1) — real Google never contacted",
+        "optInEnv": "SHALL_V64_OUTBOX_E2E=1",
+        "command": "SHALL_V64_OUTBOX_E2E=1 SHALL_V64_OUTBOX_E2E_SCREENSHOT_DIR=reports/screenshots SHALL_V64_OUTBOX_E2E_EVIDENCE=reports/evidence/v64-outbox-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-outbox-live-e2e.test.js",
+        "checkGroupKeys": [
+          "signIn",
+          "indicator",
+          "onlineSend",
+          "trulyOffline",
+          "offlineQueue",
+          "reconnect",
+          "conflictAcceptRemote",
+          "failedDiscard",
+          "diagnostics"
+        ],
+        "evidenceScreenshots": 8
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/17-outbox-live.log",
+      "logBytes": 301,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 9 evidence check groups; 8 screenshots in evidence; 33 boolean evidence leaves (5 false)",
+        "details": "fresh evidence written at this run (41.5s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, baseCommit, browser, runtime, identityProvider, account, project, optInEnv, command, checks, screenshots, defectsFound, observations, limits, diagnostics; evidenceFragments: [{\"id\":\"OUTBOX-LIVE-1\",\"status\":\"fixed in this branch (apps/local-runtime/src/v3-style.css)\",\"summary\":\"The unified-sidebar guard `.sidebar.sidebar-model > :not(.side-head):not(#v3-sidebar-groups):not(#v3-sidebar-footer) { display:none !important }` hid #v3-outbox-indicator, which w123 inserts as a "
+      }
+    },
+    {
+      "order": 18,
+      "name": "app-bundle-update",
+      "gate": "SHALL_V64_APP_BUNDLE_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-app-bundle-update-e2e.test.js",
+      "command": "SHALL_V64_APP_BUNDLE_E2E=1 SHALL_V64_APP_BUNDLE_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-app-bundle-update-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-app-bundle-update-e2e.test.js",
+      "env": {
+        "SHALL_V64_APP_BUNDLE_E2E": "1",
+        "SHALL_V64_APP_BUNDLE_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-app-bundle-update-e2e-2026-12-22.json"
+      },
+      "startedAt": "2026-12-22T11:03:26.058Z",
+      "exitCode": 0,
+      "durationSec": 2.8,
+      "nodeTestDurationMs": 2718.953792,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 0,
+      "screenshotsTotalInGateDir": 0,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-app-bundle-update-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": "SAFETY GUARD — app-bundle updates are refused unsupported_app_bundle before consent/mutation; the ad-hoc signature is preserved; D08 is still NOT a real app-bundle updater",
+      "evidenceCheckCount": null,
+      "evidenceScreenshots": null,
+      "evidenceSha256": "6a26aadd7bc8716660395ce0239da331d0488b2782fb282a946c70e1e97ccdfd",
+      "evidenceBytes": 12449,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "schema",
+          "schemaVersion",
+          "kind",
+          "branch",
+          "baseCommit",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "verdict",
+          "refusalCode",
+          "signedAppBundleUpdater",
+          "command",
+          "platform",
+          "node",
+          "realPackagedApp",
+          "minimalSignedBundle",
+          "candidateSignatureRejections",
+          "staticConstraints",
+          "gaps",
+          "limits"
+        ],
+        "schema": "shall-v64-app-bundle-update-e2e",
+        "schemaVersion": 1,
+        "kind": "v64-app-bundle-update-e2e",
+        "branch": "swarm/v64-appbundle-refuse",
+        "baseCommit": "8ef6190f5a2d7e6767dbfc261b9a8440baab20c1",
+        "startedAt": "2026-12-22T11:03:26.220Z",
+        "finishedAt": "2026-12-22T11:03:28.642Z",
+        "ok": true,
+        "verdict": "SAFETY GUARD — app-bundle updates are refused unsupported_app_bundle before consent/mutation; the ad-hoc signature is preserved; D08 is still NOT a real app-bundle updater",
+        "refusalCode": "unsupported_app_bundle",
+        "signedAppBundleUpdater": false,
+        "command": "SHALL_V64_APP_BUNDLE_E2E=1 node --test --test-reporter=spec apps/local-runtime/test/v64-app-bundle-update-e2e.test.js",
+        "platform": "darwin",
+        "node": "v24.15.0"
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/18-app-bundle-update.log",
+      "logBytes": 231,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; verdict SAFETY GUARD — app-bundle updates are refused unsupported_app_bundle before consent/mutation; the ad-hoc signature is preserved; D08 is still NOT a real app-bundle updater; 46 boolean evidence leaves (24 false)",
+        "details": "fresh evidence written at this run (2.8s); evidence top-level keys: schema, schemaVersion, kind, branch, baseCommit, startedAt, finishedAt, ok, verdict, refusalCode, signedAppBundleUpdater, command, platform, node, realPackagedApp, minimalSignedBundle, candidateSignatureRejections, staticConstraints, gaps, limits; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 19,
+      "name": "simname",
+      "gate": "SHALL_V64_SIMNAME_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-simname-isolation.test.js",
+      "command": "SHALL_V64_SIMNAME_E2E=1 SHALL_V64_SIMNAME_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-simname-isolation-2026-12-22.json SHALL_V64_SIMNAME_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/simname node --test --test-reporter=spec apps/local-runtime/test/v64-simname-isolation.test.js",
+      "env": {
+        "SHALL_V64_SIMNAME_E2E": "1",
+        "SHALL_V64_SIMNAME_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-simname-isolation-2026-12-22.json",
+        "SHALL_V64_SIMNAME_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/simname"
+      },
+      "startedAt": "2026-12-22T11:03:28.839Z",
+      "exitCode": 0,
+      "durationSec": 5.3,
+      "nodeTestDurationMs": 5263.650792,
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 6,
+      "screenshotsTotalInGateDir": 6,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-simname-isolation-2026-12-22.json",
+      "evidenceOk": null,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 11,
+      "evidenceScreenshots": 6,
+      "evidenceSha256": "4004b7e8b233f2d14248ae8297d05fb4d97f173f2bf3eb3185b98b9bd93dea90",
+      "evidenceBytes": 6689,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "suite",
+          "generatedAt",
+          "optIn",
+          "runtime",
+          "checks",
+          "screenshots",
+          "marks",
+          "browser",
+          "accounts",
+          "diagnostics"
+        ],
+        "suite": "v64-simname-isolation-live",
+        "generatedAt": "2026-12-22T11:03:31.033Z",
+        "optIn": "SHALL_V64_SIMNAME_E2E=1",
+        "browser": "161.0.8219.4",
+        "checkGroupKeys": [
+          "signInB",
+          "bWorkspaceOptions",
+          "bPaletteSearch",
+          "bConversationsAfterSelect",
+          "bBacklogSearch",
+          "bDraft",
+          "signInA",
+          "aLocalStorage",
+          "aPaletteSearch",
+          "notificationsScopedInBrowser",
+          "ownerOnlyBackgroundSkipped"
+        ],
+        "evidenceScreenshots": 6
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/19-simname.log",
+      "logBytes": 1355,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "10/10 tests pass; 11 evidence check groups; 6 screenshots in evidence; 24 boolean evidence leaves (1 false)",
+        "details": "fresh evidence written at this run (5.3s); evidence top-level keys: suite, generatedAt, optIn, runtime, checks, screenshots, marks, browser, accounts, diagnostics; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 20,
+      "name": "channel-isolation",
+      "gate": "SHALL_V64_CHANNEL_ISOLATION=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-channel-isolation.test.js",
+      "command": "SHALL_V64_CHANNEL_ISOLATION=1 SHALL_V64_CHANNEL_ISOLATION_EVIDENCE=/tmp/w192-optin/evidence/v64-channel-isolation.json node --test --test-reporter=spec apps/local-runtime/test/v64-channel-isolation.test.js",
+      "env": {
+        "SHALL_V64_CHANNEL_ISOLATION": "1",
+        "SHALL_V64_CHANNEL_ISOLATION_EVIDENCE": "/tmp/w192-optin/evidence/v64-channel-isolation.json"
+      },
+      "startedAt": "2026-12-22T11:03:34.157Z",
+      "exitCode": 0,
+      "durationSec": 59,
+      "nodeTestDurationMs": 58945.826625,
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 0,
+      "screenshotsTotalInGateDir": 0,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-channel-isolation.json",
+      "evidenceOk": null,
+      "evidenceStatus": null,
+      "evidenceVerdict": "pass",
+      "evidenceCheckCount": null,
+      "evidenceScreenshots": null,
+      "evidenceSha256": "cfd02d37cefeb52ea0013cf0f7350468355f61955efdb19f08264f771d293508",
+      "evidenceBytes": 42997,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "schemaVersion",
+          "kind",
+          "generatedAt",
+          "verdict",
+          "label",
+          "environment",
+          "source",
+          "commands",
+          "artifacts",
+          "launch",
+          "isolation",
+          "syntheticData",
+          "quit",
+          "restart",
+          "ownerIsolation",
+          "tests",
+          "limits",
+          "defectsFixed",
+          "testFixes",
+          "tempBaseKept"
+        ],
+        "schemaVersion": 1,
+        "kind": "shall-control-center/v64-channel-isolation",
+        "generatedAt": "2026-12-22T11:04:30.822Z",
+        "verdict": "pass",
+        "label": "VERIFIED_TEST — Stable and Development staging apps launched side by side in one temp HOME on distinct ports; isolated profiles/runtime-config/dataDir/SQLite DB/PID/logs/processes; synthetic data does not cross channels; clean quit; independent restart",
+        "tempBaseKept": false
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/20-channel-isolation.log",
+      "logBytes": 620,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "3/3 tests pass; verdict pass; 124 boolean evidence leaves (33 false)",
+        "details": "fresh evidence written at this run (59s); evidence top-level keys: schemaVersion, kind, generatedAt, verdict, label, environment, source, commands, artifacts, launch, isolation, syntheticData, quit, restart, ownerIsolation, tests, limits, defectsFixed, testFixes, tempBaseKept; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 21,
+      "name": "cold-gui",
+      "gate": "SHALL_V64_COLD_GUI=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "command": "SHALL_V64_COLD_GUI=1 node --test --test-reporter=spec apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "env": {
+        "SHALL_V64_COLD_GUI": "1"
+      },
+      "startedAt": "2026-12-22T11:04:33.166Z",
+      "exitCode": 0,
+      "durationSec": 30,
+      "nodeTestDurationMs": 29948.324041,
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 0,
+      "screenshotsTotalInGateDir": 0,
+      "evidenceFile": null,
+      "evidenceOk": null,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": null,
+      "evidenceScreenshots": null,
+      "evidenceSha256": null,
+      "evidenceBytes": null,
+      "evidenceDigest": null,
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/21-cold-gui.log",
+      "logBytes": 349,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "2/2 tests pass; log only (0 evidence JSON); 30s wall",
+        "details": "no evidence JSON by design; node test runner asserted all checks"
+      }
+    },
+    {
+      "order": 22,
+      "name": "provider-ui",
+      "gate": "SHALL_V64_PROVIDER_UI_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-provider-ui-live-e2e.test.js",
+      "command": "SHALL_V64_PROVIDER_UI_E2E=1 SHALL_V64_PROVIDER_UI_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-provider-ui-live-e2e-2026-12-22.json SHALL_V64_PROVIDER_UI_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/provider-ui node --test --test-reporter=spec apps/local-runtime/test/v64-provider-ui-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_PROVIDER_UI_E2E": "1",
+        "SHALL_V64_PROVIDER_UI_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-provider-ui-live-e2e-2026-12-22.json",
+        "SHALL_V64_PROVIDER_UI_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/provider-ui"
+      },
+      "startedAt": "2026-12-22T11:05:03.183Z",
+      "exitCode": 0,
+      "durationSec": 5.7,
+      "nodeTestDurationMs": 5654.687291,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 9,
+      "screenshotsTotalInGateDir": 9,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-provider-ui-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 9,
+      "evidenceScreenshots": 9,
+      "evidenceSha256": "bc26d8c7d16ed2ff1afe5166888143cf1d41a77f3f0f7190060f6e33c6dcef5c",
+      "evidenceBytes": 11774,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "baseCommit",
+          "timeline",
+          "browser",
+          "runtime",
+          "accounts",
+          "checks",
+          "defectsFoundAndFixed",
+          "limits",
+          "screenshots"
+        ],
+        "kind": "v64-provider-ui-live-e2e",
+        "startedAt": "2026-12-22T11:05:03.487Z",
+        "finishedAt": "2026-12-22T11:05:08.822Z",
+        "ok": true,
+        "branch": "swarm/v64-provider-ui-e2e",
+        "baseCommit": "fdfd528220f8f2ba6a048727f6ac445e519b4ce9",
+        "browser": "161.0.8219.4",
+        "checkGroupKeys": [
+          "signInAndConnectionsA",
+          "installedTabNonOwner",
+          "aConnect",
+          "aSecondDefaultDisconnect",
+          "bEmptyAndIsolation",
+          "bConnect",
+          "aAfterB",
+          "secretHygiene",
+          "console"
+        ],
+        "evidenceScreenshots": 9
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/22-provider-ui.log",
+      "logBytes": 482,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 9 evidence check groups; 9 screenshots in evidence; 74 boolean evidence leaves (8 false)",
+        "details": "fresh evidence written at this run (5.7s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, baseCommit, timeline, browser, runtime, accounts, checks, defectsFoundAndFixed, limits, screenshots; evidenceFragments: [{\"id\":\"non-owner-plugins-owner-only-fetch\",\"file\":\"apps/local-runtime/src/v3-client.js\",\"severity\":\"console/UX: a signed-in org-owner (non-instance-owner) account always triggered a denied owner-only read on Plugins and saw an Installed tab error it could never fix\",\"symptom\":\"Pre-fix live run: ope"
+      }
+    },
+    {
+      "order": 23,
+      "name": "model-release-live",
+      "gate": "SHALL_V64_MODEL_RELEASE_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-model-release-live-e2e.test.js",
+      "command": "SHALL_V64_MODEL_RELEASE_E2E=1 SHALL_V64_MODEL_RELEASE_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-model-release-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-model-release-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_MODEL_RELEASE_E2E": "1",
+        "SHALL_V64_MODEL_RELEASE_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-model-release-live-e2e-2026-12-22.json"
+      },
+      "startedAt": "2026-12-22T11:05:08.904Z",
+      "exitCode": 0,
+      "durationSec": 17.6,
+      "nodeTestDurationMs": 17590.745875,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 0,
+      "screenshotsTotalInGateDir": 0,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-model-release-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": "passed",
+      "evidenceVerdict": null,
+      "evidenceCheckCount": null,
+      "evidenceScreenshots": null,
+      "evidenceSha256": "b3a7d7b0b82db0df05569610209b2c7296944181c65929d21c93d958d462da01",
+      "evidenceBytes": 21675,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "title",
+          "branch",
+          "baseCommit",
+          "timeline",
+          "startedAt",
+          "finishedAt",
+          "status",
+          "ok",
+          "node",
+          "platform",
+          "arch",
+          "evidenceClass",
+          "configuration",
+          "preflight",
+          "wiring",
+          "firstReport",
+          "load",
+          "loadedObservation",
+          "beforeIdleAdvance",
+          "idleAdvance",
+          "releaseObservation",
+          "postUnload",
+          "postUnloadReport",
+          "endpoint",
+          "auditEvents",
+          "cleanup",
+          "limits",
+          "firstReportHostFacts",
+          "loadAttempts"
+        ],
+        "kind": "v64-model-release-live-e2e",
+        "title": "V6.4 §O02 — live idle Ollama model release: Shall-owned qwen2.5:0.5b becomes idle → scheduler requests unload → /api/ps no longer lists it",
+        "branch": "swarm/v64-model-unload-live",
+        "baseCommit": "2297e13",
+        "startedAt": "2026-12-22T11:05:09.031Z",
+        "finishedAt": "2026-12-22T11:05:24.501Z",
+        "status": "passed",
+        "ok": true,
+        "node": "v24.15.0",
+        "platform": "darwin",
+        "arch": "arm64",
+        "evidenceClass": "LIVE_LOCAL_OLLAMA (loopback only) + REAL APP WIRING + REAL /api/ps /api/tags + TEMP_SQLITE + TEMP_DATA_DIR + INJECTED SCHEDULER CLOCK"
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/23-model-release-live.log",
+      "logBytes": 255,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; status passed; 77 boolean evidence leaves (32 false)",
+        "details": "fresh evidence written at this run (17.6s); evidence top-level keys: kind, title, branch, baseCommit, timeline, startedAt, finishedAt, status, ok, node, platform, arch, evidenceClass, configuration, preflight, wiring, firstReport, load, loadedObservation, beforeIdleAdvance, idleAdvance, releaseObservation, postUnload, postUnloadReport, endpoint, auditEvents, cleanup, limits, firstReportHostFacts, loadAttempts; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 24,
+      "name": "bundle-ui-live",
+      "gate": "SHALL_V64_BUNDLE_UI_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-bundle-ui.test.js",
+      "command": "SHALL_V64_BUNDLE_UI_E2E=1 SHALL_V64_BUNDLE_UI_E2E_EVIDENCE=/tmp/w192-optin/evidence/v64-bundle-ui-live-e2e-2026-12-22.json SHALL_V64_BUNDLE_UI_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/bundle-ui node --test --test-reporter=spec apps/local-runtime/test/v64-bundle-ui.test.js",
+      "env": {
+        "SHALL_V64_BUNDLE_UI_E2E": "1",
+        "SHALL_V64_BUNDLE_UI_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v64-bundle-ui-live-e2e-2026-12-22.json",
+        "SHALL_V64_BUNDLE_UI_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/bundle-ui"
+      },
+      "startedAt": "2026-12-22T11:05:26.560Z",
+      "exitCode": 0,
+      "durationSec": 3.1,
+      "nodeTestDurationMs": 3034.479125,
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 2,
+      "screenshotsTotalInGateDir": 2,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-bundle-ui-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 3,
+      "evidenceScreenshots": 2,
+      "evidenceSha256": "6c64308869929f3be3e387242f12016e73aef2e9f16665eebeca14e64c466923",
+      "evidenceBytes": 3835,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "branch",
+          "baseCommit",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "browser",
+          "runtime",
+          "fixture",
+          "checks",
+          "statusSafety",
+          "updateRequests",
+          "screenshots",
+          "limits"
+        ],
+        "kind": "v64-bundle-ui-live-e2e",
+        "branch": "swarm/v64-bundle-status",
+        "baseCommit": "63c39bb73d04f36c970bd488db56dc238e1a2dea",
+        "startedAt": "2026-12-22T11:05:27.021Z",
+        "finishedAt": "2026-12-22T11:05:29.580Z",
+        "ok": true,
+        "checkGroupKeys": [
+          "statusBlockOnOpen",
+          "statusBlockAfterReload",
+          "final"
+        ],
+        "evidenceScreenshots": 2
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/24-bundle-ui-live.log",
+      "logBytes": 1989,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "12/12 tests pass; evidence ok true; 3 evidence check groups; 2 screenshots in evidence; 15 boolean evidence leaves (4 false)",
+        "details": "fresh evidence written at this run (3.1s); evidence top-level keys: kind, branch, baseCommit, startedAt, finishedAt, ok, browser, runtime, fixture, checks, statusSafety, updateRequests, screenshots, limits; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 25,
+      "name": "restart-recovery-live",
+      "gate": "SHALL_V64_RESTART_RECOVERY_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v64-restart-recovery.test.js",
+      "command": "SHALL_V64_RESTART_RECOVERY_E2E=1 SHALL_V64_RESTART_RECOVERY_EVIDENCE=/tmp/w192-optin/evidence/v64-restart-recovery-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-restart-recovery.test.js",
+      "env": {
+        "SHALL_V64_RESTART_RECOVERY_E2E": "1",
+        "SHALL_V64_RESTART_RECOVERY_EVIDENCE": "/tmp/w192-optin/evidence/v64-restart-recovery-2026-12-22.json"
+      },
+      "startedAt": "2026-12-22T11:05:29.652Z",
+      "exitCode": 0,
+      "durationSec": 11.7,
+      "nodeTestDurationMs": 11721.112416,
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 0,
+      "screenshotsTotalInGateDir": 0,
+      "evidenceFile": "/tmp/w192-optin/evidence/v64-restart-recovery-2026-12-22.json",
+      "evidenceOk": null,
+      "evidenceStatus": "VERIFIED_TEST",
+      "evidenceVerdict": null,
+      "evidenceCheckCount": null,
+      "evidenceScreenshots": null,
+      "evidenceSha256": "9dc8e392ff06f7df070acefe5cc307a485d291c2afd8ede1af218c7db6e4f997",
+      "evidenceBytes": 5998,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "workstream",
+          "status",
+          "branch",
+          "base",
+          "node",
+          "platform",
+          "optInEnv",
+          "runAt",
+          "phases",
+          "limits",
+          "generations",
+          "serverJsSmoke",
+          "evidence",
+          "checks",
+          "completedAt"
+        ],
+        "workstream": "V6.4 Recovery / V6.5 queue recovery — combined restart recovery",
+        "status": "VERIFIED_TEST",
+        "branch": "swarm/v64-restart-recovery",
+        "base": "064b8f5",
+        "node": "v24.15.0",
+        "platform": "darwin",
+        "optInEnv": "SHALL_V64_RESTART_RECOVERY_E2E=1",
+        "runAt": "2026-12-22T11:05:30.112Z",
+        "generations": 3,
+        "completedAt": "2026-12-22T11:05:33.484Z"
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/25-restart-recovery-live.log",
+      "logBytes": 476,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "2/2 tests pass; status VERIFIED_TEST; 15 evidence checks; 15 boolean evidence leaves (1 false)",
+        "details": "fresh evidence written at this run (11.7s); evidence top-level keys: workstream, status, branch, base, node, platform, optInEnv, runAt, phases, limits, generations, serverJsSmoke, evidence, checks, completedAt; evidenceFragments: []"
+      }
+    },
+    {
+      "order": 26,
+      "name": "draft-live",
+      "gate": "SHALL_V65_DRAFT_LIVE_E2E=1",
+      "optionalProbe": false,
+      "testFile": "apps/local-runtime/test/v65-draft-live-e2e.test.js",
+      "command": "SHALL_V65_DRAFT_LIVE_E2E=1 SHALL_V65_DRAFT_LIVE_E2E_EVIDENCE=/tmp/w192-optin/evidence/v65-draft-live-e2e-2026-12-22.json SHALL_V65_DRAFT_LIVE_E2E_SCREENSHOT_DIR=/tmp/w192-optin/screenshots/draft-live node --test --test-reporter=spec apps/local-runtime/test/v65-draft-live-e2e.test.js",
+      "env": {
+        "SHALL_V65_DRAFT_LIVE_E2E": "1",
+        "SHALL_V65_DRAFT_LIVE_E2E_EVIDENCE": "/tmp/w192-optin/evidence/v65-draft-live-e2e-2026-12-22.json",
+        "SHALL_V65_DRAFT_LIVE_E2E_SCREENSHOT_DIR": "/tmp/w192-optin/screenshots/draft-live"
+      },
+      "startedAt": "2026-12-22T11:05:41.437Z",
+      "exitCode": 0,
+      "durationSec": 19.6,
+      "nodeTestDurationMs": 19548.383,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 23,
+      "screenshotsTotalInGateDir": 23,
+      "evidenceFile": "/tmp/w192-optin/evidence/v65-draft-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": 20,
+      "evidenceScreenshots": 23,
+      "evidenceSha256": "3a5770069ec4a4be3f83f0f717bd0bbf206c98fa87d35376d3ff7f1c2d0a597e",
+      "evidenceBytes": 15598,
+      "evidenceDigest": {
+        "topLevelKeys": [
+          "kind",
+          "startedAt",
+          "finishedAt",
+          "ok",
+          "branch",
+          "baseCommit",
+          "timeline",
+          "browser",
+          "runtime",
+          "fixture",
+          "checks",
+          "defectsFound",
+          "console",
+          "limits",
+          "auth",
+          "screenshots"
+        ],
+        "kind": "v65-draft-live-e2e",
+        "startedAt": "2026-12-22T11:05:41.635Z",
+        "finishedAt": "2026-12-22T11:06:00.499Z",
+        "ok": true,
+        "branch": "swarm/v65-draft-live",
+        "baseCommit": "bd57847",
+        "checkGroupKeys": [
+          "seed",
+          "draftTyped",
+          "modeTabs",
+          "queueView",
+          "goalPicker",
+          "editConflict",
+          "editSaved",
+          "sendNowBusy",
+          "sendNowNext",
+          "deleteUndo",
+          "reload",
+          "transcriptQueued",
+          "liveTypingPoll",
+          "transcriptRunning",
+          "transcriptCompleted",
+          "transcriptEditedPrompt",
+          "transcriptA",
+          "afterCompletionNavigation",
+          "streamBoundary",
+          "console"
+        ],
+        "evidenceScreenshots": 23
+      },
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/26-draft-live.log",
+      "logBytes": 432,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "1/1 test pass; evidence ok true; 20 evidence check groups; 23 screenshots in evidence; 61 boolean evidence leaves (10 false)",
+        "details": "fresh evidence written at this run (19.6s); evidence top-level keys: kind, startedAt, finishedAt, ok, branch, baseCommit, timeline, browser, runtime, fixture, checks, defectsFound, console, limits, auth, screenshots; evidenceFragments: [{\"id\":\"live-typing-poll-restore-clobber\",\"file\":\"apps/local-runtime/src/v3-client.js\",\"severity\":\"high (unsaved composer draft lost while the owner is typing)\",\"symptom\":\"Confirmed in the real browser before the fix: after typing the 91-char probe continuously across the 1600 ms transcript poll int"
+      }
+    },
+    {
+      "order": 27,
+      "name": "playwright-probe",
+      "gate": "SHALL_V65_PLAYWRIGHT_CORE_PATH+SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH",
+      "optionalProbe": true,
+      "testFile": "packages/shall-plugins/test/v65-local-adapters.test.js",
+      "command": "SHALL_V65_PLAYWRIGHT_CORE_PATH=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-192-optin-r82/node_modules/playwright-core SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH='/Users/shall/Library/Caches/ms-playwright/chromium-1260/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' node --test --test-reporter=spec '--test-name-pattern=playwright live probe' packages/shall-plugins/test/v65-local-adapters.test.js",
+      "env": {
+        "SHALL_V65_PLAYWRIGHT_CORE_PATH": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-192-optin-r82/node_modules/playwright-core",
+        "SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH": "/Users/shall/Library/Caches/ms-playwright/chromium-1260/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+      },
+      "startedAt": "2026-12-22T11:06:01.054Z",
+      "exitCode": 0,
+      "durationSec": 1.1,
+      "nodeTestDurationMs": 1045.124208,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "screenshotsWritten": 0,
+      "screenshotsTotalInGateDir": 0,
+      "evidenceFile": null,
+      "evidenceOk": null,
+      "evidenceStatus": null,
+      "evidenceVerdict": null,
+      "evidenceCheckCount": null,
+      "evidenceScreenshots": null,
+      "evidenceSha256": null,
+      "evidenceBytes": null,
+      "evidenceDigest": null,
+      "result": "pass",
+      "logFile": "/tmp/w192-optin/logs/27-playwright-probe.log",
+      "logBytes": 234,
+      "reportsChangedBeforeRestore": 0,
+      "reportsEntriesObserved": [],
+      "dirtyAfterRestore": 0,
+      "highlights": {
+        "keyResult": "optional adapter probe — 1/1 test pass; log only (0 evidence JSON); 1.1s wall",
+        "details": "no evidence JSON by design; node test runner asserted all checks"
+      }
+    }
+  ],
+  "totals": {
+    "optInGatesRun": 26,
+    "optionalProbeRuns": 1,
+    "runs": 27,
+    "pass": 27,
+    "fail": 0,
+    "nodeTests": 64,
+    "nodePass": 64,
+    "nodeFail": 0,
+    "nodeSkipped": 0,
+    "summedWallSec": 416.5,
+    "summedNodeTestDurationMs": 415336.2,
+    "sweepRunnerTotalWallSec": 417.7,
+    "screenshotsWritten": 174,
+    "evidenceJsonFiles": 25,
+    "reportsWritesReverted": 0,
+    "dirtyAfterAllRestores": 0,
+    "repeatRunsExtra": 0,
+    "envCorrectionReruns": 0
+  },
+  "defaultFullSuite": {
+    "command": "SHALL_V64_APP_BUNDLE_UPDATER_EVIDENCE=/tmp/w192-optin/evidence/v64-app-bundle-updater-2026-12-22.json npm test",
+    "startedAt": "2026-12-22T11:06:11.599Z",
+    "finishedAt": "2026-12-22T11:07:29.682Z",
+    "durationSec": 78.1,
+    "durationMs": 78081,
+    "exitCode": 0,
+    "workspacesRun": 26,
+    "tests": 1966,
+    "pass": 1938,
+    "fail": 0,
+    "skipped": 28,
+    "cancelled": 0,
+    "todo": 0,
+    "sumWorkspaceTestDurationMs": 76962.18429,
+    "perWorkspace": [
+      {
+        "workspace": "@shall/local-runtime",
+        "tests": 1013,
+        "pass": 987,
+        "fail": 0,
+        "skipped": 26,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 50828.522375
+      },
+      {
+        "workspace": "@shall/remote-relay",
+        "tests": 26,
+        "pass": 26,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 766.994084
+      },
+      {
+        "workspace": "@shall/shall-agents",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 351.12825
+      },
+      {
+        "workspace": "@shall/shall-artifacts",
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 104.875416
+      },
+      {
+        "workspace": "@shall/shall-backlog",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 372.672459
+      },
+      {
+        "workspace": "@shall/shall-backup",
+        "tests": 41,
+        "pass": 41,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 2835.140042
+      },
+      {
+        "workspace": "@shall/shall-benchmarks",
+        "tests": 11,
+        "pass": 11,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 405.145083
+      },
+      {
+        "workspace": "@shall/shall-classification",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 45.857375
+      },
+      {
+        "workspace": "@shall/shall-cloud",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 170.076791
+      },
+      {
+        "workspace": "@shall/shall-device",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 441.724375
+      },
+      {
+        "workspace": "@shall/shall-execute",
+        "tests": 89,
+        "pass": 88,
+        "fail": 0,
+        "skipped": 1,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 8553.458958
+      },
+      {
+        "workspace": "@shall/shall-flow",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 377.412625
+      },
+      {
+        "workspace": "@shall/shall-identity",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 326.885209
+      },
+      {
+        "workspace": "@shall/shall-inference",
+        "tests": 33,
+        "pass": 33,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 145.30875
+      },
+      {
+        "workspace": "@shall/shall-knowledge",
+        "tests": 18,
+        "pass": 18,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 853.090834
+      },
+      {
+        "workspace": "@shall/shall-model-discovery",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 103.321542
+      },
+      {
+        "workspace": "@shall/shall-onboard",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 499.077041
+      },
+      {
+        "workspace": "@shall/shall-outcomes",
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 261.703916
+      },
+      {
+        "workspace": "@shall/shall-plugins",
+        "tests": 70,
+        "pass": 69,
+        "fail": 0,
+        "skipped": 1,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 2352.62025
+      },
+      {
+        "workspace": "@shall/shall-policy",
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 321.626125
+      },
+      {
+        "workspace": "@shall/shall-product",
+        "tests": 435,
+        "pass": 435,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 4783.364541
+      },
+      {
+        "workspace": "@shall/shall-providers",
+        "tests": 42,
+        "pass": 42,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 406.226042
+      },
+      {
+        "workspace": "@shall/shall-remote",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 155.769
+      },
+      {
+        "workspace": "@shall/shall-render",
+        "tests": 45,
+        "pass": 45,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 65.566209
+      },
+      {
+        "workspace": "@shall/shall-router",
+        "tests": 58,
+        "pass": 58,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 1041.713209
+      },
+      {
+        "workspace": "@shall/shall-store",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 392.903791
+      }
+    ],
+    "skippedBreakdown": "28 = 26 opt-in env-gated E2E tests (all 26 ran and passed in the sweep, including the new SHALL_V65_DRAFT_LIVE_E2E) + vendor/cezar submodule uninitialized + optional playwright adapter probe (its 2 env vars unset in baseline).",
+    "gateEnvHandling": "all ambient SHALL_* vars stripped; only SHALL_V64_APP_BUNDLE_UPDATER_EVIDENCE set (path-only override, no gating: the always-on app-bundle-updater test writes evidence by default to reports/evidence/v64-app-bundle-updater-2026-12-22.json). This kept reports/ untouched; git status --porcelain empty after the suite.",
+    "previousSweepComparison": "r81 at 35dc24f: 1965 tests / 1938 pass / 0 fail / 27 skipped, 26 workspaces. Now at c3dc762: 1966 / 1938 / 0 / 28, 26 workspaces.",
+    "newTestsInRange": [
+      "apps/local-runtime/test/v65-draft-live-e2e.test.js — NEW in 35dc24f..c3dc762: 1 opt-in test (gate SHALL_V65_DRAFT_LIVE_E2E === '1'), default skipped. No always-on test added in this range (git diff --name-status 35dc24f..c3dc762 -- '*/test/*.js' returns only this new file).",
+      "Migration head in fresh evidence is computed from this sweep (see migrationHeadsFromEvidence); no migration was added in 35dc24f..c3dc762 (expected head 0066_v64_template_ownership from r81)."
+    ],
+    "updaterEvidence": {
+      "path": "/tmp/w192-optin/evidence/v64-app-bundle-updater-2026-12-22.json",
+      "bytes": 16982,
+      "ok": true,
+      "verdict": "PROTOTYPE — real macOS temp .app copies are planned, staged, backed up, swapped, Info.plist version-stamped from the candidate manifest, re-signed AD-HOC only and verified; post-swap failures roll back to the previous signed bytes. NOT wired to the shipped updater and NOT a production signing/notarization/Gatekeeper path.",
+      "note": "always-on default writer redirected to /tmp with the path-only env override; reports/ stayed untouched"
+    }
+  },
+  "repeats": {
+    "performed": false,
+    "note": "No repeat runs were assigned for round 82; one sequential pass per gate plus one default full suite. No env correction or other rerun was needed."
+  },
+  "keyGateSummaries": {
+    "draftLive": {
+      "evidenceOk": true,
+      "checkGroupCount": 20,
+      "screenshots": 23,
+      "draftTextLength": 183,
+      "exactValue": true,
+      "multiline": true,
+      "emojiAndArabic": true,
+      "trailingSpace": true,
+      "storedEqualsTyped": true,
+      "draftStorageKey": "shall.v3.draft.p_5e7e4432.new.chat",
+      "modeTabs": {
+        "chatKey": "shall.v3.draft.p_5e7e4432.new.chat",
+        "codeKey": "shall.v3.draft.p_5e7e4432.new.code",
+        "gameKey": "shall.v3.draft.p_5e7e4432.new.game",
+        "chatValueRestored": true,
+        "codeValueKept": true,
+        "gameValueKept": true,
+        "draftKeys": [
+          "shall.v3.draft.p_5e7e4432.new.chat",
+          "shall.v3.draft.p_5e7e4432.new.code",
+          "shall.v3.draft.p_5e7e4432.new.game"
+        ]
+      },
+      "queueView": {
+        "composerHiddenInQueueView": true,
+        "returnedToChat": true,
+        "exactDraftRestored": true
+      },
+      "goalPicker": {
+        "heading": "Goal for the next prompt",
+        "emptyState": true,
+        "opensAndCloses": true,
+        "exactDraftRetained": true
+      },
+      "editConflict": {
+        "serverRevisionAfterConcurrentPatch": 2,
+        "conflictCode": "queue/revision-conflict",
+        "editorTextKept": true,
+        "composerDraftKept": true,
+        "storedDraftKept": true
+      },
+      "editSaved": {
+        "revision": 3,
+        "composerDraftKept": true,
+        "storedDraftKept": true
+      },
+      "sendNowBusy": {
+        "status": 409,
+        "code": "queue/lane-busy",
+        "options": [
+          "next",
+          "parallel",
+          "replace"
+        ],
+        "composerDraftKept": true,
+        "storedDraftKept": true
+      },
+      "sendNowNext": {
+        "status": 202,
+        "action": "run_next_pending",
+        "accepted": true,
+        "promptStatus": "queued",
+        "queuePosition": 2,
+        "composerDraftKept": true,
+        "storedDraftKept": true
+      },
+      "deleteUndo": {
+        "tombstone": {
+          "status": "cancelled",
+          "tombstoned": true,
+          "priorStatus": "queued"
+        },
+        "restored": {
+          "status": "queued",
+          "queuePosition": 1
+        },
+        "composerDraftKeptAfterDelete": true,
+        "composerDraftKeptAfterUndo": true,
+        "storedDraftKept": true
+      },
+      "reload": {
+        "reloaded": true,
+        "storedDraftAfterReload": true,
+        "composerValueAfterReload": true,
+        "draftKeysAfterReload": [
+          "shall.v3.draft.p_5e7e4432.new.chat",
+          "shall.v3.draft.p_5e7e4432.new.code",
+          "shall.v3.draft.p_5e7e4432.new.game"
+        ],
+        "indexedDBDatabases": [],
+        "indexedDBUsedByDraft": false,
+        "memoryOnly": false
+      },
+      "liveTypingPoll": {
+        "textLength": 91,
+        "typedWithDelayMs": 25,
+        "valueRightAfterTypingEqualsTyped": true,
+        "storedRightAfterTyping": null,
+        "debounceStoredExactAfter": true
+      },
+      "transcriptQueued": {
+        "statusText": "Pending",
+        "statusTitle": "Queued",
+        "promptTextRendered": true,
+        "hasRichResponse": false
+      },
+      "transcriptRunning": {
+        "statusText": "In Progress",
+        "statusTitle": "Running",
+        "messagePollsDuringTransition": 1
+      },
+      "transcriptCompleted": {
+        "transition": [
+          "Queued",
+          "Running",
+          "Completed"
+        ],
+        "apiOutputText": "deterministic E2E worker completion for pr_e11068d2",
+        "renderedEqualsApiOutput": true,
+        "statusText": "Done",
+        "statusTitle": "Completed",
+        "messagePollsTotal": 5
+      },
+      "streamBoundary": {
+        "sseResponses": [],
+        "eventSourceUrls": [],
+        "textEventStreamServed": false,
+        "modelTokensStreamed": false,
+        "perPromptEventsEndpoint": {
+          "status": 200,
+          "contentType": "application/json",
+          "eventCount": 0,
+          "keys": [
+            "events"
+          ]
+        }
+      },
+      "console": {
+        "pageErrors": 0,
+        "requestFailures": 0,
+        "expectedConflictResponses": [
+          "409 PATCH /api/v1/prompts/pr_595d5a2e/queue",
+          "409 POST /api/v1/prompts/pr_e11068d2/send-now"
+        ],
+        "consoleErrorsTotal": 2,
+        "consoleErrorsNonConflict": 0,
+        "note": "the two intentional 409 responses (inline edit revision conflict, send-now lane busy) produce the browser standard resource console entry; no JS exceptions"
+      },
+      "defectsFoundCount": 1,
+      "defectsFoundIds": [
+        "live-typing-poll-restore-clobber"
+      ],
+      "auth": {
+        "landingHeading": "Sign in to open your workspace",
+        "authConfigured": true,
+        "authTestMode": true,
+        "signedIn": true,
+        "sessionCookie": {
+          "httpOnly": true,
+          "sameSite": "Strict",
+          "visibleToDocumentCookie": false
+        },
+        "idpAuthorization": "loopback http://127.0.0.1:<idpPort> (gated)"
+      },
+      "browser": {
+        "engine": "chromium",
+        "headless": true,
+        "version": "161.0.8219.4"
+      }
+    },
+    "restartRecoveryLive": {
+      "status": "VERIFIED_TEST",
+      "runAt": "2026-12-22T11:05:30.112Z",
+      "completedAt": "2026-12-22T11:05:33.484Z",
+      "generations": 3,
+      "rows": {
+        "prompts": 7,
+        "goalIds": 2,
+        "sessionRows": 2,
+        "coreCountsUnchanged": true,
+        "duplicates": false,
+        "sqliteIntegrity": "ok"
+      },
+      "claims": {
+        "gen2BeforeKill": [
+          "A-HOLD"
+        ],
+        "gen3AfterRestart": [
+          "B-next",
+          "A-HOLD",
+          "C-high",
+          "D2-active"
+        ],
+        "gen3AfterResume": [
+          "B-next",
+          "A-HOLD",
+          "C-high",
+          "D2-active",
+          "D1-paused"
+        ]
+      },
+      "attempts": {
+        "aRecovered": 2,
+        "bNext": 1,
+        "cNormal": 1,
+        "d2ActiveGoal": 1,
+        "d1AfterResume": 1,
+        "cancelled": 0,
+        "tombstoned": 0
+      },
+      "goal": {
+        "pausedHeldAcrossRestart": true,
+        "resumeReleased": 1,
+        "stateAfterResume": "active",
+        "roundsUsed": {
+          "pausedGoal": 1,
+          "activeGoal": 1
+        }
+      },
+      "orphanCleanup": {
+        "tempRootRemoved": true,
+        "childProcessesExited": 3,
+        "leftoverMatchingTempDirs": 0
+      },
+      "migrationsCount": 66,
+      "migrationsHead": "0066_v64_template_ownership",
+      "tableCount": 174,
+      "evidenceCheckCount": 15
+    },
+    "bundleUiLive": {
+      "ok": true,
+      "statusSafety": {
+        "ok": false,
+        "code": "unsupported_app_bundle",
+        "scope": "managed_app_tree",
+        "reason": "info_plist",
+        "path": "Contents/Info.plist",
+        "target": null,
+        "requiredCapability": "signed_app_bundle_updater"
+      },
+      "updateRequests": [
+        "GET /api/v1/updates/status",
+        "GET /api/v1/updates/status"
+      ],
+      "screenshots": 2,
+      "completion": {
+        "installedVersion": null,
+        "candidateTargetWritten": null,
+        "appSnapshotUnchanged": null,
+        "ownerDataUnchanged": null
+      },
+      "checks": {
+        "statusBlockOnOpen": {
+          "appBundle": "disabled",
+          "source": "status",
+          "phase": "blocked",
+          "checkDisabled": true,
+          "previewDisabled": [],
+          "previewEnabledCount": 0,
+          "applyCount": 0,
+          "askInstallCount": 0,
+          "confirmInstallCount": 0,
+          "exactStatementVisible": true,
+          "detailsVisible": [
+            "managed_app_tree",
+            "info_plist",
+            "Contents/Info.plist",
+            "signed_app_bundle_updater"
+          ],
+          "postRequests": 0
+        },
+        "statusBlockAfterReload": {
+          "appBundle": "disabled",
+          "source": "status",
+          "phase": "blocked",
+          "checkDisabled": true,
+          "previewDisabled": [],
+          "previewEnabledCount": 0,
+          "applyCount": 0,
+          "askInstallCount": 0,
+          "confirmInstallCount": 0,
+          "exactStatementVisible": true,
+          "detailsVisible": [
+            "managed_app_tree",
+            "info_plist",
+            "Contents/Info.plist",
+            "signed_app_bundle_updater"
+          ],
+          "statusGetsBeforeReload": 1,
+          "statusGetsAfterReload": 2,
+          "postRequestsTotal": 0
+        },
+        "final": {
+          "installedVersion": "3.0.0",
+          "revision": 0,
+          "pendingConsent": false,
+          "backupId": null,
+          "backups": 0,
+          "staging": 0,
+          "candidateTargetWritten": false,
+          "appSnapshotUnchanged": true,
+          "ownerDataUnchanged": true,
+          "applyPosts": 0,
+          "previewPosts": 0,
+          "checkPosts": 0,
+          "statusGets": 2,
+          "consoleErrors": 0,
+          "pageErrors": 0,
+          "requestFailures": 0,
+          "serverConsoleMessages": 0
+        }
+      }
+    },
+    "modelReleaseLive": {
+      "status": "passed",
+      "ok": true,
+      "preflight": {
+        "ollamaEndpoint": "http://127.0.0.1:11434",
+        "ps": [],
+        "psModelNames": [],
+        "tagsModelNames": [
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b",
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b"
+        ],
+        "targetInstalled": true,
+        "targetRunning": false,
+        "otherRunningModels": [],
+        "hostFacts": {
+          "platform": "darwin",
+          "sampledAt": "2026-12-22T11:05:09.032Z",
+          "power": {
+            "onAc": true,
+            "source": "ac",
+            "lowPowerMode": false
+          },
+          "battery": {
+            "present": true,
+            "percent": 100,
+            "charging": false
+          },
+          "thermal": "nominal",
+          "loadAverage1m": 8.56,
+          "memoryPressure": {
+            "level": "warning",
+            "code": 2,
+            "source": "kern.memorystatus_vm_pressure_level"
+          },
+          "swapUsedBytes": 15264708034.56,
+          "swapTotalBytes": 16106127360,
+          "diskFreeBytes": 230684454912,
+          "limitations": []
+        }
+      },
+      "postUnload": {
+        "observedAt": "2026-12-22T11:05:24.424Z",
+        "ps": [],
+        "psModelNames": [],
+        "targetListed": false,
+        "tagsModelNames": [
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b",
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b"
+        ],
+        "targetStillInstalled": true,
+        "otherRunningModelsStillRunning": []
+      },
+      "cleanup": {
+        "attempted": true,
+        "model": "qwen2.5:0.5b",
+        "targetWasRunningBeforeTest": false,
+        "schedulerStopped": true,
+        "adapterClosed": true,
+        "unloadAttempted": true,
+        "unloadOk": true,
+        "unloadError": null,
+        "targetStillListedAfterCleanup": false,
+        "tempDirRemoved": true,
+        "envRestored": true,
+        "unloadResult": {
+          "name": "qwen2.5:0.5b",
+          "reached": true,
+          "done": true,
+          "doneReason": "unload",
+          "model": "qwen2.5:0.5b",
+          "contextWindow": null,
+          "keepAlive": 0
+        },
+        "psModelNamesAfter": [],
+        "dbClosed": true
+      }
+    },
+    "channelIsolation": {
+      "verdict": "pass",
+      "source": {
+        "branch": "swarm/v65-optin-r82",
+        "commit": "c3dc762b1a0da5373586a69d6d5680632bd1e675",
+        "trackedDirty": false,
+        "stagedTest": "apps/local-runtime/test/v64-channel-isolation.test.js"
+      },
+      "launch": {
+        "mechanism": "LaunchServices /usr/bin/open -n -F --env HOME/TMPDIR/PATH ... <staged app>",
+        "ports": {
+          "stable": 49506,
+          "development": 49507
+        },
+        "stablePortIsTempOverride": true,
+        "stablePortReason": "owner installed Stable host/runtime is live on 3995; test never connects to or binds 3995",
+        "developmentUsedDefaultPort3996": false,
+        "sharedTempHome": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home",
+        "sharedTempDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/tmp",
+        "minimalPath": "/usr/bin:/bin:/usr/sbin:/sbin",
+        "ownerListenerPidsOn3995AtStart": [
+          46525
+        ],
+        "ambientDecoyEnv": {
+          "PORT": "3995",
+          "SHALL_PORT": "3995",
+          "SHALL_ROOT": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-192-optin-r82",
+          "SHALL_DATA_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/decoy-data",
+          "SHALL_STATE_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/decoy-state",
+          "SHALL_RUN_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/decoy-run",
+          "SHALL_LOG_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/decoy-logs",
+          "SHALL_HOST_CONFIG": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/decoy-config"
+        },
+        "noSystemNode": {
+          "resolved": false,
+          "exitStatus": 127,
+          "stderr": "env: node: No such file or directory"
+        },
+        "launchToBothHealthyMs": 1442,
+        "stable": {
+          "port": 49506,
+          "health": {
+            "status": "ok",
+            "app": "Shall Control Center",
+            "version": "0.1.0",
+            "dataProfile": {
+              "id": "data",
+              "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home/Library/Application Support/shall-control-center/data"
+            },
+            "time": "2026-12-22T11:04:22.529Z"
+          },
+          "brandAppName": "Shall Control Center",
+          "host": {
+            "pid": 5049,
+            "argv": "5049 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/stable-out/Shall Control Center.app/Contents/MacOS/ShallHost --config /var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home/Library/Application Support/shall-control-center/runtime-config"
+          },
+          "runtime": {
+            "pid": 5099,
+            "argv": "5099 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/stable-out/Shall Control Center.app/Contents/Helpers/node /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/stable-out/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 49506",
+            "listenerPids": [
+              5099
+            ],
+            "pidMetadata": {
+              "schema": 1,
+              "pid": 5099,
+              "port": 49506,
+              "requestedPort": 49506,
+              "host": "127.0.0.1",
+              "url": "http://127.0.0.1:49506/",
+              "repoRoot": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/stable-out/Shall Control Center.app/Contents/Resources/runtime",
+              "entry": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/stable-out/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js",
+              "state": "running",
+              "startedAt": "2026-12-22T11:04:21.822Z",
+              "cockpitAutostart": false,
+              "nodePath": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/stable-out/Shall Control Center.app/Contents/Helpers/node",
+              "readyAt": "2026-12-22T11:04:22.369Z"
+            }
+          },
+          "observedConfigPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home/Library/Application Support/shall-control-center/runtime-config",
+          "initialHostLogChecks": {
+            "configurationLoadedOwnConfigAndPort": true,
+            "postStartHealthVerified": true,
+            "workspaceLoadedV3": true
+          }
+        },
+        "development": {
+          "port": 49507,
+          "health": {
+            "status": "ok",
+            "app": "Shall Control Center Dev",
+            "version": "0.1.0",
+            "dataProfile": {
+              "id": "data",
+              "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home/Library/Application Support/shall-control-center-dev/data"
+            },
+            "time": "2026-12-22T11:04:22.233Z"
+          },
+          "brandAppName": "Shall Control Center Dev",
+          "host": {
+            "pid": 5060,
+            "argv": "5060 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/development-out/Shall Control Center Dev.app/Contents/MacOS/ShallHost --config /var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home/Library/Application Support/shall-control-center-dev/runtime-config"
+          },
+          "runtime": {
+            "pid": 5093,
+            "argv": "5093 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/development-out/Shall Control Center Dev.app/Contents/Helpers/node /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/development-out/Shall Control Center Dev.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 49507",
+            "listenerPids": [
+              5093
+            ],
+            "pidMetadata": {
+              "schema": 1,
+              "pid": 5093,
+              "port": 49507,
+              "requestedPort": 49507,
+              "host": "127.0.0.1",
+              "url": "http://127.0.0.1:49507/",
+              "repoRoot": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/development-out/Shall Control Center Dev.app/Contents/Resources/runtime",
+              "entry": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/development-out/Shall Control Center Dev.app/Contents/Resources/runtime/apps/local-runtime/src/server.js",
+              "state": "running",
+              "startedAt": "2026-12-22T11:04:21.668Z",
+              "cockpitAutostart": false,
+              "nodePath": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/development-out/Shall Control Center Dev.app/Contents/Helpers/node",
+              "readyAt": "2026-12-22T11:04:22.000Z"
+            }
+          },
+          "observedConfigPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home/Library/Application Support/shall-control-center-dev/runtime-config",
+          "initialHostLogChecks": {
+            "configurationLoadedOwnConfigAndPort": true,
+            "postStartHealthVerified": true,
+            "workspaceLoadedV3": true
+          }
+        },
+        "decoyPathsUntouched": true
+      },
+      "ownerIsolation": {
+        "method": "read-only observation only: ps/lsof/stat(host log), never connected to 3995 and never wrote owner state",
+        "ownerConfigPath": "/Users/shall/Library/Application Support/shall-control-center/runtime-config",
+        "ownerHostLogPath": "/Users/shall/Library/Logs/Shall Control Center/native-host.log",
+        "port3995ListenerPidsBefore": [
+          46525
+        ],
+        "port3995ListenerPidsAfter": [
+          46525
+        ],
+        "port3995ListenerPidsUnchanged": true,
+        "ownerRuntimeProcessLinesBefore": [
+          "46525 /Users/shall/Applications/Shall Control Center.app/Contents/Helpers/node /Users/shall/Applications/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 3995"
+        ],
+        "ownerRuntimeProcessLinesAfter": [
+          "46525 /Users/shall/Applications/Shall Control Center.app/Contents/Helpers/node /Users/shall/Applications/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 3995"
+        ],
+        "ownerHostLinesBefore": [
+          "46463 /Users/shall/Applications/Shall Control Center.app/Contents/MacOS/ShallHost --config /Users/shall/Library/Application Support/shall-control-center/runtime-config"
+        ],
+        "ownerHostLinesAfter": [
+          "46463 /Users/shall/Applications/Shall Control Center.app/Contents/MacOS/ShallHost --config /Users/shall/Library/Application Support/shall-control-center/runtime-config"
+        ],
+        "ownerHostProcessUnchanged": true,
+        "ownerHostLogStatBefore": {
+          "size": 122427,
+          "mtimeNs": "1797937086214436411",
+          "ino": "371260780"
+        },
+        "ownerHostLogStatAfter": {
+          "size": 122427,
+          "mtimeNs": "1797937086214436411",
+          "ino": "371260780"
+        },
+        "ownerHostLogStatByteIdentical": true,
+        "ownerHostLogGrowthAllowed": true,
+        "ownerHostLogGrew": false,
+        "ownerHostLogDeltaBytes": 0,
+        "ownerHostLogAppendOnly": true,
+        "ownerHostLogDeltaLineCount": 0,
+        "ownerHostLogDeltaHealthCheckOnly": false,
+        "ownerHostLogDeltaSampleTail": [],
+        "ownerHostLogFullLeakMarkers": [],
+        "ownerHostLogDeltaLeakMarkers": [],
+        "ownerHostLogMentionsTempEnvelope": false,
+        "ownerHostLogAssertionPolicy": "owner host log growth (its own health-check lines) is allowed; fail only on temp-envelope/channel-leak markers in the full owner log or in the bytes appended during this run, or on owner process/listener identity changes",
+        "testConnectedToOwnerPort3995": false,
+        "testBoundOrSignaledOwnerPid": false
+      },
+      "quit": {
+        "mechanism": "compiled Swift helper: NSRunningApplication(processIdentifier: hostPid).terminate() — Apple event addressed to the staged host PID only (never bundle-id quit, because the installed Stable app shares the bundle id)",
+        "stable": {
+          "hostPid": 5049,
+          "runtimePid": 5099,
+          "targetedQuitStdout": "targeted NSRunningApplication.terminate() pid=5049 bundle=com.shall.controlcenter.personal",
+          "hostExitMs": 549,
+          "listenerClosedMs": 645,
+          "pidMetadataRemoved": true,
+          "hostLogFlags": {
+            "terminationRequested": true,
+            "canonicalStopFinished": true,
+            "stoppedState": true,
+            "removedPidFile": true,
+            "stopConfirmed": true
+          },
+          "healthUnreachable": true,
+          "hostProcessesRemaining": 0,
+          "runtimeProcessesRemaining": 0,
+          "developmentStayedHealthyAfterStableQuit": true
+        },
+        "development": {
+          "hostPid": 5060,
+          "runtimePid": 5093,
+          "targetedQuitStdout": "targeted NSRunningApplication.terminate() pid=5060 bundle=com.shall.controlcenter.dev",
+          "hostExitMs": 286,
+          "listenerClosedMs": 368,
+          "pidMetadataRemoved": true,
+          "hostLogFlags": {
+            "terminationRequested": true,
+            "canonicalStopFinished": true,
+            "stoppedState": true,
+            "removedPidFile": true,
+            "stopConfirmed": true
+          },
+          "healthUnreachable": true,
+          "hostProcessesRemaining": 0,
+          "runtimeProcessesRemaining": 0
+        },
+        "bothStopped": true
+      },
+      "restart": {
+        "order": [
+          "stable",
+          "development"
+        ],
+        "stable": {
+          "restartedAlone": true,
+          "healthApp": "Shall Control Center",
+          "dataProfile": {
+            "id": "data",
+            "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home/Library/Application Support/shall-control-center/data"
+          },
+          "ownMarkerPersisted": true,
+          "otherChannelMarkerAbsent": true,
+          "otherChannelWorkspaceGetHttpStatus": 404,
+          "otherChannelProcessesWhileRunning": 0,
+          "otherChannelListenersWhileRunning": 0,
+          "newHostPid": 5267,
+          "newRuntimePid": 5284,
+          "quit": {
+            "hostPid": 5267,
+            "runtimePid": 5284,
+            "targetedQuitStdout": "targeted NSRunningApplication.terminate() pid=5267 bundle=com.shall.controlcenter.personal",
+            "hostExitMs": 286,
+            "listenerClosedMs": 383,
+            "pidMetadataRemoved": true,
+            "hostLogFlags": {
+              "terminationRequested": true,
+              "canonicalStopFinished": true,
+              "stoppedState": true,
+              "removedPidFile": true,
+              "stopConfirmed": true
+            },
+            "healthUnreachable": true,
+            "hostProcessesRemaining": 0,
+            "runtimeProcessesRemaining": 0
+          },
+          "otherChannelStateBeforeRestart": {
+            "otherHostLines": 0,
+            "otherNodeLines": 0,
+            "otherListeners": [],
+            "otherPidFileExists": false
+          }
+        },
+        "development": {
+          "restartedAlone": true,
+          "healthApp": "Shall Control Center Dev",
+          "dataProfile": {
+            "id": "data",
+            "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-w9BDvE/home/Library/Application Support/shall-control-center-dev/data"
+          },
+          "ownMarkerPersisted": true,
+          "otherChannelMarkerAbsent": true,
+          "otherChannelWorkspaceGetHttpStatus": 404,
+          "otherChannelProcessesWhileRunning": 0,
+          "otherChannelListenersWhileRunning": 0,
+          "newHostPid": 5356,
+          "newRuntimePid": 5373,
+          "quit": {
+            "hostPid": 5356,
+            "runtimePid": 5373,
+            "targetedQuitStdout": "targeted NSRunningApplication.terminate() pid=5356 bundle=com.shall.controlcenter.dev",
+            "hostExitMs": 285,
+            "listenerClosedMs": 358,
+            "pidMetadataRemoved": true,
+            "hostLogFlags": {
+              "terminationRequested": true,
+              "canonicalStopFinished": true,
+              "stoppedState": true,
+              "removedPidFile": true,
+              "stopConfirmed": true
+            },
+            "healthUnreachable": true,
+            "hostProcessesRemaining": 0,
+            "runtimeProcessesRemaining": 0
+          },
+          "otherChannelStateBeforeRestart": {
+            "otherHostLines": 0,
+            "otherNodeLines": 0,
+            "otherListeners": [],
+            "otherPidFileExists": false
+          }
+        },
+        "bothIndependentRestartsClean": true
+      },
+      "tempBaseKept": false,
+      "tests": {
+        "command": "SHALL_V64_CHANNEL_ISOLATION=1 node --test apps/local-runtime/test/v64-channel-isolation.test.js",
+        "alwaysRunContractTests": 2,
+        "optedInE2eTests": 1,
+        "durationMs": 56488,
+        "note": "This file is opt-in because it launches two real GUI apps through LaunchServices; the default run executes only the two contract tests."
+      }
+    },
+    "a11y": {
+      "combinations": 28,
+      "combinationsPassed": 28,
+      "viewportCount": 7,
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "tabStopsChecked": 536,
+      "contrastTextNodesChecked": 1164,
+      "contrastFailures": 0,
+      "modalDialogsChecked": 56,
+      "toolsPickerChecked": 28,
+      "shareTablistChecked": 28,
+      "screenshots": 19,
+      "allHorizontalOverflowFree": true,
+      "allExactlyOneAriaCurrentAtBoot": true,
+      "allHeadingsStartAtH1WithoutSkips": true,
+      "allKeyboardTabStopsVisibleAndFocusVisible": true,
+      "allModalDialogsTrapRestoreEscape": true,
+      "toolsNonModalDialogEscapeRestoresFocus": true,
+      "shareTablistSemanticsPass": true,
+      "reducedMotionPass": true
+    },
+    "resourceClaims": {
+      "ok": true,
+      "baselineFlagOff": {
+        "flag": "SHALL_RESOURCE_PROFILE_AWARE unset",
+        "expectedOffPeak": 4,
+        "configuredConcurrency": 4,
+        "perProjectConcurrency": 2,
+        "projects": 3,
+        "seededPromptRuns": 9,
+        "observed": {
+          "windowMs": 600,
+          "pollMs": 10,
+          "samples": 56,
+          "maxActive": 4,
+          "maxWorkerActive": 4,
+          "maxRunningRows": 4,
+          "capsSeen": [
+            4
+          ],
+          "activeValuesSeen": [
+            4
+          ],
+          "claimsStarted": 4,
+          "aborted": 0,
+          "claimLog": [
+            {
+              "id": "rc_e2e_1",
+              "projectId": "p_85804856",
+              "activeAtClaim": 1,
+              "capAtClaim": 4
+            },
+            {
+              "id": "rc_e2e_4",
+              "projectId": "p_6b9f9034",
+              "activeAtClaim": 2,
+              "capAtClaim": 4
+            },
+            {
+              "id": "rc_e2e_7",
+              "projectId": "p_e359ee4d",
+              "activeAtClaim": 3,
+              "capAtClaim": 4
+            },
+            {
+              "id": "rc_e2e_2",
+              "projectId": "p_85804856",
+              "activeAtClaim": 4,
+              "capAtClaim": 4
+            }
+          ]
+        },
+        "endpoint": {
+          "httpStatus": 200,
+          "enabled": false,
+          "configuredConcurrency": 4,
+          "effectiveConcurrency": 4,
+          "resourceProfileEnabled": false,
+          "resourceProfileReport": null,
+          "recommendedConcurrency": null
+        },
+        "stateFile": {
+          "fileName": "resource-profile-state.json",
+          "existsBeforeStart": false,
+          "existsAfterObservation": false,
+          "existsAfterStop": false
+        }
+      },
+      "flagOnRealHostFacts": {
+        "flag": "SHALL_RESOURCE_PROFILE_AWARE=1 SHALL_RESOURCE_PROFILE=performance (no injected sample)",
+        "realHostFacts": {
+          "source": "bounded read-only macOS probe via createHostResourceFacts() through app.js wiring",
+          "probeAtTestTime": {
+            "platform": "darwin",
+            "sampledAt": "2026-12-22T11:02:32.550Z",
+            "power": {
+              "onAc": true,
+              "source": "ac",
+              "lowPowerMode": false
+            },
+            "battery": {
+              "present": true,
+              "percent": 100,
+              "charging": false
+            },
+            "thermal": "fair",
+            "cpuCount": 18,
+            "totalMemoryBytes": 68719476736,
+            "loadAverage1m": 14.44,
+            "swapUsedBytes": 15281485250.56,
+            "swapTotalBytes": 16106127360,
+            "memoryPressure": {
+              "level": "warning",
+              "code": 2,
+              "source": "kern.memorystatus_vm_pressure_level"
+            },
+            "diskFreeBytes": 230721941504,
+            "diskTotalBytes": 994610155520,
+            "limitations": []
+          },
+          "reportFacts": {
+            "power": {
+              "onAc": true,
+              "lowPowerMode": false
+            },
+            "battery": {
+              "present": true,
+              "percent": 100,
+              "charging": false
+            },
+            "thermal": "fair",
+            "cpu": {
+              "count": 18,
+              "loadAverage1m": 14.44
+            },
+            "memory": {
+              "pressure": "warning"
+            },
+            "swap": {
+              "usedBytes": 15281485250.56,
+              "totalBytes": 16106127360,
+              "usedPercent": 94.87994791666667,
+              "growthBytes": null
+            },
+            "disk": {
+              "freeBytes": 230721974272,
+              "totalBytes": 994610155520,
+              "freePercent": 23.197226872409566
+            },
+            "compilation": {
+              "active": false,
+              "queued": null,
+              "owner": null
+            },
+            "loadedModels": []
+          },
+          "crossCheck": {
+            "cpuCountEqualsOsCpus": true,
+            "cpuCountEqualsLiveProbe": true,
+            "diskTotalEqualsLiveProbe": true
+          }
+        },
+        "beforeTighten": {
+          "endpointHttpStatus": 200,
+          "schedulerEffectiveConcurrency": 1,
+          "endpointEffectiveConcurrency": 1,
+          "configuredConcurrency": 4,
+          "profileCap": 1,
+          "cpuShareCap": 1,
+          "derivedCpuShareCap": 1,
+          "effectiveCap": 1,
+          "report": {
+            "generatedAt": "2026-12-22T11:02:32.548Z",
+            "requestedProfile": "performance",
+            "effectiveProfile": "performance",
+            "autoDowngraded": false,
+            "factsComplete": true,
+            "missingFacts": [],
+            "invalidFacts": [],
+            "limits": {
+              "maxConcurrency": 1,
+              "cpuShare": 0.75,
+              "maxLoadedModels": 4,
+              "postponeIndexing": true
+            },
+            "pressure": {
+              "level": "constrained",
+              "reasonCodes": [
+                "thermal-fair",
+                "memory-warning",
+                "swap-used-high",
+                "indexing-postponed"
+              ]
+            },
+            "indexing": {
+              "postpone": true,
+              "reasonCodes": [
+                "swap-high"
+              ]
+            },
+            "transition": {
+              "type": "none",
+              "changed": false,
+              "direction": "none",
+              "reasonCodes": [
+                "thermal-fair",
+                "memory-warning",
+                "swap-used-high",
+                "indexing-postponed"
+              ]
+            },
+            "facts": {
+              "power": {
+                "onAc": true,
+                "lowPowerMode": false
+              },
+              "battery": {
+                "present": true,
+                "percent": 100,
+                "charging": false
+              },
+              "thermal": "fair",
+              "cpu": {
+                "count": 18,
+                "loadAverage1m": 14.44
+              },
+              "memory": {
+                "pressure": "warning"
+              },
+              "swap": {
+                "usedBytes": 15281485250.56,
+                "totalBytes": 16106127360,
+                "usedPercent": 94.87994791666667,
+                "growthBytes": null
+              },
+              "disk": {
+                "freeBytes": 230721974272,
+                "totalBytes": 994610155520,
+                "freePercent": 23.197226872409566
+              },
+              "compilation": {
+                "active": false,
+                "queued": null,
+                "owner": null
+              },
+              "loadedModels": []
+            }
+          },
+          "indexingPostpone": true,
+          "releaseIdleModelIds": [],
+          "observation": {
+            "windowMs": 600,
+            "pollMs": 10,
+            "samples": 57,
+            "maxActive": 1,
+            "maxWorkerActive": 1,
+            "maxRunningRows": 1,
+            "capsSeen": [
+              1
+            ],
+            "activeValuesSeen": [
+              1
+            ],
+            "claimsStarted": 1,
+            "claimsStartedIds": [
+              "rc_e2e_1"
+            ],
+            "aborted": 0,
+            "gateViolations": 0,
+            "claimLog": [
+              {
+                "id": "rc_e2e_1",
+                "projectId": "p_985533db",
+                "activeAtClaim": 1,
+                "capAtClaim": 1
+              }
+            ]
+          },
+          "stateFileAfterFirstReport": {
+            "fileName": "resource-profile-state.json",
+            "exists": true,
+            "requestedProfile": "performance",
+            "effectiveProfile": "performance",
+            "limits": {
+              "maxConcurrency": 1,
+              "cpuShare": 0.75,
+              "maxLoadedModels": 4,
+              "postponeIndexing": true
+            }
+          },
+          "elapsedToFirstReportMs": 976
+        },
+        "tightening": {
+          "action": "scheduler.setResourceProfile(createResourceSchedulerProfile({ dataDir, profile: \"battery_saver\", facts: createHostResourceFacts() }))",
+          "capBefore": 1,
+          "capAfter": 1,
+          "effectiveProfileBefore": "performance",
+          "effectiveProfileAfter": "battery_saver",
+          "requestedProfileAfter": "battery_saver",
+          "limitsAfter": {
+            "maxConcurrency": 1,
+            "cpuShare": 0.25,
+            "maxLoadedModels": 0,
+            "postponeIndexing": true
+          },
+          "activeBefore": 1,
+          "activeImmediatelyAfterSet": 1,
+          "activeAfterTransition": 1,
+          "abortedBefore": 0,
+          "abortedImmediatelyAfterSet": 0,
+          "abortedAfterTransition": 0,
+          "startedBefore": 1,
+          "startedAfterTransition": 1,
+          "transition": {
+            "type": "user-profile-change",
+            "changed": true,
+            "direction": "tighten"
+          },
+          "reasonCodes": [
+            "thermal-fair",
+            "memory-warning",
+            "swap-used-high",
+            "indexing-postponed"
+          ],
+          "capWasLowered": false,
+          "holdWindow": {
+            "windowMs": 400,
+            "samples": 39,
+            "maxActive": 1,
+            "newClaimsStarted": 0,
+            "aborted": 0
+          },
+          "afterRelease": {
+            "newClaimsStarted": 2,
+            "newClaimIds": [
+              "rc_e2e_4",
+              "rc_e2e_7"
+            ],
+            "claimGateLog": [
+              {
+                "id": "rc_e2e_4",
+                "projectId": "p_3b5e28de",
+                "activeAtClaim": 1,
+                "capAtClaim": 1
+              },
+              {
+                "id": "rc_e2e_7",
+                "projectId": "p_899d3394",
+                "activeAtClaim": 1,
+                "capAtClaim": 1
+              }
+            ],
+            "firstClaimWindow": {
+              "windowMs": 504,
+              "pollMs": 10,
+              "samples": 48,
+              "maxActive": 1,
+              "maxWorkerActive": 1,
+              "maxRunningRows": 1,
+              "capsSeen": [
+                1
+              ],
+              "activeValuesSeen": [
+                1
+              ]
+            },
+            "secondClaimWindow": {
+              "windowMs": 301,
+              "pollMs": 10,
+              "samples": 29,
+              "maxActive": 1,
+              "maxWorkerActive": 1,
+              "maxRunningRows": 1,
+              "capsSeen": [
+                1
+              ],
+              "activeValuesSeen": [
+                1
+              ]
+            },
+            "abortedTotal": 0,
+            "gateViolations": 0
+          },
+          "endpointAfter": {
+            "httpStatus": 200,
+            "effectiveConcurrency": 1,
+            "requestedProfile": "battery_saver",
+            "effectiveProfile": "battery_saver",
+            "limits": {
+              "maxConcurrency": 1,
+              "cpuShare": 0.25,
+              "maxLoadedModels": 0,
+              "postponeIndexing": true
+            },
+            "profileCap": 1,
+            "indexingPostpone": true
+          },
+          "stateFileAfter": {
+            "fileName": "resource-profile-state.json",
+            "exists": true,
+            "requestedProfile": "battery_saver",
+            "effectiveProfile": "battery_saver",
+            "limits": {
+              "maxConcurrency": 1,
+              "cpuShare": 0.25,
+              "maxLoadedModels": 0,
+              "postponeIndexing": true
+            }
+          }
+        },
+        "shutdown": {
+          "abortsBeforeStop": 0,
+          "abortsAfterStop": 1,
+          "abortReasonsAfterStop": [
+            "shutdown"
+          ],
+          "activeAfterStop": 0
+        }
+      },
+      "processSafety": {
+        "processKillCallsObserved": 0,
+        "processKillCallLog": [],
+        "childProcessesBefore": [],
+        "childProcessesAfter": [],
+        "schedulerSourceHasKillOrSpawn": false,
+        "adapterSourceHasKillOrSpawn": false,
+        "modelUnloadObserved": false,
+        "indexingDeferralObserved": false,
+        "note": "scheduler/adapter never signal a process; the only child processes are the fixed read-only host-facts probe commands, which exit synchronously. No model unload or indexing consumer was exercised (none exists at this base).",
+        "leftoverNewChildren": []
+      }
+    }
+  },
+  "observations": [
+    "Gate inventory CHANGED since r81: 28 === '1' matches = 27 unique SHALL_* vars = 26 single-var opt-in E2E gates + 1 non-gate keep-temp flag (SHALL_V64_CHANNEL_ISOLATION_KEEP). NEW gate SHALL_V65_DRAFT_LIVE_E2E in apps/local-runtime/test/v65-draft-live-e2e.test.js. All 26 gates plus the optional playwright adapter probe re-ran at c3dc762: 27/27 runs pass, 64/64 node tests, 0 fail, 0 skipped; summed runner wall 416.5s (27 runs; runner window 417.7s).",
+    "Range 35dc24f..c3dc762: 11 commits. w189 new opt-in live-browser draft retention + transcript boundary E2E (apps/local-runtime/test/v65-draft-live-e2e.test.js, 1074 lines, 1 test) and real defect fix in apps/local-runtime/src/v3-client.js (draftPendingKey guard so a poll-triggered restoreDraft cannot clobber in-progress composer text within the 250ms debounce); its evidence 20 check groups / 23 screenshots / 1 recorded fixed defect and handoff. Also acceptance registers, r81 opt-in report/handoff merge, final-dmg13 evidence/docs and round-81 docs. Test diff over the range: only the new v65-draft-live-e2e.test.js file; no always-on test added or removed.",
+    "Default full suite at c3dc762: 1966 tests / 1938 pass / 0 fail / 28 skipped, 26 workspaces, exit 0, 78.1s. r81 was 1965 / 1938 / 0 / 27; delta tests +1, pass +0, skipped +1. Skipped 28 = 26 opt-in env-gated E2E tests (all 26 ran and passed in the sweep) + vendor/cezar uninitialized + optional playwright adapter probe.",
+    "draft-live (NEW gate): 1/1 tests pass in 19.6s; evidence ok true; 20 check groups; 23 screenshots; draftTextLength 183 chars exactValue true multiline true emojiAndArabic true trailingSpace true storedEqualsTyped true; tabs restored {\"chat\":true,\"code\":true,\"game\":true}; queueView {\"hidden\":true,\"back\":true}; edit conflict queue/revision-conflict (rev 2, composerDraftKept true) retry rev 3; send-now busy 409/queue/lane-busy -> next 202/run_next_pending accepted true; deleteUndo tombstone {\"status\":\"cancelled\",\"tombstoned\":true,\"priorStatus\":\"queued\"} restored {\"status\":\"queued\",\"queuePosition\":1}; reload restored true memoryOnly false indexedDB []; liveTypingPoll 91 chars valueEquals true debounceStoredExactAfter true; transcript transition [\"Queued\",\"Running\",\"Completed\"] renderedEqualsApiOutput true; streamBoundary sse [] eventSource [] modelTokensStreamed false; console pageErrors 0 requestFailures 0 consoleErrorsTotal 2 nonConflict 0; evidence defectsFound ids [\"live-typing-poll-restore-clobber\"] — the w189 defect fixed at this base, NOT a new defect.",
+    "restart-recovery-live: 2/2 tests pass in 11.7s; evidence status VERIFIED_TEST, 15 checks, runAt 2026-12-22T11:05:30.112Z -> completedAt 2026-12-22T11:05:33.484Z; generations 3; migrationsCount 66 (head 0066_v64_template_ownership), tableCount 174; SIGKILL recovery claims [\"B-next\",\"A-HOLD\",\"C-high\",\"D2-active\"]; attempts {\"aRecovered\":2,\"bNext\":1,\"cNormal\":1,\"d2ActiveGoal\":1,\"d1AfterResume\":1,\"cancelled\":0,\"tombstoned\":0}; goal {\"pausedHeldAcrossRestart\":true,\"resumeReleased\":1,\"stateAfterResume\":\"active\",\"roundsUsed\":{\"pausedGoal\":1,\"activeGoal\":1}}; rows {\"prompts\":7,\"goalIds\":2,\"sessionRows\":2,\"coreCountsUnchanged\":true,\"duplicates\":false,\"sqliteIntegrity\":\"ok\"}; orphanCleanup {\"tempRootRemoved\":true,\"childProcessesExited\":3,\"leftoverMatchingTempDirs\":0}.",
+    "bundle-ui-live: 12/12 tests pass in 3.1s; evidence ok true; checks {\"statusBlockOnOpen\":{\"appBundle\":\"disabled\",\"source\":\"status\",\"phase\":\"blocked\",\"checkDisabled\":true,\"previewDisabled\":[],\"previewEnabledCount\":0,\"applyCount\":0,\"askInstallCount\":0,\"confirmInstallCount\":0,\"exactStatementVisible\":true,\"detailsVisible\":[\"managed_app_tree\",\"info_plist\",\"Contents/Info.plist\",\"signed_app_bundle_updater\"],\"postRequests\":0},\"statusBlockAfterReload\":{\"appBundle\":\"disabled\",\"source\":\"status\",\"phase\":\"blocked\",\"checkDisabled\":true,\"previewDisabled\":[],\"previewEnabledCount\":0,\"applyCount\":0,\"askInstallCount\":0,\"confirmInstallCount\":0,\"exactStatementVisible\":true,\"detailsVisible\":[\"managed_app_tree\",\"info_plist\",\"Contents/Info.plist\",\"signed_app_bundle_updater\"],\"statusGetsBeforeReload\":1,\"statusGetsAfterReload\":2,\"postRequestsTotal\":0},\"final\":{\"installedVersion\":\"3.0.0\",\"revision\":0,\"pendingConsent\":false,\"backupId\":null,\"backups\":0,\"staging\":0,\"candidateTargetWritten\":false,\"appSnapshotUnchanged\":true,\"ownerDataUnchanged\":true,\"applyPosts\":0,\"previewPosts\":0,\"checkPosts\":0,\"statusGets\":2,\"consoleErrors\":0,\"pageErrors\":0,\"requestFailures\":0,\"serverConsoleMessages\":0}}; appBundleSafety code unsupported_app_bundle (reason info_plist, scope managed_app_tree, requiredCapability signed_app_bundle_updater); updateRequests [\"GET /api/v1/updates/status\",\"GET /api/v1/updates/status\"]; screenshots 2.",
+    "model-release-live safety: preflight 2026-12-22T11:05:09.032Z — targetInstalled true, targetRunning false, psModelNames [], tagCount 4, otherRunningModels []; host thermal nominal, memory pressure warning (code 2), loadAverage1m 8.56, battery 100% onAc true; postUnload [] targetStillInstalled true; cleanup {\"attempted\":true,\"unloadOk\":true,\"targetStillListedAfterCleanup\":false,\"psModelNamesAfter\":[],\"tempDirRemoved\":true,\"envRestored\":true,\"dbClosed\":true}. External /api/ps [] at preflight (2026-12-22T10:59:02.791Z), [] after sweep (2026-12-22T11:06:05.369Z) and [] after suite (2026-12-22T11:07:31.702Z); /api/tags 4 at all snapshots. Owner port 3995 listener PID 46525 -> 46525 -> 46525.",
+    "channel-isolation live provenance: source.branch swarm/v65-optin-r82, source.commit c3dc762b1a0da5373586a69d6d5680632bd1e675, trackedDirty false; verdict pass; temp ports {\"stable\":49506,\"development\":49507}; ownerListenerPidsOn3995AtStart [46525]; tempBaseKept false; tests {\"command\":\"SHALL_V64_CHANNEL_ISOLATION=1 node --test apps/local-runtime/test/v64-channel-isolation.test.js\",\"alwaysRunContractTests\":2,\"optedInE2eTests\":1,\"durationMs\":56488,\"note\":\"This file is opt-in because it launches two real GUI apps through LaunchServices; the default run executes only the two contract tests.\"}.",
+    "A11y fresh summary: combinations 28/28; tabStopsChecked 536; contrastTextNodesChecked 1164 with contrastFailures 0; modalDialogsChecked 56; toolsPickerChecked 28; shareTablistChecked 28; screenshots 19.",
+    "Resource-claims host facts at 2026-12-22T11:02:32.550Z: loadAverage1m 14.44, memory warning (code 2), thermal fair, cpuCount 18, swapUsed 15281485250.56 / 16106127360; beforeTighten endpointEffectiveConcurrency 1, configuredConcurrency 4, profileCap 1, cpuShareCap 1, effectiveCap 1, pressure {\"level\":\"constrained\",\"reasonCodes\":[\"thermal-fair\",\"memory-warning\",\"swap-used-high\",\"indexing-postponed\"]}; smokeBaseline {\"flag\":\"SHALL_RESOURCE_PROFILE_AWARE unset\",\"expectedOffPeak\":4,\"configuredConcurrency\":4,\"observedMaxActive\":4,\"claimsStarted\":4,\"endpointEnabled\":false,\"effectiveConcurrency\":4}; tightening capBefore 1 capAfter 1 capWasLowered false afterRelease newClaimsStarted 2; processSafety {\"processKillCallsObserved\":0,\"modelUnloadObserved\":false,\"indexingDeferralObserved\":false}; shutdown {\"abortsBeforeStop\":0,\"abortsAfterStop\":1,\"abortReasonsAfterStop\":[\"shutdown\"],\"activeAfterStop\":0}.",
+    "Migration head in fresh evidence: {\"v64-capture-live-e2e-2026-12-22.json\":{\"migrationsCount\":66,\"migrationsHead\":\"0066_v64_template_ownership\"},\"v64-myshares-live-e2e-2026-12-22.json\":{\"migrationsCount\":null,\"migrationsHead\":\"0066_v64_template_ownership\"},\"v64-owner-migration-live-e2e-2026-12-22.json\":{\"migrationsCount\":null,\"migrationsHead\":\"0066_v64_template_ownership\"},\"v64-repair-live-e2e-2026-12-22.json\":{\"migrationsCount\":66,\"migrationsHead\":null},\"v64-restart-recovery-2026-12-22.json\":{\"migrationsCount\":66,\"migrationsHead\":\"0066_v64_template_ownership\"},\"v64-shares-live-e2e-2026-12-22.json\":{\"migrationsCount\":null,\"migrationsHead\":\"0066_v64_template_ownership\"},\"v64-simname-isolation-2026-12-22.json\":{\"migrationsCount\":null,\"migrationsHead\":\"0066_v64_template_ownership\"}}.",
+    "Previous-vs-current evidence comparison r81 -> r82 over 25 previously existing evidence JSONs: 2985 boolean leaves evaluated; 0 flips. Per-file check-group and screenshot count deltas: []. The new draft-live evidence JSON did not exist in r81.",
+    "Host conditions during the sweep: preflight 2026-12-22T10:59:02.791Z loadAverage1m 9.42 / memory normal (code 1) / thermal nominal / swap 15304165949.44 of 16106127360; after sweep 2026-12-22T11:06:05.369Z load 7.41 / memory warning (code 2) / thermal nominal; after suite 2026-12-22T11:07:31.702Z load 8.9 / memory warning (code 2) / thermal nominal. node --test processes at preflight: 0. /api/ps [] at all three snapshots; owner port 3995 listener PID 46525 -> 46525 -> 46525.",
+    "Default-suite default writer: the always-on v64-app-bundle-updater.test.js writes evidence by default on macOS; the baseline was run with the path-only override SHALL_V64_APP_BUNDLE_UPDATER_EVIDENCE=/tmp/w192-optin/evidence/v64-app-bundle-updater-2026-12-22.json (not a gate). reports/ stayed untouched; updaterEvidence {\"path\":\"/tmp/w192-optin/evidence/v64-app-bundle-updater-2026-12-22.json\",\"bytes\":16982,\"ok\":true,\"verdict\":\"PROTOTYPE — real macOS temp .app copies are planned, staged, backed up, swapped, Info.plist version-stamped from the candidate manifest, re-signed AD-HOC only and verified; post-swap failures roll back to the previous signed bytes. NOT wired to the shipped updater and NOT a production signing/notarization/Gatekeeper path.\",\"note\":\"always-on default writer redirected to /tmp with the path-only env override; reports/ stayed untouched\"}.",
+    "No report writes occurred: reportsChangedBeforeRestore 0, dirtyAfterAllRestores 0 across all 27 runs; full git status --porcelain was empty after the sweep and after the default suite, before adding the two scoped files.",
+    "Evidence caveat: most evidence JSONs embed static branch/baseCommit constants from the worker that authored the test - not this run provenance. Only v64-channel-isolation.json records live provenance.",
+    "Timeline note: the delegation depth has no timeline tool; the assigned tree/task IDs were recorded in the report only (tree tree-4f4d64d567ae884a, task v65-optin-r82)."
+  ],
+  "defects": [],
+  "defectsNote": "No new product defect observed at c3dc762. No failing assertion, error, skip or flake in the 27-run sweep; baseline npm test exited 0 with 0 failures. No test was weakened and no code/test edit was made. Historical defectsFound/defectsFoundAndFixed entries inside some evidence JSONs (including the w189 live-typing-poll-restore-clobber defect fixed by 5e4e348 at this base) are earlier-round fixed defects, not new at this base.",
+  "limits": [
+    "Single sequential run per gate at c3dc762 (27 runs: 26 opt-in gates including the new SHALL_V65_DRAFT_LIVE_E2E + optional playwright probe); no repeat runs this round.",
+    "Most evidence JSONs' branch/baseCommit fields are static constants from the authoring worker, not live provenance; only channel isolation records live provenance. All opt-in evidence files were freshly produced at worktree HEAD c3dc762 during this sweep; updater evidence during the default suite.",
+    "Cold GUI and channel isolation launch real AppKit apps via LaunchServices; both passed and quit cleanly. Installed owner apps (port 3995 listener PID 46525) were not touched.",
+    "a11y matrix is automated headless Chromium only (no VoiceOver/screen-reader, physical device, WKWebView, or WCAG-conformance claim).",
+    "Real Google accounts / external SaaS / owner data were not used; loopback test IdP/OAuth and temp SQLite only.",
+    "Resource-claims E2E reads point-in-time real host facts and asserts cap derivation, not fixed magnitudes (sampled 2026-12-22T11:02:32.550Z: load 14.44, memory warning, thermal fair, swap 15281485250.56/16106127360).",
+    "model-release-live: single live run against local Ollama loopback (127.0.0.1:11434). Only pre-installed qwen2.5:0.5b was loaded and unloaded; idle time compressed by injecting scheduler.now rather than waiting 10 real minutes. Host at preflight was thermal nominal / memory warning / load avg 8.56; cleanup recorded above. No pull/download/install/delete/external network.",
+    "provider-ui: headless Chromium 1440x900; loopback auth IdP + OAuth provider; injected per-account memory vault seam (not macOS Keychain); same-browser-profile account switching and shared-workspace browser behavior not exercised.",
+    "outbox-live: headless Chromium 1440x900 light theme; offline enqueue via navigator.onLine=false + offline event while only POST /api/v1/prompts is network-aborted; autoStartScheduler:false; no physical device/service-worker/lost-connection test.",
+    "bundle-ui-live: headless Chromium 1440x900 desktop viewport + 1440x2400 screenshot viewport; light theme only; real /v3 UI and real GET /api/v1/updates/status (appBundleSafety from the engine detector); no browser-level route interception; no consent token/apply/downloader/signer/codesign/owner data.",
+    "restart-recovery-live: deterministic injected fake model worker only (no LLM/real execution correctness); per-child injected in-memory credential vault (not real Keychain); loopback test IdP + loopback PKCE OAuth provider test seams only; at-least-once for the interrupted work item; compressed scheduler timing (leaseMs 2000, heartbeatMs 200, pollMs 15, concurrency 1); no browser UI.",
+    "draft-live (NEW): headless Chromium 1440x900 desktop only; deterministic gated worker body via the existing scheduler.worker seam (no model inference/provider/tool/network); real auth gate + loopback IdP + real DurablePromptScheduler + real client DOM; localStorage persistence verified across a same-context page reload only (not app quit/restart, not IndexedDB, not cross-device sync); transcript updates are polling GET /conversations/:id/messages (no SSE/EventSource/model tokens); the two 409s are intentional (revision conflict + lane busy); queueUndoWindowMs 120000; timing-driven in-progress typing probe.",
+    "Default suite duration 78.1s / sweep summed runner wall 416.5s are single observations while other workers may be active (node --test processes at preflight: 0).",
+    "Logs/evidence/screenshots live under /tmp/w192-optin (not committed): 28 logs, 26 evidence JSONs (25 opt-in + updater), 174 screenshots. This report JSON and handoff are the only committed artifacts. node_modules/ is present in this worktree (gitignored, from npm ci).",
+    "Timeline IDs from the assignment: tree tree-4f4d64d567ae884a, task v65-optin-r82 (no timeline tool at this delegation depth)."
+  ],
+  "evidenceComparisonVsR81": {
+    "filesCompared": 25,
+    "leaves": 2985,
+    "flipCount": 0,
+    "flips": [],
+    "per": [
+      {
+        "file": "v64-app-bundle-update-e2e-2026-12-22.json",
+        "boolLeaves": 46,
+        "flips": 0,
+        "checkGroupsA": null,
+        "checkGroupsB": null,
+        "shotsA": null,
+        "shotsB": null
+      },
+      {
+        "file": "v64-app-bundle-updater-2026-12-22.json",
+        "boolLeaves": 69,
+        "flips": 0,
+        "checkGroupsA": null,
+        "checkGroupsB": null,
+        "shotsA": null,
+        "shotsB": null
+      },
+      {
+        "file": "v64-auth-ui-reload-live-e2e-2026-12-22.json",
+        "boolLeaves": 42,
+        "flips": 0,
+        "checkGroupsA": 10,
+        "checkGroupsB": 10,
+        "shotsA": 4,
+        "shotsB": 4
+      },
+      {
+        "file": "v64-bundle-ui-live-e2e-2026-12-22.json",
+        "boolLeaves": 15,
+        "flips": 0,
+        "checkGroupsA": 3,
+        "checkGroupsB": 3,
+        "shotsA": 2,
+        "shotsB": 2
+      },
+      {
+        "file": "v64-capture-live-e2e-2026-12-22.json",
+        "boolLeaves": 84,
+        "flips": 0,
+        "checkGroupsA": 23,
+        "checkGroupsB": 23,
+        "shotsA": 11,
+        "shotsB": 11
+      },
+      {
+        "file": "v64-channel-isolation.json",
+        "boolLeaves": 124,
+        "flips": 0,
+        "checkGroupsA": null,
+        "checkGroupsB": null,
+        "shotsA": null,
+        "shotsB": null
+      },
+      {
+        "file": "v64-emergency-e2e-2026-12-22.json",
+        "boolLeaves": 23,
+        "flips": 0,
+        "checkGroupsA": 17,
+        "checkGroupsB": 17,
+        "shotsA": 6,
+        "shotsB": 6
+      },
+      {
+        "file": "v64-model-release-live-e2e-2026-12-22.json",
+        "boolLeaves": 77,
+        "flips": 0,
+        "checkGroupsA": null,
+        "checkGroupsB": null,
+        "shotsA": null,
+        "shotsB": null
+      },
+      {
+        "file": "v64-myshares-live-e2e-2026-12-22.json",
+        "boolLeaves": 29,
+        "flips": 0,
+        "checkGroupsA": 14,
+        "checkGroupsB": 14,
+        "shotsA": 6,
+        "shotsB": 6
+      },
+      {
+        "file": "v64-outbox-live-e2e-2026-12-22.json",
+        "boolLeaves": 33,
+        "flips": 0,
+        "checkGroupsA": 9,
+        "checkGroupsB": 9,
+        "shotsA": 8,
+        "shotsB": 8
+      },
+      {
+        "file": "v64-owner-migration-live-e2e-2026-12-22.json",
+        "boolLeaves": 207,
+        "flips": 0,
+        "checkGroupsA": 11,
+        "checkGroupsB": 11,
+        "shotsA": 9,
+        "shotsB": 9
+      },
+      {
+        "file": "v64-provider-ui-live-e2e-2026-12-22.json",
+        "boolLeaves": 74,
+        "flips": 0,
+        "checkGroupsA": 9,
+        "checkGroupsB": 9,
+        "shotsA": 9,
+        "shotsB": 9
+      },
+      {
+        "file": "v64-repair-live-e2e-2026-12-22.json",
+        "boolLeaves": 51,
+        "flips": 0,
+        "checkGroupsA": 12,
+        "checkGroupsB": 12,
+        "shotsA": 7,
+        "shotsB": 7
+      },
+      {
+        "file": "v64-resource-claims-2026-12-22.json",
+        "boolLeaves": 42,
+        "flips": 0,
+        "checkGroupsA": null,
+        "checkGroupsB": null,
+        "shotsA": null,
+        "shotsB": null
+      },
+      {
+        "file": "v64-restart-recovery-2026-12-22.json",
+        "boolLeaves": 15,
+        "flips": 0,
+        "checkGroupsA": 15,
+        "checkGroupsB": 15,
+        "shotsA": null,
+        "shotsB": null
+      },
+      {
+        "file": "v64-shares-live-e2e-2026-12-22.json",
+        "boolLeaves": 25,
+        "flips": 0,
+        "checkGroupsA": 17,
+        "checkGroupsB": 17,
+        "shotsA": 5,
+        "shotsB": 5
+      },
+      {
+        "file": "v64-simname-isolation-2026-12-22.json",
+        "boolLeaves": 24,
+        "flips": 0,
+        "checkGroupsA": 11,
+        "checkGroupsB": 11,
+        "shotsA": 6,
+        "shotsB": 6
+      },
+      {
+        "file": "v64-switch-live-e2e-2026-12-22.json",
+        "boolLeaves": 68,
+        "flips": 0,
+        "checkGroupsA": 13,
+        "checkGroupsB": 13,
+        "shotsA": 5,
+        "shotsB": 5
+      },
+      {
+        "file": "v64-updates-apply-e2e-2026-12-22.json",
+        "boolLeaves": 46,
+        "flips": 0,
+        "checkGroupsA": 10,
+        "checkGroupsB": 10,
+        "shotsA": 9,
+        "shotsB": 9
+      },
+      {
+        "file": "v65-a11y-matrix-2026-12-22.json",
+        "boolLeaves": 1665,
+        "flips": 0,
+        "checkGroupsA": null,
+        "checkGroupsB": null,
+        "shotsA": 19,
+        "shotsB": 19
+      },
+      {
+        "file": "v65-connections-live-e2e-2026-12-22.json",
+        "boolLeaves": 72,
+        "flips": 0,
+        "checkGroupsA": 16,
+        "checkGroupsB": 16,
+        "shotsA": 7,
+        "shotsB": 7
+      },
+      {
+        "file": "v65-goals-lifecycle-e2e-2026-12-22.json",
+        "boolLeaves": 12,
+        "flips": 0,
+        "checkGroupsA": 9,
+        "checkGroupsB": 9,
+        "shotsA": 3,
+        "shotsB": 3
+      },
+      {
+        "file": "v65-icon-live-e2e-2026-12-22.json",
+        "boolLeaves": 103,
+        "flips": 0,
+        "checkGroupsA": 13,
+        "checkGroupsB": 13,
+        "shotsA": null,
+        "shotsB": null
+      },
+      {
+        "file": "v65-live-ui-e2e-2026-12-22.json",
+        "boolLeaves": 27,
+        "flips": 0,
+        "checkGroupsA": 13,
+        "checkGroupsB": 13,
+        "shotsA": null,
+        "shotsB": null
+      },
+      {
+        "file": "v65-queue-browser-e2e-2026-12-22.json",
+        "boolLeaves": 12,
+        "flips": 0,
+        "checkGroupsA": 11,
+        "checkGroupsB": 11,
+        "shotsA": 13,
+        "shotsB": 13
+      }
+    ]
+  },
+  "migrationHeadsFromEvidence": {
+    "v64-capture-live-e2e-2026-12-22.json": {
+      "migrationsCount": 66,
+      "migrationsHead": "0066_v64_template_ownership"
+    },
+    "v64-myshares-live-e2e-2026-12-22.json": {
+      "migrationsCount": null,
+      "migrationsHead": "0066_v64_template_ownership"
+    },
+    "v64-owner-migration-live-e2e-2026-12-22.json": {
+      "migrationsCount": null,
+      "migrationsHead": "0066_v64_template_ownership"
+    },
+    "v64-repair-live-e2e-2026-12-22.json": {
+      "migrationsCount": 66,
+      "migrationsHead": null
+    },
+    "v64-restart-recovery-2026-12-22.json": {
+      "migrationsCount": 66,
+      "migrationsHead": "0066_v64_template_ownership"
+    },
+    "v64-shares-live-e2e-2026-12-22.json": {
+      "migrationsCount": null,
+      "migrationsHead": "0066_v64_template_ownership"
+    },
+    "v64-simname-isolation-2026-12-22.json": {
+      "migrationsCount": null,
+      "migrationsHead": "0066_v64_template_ownership"
+    }
+  }
+}
