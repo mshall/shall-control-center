@@ -734,10 +734,13 @@ export class DesignStudioService {
     if (!row) return null;
     return { id: row.id, projectId: row.project_id, name: row.name, description: row.description ?? null, direction: row.direction ?? null, status: row.status, createdBy: row.created_by, createdAt: row.created_at, updatedAt: row.updated_at, tokens: this.#tokens(row.id), components: this.#components(row.id), annotations: this.#annotations(row.id), review: this.#checks(row) };
   }
-  createSystem({ projectId, name, description = null, direction = null } = {}) {
+  createSystem({ projectId, name, description = null, direction = null, createdBy = 'owner' } = {}) {
     if (!projectId || !this.db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) throw new Error('project not found');
+    // V6.4 A05 actor-template: route supplies the verified principal text
+    // (instance owner keeps the legacy 'owner' sentinel); body spoofing ignored.
+    const by = text(createdBy, 'createdBy', 160) || 'owner';
     const id = `ds_${randomUUID().slice(0, 12)}`; const at = now();
-    try { this.db.prepare('INSERT INTO design_systems (id,project_id,name,description,direction,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)').run(id, projectId, text(name, 'name', 160, true), text(description, 'description', 4000), text(direction, 'direction', 4000), 'draft', at, at); }
+    try { this.db.prepare('INSERT INTO design_systems (id,project_id,name,description,direction,status,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)').run(id, projectId, text(name, 'name', 160, true), text(description, 'description', 4000), text(direction, 'direction', 4000), 'draft', by, at, at); }
     catch (error) { if (/UNIQUE/i.test(error.message)) throw new Error('design system name already exists in this project'); throw error; }
     return this.getSystem(id);
   }
@@ -780,11 +783,12 @@ export class DesignStudioService {
     this.db.prepare('UPDATE design_components SET status=COALESCE(?,status), accessibility_notes=COALESCE(?,accessibility_notes), rtl_notes=COALESCE(?,rtl_notes), updated_at=? WHERE id=?').run(status ?? null, text(accessibilityNotes, 'accessibilityNotes', 3000), text(rtlNotes, 'rtlNotes', 3000), now(), componentId);
     return this.getSystem(row.system_id);
   }
-  addAnnotation(systemId, { pageUrl = null, componentName = null, selector = null, viewport = null, theme = 'light', language = 'en', comment, evidence = null } = {}) {
+  addAnnotation(systemId, { pageUrl = null, componentName = null, selector = null, viewport = null, theme = 'light', language = 'en', comment, evidence = null, createdBy = 'owner' } = {}) {
     const row = this.#systemRow(systemId); if (!row) throw new Error('design system not found');
     if (!['light','dark','system','other'].includes(theme)) throw new Error('invalid annotation theme');
+    const by = text(createdBy, 'createdBy', 160) || 'owner';
     const id = `da_${randomUUID().slice(0, 12)}`; const at = now();
-    this.db.prepare('INSERT INTO design_annotations (id,system_id,project_id,page_url,component_name,selector,viewport,theme,language,comment,status,evidence,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, systemId, row.project_id, text(pageUrl, 'pageUrl', 2000), text(componentName, 'componentName', 160), text(selector, 'selector', 500), text(viewport, 'viewport', 80), theme, text(language, 'language', 30, true), text(comment, 'comment', 6000, true), 'open', text(evidence, 'evidence', 4000), 'owner', at, at);
+    this.db.prepare('INSERT INTO design_annotations (id,system_id,project_id,page_url,component_name,selector,viewport,theme,language,comment,status,evidence,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, systemId, row.project_id, text(pageUrl, 'pageUrl', 2000), text(componentName, 'componentName', 160), text(selector, 'selector', 500), text(viewport, 'viewport', 80), theme, text(language, 'language', 30, true), text(comment, 'comment', 6000, true), 'open', text(evidence, 'evidence', 4000), by, at, at);
     this.db.prepare('UPDATE design_systems SET updated_at=? WHERE id=?').run(at, systemId);
     return this.getSystem(systemId);
   }
