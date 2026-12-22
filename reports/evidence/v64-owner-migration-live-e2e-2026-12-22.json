@@ -1,0 +1,1203 @@
+{
+  "kind": "v64-owner-migration-live-e2e",
+  "startedAt": "2026-12-22T01:52:56.373Z",
+  "finishedAt": "2026-12-22T01:53:01.696Z",
+  "ok": true,
+  "branch": "swarm/v64-migration-e2e",
+  "base": "1900fab",
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 63790,
+    "db": "temp SQLite file (real migrations through 0064)",
+    "dataDirIsTemp": true,
+    "authConfigured": true,
+    "migrationsHead": "0064_v64_resource_shares",
+    "migrationVersions": [
+      "0062_v64_accounts_identity",
+      "0063_v65_goals",
+      "0064_v64_resource_shares"
+    ],
+    "accountTables": [
+      "shall_account_identities",
+      "shall_account_migration_audit",
+      "shall_account_migration_claims",
+      "shall_account_owner_proofs",
+      "shall_account_sessions",
+      "shall_accounts"
+    ]
+  },
+  "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
+  "owner": {
+    "subject": "google-sub-w112-owner-migration",
+    "name": "W112 Migration Owner",
+    "email": "w112-migration-owner@example.invalid"
+  },
+  "seededLegacyData": {
+    "projectId": "prj_w112_legacy",
+    "projectName": "W112 Legacy Project",
+    "promptId": "pr_w112_legacy",
+    "conversationId": "conv_w112_legacy",
+    "knowledgeId": "kn_w112_legacy"
+  },
+  "checks": {
+    "landing": {
+      "url": "http://127.0.0.1:63790/v3",
+      "heading": "Sign in to open your workspace",
+      "accountSettingsButton": "Account & Login settings",
+      "sessionCookiePresent": false
+    },
+    "signedOutPreviewNoTicket": {
+      "wire": {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200,
+        "cacheControl": "no-store",
+        "requestBody": {
+          "idempotencyKey": "mig-edafeb31-44d7-4afb-9701-9a3235b1448a"
+        }
+      },
+      "preview": {
+        "dryRun": true,
+        "writes": false,
+        "step": "verify-google",
+        "eligible": false,
+        "alreadyLinked": false,
+        "collision": false,
+        "blockers": [],
+        "warningCodes": [
+          "identity/verification-required"
+        ],
+        "inventoryTotal": 11,
+        "inventoryCounts": {
+          "organizations": 1,
+          "workspaces": 1,
+          "projects": 1,
+          "repositories": 0,
+          "work_items": 0,
+          "prompt_runs": 1,
+          "conversations": 1,
+          "attachments": 0,
+          "knowledge_records": 1,
+          "objectives": 0,
+          "game_projects": 0,
+          "devices": 0,
+          "providers": 5,
+          "permission_grants": 0,
+          "pairing_tokens": 0,
+          "audit_events": 0,
+          "sessions": 0,
+          "invites": 0,
+          "memory_entries": 0
+        },
+        "inventoryFingerprint": "d59e59d49d65e1e2d312a6938f71dae7cece781599da9c8749ab8faf7d66a8a3",
+        "idempotency": {
+          "provided": true,
+          "outcome": "unknown",
+          "claimId": null,
+          "status": null
+        },
+        "verifiedIdentity": null
+      },
+      "ui": {
+        "badge": "Needs Google verification",
+        "dryRunLabel": "Dry run · no writes",
+        "warningCodeRendered": "identity/verification-required",
+        "confirmCheckboxes": 0,
+        "linkButtons": 0,
+        "verifyButtons": 1,
+        "previewButtons": 1
+      },
+      "dryRunZeroWrites": {
+        "allTableSnapshotEqual": true,
+        "accounts": 0,
+        "identities": 0,
+        "claims": 0,
+        "proofs": 0,
+        "sessions": 0,
+        "migrationAudit": 0
+      }
+    },
+    "leakScans": {
+      "signedOutPreviewNoTicket": {
+        "clean": {
+          "domText": true,
+          "domHtml": true,
+          "documentCookie": true,
+          "localStorage": true,
+          "sessionStorage": true,
+          "console": true
+        },
+        "secretsChecked": 1,
+        "localStorageKeys": [
+          "shall.v3.theme"
+        ]
+      },
+      "readyPreview": {
+        "clean": {
+          "domText": true,
+          "domHtml": true,
+          "documentCookie": true,
+          "localStorage": true,
+          "sessionStorage": true,
+          "console": true
+        },
+        "secretsChecked": 2,
+        "localStorageKeys": [
+          "shall.v3.theme"
+        ]
+      },
+      "linkedStillSignedOut": {
+        "clean": {
+          "domText": true,
+          "domHtml": true,
+          "documentCookie": true,
+          "localStorage": true,
+          "sessionStorage": true,
+          "console": true
+        },
+        "secretsChecked": 3,
+        "localStorageKeys": [
+          "shall.v3.theme"
+        ]
+      },
+      "signedInStatus": {
+        "clean": {
+          "domText": true,
+          "domHtml": true,
+          "documentCookie": true,
+          "localStorage": true,
+          "sessionStorage": true,
+          "console": true
+        },
+        "secretsChecked": 4,
+        "localStorageKeys": [
+          "shall.v3.accountScope",
+          "shall.v3.primaryTab",
+          "shall.v3.theme",
+          "shall.v3.workspaceId"
+        ]
+      },
+      "rolledBackSignedOut": {
+        "clean": {
+          "domText": true,
+          "domHtml": true,
+          "documentCookie": true,
+          "localStorage": true,
+          "sessionStorage": true,
+          "console": true
+        },
+        "secretsChecked": 4,
+        "localStorageKeys": [
+          "shall.v3.theme"
+        ]
+      },
+      "finalSignedInStatus": {
+        "clean": {
+          "domText": true,
+          "domHtml": true,
+          "documentCookie": true,
+          "localStorage": true,
+          "sessionStorage": true,
+          "console": true
+        },
+        "secretsChecked": 7,
+        "localStorageKeys": [
+          "shall.v3.accountScope",
+          "shall.v3.primaryTab",
+          "shall.v3.theme",
+          "shall.v3.workspaceId"
+        ]
+      },
+      "final": {
+        "clean": {
+          "domText": true,
+          "domHtml": true,
+          "documentCookie": true,
+          "localStorage": true,
+          "sessionStorage": true,
+          "console": true
+        },
+        "secretsChecked": 7,
+        "localStorageKeys": [
+          "shall.v3.accountScope",
+          "shall.v3.primaryTab",
+          "shall.v3.theme",
+          "shall.v3.workspaceId"
+        ]
+      }
+    },
+    "verifyGoogleIdentity": {
+      "authStart": {
+        "method": "POST",
+        "path": "/api/v1/auth/google/start",
+        "status": 200,
+        "requestBody": {
+          "returnTo": "/v3",
+          "channel": "web",
+          "intent": "owner_link",
+          "prompt": "select_account"
+        },
+        "intent": "owner_link"
+      },
+      "callback": {
+        "method": "GET",
+        "path": "/api/v1/auth/google/callback",
+        "status": 302,
+        "location": "/v3?accountMigration=verified"
+      },
+      "returnUrl": "/v3?accountMigration=verified",
+      "autoOpenedAccountLogin": true,
+      "ticketCookie": {
+        "present": true,
+        "httpOnly": true,
+        "sameSite": "Strict",
+        "path": "/api/v1/auth",
+        "ttlSeconds": 600
+      },
+      "sessionCookiePresent": false,
+      "sessionRows": 0,
+      "accountRows": 0,
+      "identityRows": 0,
+      "claimRows": 0,
+      "proofRows": 0,
+      "migrationAuditRows": 0,
+      "documentCookieReadableTicket": false
+    },
+    "readyPreview": {
+      "wire": {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200
+      },
+      "preview": {
+        "dryRun": true,
+        "writes": false,
+        "step": "ready",
+        "eligible": true,
+        "alreadyLinked": false,
+        "collision": false,
+        "blockers": [],
+        "warningCodes": [
+          "account/will-be-created"
+        ],
+        "verifiedIdentity": {
+          "issuer": "https://accounts.google.com",
+          "subject": "google-sub-w112-owner-migration",
+          "verifiedAt": "2026-12-22T01:52:57.523Z",
+          "method": "google-id-token"
+        },
+        "inventoryTotal": 11,
+        "inventoryCounts": {
+          "organizations": 1,
+          "workspaces": 1,
+          "projects": 1,
+          "repositories": 0,
+          "work_items": 0,
+          "prompt_runs": 1,
+          "conversations": 1,
+          "attachments": 0,
+          "knowledge_records": 1,
+          "objectives": 0,
+          "game_projects": 0,
+          "devices": 0,
+          "providers": 5,
+          "permission_grants": 0,
+          "pairing_tokens": 0,
+          "audit_events": 0,
+          "sessions": 0,
+          "invites": 0,
+          "memory_entries": 0
+        },
+        "idempotency": {
+          "provided": true,
+          "outcome": "new",
+          "claimId": null,
+          "status": null
+        }
+      },
+      "ui": {
+        "badge": "Ready to link",
+        "dryRunLabel": "Dry run · no writes",
+        "verifiedSubjectShown": true,
+        "warningCodeRendered": "account/will-be-created",
+        "idempotenceLabel": "new link (first attempt)",
+        "confirmCheckbox": 1,
+        "checkboxChecked": false,
+        "linkButtonDisabledBeforeConfirm": true,
+        "linkButtonLabel": "Link verified Google identity",
+        "blockersRendered": 0
+      }
+    },
+    "link": {
+      "proofWire": {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/owner-proof",
+        "status": 201,
+        "cacheControl": "no-store",
+        "requestBody": {},
+        "proofId": "proof_e1b1b12514698bb1",
+        "ttlMs": 600000,
+        "tokenReturnedOnce": true,
+        "tokenLength": 43,
+        "tokenLooksRandom": true,
+        "storedRawInAnyDbRow": false,
+        "storedHashOnly": true
+      },
+      "linkWire": {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/link",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "confirm": true,
+          "idempotencyKey": "mig-fe84f9dc-294e-4ba3-8b1b-27640df87708",
+          "ownerProofTokenPresent": true,
+          "ownerProofTokenSentMatchesProofResponse": true
+        },
+        "response": {
+          "linked": true,
+          "idempotent": false,
+          "identityCreated": true,
+          "claimPrepared": true,
+          "claimResumed": false,
+          "claimId": "claim_da8f09cb53b036a2",
+          "claimStatus": "linked",
+          "subject": "google-sub-w112-owner-migration",
+          "signedIn": false,
+          "next": {
+            "action": "sign-in",
+            "start": "/api/v1/auth/google/start"
+          }
+        }
+      },
+      "confirmGate": {
+        "checkboxChecked": true,
+        "linkEnabledAfterCheck": true,
+        "noWriteOnCheck": true,
+        "noProofBeforeConfirm": true
+      },
+      "db": {
+        "accounts": 1,
+        "identities": 1,
+        "claims": 1,
+        "proofs": 1,
+        "sessions": 0,
+        "claimsDetail": [
+          {
+            "id": "claim_da8f09cb53b036a2",
+            "status": "linked",
+            "subject": "google-sub-w112-owner-migration",
+            "idempotencyKey": "mig-fe84f9dc-294e-4ba3-8b1b-27640df87708"
+          }
+        ],
+        "ownerAccountId": "acc_u_9dacd127c318079f",
+        "auditEvents": [
+          "proof_issued",
+          "claim_prepared",
+          "link_committed"
+        ],
+        "legacyRowsUnchanged": true,
+        "rawProofTokenStored": false
+      },
+      "cookiesAfterLink": {
+        "sessionPresent": false,
+        "ticketStillPresent": true
+      },
+      "signedOutApis": {
+        "authStatusHttp": 200,
+        "authStatusSignedIn": false,
+        "meHttp": 401,
+        "migrationStatusHttp": 401
+      },
+      "alreadyLinkedPreview": {
+        "wire": {
+          "status": 200
+        },
+        "step": "already-linked",
+        "alreadyLinked": true,
+        "eligible": false,
+        "idempotencyOutcome": "already-linked",
+        "warningCodes": [
+          "identity/already-linked"
+        ],
+        "verifiedSubject": "google-sub-w112-owner-migration"
+      },
+      "ui": {
+        "successNotice": true,
+        "linkingDoesNotSignYouIn": true,
+        "claimIdShown": "claim_da8f09cb53b036a2",
+        "badge": "Already linked",
+        "dryRunLabel": "Dry run · no writes",
+        "notice": "already linked to the local owner account",
+        "confirmCheckboxes": 0,
+        "linkButtons": 0,
+        "signInButtons": 1
+      }
+    },
+    "normalSignInAndStatus": {
+      "normalSignIn": {
+        "startStatus": 200,
+        "startIntent": null,
+        "startRequestBody": {
+          "returnTo": "/v3",
+          "channel": "web"
+        },
+        "callbackStatus": 302,
+        "callbackLocation": "/v3",
+        "sessionCookie": {
+          "present": true,
+          "httpOnly": true,
+          "sameSite": "Strict",
+          "path": "/"
+        },
+        "ticketCookieCleared": true,
+        "sessionRows": 1,
+        "accountButtonText": "W112 Migration Owner Google · signed in ⌃"
+      },
+      "statusWire": {
+        "method": "GET",
+        "path": "/api/v1/auth/migration/status",
+        "status": 200,
+        "cacheControl": "no-store",
+        "signedIn": true,
+        "isInstanceOwner": true,
+        "linked": true,
+        "accountId": "acc_u_9dacd127c318079f",
+        "accountStatus": "active",
+        "identities": [
+          {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          }
+        ],
+        "pendingClaims": 0,
+        "rollbackAvailable": true,
+        "claims": [
+          {
+            "id": "claim_da8f09cb53b036a2",
+            "status": "linked",
+            "subject": "google-sub-w112-owner-migration",
+            "rollbackReason": null
+          }
+        ],
+        "inventoryTotal": 11,
+        "auditEvents": [
+          "proof_issued",
+          "claim_prepared",
+          "link_committed"
+        ]
+      },
+      "ui": {
+        "accountLoginHeading": true,
+        "localOwnerMigrationHeading": true,
+        "linkedIdentitiesFact": "1",
+        "pendingClaimsFact": "0",
+        "recordsPreservedFact": "11",
+        "linkedSubjectShown": true,
+        "claimIdShown": true,
+        "rollbackButtons": 1,
+        "refreshStatusButton": true
+      }
+    },
+    "rollback": {
+      "modal": {
+        "title": "Roll back Google link",
+        "consequenceText": true,
+        "reasonInput": true,
+        "confirmButton": true,
+        "cancelButton": true,
+        "emptyReasonRefused": true,
+        "emptyReasonNotice": "Enter a reason to roll back this link.",
+        "noRequestOnEmptyReason": true,
+        "reasonEntered": "w112 live e2e — rollback verification"
+      },
+      "wire": {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/rollback",
+        "status": 200,
+        "cacheControl": "no-store",
+        "requestBody": {
+          "claimId": "claim_da8f09cb53b036a2",
+          "reason": "w112 live e2e — rollback verification",
+          "confirm": true
+        },
+        "response": {
+          "rolledBack": true,
+          "claimId": "claim_da8f09cb53b036a2",
+          "status": "rolled_back",
+          "signedIn": false,
+          "sessionsRevoked": 1,
+          "removedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          }
+        }
+      },
+      "db": {
+        "identities": 0,
+        "claimStatus": "rolled_back",
+        "rollbackReason": "w112 live e2e — rollback verification",
+        "sessionsRevoked": 1,
+        "sessionRevokeReason": "migration_rollback",
+        "auditEvents": [
+          "proof_issued",
+          "claim_prepared",
+          "link_committed",
+          "link_rolled_back"
+        ],
+        "legacyRowsUnchanged": true,
+        "ownerAccountStillExists": true
+      },
+      "after": {
+        "sessionCookiePresent": false,
+        "meHttp": 401,
+        "authStatusSignedIn": false,
+        "migrationStatusHttp": 401,
+        "landingShown": true,
+        "landingShowsMigrationState": false
+      }
+    },
+    "blockedPreview": {
+      "seededBlocker": "direct temp-SQLite UPDATE shall_accounts SET status=disabled for the owner account, then restored to active",
+      "preview": {
+        "step": "blocked",
+        "eligible": false,
+        "collision": false,
+        "blockers": [
+          {
+            "code": "account/inactive",
+            "message": "the legacy owner account is not active"
+          }
+        ],
+        "warningCodes": [
+          "account/inactive"
+        ]
+      },
+      "ui": {
+        "badgeText": "Blocked — collision",
+        "blockedNoticeShown": true,
+        "noConfirmCheckbox": true,
+        "noLinkButton": true,
+        "verifyButton": 1,
+        "previewAgainButton": 1
+      }
+    },
+    "blockerRecoveryAndRelink": {
+      "recoveredPreview": {
+        "step": "ready",
+        "eligible": true,
+        "verifiedSubject": "google-sub-w112-owner-migration",
+        "warningCodes": []
+      },
+      "secondLink": {
+        "status": 200,
+        "claimId": "claim_960d6a004e288b42",
+        "linked": true,
+        "idempotent": false,
+        "claimStatus": "linked",
+        "claimsRows": 2,
+        "identityRows": 1,
+        "activeSessionRowsBeforeSecondSignIn": 0,
+        "totalSessionRowsBeforeSecondSignIn": 1,
+        "activeSessionRowsAfterSecondSignIn": 1,
+        "totalSessionRowsAfterSecondSignIn": 2,
+        "freshClaimId": true
+      },
+      "finalStatus": {
+        "status": 200,
+        "linked": true,
+        "identityCount": 1,
+        "claims": [
+          {
+            "id": "claim_da8f09cb53b036a2",
+            "status": "rolled_back",
+            "rollbackReason": "w112 live e2e — rollback verification"
+          },
+          {
+            "id": "claim_960d6a004e288b42",
+            "status": "linked",
+            "rollbackReason": null
+          }
+        ],
+        "pendingClaims": 0,
+        "rollbackAvailable": true,
+        "auditEvents": [
+          "proof_issued",
+          "claim_prepared",
+          "link_committed",
+          "link_rolled_back",
+          "proof_issued",
+          "claim_prepared",
+          "link_committed"
+        ]
+      },
+      "ui": {
+        "historyShowsRolledBackClaim": true,
+        "historyShowsNewLinkedClaim": true,
+        "rollbackButtonsForLinkedClaimOnly": 1,
+        "facts": "linked 1 / pending 0"
+      }
+    },
+    "console": {
+      "consoleErrorCount": 0,
+      "pageErrorCount": 0,
+      "httpErrors": [],
+      "requestFailures": [],
+      "consoleErrors": []
+    }
+  },
+  "wire": {
+    "auth": [
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/google/start",
+        "status": 200,
+        "intent": "owner_link",
+        "requestBody": {
+          "returnTo": "/v3",
+          "channel": "web",
+          "intent": "owner_link",
+          "prompt": "select_account"
+        },
+        "prepared": true,
+        "location": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/google/callback",
+        "status": 302,
+        "intent": null,
+        "requestBody": null,
+        "prepared": null,
+        "location": "/v3?accountMigration=verified"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/google/callback",
+        "status": 302,
+        "intent": null,
+        "requestBody": null,
+        "prepared": null,
+        "location": "/v3"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/google/start",
+        "status": 200,
+        "intent": null,
+        "requestBody": {
+          "returnTo": "/v3",
+          "channel": "web"
+        },
+        "prepared": null,
+        "location": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/google/callback",
+        "status": 302,
+        "intent": null,
+        "requestBody": null,
+        "prepared": null,
+        "location": "/v3?accountMigration=verified"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/google/start",
+        "status": 200,
+        "intent": "owner_link",
+        "requestBody": {
+          "returnTo": "/v3",
+          "channel": "web",
+          "intent": "owner_link",
+          "prompt": "select_account"
+        },
+        "prepared": null,
+        "location": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/google/callback",
+        "status": 302,
+        "intent": null,
+        "requestBody": null,
+        "prepared": null,
+        "location": "/v3"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/google/start",
+        "status": 200,
+        "intent": null,
+        "requestBody": {
+          "returnTo": "/v3",
+          "channel": "web"
+        },
+        "prepared": null,
+        "location": null
+      }
+    ],
+    "migration": [
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "idempotencyKey": "mig-edafeb31-44d7-4afb-9701-9a3235b1448a"
+        },
+        "response": {
+          "dryRun": true,
+          "writes": false,
+          "step": "verify-google",
+          "status": "needs-verification",
+          "eligible": false,
+          "alreadyLinked": false,
+          "collision": false,
+          "blockers": [],
+          "warningCodes": [
+            "identity/verification-required"
+          ],
+          "verifiedIdentity": null,
+          "inventoryTotal": 11,
+          "inventoryFingerprint": "d59e59d49d65e1e2d312a6938f71dae7cece781599da9c8749ab8faf7d66a8a3",
+          "idempotency": {
+            "provided": true,
+            "outcome": "unknown",
+            "claimId": null,
+            "status": null
+          },
+          "accountExists": false
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "idempotencyKey": "mig-fe84f9dc-294e-4ba3-8b1b-27640df87708"
+        },
+        "response": {
+          "dryRun": true,
+          "writes": false,
+          "step": "ready",
+          "status": "ready",
+          "eligible": true,
+          "alreadyLinked": false,
+          "collision": false,
+          "blockers": [],
+          "warningCodes": [
+            "account/will-be-created"
+          ],
+          "verifiedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          },
+          "inventoryTotal": 11,
+          "inventoryFingerprint": "d59e59d49d65e1e2d312a6938f71dae7cece781599da9c8749ab8faf7d66a8a3",
+          "idempotency": {
+            "provided": true,
+            "outcome": "new",
+            "claimId": null,
+            "status": null
+          },
+          "accountExists": false
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/owner-proof",
+        "status": 201,
+        "cacheControl": "no-store",
+        "request": {},
+        "response": {
+          "proof": {
+            "proofId": "proof_e1b1b12514698bb1",
+            "issuedAt": "2026-12-22T01:52:57.859Z",
+            "expiresAt": "2026-12-22T02:02:57.859Z",
+            "ttlMs": 600000,
+            "tokenReturned": true
+          },
+          "verifiedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/link",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "confirm": true,
+          "idempotencyKey": "mig-fe84f9dc-294e-4ba3-8b1b-27640df87708",
+          "ownerProofTokenPresent": true,
+          "ownerProofTokenLength": 43
+        },
+        "response": {
+          "linked": true,
+          "idempotent": false,
+          "identityCreated": true,
+          "claimId": "claim_da8f09cb53b036a2",
+          "claimStatus": "linked",
+          "signedIn": false
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "idempotencyKey": "mig-fe84f9dc-294e-4ba3-8b1b-27640df87708"
+        },
+        "response": {
+          "dryRun": true,
+          "writes": false,
+          "step": "already-linked",
+          "status": "already-linked",
+          "eligible": false,
+          "alreadyLinked": true,
+          "collision": false,
+          "blockers": [],
+          "warningCodes": [
+            "identity/already-linked"
+          ],
+          "verifiedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          },
+          "inventoryTotal": 11,
+          "inventoryFingerprint": "d59e59d49d65e1e2d312a6938f71dae7cece781599da9c8749ab8faf7d66a8a3",
+          "idempotency": {
+            "provided": true,
+            "outcome": "already-linked",
+            "claimId": "claim_da8f09cb53b036a2",
+            "status": "linked"
+          },
+          "accountExists": true
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/migration/status",
+        "status": 200,
+        "cacheControl": "no-store",
+        "response": {
+          "signedIn": true,
+          "isInstanceOwner": true,
+          "accountId": "acc_u_9dacd127c318079f",
+          "accountStatus": "active",
+          "linked": true,
+          "identities": [
+            {
+              "issuer": "https://accounts.google.com",
+              "subject": "google-sub-w112-owner-migration"
+            }
+          ],
+          "pendingClaims": 0,
+          "rollbackAvailable": true,
+          "claims": [
+            {
+              "id": "claim_da8f09cb53b036a2",
+              "status": "linked",
+              "rollbackReason": null
+            }
+          ],
+          "inventoryTotal": 11,
+          "auditEvents": [
+            "proof_issued",
+            "claim_prepared",
+            "link_committed"
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/rollback",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "claimId": "claim_da8f09cb53b036a2",
+          "reason": "w112 live e2e — rollback verification",
+          "confirm": true
+        },
+        "response": {
+          "rolledBack": true,
+          "claimId": "claim_da8f09cb53b036a2",
+          "status": "rolled_back",
+          "signedIn": false,
+          "sessionsRevoked": 1,
+          "removedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "idempotencyKey": "mig-984860dc-9440-47f7-9711-1e07bb969179"
+        },
+        "response": {
+          "dryRun": true,
+          "writes": false,
+          "step": "verify-google",
+          "status": "needs-verification",
+          "eligible": false,
+          "alreadyLinked": false,
+          "collision": false,
+          "blockers": [],
+          "warningCodes": [
+            "identity/verification-required"
+          ],
+          "verifiedIdentity": null,
+          "inventoryTotal": 11,
+          "inventoryFingerprint": "d59e59d49d65e1e2d312a6938f71dae7cece781599da9c8749ab8faf7d66a8a3",
+          "idempotency": {
+            "provided": true,
+            "outcome": "unknown",
+            "claimId": null,
+            "status": null
+          },
+          "accountExists": true
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "idempotencyKey": "mig-b2b6c92a-fcf6-4e80-8385-1ccf5c02e978"
+        },
+        "response": {
+          "dryRun": true,
+          "writes": false,
+          "step": "blocked",
+          "status": "blocked",
+          "eligible": false,
+          "alreadyLinked": false,
+          "collision": false,
+          "blockers": [
+            {
+              "code": "account/inactive",
+              "message": "the legacy owner account is not active"
+            }
+          ],
+          "warningCodes": [
+            "account/inactive"
+          ],
+          "verifiedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          },
+          "inventoryTotal": 11,
+          "inventoryFingerprint": "d59e59d49d65e1e2d312a6938f71dae7cece781599da9c8749ab8faf7d66a8a3",
+          "idempotency": {
+            "provided": true,
+            "outcome": "new",
+            "claimId": null,
+            "status": null
+          },
+          "accountExists": true
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "idempotencyKey": "mig-b2b6c92a-fcf6-4e80-8385-1ccf5c02e978"
+        },
+        "response": {
+          "dryRun": true,
+          "writes": false,
+          "step": "ready",
+          "status": "ready",
+          "eligible": true,
+          "alreadyLinked": false,
+          "collision": false,
+          "blockers": [],
+          "warningCodes": [],
+          "verifiedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          },
+          "inventoryTotal": 11,
+          "inventoryFingerprint": "d59e59d49d65e1e2d312a6938f71dae7cece781599da9c8749ab8faf7d66a8a3",
+          "idempotency": {
+            "provided": true,
+            "outcome": "new",
+            "claimId": null,
+            "status": null
+          },
+          "accountExists": true
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/owner-proof",
+        "status": 201,
+        "cacheControl": "no-store",
+        "request": {},
+        "response": {
+          "proof": {
+            "proofId": "proof_ec7b641bdcf90f00",
+            "issuedAt": "2026-12-22T01:53:00.308Z",
+            "expiresAt": "2026-12-22T02:03:00.308Z",
+            "ttlMs": 600000,
+            "tokenReturned": true
+          },
+          "verifiedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/link",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "confirm": true,
+          "idempotencyKey": "mig-b2b6c92a-fcf6-4e80-8385-1ccf5c02e978",
+          "ownerProofTokenPresent": true,
+          "ownerProofTokenLength": 43
+        },
+        "response": {
+          "linked": true,
+          "idempotent": false,
+          "identityCreated": true,
+          "claimId": "claim_960d6a004e288b42",
+          "claimStatus": "linked",
+          "signedIn": false
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/migration/preview",
+        "status": 200,
+        "cacheControl": "no-store",
+        "request": {
+          "idempotencyKey": "mig-b2b6c92a-fcf6-4e80-8385-1ccf5c02e978"
+        },
+        "response": {
+          "dryRun": true,
+          "writes": false,
+          "step": "already-linked",
+          "status": "already-linked",
+          "eligible": false,
+          "alreadyLinked": true,
+          "collision": false,
+          "blockers": [],
+          "warningCodes": [
+            "identity/already-linked"
+          ],
+          "verifiedIdentity": {
+            "issuer": "https://accounts.google.com",
+            "subject": "google-sub-w112-owner-migration"
+          },
+          "inventoryTotal": 11,
+          "inventoryFingerprint": "d59e59d49d65e1e2d312a6938f71dae7cece781599da9c8749ab8faf7d66a8a3",
+          "idempotency": {
+            "provided": true,
+            "outcome": "already-linked",
+            "claimId": "claim_960d6a004e288b42",
+            "status": "linked"
+          },
+          "accountExists": true
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/migration/status",
+        "status": 200,
+        "cacheControl": "no-store",
+        "response": {
+          "signedIn": true,
+          "isInstanceOwner": true,
+          "accountId": "acc_u_9dacd127c318079f",
+          "accountStatus": "active",
+          "linked": true,
+          "identities": [
+            {
+              "issuer": "https://accounts.google.com",
+              "subject": "google-sub-w112-owner-migration"
+            }
+          ],
+          "pendingClaims": 0,
+          "rollbackAvailable": true,
+          "claims": [
+            {
+              "id": "claim_da8f09cb53b036a2",
+              "status": "rolled_back",
+              "rollbackReason": "w112 live e2e — rollback verification"
+            },
+            {
+              "id": "claim_960d6a004e288b42",
+              "status": "linked",
+              "rollbackReason": null
+            }
+          ],
+          "inventoryTotal": 11,
+          "auditEvents": [
+            "proof_issued",
+            "claim_prepared",
+            "link_committed",
+            "link_rolled_back",
+            "proof_issued",
+            "claim_prepared",
+            "link_committed"
+          ]
+        }
+      }
+    ]
+  },
+  "screenshots": [
+    "v64-owner-migration-live-e2e-01-landing-signed-out.png",
+    "v64-owner-migration-live-e2e-02-preview-needs-verification.png",
+    "v64-owner-migration-live-e2e-03-preview-ready.png",
+    "v64-owner-migration-live-e2e-04-linked-still-signed-out.png",
+    "v64-owner-migration-live-e2e-05-account-login-linked-status.png",
+    "v64-owner-migration-live-e2e-06-rollback-modal.png",
+    "v64-owner-migration-live-e2e-07-rollback-signed-out.png",
+    "v64-owner-migration-live-e2e-08-blocked-preview.png",
+    "v64-owner-migration-live-e2e-09-relinked-status-history.png"
+  ],
+  "defectsFound": [],
+  "observations": [
+    {
+      "severity": "minor-ui-copy",
+      "stage": "blockedPreview",
+      "observed": "status badge reads \"Blocked — collision\" while the blocker is account/inactive (not identity/collision)",
+      "impact": "Only the badge label is imprecise: the blocker notice (\"Blocked: the legacy owner account is not active. Nothing was changed.\") is correct, no confirm/link control is offered, and Preview again recovers.",
+      "action": "reported to the lead; not fixed in w112 (test/evidence/docs scope only; w111 active on v3-client)"
+    },
+    {
+      "severity": "minor-ui-state",
+      "stage": "rollbackModal",
+      "observed": "After clicking \"Roll back link\" with an empty reason, the notice \"Enter a reason to roll back this link.\" stays visible after a reason is typed until the successful rollback closes the modal (visible in the rollback-modal screenshot).",
+      "impact": "Cosmetic only: the rollback still requires and uses the typed reason (POST body asserted).",
+      "action": "reported to the lead; not fixed in w112"
+    }
+  ],
+  "optInEnv": "SHALL_V64_MIGRATION_E2E=1",
+  "command": "SHALL_V64_MIGRATION_E2E=1 SHALL_V64_MIGRATION_E2E_SCREENSHOT_DIR=reports/screenshots SHALL_V64_MIGRATION_E2E_EVIDENCE=reports/evidence/v64-owner-migration-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-owner-migration-live-e2e.test.js",
+  "limits": [
+    "Headless Chromium only (1440×900, light theme): no physical display, screen reader, VoiceOver or native WKWebView pass.",
+    "Identity provider is the gated loopback test IdP only — no real Google account, client, token or endpoint is contacted. All data lives in a fresh temp SQLite file + temp data dir; owner runtime/data is never used.",
+    "The blocked-preview step seeds one real blocker (account/inactive via shall_accounts.status=disabled) with a direct UPDATE on the temp SQLite row and restores it to active; no production data is mutated. The rendered blocked badge text is recorded as-is (see defectsFound if any).",
+    "Rollback is link-level: it removes the linked Google identity, revokes account sessions and records the claim as rolled_back; it is not a database restore (legacy rows are asserted unchanged).",
+    "The verified-identity ticket is in-memory per runtime process (10 min TTL); a restart would require Google verification again.",
+    "Screenshots are captured after the relevant UI settled; they are evidence images, not a video recording of the flow.",
+    "No mobile width / dark theme pass is claimed for this slice."
+  ]
+}
