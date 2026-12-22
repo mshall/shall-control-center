@@ -1,0 +1,271 @@
+{
+  "kind": "v7-routing-ui-live-e2e",
+  "startedAt": "2026-12-22T16:27:21.663Z",
+  "finishedAt": "2026-12-22T16:27:34.340Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
+    "port": 54542,
+    "schedulerStarted": false
+  },
+  "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
+  "checks": {
+    "signIn": {
+      "signedIn": true,
+      "workspaceIdFromRoute": "w_369401198f3056c2",
+      "testMode": true
+    },
+    "seedRouting": {
+      "workspaceId": "w_369401198f3056c2",
+      "revision": 4,
+      "inventoryCount": 3,
+      "ids": [
+        "local-live",
+        "remote-a",
+        "remote-b"
+      ],
+      "unknownEntitlementStatus": "unknown"
+    },
+    "searchAndNav": {
+      "legacy": 20,
+      "v7Controls": 1,
+      "v7Data": 1,
+      "v7Mission": 1,
+      "schedules": 1,
+      "remote": 1,
+      "routing": 1,
+      "routingGroup": 1,
+      "canonicalCards": 15,
+      "routingCard": true,
+      "ownerNote": "Owner-only. Only the instance owner can read or change these controls. Other signed-in accounts receive 403 and are shown no live state; no request is sent when the signed-in account is identified as a non-owner.",
+      "search": {
+        "cardVisible": true,
+        "navVisible": true,
+        "status": "1 matching settings panel",
+        "navStatus": "1 of 21 matching",
+        "searchFocused": true
+      },
+      "navClickFocusedRouting": true
+    },
+    "renderedInventory": {
+      "entryCount": 3,
+      "localEntitlement": "entitled",
+      "unknownEntitlement": "unknown",
+      "unknownText": "\n        deepseek / deepseek-reasonerremoteentitlement: unknownsubscription billing\n        \n          Candidate idremote-b\n          Observed statusesinstalled running authenticated compatible healthy\n          Entitlementunknown · no basis recorded · not checked\n          Version / digestv3 · cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\n          Context / memorycontext 65,536 tokens · memory 8,192 MB · last check Dec 22, 08:27 PM\n          Capabilitiescode\n          Toolsread\n          Metricsquality 90 · success 0.94 · availability 0.97 · latency 700 ms · marginal 10 minor/1K · samples 8\n          Failurenone recorded\n        \n        Load into inventory editor\n        Stored observation JSON{\n  \"id\": \"remote-b\",\n  \"provider\": \"deepseek\",\n  \"model\": \"deepseek-reasoner\",\n  \"version\": \"v3\",\n  \"digest\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"locality\": \"remote\",\n  \"capabilities\": [\n    \"code\"\n  ],\n  \"tools\": [\n    \"read\"\n  ],\n  \"contextLimit\": 65536,\n  \"memoryFootprintMb\": 8192,\n  \"billingRoute\": \"subscription\",\n  \"entitlement\": {\n    \"status\": \"unknown\",\n    \"basis\": null,\n    \"checkedAt\": null\n  },\n  \"lastCheckAt\": \"2026-12-22T16:27:23.804Z\",\n  \"status\": {\n    \"installed\": true,\n    \"running\": true,\n    \"authenticated\": true,\n    \"compatible\": true,\n    \"healthy\": true,\n    \"offline\": false,\n    \"rate_limited\": false,\n    \"exhausted\": false,\n    \"unknown\": false\n  },\n  \"failure\": null,\n  \"metrics\": {\n    \"quality\": 90,\n    \"successRate\": 0.94,\n    \"availability\": 0.97,\n    \"latencyMs\": 700,\n    \"marginalCostPer1KMinor\": 10,\n    \"measuredAt\": null,\n    \"samples\": 8\n  },\n  \"statuses\": [\n    \"installed\",\n    \"running\",\n    \"authenticated\",\n    \"compatible\",\n    \"healthy\"\n  ]\n}\n      ",
+      "localStatuses": "installed running authenticated compatible healthy",
+      "noteText": "Entitlement is a stored observation, not an inference. unknown is never shown as entitled; a local billing route keeps the pure module's documented local default when the observer omitted entitlement. This page never probes a provider, validates a credential or prices a call.",
+      "routingRevision": "4",
+      "inventoryCount": "3",
+      "teamRevision": "1"
+    },
+    "decisionAuto": {
+      "outcome": "selected",
+      "selected": "local-live",
+      "reason": "Reason: Balanced auto pick \"ollama/qwen2.5-coder-live\": score 0.848833; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.",
+      "text": "\n      Decision result — read-onlyPOST /api/v1/v7/routing/decide never writes state and never calls a provider. Outcome: selected · mode auto · preference balanced · localOnly false · decided Dec 22, 08:27 PM\n      Reason: Balanced auto pick \"ollama/qwen2.5-coder-live\": score 0.848833; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.\n      \n        Inventory evaluated3evaluated 3 · eligible 2\n        Wait untilnot waitingno retry time reported\n        Rejected / blockers / options2 / 0 / 0owner options never apply themselves\n      \n      \n        Selected: ollama / qwen2.5-coder-livelocallocal billing\n        Candidatelocal-liveScore0.848833 (balanced)Estimated cost0 minor units · 0 tokensMeasured inputsquality 80 · success 0.9 · availability 0.95 · latency 400 ms · marginal 0 minor/1KVersion / digest1.0 · aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n      \n      \n      Blockers (0)\n      No blockers.\n      Rejected alternatives (2)\n      remote-a · deepseek/deepseek-chat — lower_ranked: ranked below the selected candidate (score 0.8179 vs 0.848833)remote-b · deepseek/deepseek-reasoner — entitlement_unverified: entitlement is not verified\n      Owner options (0)\n      No owner options offered.\n      \n      Decision summary JSON{\n  \"decidedAt\": \"2026-12-22T16:27:25.216Z\",\n  \"outcome\": \"selected\",\n  \"reason\": \"Balanced auto pick \\\"ollama/qwen2.5-coder-live\\\": score 0.848833; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.\",\n  \"counts\": {\n    \"inventory\": 3,\n    \"evaluated\": 3,\n    \"eligible\": 2\n  },\n  \"eligibleCandidateIds\": [\n    \"local-live\",\n    \"remote-a\"\n  ],\n  \"strict\": null\n}\n    ",
+      "rejectedCodes": [
+        "lower_ranked",
+        "entitlement_unverified"
+      ],
+      "blockerCodes": [],
+      "optionCodes": [],
+      "strict": false
+    },
+    "decisionStrict": {
+      "outcome": "selected",
+      "selected": "remote-a",
+      "reason": "Reason: Strict explicit selection \"deepseek/deepseek-chat\" allowed; no substitution performed.",
+      "text": "\n      Decision result — read-onlyPOST /api/v1/v7/routing/decide never writes state and never calls a provider. Outcome: selected · mode strict · preference balanced · localOnly false · decided Dec 22, 08:27 PM\n      Reason: Strict explicit selection \"deepseek/deepseek-chat\" allowed; no substitution performed.\n      \n        Inventory evaluated3evaluated 3 · eligible 2\n        Wait untilnot waitingno retry time reported\n        Rejected / blockers / options2 / 0 / 0owner options never apply themselves\n      \n      \n        Selected: deepseek / deepseek-chatremoteapi billing\n        Candidateremote-aScore0.8179 (balanced)Estimated cost0 minor units · 0 tokensMeasured inputsquality 92 · success 0.96 · availability 0.99 · latency 900 ms · marginal 25 minor/1KVersion / digestv3 · bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n      \n      Strict: requested model remote-a · provider deepseek · matched remote-a · fixed true — strict never substitutes another model automatically.\n      Blockers (0)\n      No blockers.\n      Rejected alternatives (2)\n      local-live · ollama/qwen2.5-coder-live — strict_model_fixed: explicit selection is strict; this candidate is never substituted automaticallyremote-b · deepseek/deepseek-reasoner — strict_model_fixed: explicit selection is strict; this candidate is never substituted automatically\n      Owner options (0)\n      No owner options offered.\n      \n      Decision summary JSON{\n  \"decidedAt\": \"2026-12-22T16:27:25.834Z\",\n  \"outcome\": \"selected\",\n  \"reason\": \"Strict explicit selection \\\"deepseek/deepseek-chat\\\" allowed; no substitution performed.\",\n  \"counts\": {\n    \"inventory\": 3,\n    \"evaluated\": 3,\n    \"eligible\": 2\n  },\n  \"eligibleCandidateIds\": [\n    \"local-live\",\n    \"remote-a\"\n  ],\n  \"strict\": {\n    \"requestedModelId\": \"remote-a\",\n    \"provider\": \"deepseek\",\n    \"matchedCandidateIds\": [\n      \"remote-a\"\n    ],\n    \"matchedCandidateId\": \"remote-a\",\n    \"fixed\": true\n  }\n}\n    ",
+      "rejectedCodes": [
+        "strict_model_fixed",
+        "strict_model_fixed"
+      ],
+      "blockerCodes": [],
+      "optionCodes": [],
+      "strict": true
+    },
+    "decisionQuotaStrict": {
+      "outcome": "wait",
+      "selected": "",
+      "reason": "Reason: Strict \"remote-a\" is temporarily unavailable: quota exhausted until 2026-12-22T17:27:25.860Z. No switch performed.",
+      "text": "\n      Decision result — read-onlyPOST /api/v1/v7/routing/decide never writes state and never calls a provider. Outcome: wait · mode strict · preference balanced · localOnly false · decided Dec 22, 08:27 PM\n      Reason: Strict \"remote-a\" is temporarily unavailable: quota exhausted until 2026-12-22T17:27:25.860Z. No switch performed.\n      \n        Inventory evaluated3evaluated 3 · eligible 1\n        Wait untilDec 22, 09:27 PM2026-12-22T17:27:25.860Z\n        Rejected / blockers / options3 / 1 / 3owner options never apply themselves\n      \n      No candidate was selected — see blockers and owner options below.\n      Strict: requested model remote-a · provider deepseek · matched remote-a · fixed true — strict never substitutes another model automatically.\n      Blockers (1)\n      quota_exhausted · remote-a — quota exhausted until 2026-12-22T17:27:25.860Z\n      Rejected alternatives (3)\n      local-live · ollama/qwen2.5-coder-live — strict_model_fixed: explicit selection is strict; this candidate is never substituted automaticallyremote-a · deepseek/deepseek-chat — quota_exhausted: quota exhausted until 2026-12-22T17:27:25.860Z · retry at 2026-12-22T17:27:25.860Zremote-b · deepseek/deepseek-reasoner — strict_model_fixed: explicit selection is strict; this candidate is never substituted automatically\n      Owner options (3)\n      wait — Wait until 2026-12-22T17:27:25.860Z; no eligible candidate is available before thenreview_quota — Review quota/reset timing with the provider; never retry before reset or rotate accounts · requires an explicit owner decision · providers deepseekswitch_to_auto — Explicitly switch selection mode to Auto (never done automatically) · requires an explicit owner decision\n      \n      Decision summary JSON{\n  \"decidedAt\": \"2026-12-22T16:27:26.852Z\",\n  \"outcome\": \"wait\",\n  \"reason\": \"Strict \\\"remote-a\\\" is temporarily unavailable: quota exhausted until 2026-12-22T17:27:25.860Z. No switch performed.\",\n  \"counts\": {\n    \"inventory\": 3,\n    \"evaluated\": 3,\n    \"eligible\": 1\n  },\n  \"eligibleCandidateIds\": [\n    \"local-live\"\n  ],\n  \"strict\": {\n    \"requestedModelId\": \"remote-a\",\n    \"provider\": \"deepseek\",\n    \"matchedCandidateIds\": [\n      \"remote-a\"\n    ],\n    \"matchedCandidateId\": \"remote-a\",\n    \"fixed\": true\n  }\n}\n    ",
+      "rejectedCodes": [
+        "strict_model_fixed",
+        "quota_exhausted",
+        "strict_model_fixed"
+      ],
+      "blockerCodes": [
+        "quota_exhausted"
+      ],
+      "optionCodes": [
+        "wait",
+        "review_quota",
+        "switch_to_auto"
+      ],
+      "strict": true
+    },
+    "decisionAutoAfterQuota": {
+      "outcome": "selected",
+      "selected": "local-live",
+      "reason": "Reason: Balanced auto pick \"ollama/qwen2.5-coder-live\": score 0.7655; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.",
+      "text": "\n      Decision result — read-onlyPOST /api/v1/v7/routing/decide never writes state and never calls a provider. Outcome: selected · mode auto · preference balanced · localOnly false · decided Dec 22, 08:27 PM\n      Reason: Balanced auto pick \"ollama/qwen2.5-coder-live\": score 0.7655; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.\n      \n        Inventory evaluated3evaluated 3 · eligible 1\n        Wait untilnot waitingno retry time reported\n        Rejected / blockers / options2 / 0 / 0owner options never apply themselves\n      \n      \n        Selected: ollama / qwen2.5-coder-livelocallocal billing\n        Candidatelocal-liveScore0.7655 (balanced)Estimated cost0 minor units · 0 tokensMeasured inputsquality 80 · success 0.9 · availability 0.95 · latency 400 ms · marginal 0 minor/1KVersion / digest1.0 · aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n      \n      \n      Blockers (0)\n      No blockers.\n      Rejected alternatives (2)\n      remote-a · deepseek/deepseek-chat — quota_exhausted: quota exhausted until 2026-12-22T17:27:25.860Z · retry at 2026-12-22T17:27:25.860Zremote-b · deepseek/deepseek-reasoner — entitlement_unverified: entitlement is not verified\n      Owner options (0)\n      No owner options offered.\n      \n      Decision summary JSON{\n  \"decidedAt\": \"2026-12-22T16:27:26.911Z\",\n  \"outcome\": \"selected\",\n  \"reason\": \"Balanced auto pick \\\"ollama/qwen2.5-coder-live\\\": score 0.7655; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.\",\n  \"counts\": {\n    \"inventory\": 3,\n    \"evaluated\": 3,\n    \"eligible\": 1\n  },\n  \"eligibleCandidateIds\": [\n    \"local-live\"\n  ],\n  \"strict\": null\n}\n    ",
+      "rejectedCodes": [
+        "quota_exhausted",
+        "entitlement_unverified"
+      ],
+      "blockerCodes": [],
+      "optionCodes": [],
+      "strict": false
+    },
+    "decisionLocalOnly": {
+      "outcome": "selected",
+      "selected": "local-live",
+      "reason": "Reason: Balanced auto pick \"ollama/qwen2.5-coder-live\": score 0.7655; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.",
+      "text": "\n      Decision result — read-onlyPOST /api/v1/v7/routing/decide never writes state and never calls a provider. Outcome: selected · mode auto · preference balanced · localOnly true · decided Dec 22, 08:27 PM\n      Reason: Balanced auto pick \"ollama/qwen2.5-coder-live\": score 0.7655; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.\n      \n        Inventory evaluated3evaluated 3 · eligible 1\n        Wait untilnot waitingno retry time reported\n        Rejected / blockers / options2 / 0 / 0owner options never apply themselves\n      \n      \n        Selected: ollama / qwen2.5-coder-livelocallocal billing\n        Candidatelocal-liveScore0.7655 (balanced)Estimated cost0 minor units · 0 tokensMeasured inputsquality 80 · success 0.9 · availability 0.95 · latency 400 ms · marginal 0 minor/1KVersion / digest1.0 · aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n      \n      \n      Blockers (0)\n      No blockers.\n      Rejected alternatives (2)\n      remote-a · deepseek/deepseek-chat — local_only (local_only, quota_exhausted): local-only work cannot be routed to a remote provider; also quota_exhaustedremote-b · deepseek/deepseek-reasoner — local_only (local_only, entitlement_unverified): local-only work cannot be routed to a remote provider; also entitlement_unverified\n      Owner options (0)\n      No owner options offered.\n      \n      Decision summary JSON{\n  \"decidedAt\": \"2026-12-22T16:27:26.978Z\",\n  \"outcome\": \"selected\",\n  \"reason\": \"Balanced auto pick \\\"ollama/qwen2.5-coder-live\\\": score 0.7655; quality 80/100; success 90%; est. marginal cost 0 minor; latency 400 ms.\",\n  \"counts\": {\n    \"inventory\": 3,\n    \"evaluated\": 3,\n    \"eligible\": 1\n  },\n  \"eligibleCandidateIds\": [\n    \"local-live\"\n  ],\n  \"strict\": null\n}\n    ",
+      "rejectedCodes": [
+        "local_only",
+        "local_only"
+      ],
+      "blockerCodes": [],
+      "optionCodes": [],
+      "strict": false
+    },
+    "decisionLocalOnlyWait": {
+      "outcome": "wait",
+      "selected": "",
+      "reason": "Reason: Waiting — no eligible candidate now; ollama/qwen2.5-coder-live until 2026-12-22T17:27:27.011Z",
+      "text": "\n      Decision result — read-onlyPOST /api/v1/v7/routing/decide never writes state and never calls a provider. Outcome: wait · mode auto · preference balanced · localOnly true · decided Dec 22, 08:27 PM\n      Reason: Waiting — no eligible candidate now; ollama/qwen2.5-coder-live until 2026-12-22T17:27:27.011Z\n      \n        Inventory evaluated3evaluated 3 · eligible 0\n        Wait untilDec 22, 09:27 PM2026-12-22T17:27:27.011Z\n        Rejected / blockers / options3 / 5 / 3owner options never apply themselves\n      \n      No candidate was selected — see blockers and owner options below.\n      \n      Blockers (5)\n      local_only · remote-a — local-only work cannot be routed to a remote providerlocal_only · remote-b — local-only work cannot be routed to a remote providerentitlement_unverified · remote-b — entitlement is not verifiedquota_exhausted · local-live — quota exhausted until 2026-12-22T17:27:27.011Zquota_exhausted · remote-a — quota exhausted until 2026-12-22T17:27:25.860Z\n      Rejected alternatives (3)\n      local-live · ollama/qwen2.5-coder-live — quota_exhausted: quota exhausted until 2026-12-22T17:27:27.011Z · retry at 2026-12-22T17:27:27.011Zremote-a · deepseek/deepseek-chat — local_only (local_only, quota_exhausted): local-only work cannot be routed to a remote provider; also quota_exhaustedremote-b · deepseek/deepseek-reasoner — local_only (local_only, entitlement_unverified): local-only work cannot be routed to a remote provider; also entitlement_unverified\n      Owner options (3)\n      wait — Wait until 2026-12-22T17:27:27.011Z; no eligible candidate is available before thenenable_local_model — Enable or install a local model; local-only work stays local · requires an explicit owner decisionreview_quota — Review quota/reset timing with the provider; never retry before reset or rotate accounts · requires an explicit owner decision · providers ollama\n      \n      Decision summary JSON{\n  \"decidedAt\": \"2026-12-22T16:27:27.999Z\",\n  \"outcome\": \"wait\",\n  \"reason\": \"Waiting — no eligible candidate now; ollama/qwen2.5-coder-live until 2026-12-22T17:27:27.011Z\",\n  \"counts\": {\n    \"inventory\": 3,\n    \"evaluated\": 3,\n    \"eligible\": 0\n  },\n  \"eligibleCandidateIds\": [],\n  \"strict\": null\n}\n    ",
+      "rejectedCodes": [
+        "quota_exhausted",
+        "local_only",
+        "local_only"
+      ],
+      "blockerCodes": [
+        "local_only",
+        "local_only",
+        "entitlement_unverified",
+        "quota_exhausted",
+        "quota_exhausted"
+      ],
+      "optionCodes": [
+        "wait",
+        "enable_local_model",
+        "review_quota"
+      ],
+      "strict": false
+    },
+    "inventoryEditor": {
+      "conflictShown": true,
+      "conflictText": "Action failed. Save inventory entry conflicted (409 · v7/revision-conflict). state revision 6 is stale; current revision is 7 The latest state was re-read — check the current revision and retry.",
+      "revisionAfterConflict": 7,
+      "revisionAfterRetry": 8,
+      "inventoryCount": 5
+    },
+    "planCreated": {
+      "id": "plan-live",
+      "status": "draft",
+      "revision": 1
+    },
+    "cycleRejected": {
+      "error": "Action failed. Create plan failed (400 · dependency/cycle). dependency cycle detected: t1 -> t2 -> t1",
+      "planCount": 1
+    },
+    "planActivated": {
+      "status": "active",
+      "revision": 3
+    },
+    "ownershipTransfer": {
+      "epoch": 2,
+      "owner": "worker-2"
+    },
+    "handoff": {
+      "id": "ho_0a109800ec09",
+      "redactedFields": [
+        "$.evidence[0]"
+      ],
+      "omittedFields": [],
+      "hasRedactedValue": true,
+      "rawSecretPresentInHandoff": false,
+      "ownershipEpoch": 3
+    },
+    "ownershipRevoke": {
+      "epoch": 4,
+      "grants": 0
+    },
+    "review": {
+      "reviewId": "rv_75a207496cfa",
+      "findingId": "fd_rv_75a207496cfa_1",
+      "statusAfterResolve": "resolved"
+    },
+    "mobile": {
+      "viewport": "390×844",
+      "collapsedByDefault": true,
+      "toggleOpened": true,
+      "navClickFocusedRouting": true,
+      "overflow": {
+        "view": 0,
+        "document": 0,
+        "cardWidth": 366,
+        "viewportWidth": 390,
+        "widestCodeOverflow": 0
+      }
+    },
+    "expectedHttpErrors": {
+      "dependencyCycle400": 1,
+      "staleRevision409": 1
+    },
+    "baselineUpdatesStatus503": 2,
+    "confirmDialogs": 4,
+    "noPageErrors": true
+  },
+  "screenshots": [
+    "v7-routing-ui-desktop-top.png",
+    "v7-routing-ui-desktop-decision.png",
+    "v7-routing-ui-desktop-handoff.png",
+    "v7-routing-ui-desktop-review.png",
+    "v7-routing-ui-mobile.png"
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Activate plan plan-live? Every task is owned; the plan will be frozen (edits/assignments refused afterwards). This is a planning record and does not dispatch work."
+    },
+    {
+      "type": "confirm",
+      "message": "Transfer ownership of docs/research.md from worker-live to worker-2? The old owner's tokens become stale and the epoch advances."
+    },
+    {
+      "type": "confirm",
+      "message": "Issue handoff worker-2 → worker-3 for task t1? The server redacts credential-looking values, invalidates old tokens and advances the ownership epoch."
+    },
+    {
+      "type": "confirm",
+      "message": "Revoke ALL ownership grants for this plan? Those tokens become stale."
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:54542/api/v1/updates/status",
+    "409 http://127.0.0.1:54542/api/v1/v7/routing/inventory/local-live-2",
+    "400 http://127.0.0.1:54542/api/v1/v7/team/plans",
+    "503 http://127.0.0.1:54542/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.",
+    "Temp in-memory SQLite + a fresh temp data dir + loopback test IdP; inventory entries, plans, agents, ownership and reviews are synthetic owner-supplied observations/records. No real provider, paid call, credential or dispatch happens.",
+    "Decisions are read-only advisories. Auto Team assignment/activation/ownership/handoff/review are planning records only: no prompt, schedule, provider call, spend or delegation is created.",
+    "The reviewer independence check uses owner-supplied planning-agent metadata (not a cryptographic identity).",
+    "Only Chromium desktop 1440×900 and mobile 390×844 viewport emulation are covered; no pixel-diff baseline is asserted.",
+    "Intentional negative paths: one 400 dependency/cycle plan create and one 409 stale-revision inventory save are driven through the UI and expected in the server/console error audit. The pre-existing Settings updates refresh GET /api/v1/updates/status 503 baseline is counted and excluded."
+  ],
+  "browser": "161.0.8219.4"
+}

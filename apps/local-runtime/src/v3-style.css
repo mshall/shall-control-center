@@ -1486,3 +1486,26 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   [data-remote-section] .v7s-history-head { align-items: stretch; }
   .v7r-code-row .btn { justify-self: stretch; }
 }
+
+/* V7 Routing & Auto Team — additive Settings card for the real
+   /api/v1/v7/routing and /api/v1/v7/team owner routes. Theme tokens only
+   (no fixed colours, no external assets); long ids, tokens, digests and
+   JSON wrap, and the forms collapse to one column on phones. */
+.v7rt-wide { grid-column: 1 / -1; }
+.v7rt-form { min-width: 0; }
+.v7rt-check { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
+.v7rt-check input[type="checkbox"] { flex: 0 0 auto; }
+.v7rt-form .input, .v7rt-form .select { width: 100%; max-width: 100%; min-width: 0; }
+.v7rt-form textarea.input { min-height: 58px; resize: vertical; font: inherit; }
+.v7rt-form textarea.v7rt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.v7rt-json { margin: 4px 0 0; padding: 8px 10px; max-width: 100%; box-sizing: border-box; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 11.5px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
+[data-v7rt-section] { min-width: 0; overflow-wrap: anywhere; }
+[data-v7rt-section] code { overflow-wrap: anywhere; word-break: break-word; }
+[data-v7rt-section] .v7-row, [data-v7rt-section] .v7-event { min-width: 0; }
+[data-v7rt-plan-tasks] li { min-width: 0; overflow-wrap: anywhere; }
+[data-v7rt-owned], [data-v7rt-grants] li { overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .v7rt-form, .v7rt-form .v7-form-title { grid-template-columns: minmax(0, 1fr); }
+  .v7rt-form .btn, [data-v7rt-section] .v7-toolbar .btn, [data-v7rt-section] .v7-row .btn { min-height: 38px; }
+  .v7rt-json { font-size: 11px; }
+}

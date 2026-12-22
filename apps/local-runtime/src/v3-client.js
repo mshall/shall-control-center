@@ -2198,6 +2198,8 @@ async function loadCurrentView() {
       loadSettingsSchedules({ reason: 'settings-open' }).catch(() => {});
       // Remote Control: owner-only /api/v1/remote-control reads (on-demand; no timer).
       loadSettingsRemote({ reason: 'settings-open' }).catch(() => {});
+      // V7 Routing & Auto Team: owner-only /api/v1/v7/routing + /team reads (on-demand; no timer).
+      loadSettingsV7Routing({ reason: 'settings-open' }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -9426,6 +9428,22 @@ const SETTINGS_REMOTE_SEARCH = Object.freeze({
   keywordsAr: 'التحكم عن بعد التحكم عن بُعد اقتران اقتران هاتف جوال جهاز أجهزة رمز يدوي مسح بيانات اعتماد إبطال إلغاء الأوامر سجل التدقيق أحداث السفر الجاهزية إعادة المحاولة استيقاظ دون اتصال كنس نطاقات',
 });
 
+// V7 Routing & Auto Team is an additive supplemental Settings destination for
+// the real owner-only /api/v1/v7/routing and /api/v1/v7/team routes (w234).
+// It has its own match flag (v7RoutingMatch), nav attribute
+// (data-v7-routing-nav), group attribute and card, so the canonical 15
+// sections, the pinned 20-entry w202 sidebar and every earlier additive V7
+// flag/count stay exactly as they were. Its keywords deliberately avoid
+// controls / data / mission / schedules / remote so old pinned searches never
+// match it.
+const SETTINGS_V7_ROUTING_SEARCH = Object.freeze({
+  id: 'v7-routing', titleEn: 'V7 Routing & Auto Team', titleAr: 'توجيه V7 والفريق التلقائي',
+  descriptionEn: 'Owner-only provider routing inventory, read-only route decision tester and Auto Team workspace templates, plans, ownership, handoffs and review findings from the wired V7 owner routes.',
+  descriptionAr: 'جرد توجيه المزوّدين واختبار القرار للقراءة فقط وقالب الفريق التلقائي والخطط والملكية والتسليم ونتائج المراجعة للمالك فقط من مسارات V7 الموصولة.',
+  keywordsEn: 'v7 routing provider auto team inventory candidate entitlement locality billing quota capability model policy sensitivity localonly strict preference budget spend token context memory wait blocked rejected options tester observed statuses workspace template agents assign activate draft ownership grant transfer revoke handoff redaction review finding criteria',
+  keywordsAr: 'v7 توجيه المزوّد الفريق التلقائي الجرد المرشح الاستحقاق المحلية الفاتورة الحصة القدرة النموذج السياسة الحساسية المحلي فقط الصرامة التفضيل الميزانية الإنفاق الرمز السياق الذاكرة الانتظار المحظور المرفوض الخيارات الاختبار المرصودة الحالة مساحة العمل القالب الوكلاء التعيين التنشيط المسودة الملكية المنح النقل الإبطال التسليم التنقيح المراجعة النتيجة المعايير',
+});
+
 // V6.5 settings UX — three entirely new Settings panels (Themes, Plugins and
 // System permissions). They are supplemental like sharing/capture: they use
 // data-settings-card (NOT the canonical data-settings-section namespace), so
@@ -9477,7 +9495,7 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false, v7MissionMatch: false, schedulesMatch: false, remoteMatch: false };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false, v7MissionMatch: false, schedulesMatch: false, remoteMatch: false, v7RoutingMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
@@ -9510,7 +9528,11 @@ function filterSettingsSections(query = settingsSearchQuery) {
   // stays three and the additive w220/w224/w227/Schedules flags are untouched.
   const remoteHaystack = normalizeSettingsSearchText(`${SETTINGS_REMOTE_SEARCH.titleEn} ${SETTINGS_REMOTE_SEARCH.titleAr} ${SETTINGS_REMOTE_SEARCH.descriptionEn} ${SETTINGS_REMOTE_SEARCH.descriptionAr} ${SETTINGS_REMOTE_SEARCH.keywordsEn} ${SETTINGS_REMOTE_SEARCH.keywordsAr}`);
   const remoteMatch = tokens.every((token) => remoteHaystack.includes(token));
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch, v7MissionMatch, schedulesMatch, remoteMatch };
+  // V7 Routing & Auto Team keeps its own flag: the pinned supplemental-panel
+  // list stays three and every earlier additive V7 flag is untouched.
+  const v7RoutingHaystack = normalizeSettingsSearchText(`${SETTINGS_V7_ROUTING_SEARCH.titleEn} ${SETTINGS_V7_ROUTING_SEARCH.titleAr} ${SETTINGS_V7_ROUTING_SEARCH.descriptionEn} ${SETTINGS_V7_ROUTING_SEARCH.descriptionAr} ${SETTINGS_V7_ROUTING_SEARCH.keywordsEn} ${SETTINGS_V7_ROUTING_SEARCH.keywordsAr}`);
+  const v7RoutingMatch = tokens.every((token) => v7RoutingHaystack.includes(token));
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch, v7MissionMatch, schedulesMatch, remoteMatch, v7RoutingMatch };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9533,7 +9555,7 @@ function settingsSearchStatusText(filter) {
     // V6.5 settings UX: a query that matches only a new supplemental panel
     // (for example "accessibility helper") must not look like an empty result.
     const panelMatches = Array.isArray(filter.panelMatches) ? filter.panelMatches.length : 0;
-    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0) + (filter.v7MissionMatch ? 1 : 0) + (filter.schedulesMatch ? 1 : 0) + (filter.remoteMatch ? 1 : 0);
+    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0) + (filter.v7MissionMatch ? 1 : 0) + (filter.schedulesMatch ? 1 : 0) + (filter.remoteMatch ? 1 : 0) + (filter.v7RoutingMatch ? 1 : 0);
     if (supplementalMatches > 0) {
       return currentLocale() === 'ar'
         ? `${supplementalMatches} من أقسام الإعدادات الجديدة`
@@ -9616,6 +9638,7 @@ function settingsNavDescriptor(id) {
   if (id === 'v7-mission') return SETTINGS_V7_MISSION_SEARCH;
   if (id === 'schedules') return SETTINGS_SCHEDULES_SEARCH;
   if (id === 'remote-control') return SETTINGS_REMOTE_SEARCH;
+  if (id === 'v7-routing') return SETTINGS_V7_ROUTING_SEARCH;
   return SETTINGS_PANEL_SEARCH.find((panel) => panel.id === id) || null;
 }
 function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9627,6 +9650,7 @@ function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearch
   if (id === 'v7-mission') return Boolean(filter.v7MissionMatch);
   if (id === 'schedules') return Boolean(filter.schedulesMatch);
   if (id === 'remote-control') return Boolean(filter.remoteMatch);
+  if (id === 'v7-routing') return Boolean(filter.v7RoutingMatch);
   return Array.isArray(filter.panelMatches) && filter.panelMatches.includes(id);
 }
 function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9640,6 +9664,7 @@ function settingsNavEntryVisible(id, filter = filterSettingsSections(settingsSea
   if (id === 'v7-mission') return settingsPanelVisible(id, filter);
   if (id === 'schedules') return settingsPanelVisible(id, filter);
   if (id === 'remote-control') return settingsPanelVisible(id, filter);
+  if (id === 'v7-routing') return settingsPanelVisible(id, filter);
   if (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id)) return settingsPanelVisible(id, filter);
   if (filter.matchedIds.includes(id)) return true;
   // Same registry card reveal rule the content uses (e.g. "font size").
@@ -9675,7 +9700,10 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const remoteVisible = settingsPanelVisible('remote-control', filter);
   const remoteLabel = isAr ? (SETTINGS_REMOTE_SEARCH.titleAr || SETTINGS_REMOTE_SEARCH.titleEn) : SETTINGS_REMOTE_SEARCH.titleEn;
   const remoteGroupLabel = isAr ? 'التحكم عن بُعد' : 'Remote control';
-  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible) || (settingsActiveSectionId === 'v7-mission' && v7MissionVisible) || (settingsActiveSectionId === 'schedules' && schedulesVisible) || (settingsActiveSectionId === 'remote-control' && remoteVisible);
+  const v7RoutingVisible = settingsPanelVisible('v7-routing', filter);
+  const v7RoutingLabel = isAr ? (SETTINGS_V7_ROUTING_SEARCH.titleAr || SETTINGS_V7_ROUTING_SEARCH.titleEn) : SETTINGS_V7_ROUTING_SEARCH.titleEn;
+  const v7RoutingGroupLabel = isAr ? 'توجيه V7 والفريق التلقائي' : 'V7 routing & Auto Team';
+  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible) || (settingsActiveSectionId === 'v7-mission' && v7MissionVisible) || (settingsActiveSectionId === 'schedules' && schedulesVisible) || (settingsActiveSectionId === 'remote-control' && remoteVisible) || (settingsActiveSectionId === 'v7-routing' && v7RoutingVisible);
   const activeId = additiveActive
     ? ''
     : (visibleSet.has(settingsActiveSectionId) ? settingsActiveSectionId : (visibleIds[0] || ''));
@@ -9684,6 +9712,7 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const v7MissionActive = v7MissionVisible && (settingsActiveSectionId === 'v7-mission' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive));
   const schedulesActive = schedulesVisible && (settingsActiveSectionId === 'schedules' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive && !v7MissionActive));
   const remoteActive = remoteVisible && (settingsActiveSectionId === 'remote-control' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive && !v7MissionActive && !schedulesActive));
+  const v7RoutingActive = v7RoutingVisible && (settingsActiveSectionId === 'v7-routing' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active && !v7DataActive && !v7MissionActive && !schedulesActive && !remoteActive));
   const groupsHtml = SETTINGS_NAV_GROUPS.map((group) => {
     const groupVisible = group.entries.some((id) => visibleSet.has(id));
     const items = group.entries.map((id) => {
@@ -9700,9 +9729,10 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const v7MissionGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-mission-nav-group="v7-mission"${v7MissionVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7MissionGroupLabel)}</div><button type="button" class="settings-nav-item${v7MissionActive ? ' active' : ''}" data-v7-mission-nav="v7-mission"${v7MissionActive ? ' aria-current="true"' : ''}${v7MissionVisible ? '' : ' hidden'}>${esc(v7MissionLabel)}</button></div>`;
   const schedulesGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-schedules-nav-group="schedules"${schedulesVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(schedulesGroupLabel)}</div><button type="button" class="settings-nav-item${schedulesActive ? ' active' : ''}" data-schedules-nav="schedules"${schedulesActive ? ' aria-current="true"' : ''}${schedulesVisible ? '' : ' hidden'}>${esc(schedulesLabel)}</button></div>`;
   const remoteGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-remote-nav-group="remote-control"${remoteVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(remoteGroupLabel)}</div><button type="button" class="settings-nav-item${remoteActive ? ' active' : ''}" data-remote-nav="remote-control"${remoteActive ? ' aria-current="true"' : ''}${remoteVisible ? '' : ' hidden'}>${esc(remoteLabel)}</button></div>`;
-  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0) + (filter.active && remoteVisible ? 1 : 0);
-  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0) + (filter.active && remoteVisible ? 1 : 0);
-  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible && !v7MissionVisible && !schedulesVisible && !remoteVisible
+  const v7RoutingGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-routing-nav-group="v7-routing"${v7RoutingVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7RoutingGroupLabel)}</div><button type="button" class="settings-nav-item${v7RoutingActive ? ' active' : ''}" data-v7-routing-nav="v7-routing"${v7RoutingActive ? ' aria-current="true"' : ''}${v7RoutingVisible ? '' : ' hidden'}>${esc(v7RoutingLabel)}</button></div>`;
+  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0) + (filter.active && remoteVisible ? 1 : 0) + (filter.active && v7RoutingVisible ? 1 : 0);
+  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0) + (filter.active && v7MissionVisible ? 1 : 0) + (filter.active && schedulesVisible ? 1 : 0) + (filter.active && remoteVisible ? 1 : 0) + (filter.active && v7RoutingVisible ? 1 : 0);
+  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible && !v7MissionVisible && !schedulesVisible && !remoteVisible && !v7RoutingVisible
     ? `<p class="settings-nav-empty muted small" data-settings-nav-empty="1">${isAr ? `لا توجد أقسام تطابق «${esc(filter.query)}». امسح البحث لعرض كل الأقسام.` : `No sections match “${esc(filter.query)}”. Clear the search to see every section.`}</p>`
     : '';
   let narrow = false;
@@ -9714,7 +9744,7 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
         <div class="settings-nav-body" id="v3-settings-nav-body"${open ? '' : ' hidden'}>
           ${settingsSearchHtml(filter)}
           <div class="settings-nav-status muted small" id="v3-settings-nav-status" data-settings-nav-status>${esc(settingsNavStatusText(navVisibleCount, navTotalCount, filter))}</div>
-          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}${v7MissionGroupHtml}${schedulesGroupHtml}${remoteGroupHtml}</nav>
+          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}${v7MissionGroupHtml}${schedulesGroupHtml}${remoteGroupHtml}${v7RoutingGroupHtml}</nav>
           ${empty}
         </div>
       </div>`;
@@ -9722,9 +9752,9 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
 function updateSettingsNavActiveDom() {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
   let nodes = [];
-  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav], [data-v7-mission-nav], [data-schedules-nav], [data-remote-nav]')]; } catch { nodes = []; }
+  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav], [data-v7-mission-nav], [data-schedules-nav], [data-remote-nav], [data-v7-routing-nav]')]; } catch { nodes = []; }
   for (const node of nodes) {
-    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || node.dataset.v7MissionNav || node.dataset.schedulesNav || node.dataset.remoteNav || '') : '';
+    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || node.dataset.v7MissionNav || node.dataset.schedulesNav || node.dataset.remoteNav || node.dataset.v7RoutingNav || '') : '';
     const hidden = typeof node.hasAttribute === 'function' && node.hasAttribute('hidden');
     const active = id === settingsActiveSectionId && !hidden;
     if (node.classList && typeof node.classList.toggle === 'function') node.classList.toggle('active', active);
@@ -9733,19 +9763,19 @@ function updateSettingsNavActiveDom() {
   }
 }
 function setSettingsActiveNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules' && id !== 'remote-control') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules' && id !== 'remote-control' && id !== 'v7-routing') return false;
   settingsActiveSectionId = id;
   updateSettingsNavActiveDom();
   return true;
 }
 function settingsAnchorForId(id) {
   if (!id || typeof document === 'undefined' || typeof document.querySelector !== 'function') return null;
-  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || id === 'v7-mission' || id === 'schedules' || id === 'remote-control' || SETTINGS_PANEL_IDS.includes(id))
+  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || id === 'v7-mission' || id === 'schedules' || id === 'remote-control' || id === 'v7-routing' || SETTINGS_PANEL_IDS.includes(id))
     ? `[data-settings-card="${id}"]` : `[data-settings-section="${id}"]`;
   try { return document.querySelector(selector); } catch { return null; }
 }
 function selectSettingsNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules' && id !== 'remote-control') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data' && id !== 'v7-mission' && id !== 'schedules' && id !== 'remote-control' && id !== 'v7-routing') return false;
   let el = settingsAnchorForId(id);
   if (el && typeof el.hasAttribute === 'function' && el.hasAttribute('hidden') && settingsSearchQuery) {
     // A hidden destination (for example a nav entry kept alive by a registry
@@ -9789,7 +9819,7 @@ function syncActiveSettingsFromScroll() {
   // The additive V7 card follows the canonical/supplemental cards in the DOM,
   // so without this the legacy nav order would leave Diagnostics highlighted
   // while the user is visibly inside V7 Controls.
-  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data', 'v7-mission', 'schedules', 'remote-control']) {
+  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data', 'v7-mission', 'schedules', 'remote-control', 'v7-routing']) {
     const el = settingsAnchorForId(id);
     if (!el || typeof el.getBoundingClientRect !== 'function') continue;
     if (el.hasAttribute && el.hasAttribute('hidden')) continue;
@@ -11748,6 +11778,7 @@ function renderSettings() {
       ${settingsV7MissionHtml(settingsFilter)}
       ${settingsSchedulesHtml(settingsFilter)}
       ${settingsRemoteHtml(settingsFilter)}
+      ${settingsV7RoutingHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
@@ -16654,6 +16685,1226 @@ function copyRemoteChallenge(which) {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// V7 Routing & Auto Team — owner-only Settings destination over the real
+// /api/v1/v7/routing/* and /api/v1/v7/team/* owner routes wired by w234.
+//
+// Honest boundaries:
+//   * routing decisions are read-only and never call a provider (POST /decide,
+//     POST /routing/handoff/plan); inventory and entitlement are stored
+//     observations, never inferred; unknown is never shown as entitled.
+//   * Auto Team assign/activate/ownership/handoff/review are planning and
+//     ownership records only — no prompt, schedule, provider call or dispatch.
+//   * every mutation sends the latest expectedRevision read from the runtime
+//     (plus planRevision for plan operations); a success OR failure triggers a
+//     full re-read of the real state.
+//   * 401/403 blocks the whole card and clears its state; 404/503/malformed
+//     payloads clear only the failing section; a positively identified
+//     non-owner sends zero requests and sees no live state.
+// ---------------------------------------------------------------------------
+const V7_ROUTING = Object.freeze({
+  routingStatus: '/api/v1/v7/routing/status',
+  routingInventory: '/api/v1/v7/routing/inventory',
+  routingRuntime: '/api/v1/v7/routing/runtime',
+  routingPolicy: '/api/v1/v7/routing/policy',
+  routingDecide: '/api/v1/v7/routing/decide',
+  routingHandoffPlan: '/api/v1/v7/routing/handoff/plan',
+  teamStatus: '/api/v1/v7/team/status',
+  teamWorkspaces: '/api/v1/v7/team/workspaces',
+  teamAgents: '/api/v1/v7/team/agents',
+  teamPlans: '/api/v1/v7/team/plans',
+  teamReviews: '/api/v1/v7/team/reviews',
+});
+const V7_ROUTING_LOAD_REQUESTS = Object.freeze([
+  Object.freeze({ key: 'routingStatus', path: V7_ROUTING.routingStatus, label: 'Routing status' }),
+  Object.freeze({ key: 'routingInventory', path: V7_ROUTING.routingInventory, label: 'Routing inventory' }),
+  Object.freeze({ key: 'teamStatus', path: V7_ROUTING.teamStatus, label: 'Auto Team status' }),
+  Object.freeze({ key: 'teamWorkspaces', path: V7_ROUTING.teamWorkspaces, label: 'Auto Team workspaces' }),
+  Object.freeze({ key: 'teamAgents', path: V7_ROUTING.teamAgents, label: 'Auto Team agents' }),
+  Object.freeze({ key: 'teamPlans', path: V7_ROUTING.teamPlans, label: 'Auto Team plans' }),
+  Object.freeze({ key: 'teamReviews', path: V7_ROUTING.teamReviews, label: 'Auto Team reviews' }),
+]);
+const V7RT_INVENTORY_STATUSES = Object.freeze(['installed', 'running', 'authenticated', 'compatible', 'healthy', 'offline', 'rate_limited', 'exhausted', 'unknown']);
+const V7RT_SENSITIVITIES = Object.freeze(['public', 'internal', 'confidential', 'highly_confidential', 'restricted']);
+const V7RT_PREFERENCES = Object.freeze(['quality', 'balanced', 'economy']);
+const V7RT_TEMPLATE_MODES = Object.freeze(['automatic', 'manual']);
+const V7RT_COMPLEXITIES = Object.freeze(['simple', 'standard', 'complex']);
+const V7RT_SEVERITIES = Object.freeze(['blocker', 'major', 'minor']);
+const V7RT_ENTITLEMENTS = Object.freeze(['unknown', 'entitled', 'not_entitled']);
+const V7RT_DECISION_OUTCOMES = Object.freeze(['selected', 'wait', 'blocked']);
+const V7RT_EXAMPLE_ENTRY = Object.freeze({
+  id: 'local-coder', provider: 'ollama', model: 'qwen2.5-coder', version: '1.0',
+  locality: 'local', billingRoute: 'local',
+  capabilities: ['code', 'tools'], tools: ['read', 'search'], contextLimit: 32768, memoryFootprintMb: 4096,
+  entitlement: { status: 'unknown', basis: 'owner observation' },
+  status: { installed: true, running: true, healthy: true },
+  metrics: { quality: 80, successRate: 0.9, availability: 0.95, latencyMs: 400, marginalCostPer1KMinor: 0, samples: 12 },
+});
+const V7RT_EXAMPLE_TASKS = Object.freeze([
+  Object.freeze({
+    id: 't1', title: 'Research the brief', role: 'researcher', deliverable: 'Summarise the approved brief with citations.',
+    allowedFiles: ['docs/research.md'], allowedTools: ['read'], estimatedCost: 0, deadline: '2026-12-31',
+    test: 'Reviewer confirms every claim is cited.', stopCondition: 'The summary exists and names its sources.',
+    dependsOn: [], requiredCapabilities: [],
+  }),
+]);
+const V7RT_EXAMPLE_AGENTS = Object.freeze([
+  Object.freeze({ id: 'agent-researcher', name: 'Researcher', provider: 'deepseek', capabilities: ['research'], roles: ['researcher'], tools: ['read'], available: true, enabled: true }),
+]);
+
+const settingsV7RoutingUi = {
+  loaded: false, loading: false, loadedAt: null, loadSeq: 0,
+  blocked: false, blockedKind: null, blockedMessage: null,
+  routingStatus: null, routingInventory: null, teamStatus: null, teamWorkspaces: null, teamAgents: null, teamPlans: null, teamReviews: null,
+  errors: {},
+  actionError: null, actionNotice: null, busy: null,
+  selectedPlanId: null, planDetail: null, planDetailError: null, planDetailLoading: false,
+  decision: null, decisionError: null,
+  routingHandoff: null, routingHandoffError: null,
+  forms: {
+    entry: { json: '' },
+    decide: {
+      mode: 'auto', modelId: '', provider: '', preference: '', sensitivity: '', localOnly: false,
+      requiredCapabilities: '', requiredTools: '', contextTokens: '', memoryBudgetMb: '', minQuality: '',
+      budgetLimitMinor: '', estimatedTokens: '', excludeCandidateIds: '',
+    },
+    routingHandoff: { checkpoint: '', fromCandidateId: '' },
+    workspace: { workspaceId: '', workflows: '' },
+    agentsEdit: { json: '' },
+    plan: { workspaceId: '', planId: '', goal: '', template: 'automatic', complexity: 'standard', tasks: '' },
+    planEdit: { goal: '' },
+    ownership: { owner: '', resources: '', from: '', to: '' },
+    handoff: { taskId: '', from: '', to: '', baseCommit: '', changedFiles: '', acceptedDecisions: '', evidence: '', outstandingQuestions: '', nextStep: '', resources: '' },
+    finding: { reviewId: '', criterionId: '', summary: '', severity: 'major', steps: '', expected: '', actual: '' },
+    resolve: { reviewId: '', findingId: '', evidence: '' },
+  },
+};
+
+function v7rtUiError(error, label) {
+  const status = Number(error?.status) || 0;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const code = String(error?.code || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : (typeof error?.message === 'string' ? error.message : '');
+  if (status === 401 || code === 'auth/not-signed-in' || error?.code === 'auth/epoch-changed') {
+    return { kind: 'owner', status, code, message: 'Owner-only: sign in with the instance owner account to read V7 routing and Auto Team state.' };
+  }
+  if (status === 403) {
+    return { kind: 'owner', status, code, message: 'Owner-only: this signed-in account is not the instance owner. V7 routing and Auto Team require the owner account.' };
+  }
+  if (status === 404) {
+    return { kind: 'unsupported', status, code, message: `${label} is not supported by this runtime (404${code ? ` · ${code}` : ''}). No state is shown for this section.` };
+  }
+  if (status === 503) {
+    return { kind: 'unavailable', status, code, message: `${label} is unavailable (503${code ? ` · ${code}` : ''}). ${serverMessage || 'The runtime state could not be read.'}` };
+  }
+  if (status === 409) {
+    return { kind: 'conflict', status, code, message: `${label} conflicted (409${code ? ` · ${code}` : ''}). ${serverMessage || 'The revision is stale.'} The latest state was re-read — check the current revision and retry.` };
+  }
+  if (status) {
+    return { kind: 'error', status, code, message: `${label} failed (${status}${code ? ` · ${code}` : ''}). ${serverMessage || 'No detail was returned.'}` };
+  }
+  return { kind: 'network', status: 0, code, message: `${label} could not be reached. ${serverMessage || 'Check the local runtime and retry.'}` };
+}
+function v7rtShapeError(label) {
+  return { kind: 'invalid', status: 200, code: 'ui/unexpected-shape', message: `${label} returned an unexpected payload; it is treated as unavailable.` };
+}
+function v7rtErrorBoxHtml(error, key) {
+  const kind = error?.kind || 'error';
+  const title = kind === 'unsupported' ? 'Not supported by this runtime'
+    : kind === 'unavailable' ? 'V7 runtime unavailable'
+      : kind === 'invalid' ? 'Unexpected runtime response'
+        : kind === 'owner' ? 'Owner-only'
+          : kind === 'conflict' ? 'Revision conflict'
+            : 'Could not read V7 state';
+  const statusAttr = error?.status ? ` data-v7rt-error-status="${esc(error.status)}"` : '';
+  return `<div class="v7-alert" role="alert" data-v7rt-error="${esc(key)}" data-v7rt-error-kind="${esc(kind)}"${statusAttr}><strong>${esc(title)}.</strong> ${esc(error?.message || 'The request failed.')}</div>`;
+}
+function v7rtFormError(message) { const e = new Error(message); e.v7rtClientError = true; return e; }
+function v7rtCancelError(message) { const e = new Error(message); e.v7rtCancel = true; return e; }
+function v7rtValidRevision(value) { return Number.isInteger(value) && value >= 1; }
+function v7rtRoutingStatusValid(raw) {
+  return v7IsRecord(raw) && raw.ok === true && raw.schema === 'shall.v7Routing.state.v1' && v7rtValidRevision(raw.revision)
+    && v7IsRecord(raw.policy) && v7IsRecord(raw.runtime) && typeof raw.inventoryCount === 'number';
+}
+function v7rtRoutingInventoryValid(raw) {
+  return v7IsRecord(raw) && v7rtValidRevision(raw.revision) && v7IsRecord(raw.inventory) && Array.isArray(raw.inventory.entries);
+}
+function v7rtTeamStatusValid(raw) {
+  return v7IsRecord(raw) && raw.ok === true && raw.schema === 'shall.v7Team.state.v1' && v7rtValidRevision(raw.revision) && v7IsRecord(raw.counts);
+}
+function v7rtListPayloadValid(raw, key) { return v7IsRecord(raw) && v7rtValidRevision(raw.revision) && Array.isArray(raw[key]); }
+function v7rtPlanDetailValid(raw) {
+  return v7IsRecord(raw) && v7rtValidRevision(raw.revision) && v7IsRecord(raw.plan) && typeof raw.plan.id === 'string'
+    && Array.isArray(raw.handoffs) && Array.isArray(raw.reviews) && (raw.ownership === null || v7IsRecord(raw.ownership));
+}
+function v7rtDecisionValid(raw) {
+  return v7IsRecord(raw) && raw.schema === 'shall.providerRouting.decision.v1'
+    && V7RT_DECISION_OUTCOMES.includes(raw.outcome) && Array.isArray(raw.rejected) && Array.isArray(raw.blockers)
+    && Array.isArray(raw.options) && v7IsRecord(raw.counts);
+}
+function v7rtRoutingHandoffValid(raw) {
+  return v7IsRecord(raw) && raw.schema === 'shall.providerRouting.handoff.v1' && typeof raw.allowed === 'boolean';
+}
+
+function v7rtClearData() {
+  const ui = settingsV7RoutingUi;
+  ui.routingStatus = null; ui.routingInventory = null; ui.teamStatus = null; ui.teamWorkspaces = null;
+  ui.teamAgents = null; ui.teamPlans = null; ui.teamReviews = null; ui.errors = {};
+  ui.decision = null; ui.decisionError = null; ui.routingHandoff = null; ui.routingHandoffError = null;
+  ui.planDetail = null; ui.planDetailError = null; ui.selectedPlanId = null; ui.planDetailLoading = false;
+}
+function v7rtBlockOwner(message) {
+  const ui = settingsV7RoutingUi;
+  ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = message || 'This account is not the instance owner. V7 routing and Auto Team state is not readable.';
+  v7rtClearData();
+  paintSettingsV7RoutingPanel();
+}
+function v7rtDis() { const ui = settingsV7RoutingUi; return (ui.busy || ui.loading) ? ' disabled' : ''; }
+function v7rtFieldId(form, name) { return `v3-v7rt-${form}-${String(name).replace(/[^a-zA-Z0-9_-]/g, '-')}`; }
+function v7rtFormValue(form, name) { const scope = settingsV7RoutingUi.forms[form]; return scope ? scope[name] : ''; }
+function v7rtTextField(form, name, label, options = {}) {
+  const id = v7rtFieldId(form, name);
+  const value = v7rtFormValue(form, name);
+  return `<label class="v7-field${options.wide ? ' v7rt-wide' : ''}" for="${esc(id)}">${esc(label)}<input class="input" id="${esc(id)}" type="${esc(options.type || 'text')}" data-v7rt-field="${esc(form)}.${esc(name)}" value="${esc(value ?? '')}" placeholder="${esc(options.placeholder || '')}" autocomplete="off" spellcheck="false"${options.attrs || ''}${v7rtDis()} /></label>`;
+}
+function v7rtTextArea(form, name, label, options = {}) {
+  const id = v7rtFieldId(form, name);
+  const value = v7rtFormValue(form, name);
+  return `<label class="v7-field v7rt-wide" for="${esc(id)}">${esc(label)}<textarea class="input${options.mono ? ' v7rt-mono' : ''}" id="${esc(id)}" data-v7rt-field="${esc(form)}.${esc(name)}" rows="${Number(options.rows) || 3}" placeholder="${esc(options.placeholder || '')}" autocomplete="off" spellcheck="false"${v7rtDis()}>${esc(value ?? '')}</textarea></label>`;
+}
+function v7rtSelectField(form, name, label, values, options = {}) {
+  const id = v7rtFieldId(form, name);
+  const value = String(v7rtFormValue(form, name) ?? '');
+  const entries = (values || []).map((entry) => (v7IsRecord(entry) ? entry : { value: entry, label: entry }));
+  return `<label class="v7-field${options.wide ? ' v7rt-wide' : ''}" for="${esc(id)}">${esc(label)}<select class="select" id="${esc(id)}" data-v7rt-field="${esc(form)}.${esc(name)}"${v7rtDis()}>${entries.map((entry) => `<option value="${esc(entry.value)}"${value === String(entry.value) ? ' selected' : ''}>${esc(entry.label)}</option>`).join('')}</select></label>`;
+}
+function v7rtCheckField(form, name, label) {
+  const id = v7rtFieldId(form, name);
+  const checked = v7rtFormValue(form, name) === true;
+  return `<label class="v7rt-check" for="${esc(id)}"><input type="checkbox" id="${esc(id)}" data-v7rt-field="${esc(form)}.${esc(name)}"${checked ? ' checked' : ''}${v7rtDis()} /> <span>${esc(label)}</span></label>`;
+}
+function v7rtBadge(kind) { return kind === 'green' ? 'green' : kind === 'red' ? 'red' : kind === 'orange' ? 'orange' : 'neutral'; }
+function v7rtOutcomeBadge(outcome) {
+  const cls = outcome === 'selected' ? 'green' : outcome === 'wait' ? 'orange' : 'red';
+  return `<span class="badge ${cls}" data-v7rt-decision-outcome="${esc(outcome)}">${esc(outcome || 'unknown')}</span>`;
+}
+function v7rtEntryStatuses(entry) {
+  if (Array.isArray(entry?.statuses)) return entry.statuses.filter((s) => typeof s === 'string');
+  const st = v7IsRecord(entry?.status) ? entry.status : {};
+  return V7RT_INVENTORY_STATUSES.filter((key) => st[key] === true);
+}
+function v7rtLines(value) { return String(value ?? '').split('\n').map((s) => s.trim()).filter(Boolean); }
+function v7rtList(value) { return String(value ?? '').split(/[\n,]/).map((s) => s.trim()).filter(Boolean); }
+function v7rtParseJson(value, label) {
+  const text = String(value ?? '').trim();
+  if (!text) throw v7rtFormError(`${label} is empty. Nothing was sent.`);
+  try { return JSON.parse(text); } catch { throw v7rtFormError(`${label} is not valid JSON. Nothing was sent.`); }
+}
+function v7rtParseOptionalInt(value, label, { min = 0, max = 1000000000 } = {}) {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  if (!/^\d+$/.test(text)) throw v7rtFormError(`${label} must be a non-negative integer. Nothing was sent.`);
+  const n = Number(text);
+  if (!Number.isSafeInteger(n) || n < min || n > max) throw v7rtFormError(`${label} must be an integer between ${min} and ${max}. Nothing was sent.`);
+  return n;
+}
+function v7rtMaybeParseJsonList(value, label) {
+  const text = String(value ?? '').trim();
+  if (!text) return [];
+  if (text.startsWith('[')) {
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { throw v7rtFormError(`${label} looks like JSON but is not valid JSON. Nothing was sent.`); }
+    if (!Array.isArray(parsed)) throw v7rtFormError(`${label} JSON must be an array. Nothing was sent.`);
+    return parsed;
+  }
+  return v7rtLines(text);
+}
+function v7rtRoutingRevision() {
+  const ui = settingsV7RoutingUi;
+  return v7rtValidRevision(ui.routingInventory?.revision) ? ui.routingInventory.revision
+    : (v7rtValidRevision(ui.routingStatus?.revision) ? ui.routingStatus.revision : null);
+}
+function v7rtTeamRevision() {
+  const ui = settingsV7RoutingUi;
+  const candidates = [ui.teamStatus, ui.teamPlans, ui.teamReviews, ui.teamWorkspaces, ui.teamAgents, ui.planDetail];
+  for (const c of candidates) if (v7IsRecord(c) && v7rtValidRevision(c.revision)) return c.revision;
+  return null;
+}
+
+async function loadSettingsV7Routing(options = {}) {
+  void options;
+  const ui = settingsV7RoutingUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true; ui.blocked = true; ui.blockedKind = 'owner';
+    ui.blockedMessage = 'This account is signed in but is not the instance owner. V7 routing and Auto Team state cannot be read or changed; no request was sent.';
+    v7rtClearData();
+    paintSettingsV7RoutingPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  const seq = ++ui.loadSeq;
+  ui.loading = true;
+  paintSettingsV7RoutingPanel();
+  const results = await Promise.all(V7_ROUTING_LOAD_REQUESTS.map(async (request) => {
+    try { return { ...request, value: await api(request.path), error: null }; }
+    catch (error) { return { ...request, value: null, error: v7rtUiError(error, request.label) }; }
+  }));
+  if (seq !== ui.loadSeq) return false;
+  const ownerError = results.find((result) => result.error && result.error.kind === 'owner');
+  if (ownerError) {
+    ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+    ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = ownerError.error.message;
+    v7rtClearData();
+    paintSettingsV7RoutingPanel();
+    return false;
+  }
+  const validators = {
+    routingStatus: v7rtRoutingStatusValid,
+    routingInventory: v7rtRoutingInventoryValid,
+    teamStatus: v7rtTeamStatusValid,
+    teamWorkspaces: (raw) => v7rtListPayloadValid(raw, 'workspaces'),
+    teamAgents: (raw) => v7rtListPayloadValid(raw, 'agents'),
+    teamPlans: (raw) => v7rtListPayloadValid(raw, 'plans'),
+    teamReviews: (raw) => v7rtListPayloadValid(raw, 'reviews'),
+  };
+  const errors = {};
+  for (const result of results) {
+    if (result.error) errors[result.key] = result.error;
+    else if (!validators[result.key](result.value)) errors[result.key] = v7rtShapeError(result.label);
+    else ui[result.key] = result.value;
+  }
+  for (const result of results) if (errors[result.key]) ui[result.key] = null;
+  if (errors.teamPlans) { ui.planDetail = null; ui.planDetailError = null; }
+  ui.errors = errors;
+  ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now(); ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null;
+  paintSettingsV7RoutingPanel();
+  if (ui.selectedPlanId && !errors.teamPlans) await v7rtLoadPlanDetail(ui.selectedPlanId, { silent: true });
+  return true;
+}
+function refreshSettingsV7Routing() {
+  const ui = settingsV7RoutingUi;
+  ui.actionError = null; ui.actionNotice = null;
+  return loadSettingsV7Routing({ reason: 'manual-refresh' });
+}
+function paintSettingsV7RoutingPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-settings-v7-routing-body');
+  if (!body) return false;
+  const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? active.id : null;
+  const activeValue = active && typeof active.value === 'string' ? active.value : null;
+  body.innerHTML = settingsV7RoutingBodyHtml();
+  if (activeId) {
+    let el = null;
+    try { el = document.getElementById(activeId); } catch { el = null; }
+    if (el) {
+      if (activeValue !== null && el !== active && 'value' in el) { try { el.value = activeValue; } catch { /* best effort */ } }
+      try { if (typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* best effort */ }
+    }
+  }
+  return true;
+}
+function v7rtSectionLoading(key, label) {
+  const ui = settingsV7RoutingUi;
+  const error = ui.errors ? ui.errors[key] : null;
+  if (error) return v7rtErrorBoxHtml(error, key);
+  if (!ui[key]) return ui.loading
+    ? `<div class="v7-loading" role="status" data-v7rt-loading="${esc(key)}">Loading ${esc(label)} from the runtime…</div>`
+    : `<div class="v7-idle muted small" data-v7rt-idle="${esc(key)}">Not loaded yet. Choose Refresh to read the live runtime state.</div>`;
+  return '';
+}
+function v7rtJsonBlock(value, label) {
+  return `<details class="v7-details" data-v7rt-json="${esc(label)}"><summary>${esc(label)}</summary><pre class="v7rt-json">${esc(JSON.stringify(value, null, 2))}</pre></details>`;
+}
+
+// ---------------------------------------------------------------------------
+// Rendering — provider routing (status, inventory, policy, runtime, decide)
+// ---------------------------------------------------------------------------
+function v7rtRoutingStatusHtml() {
+  const ui = settingsV7RoutingUi;
+  if (v7rtSectionLoading('routingStatus', 'Routing status')) return v7rtSectionLoading('routingStatus', 'Routing status');
+  const rs = ui.routingStatus;
+  const runtime = v7IsRecord(rs.runtime) ? rs.runtime : {};
+  const policy = v7IsRecord(rs.policy) ? rs.policy : {};
+  const failureCount = v7IsRecord(runtime.failures) ? Object.keys(runtime.failures).length : 0;
+  const attemptCount = v7IsRecord(runtime.attempts) ? Object.keys(runtime.attempts).length : 0;
+  const spend = v7IsRecord(runtime.spend) ? runtime.spend : {};
+  return `<div class="v7-kpi-grid" data-v7rt-routing-kpis="1">
+      <div class="v7-kpi"><span class="muted small">Routing state revision</span><strong data-v7rt-routing-revision="1">${esc(String(rs.revision))}</strong><span class="muted small">saved ${esc(v7FmtWhen(rs.savedAt))} · schema ${esc(rs.schema || 'not reported')}</span></div>
+      <div class="v7-kpi"><span class="muted small">Inventory entries</span><strong data-v7rt-inventory-count="1">${v7FmtInt(rs.inventoryCount)}</strong><span class="muted small">stored observations only — never probed here</span></div>
+      <div class="v7-kpi"><span class="muted small">Policy</span><strong>${esc(policy.preference || 'balanced (default)')}</strong><span class="muted small">localOnly ${policy.localOnly === true ? 'true' : 'not set'} · spendCapMinor ${esc(String(policy.spendCapMinor ?? 'not set'))} · maxRetries ${esc(String(policy.maxRetries ?? 'not set'))}${Array.isArray(policy.allowedBillingRoutes) ? ` · allowed billing: ${esc(policy.allowedBillingRoutes.join(', ') || 'none')}` : ''}</span></div>
+      <div class="v7-kpi"><span class="muted small">Runtime observations</span><strong>${v7FmtInt(spend.totalMinor)} <span class="muted small">minor</span></strong><span class="muted small">failure records ${v7FmtInt(failureCount)} · attempt records ${v7FmtInt(attemptCount)} · spend tracked by provider/candidate (no FX)</span></div>
+    </div>
+    <p class="muted small" data-v7rt-entitlement-note="1"><strong>Entitlement is a stored observation, not an inference.</strong> unknown is never shown as entitled; a local billing route keeps the pure module's documented local default when the observer omitted entitlement. This page never probes a provider, validates a credential or prices a call.</p>
+    ${v7rtJsonBlock(policy, 'Routing policy JSON (as stored)')}
+    ${v7rtJsonBlock(runtime, 'Routing runtime observations JSON')}`;
+}
+
+function v7rtRoutingInventoryListHtml() {
+  const ui = settingsV7RoutingUi;
+  if (v7rtSectionLoading('routingInventory', 'Routing inventory')) return v7rtSectionLoading('routingInventory', 'Routing inventory');
+  const entries = ui.routingInventory.inventory.entries;
+  if (!entries.length) {
+    return `<p class="muted small" data-v7rt-inventory-empty="1">No inventory entries are stored yet. Add one below with the inventory editor — observations stay explicitly owner-supplied.</p>`;
+  }
+  return `<div class="v7-list" data-v7rt-inventory-list="1" data-v7rt-inventory-revision="${esc(String(ui.routingInventory.revision))}">${entries.map((entry) => {
+    const id = String(entry.id || '');
+    const statuses = v7rtEntryStatuses(entry);
+    const entitlement = v7IsRecord(entry.entitlement) ? entry.entitlement : {};
+    const failure = v7IsRecord(entry.failure) ? entry.failure : null;
+    const metrics = v7IsRecord(entry.metrics) ? entry.metrics : {};
+    return `<article class="v7-row" data-v7rt-entry="${esc(id)}" data-v7rt-entry-locality="${esc(entry.locality || '')}" data-v7rt-entry-entitlement="${esc(entitlement.status || 'unknown')}">
+        <div class="v7-row-head"><strong>${esc(entry.provider || 'provider not reported')} / ${esc(entry.model || 'model not reported')}</strong><span class="badge neutral">${esc(entry.locality || 'locality not reported')}</span><span class="badge ${entitlement.status === 'entitled' ? 'green' : entitlement.status === 'not_entitled' ? 'red' : 'orange'}" data-v7rt-entry-entitlement-badge="1">entitlement: ${esc(entitlement.status || 'unknown')}</span><span class="badge neutral">${esc(entry.billingRoute || 'unknown')} billing</span></div>
+        <dl class="v7-dl">
+          <dt>Candidate id</dt><dd><code>${esc(id)}</code></dd>
+          <dt>Observed statuses</dt><dd data-v7rt-entry-statuses="1">${statuses.length ? statuses.map((s) => `<span class="badge ${s === 'healthy' ? 'green' : s === 'offline' || s === 'exhausted' || s === 'rate_limited' ? 'red' : 'neutral'}">${esc(s)}</span>`).join(' ') : '<span class="badge orange">none observed — unknown</span>'}${statuses.length === 0 ? ' <span class="muted small">(no status flags were observed; not treated as healthy)</span>' : ''}</dd>
+          <dt>Entitlement</dt><dd>${esc(entitlement.status || 'unknown')}${entitlement.basis ? ` · basis ${esc(entitlement.basis)}` : ' · no basis recorded'}${entitlement.checkedAt ? ` · checked ${esc(v7FmtWhen(entitlement.checkedAt))}` : ' · not checked'}</dd>
+          <dt>Version / digest</dt><dd>${esc(entry.version || 'not reported')} · <code>${esc(entry.digest || 'no digest recorded')}</code></dd>
+          <dt>Context / memory</dt><dd>context ${v7FmtInt(entry.contextLimit)} tokens · memory ${v7FmtInt(entry.memoryFootprintMb)} MB · last check ${esc(v7FmtWhen(entry.lastCheckAt))}</dd>
+          <dt>Capabilities</dt><dd>${esc((Array.isArray(entry.capabilities) ? entry.capabilities : []).join(', ') || 'none recorded')}</dd>
+          <dt>Tools</dt><dd>${esc((Array.isArray(entry.tools) ? entry.tools : []).join(', ') || 'none recorded')}</dd>
+          <dt>Metrics</dt><dd>quality ${esc(String(metrics.quality ?? 'not measured'))} · success ${esc(String(metrics.successRate ?? 'not measured'))} · availability ${esc(String(metrics.availability ?? 'not measured'))} · latency ${esc(String(metrics.latencyMs ?? 'not measured'))} ms · marginal ${esc(String(metrics.marginalCostPer1KMinor ?? 'not measured'))} minor/1K · samples ${esc(String(metrics.samples ?? 'not measured'))}</dd>
+          <dt>Failure</dt><dd>${failure ? `kind ${esc(failure.kind || 'unknown')}${failure.message ? ` — ${esc(failure.message)}` : ''}${failure.retryAt ? ` · retry at ${esc(v7FmtWhen(failure.retryAt))}` : ''}` : 'none recorded'}</dd>
+        </dl>
+        <div class="v7-toolbar"><button type="button" class="btn small" data-v7rt-action="entry-edit" data-v7rt-entry-id="${esc(id)}"${v7rtDis()}>Load into inventory editor</button></div>
+        ${v7rtJsonBlock(entry, 'Stored observation JSON')}
+      </article>`;
+  }).join('')}</div>`;
+}
+
+function v7rtInventoryEditorHtml() {
+  const ui = settingsV7RoutingUi;
+  if (ui.errors.routingInventory || !ui.routingInventory) return '';
+  const dis = v7rtDis();
+  return `<div class="v7-limit-form v7rt-form" data-v7rt-form="inventory" data-v7rt-inventory-editor="1">
+      <div class="v7-form-title"><strong>Add or replace an inventory entry</strong><span class="muted small">PUT /api/v1/v7/routing/inventory/:id · full replace · sends expectedRevision ${esc(String(v7rtRoutingRevision() ?? 'not loaded'))}</span></div>
+      ${v7rtTextArea('entry', 'json', 'Inventory entry JSON (the entry id becomes the path id)', { rows: 10, mono: true, placeholder: 'Load the template or an existing entry to edit' })}
+      <div class="v7-form-actions">
+        <button type="button" class="btn" data-v7rt-action="entry-template"${dis}>Load template</button>
+        <button type="button" class="btn primary" data-v7rt-action="entry-save"${dis}>${ui.busy === 'Save inventory entry' ? 'Saving…' : 'Save inventory entry (PUT)'}</button>
+        <span class="muted small">A full replace: include every field you want kept. Omit <code>entitlement</code> only when you mean the module's documented default; supplied entitlement is always stored as observed. No provider is called.</span>
+      </div>
+    </div>`;
+}
+
+function v7rtRoutingSectionHtml() {
+  const ui = settingsV7RoutingUi;
+  return `<section class="v7-section" data-v7rt-section="routing" aria-labelledby="v3-v7rt-routing-title">
+      <div class="v7-section-head"><div><h4 id="v3-v7rt-routing-title">Provider routing (B2)</h4><p class="muted small">GET /api/v1/v7/routing/status and /inventory — owner-supplied observations, independent status dimensions and no automatic entitlement inference. Routing decisions are advisory records: nothing here calls a provider, spends money or dispatches work.</p></div></div>
+      ${v7rtRoutingStatusHtml()}
+      ${v7rtSectionLoading('routingInventory', 'Routing inventory') === '' && ui.routingInventory ? `<div class="v7-subhead">Inventory — ${v7FmtInt(ui.routingInventory.inventory.entries.length)} entr${ui.routingInventory.inventory.entries.length === 1 ? 'y' : 'ies'} at revision ${esc(String(ui.routingInventory.revision))}</div>` : ''}
+      ${v7rtRoutingInventoryListHtml()}
+      ${v7rtInventoryEditorHtml()}
+    </section>`;
+}
+
+function v7rtDecisionRequestFromForm() {
+  const f = settingsV7RoutingUi.forms.decide;
+  const request = {};
+  const mode = f.mode === 'strict' ? 'strict' : 'auto';
+  request.mode = mode;
+  if (mode === 'strict') {
+    const modelId = String(f.modelId || '').trim();
+    if (!modelId) throw v7rtFormError('Strict mode requires an explicit model id (request.modelId). Nothing was sent.');
+    request.modelId = modelId;
+    if (String(f.provider || '').trim()) request.provider = String(f.provider).trim();
+  }
+  if (f.preference) request.preference = String(f.preference);
+  if (f.sensitivity) request.sensitivity = String(f.sensitivity);
+  if (String(f.requiredCapabilities || '').trim()) request.requiredCapabilities = v7rtList(f.requiredCapabilities);
+  if (String(f.requiredTools || '').trim()) request.requiredTools = v7rtList(f.requiredTools);
+  const contextTokens = v7rtParseOptionalInt(f.contextTokens, 'Context tokens', { max: 100000000 });
+  if (contextTokens !== null) request.contextTokens = contextTokens;
+  const memoryBudgetMb = v7rtParseOptionalInt(f.memoryBudgetMb, 'Memory budget (MB)', { max: 100000000 });
+  if (memoryBudgetMb !== null) request.memoryBudgetMb = memoryBudgetMb;
+  const minQuality = v7rtParseOptionalInt(f.minQuality, 'Minimum quality', { max: 100 });
+  if (minQuality !== null) request.minQuality = minQuality;
+  const budgetLimitMinor = v7rtParseOptionalInt(f.budgetLimitMinor, 'Budget limit (minor)');
+  if (budgetLimitMinor !== null) request.budgetLimitMinor = budgetLimitMinor;
+  const estimatedTokens = v7rtParseOptionalInt(f.estimatedTokens, 'Estimated tokens', { max: 100000000 });
+  if (estimatedTokens !== null) request.estimatedTokens = estimatedTokens;
+  if (f.localOnly === true) request.localOnly = true;
+  if (String(f.excludeCandidateIds || '').trim()) request.excludeCandidateIds = v7rtList(f.excludeCandidateIds);
+  return request;
+}
+
+function v7rtDecisionHtml() {
+  const ui = settingsV7RoutingUi;
+  if (ui.decisionError) return `<div class="v7-alert" role="alert" data-v7rt-decision-error="1"><strong>Decision failed.</strong> ${esc(ui.decisionError)}</div>`;
+  const d = ui.decision;
+  if (!d) return '';
+  const selected = v7IsRecord(d.selected) ? d.selected : null;
+  const blockers = Array.isArray(d.blockers) ? d.blockers : [];
+  const rejected = Array.isArray(d.rejected) ? d.rejected : [];
+  const options = Array.isArray(d.options) ? d.options : [];
+  const counts = v7IsRecord(d.counts) ? d.counts : {};
+  const strict = v7IsRecord(d.strict) ? d.strict : null;
+  return `<section class="v7-section" data-v7rt-section="decision-result" data-v7rt-decision-result="1" aria-labelledby="v3-v7rt-decision-result-title">
+      <div class="v7-section-head"><div><h4 id="v3-v7rt-decision-result-title">Decision result — read-only</h4><p class="muted small">POST /api/v1/v7/routing/decide never writes state and never calls a provider. Outcome: ${v7rtOutcomeBadge(d.outcome)} · mode ${esc(d.mode || 'not reported')} · preference ${esc(d.preference || 'not reported')} · localOnly ${d.localOnly === true ? 'true' : 'false'} · decided ${esc(v7FmtWhen(d.decidedAt))}</p></div></div>
+      <p data-v7rt-decision-reason="1"><strong>Reason:</strong> ${esc(d.reason || 'no reason reported')}</p>
+      <div class="v7-kpi-grid" data-v7rt-decision-counts="1">
+        <div class="v7-kpi"><span class="muted small">Inventory evaluated</span><strong>${v7FmtInt(counts.inventory)}</strong><span class="muted small">evaluated ${v7FmtInt(counts.evaluated)} · eligible ${v7FmtInt(counts.eligible)}</span></div>
+        <div class="v7-kpi"><span class="muted small">Wait until</span><strong>${esc(d.waitUntil ? v7FmtWhen(d.waitUntil) : 'not waiting')}</strong><span class="muted small">${d.waitUntil ? esc(String(d.waitUntil)) : 'no retry time reported'}</span></div>
+        <div class="v7-kpi"><span class="muted small">Rejected / blockers / options</span><strong>${v7FmtInt(rejected.length)} / ${v7FmtInt(blockers.length)} / ${v7FmtInt(options.length)}</strong><span class="muted small">owner options never apply themselves</span></div>
+      </div>
+      ${selected ? `<div class="v7-row" data-v7rt-selected="${esc(selected.candidateId || '')}">
+        <div class="v7-row-head"><strong>Selected: ${esc(selected.provider || '?')} / ${esc(selected.model || '?')}</strong><span class="badge green">${esc(selected.locality || 'locality unknown')}</span><span class="badge neutral">${esc(selected.billingRoute || 'unknown')} billing</span></div>
+        <dl class="v7-dl"><dt>Candidate</dt><dd><code>${esc(selected.candidateId || 'not reported')}</code></dd><dt>Score</dt><dd>${esc(String(selected.score ?? 'not reported'))} (${esc(d.preference || 'preference')})</dd><dt>Estimated cost</dt><dd>${esc(String(selected.estimatedCostMinor ?? 'not reported'))} minor units · ${esc(String(selected.estimatedTokens ?? 'not reported'))} tokens</dd><dt>Measured inputs</dt><dd>quality ${esc(String(selected.quality ?? '—'))} · success ${esc(String(selected.successRate ?? '—'))} · availability ${esc(String(selected.availability ?? '—'))} · latency ${esc(String(selected.latencyMs ?? '—'))} ms · marginal ${esc(String(selected.marginalCostPer1KMinor ?? '—'))} minor/1K</dd><dt>Version / digest</dt><dd>${esc(selected.version || 'not reported')} · <code>${esc(selected.digest || 'no digest')}</code></dd></dl>
+      </div>` : '<p class="muted small" data-v7rt-selected-none="1">No candidate was selected — see blockers and owner options below.</p>'}
+      ${strict ? `<p class="muted small" data-v7rt-strict="1">Strict: requested model <code>${esc(strict.requestedModelId || 'not reported')}</code> · provider ${esc(strict.provider || 'any')} · matched ${esc((strict.matchedCandidateIds || []).join(', ') || 'none')} · fixed ${strict.fixed === true ? 'true' : 'false'} — strict never substitutes another model automatically.</p>` : ''}
+      <div class="v7-subhead">Blockers (${v7FmtInt(blockers.length)})</div>
+      ${blockers.length ? `<ul class="v7-compact-list" data-v7rt-blockers="1">${blockers.map((b) => `<li data-v7rt-blocker-code="${esc(b.code || '')}"><strong>${esc(b.code || 'blocker')}</strong>${b.candidateId ? ` · <code>${esc(b.candidateId)}</code>` : ''} — ${esc(b.message || 'no detail')}${b.waitUntil ? ` · wait until ${esc(String(b.waitUntil))}` : ''}</li>`).join('')}</ul>` : '<p class="muted small" data-v7rt-blockers-empty="1">No blockers.</p>'}
+      <div class="v7-subhead">Rejected alternatives (${v7FmtInt(rejected.length)})</div>
+      ${rejected.length ? `<ul class="v7-compact-list" data-v7rt-rejected="1">${rejected.map((r) => `<li data-v7rt-rejected-code="${esc(r.code || '')}"><code>${esc(r.candidateId || '?')}</code> · ${esc(r.provider || '?')}/${esc(r.model || '?')} — <strong>${esc(r.code || 'rejected')}</strong>${Array.isArray(r.codes) && r.codes.length > 1 ? ` (${esc(r.codes.join(', '))})` : ''}: ${esc(r.reason || 'no reason')}${r.retryAt ? ` · retry at ${esc(String(r.retryAt))}` : ''}</li>`).join('')}</ul>` : '<p class="muted small" data-v7rt-rejected-empty="1">No rejected alternatives.</p>'}
+      <div class="v7-subhead">Owner options (${v7FmtInt(options.length)})</div>
+      ${options.length ? `<ul class="v7-compact-list" data-v7rt-options="1">${options.map((o) => `<li data-v7rt-option-code="${esc(o.code || '')}"><strong>${esc(o.code || 'option')}</strong> — ${esc(o.label || '')}${o.requiresOwner === true ? ' · requires an explicit owner decision' : ''}${Array.isArray(o.providers) && o.providers.length ? ` · providers ${esc(o.providers.join(', '))}` : ''}</li>`).join('')}</ul>` : '<p class="muted small" data-v7rt-options-empty="1">No owner options offered.</p>'}
+      ${d.handoff ? v7rtJsonBlock(d.handoff, 'Decision handoff guard detail') : ''}
+      ${v7rtJsonBlock({ decidedAt: d.decidedAt, outcome: d.outcome, reason: d.reason, counts: d.counts, eligibleCandidateIds: d.eligibleCandidateIds, strict: d.strict }, 'Decision summary JSON')}
+    </section>`;
+}
+
+function v7rtDecisionSectionHtml() {
+  const ui = settingsV7RoutingUi;
+  if (ui.errors.routingStatus || ui.errors.routingInventory || !ui.routingStatus || !ui.routingInventory) {
+    return `<section class="v7-section" data-v7rt-section="decision" aria-labelledby="v3-v7rt-decision-title"><div class="v7-section-head"><div><h4 id="v3-v7rt-decision-title">Routing decision tester</h4><p class="muted small">The tester needs the real routing state first; it is unavailable while status or inventory failed to load.</p></div></div></section>`;
+  }
+  return `<section class="v7-section" data-v7rt-section="decision" aria-labelledby="v3-v7rt-decision-title">
+      <div class="v7-section-head"><div><h4 id="v3-v7rt-decision-title">Routing decision tester — read-only</h4><p class="muted small">Form fields map to the documented <code>request</code> keys of POST /api/v1/v7/routing/decide: mode, modelId/provider (strict), preference, sensitivity, requiredCapabilities, requiredTools, contextTokens, memoryBudgetMb, minQuality, budgetLimitMinor, estimatedTokens, excludeCandidateIds, localOnly. Sensitivity confidential and above, or localOnly, stays local. No provider is called and nothing is persisted.</p></div></div>
+      <div class="v7-limit-form v7rt-form" data-v7rt-form="decide" data-v7rt-decision-form="1">
+        ${v7rtSelectField('decide', 'mode', 'Mode', [{ value: 'auto', label: 'auto — rank eligible candidates' }, { value: 'strict', label: 'strict — explicit model, never substituted' }])}
+        ${v7rtTextField('decide', 'modelId', 'Strict model id (required for strict)', { placeholder: 'e.g. model id or candidate id' })}
+        ${v7rtTextField('decide', 'provider', 'Strict provider (optional)', { placeholder: 'e.g. ollama' })}
+        ${v7rtSelectField('decide', 'preference', 'Preference (blank = stored policy)', [{ value: '', label: 'stored policy' }, ...V7RT_PREFERENCES.map((p) => ({ value: p, label: p }))])}
+        ${v7rtSelectField('decide', 'sensitivity', 'Sensitivity (blank = internal)', [{ value: '', label: 'internal (default)' }, ...V7RT_SENSITIVITIES.map((s) => ({ value: s, label: s }))])}
+        ${v7rtTextField('decide', 'requiredCapabilities', 'Required capabilities (comma separated)', { placeholder: 'code, tools' })}
+        ${v7rtTextField('decide', 'requiredTools', 'Required tools (comma separated)', { placeholder: 'read, search' })}
+        ${v7rtTextField('decide', 'contextTokens', 'Context tokens (≥0 integer)', { attrs: ' inputmode="numeric"' })}
+        ${v7rtTextField('decide', 'memoryBudgetMb', 'Memory budget MB (≥0 integer)', { attrs: ' inputmode="numeric"' })}
+        ${v7rtTextField('decide', 'minQuality', 'Minimum quality 0–100', { attrs: ' inputmode="numeric"' })}
+        ${v7rtTextField('decide', 'budgetLimitMinor', 'Task budget limit (minor units)', { attrs: ' inputmode="numeric"' })}
+        ${v7rtTextField('decide', 'estimatedTokens', 'Estimated tokens (≥0 integer)', { attrs: ' inputmode="numeric"' })}
+        ${v7rtTextField('decide', 'excludeCandidateIds', 'Exclude candidates (comma separated)', { placeholder: 'candidate ids' })}
+        <div class="v7rt-wide">${v7rtCheckField('decide', 'localOnly', 'localOnly — never route this request to a remote candidate')}</div>
+        <div class="v7-form-actions">
+          <button type="button" class="btn primary" data-v7rt-action="decide"${v7rtDis()}>${ui.busy === 'Decide' ? 'Deciding…' : 'Decide (read-only POST)'}</button>
+          <span class="muted small">Sends only the whitelisted request fields you filled in. An invalid number sends nothing. The response is shown as outcome, selected, reason, rejected, blockers and options.</span>
+        </div>
+      </div>
+      ${v7rtDecisionHtml()}
+    </section>`;
+}
+
+function v7rtRoutingHandoffHtml() {
+  const ui = settingsV7RoutingUi;
+  if (ui.routingHandoffError) return `<div class="v7-alert" role="alert" data-v7rt-routing-handoff-error="1"><strong>Handoff plan failed.</strong> ${esc(ui.routingHandoffError)}</div>`;
+  const h = ui.routingHandoff;
+  if (!h) return '';
+  const blockers = Array.isArray(h.blockers) ? h.blockers : [];
+  const options = Array.isArray(h.options) ? h.options : [];
+  const checkpoint = v7IsRecord(h.checkpoint) ? h.checkpoint : null;
+  return `<div class="v7-row" data-v7rt-routing-handoff-result="1" data-v7rt-routing-handoff-allowed="${h.allowed === true ? 'true' : 'false'}">
+      <div class="v7-row-head"><strong>Handoff plan: ${h.allowed === true ? 'allowed' : 'blocked'}</strong><span class="badge ${h.allowed === true ? 'green' : 'red'}">${esc(h.code || h.outcome || 'no code')}</span><span class="badge neutral">read-only preview</span></div>
+      <p>${esc(h.reason || 'no reason reported')}</p>
+      <dl class="v7-dl"><dt>From</dt><dd><code>${esc(h.from?.candidateId || 'not reported')}</code>${h.from?.provider ? ` · ${esc(h.from.provider)}/${esc(h.from.model || '?')}` : ''}</dd><dt>To</dt><dd>${h.to ? `<code>${esc(h.to.candidateId || '?')}</code> · ${esc(h.to.provider || '?')}/${esc(h.to.model || '?')} · ${esc(h.to.locality || 'locality unknown')} · est. ${esc(String(h.to.estimatedCostMinor ?? 'not reported'))} minor` : 'no destination selected'}</dd><dt>Decided</dt><dd>${esc(v7FmtWhen(h.decidedAt))}</dd></dl>
+      ${blockers.length ? `<ul class="v7-compact-list">${blockers.map((b) => `<li><strong>${esc(b.code || 'blocker')}</strong> — ${esc(b.message || 'no detail')}</li>`).join('')}</ul>` : '<p class="muted small">No blockers reported.</p>'}
+      ${options.length ? `<p class="muted small">Options: ${esc(options.map((o) => o.code || o.label || 'option').join(', '))}</p>` : ''}
+      ${checkpoint ? `<p class="muted small" data-v7rt-checkpoint-redaction="1">Reconciled checkpoint <code>${esc(checkpoint.id || '?')}</code> · omitted credential-looking fields: ${esc((Array.isArray(checkpoint.omittedFields) ? checkpoint.omittedFields : []).join(', ') || 'none reported')} · summary only (credential-stripped by the server).</p>${v7rtJsonBlock(checkpoint, 'Redacted checkpoint summary JSON')}` : '<p class="muted small" data-v7rt-checkpoint-redaction="1">No reconciled checkpoint summary was returned — an unreconciled checkpoint is never accepted for a handoff.</p>'}
+    </div>`;
+}
+
+function v7rtRoutingHandoffSectionHtml() {
+  const ui = settingsV7RoutingUi;
+  const ready = !ui.errors.routingStatus && !ui.errors.routingInventory && ui.routingStatus && ui.routingInventory;
+  return `<section class="v7-section" data-v7rt-section="routing-handoff" aria-labelledby="v3-v7rt-routing-handoff-title">
+      <div class="v7-section-head"><div><h4 id="v3-v7rt-routing-handoff-title">Provider handoff preview — read-only + checkpoint redaction</h4><p class="muted small">POST /api/v1/v7/routing/handoff/plan validates a handoff checkpoint and plans a provider handoff with the same auto/strict/local-only/cap rules. An unreconciled checkpoint always returns allowed:false. The returned checkpoint summary is credential-stripped server-side; omitted fields are named. Nothing is called or persisted.</p></div></div>
+      ${ready ? `<div class="v7-limit-form v7rt-form" data-v7rt-form="routingHandoff">
+        ${v7rtTextArea('routingHandoff', 'checkpoint', 'Handoff checkpoint JSON (id, revision, baseCommit, reconciled, reconciledAt, unresolvedAttempts/outstandingCharges/uncertainExternalActions)', { rows: 6, mono: true, placeholder: '{"id":"cp-1","revision":3,"baseCommit":"abc123","reconciled":true,"reconciledAt":"2026-12-22T10:00:00.000Z","apiKey":"never-copied"}' })}
+        ${v7rtTextField('routingHandoff', 'fromCandidateId', 'From candidate id (required)', { placeholder: 'candidate id' })}
+        <div class="v7-form-actions"><button type="button" class="btn primary" data-v7rt-action="routing-handoff"${v7rtDis()}>${ui.busy === 'Preview routing handoff' ? 'Previewing…' : 'Preview handoff (read-only)'}</button><span class="muted small">The server is the validator; an invalid checkpoint JSON sends nothing. Credential-looking keys/values are stripped from the returned summary and listed in omittedFields.</span></div>
+      </div>` : '<p class="muted small">The preview needs the real routing state first; it is unavailable while status or inventory failed to load.</p>'}
+      ${v7rtRoutingHandoffHtml()}
+    </section>`;
+}
+
+// ---------------------------------------------------------------------------
+// Rendering — Auto Team (status, workspaces, agents, plans, ownership, handoff, review)
+// ---------------------------------------------------------------------------
+function v7rtTeamStatusHtml() {
+  const ui = settingsV7RoutingUi;
+  if (v7rtSectionLoading('teamStatus', 'Auto Team status')) return v7rtSectionLoading('teamStatus', 'Auto Team status');
+  const ts = ui.teamStatus;
+  const counts = v7IsRecord(ts.counts) ? ts.counts : {};
+  return `<div class="v7-kpi-grid" data-v7rt-team-kpis="1">
+      <div class="v7-kpi"><span class="muted small">Auto Team state revision</span><strong data-v7rt-team-revision="1">${esc(String(ts.revision))}</strong><span class="muted small">saved ${esc(v7FmtWhen(ts.savedAt))}</span></div>
+      <div class="v7-kpi"><span class="muted small">Workspaces / plans</span><strong>${v7FmtInt(counts.workspaces)} / ${v7FmtInt(counts.plans)}</strong><span class="muted small">active plans ${v7FmtInt(counts.activePlans)}</span></div>
+      <div class="v7-kpi"><span class="muted small">Ownerships / handoffs</span><strong>${v7FmtInt(counts.ownerships)} / ${v7FmtInt(counts.handoffs)}</strong><span class="muted small">planning records only — no execution</span></div>
+      <div class="v7-kpi"><span class="muted small">Reviews / agents</span><strong>${v7FmtInt(counts.reviews)} / ${v7FmtInt(counts.agents)}</strong><span class="muted small">roles: ${esc((Array.isArray(ts.roles) ? ts.roles : []).join(', ') || 'not reported')}</span></div>
+    </div>
+    <p class="muted small">Assignment, activation, ownership and handoff are planning/ownership records only: no route creates a prompt, schedule, provider call, spend or delegation. All mutations below send the latest expectedRevision${v7rtValidRevision(ui.teamStatus?.revision) ? ` (team revision ${esc(String(ui.teamStatus.revision))})` : ''} and re-read live state afterwards.</p>`;
+}
+
+function v7rtWorkspacesHtml() {
+  const ui = settingsV7RoutingUi;
+  if (v7rtSectionLoading('teamWorkspaces', 'Auto Team workspaces')) return v7rtSectionLoading('teamWorkspaces', 'Auto Team workspaces');
+  const list = ui.teamWorkspaces.workspaces;
+  if (!list.length) return '<p class="muted small" data-v7rt-workspaces-empty="1">No workspace team template config exists yet. Create one below before creating a plan — plans always come from an explicit per-workspace template.</p>';
+  return `<div class="v7-list" data-v7rt-workspaces="1">${list.map((ws) => {
+    const templates = v7IsRecord(ws.templates) ? ws.templates : {};
+    const workflows = Array.isArray(ws.workflows) ? ws.workflows : [];
+    return `<article class="v7-row" data-v7rt-workspace="${esc(ws.workspaceId || '')}">
+        <div class="v7-row-head"><strong><code>${esc(ws.workspaceId || 'workspace not reported')}</code></strong><span class="badge neutral">${esc(ws.schema || 'schema not reported')}</span></div>
+        <dl class="v7-dl">
+          <dt>Manual template</dt><dd>${esc(v7IsRecord(templates.manual) ? (templates.manual.name || 'Manual team') : 'not reported')} · roles ${esc(((templates.manual && templates.manual.roles) || []).join(', ') || 'none')}</dd>
+          <dt>Automatic template</dt><dd>${esc(v7IsRecord(templates.automatic) ? (templates.automatic.name || 'Automatic team') : 'not reported')} · roles ${esc(((templates.automatic && templates.automatic.roles) || []).join(', ') || 'none')}</dd>
+          <dt>Workflow refs</dt><dd>${workflows.length ? workflows.map((w) => `<code>${esc(w.id || '?')}</code> → ${esc(w.ref || '?')} (${w.enabled === false ? 'disabled' : 'enabled'})`).join(' · ') : 'none attached'} <span class="muted small">— references are carried opaquely and never executed here</span></dd>
+        </dl>
+      </article>`;
+  }).join('')}</div>`;
+}
+
+function v7rtAgentsHtml() {
+  const ui = settingsV7RoutingUi;
+  if (v7rtSectionLoading('teamAgents', 'Auto Team agents')) return v7rtSectionLoading('teamAgents', 'Auto Team agents');
+  const agents = ui.teamAgents.agents;
+  return `${agents.length ? `<ul class="v7-compact-list" data-v7rt-agents="1">${agents.map((agent) => `<li data-v7rt-agent="${esc(agent.id || '')}"><code>${esc(agent.id || '?')}</code>${agent.name ? ` · ${esc(agent.name)}` : ''}${agent.provider ? ` · ${esc(agent.provider)}` : ''} · roles ${esc((Array.isArray(agent.roles) ? agent.roles : []).join(', ') || 'any')} · capabilities ${esc((Array.isArray(agent.capabilities) ? agent.capabilities : []).join(', ') || 'none')} · tools ${esc((Array.isArray(agent.tools) ? agent.tools : []).join(', ') || 'any')} · ${agent.available === false ? 'unavailable' : 'available'}${agent.costLimit !== undefined && agent.costLimit !== null ? ` · costLimit ${esc(String(agent.costLimit))}` : ''}${agent.independent === true ? ' · independent' : ''}</li>`).join('')}</ul>` : '<p class="muted small" data-v7rt-agents-empty="1">No planning agents are registered. Assignment needs a registry (or agents supplied on the call); register capability metadata below.</p>'}
+    <div class="v7-limit-form v7rt-form" data-v7rt-form="agents">
+      <div class="v7-form-title"><strong>Planning agent registry (owner-supplied metadata)</strong><span class="muted small">PUT /api/v1/v7/team/agents · capability/cost/depth metadata only — never runtime permissions</span></div>
+      ${v7rtTextArea('agentsEdit', 'json', 'Agents registry JSON array (id, name?, provider?, capabilities, roles?, tools?, available?, enabled?, costLimit?, maxDelegationDepth?, independent?)', { rows: 5, mono: true, placeholder: 'Load the current registry or paste an array' })}
+      <div class="v7-form-actions"><button type="button" class="btn" data-v7rt-action="agents-load"${v7rtDis()}>Load current registry</button><button type="button" class="btn" data-v7rt-action="agents-example"${v7rtDis()}>Load example</button><button type="button" class="btn primary" data-v7rt-action="agents-save"${v7rtDis()}>${ui.busy === 'Save agent registry' ? 'Saving…' : 'Save agent registry (PUT)'}</button></div>
+    </div>`;
+}
+
+function v7rtPlansListHtml() {
+  const ui = settingsV7RoutingUi;
+  if (v7rtSectionLoading('teamPlans', 'Auto Team plans')) return v7rtSectionLoading('teamPlans', 'Auto Team plans');
+  const plans = ui.teamPlans.plans;
+  if (!plans.length) return '<p class="muted small" data-v7rt-plans-empty="1">No team plans exist yet. Create one below from a workspace template.</p>';
+  return `<div class="v7-list" data-v7rt-plans="1">${plans.map((plan) => {
+    const tasks = Array.isArray(plan.tasks) ? plan.tasks : [];
+    const owned = tasks.filter((t) => t && t.owner).length;
+    const selected = ui.selectedPlanId === plan.id;
+    return `<article class="v7-row" data-v7rt-plan="${esc(plan.id || '')}" data-v7rt-plan-status="${esc(plan.status || '')}">
+        <div class="v7-row-head"><strong>${esc(plan.goal || 'goal not reported')}</strong><span class="badge ${plan.status === 'active' ? 'green' : 'orange'}">${esc(plan.status || 'status not reported')}</span><span class="badge neutral">revision ${esc(String(plan.revision ?? '?'))}</span>${selected ? '<span class="badge neutral">selected</span>' : ''}</div>
+        <p class="muted small"><code>${esc(plan.id || '?')}</code> · workspace <code>${esc(plan.workspaceId || '?')}</code> · ${esc(plan.template?.mode || 'template?')} template · ${esc(plan.complexity || 'complexity?')} · tasks ${v7FmtInt(tasks.length)} (owned ${v7FmtInt(owned)})</p>
+        <div class="v7-toolbar"><button type="button" class="btn small" data-v7rt-action="plan-open" data-v7rt-plan-id="${esc(plan.id || '')}"${v7rtDis()}>${selected ? 'Reload plan detail' : 'Open plan detail'}</button></div>
+      </article>`;
+  }).join('')}</div>`;
+}
+
+function v7rtCreatePlanFormHtml() {
+  const ui = settingsV7RoutingUi;
+  const ready = !ui.errors.teamStatus && !ui.errors.teamPlans && ui.teamStatus && ui.teamPlans;
+  if (!ready) return '';
+  return `<div class="v7-limit-form v7rt-form" data-v7rt-form="plan" data-v7rt-plan-create-form="1">
+      <div class="v7-form-title"><strong>Create a draft plan from a workspace template</strong><span class="muted small">POST /api/v1/v7/team/plans · expectedRevision ${esc(String(v7rtTeamRevision() ?? 'not loaded'))}</span></div>
+      ${v7rtTextField('plan', 'workspaceId', 'Workspace id (needs a team template config)', { placeholder: 'workspace id' })}
+      ${v7rtTextField('plan', 'planId', 'Plan id (optional — the server derives one)', { placeholder: 'blank = derived' })}
+      ${v7rtTextField('plan', 'goal', 'Goal (required)', { wide: true, placeholder: 'What should this team plan deliver?' })}
+      ${v7rtSelectField('plan', 'template', 'Template mode', V7RT_TEMPLATE_MODES)}
+      ${v7rtSelectField('plan', 'complexity', 'Complexity', V7RT_COMPLEXITIES)}
+      ${v7rtTextArea('plan', 'tasks', 'Tasks JSON array (id, deliverable, role, allowedFiles, allowedTools, estimatedCost, deadline, test, stopCondition, dependsOn, requiredCapabilities, writeFiles?, delegationDepth?)', { rows: 8, mono: true, placeholder: 'Load the example, then edit it' })}
+      <div class="v7-form-actions"><button type="button" class="btn" data-v7rt-action="plan-example-tasks"${v7rtDis()}>Load example tasks</button><button type="button" class="btn primary" data-v7rt-action="plan-create"${v7rtDis()}>${ui.busy === 'Create plan' ? 'Creating…' : 'Create draft plan'}</button><span class="muted small">The runtime validates roles, allowed file scope, envelope tools/cost and the dependency graph. A dependency cycle returns 400 dependency/cycle and is shown as a real error — nothing is created. The founder envelope defaults to read-only tools and zero cost.</span></div>
+    </div>`;
+}
+
+function v7rtOwnershipHtml(ownership) {
+  if (!v7IsRecord(ownership)) return '<p class="muted small" data-v7rt-ownership-empty="1">No ownership state is recorded for this plan.</p>';
+  const grants = v7IsRecord(ownership.grants) ? Object.values(ownership.grants) : [];
+  return `<div class="v7-row" data-v7rt-ownership="1" data-v7rt-ownership-epoch="${esc(String(ownership.epoch ?? ''))}">
+      <div class="v7-row-head"><strong>Ownership state</strong><span class="badge neutral">epoch ${esc(String(ownership.epoch ?? '?'))}</span><span class="badge neutral">${v7FmtInt(grants.length)} grant${grants.length === 1 ? '' : 's'}</span></div>
+      ${grants.length ? `<ul class="v7-compact-list" data-v7rt-grants="1">${grants.map((g) => `<li data-v7rt-grant="${esc(g.resource || '')}"><code>${esc(g.resource || '?')}</code> → owner <code>${esc(g.owner || '?')}</code> · epoch ${esc(String(g.epoch ?? '?'))} · token <code>${esc(g.token || '?')}</code></li>`).join('')}</ul>` : '<p class="muted small" data-v7rt-grants-empty="1">No grants are held. Grant ownership on a plan write scope below.</p>'}
+      <details class="v7-details"><summary>Ownership history (${v7FmtInt(Array.isArray(ownership.history) ? ownership.history.length : 0)})</summary><pre class="v7rt-json">${esc(JSON.stringify(ownership.history || [], null, 2))}</pre></details>
+    </div>`;
+}
+
+function v7rtHandoffsHtml(handoffs) {
+  const list = Array.isArray(handoffs) ? handoffs : [];
+  if (!list.length) return '<p class="muted small" data-v7rt-handoffs-empty="1">No handoffs have been issued for this plan.</p>';
+  return `<div class="v7-list" data-v7rt-handoffs="1">${list.map((h) => `<article class="v7-row" data-v7rt-handoff="${esc(h.id || '')}">
+      <div class="v7-row-head"><strong>Handoff <code>${esc(h.id || '?')}</code></strong><span class="badge neutral">task ${esc(h.taskId || '?')}</span><span class="badge ${h.from === h.to ? 'red' : 'green'}">${esc(h.from || '?')} → ${esc(h.to || '?')}</span></div>
+      <dl class="v7-dl">
+        <dt>Base commit</dt><dd><code>${esc(h.baseCommit || 'not reported')}</code> · goal rev ${esc(String(h.goalRevision ?? '?'))} · epoch ${esc(String(h.ownershipEpoch ?? '?'))} · created ${esc(v7FmtWhen(h.createdAt))}</dd>
+        <dt>Changed files</dt><dd>${esc((Array.isArray(h.changedFiles) ? h.changedFiles : []).join(', ') || 'none')}</dd>
+        <dt>Next step</dt><dd>${esc(h.nextStep || 'not reported')}</dd>
+        <dt>Evidence</dt><dd>${esc((Array.isArray(h.evidence) ? h.evidence : []).map((e) => (typeof e === 'string' ? e : JSON.stringify(e))).join(' · ') || 'none')}</dd>
+        <dt>Accepted decisions</dt><dd>${esc((Array.isArray(h.acceptedDecisions) ? h.acceptedDecisions : []).map((e) => (typeof e === 'string' ? e : JSON.stringify(e))).join(' · ') || 'none')}</dd>
+        <dt>Outstanding questions</dt><dd>${esc((Array.isArray(h.outstandingQuestions) ? h.outstandingQuestions : []).map((e) => (typeof e === 'string' ? e : JSON.stringify(e))).join(' · ') || 'none')}</dd>
+        <dt>Server redaction</dt><dd data-v7rt-handoff-redaction="1">redactedFields: ${esc((Array.isArray(h.redactedFields) ? h.redactedFields : []).join(', ') || 'none')} · omittedFields: ${esc((Array.isArray(h.omittedFields) ? h.omittedFields : []).join(', ') || 'none')} · invalidated tokens ${v7FmtInt(Array.isArray(h.invalidated) ? h.invalidated.length : 0)}</dd>
+        <dt>Resource ownership</dt><dd>${esc((Array.isArray(h.resourceOwnership) ? h.resourceOwnership : []).map((r) => `${r.resource} → ${r.owner} @${r.epoch}`).join(' · ') || 'none')}</dd>
+      </dl>
+    </article>`).join('')}</div>`;
+}
+
+function v7rtCriteriaHtml(review) {
+  const criteria = Array.isArray(review.acceptanceCriteria) ? review.acceptanceCriteria : [];
+  if (!criteria.length) return 'none reported';
+  return `<ul class="v7-compact-list">${criteria.map((c) => `<li><code>${esc(c.id || '?')}</code> — ${esc(c.statement || '')}</li>`).join('')}</ul>`;
+}
+function v7rtFindingsHtml(review) {
+  const findings = Array.isArray(review.findings) ? review.findings : [];
+  if (!findings.length) return '<p class="muted small" data-v7rt-findings-empty="1">No findings recorded.</p>';
+  return `<ul class="v7-compact-list" data-v7rt-findings="1">${findings.map((f) => {
+    const rep = v7IsRecord(f.reproduction) ? f.reproduction : {};
+    const steps = Array.isArray(rep.steps) ? rep.steps.join(' → ') : String(rep.steps || '');
+    return `<li data-v7rt-finding="${esc(f.id || '')}" data-v7rt-finding-status="${esc(f.status || '')}"><code>${esc(f.id || '?')}</code> · criterion <code>${esc(f.criterionId || '?')}</code> · <span class="badge ${f.severity === 'blocker' ? 'red' : f.severity === 'major' ? 'orange' : 'neutral'}">${esc(f.severity || 'major')}</span> · ${esc(f.status || '?')} — ${esc(f.summary || '')}<br /><span class="muted small">steps: ${esc(steps)} · expected: ${esc(rep.expected || '—')} · actual: ${esc(rep.actual || '—')}${f.resolution ? ` · resolution: ${esc(typeof f.resolution === 'string' ? f.resolution : JSON.stringify(f.resolution))}` : ''}</span></li>`;
+  }).join('')}</ul>`;
+}
+function v7rtReviewHtml(review) {
+  const r = v7IsRecord(review) ? review : {};
+  const decisions = Array.isArray(r.decisions) ? r.decisions : [];
+  return `<article class="v7-row" data-v7rt-review="${esc(r.id || '')}" data-v7rt-review-status="${esc(r.status || '')}">
+      <div class="v7-row-head"><strong>Review <code>${esc(r.id || '?')}</code></strong><span class="badge ${r.status === 'approved' ? 'green' : r.status === 'held' ? 'red' : 'orange'}">${esc(r.status || 'status not reported')}</span>${r.holdReason ? `<span class="badge red">held: ${esc(r.holdReason)}</span>` : ''}<span class="badge neutral">change ${esc(r.changeId || '?')} @ rev ${esc(String(r.changeRevision ?? '?'))}</span></div>
+      <p class="muted small">Author <code>${esc(r.author || '?')}</code> · reviewer <code>${esc(r.reviewer || 'unassigned')}</code> · ${r.independenceRequired === true ? 'independent review required' : 'independent review not required'} · repair cycles ${v7FmtInt(r.repairCycles)} / ${v7FmtInt(r.maxRepairCycles)}${Array.isArray(r.events) ? ` · events ${r.events.length}` : ''}</p>
+      <div class="v7-subhead">Acceptance criteria</div>${v7rtCriteriaHtml(r)}
+      <div class="v7-subhead">Findings (${v7FmtInt(Array.isArray(r.findings) ? r.findings.length : 0)})</div>${v7rtFindingsHtml(r)}
+      <div class="v7-subhead">Decisions (${v7FmtInt(decisions.length)})</div>
+      ${decisions.length ? `<ul class="v7-compact-list">${decisions.map((d) => `<li><strong>${esc(d.decision || '?')}</strong> by <code>${esc(d.reviewer || '?')}</code>${d.rationale ? ` — ${esc(d.rationale)}` : ''}</li>`).join('')}</ul>` : '<p class="muted small">No review decisions recorded. Approve / request-changes / resubmit controls are not offered here (read-only list).</p>'}
+    </article>`;
+}
+
+function v7rtReviewsSectionHtml() {
+  const ui = settingsV7RoutingUi;
+  if (v7rtSectionLoading('teamReviews', 'Auto Team reviews')) return v7rtSectionLoading('teamReviews', 'Auto Team reviews');
+  const reviews = ui.teamReviews.reviews;
+  const options = reviews.map((r) => ({ value: r.id || '', label: `${r.id || '?'} — ${r.status || '?'} (${r.changeId || '?'})` }));
+  return `<section class="v7-section" data-v7rt-section="reviews" aria-labelledby="v3-v7rt-reviews-title">
+      <div class="v7-section-head"><div><h4 id="v3-v7rt-reviews-title">Review workbench — reviews, findings, decisions</h4><p class="muted small">GET /api/v1/v7/team/reviews — reviewer independence is derived server-side from the planning registry. Record a reproducible finding against a known criterion, or resolve one with evidence. Review decisions/resubmit are not offered here (read-only list).</p></div></div>
+      ${reviews.length ? `<div class="v7-list" data-v7rt-reviews="1">${reviews.map(v7rtReviewHtml).join('')}</div>` : '<p class="muted small" data-v7rt-reviews-empty="1">No reviews exist yet.</p>'}
+      ${reviews.length ? `<div class="v7-limit-form v7rt-form" data-v7rt-form="finding" data-v7rt-finding-form="1">
+        <div class="v7-form-title"><strong>Add a finding (reproducible)</strong><span class="muted small">POST /api/v1/v7/team/reviews/:reviewId/findings · expectedRevision ${esc(String(v7rtTeamRevision() ?? 'not loaded'))}</span></div>
+        ${v7rtSelectField('finding', 'reviewId', 'Review', [{ value: '', label: 'choose a review' }, ...options])}
+        ${v7rtTextField('finding', 'criterionId', 'Criterion id (must exist on the review)', { placeholder: 'criterion id' })}
+        ${v7rtSelectField('finding', 'severity', 'Severity', V7RT_SEVERITIES)}
+        ${v7rtTextField('finding', 'summary', 'Finding summary', { wide: true })}
+        ${v7rtTextField('finding', 'steps', 'Reproduction steps (→ or ; separated)', { wide: true, placeholder: 'step 1; step 2' })}
+        ${v7rtTextField('finding', 'expected', 'Expected')}
+        ${v7rtTextField('finding', 'actual', 'Actual')}
+        <div class="v7-form-actions"><button type="button" class="btn primary" data-v7rt-action="finding-add"${v7rtDis()}>${ui.busy === 'Add review finding' ? 'Adding…' : 'Add finding'}</button><span class="muted small">Finding requires a known criterion and reproduction steps, expected and actual. The reviewer must be assigned and independent for the review to leave held.</span></div>
+      </div>
+      <div class="v7-limit-form v7rt-form" data-v7rt-form="resolve" data-v7rt-resolve-form="1">
+        <div class="v7-form-title"><strong>Resolve a finding with evidence</strong><span class="muted small">POST /api/v1/v7/team/reviews/:reviewId/findings/:findingId/resolve</span></div>
+        ${v7rtSelectField('resolve', 'reviewId', 'Review', [{ value: '', label: 'choose a review' }, ...options])}
+        ${v7rtTextField('resolve', 'findingId', 'Finding id', { placeholder: 'fd_…' })}
+        ${v7rtTextField('resolve', 'evidence', 'Evidence (required)', { wide: true })}
+        <div class="v7-form-actions"><button type="button" class="btn" data-v7rt-action="finding-resolve"${v7rtDis()}>${ui.busy === 'Resolve review finding' ? 'Resolving…' : 'Resolve finding'}</button></div>
+      </div>` : ''}
+    </section>`;
+}
+
+function v7rtPlanDetailHtml() {
+  const ui = settingsV7RoutingUi;
+  const id = ui.selectedPlanId;
+  if (!id) return '';
+  if (ui.planDetailError) {
+    return `<section class="v7-section" data-v7rt-section="plan-detail" aria-labelledby="v3-v7rt-plan-detail-title"><div class="v7-section-head"><div><h4 id="v3-v7rt-plan-detail-title">Plan detail</h4></div></div>${v7rtErrorBoxHtml(ui.planDetailError, 'planDetail')}<div class="v7-toolbar"><button type="button" class="btn" data-v7rt-action="plan-open" data-v7rt-plan-id="${esc(id)}"${v7rtDis()}>Retry plan detail</button><button type="button" class="btn" data-v7rt-action="plan-close"${v7rtDis()}>Close</button></div></section>`;
+  }
+  if (!ui.planDetail) {
+    return `<section class="v7-section" data-v7rt-section="plan-detail" aria-labelledby="v3-v7rt-plan-detail-title"><div class="v7-section-head"><div><h4 id="v3-v7rt-plan-detail-title">Plan detail</h4></div></div><div class="v7-loading" role="status" data-v7rt-loading="planDetail">Loading plan ${esc(id)} from the runtime…</div></section>`;
+  }
+  const detail = ui.planDetail;
+  const plan = detail.plan;
+  const tasks = Array.isArray(plan.tasks) ? plan.tasks : [];
+  const envelope = v7IsRecord(plan.envelope) ? plan.envelope : {};
+  const draft = plan.status === 'draft';
+  const dis = v7rtDis();
+  const teamRev = v7rtValidRevision(detail.revision) ? detail.revision : v7rtTeamRevision();
+  return `<section class="v7-section" data-v7rt-section="plan-detail" data-v7rt-plan-detail="${esc(plan.id || '')}" data-v7rt-plan-detail-revision="${esc(String(plan.revision ?? ''))}" aria-labelledby="v3-v7rt-plan-detail-title">
+      <div class="v7-section-head"><div><h4 id="v3-v7rt-plan-detail-title">Plan detail — ${esc(plan.goal || plan.id || '')}</h4><p class="muted small">GET /api/v1/v7/team/plans/:planId → plan, ownership, handoffs, reviews. State revision ${esc(String(detail.revision ?? '?'))} · plan revision ${esc(String(plan.revision ?? '?'))} · status ${esc(plan.status || '?')} · template ${esc(plan.template?.mode || '?')} · complexity ${esc(plan.complexity || '?')}.</p></div></div>
+      <div class="v7-toolbar"><button type="button" class="btn small" data-v7rt-action="plan-open" data-v7rt-plan-id="${esc(plan.id || '')}"${dis}>Reload plan detail</button><button type="button" class="btn small" data-v7rt-action="plan-close"${dis}>Close plan detail</button></div>
+      <dl class="v7-dl"><dt>Plan id</dt><dd><code>${esc(plan.id || '?')}</code></dd><dt>Workspace</dt><dd><code>${esc(plan.workspaceId || '?')}</code></dd><dt>Created</dt><dd>${esc(v7FmtWhen(plan.createdAt))} by ${esc(plan.createdBy || '?')} · updated ${esc(v7FmtWhen(plan.updatedAt))} by ${esc(plan.updatedBy || '—')}</dd><dt>Envelope (planning only)</dt><dd>maxParallel ${esc(String(envelope.maxParallel ?? '?'))} · maxEstimatedCost ${esc(String(envelope.maxEstimatedCost ?? '?'))} · allowedTools ${esc((Array.isArray(envelope.allowedTools) ? envelope.allowedTools : []).join(', ') || 'none')} · maxDelegationDepth ${esc(String(envelope.maxDelegationDepth ?? '?'))} · maxRepairCycles ${esc(String(envelope.maxRepairCycles ?? '?'))}</dd><dt>Workflow refs</dt><dd>${esc((Array.isArray(plan.workflows) ? plan.workflows : []).map((w) => `${w.id} → ${w.ref}${w.enabled === false ? ' (disabled)' : ''}`).join(' · ') || 'none')}</dd><dt>Template roles</dt><dd>${esc((plan.template?.roles || []).join(', ') || 'none')}</dd></dl>
+      <div class="v7-subhead">Tasks (${v7FmtInt(tasks.length)})</div>
+      <ul class="v7-compact-list" data-v7rt-plan-tasks="1">${tasks.map((t) => `<li data-v7rt-task="${esc(t.id || '')}" data-v7rt-task-owner="${esc(t.owner || '')}"><code>${esc(t.id || '?')}</code> · ${esc(t.role || 'role?')} · ${esc(t.title || t.deliverable || '')} · owner ${esc(t.owner || 'unowned')} · tools ${esc((t.allowedTools || []).join(', ') || 'none')} · allowed ${esc((t.allowedFiles || []).join(', ') || 'none')} · write ${esc((t.writeFiles || []).join(', ') || 'none')} · cost ${esc(String(t.estimatedCost ?? '?'))} · dependsOn ${esc((t.dependsOn || []).join(', ') || 'none')}${t.assignment?.agentId ? ` · assigned ${esc(t.assignment.agentId)}` : ''}<br /><span class="muted small">deliverable: ${esc(t.deliverable || '—')} · test: ${esc(t.test || '—')} · stop: ${esc(t.stopCondition || '—')} · deadline: ${esc(String(t.deadline ?? '—'))}</span></li>`).join('')}</ul>
+      <div class="v7-subhead">Edit goal (draft only)</div>
+      <div class="v7-limit-form v7rt-form" data-v7rt-form="planEdit">
+        ${v7rtTextField('planEdit', 'goal', 'Goal text', { wide: true })}
+        <div class="v7-form-actions"><button type="button" class="btn" data-v7rt-action="plan-edit-goal"${dis || (!draft ? ' disabled' : '')}>${ui.busy === 'Edit plan goal' ? 'Saving…' : 'Save goal (POST /edit)'}</button><span class="muted small">POST /api/v1/v7/team/plans/:planId/edit with expectedRevision ${esc(String(teamRev ?? '?'))} and planRevision ${esc(String(plan.revision ?? '?'))}. Only the goal is edited here; envelope/workflow changes stay owner-only API operations. Editing is refused (409) once active.</span></div>
+      </div>
+      <div class="v7-subhead">Assign &amp; activate</div>
+      <div class="v7-toolbar" data-v7rt-plan-actions="1">
+        <button type="button" class="btn" data-v7rt-action="plan-assign"${dis || (!draft ? ' disabled' : '')}>${ui.busy === 'Assign plan' ? 'Assigning…' : 'Assign from registry (POST /assign)'}</button>
+        <button type="button" class="btn primary" data-v7rt-action="plan-activate"${dis || (!draft ? ' disabled' : '')}>${ui.busy === 'Activate plan' ? 'Activating…' : 'Activate plan (owner, confirm)'}</button>
+        <span class="muted small">Assign uses the registered planning agents (capability match; DeepSeek preferred for implementer tasks). Activation requires every task to have an owner and freezes the plan. Neither creates prompts, runs or spend.</span>
+      </div>
+      <div class="v7-subhead">Ownership — grant, transfer, revoke</div>
+      ${v7rtOwnershipHtml(detail.ownership)}
+      <div class="v7-limit-form v7rt-form" data-v7rt-form="ownership" data-v7rt-ownership-forms="1">
+        <div class="v7-form-title"><strong>Grant ownership</strong><span class="muted small">POST /ownership/grant · resources must be inside the plan tasks' writeFiles · expectedRevision ${esc(String(teamRev ?? '?'))}</span></div>
+        ${v7rtTextField('ownership', 'owner', 'Owner id (grant)', { placeholder: 'worker / owner id' })}
+        ${v7rtTextField('ownership', 'resources', 'Resources (comma or newline separated)', { wide: true, placeholder: 'path/one, path/two' })}
+        <div class="v7-form-actions"><button type="button" class="btn" data-v7rt-action="ownership-grant"${dis}>Grant ownership</button><span class="muted small">The grant advances the ownership epoch and rotates tokens for those resources.</span></div>
+        <div class="v7-form-title"><strong>Transfer ownership</strong><span class="muted small">POST /ownership/transfer · from must hold every resource</span></div>
+        ${v7rtTextField('ownership', 'from', 'From owner', { placeholder: 'current owner id' })}
+        ${v7rtTextField('ownership', 'to', 'To owner', { placeholder: 'new owner id' })}
+        ${v7rtTextField('ownership', 'resources', 'Transfer resources (comma or newline separated)', { wide: true, placeholder: 'path/one' })}
+        <div class="v7-form-actions"><button type="button" class="btn" data-v7rt-action="ownership-transfer"${dis}>Transfer ownership (confirm)</button></div>
+        <div class="v7-form-title"><strong>Revoke ownership</strong><span class="muted small">POST /ownership/revoke · blank resources = revoke all grants</span></div>
+        <div class="v7-form-actions"><button type="button" class="btn" data-v7rt-action="ownership-revoke"${dis}>Revoke ownership (confirm)</button><span class="muted small">Revocation increments the epoch when anything is revoked; old tokens become stale.</span></div>
+      </div>
+      <div class="v7-subhead">Handoffs (${v7FmtInt(Array.isArray(detail.handoffs) ? detail.handoffs.length : 0)}) — server-redacted</div>
+      ${v7rtHandoffsHtml(detail.handoffs)}
+      <div class="v7-limit-form v7rt-form" data-v7rt-form="handoff" data-v7rt-handoff-form="1">
+        <div class="v7-form-title"><strong>Issue a handoff (server validates and redacts)</strong><span class="muted small">POST /api/v1/v7/team/plans/:planId/handoffs · expectedRevision ${esc(String(teamRev ?? '?'))} · planRevision ${esc(String(plan.revision ?? '?'))} · plan must be active</span></div>
+        ${v7rtTextField('handoff', 'taskId', 'Task id', { placeholder: 't1' })}
+        ${v7rtTextField('handoff', 'from', 'From worker', { placeholder: 'old owner id' })}
+        ${v7rtTextField('handoff', 'to', 'To worker', { placeholder: 'new owner id' })}
+        ${v7rtTextField('handoff', 'baseCommit', 'Base commit', { placeholder: 'abc123' })}
+        ${v7rtTextArea('handoff', 'changedFiles', 'Changed files (one per line; must be inside the task allowedFiles)', { rows: 2, mono: true })}
+        ${v7rtTextArea('handoff', 'acceptedDecisions', 'Accepted decisions (one per line, or a JSON array)', { rows: 2 })}
+        ${v7rtTextArea('handoff', 'evidence', 'Evidence (one per line, or a JSON array; at least one)', { rows: 2 })}
+        ${v7rtTextArea('handoff', 'outstandingQuestions', 'Outstanding questions (one per line, or a JSON array)', { rows: 2 })}
+        ${v7rtTextField('handoff', 'nextStep', 'Exact next step', { wide: true })}
+        ${v7rtTextArea('handoff', 'resources', 'Resources to transfer (optional — blank uses the task writeFiles)', { rows: 2, mono: true })}
+        <div class="v7-form-actions"><button type="button" class="btn primary" data-v7rt-action="handoff-issue"${dis}>Issue handoff (confirm)</button><span class="muted small">Secret-looking values are redacted by the server and credential-named keys are omitted: the issued handoff lists redactedFields and omittedFields. Unknown body keys are never copied. The previous owner's tokens are invalidated.</span></div>
+      </div>
+      <div class="v7-subhead">Reviews on this plan (${v7FmtInt(Array.isArray(detail.reviews) ? detail.reviews.length : 0)})</div>
+      ${Array.isArray(detail.reviews) && detail.reviews.length ? `<div class="v7-list">${detail.reviews.map(v7rtReviewHtml).join('')}</div>` : '<p class="muted small" data-v7rt-plan-reviews-empty="1">No reviews are bound to this plan.</p>'}
+    </section>`;
+}
+
+function v7rtTeamSectionHtml() {
+  const ui = settingsV7RoutingUi;
+  return `<section class="v7-section" data-v7rt-section="team" aria-labelledby="v3-v7rt-team-title">
+      <div class="v7-section-head"><div><h4 id="v3-v7rt-team-title">Auto Team (B3)</h4><p class="muted small">Owner-only workspace templates, planning agent registry, team plans (draft → assigned → active), ownership tokens, server-redacted handoffs and review findings, all from the real /api/v1/v7/team routes. Everything here is a planning record: no execution, dispatch, spend or delegation is triggered.</p></div></div>
+      ${v7rtTeamStatusHtml()}
+      <div class="v7-subhead">Workspace team configs (${v7IsRecord(ui.teamWorkspaces) && Array.isArray(ui.teamWorkspaces.workspaces) ? ui.teamWorkspaces.workspaces.length : 0})</div>
+      ${v7rtWorkspacesHtml()}
+      ${(ui.errors.teamStatus || ui.errors.teamWorkspaces || !ui.teamStatus || !ui.teamWorkspaces) ? '' : `<div class="v7-limit-form v7rt-form" data-v7rt-form="workspace" data-v7rt-workspace-form="1">
+        <div class="v7-form-title"><strong>Create a workspace team config</strong><span class="muted small">POST /api/v1/v7/team/workspaces · expectedRevision ${esc(String(v7rtTeamRevision() ?? 'not loaded'))}</span></div>
+        ${v7rtTextField('workspace', 'workspaceId', 'Workspace id (must be an owner-tenant workspace)', { placeholder: 'workspace id' })}
+        ${v7rtTextArea('workspace', 'workflows', 'Workflow references JSON (optional array of {id: autonomous_cto|ai_council|night_shift, ref, enabled?})', { rows: 2, mono: true, placeholder: '[]' })}
+        <div class="v7-form-actions"><button type="button" class="btn primary" data-v7rt-action="ws-create"${v7rtDis()}>${ui.busy === 'Create workspace config' ? 'Creating…' : 'Create workspace config'}</button><span class="muted small">Manual/automatic templates default to the runtime's role definitions; workflow references are stored opaquely and never run. A plan requires this config first (404 workspace-config-required otherwise).</span></div>
+      </div>`}
+      <div class="v7-subhead">Planning agent registry (${v7IsRecord(ui.teamAgents) && Array.isArray(ui.teamAgents.agents) ? ui.teamAgents.agents.length : 0})</div>
+      ${v7rtAgentsHtml()}
+      <div class="v7-subhead">Team plans (${v7IsRecord(ui.teamPlans) && Array.isArray(ui.teamPlans.plans) ? ui.teamPlans.plans.length : 0})</div>
+      ${v7rtPlansListHtml()}
+      ${v7rtCreatePlanFormHtml()}
+      ${v7rtPlanDetailHtml()}
+      ${v7rtReviewsSectionHtml()}
+    </section>`;
+}
+
+function settingsV7RoutingBodyHtml() {
+  const ui = settingsV7RoutingUi;
+  if (ui.blocked) {
+    return `<div class="v7-alert" role="alert" data-v7rt-blocked="1" data-v7rt-owner-only-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'This account cannot read or change V7 routing and Auto Team state.')} <button type="button" class="btn small" data-v7rt-action="refresh"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  }
+  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7rt-action="refresh"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7rt-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''} · on-demand reads only (no polling timer)</span></div>`;
+  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7rt-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7rt-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  if (!ui.loaded && ui.loading) {
+    return `${toolbar}${action}<div class="v7-loading" role="status" data-v7rt-loading="all">Loading routing and Auto Team state from the runtime…</div>`;
+  }
+  return `${toolbar}${action}${v7rtRoutingSectionHtml()}${v7rtDecisionSectionHtml()}${v7rtRoutingHandoffSectionHtml()}${v7rtTeamSectionHtml()}`;
+}
+function settingsV7RoutingHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-routing" data-settings-card="v7-routing"${settingsPanelHiddenAttr('v7-routing', filter)} aria-labelledby="v3-settings-v7-routing-title">
+      <div class="v7-head"><div><h3 id="v3-settings-v7-routing-title">V7 Routing &amp; Auto Team</h3><p class="muted small">Owner-only provider routing inventory, read-only decision tester and Auto Team planning, ownership, handoff and review controls from the real V7 owner routes. Inventory and entitlement are stored observations — never inferred; decisions are advisory and never call a provider; plans, assignments, handoffs and ownership are planning records only.</p></div></div>
+      <p class="v7-owner-note muted small" data-v7rt-owner-note="1"><strong>Owner-only.</strong> Only the instance owner can read or change these controls. Other signed-in accounts receive 403 and are shown no live state; no request is sent when the signed-in account is identified as a non-owner.</p>
+      <div id="v3-settings-v7-routing-body" class="v7-body" aria-live="polite">${settingsV7RoutingBodyHtml()}</div>
+    </section>`;
+}
+
+// ---------------------------------------------------------------------------
+// V7 Routing & Auto Team — actions. Every server mutation sends the latest
+// real revision and re-reads the whole state afterwards (success and failure).
+// ---------------------------------------------------------------------------
+function v7rtOwnerGuard() {
+  if (ownerOnlyUiAllowed()) return true;
+  settingsV7RoutingUi.actionError = 'Owner-only: this account cannot read or change V7 routing and Auto Team state. Nothing was sent.';
+  paintSettingsV7RoutingPanel();
+  return false;
+}
+async function v7rtRunAction(label, work) {
+  const ui = settingsV7RoutingUi;
+  if (!v7rtOwnerGuard()) return false;
+  if (ui.busy || ui.loading) return false;
+  ui.busy = label; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7RoutingPanel();
+  let ok = false; let notice = null;
+  try { const out = await work(); notice = typeof out === 'string' ? out : null; ok = true; }
+  catch (error) {
+    if (error?.v7rtCancel) { ui.busy = null; ui.actionNotice = error.message; paintSettingsV7RoutingPanel(); return false; }
+    if (error?.v7rtClientError) { ui.busy = null; ui.actionError = error.message; paintSettingsV7RoutingPanel(); return false; }
+    const mapped = v7rtUiError(error, label);
+    ui.busy = null;
+    if (mapped.kind === 'owner') { ui.actionError = mapped.message; v7rtBlockOwner(mapped.message); return false; }
+    ui.actionError = mapped.message;
+  }
+  ui.busy = null;
+  if (ok && notice) ui.actionNotice = notice;
+  await loadSettingsV7Routing({ reason: `after:${label}` });
+  return ok;
+}
+
+async function v7rtSaveInventoryEntry() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Save inventory entry', async () => {
+    const raw = String(ui.forms.entry.json || '').trim();
+    if (!raw) throw v7rtFormError('Inventory entry JSON is empty. Load the template or an entry first. Nothing was sent.');
+    let entry;
+    try { entry = JSON.parse(raw); } catch { throw v7rtFormError('Inventory entry is not valid JSON. Nothing was sent.'); }
+    if (!v7IsRecord(entry) || typeof entry.id !== 'string' || !entry.id.trim()) throw v7rtFormError('Inventory entry needs a non-empty string id. Nothing was sent.');
+    const rev = v7rtRoutingRevision();
+    if (rev === null) throw v7rtFormError('No routing revision is loaded; refresh first. Nothing was sent.');
+    const id = entry.id.trim();
+    const res = await api(`${V7_ROUTING.routingInventory}/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ expectedRevision: rev, entry }) });
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.entry)) throw new Error('The runtime returned an unexpected inventory response; the reloaded state is authoritative.');
+    return `Inventory entry ${res.entry.id || id} ${res.created === true ? 'created' : 'saved'} at revision ${res.revision}.`;
+  });
+}
+async function v7rtDecideRoute() {
+  const ui = settingsV7RoutingUi;
+  if (!v7rtOwnerGuard()) return false;
+  if (ui.busy || ui.loading) return false;
+  let request;
+  try { request = v7rtDecisionRequestFromForm(); }
+  catch (error) { ui.decisionError = error.message; ui.actionError = error.message; paintSettingsV7RoutingPanel(); return false; }
+  ui.busy = 'Decide'; ui.actionError = null; ui.actionNotice = null; ui.decisionError = null; ui.decision = null;
+  paintSettingsV7RoutingPanel();
+  let ok = false;
+  try {
+    const res = await api(V7_ROUTING.routingDecide, { method: 'POST', body: JSON.stringify({ request }) });
+    if (!v7rtDecisionValid(res)) throw new Error('The runtime returned an unexpected decision payload; it is shown as invalid.');
+    ui.decision = res; ui.decisionError = null; ok = true;
+  } catch (error) {
+    const mapped = v7rtUiError(error, 'Routing decision');
+    ui.decision = null; ui.decisionError = mapped.message; ui.actionError = mapped.message;
+    ui.busy = null;
+    if (mapped.kind === 'owner') { v7rtBlockOwner(mapped.message); return false; }
+  }
+  ui.busy = null; paintSettingsV7RoutingPanel();
+  return ok;
+}
+async function v7rtPreviewRoutingHandoff() {
+  const ui = settingsV7RoutingUi;
+  if (!v7rtOwnerGuard()) return false;
+  if (ui.busy || ui.loading) return false;
+  let checkpoint; let fromCandidateId;
+  try {
+    checkpoint = v7rtParseJson(ui.forms.routingHandoff.checkpoint, 'Handoff checkpoint');
+    if (!v7IsRecord(checkpoint)) throw v7rtFormError('Handoff checkpoint JSON must be an object. Nothing was sent.');
+    fromCandidateId = String(ui.forms.routingHandoff.fromCandidateId || '').trim();
+    if (!fromCandidateId) throw v7rtFormError('fromCandidateId is required. Nothing was sent.');
+  } catch (error) { ui.routingHandoffError = error.message; ui.actionError = error.message; paintSettingsV7RoutingPanel(); return false; }
+  ui.busy = 'Preview routing handoff'; ui.actionError = null; ui.actionNotice = null; ui.routingHandoffError = null; ui.routingHandoff = null;
+  paintSettingsV7RoutingPanel();
+  let ok = false;
+  try {
+    const res = await api(V7_ROUTING.routingHandoffPlan, { method: 'POST', body: JSON.stringify({ checkpoint, fromCandidateId }) });
+    if (!v7rtRoutingHandoffValid(res)) throw new Error('The runtime returned an unexpected handoff plan payload; it is shown as invalid.');
+    ui.routingHandoff = res; ui.routingHandoffError = null; ok = true;
+  } catch (error) {
+    const mapped = v7rtUiError(error, 'Routing handoff plan');
+    ui.routingHandoff = null; ui.routingHandoffError = mapped.message; ui.actionError = mapped.message;
+    ui.busy = null;
+    if (mapped.kind === 'owner') { v7rtBlockOwner(mapped.message); return false; }
+  }
+  ui.busy = null; paintSettingsV7RoutingPanel();
+  return ok;
+}
+async function v7rtCreateWorkspaceConfig() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Create workspace config', async () => {
+    const workspaceId = String(ui.forms.workspace.workspaceId || '').trim();
+    if (!workspaceId) throw v7rtFormError('Workspace id is required. Nothing was sent.');
+    const text = String(ui.forms.workspace.workflows || '').trim();
+    let workflows;
+    if (text) {
+      let parsed;
+      try { parsed = JSON.parse(text); } catch { throw v7rtFormError('Workflow references are not valid JSON. Nothing was sent.'); }
+      if (!Array.isArray(parsed)) throw v7rtFormError('Workflow references must be a JSON array. Nothing was sent.');
+      workflows = parsed;
+    }
+    const rev = v7rtTeamRevision();
+    if (rev === null) throw v7rtFormError('No Auto Team revision is loaded; refresh first. Nothing was sent.');
+    const body = { expectedRevision: rev, workspaceId };
+    if (workflows !== undefined) body.workflows = workflows;
+    const res = await post(V7_ROUTING.teamWorkspaces, body);
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.config)) throw new Error('The runtime returned an unexpected workspace response; the reloaded state is authoritative.');
+    return `Workspace config ${res.workspaceId || workspaceId} created at revision ${res.revision}.`;
+  });
+}
+async function v7rtSaveAgents() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Save agent registry', async () => {
+    let agents;
+    try { agents = JSON.parse(String(ui.forms.agentsEdit.json || '').trim()); } catch { throw v7rtFormError('Agents registry is not valid JSON. Nothing was sent.'); }
+    if (!Array.isArray(agents)) throw v7rtFormError('Agents registry must be a JSON array. Nothing was sent.');
+    const rev = v7rtTeamRevision();
+    if (rev === null) throw v7rtFormError('No Auto Team revision is loaded; refresh first. Nothing was sent.');
+    const res = await api(V7_ROUTING.teamAgents, { method: 'PUT', body: JSON.stringify({ expectedRevision: rev, agents }) });
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !Array.isArray(res.agents)) throw new Error('The runtime returned an unexpected agent registry response; the reloaded state is authoritative.');
+    return `Planning agent registry saved (${res.agents.length} agent(s)) at revision ${res.revision}.`;
+  });
+}
+async function v7rtCreatePlan() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Create plan', async () => {
+    const workspaceId = String(ui.forms.plan.workspaceId || '').trim();
+    if (!workspaceId) throw v7rtFormError('Workspace id is required to create a plan. Nothing was sent.');
+    const goal = String(ui.forms.plan.goal || '').trim();
+    if (!goal) throw v7rtFormError('Goal is required to create a plan. Nothing was sent.');
+    const tasksText = String(ui.forms.plan.tasks || '').trim();
+    if (!tasksText) throw v7rtFormError('Tasks JSON is empty. Load the example or paste a tasks array. Nothing was sent.');
+    let tasks;
+    try { tasks = JSON.parse(tasksText); } catch { throw v7rtFormError('Tasks JSON is not valid JSON. Nothing was sent.'); }
+    if (!Array.isArray(tasks) || !tasks.length) throw v7rtFormError('Tasks JSON must be a non-empty array. Nothing was sent.');
+    const rev = v7rtTeamRevision();
+    if (rev === null) throw v7rtFormError('No Auto Team revision is loaded; refresh first. Nothing was sent.');
+    const body = { expectedRevision: rev, workspaceId, goal, template: ui.forms.plan.template === 'manual' ? 'manual' : 'automatic', complexity: ui.forms.plan.complexity || 'standard', tasks };
+    const planId = String(ui.forms.plan.planId || '').trim();
+    if (planId) body.planId = planId;
+    const res = await post(V7_ROUTING.teamPlans, body);
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.plan) || typeof res.plan.id !== 'string') throw new Error('The runtime returned an unexpected plan response; the reloaded state is authoritative.');
+    ui.selectedPlanId = res.plan.id;
+    ui.forms.planEdit.goal = String(res.plan.goal || '');
+    return `Draft plan ${res.plan.id} created at revision ${res.revision} (plan revision ${res.plan.revision ?? '?'}).`;
+  });
+}
+async function v7rtLoadPlanDetail(planId, options = {}) {
+  const ui = settingsV7RoutingUi;
+  const id = String(planId || '').trim();
+  if (!id) return false;
+  ui.planDetailLoading = true;
+  paintSettingsV7RoutingPanel();
+  let ok = false;
+  try {
+    const res = await api(`${V7_ROUTING.teamPlans}/${encodeURIComponent(id)}`);
+    if (ui.selectedPlanId !== id) return false;
+    if (!v7rtPlanDetailValid(res)) throw new Error('unexpected plan detail payload');
+    ui.planDetail = res; ui.planDetailError = null; ok = true;
+    if (options.resetGoal === true || ui.forms.planEdit.goal === '') ui.forms.planEdit.goal = String(res.plan.goal || '');
+  } catch (error) {
+    if (ui.selectedPlanId !== id) return false;
+    const mapped = v7rtUiError(error, 'Plan detail');
+    ui.planDetail = null;
+    ui.planDetailError = mapped.kind === 'invalid' ? v7rtShapeError('Plan detail') : mapped;
+    if (mapped.kind === 'owner') { ui.planDetailLoading = false; v7rtBlockOwner(mapped.message); return false; }
+  }
+  ui.planDetailLoading = false;
+  paintSettingsV7RoutingPanel();
+  return ok;
+}
+async function v7rtOpenPlan(planId) {
+  const ui = settingsV7RoutingUi;
+  if (!v7rtOwnerGuard()) return false;
+  if (ui.loading) return false;
+  const id = String(planId || '').trim();
+  if (!id) return false;
+  ui.selectedPlanId = id; ui.planDetail = null; ui.planDetailError = null;
+  paintSettingsV7RoutingPanel();
+  return v7rtLoadPlanDetail(id, { resetGoal: true });
+}
+async function v7rtEditPlanGoal() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Edit plan goal', async () => {
+    const detail = ui.planDetail; const plan = detail && detail.plan;
+    if (!plan) throw v7rtFormError('Open a plan first. Nothing was sent.');
+    if (plan.status !== 'draft') throw v7rtFormError('Only a draft plan can be edited. Nothing was sent.');
+    const goal = String(ui.forms.planEdit.goal || '').trim();
+    if (!goal) throw v7rtFormError('Goal text must not be empty. Nothing was sent.');
+    const body = { expectedRevision: detail.revision, planRevision: plan.revision, patch: { goal } };
+    const res = await post(`${V7_ROUTING.teamPlans}/${encodeURIComponent(plan.id)}/edit`, body);
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.plan)) throw new Error('The runtime returned an unexpected plan edit response; the reloaded state is authoritative.');
+    ui.forms.planEdit.goal = String(res.plan.goal || '');
+    return `Plan ${plan.id} goal saved at plan revision ${res.plan.revision ?? '?'} (state revision ${res.revision}).`;
+  });
+}
+async function v7rtAssignPlan() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Assign plan', async () => {
+    const detail = ui.planDetail; const plan = detail && detail.plan;
+    if (!plan) throw v7rtFormError('Open a plan first. Nothing was sent.');
+    const body = { expectedRevision: detail.revision, planRevision: plan.revision };
+    const res = await post(`${V7_ROUTING.teamPlans}/${encodeURIComponent(plan.id)}/assign`, body);
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.plan)) throw new Error('The runtime returned an unexpected assignment response; the reloaded state is authoritative.');
+    const assigned = Array.isArray(res.assignments) ? res.assignments.length : 0;
+    const unassigned = Array.isArray(res.unassigned) ? res.unassigned.length : 0;
+    return `Assigned ${assigned} task(s); ${unassigned} unassigned — capability-based assignment only, no execution.`;
+  });
+}
+async function v7rtActivatePlan() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Activate plan', async () => {
+    const detail = ui.planDetail; const plan = detail && detail.plan;
+    if (!plan) throw v7rtFormError('Open a plan first. Nothing was sent.');
+    if (plan.status !== 'draft') throw v7rtFormError('Only a draft plan can be activated. Nothing was sent.');
+    const unowned = (Array.isArray(plan.tasks) ? plan.tasks : []).filter((t) => !t.owner).length;
+    if (unowned > 0) throw v7rtFormError(`${unowned} task(s) have no owner — assign first. Nothing was sent.`);
+    if (typeof confirm === 'function' && !confirm(`Activate plan ${plan.id}? Every task is owned; the plan will be frozen (edits/assignments refused afterwards). This is a planning record and does not dispatch work.`)) {
+      throw v7rtCancelError('Activation cancelled — nothing was sent.');
+    }
+    const body = { expectedRevision: detail.revision, planRevision: plan.revision };
+    const res = await post(`${V7_ROUTING.teamPlans}/${encodeURIComponent(plan.id)}/activate`, body);
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.plan) || res.plan.status !== 'active') throw new Error('The runtime returned an unexpected activation response; the reloaded state is authoritative.');
+    return `Plan ${plan.id} activated at plan revision ${res.plan.revision ?? '?'}. It is frozen — later edits/assignments are refused (409).`;
+  });
+}
+async function v7rtGrantOwnership() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Grant ownership', async () => {
+    const detail = ui.planDetail; const plan = detail && detail.plan;
+    if (!plan) throw v7rtFormError('Open a plan first. Nothing was sent.');
+    const owner = String(ui.forms.ownership.owner || '').trim();
+    const resources = v7rtList(ui.forms.ownership.resources);
+    if (!owner) throw v7rtFormError('Owner id is required to grant ownership. Nothing was sent.');
+    if (!resources.length) throw v7rtFormError('At least one resource path is required. Nothing was sent.');
+    const res = await post(`${V7_ROUTING.teamPlans}/${encodeURIComponent(plan.id)}/ownership/grant`, { expectedRevision: detail.revision, owner, resources });
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.ownership)) throw new Error('The runtime returned an unexpected ownership response; the reloaded state is authoritative.');
+    return `Granted ${resources.length} resource(s) to ${owner}; ownership epoch ${res.ownership.epoch}.`;
+  });
+}
+async function v7rtTransferOwnership() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Transfer ownership', async () => {
+    const detail = ui.planDetail; const plan = detail && detail.plan;
+    if (!plan) throw v7rtFormError('Open a plan first. Nothing was sent.');
+    const from = String(ui.forms.ownership.from || '').trim();
+    const to = String(ui.forms.ownership.to || '').trim();
+    const resources = v7rtList(ui.forms.ownership.resources);
+    if (!from || !to) throw v7rtFormError('Both from and to owner ids are required. Nothing was sent.');
+    if (!resources.length) throw v7rtFormError('At least one resource path is required for a transfer. Nothing was sent.');
+    if (typeof confirm === 'function' && !confirm(`Transfer ownership of ${resources.join(', ')} from ${from} to ${to}? The old owner's tokens become stale and the epoch advances.`)) {
+      throw v7rtCancelError('Transfer cancelled — nothing was sent.');
+    }
+    const res = await post(`${V7_ROUTING.teamPlans}/${encodeURIComponent(plan.id)}/ownership/transfer`, { expectedRevision: detail.revision, from, to, resources });
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.ownership)) throw new Error('The runtime returned an unexpected ownership response; the reloaded state is authoritative.');
+    return `Transferred ${resources.length} resource(s) ${from} → ${to}; ownership epoch ${res.ownership.epoch}.`;
+  });
+}
+async function v7rtRevokeOwnership() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Revoke ownership', async () => {
+    const detail = ui.planDetail; const plan = detail && detail.plan;
+    if (!plan) throw v7rtFormError('Open a plan first. Nothing was sent.');
+    const resources = v7rtList(ui.forms.ownership.resources);
+    const body = { expectedRevision: detail.revision };
+    if (resources.length) body.resources = resources;
+    if (typeof confirm === 'function' && !confirm(resources.length ? `Revoke ownership of ${resources.join(', ')}? Those tokens become stale.` : 'Revoke ALL ownership grants for this plan? Those tokens become stale.')) {
+      throw v7rtCancelError('Revocation cancelled — nothing was sent.');
+    }
+    const res = await post(`${V7_ROUTING.teamPlans}/${encodeURIComponent(plan.id)}/ownership/revoke`, body);
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.ownership)) throw new Error('The runtime returned an unexpected ownership response; the reloaded state is authoritative.');
+    return `Revoked ${Array.isArray(res.revoked) ? res.revoked.length : 0} grant(s); ownership epoch ${res.ownership.epoch}.`;
+  });
+}
+async function v7rtIssueHandoff() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Issue handoff', async () => {
+    const detail = ui.planDetail; const plan = detail && detail.plan;
+    if (!plan) throw v7rtFormError('Open a plan first. Nothing was sent.');
+    const f = ui.forms.handoff;
+    const taskId = String(f.taskId || '').trim();
+    const from = String(f.from || '').trim();
+    const to = String(f.to || '').trim();
+    const baseCommit = String(f.baseCommit || '').trim();
+    const nextStep = String(f.nextStep || '').trim();
+    if (!taskId || !from || !to || !baseCommit || !nextStep) throw v7rtFormError('taskId, from, to, baseCommit and nextStep are all required. Nothing was sent.');
+    if (from === to) throw v7rtFormError('A handoff must go to a different worker. Nothing was sent.');
+    const changedFiles = v7rtLines(f.changedFiles);
+    if (!changedFiles.length) throw v7rtFormError('changedFiles needs at least one path (one per line). Nothing was sent.');
+    const acceptedDecisions = v7rtMaybeParseJsonList(f.acceptedDecisions, 'Accepted decisions');
+    const evidence = v7rtMaybeParseJsonList(f.evidence, 'Evidence');
+    if (!evidence.length) throw v7rtFormError('evidence needs at least one entry. Nothing was sent.');
+    const outstandingQuestions = v7rtMaybeParseJsonList(f.outstandingQuestions, 'Outstanding questions');
+    const resources = v7rtLines(f.resources);
+    if (typeof confirm === 'function' && !confirm(`Issue handoff ${from} → ${to} for task ${taskId}? The server redacts credential-looking values, invalidates old tokens and advances the ownership epoch.`)) {
+      throw v7rtCancelError('Handoff cancelled — nothing was sent.');
+    }
+    const body = { expectedRevision: detail.revision, planRevision: plan.revision, taskId, from, to, baseCommit, changedFiles, acceptedDecisions, evidence, outstandingQuestions, nextStep };
+    if (resources.length) body.resources = resources;
+    const res = await post(`${V7_ROUTING.teamPlans}/${encodeURIComponent(plan.id)}/handoffs`, body);
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.handoff)) throw new Error('The runtime returned an unexpected handoff response; the reloaded state is authoritative.');
+    const redacted = Array.isArray(res.handoff.redactedFields) ? res.handoff.redactedFields.length : 0;
+    return `Handoff ${res.handoff.id || ''} issued; server redactedFields ${redacted} · omittedFields ${Array.isArray(res.handoff.omittedFields) ? res.handoff.omittedFields.length : 0}.`;
+  });
+}
+async function v7rtAddFinding() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Add review finding', async () => {
+    const f = ui.forms.finding;
+    const reviewId = String(f.reviewId || '').trim();
+    const criterionId = String(f.criterionId || '').trim();
+    const summary = String(f.summary || '').trim();
+    const expected = String(f.expected || '').trim();
+    const actual = String(f.actual || '').trim();
+    const steps = String(f.steps || '').split(/\n|;|→/).map((s) => s.trim()).filter(Boolean);
+    if (!reviewId) throw v7rtFormError('Choose a review first. Nothing was sent.');
+    if (!criterionId || !summary) throw v7rtFormError('criterionId and summary are required. Nothing was sent.');
+    if (!steps.length || !expected || !actual) throw v7rtFormError('A finding needs reproduction steps, expected and actual. Nothing was sent.');
+    const rev = v7rtTeamRevision();
+    if (rev === null) throw v7rtFormError('No Auto Team revision is loaded; refresh first. Nothing was sent.');
+    const res = await post(`${V7_ROUTING.teamReviews}/${encodeURIComponent(reviewId)}/findings`, { expectedRevision: rev, criterionId, summary, severity: V7RT_SEVERITIES.includes(f.severity) ? f.severity : 'major', reproduction: { steps, expected, actual } });
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.review)) throw new Error('The runtime returned an unexpected review response; the reloaded state is authoritative.');
+    return `Finding recorded on review ${reviewId}.`;
+  });
+}
+async function v7rtResolveFinding() {
+  const ui = settingsV7RoutingUi;
+  return v7rtRunAction('Resolve review finding', async () => {
+    const f = ui.forms.resolve;
+    const reviewId = String(f.reviewId || '').trim();
+    const findingId = String(f.findingId || '').trim();
+    const evidence = String(f.evidence || '').trim();
+    if (!reviewId || !findingId || !evidence) throw v7rtFormError('reviewId, findingId and evidence are required. Nothing was sent.');
+    const rev = v7rtTeamRevision();
+    if (rev === null) throw v7rtFormError('No Auto Team revision is loaded; refresh first. Nothing was sent.');
+    const res = await post(`${V7_ROUTING.teamReviews}/${encodeURIComponent(reviewId)}/findings/${encodeURIComponent(findingId)}/resolve`, { expectedRevision: rev, evidence });
+    if (!v7IsRecord(res) || !v7rtValidRevision(res.revision) || !v7IsRecord(res.review)) throw new Error('The runtime returned an unexpected review response; the reloaded state is authoritative.');
+    return `Finding ${findingId} resolved with evidence on review ${reviewId}.`;
+  });
+}
+
+function handleSettingsV7RoutingInput(target) {
+  const field = target && target.dataset ? target.dataset.v7rtField : null;
+  if (!field) return false;
+  const dot = String(field).indexOf('.');
+  if (dot < 0) return false;
+  const form = String(field).slice(0, dot); const name = String(field).slice(dot + 1);
+  const scope = settingsV7RoutingUi.forms[form];
+  if (!scope || !Object.prototype.hasOwnProperty.call(scope, name)) return false;
+  const isCheckbox = target.type === 'checkbox';
+  scope[name] = isCheckbox ? target.checked === true : String(target.value ?? '');
+  return true;
+}
+function handleSettingsV7RoutingChange(target) { return handleSettingsV7RoutingInput(target); }
+
+function v7rtInventoryEntryById(id) {
+  const inv = settingsV7RoutingUi.routingInventory;
+  const entries = inv && inv.inventory && Array.isArray(inv.inventory.entries) ? inv.inventory.entries : [];
+  return entries.find((entry) => entry && entry.id === id) || null;
+}
+function handleSettingsV7RoutingClick(target) {
+  const ds = target && target.dataset ? target.dataset : null;
+  if (!ds || !ds.v7rtAction) return false;
+  const ui = settingsV7RoutingUi;
+  const action = ds.v7rtAction;
+  if (action === 'refresh') { refreshSettingsV7Routing().catch(() => {}); return true; }
+  if (action === 'entry-template') { ui.forms.entry.json = JSON.stringify(V7RT_EXAMPLE_ENTRY, null, 2); paintSettingsV7RoutingPanel(); return true; }
+  if (action === 'entry-edit') { const entry = v7rtInventoryEntryById(ds.v7rtEntryId || ''); if (entry) { ui.forms.entry.json = JSON.stringify(entry, null, 2); ui.actionNotice = `Loaded ${entry.id} into the inventory editor — saving replaces the stored observation.`; ui.actionError = null; paintSettingsV7RoutingPanel(); } return true; }
+  if (action === 'entry-save') { v7rtSaveInventoryEntry().catch(() => {}); return true; }
+  if (action === 'decide') { v7rtDecideRoute().catch(() => {}); return true; }
+  if (action === 'routing-handoff') { v7rtPreviewRoutingHandoff().catch(() => {}); return true; }
+  if (action === 'ws-create') { v7rtCreateWorkspaceConfig().catch(() => {}); return true; }
+  if (action === 'agents-load') { const a = ui.teamAgents && Array.isArray(ui.teamAgents.agents) ? ui.teamAgents.agents : []; ui.forms.agentsEdit.json = JSON.stringify(a, null, 2); paintSettingsV7RoutingPanel(); return true; }
+  if (action === 'agents-example') { ui.forms.agentsEdit.json = JSON.stringify(V7RT_EXAMPLE_AGENTS, null, 2); paintSettingsV7RoutingPanel(); return true; }
+  if (action === 'agents-save') { v7rtSaveAgents().catch(() => {}); return true; }
+  if (action === 'plan-example-tasks') { ui.forms.plan.tasks = JSON.stringify(V7RT_EXAMPLE_TASKS, null, 2); paintSettingsV7RoutingPanel(); return true; }
+  if (action === 'plan-create') { v7rtCreatePlan().catch(() => {}); return true; }
+  if (action === 'plan-open') { v7rtOpenPlan(ds.v7rtPlanId || '').catch(() => {}); return true; }
+  if (action === 'plan-close') { ui.selectedPlanId = null; ui.planDetail = null; ui.planDetailError = null; ui.planDetailLoading = false; paintSettingsV7RoutingPanel(); return true; }
+  if (action === 'plan-edit-goal') { v7rtEditPlanGoal().catch(() => {}); return true; }
+  if (action === 'plan-assign') { v7rtAssignPlan().catch(() => {}); return true; }
+  if (action === 'plan-activate') { v7rtActivatePlan().catch(() => {}); return true; }
+  if (action === 'ownership-grant') { v7rtGrantOwnership().catch(() => {}); return true; }
+  if (action === 'ownership-transfer') { v7rtTransferOwnership().catch(() => {}); return true; }
+  if (action === 'ownership-revoke') { v7rtRevokeOwnership().catch(() => {}); return true; }
+  if (action === 'handoff-issue') { v7rtIssueHandoff().catch(() => {}); return true; }
+  if (action === 'finding-add') { v7rtAddFinding().catch(() => {}); return true; }
+  if (action === 'finding-resolve') { v7rtResolveFinding().catch(() => {}); return true; }
+  return false;
+}
+
 // V6.5 — Settings → Models: auto-detected installed Ollama models with
 // persisted enable/disable switches + the curated offline marketplace.
 //
@@ -18963,6 +20214,7 @@ async function openAccountSettings() {
     if (state.view === 'settings') loadSettingsV7Mission({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsSchedules({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsRemote({ reason: 'account-menu' }).catch(() => {});
+    if (state.view === 'settings') loadSettingsV7Routing({ reason: 'account-menu' }).catch(() => {});
     const meta = viewMetaFor('settings'); setHeaderText(meta[0], meta[1]);
     a.settingsOpen = true;
   }
@@ -20019,6 +21271,7 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.v7MissionNav) { selectSettingsNav(t.dataset.v7MissionNav); return; }
     if (t.dataset && t.dataset.schedulesNav) { selectSettingsNav(t.dataset.schedulesNav); return; }
     if (t.dataset && t.dataset.remoteNav) { selectSettingsNav(t.dataset.remoteNav); return; }
+    if (t.dataset && t.dataset.v7RoutingNav) { selectSettingsNav(t.dataset.v7RoutingNav); return; }
     if (t.dataset && t.dataset.remoteRefresh !== undefined) { refreshSettingsRemote().catch(() => {}); return; }
     if (t.dataset && t.dataset.remotePairingCreate !== undefined) { createRemotePairing().catch(() => {}); return; }
     if (t.dataset && t.dataset.remotePairingCancel) { cancelRemotePairing(t.dataset.remotePairingCancel).catch(() => {}); return; }
@@ -20101,6 +21354,7 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.shareRevoke) { beginRevokeShare(t.dataset.shareRevoke); return; }
     if (t.dataset && t.dataset.shareRevokeCancel !== undefined) { cancelRevokeShare(); return; }
     if (t.dataset && t.dataset.shareRevokeConfirm) { confirmRevokeShare(t.dataset.shareRevokeConfirm); return; }
+    if (t && handleSettingsV7RoutingClick(t)) return;
     if (t.id === 'v3-reload') { location.reload(); return; }
   }
 }
@@ -20111,6 +21365,7 @@ function handleViewChange(e) {
   if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;
   if (state.view === 'settings' && handleSettingsRemoteChange(t)) return;
   if (state.view === 'settings' && handleSettingsSchedulesChange(t)) return;
+  if (state.view === 'settings' && handleSettingsV7RoutingChange(t)) return;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
   if (t && handleSettingsModelsFilter(t)) return;
   if (t.id === 'v3-font-scale') { applyFontScale(t.value); return; }
@@ -20597,6 +21852,7 @@ function bindStatic() {
     if (state.view === 'settings' && handleSettingsV7MissionInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsSchedulesInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsRemoteInput(e.target)) return;
+    if (state.view === 'settings' && handleSettingsV7RoutingInput(e.target)) return;
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;
     if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }
