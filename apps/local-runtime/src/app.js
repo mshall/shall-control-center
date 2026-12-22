@@ -21,7 +21,7 @@ import {
   collectGitEvidence, defaultVerificationCommand, ExecutionContextError, buildExecutionEnvironment, ensureExecutionEnvironment,
   runAllowedCommand, captureWorkspaceSnapshot, validateAllowedArgv,
   listWorktrees, createIsolatedWorktree, releaseWorktree, WorktreeError,
-  sampleResources,
+  sampleResources, defaultRunner,
   parseToolSelectionInput, readToolSelection, validateToolSelection, toolSelectionsEqual,
   toolPolicyFromMetadata, describeToolPolicy,
 } from '@shall/shall-execute';
@@ -44,6 +44,7 @@ import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
 import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js';
 import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lifecycleLinkFromRun } from './lifecycleRuntime.js';
 import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
+import { createV7EgressRuntime } from './egressRuntime.js';
 import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
 } from './lifecycleEvidence.js';
@@ -755,6 +756,15 @@ export function createApp({
   v7RemoteVerifyStrongConfirmation = null,
   v7RemoteSafeSnapshot = null,
   v7RemoteDispatchEmergencyStops = true,
+  // V7.1 P0-11 runtime egress enforcement. OPT-IN and DEFAULT OFF so existing
+  // provider/local-model tests and legacy deployments are unchanged unless the
+  // owner persists egress state or the explicit opt-in flag is set. When ON,
+  // the pure egressPolicy default is local-only (fail closed for every remote).
+  v7EgressEnforcement = process.env.SHALL_V7_EGRESS_ENFORCEMENT === '1',
+  v7EgressRegion = process.env.SHALL_V7_EGRESS_REGION ?? 'provider-default',
+  // Test seam for the real proactive-webhook remote adapter only; when null
+  // the guarded global fetch is used. Never supplied by an HTTP request.
+  v7EgressWebhookFetch = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -764,6 +774,14 @@ export function createApp({
   const databasePath = dbPath ?? join(effectiveDataDir, 'shall-control-center.db');
   const db = openStore(databasePath);
   migrate(db);
+  // V7.1 P0-11 runtime egress state (workforce_settings, no migration). OFF
+  // unless SHALL_V7_EGRESS_ENFORCEMENT=1 or the owner persists egress state.
+  const v7Egress = createV7EgressRuntime({
+    db,
+    now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
+    enabled: v7EgressEnforcement === true,
+    region: v7EgressRegion,
+  });
   // V6.4 O01 durable offline outbox. Constructing the service ensures its four
   // additive `shall_offline_outbox*` tables on the canonical store (the module
   // owns its schema; no migration file is edited here).
@@ -779,9 +797,14 @@ export function createApp({
   const knowledge = new KnowledgeService(db);
   const workflow = new WorkflowService(db);
   // V6.4 A09 env: per-execution HOME/TMPDIR lives under the runtime data dir.
-  const executor = new ExecutionService(db, policy, executionRunner, {
+  // V7.1 P0-11: every remote provider CLI runner invocation receives the EXACT
+  // outbound prompt and is re-checked by the pure egress policy immediately
+  // before the real runner. wrapExecutor turns a denied attempt into the
+  // existing visible `blocked` outcome. With enforcement OFF this is a
+  // transparent pass-through to the same runner implementation.
+  const executor = v7Egress.wrapExecutor(new ExecutionService(db, policy, v7Egress.wrapProviderCliRunner(executionRunner ?? defaultRunner), {
     environmentTempRoot: join(runtimeDataDir, 'execution-env'),
-  });
+  }));
   const agentOrg = new AgentOrg(db);
   const devices = new DeviceService(db);
   const integrations = new IntegrationsService(db, integrationsRunner ? { runner: integrationsRunner } : {});
@@ -802,7 +825,15 @@ export function createApp({
   const verification = new VerificationService(db);
   const proactive = new ProactiveService(db);
   const proactivePolicyRunner = new ProactivePolicyRunner({ service: proactive, db });
-  const proactiveWebhook = new ProactiveWebhookDeliverer({ db, proactive, allowlist: proactiveWebhookAllowlist, secret: proactiveWebhookSecret });
+  const proactiveWebhook = new ProactiveWebhookDeliverer({
+    db, proactive, allowlist: proactiveWebhookAllowlist, secret: proactiveWebhookSecret,
+    // V7.1 P0-11: external webhook delivery is a real remote adapter boundary.
+    // The guarded fetch evaluates the exact outbound body + destination as the
+    // `telemetry` channel immediately before the real fetch; no-op when egress
+    // enforcement is inactive.
+    fetchImpl: v7Egress.wrapWebhookFetch(typeof v7EgressWebhookFetch === 'function' ? v7EgressWebhookFetch : globalThis.fetch),
+    now: () => new Date(v7Egress.now()),
+  });
   const proactiveOsNotifier = new ProactiveOsNotifier({ db, proactive, ...(typeof proactiveOsSender === 'function' ? { sender: proactiveOsSender } : {}) });
   const savedProactiveSchedule = db.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get();
   const effectiveProactiveInterval = savedProactiveSchedule?.interval_ms ?? Number(proactiveScanIntervalMs);
@@ -6387,6 +6418,16 @@ export function createApp({
           return { status: 'blocked', output: result.outputExcerpt, provider: kind, error: 'Provider exited zero without producing a repository change.' };
         }
         if (result.status === 'blocked' || result.status.startsWith('waiting')) {
+          // V7.1 P0-11: an egress-denied provider attempt is a visible blocked
+          // outcome (not a provider failure) and never reached the runner.
+          if (result.egress && typeof result.egress === 'object') {
+            const egressCode = typeof result.egress.code === 'string' ? result.egress.code : 'egress_runtime/denied';
+            const egressClass = typeof result.egress.classification === 'string' ? result.egress.classification : 'unknown';
+            const egressChannel = typeof result.egress.channel === 'string' ? result.egress.channel : 'dispatch';
+            pushStep(run.id, 'Egress blocked', `${egressCode} · classification ${egressClass} · channel ${egressChannel}`.slice(0, 1000));
+            moveWorkItem(run.id, wiId, 'blocked', `Egress policy blocked remote dispatch (${egressCode}); no remote provider was called.`);
+            return { status: 'blocked', error: result.reason, provider: kind, code: egressCode, egress: result.egress };
+          }
           moveWorkItem(run.id, wiId, result.status.startsWith('waiting') ? 'waiting_for_authorized_execution_capacity' : 'blocked', result.reason ?? 'Dispatch blocked');
           return { status: result.status.startsWith('waiting') ? 'waiting' : 'blocked', error: result.reason, provider: kind };
         }
@@ -7918,6 +7959,79 @@ export function createApp({
   });
   app.get('/api/v1/v7/context/diagnostics', (c) => {
     try { return c.json(v7ContextBackup.context.diagnostics()); } catch (error) { return v7CbError(c, error); }
+  });
+
+  // ---- V7.1 P0-11 egress runtime owner routes ------------------------------
+  // Strictly instance-owner-only. The central auth gate already returns 401
+  // for a signed-out caller and 403 authz/route-not-wired for a signed-in
+  // non-owner; the handler re-derives the same owner without trusting any
+  // request field. `approvedBy`/`revokedBy`/`declaredBy` are always the
+  // server-derived actor. Ledger/approval/classification views are
+  // content-free metadata only (no prompt, attachment or context text).
+  const v7EgActor = (c) => {
+    const authContext = c.get('authContext') ?? null;
+    if (authContext && !authIsInstanceOwner(authContext)) return null;
+    return { userId: authContext?.principal?.userId ?? bootstrap.owner.id, accountId: authContext?.principal?.accountId ?? null };
+  };
+  const v7EgDenyOwner = (c) => c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+  const v7EgError = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'egress_runtime/error';
+    let status = Number.isInteger(error?.status) ? error.status : 500;
+    if (!Number.isInteger(error?.status)) {
+      if (code.endsWith('/approval_not_found') || code.endsWith('/classification_not_found') || code.endsWith('/prompt_not_found') || code.endsWith('/work_item_not_found')) status = 404;
+      else if (code.startsWith('egress_policy/') || code.startsWith('egress_runtime/')) status = 400;
+    }
+    return c.json({ error: error?.message ?? 'egress runtime error', code }, status);
+  };
+
+  app.get('/api/v1/v7/egress/status', (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    try { return c.json(v7Egress.status()); } catch (error) { return v7EgError(c, error); }
+  });
+  app.get('/api/v1/v7/egress/policy', (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    try { return c.json(v7Egress.getPolicy()); } catch (error) { return v7EgError(c, error); }
+  });
+  app.post('/api/v1/v7/egress/policy', async (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const input = parsed.body.policy !== undefined ? parsed.body.policy : parsed.body;
+    try { return c.json(v7Egress.setPolicy(input, actor)); } catch (error) { return v7EgError(c, error); }
+  });
+  app.get('/api/v1/v7/egress/approvals', (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    try { const approvals = v7Egress.listApprovals(); return c.json({ total: approvals.length, approvals }); } catch (error) { return v7EgError(c, error); }
+  });
+  app.post('/api/v1/v7/egress/approvals', async (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json({ approval: v7Egress.approve(parsed.body, actor) }, 201); } catch (error) { return v7EgError(c, error); }
+  });
+  app.post('/api/v1/v7/egress/approvals/:id/revoke', async (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Egress.revoke(c.req.param('id'), actor, parsed.body.reason)); } catch (error) { return v7EgError(c, error); }
+  });
+  app.get('/api/v1/v7/egress/classifications', (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    try { const classifications = v7Egress.listClassifications(); return c.json({ total: classifications.length, classifications }); } catch (error) { return v7EgError(c, error); }
+  });
+  app.post('/api/v1/v7/egress/classifications', async (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json({ classification: v7Egress.declareClassification(parsed.body, actor) }, 201); } catch (error) { return v7EgError(c, error); }
+  });
+  app.post('/api/v1/v7/egress/classifications/:id/revoke', (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    try { return c.json(v7Egress.revokeClassification(c.req.param('id'), actor)); } catch (error) { return v7EgError(c, error); }
+  });
+  app.get('/api/v1/v7/egress/ledger', (c) => {
+    const actor = v7EgActor(c); if (!actor) return v7EgDenyOwner(c);
+    try { return c.json(v7Egress.listLedger({ limit: c.req.query('limit') })); } catch (error) { return v7EgError(c, error); }
   });
 
   // ---- C4 encrypted backup routes ------------------------------------------
@@ -16650,6 +16764,7 @@ self.addEventListener('fetch', (e) => {
     goals,
     schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
+    v7Egress,
     nightShiftExecutor,
     emergencyControl,
     offlineOutbox,
