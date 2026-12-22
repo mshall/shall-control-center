@@ -9,10 +9,15 @@
 // involved.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.js';
+import {
+  approvalText, approvalCostText, approvalRequestContext, approvalHighImpact,
+  AUTHZ_APPROVAL_SCOPE_TYPES, AUTHZ_APPROVAL_STEP_SCOPES, APPROVAL_DECISION_ALIASES,
+} from '../src/missionControlUseCases.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 
@@ -646,4 +651,205 @@ test('P0-02 characterization: auth owner/non-owner on Mission Control, morning r
   } finally {
     await provider.close();
   }
+});
+
+
+// ---------------------------------------------------------------------------
+// 4. Static extraction boundaries, route manifest and line budget
+// ---------------------------------------------------------------------------
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SRC_DIR = join(HERE, '..', 'src');
+const readSrc = (name) => readFileSync(join(SRC_DIR, name), 'utf8');
+const countLines = (text) => text.split('\n').length - 1;
+const routeLiterals = (text) => [...text.matchAll(/app\.(get|post|put|patch|delete)\(\s*['"]([^'"]+)['"]/g)]
+  .map((match) => `${match[1].toUpperCase()} ${match[2]}`);
+
+test('P0-02 extraction: the five Mission Control / approval registrations moved exactly once and app.js is composition only', () => {
+  const appSource = readSrc('app.js');
+  const routeSource = readSrc('missionControlRoutes.js');
+  const expected = [
+    'GET /api/v1/approvals',
+    'POST /api/v1/approvals',
+    'POST /api/v1/approvals/:id/decide',
+    'GET /api/v1/v7/mission-control',
+    'GET /api/v1/v7/morning-report',
+  ];
+  const registered = routeLiterals(routeSource);
+  assert.deepEqual(new Set(registered), new Set(expected), 'route module registers exactly the five moved paths');
+  assert.equal(registered.length, expected.length, 'no duplicate registrations inside the route module');
+
+  // app.js must no longer register any of them (the auth-gate `path ===
+  // '/api/v1/approvals'` check is not a registration and stays).
+  const appRoutes = new Set(routeLiterals(appSource));
+  for (const route of expected) assert.equal(appRoutes.has(route), false, `app.js must not register ${route}`);
+
+  // No other runtime module re-registers these paths.
+  for (const file of readdirSync(SRC_DIR).filter((name) => name.endsWith('.js'))) {
+    if (file === 'missionControlRoutes.js' || file === 'app.js') continue;
+    const others = new Set(routeLiterals(readSrc(file)));
+    for (const route of expected) assert.equal(others.has(route), false, `${file} must not register ${route}`);
+  }
+
+  // app.js composes each factory/adapter exactly once.
+  for (const needle of [
+    'createMissionControlRepository(db)',
+    'createMissionControlUseCases({',
+    'createMissionControlPresenter({ v7JsonBody })',
+    'registerApprovalRoutes(app, { useCases: missionControlUseCases, actorFor: ownerIdForRequest })',
+    'registerMissionControlRoutes(app, {',
+  ]) {
+    assert.equal(appSource.split(needle).length - 1, 1, `app.js references ${needle} exactly once`);
+  }
+
+  // Line budget: the slice must shrink app.js below its 16,277-line base
+  // (base 458d0df) and stay under the P0-1 < 16,500 line gate.
+  const appLines = countLines(appSource);
+  assert.ok(appLines < 16277, `app.js must shrink below the 16,277-line base, got ${appLines}`);
+  assert.ok(appLines < 16500, `app.js must stay under the 16,500-line gate, got ${appLines}`);
+  for (const file of ['missionControlRepository.js', 'missionControlUseCases.js', 'missionControlPresenter.js', 'missionControlRoutes.js']) {
+    assert.ok(countLines(readSrc(file)) < 1200, `${file} stays a small module`);
+  }
+});
+
+test('P0-02 extraction: SQL is only in the repository, use cases are HTTP-free, presenter/routes are SQL-free', () => {
+  const repo = readSrc('missionControlRepository.js');
+  const useCases = readSrc('missionControlUseCases.js');
+  const presenter = readSrc('missionControlPresenter.js');
+  const routes = readSrc('missionControlRoutes.js');
+
+  // Repository: SQL only; no Hono/HTTP handling, no route registration.
+  assert.ok(repo.includes('db.prepare('), 'repository owns the prepared statements');
+  for (const pattern of [/\bnew Hono\b/, /\bc\.req\b/, /\bc\.json\b/, /\bapp\.(get|post|put|patch|delete)\s*\(/, /from ['"]hono['"]/]) {
+    assert.equal(pattern.test(repo), false, `repository must not match ${pattern}`);
+  }
+  for (const sql of [
+    "SELECT payload_json FROM audit_events WHERE action = 'approval.context' ORDER BY rowid ASC",
+    'INSERT INTO audit_events (id, action, payload_json) VALUES (?,?,?)',
+    'FROM goals g JOIN goal_revisions r ON r.goal_id = g.id AND r.version = g.current_revision',
+    'SELECT id, kind, scope, scope_id, payload_hash, status, requested_by, expires_at FROM approvals WHERE id = ?',
+    'SELECT * FROM approvals WHERE id = ?',
+    "UPDATE approvals SET status = 'expired' WHERE id = ?",
+    "UPDATE approvals SET status = 'invalidated' WHERE id = ? AND status = 'pending'",
+  ]) assert.ok(repo.includes(sql), `repository contains SQL: ${sql}`);
+
+  // Use cases: no SQL, no Hono/HTTP context, no route registration, no app.js.
+  for (const pattern of [/\bdb\.(prepare|exec)\b/, /\.prepare\s*\(/, /\bnew Hono\b/, /\bc\.req\b/, /\bc\.json\b/, /\bfetch\s*\(/, /\bapp\.(get|post|put|patch|delete)\s*\(/, /from ['"][^'"]*app\.js['"]/]) {
+    assert.equal(pattern.test(useCases), false, `use cases must not match ${pattern}`);
+  }
+  const useCaseImports = [...useCases.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]).sort();
+  assert.deepEqual(useCaseImports, ['@shall/shall-product', 'node:crypto'], 'use cases import only criterionHash + randomUUID');
+
+  // Presenter: HTTP shaping only (no SQL, no route registration, no app.js).
+  for (const pattern of [/\bdb\.(prepare|exec)\b/, /\.prepare\s*\(/, /\bapp\.(get|post|put|patch|delete)\s*\(/, /from ['"][^'"]*app\.js['"]/]) {
+    assert.equal(pattern.test(presenter), false, `presenter must not match ${pattern}`);
+  }
+
+  // Routes: no SQL, no Hono import (registration is via the app argument), no app.js.
+  for (const pattern of [/\bdb\.(prepare|exec)\b/, /\.prepare\s*\(/, /from ['"]hono['"]/, /from ['"][^'"]*app\.js['"]/, /\bc\.json\(\s*\{\s*error:[^)]*code:/]) {
+    assert.equal(pattern.test(routes), false, `routes must not match ${pattern}`);
+  }
+
+  // No new module imports app.js (no cycle); all four are importable alone.
+  for (const file of ['missionControlRepository.js', 'missionControlUseCases.js', 'missionControlPresenter.js', 'missionControlRoutes.js']) {
+    assert.equal(/from\s+['"][^'"]*app\.js['"]/.test(readSrc(file)), false, `${file} must not import app.js`);
+  }
+});
+
+test('P0-02 extraction: moved approval/mission helpers live only in the owning module and stay exported/depended-on', () => {
+  const appSource = readSrc('app.js');
+  const useCases = readSrc('missionControlUseCases.js');
+  const repo = readSrc('missionControlRepository.js');
+  const presenter = readSrc('missionControlPresenter.js');
+
+  for (const marker of [
+    'const approvalCapability = (row, context, ctx) => {',
+    'const approvalStateDrift = (row, context) => {',
+    'const approvalBindingFor = (scopeName, scopeId) => {',
+    'const approvalContextMap = () => {',
+    'const approvalAudit = (action, payload) => {',
+    'const recordApprovalContext = (approval, body, binding) => {',
+    'const decorateApprovalRow = (row, context, ctx) => {',
+    'const resolveApprovalCriterionTarget = (scopeId) => {',
+    'const approvalTargetAuthz = ({ scope, scopeId, action = \'write\'',
+    'const v7ApprovalDisplay = (row, context) => {',
+    'const decorateV7MissionApprovals = (payload, authContext) => {',
+    'const decorateV7MorningDecisions = (report, authContext) => {',
+    'const listApprovals = ({ status = null, authContext = null } = {}) => {',
+    'const requestApproval = ({ body, actorId } = {}) => {',
+    'const decideApproval = ({ id, body, actorId } = {}) => {',
+  ]) {
+    assert.ok(useCases.includes(marker), `use cases own: ${marker}`);
+    assert.equal(appSource.includes(marker), false, `app.js no longer defines: ${marker}`);
+  }
+  for (const token of ['AUTHZ_APPROVAL_SCOPE_TYPES', 'AUTHZ_APPROVAL_STEP_SCOPES', 'APPROVAL_DECISION_ALIASES',
+    'APPROVAL_HIGH_IMPACT_KIND', 'APPROVAL_CONTEXT_ACTION']) {
+    assert.ok(useCases.includes(token), `use cases own ${token}`);
+    assert.equal(appSource.includes(token), false, `app.js no longer owns ${token}`);
+  }
+  // The old inline handler bodies are gone from app.js (no dual path).
+  for (const oldText of [
+    "decision must be 'approved' or 'rejected'",
+    'approval digest mismatch — approval invalidated',
+    "request_changes requires a non-empty reason",
+    'scope and scopeId are required for an approval',
+    'goalId does not match the exact goal that defines this criterion',
+  ]) assert.equal(appSource.includes(oldText), false, `old inline text left app.js: ${oldText}`);
+
+  // The single auth-gate seam stays in app.js and calls the use case.
+  assert.ok(appSource.includes("const authzApprovalTargetRequire = (c, ctx, scope, scopeId, action = 'write') => {"));
+  assert.ok(appSource.includes('missionControlUseCases.approvalTargetAuthz({'));
+  assert.ok(appSource.includes("const denied = authzApprovalTargetRequire(c, ctx, bodyObject.scope, bodyObject.scopeId, 'write');"));
+
+  // Shared v7 orchestration HTTP helpers are defined once (presenter), used
+  // by both the moved Mission Control routes and the Night Shift routes kept
+  // in app.js.
+  assert.ok(presenter.includes('const v7OrchError = (c, error) => {'));
+  assert.ok(presenter.includes('const v7OrchQuery = (c) => {'));
+  assert.ok(presenter.includes('const v7OrchBody = async (c) => {'));
+  assert.equal(appSource.includes('const v7OrchError = (c, error) => {'), false);
+  assert.equal(appSource.includes('const v7OrchQuery = (c) => {'), false);
+  assert.equal(appSource.includes('const v7OrchBody = async (c) => {'), false);
+  assert.ok(appSource.includes('const { v7OrchError, v7OrchQuery, v7OrchBody } = missionControlPresenter;'));
+  assert.ok(appSource.includes("app.get('/api/v1/v7/night-shift/status', (c) => {"), 'Night Shift routes stay in app.js');
+
+  // Repository owns the approval SQL that app.js used to prepare inline.
+  for (const sqlFragment of ['approvalContextAuditRows', 'criterionTargetRows', 'approvalMissionById', 'markApprovalExpired', 'markApprovalInvalidated']) {
+    assert.ok(repo.includes(sqlFragment), `repository owns ${sqlFragment}`);
+    assert.equal(appSource.includes(sqlFragment), false, `app.js no longer owns ${sqlFragment}`);
+  }
+  // app.js no longer prepares approval SQL itself.
+  for (const sqlText of [
+    "SELECT payload_json FROM audit_events WHERE action = 'approval.context'",
+    'FROM goals g JOIN goal_revisions r ON r.goal_id = g.id AND r.version = g.current_revision',
+    "UPDATE approvals SET status = 'invalidated' WHERE id = ? AND status = 'pending'",
+  ]) assert.equal(appSource.includes(sqlText), false, `inline SQL left app.js: ${sqlText}`);
+});
+
+test('P0-02 extraction: moved pure approval helpers keep their exact formatting contract', () => {
+  assert.equal(approvalText('  hi  '), 'hi');
+  assert.equal(approvalText('x'.repeat(12), 10), `${'x'.repeat(10)}…`);
+  assert.equal(approvalText(null), null);
+  assert.equal(approvalText({ a: 1 }), '{"a":1}');
+  assert.equal(approvalCostText(5), '5 minor units');
+  assert.equal(approvalCostText('USD 5 minor units (estimated)'), 'USD 5 minor units (estimated)');
+  assert.equal(approvalCostText({ currency: 'usd', estimatedMinor: 42 }), 'USD 42 minor units (estimated)');
+  assert.equal(approvalCostText({ currency: 'EUR', amountMinor: 7 }), 'EUR 7 minor units (recorded)');
+  assert.deepEqual(approvalRequestContext({
+    impact: 'high — production', payload: { estimatedCost: { currency: 'usd', estimatedMinor: 42 } },
+    alternatives: ['wait', 'ship later'], rollback: 'revert', environment: 'production',
+    operationDetail: 'Publish the release artifact',
+  }), {
+    impact: 'high — production', cost: 'USD 42 minor units (estimated)',
+    alternatives: 'wait • ship later', rollback: 'revert', environment: 'production',
+    workspaceId: null, operationDetail: 'Publish the release artifact',
+  });
+  assert.equal(approvalHighImpact('production_publish', { impact: null }), true);
+  assert.equal(approvalHighImpact('read', { impact: 'high' }), true);
+  assert.equal(approvalHighImpact('read', { cost: 'USD 5 minor units (estimated)' }), true);
+  assert.equal(approvalHighImpact('read', { impact: 'low', cost: null }), false);
+  assert.equal(AUTHZ_APPROVAL_SCOPE_TYPES.step, 'goal');
+  assert.equal(AUTHZ_APPROVAL_STEP_SCOPES.has('criterion'), true);
+  assert.equal(APPROVAL_DECISION_ALIASES['request-changes'], 'request_changes');
+  assert.equal(APPROVAL_DECISION_ALIASES.denied, 'rejected');
 });
