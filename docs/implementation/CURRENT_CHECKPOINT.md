@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-282 — Round 81: project-scoped memory routes; 1952 tests green
+
+**Status: goal round 81; V6.5/V6.4 active; 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- Merged w185 (`4447fe8`): non-owner memory routes scoped row project w58 read/write; NULL/projectless rows owner-only; active filter SQL before LIMIT/export; unscoped export active readable rows recomputed digest/importBundle dryRun; session actor stamps, body spoof ignored, non-owner proposed never auto-approved; import owner-only; shares not consulted; legacy/owner unchanged. 6 tests pass. Full suite **1952 tests, 1925 pass, 0 fail, 27 skipped**. No active workers; need rebuild installed apps latest code.
+
 ## CP-2026-12-22-281 — Round 80 final: migration 0066 ownership + registers + DMG + 25/25 opt-in sweep; 1946 tests
 
 **Status: goal round 80 done; goal ACTIVE; V6.5/V6.4 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
