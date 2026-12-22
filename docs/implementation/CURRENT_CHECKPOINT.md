@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-289 — Round 91: native multi-project windows (U05 Partial, no live verification); 1962 tests
+
+**Status: goal round 91; goal ACTIVE; counts unchanged; U05 Partial; 5/40 live; real Google unverified; native CUA approval pending.**
+
+- Merged w197 (`2012605`): WorkspaceWindow registry + single NSWindow/WKWebView factory, File>New Window Cmd+N, File>Open Project in New Window (signed-in top-5 verified), Dock entries + per-window toolbar, independent WKWebView/title/toolbar/frame autosave, close isolation/activation/secondary failure/recovery isolated, one host/runtime/timer/status item. Native static tests 50/50, swiftc typecheck/build pass; NO live UI verification (CUA unavailable), no split panes/tab detach/drag-drop/reopen set => U05 Partial. Full suite **1962 tests, 1933 pass, 0 fail, 29 skipped**.
+
 ## CP-2026-12-22-288 — Round 86: desktop unlocked; CUA reports installed apps unavailable and Dock approval timed out
 
 **Status: goal round 86; goal ACTIVE; counts 11P/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; native UI approval pending.**
