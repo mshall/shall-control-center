@@ -85,6 +85,13 @@ import {
 import {
   EmergencyControlService, EmergencyControlError, EMERGENCY_CONTROL_SCOPES,
 } from '../../../packages/shall-product/src/emergencyControl.js';
+// V6.4 O01 offline outbox (wired): durable commandId queue over the canonical
+// store. Direct source import keeps packages/shall-product/src/index.js untouched.
+import {
+  OfflineOutboxService, OutboxError, OUTBOX_STATES, OUTBOX_SCOPE_TYPES,
+  OUTBOX_PAUSE_REASONS, OUTBOX_AUTH_PAUSE_REASONS, OUTBOX_RESOLUTION_ACTIONS,
+  OUTBOX_MAX_LIST_LIMIT,
+} from '../../../packages/shall-product/src/offlineOutbox.js';
 // V6.4 O03 safe repair routes: collector + executor over the pure planner.
 // Direct source import keeps the planner/executor files additive and merged-safe.
 import { createRepairService, REPAIR_API_LIMITS } from './repairExecutor.js';
@@ -511,6 +518,8 @@ export function createApp({
   repairPolicy = null,
   repairDiagnostics = null,
   repairIsPidAlive = null,
+  // V6.4 O01 offline outbox test clock (defaults to the real clock).
+  outboxNow = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -520,6 +529,10 @@ export function createApp({
   const databasePath = dbPath ?? join(effectiveDataDir, 'shall-control-center.db');
   const db = openStore(databasePath);
   migrate(db);
+  // V6.4 O01 durable offline outbox. Constructing the service ensures its four
+  // additive `shall_offline_outbox*` tables on the canonical store (the module
+  // owns its schema; no migration file is edited here).
+  const offlineOutbox = new OfflineOutboxService(db, typeof outboxNow === 'function' ? { now: outboxNow } : {});
   const readDatabaseReadiness = () => {
     const tables = db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='table'").get().c;
     const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version);
@@ -2266,6 +2279,20 @@ export function createApp({
       }
       return null;
     }
+
+    // ---- V6.4 O01 offline outbox ------------------------------------------
+    // A live session is still required by the gate above when auth is
+    // configured. Every outbox handler resolves the per-principal service and
+    // re-authorizes the explicit scope / stored entry against w58 before it
+    // reads or mutates anything, so this family never falls through to the
+    // instance-owner-only default deny.
+    // Only the exact wired shapes pass; any other outbox-prefixed path keeps
+    // the instance-owner default (no prefix-based bypass of the fallthrough).
+    if (path === '/api/v1/outbox' || path === '/api/v1/outbox/events'
+      || path === '/api/v1/outbox/flush' || path === '/api/v1/outbox/pause'
+      || path === '/api/v1/outbox/resume' || path === '/api/v1/outbox/gate'
+      || /^\/api\/v1\/outbox\/[^/]+\/resolve$/.test(path)
+      || /^\/api\/v1\/outbox\/[^/]+\/attachments\/[^/]+\/progress$/.test(path)) return null;
 
     // Everything not explicitly wired above keeps legacy behaviour ONLY for the
     // DB instance owner account. Other signed-in accounts fail closed instead
@@ -10180,6 +10207,519 @@ export function createApp({
     return { schemaVersion: RUNTIME_DIAGNOSTICS_SCHEMA_VERSION, capturedAt, expected, observed };
   }
 
+  // --- V6.4 O01 offline outbox: auth-gated host routes -------------------------
+  // The durable service above is the runtime.offlineOutbox on the canonical
+  // store. These routes only enqueue / reconcile `prompt.create`; delivery calls
+  // the existing in-process POST /api/v1/prompts route (same validation,
+  // session/scope authorization, commandId idempotency and scheduler.kick()).
+  // Nothing here proxies arbitrary HTTP or accepts a client-supplied actor.
+  //
+  // Isolation model: with auth configured the instance owner keeps the main-
+  // store service (runtime.offlineOutbox, the pre-auth legacy queue); every
+  // other signed-in account gets its own durable SQLite file under
+  // <dataDir>/outbox-accounts with the same module/schema. That keeps a
+  // per-request flush from touching another account's queue. Every scope and
+  // stored entry is still re-authorized against w58 on each call.
+  const outboxAccountSlots = new Map();
+  const outboxServiceForAccount = (ctx) => {
+    if (!authRouteGateEnabled || !ctx || authIsInstanceOwner(ctx)) return offlineOutbox;
+    const accountId = typeof ctx.principal?.accountId === 'string' ? ctx.principal.accountId : '';
+    if (!accountId) return null;
+    let slot = outboxAccountSlots.get(accountId);
+    if (!slot) {
+      const dir = join(runtimeDataDir, 'outbox-accounts');
+      mkdirSync(dir, { recursive: true });
+      const file = join(dir, `${createHash('sha256').update(accountId).digest('hex').slice(0, 32)}.sqlite`);
+      const accountDb = openStore(file);
+      slot = {
+        service: new OfflineOutboxService(accountDb, typeof outboxNow === 'function' ? { now: outboxNow } : {}),
+        db: accountDb,
+      };
+      outboxAccountSlots.set(accountId, slot);
+    }
+    return slot.service;
+  };
+  const outboxServiceForRequest = (c) => outboxServiceForAccount(c.get('authContext') ?? null);
+  const closeOfflineOutboxes = () => {
+    for (const slot of outboxAccountSlots.values()) { try { slot.db.close(); } catch { /* already closed */ } }
+    outboxAccountSlots.clear();
+  };
+
+  const OUTBOX_HTTP_STATUS = Object.freeze({
+    'outbox/invalid-input': 400, 'outbox/invalid-command-id': 400, 'outbox/invalid-scope': 400,
+    'outbox/invalid-payload': 400, 'outbox/payload-too-large': 413, 'outbox/secret-rejected': 400,
+    'outbox/invalid-attachments': 400, 'outbox/command-id-conflict': 409, 'outbox/invalid-transition': 409,
+    'outbox/not-found': 404, 'outbox/not-resolvable': 409, 'outbox/already-resolved': 409,
+    'outbox/invalid-resolution': 400, 'outbox/invalid-pause-reason': 400, 'outbox/invalid-time': 400,
+    'outbox/invalid-upload-progress': 400, 'outbox/attachment-not-found': 404,
+    'outbox/attachment-already-complete': 409, 'outbox/attachment-progress-regression': 409,
+    'outbox/attachment-incomplete': 400, 'outbox/attachment-checksum-mismatch': 400,
+    'outbox/entry-not-pending': 409, 'outbox/auth-required': 403, 'outbox/invalid-retry-policy': 400,
+    'outbox/invalid-options': 400, 'outbox/invalid-store': 500, 'outbox/invalid-clock': 500,
+    'outbox/invalid-executor': 400, 'outbox/corrupt-gate': 500, 'outbox/internal-error': 500,
+  });
+  const outboxNoStore = (c, payload, status = 200) => {
+    c.header('cache-control', 'no-store');
+    return c.json(payload, status);
+  };
+  const outboxRoute = (handler) => async (c) => {
+    try { return await handler(c); }
+    catch (error) {
+      if (!(error instanceof OutboxError)) throw error;
+      const status = OUTBOX_HTTP_STATUS[error.code] ?? (String(error.code).startsWith('outbox/') ? 400 : 500);
+      // Details from the library carry only JSON paths / ids — never payload text.
+      const details = error.details && typeof error.details === 'object' && !Array.isArray(error.details) ? error.details : null;
+      return outboxNoStore(c, {
+        error: error.message, code: error.code,
+        ...(details && Object.keys(details).length ? { details } : {}),
+      }, status);
+    }
+  };
+
+  const OUTBOX_JSON_BODY_LIMIT = 512 * 1024;
+  const readOutboxJson = async (c) => {
+    const declared = Number(c.req.header('content-length'));
+    if (Number.isFinite(declared) && declared > OUTBOX_JSON_BODY_LIMIT) return { ok: false, tooLarge: true };
+    let raw;
+    try { raw = await c.req.text(); } catch { return { ok: false }; }
+    if (typeof raw !== 'string') return { ok: false };
+    if (raw.length > OUTBOX_JSON_BODY_LIMIT) return { ok: false, tooLarge: true };
+    if (raw.trim() === '') return { ok: true, body: {} };
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { return { ok: false }; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false };
+    return { ok: true, body: parsed };
+  };
+  const outboxBadBody = (c, parsed) => parsed.tooLarge
+    ? authGateDeny(c, 413, 'outbox/body-too-large', 'outbox request body is too large')
+    : authGateDeny(c, 400, 'outbox/invalid-input', 'outbox request body must be a JSON object');
+
+  // Scope authorization is re-derived from the live DB-derived principal on
+  // every call (auth-configured mode); legacy unconfigured local mode has no
+  // session and keeps the bootstrap-owner behaviour of every other route.
+  const outboxScopeCheck = (c, ctx, scopeType, scopeId, action = 'write') => {
+    if (!ctx) return null;
+    if (authIsInstanceOwner(ctx)) return null;
+    if (scopeType !== 'project' && scopeType !== 'conversation') {
+      return authGateDeny(c, 400, 'outbox/invalid-scope', 'scopeType must be project or conversation');
+    }
+    return authzRequire(c, ctx, { type: scopeType, id: scopeId, action });
+  };
+  const outboxEntryCheck = (c, entry, action = 'write') =>
+    outboxScopeCheck(c, c.get('authContext') ?? null, entry.scopeType, entry.scopeId, action);
+  const outboxVisibility = (ctx, action = 'read') => {
+    if (!ctx || authIsInstanceOwner(ctx)) return null;
+    return {
+      projects: new Set(authzAccessibleIds(ctx, 'project', action)),
+      conversations: new Set(authzAccessibleIds(ctx, 'conversation', action)),
+    };
+  };
+  const outboxEntryVisible = (policy, entry) => !policy
+    || (entry.scopeType === 'project' ? policy.projects.has(entry.scopeId) : policy.conversations.has(entry.scopeId));
+  const outboxVisibleEntries = (service, policy, { state, scopeType, scopeId, order, limit, offset }) => {
+    if (!policy) return service.list({ state, scopeType, scopeId, order, limit, offset });
+    const visible = [];
+    let cursor = 0;
+    while (visible.length < offset + limit) {
+      const page = service.list({ state, scopeType, scopeId, order, limit: OUTBOX_MAX_LIST_LIMIT, offset: cursor });
+      if (!page.length) break;
+      for (const entry of page) if (outboxEntryVisible(policy, entry)) visible.push(entry);
+      cursor += page.length;
+      if (page.length < OUTBOX_MAX_LIST_LIMIT) break;
+      if (cursor > 100_000) break; // defensive bound; never unbounded paging
+    }
+    return visible.slice(offset, offset + limit);
+  };
+  const outboxVisibleCounts = (service, policy) => {
+    if (!policy) return service.counts();
+    const counts = { pending: 0, inflight: 0, acked: 0, failed: 0, conflict: 0, total: 0 };
+    let cursor = 0;
+    for (;;) {
+      const page = service.list({ limit: OUTBOX_MAX_LIST_LIMIT, offset: cursor, order: 'asc' });
+      for (const entry of page) {
+        if (!outboxEntryVisible(policy, entry)) continue;
+        counts[entry.state] = (counts[entry.state] ?? 0) + 1;
+        counts.total += 1;
+      }
+      cursor += page.length;
+      if (page.length < OUTBOX_MAX_LIST_LIMIT) break;
+      if (cursor > 100_000) break;
+    }
+    return counts;
+  };
+  const outboxVisibleConflicts = (service, policy, limit = 100) => {
+    if (!policy) return service.conflicts({ limit });
+    const found = [];
+    let cursor = 0;
+    while (found.length < limit) {
+      const page = service.list({ state: 'conflict', limit: OUTBOX_MAX_LIST_LIMIT, offset: cursor, order: 'asc' });
+      if (!page.length) break;
+      for (const entry of page) if (outboxEntryVisible(policy, entry)) found.push(entry);
+      cursor += page.length;
+      if (page.length < OUTBOX_MAX_LIST_LIMIT) break;
+      if (cursor > 100_000) break;
+    }
+    return found.slice(0, limit);
+  };
+  const outboxVisibleCommandIds = (service, policy) => {
+    const ids = new Set();
+    if (!policy) return ids;
+    let cursor = 0;
+    for (;;) {
+      const page = service.list({ limit: OUTBOX_MAX_LIST_LIMIT, offset: cursor, order: 'asc' });
+      for (const entry of page) if (outboxEntryVisible(policy, entry)) ids.add(entry.commandId);
+      cursor += page.length;
+      if (page.length < OUTBOX_MAX_LIST_LIMIT) break;
+      if (cursor > 100_000) break;
+    }
+    return ids;
+  };
+
+  const outboxSafeCode = (value, fallback) => {
+    const text = typeof value === 'string' ? value.trim() : '';
+    return /^[A-Za-z0-9_.:/-]{1,80}$/.test(text) ? text : fallback;
+  };
+  const outboxRetryAfterMs = (res) => {
+    const raw = res.headers?.get?.('retry-after');
+    if (!raw) return undefined;
+    const seconds = Number(raw);
+    if (Number.isFinite(seconds) && seconds > 0) return Math.min(Math.round(seconds * 1000), 60_000);
+    const at = Date.parse(raw);
+    if (Number.isFinite(at)) return Math.max(0, Math.min(at - Date.now(), 60_000));
+    return undefined;
+  };
+
+  // The ONLY action the outbox can execute: the existing prompt-creation route
+  // in-process, with the caller's own session cookie (never a new identity and
+  // never an outbound network call). Same commandId => same server dedupe row.
+  const createOutboxPromptExecutor = (c) => {
+    const cookie = c.req.header('cookie');
+    const authorization = c.req.header('authorization');
+    const apiToken = c.req.header('x-shall-token');
+    const callPromptRoute = (entry) => {
+      const payload = entry.payload && typeof entry.payload === 'object' && !Array.isArray(entry.payload) ? entry.payload : {};
+      const projectId = entry.scopeType === 'project' ? entry.scopeId : payload.projectId;
+      const body = { ...payload, projectId, commandId: entry.commandId };
+      const headers = { 'content-type': 'application/json' };
+      if (cookie) headers.cookie = cookie;
+      if (authorization) headers.authorization = authorization;
+      if (apiToken) headers['x-shall-token'] = apiToken;
+      return app.request('http://localhost/api/v1/prompts', {
+        method: 'POST', headers, body: JSON.stringify(body),
+      });
+    };
+    return {
+      async execute(entry) {
+        if (entry.kind !== 'prompt.create') return { status: 'failed', error: { code: 'unsupported_kind' } };
+        const res = await callPromptRoute(entry);
+        const data = await res.json().catch(() => null);
+        const code = outboxSafeCode(data?.code, `http_${res.status}`);
+        if (res.status === 200 || res.status === 201) {
+          return {
+            status: 'acked',
+            result: {
+              id: data?.id ?? null, position: data?.position ?? null,
+              idempotent: data?.idempotent === true, status: data?.status ?? null,
+            },
+          };
+        }
+        if (res.status === 409) {
+          return {
+            status: 'conflict',
+            conflict: {
+              code: outboxSafeCode(data?.code, 'command_conflict'),
+              message: 'The server already has a different request for this commandId.',
+            },
+          };
+        }
+        if (res.status === 401 || res.status === 423) return { status: 'paused', reason: 'session_expired', error: { code } };
+        if (res.status === 403) {
+          return {
+            status: 'paused',
+            reason: /revok|suspend|disabled/i.test(String(data?.code ?? '')) ? 'revoked' : 'auth_required',
+            error: { code },
+          };
+        }
+        if (res.status === 429 || res.status >= 500) {
+          return { status: 'retry', error: { code }, retryAfterMs: outboxRetryAfterMs(res) };
+        }
+        if (res.status >= 400) return { status: 'failed', error: { code } };
+        return { status: 'pending' };
+      },
+      async queryStatus(entry) {
+        if (entry.kind !== 'prompt.create') return { status: 'not_found' };
+        const payload = entry.payload && typeof entry.payload === 'object' ? entry.payload : {};
+        const projectId = entry.scopeType === 'project' ? entry.scopeId : String(payload.projectId ?? '');
+        if (!projectId) return { status: 'not_found' };
+        const row = db.prepare(`SELECT id, position, prompt_text, status FROM prompt_runs
+          WHERE project_id = ? AND json_extract(COALESCE(metadata_json, '{}'), '$.commandId') = ?
+          ORDER BY rowid DESC LIMIT 1`).get(projectId, entry.commandId);
+        if (!row) return { status: 'not_found' };
+        if (row.prompt_text !== String(payload.promptText ?? '')) {
+          return {
+            status: 'conflict',
+            conflict: { code: 'command_conflict', message: 'The server already accepted this commandId with a different prompt.' },
+          };
+        }
+        return { status: 'acked', result: { id: row.id, position: row.position, status: row.status, idempotent: true } };
+      },
+    };
+  };
+
+  app.get('/api/v1/outbox', outboxRoute((c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const ctx = c.get('authContext') ?? null;
+    const state = c.req.query('state');
+    if (state !== undefined && state !== '' && !OUTBOX_STATES.includes(state)) {
+      return authGateDeny(c, 400, 'outbox/invalid-input', `state must be one of ${OUTBOX_STATES.join(', ')}`);
+    }
+    const scopeType = c.req.query('scopeType');
+    if (scopeType !== undefined && scopeType !== '' && !OUTBOX_SCOPE_TYPES.includes(scopeType)) {
+      return authGateDeny(c, 400, 'outbox/invalid-scope', `scopeType must be one of ${OUTBOX_SCOPE_TYPES.join(', ')}`);
+    }
+    const scopeId = c.req.query('scopeId');
+    if (scopeType !== undefined && scopeType !== '' && (typeof scopeId !== 'string' || !scopeId.trim() || scopeId.length > 200)) {
+      return authGateDeny(c, 400, 'outbox/invalid-scope', 'scopeId is required when scopeType is given');
+    }
+    const rawLimit = c.req.query('limit'); const rawOffset = c.req.query('offset'); const rawOrder = c.req.query('order');
+    const limit = rawLimit === undefined || rawLimit === '' ? 100 : Number(rawLimit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > OUTBOX_MAX_LIST_LIMIT) {
+      return authGateDeny(c, 400, 'outbox/invalid-input', `limit must be an integer between 1 and ${OUTBOX_MAX_LIST_LIMIT}`);
+    }
+    const offset = rawOffset === undefined || rawOffset === '' ? 0 : Number(rawOffset);
+    if (!Number.isSafeInteger(offset) || offset < 0) return authGateDeny(c, 400, 'outbox/invalid-input', 'offset must be a non-negative integer');
+    const order = rawOrder === undefined || rawOrder === '' ? 'asc' : String(rawOrder).toLowerCase();
+    if (order !== 'asc' && order !== 'desc') return authGateDeny(c, 400, 'outbox/invalid-input', "order must be 'asc' or 'desc'");
+    const policy = outboxVisibility(ctx, 'read');
+    const counts = outboxVisibleCounts(service, policy);
+    const entries = outboxVisibleEntries(service, policy, {
+      state: state === '' ? undefined : state, scopeType: scopeType === '' ? undefined : scopeType,
+      scopeId: scopeId === '' ? undefined : scopeId, order, limit, offset,
+    });
+    const gate = service.gate();
+    return outboxNoStore(c, {
+      entries, counts, total: counts.total,
+      conflicts: outboxVisibleConflicts(service, policy, 100),
+      gate, paused: gate.paused,
+      limit, offset, order,
+      limits: { maxListLimit: OUTBOX_MAX_LIST_LIMIT, defaultListLimit: 100, maxFlushLimit: 200 },
+    });
+  }));
+
+  app.get('/api/v1/outbox/events', outboxRoute((c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const ctx = c.get('authContext') ?? null;
+    const rawLimit = c.req.query('limit');
+    const limit = rawLimit === undefined || rawLimit === '' ? 200 : Number(rawLimit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > OUTBOX_MAX_LIST_LIMIT) {
+      return authGateDeny(c, 400, 'outbox/invalid-input', `limit must be an integer between 1 and ${OUTBOX_MAX_LIST_LIMIT}`);
+    }
+    const commandId = c.req.query('commandId');
+    if (commandId !== undefined && commandId !== '') {
+      const entry = service.get(commandId);
+      if (entry) {
+        const denied = outboxEntryCheck(c, entry, 'read');
+        if (denied) return denied;
+      }
+      return outboxNoStore(c, { events: service.events({ commandId, limit }), limit });
+    }
+    const policy = outboxVisibility(ctx, 'read');
+    if (!policy) return outboxNoStore(c, { events: service.events({ limit }), limit });
+    const allowed = outboxVisibleCommandIds(service, policy);
+    const events = service.events({ limit: OUTBOX_MAX_LIST_LIMIT })
+      .filter((event) => event.commandId === null || allowed.has(event.commandId))
+      .slice(0, limit);
+    return outboxNoStore(c, { events, limit });
+  }));
+
+  app.post('/api/v1/outbox', outboxRoute(async (c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const parsed = await readOutboxJson(c);
+    if (!parsed.ok) return outboxBadBody(c, parsed);
+    const body = parsed.body;
+    const allowed = new Set(['commandId', 'kind', 'scopeType', 'scopeId', 'payload', 'attachments', 'maxAttempts']);
+    for (const key of Object.keys(body)) {
+      if (!allowed.has(key)) return authGateDeny(c, 400, 'outbox/invalid-input', `unexpected field: ${key}`);
+    }
+    if (body.kind !== 'prompt.create') {
+      return authGateDeny(c, 400, 'outbox/unsupported-kind', "this runtime only accepts outbox kind 'prompt.create'");
+    }
+    const ctx = c.get('authContext') ?? null;
+    const scopeType = body.scopeType;
+    if (!OUTBOX_SCOPE_TYPES.includes(scopeType)) {
+      return authGateDeny(c, 400, 'outbox/invalid-scope', `scopeType must be one of ${OUTBOX_SCOPE_TYPES.join(', ')}`);
+    }
+    if (typeof body.scopeId !== 'string' || !body.scopeId.trim() || body.scopeId.length > 200) {
+      return authGateDeny(c, 400, 'outbox/invalid-scope', 'scopeId must be 1-200 characters');
+    }
+    if (typeof body.commandId !== 'string' || !body.commandId.trim() || body.commandId.length > 160) {
+      return authGateDeny(c, 400, 'outbox/invalid-command-id', 'commandId must be a non-empty string of at most 160 characters');
+    }
+    if (!body.payload || typeof body.payload !== 'object' || Array.isArray(body.payload)) {
+      return authGateDeny(c, 400, 'outbox/invalid-payload', 'payload must be a JSON object');
+    }
+    if (typeof body.payload.promptText !== 'string' || !body.payload.promptText.trim()) {
+      return authGateDeny(c, 400, 'outbox/invalid-input', 'payload.promptText is required');
+    }
+    let projectId;
+    if (scopeType === 'project') {
+      projectId = body.scopeId;
+      if (!db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) {
+        return authGateDeny(c, 404, 'outbox/not-found', 'project not found');
+      }
+    } else {
+      const conversationRow = db.prepare('SELECT id, project_id FROM conversations WHERE id = ?').get(body.scopeId);
+      if (!conversationRow || !conversationRow.project_id) return authGateDeny(c, 404, 'outbox/not-found', 'conversation not found');
+      projectId = conversationRow.project_id;
+    }
+    const scopeDenied = outboxScopeCheck(c, ctx, scopeType, body.scopeId, 'write');
+    if (scopeDenied) return scopeDenied;
+    if (scopeType === 'conversation') {
+      const projectDenied = outboxScopeCheck(c, ctx, 'project', projectId, 'write');
+      if (projectDenied) return projectDenied;
+    }
+    if (body.payload.projectId !== undefined && body.payload.projectId !== null && body.payload.projectId !== projectId) {
+      return authGateDeny(c, 400, 'outbox/scope-mismatch', 'payload.projectId must match the scope project');
+    }
+    if (body.payload.commandId !== undefined && body.payload.commandId !== null && body.payload.commandId !== body.commandId) {
+      return authGateDeny(c, 400, 'outbox/invalid-input', 'payload.commandId must equal commandId');
+    }
+    // The project and commandId are derived from the authorized scope/param,
+    // never trusted from the payload. Secret-like keys/values are rejected by
+    // the service's canonical JSON validation (outbox/secret-rejected).
+    const payload = { ...body.payload, projectId, commandId: body.commandId };
+    const result = service.enqueue({
+      commandId: body.commandId, kind: body.kind, scopeType, scopeId: body.scopeId,
+      payload, attachments: body.attachments, maxAttempts: body.maxAttempts,
+    });
+    return outboxNoStore(c, { entry: result.entry, duplicate: result.duplicate }, result.duplicate ? 200 : 201);
+  }));
+
+  app.post('/api/v1/outbox/flush', outboxRoute(async (c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const parsed = await readOutboxJson(c);
+    if (!parsed.ok) return outboxBadBody(c, parsed);
+    const rawLimit = parsed.body.limit;
+    const limit = rawLimit === undefined ? 50 : rawLimit;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+      return authGateDeny(c, 400, 'outbox/invalid-input', 'limit must be an integer between 1 and 200');
+    }
+    const flushed = await service.flush({ executor: createOutboxPromptExecutor(c), limit });
+    return outboxNoStore(c, { ...flushed, gate: service.gate() });
+  }));
+
+  const outboxResume = (c, service, body) => {
+    const gate = service.gate();
+    if (!gate.paused) return outboxNoStore(c, { resumed: false, gate });
+    let authVerified = false;
+    if (OUTBOX_AUTH_PAUSE_REASONS.includes(gate.reason)) {
+      if (authRouteGateEnabled) {
+        // NEVER trust a client `authVerified` field while auth is configured.
+        // The middleware already resolved a live first-party session from the
+        // DB; re-resolve the cookie token here as the explicit proof.
+        const ctx = c.get('authContext') ?? null;
+        const token = getCookie(c, AUTH_SESSION_COOKIE);
+        authVerified = Boolean(ctx?.kind === 'session' && ctx.session && ctx.principal && token);
+        if (authVerified) {
+          try { principalAuthz.resolveSession(token); } catch { authVerified = false; }
+        }
+        if (!authVerified) {
+          return authGateDeny(c, 403, 'outbox/auth-required',
+            'outbox is paused for an authentication reason; a live verified session is required to resume it');
+        }
+      } else {
+        // Legacy local mode (no auth configured): the local operator explicitly
+        // confirms the session was revalidated, mirroring the module contract.
+        authVerified = body?.authVerified === true;
+      }
+    }
+    const result = service.resume({ authVerified });
+    return outboxNoStore(c, { resumed: result.resumed, gate: result.gate });
+  };
+
+  app.post('/api/v1/outbox/pause', outboxRoute(async (c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const parsed = await readOutboxJson(c);
+    if (!parsed.ok) return outboxBadBody(c, parsed);
+    const reason = parsed.body.reason === undefined ? 'manual' : parsed.body.reason;
+    if (!OUTBOX_PAUSE_REASONS.includes(reason)) {
+      return authGateDeny(c, 400, 'outbox/invalid-pause-reason', `pause reason must be one of ${OUTBOX_PAUSE_REASONS.join(', ')}`);
+    }
+    return outboxNoStore(c, { gate: service.pause(reason) });
+  }));
+
+  app.post('/api/v1/outbox/resume', outboxRoute(async (c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const parsed = await readOutboxJson(c);
+    if (!parsed.ok) return outboxBadBody(c, parsed);
+    return outboxResume(c, service, parsed.body);
+  }));
+
+  app.post('/api/v1/outbox/gate', outboxRoute(async (c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const parsed = await readOutboxJson(c);
+    if (!parsed.ok) return outboxBadBody(c, parsed);
+    const body = parsed.body;
+    if (typeof body.paused !== 'boolean') {
+      return authGateDeny(c, 400, 'outbox/invalid-input', 'paused must be a boolean');
+    }
+    if (body.paused === true) {
+      const reason = body.reason === undefined ? 'manual' : body.reason;
+      if (!OUTBOX_PAUSE_REASONS.includes(reason)) {
+        return authGateDeny(c, 400, 'outbox/invalid-pause-reason', `pause reason must be one of ${OUTBOX_PAUSE_REASONS.join(', ')}`);
+      }
+      const gate = service.pause(reason);
+      return outboxNoStore(c, { paused: true, gate });
+    }
+    return outboxResume(c, service, body);
+  }));
+
+  app.post('/api/v1/outbox/:commandId/resolve', outboxRoute(async (c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const parsed = await readOutboxJson(c);
+    if (!parsed.ok) return outboxBadBody(c, parsed);
+    const action = parsed.body.action;
+    if (!OUTBOX_RESOLUTION_ACTIONS.includes(action)) {
+      return authGateDeny(c, 400, 'outbox/invalid-resolution', `action must be one of ${OUTBOX_RESOLUTION_ACTIONS.join(', ')}`);
+    }
+    const commandId = c.req.param('commandId');
+    const entry = service.get(commandId);
+    if (!entry) return authGateDeny(c, 404, 'outbox/not-found', 'no outbox entry for this commandId');
+    const denied = outboxEntryCheck(c, entry, 'write');
+    if (denied) return denied;
+    const updated = service.resolve({ commandId, action });
+    return outboxNoStore(c, { entry: updated, resolved: action });
+  }));
+
+  app.post('/api/v1/outbox/:commandId/attachments/:attachmentId/progress', outboxRoute(async (c) => {
+    const service = outboxServiceForRequest(c);
+    if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+    const parsed = await readOutboxJson(c);
+    if (!parsed.ok) return outboxBadBody(c, parsed);
+    const body = parsed.body;
+    const commandId = c.req.param('commandId');
+    const entry = service.get(commandId);
+    if (!entry) return authGateDeny(c, 404, 'outbox/not-found', 'no outbox entry for this commandId');
+    const denied = outboxEntryCheck(c, entry, 'write');
+    if (denied) return denied;
+    if (!Number.isInteger(body.uploadedBytes)) {
+      return authGateDeny(c, 400, 'outbox/invalid-upload-progress', 'uploadedBytes must be a non-negative integer');
+    }
+    const attachment = service.recordAttachmentProgress({
+      commandId, attachmentId: c.req.param('attachmentId'),
+      uploadedBytes: body.uploadedBytes, complete: body.complete === true, checksum: body.checksum ?? null,
+    });
+    return outboxNoStore(c, { attachment, entry: service.get(commandId) });
+  }));
+
   // --- V6.4 O03 safe repair API: collector + executor over the pure planner ---
   // The planner is pure; this host collects read-only observations from the
   // real profile roots, maps the read-only diagnostics report onto known
@@ -10857,6 +11397,8 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     emergencyControl,
+    offlineOutbox,
+    closeOfflineOutboxes,
     repairService,
     accountMigration,
     principalAuthz,

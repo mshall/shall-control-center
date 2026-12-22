@@ -1076,3 +1076,33 @@ html[data-font-scale]:not([data-font-scale="100"]) .v3-app { height: 100%; }
   .settings-registry-index-grid { grid-template-columns: minmax(0, 1fr); }
   .settings-result { min-height: 40px; }
 }
+
+/* ==========================================================================
+   V6.4 O01 — offline outbox indicator + reconnect / conflict panel
+   ========================================================================== */
+.outbox-indicator { display: flex; align-items: center; gap: 8px; width: 100%; margin: 8px 0 0; padding: 7px 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); text-align: start; cursor: pointer; font: inherit; min-width: 0; }
+.outbox-indicator:hover, .outbox-indicator:focus-visible { border-color: var(--line-strong); background: var(--surface); }
+.outbox-indicator-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.outbox-indicator[data-state="offline"] .outbox-indicator-dot, .outbox-indicator[data-state="paused"] .outbox-indicator-dot { background: var(--muted); }
+.outbox-indicator[data-state="conflict"] .outbox-indicator-dot, .outbox-indicator[data-state="failed"] .outbox-indicator-dot { background: var(--text); }
+.outbox-indicator-copy { display: grid; gap: 1px; min-width: 0; }
+.outbox-indicator-label { font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+.outbox-indicator-counts { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.v3-app.collapsed .outbox-indicator { padding: 6px 4px; justify-content: center; }
+.v3-app.collapsed .outbox-indicator-copy { display: none; }
+.outbox-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; min-width: 0; }
+.outbox-summary-counts { font-size: 12.5px; overflow-wrap: anywhere; }
+.outbox-actions { flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.outbox-heading { margin: 16px 0 6px; font-size: 14px; }
+.outbox-row { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; background: var(--surface-2); display: grid; gap: 4px; min-width: 0; }
+.outbox-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.outbox-row-id { overflow-wrap: anywhere; }
+.outbox-row-id code { overflow-wrap: anywhere; word-break: break-word; }
+.outbox-conflict-message { font-size: 12.5px; overflow-wrap: anywhere; }
+.outbox-row-actions { flex-wrap: wrap; gap: 6px; }
+.outbox-limits { margin-top: 12px; }
+.outbox-offline-note { margin: 6px 0; }
+@media (max-width: 620px) {
+  .outbox-indicator-counts { font-size: 10.5px; }
+  .outbox-row-head { gap: 4px 6px; }
+}
