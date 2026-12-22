@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-283 — Round 81 final: memory scoping + registers + DMG + 25/25 opt-in sweep at 35dc24f; 1952 tests
+
+**Status: goal round 81 done; goal ACTIVE; V6.5/V6.4 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- Merged w185 scoped memory routes (6 tests). w186 registers at 35dc24f counts unchanged; w187 final DMG at 35dc24f Stable a6c443bf…/Dev 4830f684…, 1,450 files/30 links/66 migrations head 0066, manifests/attach/ad-hoc; w188 sweep 25 gates + probe 26/26, 63/63 tests, 151 screenshots, restart live 2/2, bundle UI live 12/12, model-release cleanup; npm test 1965/1938/0/27. D01→w187. Installed Stable+Dev healthy code 35dc24f; full suite **1952 tests, 1925 pass, 0 fail, 27 skipped**. No active workers. Remaining external A02/A10/O05, D02 click unobserved (pin correct), U03/U05/native WKWebView/VoiceOver/screen reader, D04/D05/D07 native, D08 signed updater not shipped, A09 env-only; desktop locked + screenRecording false.
+
 ## CP-2026-12-22-282 — Round 81: project-scoped memory routes; 1952 tests green
 
 **Status: goal round 81; V6.5/V6.4 active; 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
