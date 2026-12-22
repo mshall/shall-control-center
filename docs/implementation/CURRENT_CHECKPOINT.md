@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-278 — Round 79: env isolation + combined restart recovery E2E merged; 1942 tests green
+
+**Status: goal round 79; V6.5/V6.4 active; 5/40 live verified; real Google unverified; desktop locked.**
+
+- Merged w176 (4 tests): scrubbed per-execution env/HOME/TMPDIR for shared non-owner; legacy owner inherited; runner/codingAgent/git evidence receive env; no secrets; env-only limits. Merged w177 (static pass + live 2/2 in main): SIGTERM/SIGKILL real-process recovery preserving sessions/locked gates/provider Reconnect and reconnect same id, lease requeue attempts2, next-watch claim order, paused Goal hold/resume exactly once, no resurrection, commandId ledger replay no dup, integrity/rows/orphan cleanup. Full suite **1942 tests, 1915 pass, 0 fail, 27 skipped**. No active workers.
+
 ## CP-2026-12-22-277 — Round 79: per-execution scrub/isolation merged; 1940 tests green; waiting on restart recovery E2E
 
 **Status: goal round 79; V6.5/V6.4 active; 5/40 live verified; real Google unverified; desktop locked (CUA).**
