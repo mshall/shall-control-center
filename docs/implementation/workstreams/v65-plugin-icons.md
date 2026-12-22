@@ -9,6 +9,8 @@
 >
 > **Important finding:** **7 of the 40 `simple-icons:<slug>` references do not exist in Simple Icons 16.41.0** (`amazonwebservices`, `microsoftazure`, `azuredevops`, `slack`, `microsoftteams`, `onedrive`, `playwright`). The old catalog's `source: "Simple Icons 16.41.0"` strings (and the w49 handoff claim that all slugs were verified) are wrong for those rows. `catalog.js` was **not** edited (out of scope); `icon-manifest.js` overrides them additively and records the real per-icon source, version, licence and attribution.
 
+> **Integration update (w111, 2026-12-22):** the catalog overlay is now merged in branch `swarm/v65-icon-integration` (base `1900fab`). `catalog.js` exports the bundled `ICON_PACK` and every entry icon carries `bundled:true`, its local `url` (via `getPluginIconUrl`), sha256 and the real source/licence; `apps/local-runtime` serves `GET /plugin-icons/:file` from this manifest allowlist and the Discover UI renders the icon with an escaped letter fallback. The "catalog.js was not edited" / "additive overlay" statements below describe the original w110 snapshot. The last test in `test/v65-plugin-icons.test.js` was updated (lead-authorized) from the reference-only assertion to the reconciled bundled truth; the other seven tests (manifest coverage, SVG shape, sizes/hashes, licences, alternate sources, Huawei, provenance) are unchanged. Current evidence and limits: `v65-icon-integration.md`.
+
 ## Files added / changed (scoped only)
 
 | File | Change | Purpose |

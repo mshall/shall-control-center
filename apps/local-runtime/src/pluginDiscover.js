@@ -11,9 +11,12 @@
 //   PARAMETERS. Nothing about provider availability is hard-coded here: status
 //   is derived from the supplied catalog verification snapshot and/or the
 //   supplied adapter runtime record / healthCheck envelope only.
-// * No raw SVG, remote icon URL, image or HTML is accepted. The provider icon
-//   is an empty styled slot carrying data-icon-* attributes (for a licensed
-//   local icon set) with an escaped letter fallback. Every string is escaped.
+// * No raw SVG, remote icon URL or arbitrary HTML is accepted. A catalog entry
+//   may carry its bundled local icon URL (/plugin-icons/<id>.svg); that exact
+//   URL is used only when icon.bundled === true and it names the same entry.
+//   The slot renders a local <img> load probe + a currentColor CSS-mask glyph
+//   and an escaped letter fallback for missing/failed artwork. Every string is
+//   escaped and anything that is not a same-entry local URL is ignored.
 // * Theme-safe CSS uses only currentColor / inherit / translucent grey tokens.
 // * All interactive controls are native buttons/inputs with visible labels,
 //   ARIA state and keyboard handlers exported as pure helpers.
@@ -886,16 +889,31 @@ function iconView(entry) {
   const name = asString(entry.name || entry.id);
   const chars = [...name.trim()];
   const first = chars.find((ch) => /[\p{L}\p{N}]/u.test(ch));
+  const id = asString(entry.id);
+  const declaredUrl = asString(icon.url);
+  // Accept only the bundled local URL for this very entry. Absolute URLs,
+  // protocol-relative hosts, data:, traversal, another entry's icon and any
+  // crafted url() text are rejected and the letter fallback stays in place.
+  const src = icon.bundled === true
+    && /^[a-z0-9][a-z0-9-]*$/.test(id)
+    && declaredUrl === `/plugin-icons/${id}.svg`
+    ? declaredUrl
+    : '';
   return {
     reference,
     slug: match ? match[1] : '',
     source: asString(icon.source),
     sourceUrl: safeHttpsUrl(icon.sourceUrl) ?? '',
     license: asString(icon.license),
+    licenseUrl: safeHttpsUrl(icon.licenseUrl) ?? '',
     attribution: asString(icon.attribution),
-    bundled: icon.bundled === true,
+    attributionUrl: safeHttpsUrl(icon.attributionUrl) ?? '',
+    bundled: Boolean(src),
     status: asString(icon.status),
     note: asString(icon.note),
+    file: src ? declaredUrl.slice('/plugin-icons/'.length) : '',
+    url: src,
+    src,
     initial: (first ?? '?').toUpperCase(),
   };
 }
@@ -1391,9 +1409,24 @@ function stateChip(uiState) {
 }
 
 function iconSlot(icon, extraClass = '') {
-  // No SVG, image or remote URL: an empty slot carrying the licensed-reference
-  // hint + an escaped letter fallback. A host icon set may replace the glyph.
-  return `<span class="shall-pd-icon${extraClass ? ` ${extraClass}` : ''}" data-icon-slot data-icon-reference="${escapeHtml(icon.reference)}" data-icon-slug="${escapeHtml(icon.slug)}" aria-hidden="true">${escapeHtml(icon.initial)}</span>`;
+  const classes = `shall-pd-icon${extraClass ? ` ${extraClass}` : ''}`;
+  const attrs = `class="${classes}" data-icon-slot data-icon-reference="${escapeHtml(icon.reference)}" data-icon-slug="${escapeHtml(icon.slug)}" aria-hidden="true"`;
+  if (!icon.src) {
+    // No bundled local artwork (or an untrusted URL was supplied): the original
+    // escaped letter slot, with no image element at all.
+    return `<span ${attrs}>${escapeHtml(icon.initial)}</span>`;
+  }
+  const src = escapeHtml(icon.src);
+  // The <img> is a load probe and is the only element that carries src. The
+  // visible glyph is a currentColor CSS mask, so bundled artwork follows the
+  // host theme. A load error (delegated capture listener in v3-client) marks
+  // the slot data-icon-failed and reveals the escaped letter fallback. Both
+  // layers are aria-hidden because the plugin name is the accessible label.
+  return `<span ${attrs} data-icon-bundled data-icon-src="${src}">`
+    + `<img class="shall-pd-icon-img" src="${src}" alt="" width="24" height="24" loading="lazy" decoding="async" data-icon-img>`
+    + `<span class="shall-pd-icon-glyph" style="--shall-pd-icon-url:url(&quot;${src}&quot;)" data-icon-glyph></span>`
+    + `<span class="shall-pd-icon-fallback" data-icon-fallback>${escapeHtml(icon.initial)}</span>`
+    + `</span>`;
 }
 
 /** Render one plugin card from a `buildDiscoverModel().cards[i]` object. */
@@ -1484,6 +1517,19 @@ export function renderPluginDetail(detail) {
     : '';
   const verification = detail.verification;
   const favLabel = detail.favorite ? `Remove ${detail.name} from favorites` : `Add ${detail.name} to favorites`;
+  const iconUrl = (url, label) => {
+    const safe = safeHttpsUrl(url);
+    return safe ? `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : escapeHtml(label);
+  };
+  const iconLicense = detail.icon.license
+    ? (detail.icon.licenseUrl ? iconUrl(detail.icon.licenseUrl, detail.icon.license) : escapeHtml(detail.icon.license))
+    : '';
+  const iconAttribution = detail.icon.attribution
+    ? (detail.icon.attributionUrl ? iconUrl(detail.icon.attributionUrl, detail.icon.attribution) : escapeHtml(detail.icon.attribution))
+    : '';
+  const iconCredit = detail.icon.bundled
+    ? `Bundled local icon: <code>${escapeHtml(detail.icon.url)}</code>${detail.icon.source ? ` · ${escapeHtml(detail.icon.source)}` : ''}${iconLicense ? ` · ${iconLicense}` : ''}${iconAttribution ? ` · ${iconAttribution}` : ''}. Served from this device only; no external request.${detail.icon.note ? ` ${escapeHtml(detail.icon.note)}` : ''}`
+    : `Icon reference: <code>${escapeHtml(detail.icon.reference || 'none')}</code>${detail.icon.source ? ` · ${escapeHtml(detail.icon.source)}` : ''}${iconLicense ? ` · ${iconLicense}` : ''}. Artwork is not bundled; resolve it from a licensed local icon set or official vendor artwork.${detail.icon.note ? ` ${escapeHtml(detail.icon.note)}` : ''}`;
   return `<aside class="shall-pd-detail" id="${DISCOVER_IDS.detail}" role="region" aria-labelledby="shall-pd-detail-title" data-plugin-id="${id}" data-pd-state="${escapeHtml(detail.state.id)}">
   <header class="shall-pd-detail-head">
     ${iconSlot(detail.icon, 'shall-pd-icon--lg')}
@@ -1556,7 +1602,7 @@ export function renderPluginDetail(detail) {
 
   ${docs}
 
-  <p class="shall-pd-icon-credit">Icon reference: <code>${escapeHtml(detail.icon.reference || 'none')}</code>${detail.icon.source ? ` · ${escapeHtml(detail.icon.source)}` : ''}${detail.icon.license ? ` · ${escapeHtml(detail.icon.license)}` : ''}. Artwork is not bundled; resolve it from a licensed local icon set or official vendor artwork.${detail.icon.note ? ` ${escapeHtml(detail.icon.note)}` : ''}</p>
+  <p class="shall-pd-icon-credit">${iconCredit}</p>
 </aside>`;
 }
 
@@ -1846,6 +1892,19 @@ export function pluginDiscoverCss() {
   background: var(--shall-pd-surface-strong); font-weight: 700; line-height: 1; user-select: none;
 }
 .shall-pd-icon--lg { inline-size: 44px; block-size: 44px; font-size: 1.2rem; }
+.shall-pd-icon[data-icon-bundled] { position: relative; overflow: hidden; }
+.shall-pd-icon-img { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.shall-pd-icon-glyph {
+  position: absolute; inset: 6px; display: block; background-color: currentColor;
+  -webkit-mask-image: var(--shall-pd-icon-url); mask-image: var(--shall-pd-icon-url);
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+.shall-pd-icon--lg .shall-pd-icon-glyph { inset: 9px; }
+.shall-pd-icon[data-icon-bundled] .shall-pd-icon-fallback { display: none; }
+.shall-pd-icon[data-icon-failed] .shall-pd-icon-glyph { display: none; }
+.shall-pd-icon[data-icon-failed] .shall-pd-icon-fallback { display: inline; }
 .shall-pd-card-title { font-size: 1rem; font-weight: 700; min-width: 0; }
 .shall-pd-card-open { padding: 0; border: 0; background: transparent; font-weight: inherit; font-size: inherit; line-height: 1.25; text-align: start; text-decoration: underline; text-underline-offset: 2px; max-width: 100%; overflow-wrap: anywhere; }
 .shall-pd-card-open:hover { background: transparent; }
