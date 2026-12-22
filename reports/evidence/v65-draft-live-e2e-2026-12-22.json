@@ -1,0 +1,382 @@
+{
+  "kind": "v65-draft-live-e2e",
+  "startedAt": "2026-12-22T10:54:42.257Z",
+  "finishedAt": "2026-12-22T10:55:00.693Z",
+  "ok": true,
+  "branch": "swarm/v65-draft-live",
+  "baseCommit": "bd57847",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v65-draft-live"
+  },
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4"
+  },
+  "runtime": {
+    "dataDirIsTemp": true,
+    "db": ":memory:",
+    "autoStartScheduler": true,
+    "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
+    "idp": "gated loopback identity provider (packages/shall-product/src/authIdentity.js startLoopbackTestIdentityProvider)",
+    "scheduler": {
+      "concurrency": 2,
+      "perProjectConcurrency": 1,
+      "pollMs": 20,
+      "leaseMs": 30000,
+      "heartbeatMs": 5000,
+      "monitorMs": 10
+    },
+    "workerSeam": "createApp({ scheduler: { worker } }) — real DurablePromptScheduler + real Goal-aware wrapper; inner worker waits on a deterministic gate (no model/provider/tool/network call)",
+    "queueUndoWindowMs": 120000,
+    "port": 58589
+  },
+  "fixture": {
+    "A": {
+      "id": "pr_dd8d3a27",
+      "conversationId": "conv_a3035fba-dba",
+      "title": "A — running (worker gate held)"
+    },
+    "B": {
+      "id": "pr_93e9143f",
+      "conversationId": "conv_e9830927-d59",
+      "title": "B — original queued title",
+      "text": "B — original queued prompt text."
+    },
+    "C": {
+      "id": "pr_80a92949",
+      "conversationId": "conv_a569b151-08f",
+      "title": "C — queued, then send-now next"
+    }
+  },
+  "checks": {
+    "seed": {
+      "ids": {
+        "A": "pr_dd8d3a27",
+        "B": "pr_93e9143f",
+        "C": "pr_80a92949"
+      },
+      "apiCounts": {
+        "running": 1,
+        "queued": 2,
+        "waiting": 0
+      },
+      "uiCounts": "1 running · 2 queued",
+      "uiOrder": [
+        {
+          "id": "pr_dd8d3a27",
+          "status": "running",
+          "order": "#1",
+          "title": "A — running (worker gate held)",
+          "preview": "A — first prompt; the real scheduler claimed it and the deterministic worker waits.",
+          "statusLabel": "Running",
+          "editing": false
+        },
+        {
+          "id": "pr_93e9143f",
+          "status": "queued",
+          "order": "#2",
+          "title": "B — original queued title",
+          "preview": "B — original queued prompt text.",
+          "statusLabel": "Queued",
+          "editing": false
+        },
+        {
+          "id": "pr_80a92949",
+          "status": "queued",
+          "order": "#3",
+          "title": "C — queued, then send-now next",
+          "preview": "C — queued prompt that the browser sends now (Run next) after the busy-lane 409.",
+          "statusLabel": "Queued",
+          "editing": false
+        }
+      ],
+      "workerStarted": [
+        "pr_dd8d3a27"
+      ]
+    },
+    "draftTyped": {
+      "key": "shall.v3.draft.p_b7ac3660.new.chat",
+      "textLength": 183,
+      "exactValue": true,
+      "multiline": true,
+      "emojiAndArabic": true,
+      "trailingSpace": true,
+      "storedEqualsTyped": true,
+      "draftKeys": [
+        "shall.v3.draft.p_b7ac3660.new.chat"
+      ]
+    },
+    "modeTabs": {
+      "chatKey": "shall.v3.draft.p_b7ac3660.new.chat",
+      "codeKey": "shall.v3.draft.p_b7ac3660.new.code",
+      "gameKey": "shall.v3.draft.p_b7ac3660.new.game",
+      "chatValueRestored": true,
+      "codeValueKept": true,
+      "gameValueKept": true,
+      "draftKeys": [
+        "shall.v3.draft.p_b7ac3660.new.chat",
+        "shall.v3.draft.p_b7ac3660.new.code",
+        "shall.v3.draft.p_b7ac3660.new.game"
+      ]
+    },
+    "queueView": {
+      "composerHiddenInQueueView": true,
+      "returnedToChat": true,
+      "exactDraftRestored": true
+    },
+    "goalPicker": {
+      "heading": "Goal for the next prompt",
+      "emptyState": true,
+      "opensAndCloses": true,
+      "exactDraftRetained": true
+    },
+    "editConflict": {
+      "serverRevisionAfterConcurrentPatch": 2,
+      "conflictCode": "queue/revision-conflict",
+      "conflictNotice": "This prompt changed since you opened it — it is now revision 2. Your text is kept; review it, then Save again to update the latest revision. Nothing was overwritten.",
+      "editorTextKept": true,
+      "composerDraftKept": true,
+      "storedDraftKept": true,
+      "apiAfterConflict": {
+        "version": 2,
+        "prompt_text": "B — server-side concurrent edit (bumped the revision while the inline editor was open)."
+      }
+    },
+    "editSaved": {
+      "revision": 3,
+      "title": "B — edited in the browser",
+      "promptText": "## B edited in the browser\n\nEdited via the inline queue tray after resolving the revision conflict.",
+      "notice": "Saved in place at revision 3. Earlier text is kept in revision history. ✕",
+      "composerDraftKept": true,
+      "storedDraftKept": true
+    },
+    "sendNowBusy": {
+      "status": 409,
+      "code": "queue/lane-busy",
+      "options": [
+        "next",
+        "parallel",
+        "replace"
+      ],
+      "modalHeading": "The lane is busy",
+      "composerDraftKept": true,
+      "storedDraftKept": true
+    },
+    "sendNowNext": {
+      "status": 202,
+      "action": "run_next_pending",
+      "accepted": true,
+      "promptStatus": "queued",
+      "queuePosition": 2,
+      "notice": "Accepted — this prompt runs next when the lane frees. ✕",
+      "composerDraftKept": true,
+      "storedDraftKept": true
+    },
+    "deleteUndo": {
+      "deleteModalText": "Delete this queued prompt? B — edited in the browser is removed from the queue. Its conversation, attachments, revision history and any Goal attachment are preserved. Undo stays available for a short window after deleting (reported by the runtime). After that the queue entry stays deleted. Cancel De",
+      "undoStripText": "Removed “B — edited in the browser” from the queue. Undo",
+      "tombstone": {
+        "status": "cancelled",
+        "tombstoned": true,
+        "priorStatus": "queued"
+      },
+      "restored": {
+        "status": "queued",
+        "queuePosition": 1
+      },
+      "undoNotice": "Restored to queued at position 1. ✕",
+      "composerDraftKeptAfterDelete": true,
+      "composerDraftKeptAfterUndo": true,
+      "storedDraftKept": true
+    },
+    "reload": {
+      "reloaded": true,
+      "storageKey": "shall.v3.draft.p_b7ac3660.new.chat",
+      "storedDraftAfterReload": true,
+      "composerValueAfterReload": true,
+      "draftKeysAfterReload": [
+        "shall.v3.draft.p_b7ac3660.new.chat",
+        "shall.v3.draft.p_b7ac3660.new.code",
+        "shall.v3.draft.p_b7ac3660.new.game"
+      ],
+      "indexedDBDatabases": [],
+      "indexedDBUsedByDraft": false,
+      "memoryOnly": false,
+      "note": "draft persistence is real localStorage; the client does not store drafts in IndexedDB",
+      "urlBeforeReload": "http://127.0.0.1:58589/v3?workspaceId=w_001612c422330b31&experience=chat&view=chat&projectId=p_b7ac3660"
+    },
+    "transcriptQueued": {
+      "conversationId": "conv_a569b151-08f",
+      "promptTextRendered": true,
+      "statusText": "Pending",
+      "statusTitle": "Queued",
+      "bodyText": "Pending Dec 22, 02:54 PM ask C — queued, then send-now next Queued — the authoritative scheduler will pick this up. Stop Progress & evidence More",
+      "hasRichResponse": false
+    },
+    "liveTypingPoll": {
+      "textLength": 91,
+      "typedWithDelayMs": 25,
+      "valueRightAfterTypingEqualsTyped": true,
+      "storedRightAfterTyping": null,
+      "debounceStoredExactAfter": true,
+      "note": "typing lasts longer than the 1600 ms queued-transcript poll interval; the 250 ms debounce only runs after idle, so a poll-triggered restoreDraft previously clobbered the in-progress value"
+    },
+    "transcriptRunning": {
+      "statusText": "In Progress",
+      "statusTitle": "Running",
+      "bodyText": "In Progress Dec 22, 02:54 PM ask C — queued, then send-now next Working… Stop Progress & evidence More",
+      "hasRichResponse": false,
+      "promptTextRendered": true,
+      "messagePollsDuringTransition": 1,
+      "note": "transcript state arrived by GET /api/v1/conversations/:id/messages polling; no SSE text"
+    },
+    "transcriptCompleted": {
+      "transition": [
+        "Queued",
+        "Running",
+        "Completed"
+      ],
+      "apiOutputText": "deterministic E2E worker completion for pr_80a92949",
+      "renderedRichText": "deterministic E2E worker completion for pr_80a92949",
+      "renderedEqualsApiOutput": true,
+      "statusText": "Done",
+      "statusTitle": "Completed",
+      "bubbleTextExact": true,
+      "messagePollsTotal": 5,
+      "note": "deterministic worker completion string, not a model token stream"
+    },
+    "transcriptEditedPrompt": {
+      "id": "pr_93e9143f",
+      "promptTextIsEdited": true,
+      "statusTitle": "Completed",
+      "outputText": "deterministic E2E worker completion for pr_93e9143f",
+      "completionRendered": true
+    },
+    "transcriptA": {
+      "id": "pr_dd8d3a27",
+      "statusTitle": "Completed",
+      "outputText": "deterministic E2E worker completion for pr_dd8d3a27",
+      "promptTextExact": true
+    },
+    "afterCompletionNavigation": {
+      "backToNewChat": true,
+      "exactDraftRestored": true,
+      "queueTrayRemovedWhenIdle": true,
+      "allCompleted": [
+        "pr_80a92949",
+        "pr_93e9143f",
+        "pr_dd8d3a27"
+      ],
+      "workerStarted": [
+        "pr_dd8d3a27",
+        "pr_80a92949",
+        "pr_93e9143f"
+      ]
+    },
+    "streamBoundary": {
+      "sseResponses": [],
+      "eventSourceUrls": [],
+      "textEventStreamServed": false,
+      "perPromptEventsEndpoint": {
+        "status": 200,
+        "contentType": "application/json",
+        "eventCount": 0,
+        "keys": [
+          "events"
+        ]
+      },
+      "transcriptUpdates": "polling GET /api/v1/conversations/:id/messages (responses recorded in console.messagePollResponses)",
+      "modelTokensStreamed": false,
+      "protocol": "GET JSON; no EventSource/SSE/WebSocket stream text in the client",
+      "promptEventsRequestsFromUi": []
+    },
+    "console": {
+      "pageErrors": 0,
+      "requestFailures": 0,
+      "expectedConflictResponses": [
+        "409 PATCH /api/v1/prompts/pr_93e9143f/queue",
+        "409 POST /api/v1/prompts/pr_80a92949/send-now"
+      ],
+      "consoleErrorsTotal": 2,
+      "consoleErrorsNonConflict": 0,
+      "note": "the two intentional 409 responses (inline edit revision conflict, send-now lane busy) produce the browser standard resource console entry; no JS exceptions"
+    }
+  },
+  "defectsFound": [
+    {
+      "id": "live-typing-poll-restore-clobber",
+      "file": "apps/local-runtime/src/v3-client.js",
+      "severity": "high (unsaved composer draft lost while the owner is typing)",
+      "symptom": "Confirmed in the real browser before the fix: after typing the 91-char probe continuously across the 1600 ms transcript poll interval, #v3-input contained only the suffix \"y character stays in the composer.\" instead of the full typed text.",
+      "cause": "loadChat() calls restoreDraft() after every GET /api/v1/conversations/:id/messages poll. restoreDraft() unconditionally assigned the localStorage value, while the 250 ms draft debounce had not yet written the in-progress text; the poll therefore replaced the composer text with the previously stored empty value mid-typing (subsequent keystrokes appended to the reverted value).",
+      "fix": "A module-level draftPendingKey records the key whose composer text is newer than localStorage (set by saveDraft, cleared by writeDraftNow when it writes that key). restoreDraft() returns without overwriting when the key is pending. The two sendPrompt draft-clear branches and resetWorkspaceMemory() also clear the pending key.",
+      "verified": "The live-typing probe failed before the fix (actual: suffix only) and passes after it: the full probe text stays in #v3-input, the 250 ms debounce then persists it exactly to localStorage. No other test was edited; all related VM tests still pass."
+    }
+  ],
+  "console": {
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "serverErrors": [
+      "409 PATCH /api/v1/prompts/pr_93e9143f/queue",
+      "409 POST /api/v1/prompts/pr_80a92949/send-now"
+    ],
+    "requestFailures": [],
+    "expectedConflicts": [
+      "409 PATCH /api/v1/prompts/pr_93e9143f/queue",
+      "409 POST /api/v1/prompts/pr_80a92949/send-now"
+    ],
+    "sseResponses": [],
+    "eventRequests": [],
+    "messagePollResponses": 7
+  },
+  "limits": [
+    "The worker body is a deterministic gate installed through the existing createApp scheduler.worker seam: auth gate, loopback IdP sign-in, cookies, HTTP routes, SQLite schema/migrations, scheduler claim/finalize and client DOM are real, but no model inference, provider, tool or network call is executed and no model tokens are fabricated.",
+    "Headless Chromium at 1440×900 only; no mobile, screen reader, VoiceOver or native WKWebView pass.",
+    "Draft persistence is real localStorage (shall.v3.draft.<projectId>.<conversationId|new>.<experience>); IndexedDB usage is recorded, not used by this client. No full app quit/restart is claimed — only a page reload in the same browser context.",
+    "The 409s are real out-of-band API PATCH (concurrent revision) and a busy-lane send-now; no fetch mocks / page.route interception exists.",
+    "No SSE / EventSource / streamed model text exists in this client: the transcript is updated by GET /api/v1/conversations/:id/messages polling. The deterministic worker completion string is rendered from prompt_runs.output_text (not a model token stream).",
+    "Scheduler timing values (pollMs 20, concurrency 2, perProjectConcurrency 1) are in-process test settings."
+  ],
+  "auth": {
+    "landingHeading": "Sign in to open your workspace",
+    "authConfigured": true,
+    "authTestMode": true,
+    "signedIn": true,
+    "sessionCookie": {
+      "httpOnly": true,
+      "sameSite": "Strict",
+      "visibleToDocumentCookie": false
+    },
+    "idpAuthorization": "loopback http://127.0.0.1:<idpPort> (gated)"
+  },
+  "screenshots": [
+    "v65-draft-live-seeded-1-running-2-queued.png",
+    "v65-draft-live-draft-typed.png",
+    "v65-draft-live-tab-code-own-draft.png",
+    "v65-draft-live-tab-game-own-draft.png",
+    "v65-draft-live-tabs-roundtrip-draft-restored.png",
+    "v65-draft-live-queue-view-composer-hidden.png",
+    "v65-draft-live-queue-view-back-draft-restored.png",
+    "v65-draft-live-goal-picker-open-draft-retained.png",
+    "v65-draft-live-edit-409-draft-retained.png",
+    "v65-draft-live-edit-saved-draft-retained.png",
+    "v65-draft-live-send-now-409-draft-retained.png",
+    "v65-draft-live-send-now-next-draft-retained.png",
+    "v65-draft-live-delete-confirm-draft-retained.png",
+    "v65-draft-live-delete-undo-draft-retained.png",
+    "v65-draft-live-undo-restored-draft-retained.png",
+    "v65-draft-live-after-reload-draft-restored.png",
+    "v65-draft-live-transcript-queued.png",
+    "v65-draft-live-live-typing-during-poll.png",
+    "v65-draft-live-transcript-running.png",
+    "v65-draft-live-transcript-completed-deterministic-output.png",
+    "v65-draft-live-transcript-b-completed-edited-prompt.png",
+    "v65-draft-live-transcript-a-completed.png",
+    "v65-draft-live-new-chat-draft-after-completions.png"
+  ]
+}
