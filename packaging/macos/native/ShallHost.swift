@@ -645,6 +645,11 @@ private final class WorkspaceWindow {
     let webView: WKWebView
     let isPrimary: Bool
     let autosaveName: String
+    /// Verified workspace/project identity for a secondary project window.
+    /// Assigned only when the route matches the last signed-in snapshot; a
+    /// primary or unverified route window stays nil and is not restorable.
+    var workspaceId: String?
+    var projectId: String?
 
     init(window: NSWindow, webView: WKWebView, isPrimary: Bool, autosaveName: String) {
         self.window = window
@@ -652,6 +657,22 @@ private final class WorkspaceWindow {
         self.isPrimary = isPrimary
         self.autosaveName = autosaveName
     }
+}
+
+/// One restorable secondary workspace window in the host's local manifest.
+/// Only verified workspace/project identifiers and the last frame rectangle
+/// are stored; no route text, title, account or project name is persisted.
+private struct WorkspaceWindowFrameRecord: Codable, Equatable {
+    let x: Double
+    let y: Double
+    let width: Double
+    let height: Double
+}
+
+private struct WorkspaceWindowManifestRecord: Codable, Equatable {
+    let workspaceId: String
+    let projectId: String
+    let frame: WorkspaceWindowFrameRecord?
 }
 
 private extension NSToolbarItem.Identifier {
@@ -729,6 +750,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     /// primary entry is the existing `window`/`webView` pair; secondary entries
     /// are created only by the explicit New Window actions below.
     private var workspaceWindows: [ObjectIdentifier: WorkspaceWindow] = [:]
+    /// Saved secondary project windows are restored at most once per launch,
+    /// only after the primary workspace is ready and a signed-in snapshot has
+    /// been verified. The flag prevents repeated restoration from later
+    /// refreshes or secondary didFinish callbacks.
+    private var didAttemptWorkspaceWindowRestore = false
+    /// While the saved window set is being reopened, manifest writes are
+    /// suppressed so the original record list (including any skipped entry)
+    /// is not rewritten from a partially rebuilt registry.
+    private var isRestoringWorkspaceWindows = false
 
     private var config: RuntimeConfig? {
         didSet { refreshMenuBarPresentation() }
@@ -846,8 +876,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         HostLog.shared.write("secondary window closed; close handler did not signal the runtime")
         if let surface = workspaceWindows[ObjectIdentifier(closing)], !surface.isPrimary {
             workspaceWindows.removeValue(forKey: ObjectIdentifier(closing))
+            // A deliberate close forgets that window. During an authorized
+            // app termination AppKit also closes windows; the manifest saved
+            // at quit time must survive that teardown for relaunch restore.
+            if !allowTermination {
+                persistWorkspaceWindowManifest()
+            }
             HostLog.shared.write("secondary workspace window removed; open windows=\(workspaceWindows.count)")
         }
+    }
+
+    /// Keep the saved frame rectangle of a secondary project window current
+    /// while the user moves or resizes it. Only registry windows participate.
+    func windowDidMove(_ notification: Notification) {
+        guard let moved = notification.object as? NSWindow,
+              workspaceWindows[ObjectIdentifier(moved)] != nil else { return }
+        persistWorkspaceWindowManifest()
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) {
+        guard let resized = notification.object as? NSWindow,
+              workspaceWindows[ObjectIdentifier(resized)] != nil else { return }
+        persistWorkspaceWindowManifest()
     }
 
     private func activateApplication() {
@@ -1913,6 +1963,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             allowTermination = true
             return .terminateNow
         }
+        // Final frame snapshot before AppKit closes the windows for quit.
+        persistWorkspaceWindowManifest()
         HostLog.shared.write("termination requested")
         resetAutomaticRecoveryState(forgetHealthyRuntime: true)
         closeQuickChatPanel(restoreFocus: false)
@@ -2784,6 +2836,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             quickChatTarget = nil
         }
         refreshQuickChatPanel()
+        if case .signedIn = account {
+            restoreWorkspaceWindowsIfNeeded()
+        }
         guard let pending = pendingDockDestination else { return }
         if case .signedIn = account, let target = quickChatTarget {
             pendingDockDestination = nil
@@ -3554,6 +3609,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     private static let workspaceToolbarIdentifier: NSToolbar.Identifier = "shall.workspace.toolbar"
     private static let projectNewWindowMenuIdentifier = NSUserInterfaceItemIdentifier("ShallProjectNewWindowMenu")
+    private static let workspaceWindowManifestDefaultsKey = "shall.workspaceWindowManifest.v1"
+    private static let workspaceWindowManifestLimit = 8
+    private static let workspaceWindowManifestMaxBytes = 64 * 1024
 
     /// Same lifecycle gate as the Dock navigation destinations: a new window
     /// opens only against a verified, loaded workspace and never while an
@@ -3704,7 +3762,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     @discardableResult
-    private func openProjectInNewWindow(_ project: QuickChatTargetProject, label: String) -> WorkspaceWindow? {
+    private func openProjectInNewWindow(_ project: QuickChatTargetProject, label: String, restoredFrame: NSRect? = nil) -> WorkspaceWindow? {
         guard canOpenWorkspaceWindow, let config else {
             HostLog.shared.write("new window skipped label=\(label): the workspace is not ready")
             return nil
@@ -3727,7 +3785,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 workspaceId: project.workspaceId,
                 projectId: project.id
             ),
-            label: label
+            label: label,
+            restoredFrame: restoredFrame
         )
     }
 
@@ -3768,14 +3827,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         url: URL,
         title: String,
         autosaveName: String,
-        label: String
+        label: String,
+        restoredFrame: NSRect? = nil
     ) -> WorkspaceWindow? {
         guard canOpenWorkspaceWindow, isAllowedWorkspaceURL(url) else {
             HostLog.shared.write("new window refused label=\(label): the workspace is not ready")
             return nil
         }
         let surface = makeWorkspaceSurface(title: title, autosaveName: autosaveName, primary: false)
+        if let restoredFrame,
+           let screen = NSScreen.screens.first(where: { $0.visibleFrame.intersects(restoredFrame) }) {
+            surface.window.setFrame(
+                surface.window.constrainFrameRect(restoredFrame, to: screen),
+                display: false
+            )
+        }
+        // Only a route that still matches the last verified signed-in project
+        // snapshot is restorable; other windows keep their previous behavior.
+        if let verified = verifiedWorkspaceProject(for: url) {
+            surface.workspaceId = verified.workspaceId
+            surface.projectId = verified.id
+        }
         workspaceWindows[ObjectIdentifier(surface.window)] = surface
+        persistWorkspaceWindowManifest()
         HostLog.shared.write("new window opened label=\(label) path=\(url.path) windows=\(workspaceWindows.count)")
         surface.webView.load(URLRequest(
             url: url,
@@ -3804,6 +3878,142 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
         let prefix = String(value.prefix(32).map { allowed.contains($0) ? $0 : "_" })
         return prefix + "-" + String(digest, radix: 16)
+    }
+
+    // MARK: Saved multi-window restoration manifest (verified projects only)
+
+    /// A route window is restorable only when both identifiers come from the
+    /// last verified signed-in snapshot. This is the same fail-closed top-5
+    /// project list the File, Dock and toolbar project menus use.
+    private func verifiedWorkspaceProject(for url: URL) -> QuickChatTargetProject? {
+        guard case .signedIn = quickChatAccount else { return nil }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        guard let projectId = items.first(where: { $0.name == "projectId" })?.value, !projectId.isEmpty,
+              let workspaceId = items.first(where: { $0.name == "workspaceId" })?.value, !workspaceId.isEmpty
+        else { return nil }
+        return verifiedWorkspaceProject(workspaceId: workspaceId, projectId: projectId)
+    }
+
+    private func verifiedWorkspaceProject(workspaceId: String, projectId: String) -> QuickChatTargetProject? {
+        guard case .signedIn = quickChatAccount else { return nil }
+        return quickChatProjects.first(where: { $0.id == projectId && $0.workspaceId == workspaceId })
+    }
+
+    /// Snapshot every open, verified secondary project window. The stored
+    /// fields are only workspaceId, projectId and the frame rectangle; no
+    /// route text, title, account or project name is written. The cap keeps a
+    /// damaged defaults value from creating an unbounded set of windows.
+    private func persistWorkspaceWindowManifest() {
+        guard !isRestoringWorkspaceWindows else { return }
+        var records: [WorkspaceWindowManifestRecord] = []
+        var seen = Set<String>()
+        let surfaces = workspaceWindows.values
+            .filter { !$0.isPrimary }
+            .sorted { $0.autosaveName < $1.autosaveName }
+        for surface in surfaces {
+            guard let workspaceId = surface.workspaceId, !workspaceId.isEmpty,
+                  let projectId = surface.projectId, !projectId.isEmpty else { continue }
+            let key = workspaceId + "\u{0}" + projectId
+            guard seen.insert(key).inserted else { continue }
+            let frame = surface.window.frame
+            let numbers = [frame.origin.x, frame.origin.y, frame.size.width, frame.size.height]
+            guard numbers.allSatisfy({ $0.isFinite }) else { continue }
+            records.append(WorkspaceWindowManifestRecord(
+                workspaceId: workspaceId,
+                projectId: projectId,
+                frame: WorkspaceWindowFrameRecord(
+                    x: Double(frame.origin.x),
+                    y: Double(frame.origin.y),
+                    width: Double(frame.size.width),
+                    height: Double(frame.size.height)
+                )
+            ))
+            if records.count >= Self.workspaceWindowManifestLimit { break }
+        }
+        guard let data = try? JSONEncoder().encode(records) else { return }
+        UserDefaults.standard.set(data, forKey: Self.workspaceWindowManifestDefaultsKey)
+    }
+
+    private func loadWorkspaceWindowManifest() -> [WorkspaceWindowManifestRecord] {
+        guard let data = UserDefaults.standard.data(forKey: Self.workspaceWindowManifestDefaultsKey),
+              !data.isEmpty, data.count <= Self.workspaceWindowManifestMaxBytes,
+              let decoded = try? JSONDecoder().decode([WorkspaceWindowManifestRecord].self, from: data)
+        else { return [] }
+        var seen = Set<String>()
+        var records: [WorkspaceWindowManifestRecord] = []
+        for record in decoded {
+            guard !record.workspaceId.isEmpty, !record.projectId.isEmpty,
+                  record.workspaceId.count <= 200, record.projectId.count <= 200 else { continue }
+            let key = record.workspaceId + "\u{0}" + record.projectId
+            guard seen.insert(key).inserted else { continue }
+            records.append(record)
+            if records.count >= Self.workspaceWindowManifestLimit { break }
+        }
+        return records
+    }
+
+    /// A manifest frame is honored only when finite, plausible and
+    /// intersecting an attached screen; otherwise the per-window frame
+    /// autosave slot (or the center default) applies.
+    private func validatedManifestWindowFrame(_ record: WorkspaceWindowFrameRecord) -> NSRect? {
+        let numbers = [record.x, record.y, record.width, record.height]
+        guard numbers.allSatisfy({ $0.isFinite }) else { return nil }
+        let frame = NSRect(
+            x: CGFloat(record.x),
+            y: CGFloat(record.y),
+            width: CGFloat(record.width),
+            height: CGFloat(record.height)
+        )
+        guard frame.width >= 860, frame.height >= 560,
+              frame.width <= 16_384, frame.height <= 16_384 else { return nil }
+        guard NSScreen.screens.contains(where: { $0.visibleFrame.intersects(frame) }) else { return nil }
+        return frame
+    }
+
+    /// Reopen the saved secondary project windows once, after the primary
+    /// workspace is ready and a signed-in verified project snapshot exists.
+    /// Every record is re-matched against that snapshot and reopened through
+    /// the same allow-listed route builder as the explicit menu action.
+    /// Unmatched records are skipped and kept for a later launch (fail-closed).
+    private func restoreWorkspaceWindowsIfNeeded() {
+        guard !didAttemptWorkspaceWindowRestore, canOpenWorkspaceWindow else { return }
+        guard case .signedIn = quickChatAccount else { return }
+        didAttemptWorkspaceWindowRestore = true
+        let records = loadWorkspaceWindowManifest()
+        guard !records.isEmpty else { return }
+        isRestoringWorkspaceWindows = true
+        defer { isRestoringWorkspaceWindows = false }
+        var restored = 0
+        var skipped = 0
+        for record in records {
+            guard let project = verifiedWorkspaceProject(
+                workspaceId: record.workspaceId,
+                projectId: record.projectId
+            ) else {
+                skipped += 1
+                continue
+            }
+            let alreadyOpen = workspaceWindows.values.contains { surface in
+                !surface.isPrimary
+                    && surface.workspaceId == project.workspaceId
+                    && surface.projectId == project.id
+            }
+            guard !alreadyOpen else {
+                skipped += 1
+                continue
+            }
+            let restoredFrame: NSRect? = record.frame.flatMap { validatedManifestWindowFrame($0) }
+            guard openProjectInNewWindow(
+                project,
+                label: "Restore Workspace Window",
+                restoredFrame: restoredFrame
+            ) != nil else {
+                skipped += 1
+                continue
+            }
+            restored += 1
+        }
+        HostLog.shared.write("workspace window set restored count=\(restored) skipped=\(skipped)")
     }
 
     // MARK: - V6.4 D05 opt-in Launch at Login (ServiceManagement SMAppService.mainApp)
