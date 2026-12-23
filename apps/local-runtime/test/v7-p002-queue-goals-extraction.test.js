@@ -47,6 +47,7 @@ const PROMPT_MANIFEST = [
   'POST /api/v1/prompts/:id/retry', 'GET /api/v1/prompts/:id', 'PATCH /api/v1/prompts/:id/queue',
   'DELETE /api/v1/prompts/:id/queue', 'POST /api/v1/prompts/:id/queue/delete',
   'POST /api/v1/prompts/:id/queue/restore', 'POST /api/v1/prompts/:id/send-now',
+  'POST /api/v1/prompts/:id/steer',
   'GET /api/v1/prompts/:id/progress', 'POST /api/v1/prompts/:id/criteria', 'GET /api/v1/prompts/:id/events',
   'POST /api/v1/prompts/:id/requirements', 'GET /api/v1/prompts/:id/traceability',
 ];
@@ -76,15 +77,15 @@ const localImport = /from\s+['"]\.\/[^'"]+\.js['"]/g;
 const SQL_CALL = /\bdb\.(?:prepare|exec)\s*\(|\.prepare\s*\(/;
 const HTTP_CALL = /from\s+['"]hono['"]|new Hono|c\.json|c\.req|c\.get\(|\.req\.|\bfetch\s*\(|app\.(get|post|patch|delete)\(/;
 
-test('V7.1 P0-01 extraction: exact 21 prompt + 22 Goal route manifest moved out of app.js', () => {
+test('V7.1 P0-01 extraction: exact 22 prompt + 22 Goal route manifest moved out of app.js', () => {
   assert.deepEqual(routeRegistrations(QUEUE_ROUTES).sort(), [...PROMPT_MANIFEST].sort());
   assert.deepEqual(routeRegistrations(GOAL_ROUTES).sort(), [...GOAL_MANIFEST].sort());
   assert.equal(routeRegistrations(APP).length, 0, 'app.js must not register prompt/Goal routes anymore');
 
-  // No duplicate route registration across all three files (21+22 exactly once).
+  // No duplicate route registration across all three files (22+22 exactly once).
   const all = [...routeRegistrations(APP), ...routeRegistrations(QUEUE_ROUTES), ...routeRegistrations(GOAL_ROUTES)];
-  assert.equal(all.length, 43);
-  assert.equal(new Set(all).size, 43);
+  assert.equal(all.length, 44);
+  assert.equal(new Set(all).size, 44);
 
   // app.js wires all route/use-case/adapter modules explicitly.
   assert.match(APP, /import \{ registerPromptQueueRoutes \} from '\.\/promptQueueRoutes\.js';/);

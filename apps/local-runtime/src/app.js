@@ -41,7 +41,7 @@ import { createPromptQueueOperations } from './promptQueueOperations.js';
 import { createGoalPromptWorker } from './goalPromptWorker.js';
 import { createGoalUseCases } from './goalUseCases.js';
 import { registerGoalRoutes } from './goalRoutes.js';
-import { registerPromptQueueRoutes } from './promptQueueRoutes.js';
+import { registerPromptQueueRoutes } from './promptQueueRoutes.js'; import { createV7PromptSteerRuntime } from './promptSteerRuntime.js';
 import { createMissionControlRepository } from './missionControlRepository.js';
 import { createMissionControlUseCases } from './missionControlUseCases.js';
 import { createMissionControlPresenter } from './missionControlPresenter.js';
@@ -6646,7 +6646,7 @@ export function createApp({
     get productError() { return productError; },
     get authzErrorResponse() { return authzErrorResponse; },
   });
-
+  const v7PromptSteer = createV7PromptSteerRuntime({ db, stopControl: v7StopControl, ownerUserId: bootstrap.owner.id, isInstanceOwner: authIsInstanceOwner, now: v7NowFn, recordStep: pushStep });
   // V7 schedule executor — materializes a queued safe schedule_run into an
   // ordinary prompt_runs row (same context/permission shape as the owner
   // POST /api/v1/prompts route) and lets the existing DurablePromptScheduler
@@ -10081,7 +10081,7 @@ export function createApp({
   const promptQueueOperations = v7StopControl.wrapPromptQueueOperations(promptQueueOperationsRaw);
   registerPromptQueueRoutes(app, {
     promptQueueOperations, presenter: promptQueuePresenter,
-    scopedProject, explicitProject, ownerIdForRequest, bootstrap,
+    scopedProject, explicitProject, ownerIdForRequest, bootstrap, promptSteer: v7PromptSteer,
   });
   // --- Project deletion: unlink (records only) or delete (records + files).
   // Linked repos are read-only imports and are NEVER touched on disk. ---
@@ -16251,7 +16251,7 @@ self.addEventListener('fetch', (e) => {
     v7Egress,
     v7Policy,
     v7Boundary,
-    v7StopControl,
+    v7StopControl, v7PromptSteer,
     v7Qualification,
     helpRuntime,
     nightShiftExecutor,

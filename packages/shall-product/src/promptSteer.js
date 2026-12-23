@@ -1,11 +1,13 @@
 // Shall Control Center — owner-only prompt steering backend (V10 R05).
 //
-// Steer is the instruction-level change of pending prompt work. The shipped
-// repository has no Steer route, UI or worker hook at this base; this module is
-// the minimal real backend semantic only and is deliberately NOT wired by this
-// slice (app.js/v3-client are owned by another worker). See
+// Steer is the instruction-level change of pending prompt work. This module is
+// the minimal real backend semantic; V10 R05 SW-583 wires it into the live
+// runtime through promptSteerRuntime.js + promptQueueRoutes.js
+// (POST /api/v1/prompts/:id/steer, owner-only) and the v3 queue UI. See
 // docs/implementation/workstreams/v10-r05-queue-http-steer-fault-evidence.md
-// for the exact next-slice route wiring contract.
+// for the original contract. There is no mid-run injection: only a queued or
+// waiting prompt is steerable, and the durable guidance is consumed by its
+// next admitted claim.
 //
 // Semantics implemented here:
 //   * instance-owner only: the route must pass the server-derived authContext

@@ -1,17 +1,22 @@
 // Shall Control Center — prompt queue HTTP routes (V7.1 P0-01 extraction,
 // V7.1 P0-02 thin-transport split).
 //
-// The 21 prompt route registrations live here. This file is ONLY transport:
+// The 22 prompt route registrations live here. This file is ONLY transport:
 // parse the Hono request (body/params/query/header), resolve auth/scope via
 // the composition-root adapters, call one promptQueueOperations.js use case,
 // and respond through the presenter. It contains no SQL, no queue state
 // transitions and no domain policy; those live in promptQueueOperations.js /
-// promptQueueUseCases.js (repository: promptQueueRepository.js).
+// promptQueueUseCases.js (repository: promptQueueRepository.js). The one
+// exception is the V10 R05 owner-only POST /api/v1/prompts/:id/steer route:
+// it delegates to the promptSteer service (promptSteer.js) which owns the same
+// kind of SQL/transaction work behind promptQueueOperations-equivalent rules.
 //
 // deps are the live composition-root bindings (see registerPromptQueueRoutes
 // call in app.js). No app.js import exists; no cycle is introduced.
+import { PromptSteerError } from '../../../packages/shall-product/src/promptSteer.js';
+
 export function registerPromptQueueRoutes(app, deps) {
-  const { promptQueueOperations: operations, presenter, scopedProject, explicitProject, ownerIdForRequest, bootstrap } = deps;
+  const { promptQueueOperations: operations, presenter, scopedProject, explicitProject, ownerIdForRequest, bootstrap, promptSteer } = deps;
 
   // Handlers that had a `try/catch` mapping (productError or queueErrorResponse)
   // keep that mapping through the presenter. Unknown errors still fall through
@@ -169,6 +174,38 @@ export function registerPromptQueueRoutes(app, deps) {
       promptId: c.req.param('id'), projectId: scope.projectId, body, commandId: cmd.commandId,
     });
   }));
+
+  // V10 R05 — owner-only durable Steer guidance for a QUEUED/WAITING prompt.
+  // The transport only parses/scopes: the service re-checks the server-derived
+  // authContext (instance owner), the explicit project, expectedRevision and
+  // queued/waiting eligibility inside its own transaction. No scheduler or
+  // status/lease/cancel field is touched; Stop is reported, never cleared.
+  app.post('/api/v1/prompts/:id/steer', async (c) => {
+    try {
+      const body = await c.req.json().catch(() => ({}));
+      const scope = scopedProject(c, body);
+      if (scope.error) return c.json({ error: scope.error }, scope.status);
+      const cmd = queueCommandIdOf(body, c);
+      if (cmd.error) return c.json({ error: cmd.error }, 400);
+      const result = promptSteer.steer({
+        authContext: c.get('authContext') ?? null,
+        promptId: c.req.param('id'), projectId: scope.projectId,
+        expectedRevision: body.expectedRevision, guidance: body.guidance, commandId: cmd.commandId,
+      });
+      return c.json(result, 200);
+    } catch (error) {
+      if (error instanceof PromptSteerError) {
+        return c.json({ error: error.message, code: error.code, ...error.details }, error.status);
+      }
+      return presenter.queueErrorResponse(c, error);
+    }
+  });
+  // The Steer path is POST-only. Any other method (including OPTIONS/HEAD) gets
+  // an explicit 405 + Allow: POST instead of Hono's generic 404; signed-out and
+  // unauthorized callers are still stopped by the central auth gate first.
+  app.all('/api/v1/prompts/:id/steer', (c) => c.json(
+    { error: 'method not allowed', code: 'steer/method-not-allowed' }, 405, { Allow: 'POST' },
+  ));
 
   app.get('/api/v1/prompts/:id/progress', route((c) => operations.promptProgress({
     promptId: c.req.param('id'), projectId: c.req.query('projectId') ?? null,
