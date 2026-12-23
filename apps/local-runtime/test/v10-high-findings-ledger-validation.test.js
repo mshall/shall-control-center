@@ -1,8 +1,7 @@
 // V7.1 P0-12 / R05 — independent read-only validation of the V10 HIGH/MEDIUM
 // findings remediation ledger, refreshed for the SW-510 follow-up 6 snapshot
-// (ledger base 87cc1ced; merged at main 52e37dae). SW-530 re-pins the audit
-// input hashes after the SW-520/SW-529 R05 evidence refresh; the ledger is
-// unchanged.
+// (ledger base 87cc1ced; merged at main 52e37dae). SW-535 re-pins the audit
+// input hashes after the SW-533 R05 evidence refresh; the ledger is unchanged.
 //
 // SCOPE: validation only. This file does not edit the ledger, the ledger
 // evidence JSON, the ledger consistency test, or any product source. It
@@ -48,6 +47,19 @@
 // and SW-529 (52d633ea, merged 62ab8cdc) refreshed the R05 evidence files
 // (w417/w434/w436/w480 evidence JSONs, tests, docs) and changed three of the
 // eleven audit input pins: the w417, w436 and w480 evidence JSONs. They are
+// re-pinned to current actual; the other eight inputs are unchanged. w434 is
+// refreshed through the w480 fingerprint chain but has no ledger-audit input
+// pin. Counts, cited commits, paths, gate facts and the negative controls
+// (NC-1..NC-7, extended) are unchanged.
+//
+// SW-535/P0-12/R05 pin refresh (validation-only, 2026-12-23): the ledger is
+// unchanged from 87cc1ced — 70 rows, 53 FIXED_VERIFIED / 12 PARTIAL / 5 OPEN
+// (High 16/8/1, Medium 35/4/4, Low 2/0/0), no matrix row flips, one active
+// lane (w509). After the SW-530 refresh, SW-531 (8556bcb6, merged 8f6fa92b)
+// wired the project graph owner GET route and changed app.js to 999858 bytes;
+// SW-533 (0742e8df, merged 1d33c7cd) then refreshed the R05 evidence files
+// (w417/w434/w436/w480 evidence JSONs, tests, docs). Three of the eleven audit
+// input pins changed again — the w417, w436 and w480 evidence JSONs — and are
 // re-pinned to current actual; the other eight inputs are unchanged. w434 is
 // refreshed through the w480 fingerprint chain but has no ledger-audit input
 // pin. Counts, cited commits, paths, gate facts and the negative controls
@@ -890,11 +902,13 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(createSha256(bytes), input.sha256, `${input.path}: recorded sha256 must match`);
   }
 
-  // NC-7a: SW-530 records exactly the three R05 evidence inputs that changed
-  // after SW-520/SW-529; before equals the SW-511 audit pin, after equals the
-  // current recorded pin, and all three byte lengths/digests changed.
-  const refresh = audit.inputPinRefreshW530;
-  assert.ok(refresh, 'SW-530 input-pin refresh block present');
+  // NC-7a: SW-535 records exactly the three R05 evidence inputs that changed
+  // after the SW-533 refresh (after SW-531's app.js change); before equals the
+  // SW-530 audit pin, after equals the current recorded pin, and all three
+  // byte lengths/digests changed. The SW-530 block is kept as history and its
+  // after pins equal the SW-535 before pins.
+  const refresh = audit.inputPinRefreshW535;
+  assert.ok(refresh, 'SW-535 input-pin refresh block present');
   assert.equal(refresh.changedInputs.length, 3);
   assert.equal(refresh.unchangedInputCount, 8);
   assert.deepEqual(refresh.changedInputs.map((c) => c.path).sort(), [
@@ -904,17 +918,23 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   ]);
   const pins = new Map(audit.inputs.map((i) => [i.path, i]));
   const previousInputs = [
-    ['reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json', 57824,
-      'e587a5437246296519fd3fe11d5217d37b227be04b86ad6275facf6441aecc0b'],
-    ['reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json', 50826,
-      'c252dd4349c8f9276fa15c25b7f3e1c9d13686f1f28c26e8fc0ffb562e9b6b71'],
-    ['reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json', 40918,
-      '3045a28a1441087f91e614ac8337539bdfd7bc74cd9651b0aacbc67c3a513661'],
+    ['reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json', 62230,
+      '079db5542a030831a063546d963941c404b237e227a9a9a29b9e21e472447a1a'],
+    ['reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json', 56115,
+      '7def04c478c1f7e9ae3505cda5c6b09893f8f19bded126f66f27fe3ab843fd7a'],
+    ['reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json', 52388,
+      '38eb992a95f025994e4beae19ef2a191c7b13ad52f3c6cb1a64a025d00cf2042'],
   ];
+  const priorRefresh = audit.inputPinRefreshW530;
+  assert.ok(priorRefresh, 'SW-530 input-pin refresh block preserved');
   for (const [path, bytes, sha256] of previousInputs) {
     const change = refresh.changedInputs.find((c) => c.path === path);
-    assert.ok(change, `${path}: recorded in SW-530 changedInputs`);
-    assert.deepEqual(change.before, { bytes, sha256 }, `${path}: before equals the SW-511 pin`);
+    assert.ok(change, `${path}: recorded in SW-535 changedInputs`);
+    assert.deepEqual(change.before, { bytes, sha256 }, `${path}: before equals the SW-530 pin`);
+    const prior = priorRefresh.changedInputs.find((c) => c.path === path);
+    assert.ok(prior, `${path}: recorded in SW-530 changedInputs`);
+    assert.deepEqual(prior.after, { bytes, sha256 },
+      `${path}: SW-535 before equals the SW-530 after pin`);
     assert.equal(pins.get(path).bytes, change.after.bytes, `${path}: after.bytes equals the input pin`);
     assert.equal(pins.get(path).sha256, change.after.sha256, `${path}: after.sha256 equals the input pin`);
     assert.notEqual(change.after.sha256, change.before.sha256, `${path}: digest changed`);
@@ -945,7 +965,7 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.notEqual(createSha256(readFileSync(resolve(REPO_ROOT, mutatedPin.path))), mutatedPin.sha256,
     'NC-7c: a mutated pin digest is detected');
   // NC-7d: newFilesSha256 records the current hashes of the edited validation
-  // test, the audit doc and the w511/w530 handoff docs.
+  // test, the audit doc and the w511/w530/w535 handoff docs.
   for (const [path, sha256] of Object.entries(audit.newFilesSha256)) {
     assert.equal(createSha256(readFileSync(resolve(REPO_ROOT, path))), sha256,
       `${path}: newFilesSha256 must match the current file`);

@@ -222,3 +222,26 @@ After the SW-511 refresh, SW-520 (`66046b18`, merged `e43b93f4`) and SW-529 (`52
 - Negative controls preserved and extended: NC-1/1b/1c count flips; NC-1d no-flip SW-510 delta; NC-1e active-lane change; NC-2 post-base SW-510 ancestry; NC-3 fake hash; NC-4/NC-4b missing artifact; NC-5 missing path; NC-6 w417 source-count contradiction; NC-7 recomputes all 11 recorded input pins; **NC-7a** checks the SW-530 block's three before/after pins and that the other 8 inputs are unchanged; **NC-7b** cross-checks the w480 chain and w434 watchdog fingerprints for the refreshed w417/w436 JSONs; **NC-7c** detects a mutated pin digest; **NC-7d** recomputes every `newFilesSha256` entry.
 
 Verification (w530 worktree, base main `62ab8cdc`): `node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10**, `node --test apps/local-runtime/test/v10-high-findings-ledger.test.js` → **7/7**, `node scripts/secret-scan.mjs` → 0 findings. Pins are exact only for this HEAD; any later ledger or evidence edit needs another re-pin. Handoff: `docs/implementation/workstreams/v7-ledger-validation-input-pins-final.md`.
+
+---
+
+## 14. Post-audit refresh — SW-531/SW-533 R05 evidence refresh and SW-535 input-pin refresh (w535)
+
+> **Status:** FIXTURE_TESTED / VALIDATION_ONLY PIN REFRESH — ledger validation **10/10**, ledger consistency **7/7**; ledger unchanged at **70 rows · 53 FIXED_VERIFIED / 12 PARTIAL / 5 OPEN** at base `87cc1ced` (High 16/8/1, Medium 35/4/4, Low 2/0/0); **no matrix row flips**; one active lane (`w509`); 3 of the 11 recorded input pins re-pinned (w417/w436/w480 evidence JSONs), 8 unchanged; **no ledger or product source edit by w535**.
+
+After the SW-530 refresh, SW-531 (`8556bcb6`, merged `8f6fa92b`) wired the project graph owner GET route and changed `app.js` from 999517 to **999858** bytes (`3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d`). SW-533 (`0742e8df`, merged `1d33c7cd`) then refreshed the R05 evidence files: w417/w434/w436/w480 evidence JSONs, their tests and docs, plus the `fingerprintRefreshW533` chain blocks (36/36 scoped R05 evidence tests, 48 current fingerprints). The ledger MD/JSON and the ledger consistency test were not touched — still 70 rows at base `87cc1ced` with 53 FIXED_VERIFIED / 12 PARTIAL / 5 OPEN. The counts, cited commits, paths, gate facts and W490-F1..F4 facts asserted in §12 are unchanged.
+
+**Input pins — three of the 11 `inputs` changed after the SW-530 refresh (w417, w436, w480 evidence JSONs; all re-pinned to current actual):**
+
+| Input | Before bytes | After bytes | After SHA-256 |
+|---|---:|---:|---|
+| `reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json` (w417) | 62230 | 64441 | `ca61669b667d77d016495ca559f6ecde89cb0f4b4710f49e827f3090f7d00a63` |
+| `reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json` (w436) | 56115 | 58777 | `15de8ac78f96eb34ad72d22e7461fdcb3ddcfc09d12f72a1bddbe035587fe82f` |
+| `reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json` (w480) | 52388 | 58133 | `6028d527bbae3d342db651db77038af1489fec15caa7e3bb84a9990416104909` |
+
+- The other **8** inputs (ledger MD, ledger JSON, ledger consistency test, r02, help, w481, w474, w485) are unchanged and still match.
+- **w434 has no pin in this audit.** `reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json` is refreshed through the w480 fingerprint chain (`fingerprintRefreshW533`), not through the ledger audit's `inputs`; there is no ledger-audit pin to re-pin for it. The validation test cross-checks w434's and w480's recorded fingerprints for the refreshed w417/w436 JSONs against the audit input pins.
+- `inputPinRefreshW535` in the audit JSON records the three before/after pins, `unchangedInputCount: 8`, the unchanged ledger snapshot facts and the w531/w533 chain; `newFilesSha256` was refreshed for the edited validation test and this audit doc and now also records the new handoff doc. The SW-490 audit's historical snapshot fields (`counts` 69 rows, `ledgerBaseCommit` `3dd1b201`, `baseCommit` `15c40a36`, its four `findings`) and the `inputPinRefreshW498`/`W505`/`W511`/`W530` blocks are preserved.
+- Negative controls preserved and extended: NC-1/1b/1c count flips; NC-1d no-flip SW-510 delta; NC-1e active-lane change; NC-2 post-base SW-510 ancestry; NC-3 fake hash; NC-4/NC-4b missing artifact; NC-5 missing path; NC-6 w417 source-count contradiction; NC-7 recomputes all 11 recorded input pins; **NC-7a** checks the SW-535 block's three before/after pins, that they equal the SW-530 after pins, and that the other 8 inputs are unchanged; **NC-7b** cross-checks the w480 chain and w434 watchdog fingerprints for the refreshed w417/w436 JSONs; **NC-7c** detects a mutated pin digest; **NC-7d** recomputes every `newFilesSha256` entry.
+
+Verification (w535 worktree, base main `1d33c7cd`): `node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10**, `node --test apps/local-runtime/test/v10-high-findings-ledger.test.js` → **7/7**, the four SW-533 R05 evidence tests → **36/36**, `node scripts/secret-scan.mjs` → 0 findings. Pins are exact only for this HEAD; any later ledger or evidence edit needs another re-pin. Handoff: `docs/implementation/workstreams/v7-ledger-validation-input-pins-after-w533.md`.
