@@ -1,0 +1,235 @@
+{
+  "kind": "v10-stop-control-ui-live-e2e",
+  "startedAt": "2026-12-23T01:48:14.475Z",
+  "finishedAt": "2026-12-23T01:48:25.943Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "mode": "temp in-memory SQLite through all migrations + fresh temp data dir + dynamic loopback port; default Date.now clock",
+    "port": 56826
+  },
+  "fixtures": {
+    "prompt": "gated synthetic in-process promise — never a child process; a cooperative AbortSignal resolves {status:cancelled}",
+    "idp": "loopback test IdP + gate-verified owner session cookie",
+    "effects": "declared via the real owner effect route; evidence text is owner-attested only",
+    "screenshots": "real Chromium screenshots of the real client source"
+  },
+  "screenshots": [
+    "v10-stop-control-paused-desktop-1440.png",
+    "v10-stop-control-paused-mobile-390.png",
+    "v10-stop-control-paused-dark-1440.png",
+    "v10-stop-control-emergency-confirm-desktop-1440.png",
+    "v10-stop-control-emergency-stopped-desktop-1440.png",
+    "v10-stop-control-reconciling-blocked-resume-desktop-1440.png",
+    "v10-stop-control-resume-confirm-desktop-1440.png",
+    "v10-stop-control-resumed-active-desktop-1440.png"
+  ],
+  "checks": {
+    "ownerOnly": {
+      "ownerGet": 200,
+      "nonOwnerGet": 403,
+      "signedOutGet": 401,
+      "nonOwnerPost": 403,
+      "signedOutPost": 401,
+      "otherMeIsInstanceOwner": false
+    },
+    "syntheticTask": {
+      "taskId": "prompt:pr_1eb07db0:1",
+      "activeWorkerCalls": 1
+    },
+    "initialView": {
+      "display": "active",
+      "stopped": "false",
+      "label": "Active",
+      "activeBarriers": 0,
+      "hasResumeForm": false,
+      "previewAllowed": null,
+      "digest": "",
+      "errorBoxes": []
+    },
+    "onDemand": {
+      "stopRequestsBeforeRead": 0,
+      "afterRead": [
+        "GET /api/v1/v7/stop-control/status"
+      ]
+    },
+    "pause": {
+      "view": {
+        "display": "paused",
+        "stopped": "false",
+        "label": "Paused",
+        "activeBarriers": 1,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "digest": "",
+        "errorBoxes": []
+      },
+      "server": {
+        "display": "paused",
+        "label": "Paused",
+        "stopped": false,
+        "barrier": {
+          "id": "barrier-1",
+          "kind": "pause",
+          "scope": {
+            "type": "global"
+          },
+          "actor": "u_cd2d801cdddfe65a",
+          "reason": "W368 synthetic pause — owner inspection",
+          "requestedAt": "2026-12-23T01:48:19.740Z",
+          "signaledAt": null,
+          "signalIds": []
+        },
+        "tasksActive": 1
+      },
+      "admissionBlocked": {
+        "status": 409,
+        "code": "stop/claim-revoked",
+        "barrierKind": "pause"
+      }
+    },
+    "mobile": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "bodyWidth": 390
+    },
+    "emergencyDialogShown": true,
+    "emergency": {
+      "barrierId": "barrier-2",
+      "legacyStopId": "emg_13ddd84754469eadd3",
+      "signalTaskId": "prompt:pr_1eb07db0:1",
+      "signalAck": "acknowledged",
+      "responseView": {
+        "display": "stopping",
+        "stopped": false
+      },
+      "rowAfterCancel": {
+        "status": "cancelled",
+        "cancel_requested": 1,
+        "cancel_reason": "stop-control:cancel_requested:barrier-2"
+      },
+      "viewAfterOutcome": {
+        "display": "stopped",
+        "stopped": "true",
+        "label": "Stopped",
+        "activeBarriers": 1,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "digest": "",
+        "errorBoxes": []
+      }
+    },
+    "unresolvedEffectBlocksResume": {
+      "view": {
+        "display": "reconciling",
+        "stopped": "false",
+        "label": "Reconciling",
+        "activeBarriers": 1,
+        "hasResumeForm": false,
+        "previewAllowed": "false",
+        "digest": "239e25b140076924dfb4f01c3b78d399318ce21b1f87371a5e2a1597ec3697e1",
+        "errorBoxes": []
+      },
+      "previewText": "Resume preview\nblocked\nstate revision 7 · preview at 2026-12-23T01:48:23.534Z\nAllowed\nfalse\nBarriers\nbarrier-2\nKinds\nemergency\nResume digest\n239e25b140076924dfb4f01c3b78d399318ce21b1f87371a5e2a1597ec3697e1\nBlockers\nunresolved_effects — 1 side effect(s) still require reconciliation eff-live-unresolved-1\nBlocking task ids\nnone\nBlocking effect ids\neff-live-unresolved-1\nUnresolved task ids\nnone\nUnresolved effect ids\neff-live-unresolved-1\nIrreversible effect ids\nnone\nReverses completed effects\nfalse\nRestarts cancelled work\nfalse\nRequirements\nexplicit_confirmation, fresh_reauthorization"
+    },
+    "resumeDialogShown": true,
+    "resume": {
+      "previewDigest": "b772f433d749416d31f1a56d2838d74c7a4d0a4a9d34c5dc66b2d2245654220b",
+      "enteredGrantedAt": "2026-12-23T05:48:24",
+      "enteredExpiresAt": "2026-12-23T05:58:24",
+      "response": {
+        "resumed": true,
+        "releasedBarrierIds": [
+          "barrier-2"
+        ],
+        "reauthorization": {
+          "id": "live-reauth-1",
+          "actor": "u_cd2d801cdddfe65a",
+          "grantedAt": 1797990504000
+        }
+      },
+      "view": {
+        "display": "active",
+        "stopped": "false",
+        "label": "Active",
+        "activeBarriers": 0,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "digest": "",
+        "errorBoxes": []
+      },
+      "legacyStopStatus": "resumed",
+      "admitAfter": true
+    },
+    "serverErrors": [
+      "503 http://127.0.0.1:56826/api/v1/updates/status"
+    ],
+    "unexpectedServerErrors": [],
+    "knownUnrelatedUpdateStatus503": [
+      "503 http://127.0.0.1:56826/api/v1/updates/status"
+    ],
+    "noUnexpectedServerErrors": true
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:56826/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 and phone 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass.",
+    "The prompt worker is a synthetic gated promise and the prompt text is synthetic; no model/provider/network call is made.",
+    "Cooperative cancellation only: no OS process is spawned, killed or signalled and no pid is addressed. The record shows what the real runtime routes and DB state say.",
+    "Reauthorization is owner-attested via the form inputs entered by the test playing the owner; the runtime binds digest/freshness/expiry but no password/passkey re-auth is claimed.",
+    "Temp SQLite (in-memory) and loopback only. No real provider write, production data or external network."
+  ],
+  "v7Trace": [
+    "200 GET /api/v1/v7/status @1797990497855",
+    "200 GET /api/v1/v7/budget @1797990497855",
+    "200 GET /api/v1/v7/hardware @1797990497855",
+    "200 GET /api/v1/v7/watchdog @1797990497855",
+    "200 GET /api/v1/v7/context/status @1797990497855",
+    "200 GET /api/v1/v7/context/entries @1797990497855",
+    "200 GET /api/v1/v7/context/policies @1797990497864",
+    "200 GET /api/v1/v7/context/audit @1797990497864",
+    "200 GET /api/v1/v7/backups/status @1797990497865",
+    "200 GET /api/v1/v7/backups/sources @1797990497865",
+    "200 GET /api/v1/v7/backups/security @1797990497865",
+    "200 GET /api/v1/v7/backups/staging @1797990497865",
+    "200 GET /api/v1/v7/backups @1797990497865",
+    "200 GET /api/v1/v7/morning-report @1797990497865",
+    "200 GET /api/v1/v7/night-shift/status @1797990497868",
+    "200 GET /api/v1/v7/mission-control @1797990497868",
+    "200 GET /api/v1/v7/routing/status @1797990497896",
+    "200 GET /api/v1/v7/routing/inventory @1797990497896",
+    "200 GET /api/v1/v7/team/status @1797990497896",
+    "200 GET /api/v1/v7/team/workspaces @1797990497896",
+    "200 GET /api/v1/v7/team/agents @1797990497896",
+    "200 GET /api/v1/v7/team/plans @1797990497896",
+    "200 GET /api/v1/v7/team/reviews @1797990497897",
+    "200 GET /api/v1/v7/stop-control/status @1797990498676",
+    "201 POST /api/v1/v7/stop-control/request @1797990499743",
+    "201 POST /api/v1/v7/stop-control/request @1797990502125",
+    "200 GET /api/v1/v7/stop-control/status @1797990502210",
+    "200 POST /api/v1/v7/stop-control/effect @1797990503477",
+    "200 POST /api/v1/v7/stop-control/preview-resume @1797990503542",
+    "200 POST /api/v1/v7/stop-control/reconcile @1797990504794",
+    "200 POST /api/v1/v7/stop-control/preview-resume @1797990504857",
+    "200 POST /api/v1/v7/stop-control/resume @1797990505700"
+  ],
+  "httpLog": [
+    "GET /api/v1/v7/stop-control/status",
+    "POST /api/v1/v7/stop-control/request",
+    "POST /api/v1/v7/stop-control/request",
+    "GET /api/v1/v7/stop-control/status",
+    "POST /api/v1/v7/stop-control/effect",
+    "POST /api/v1/v7/stop-control/preview-resume",
+    "POST /api/v1/v7/stop-control/reconcile",
+    "POST /api/v1/v7/stop-control/preview-resume",
+    "POST /api/v1/v7/stop-control/resume"
+  ]
+}
