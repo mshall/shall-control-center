@@ -468,14 +468,15 @@ test('fixture: 67 real migrations, w476 synthetic seed rows; route unwired; impo
     }
   });
 
-  await evaluate('schema', 'no runtime source imports projectGraphRoute.js; app.js/index.js do not mention it (route remains unwired)', async () => {
+  await evaluate('schema', 'only the project graph wiring helper imports projectGraphRoute.js; app.js wires it indirectly; index.js does not mention it', async () => {
     const sourceFiles = walkJsFiles(SRC_DIR);
     const importers = [];
     for (const file of sourceFiles) {
       if (file === ROUTE_SOURCE_PATH) continue;
       if (/projectGraphRoute(?:\.js)?/.test(readFileSync(file, 'utf8'))) importers.push(file);
     }
-    assert.deepEqual(importers, [], 'only the route module itself may mention projectGraphRoute.js');
+    assert.deepEqual(importers, [join(SRC_DIR, 'v7ProjectGraphWiring.js')],
+      'only the project graph wiring helper may import projectGraphRoute.js');
     const appText = readFileSync(join(SRC_DIR, 'app.js'), 'utf8');
     const indexText = readFileSync(join(SRC_DIR, 'index.js'), 'utf8');
     assert.equal(appText.includes('projectGraphRoute'), false);

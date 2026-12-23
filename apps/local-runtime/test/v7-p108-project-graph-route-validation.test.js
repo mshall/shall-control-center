@@ -571,17 +571,17 @@ test('fixture, module surface, unwired boundary and source purity', async () => 
     return { guards: 6 };
   });
 
-  await evaluate('unwired', 'no runtime source imports the route module; app.js, index.js and package exports do not mention it', () => {
+  await evaluate('wired', 'only the project graph wiring helper imports the route module; app.js wires it indirectly; index.js and package exports do not mention it', () => {
     const files = walkJsFiles(SRC_DIR);
     const importers = files.filter((file) => file !== ROUTE_SOURCE_PATH && readFileSync(file, 'utf8').includes('projectGraphRoute'));
-    assert.deepEqual(importers, []);
+    assert.deepEqual(importers, [join(SRC_DIR, 'v7ProjectGraphWiring.js')]);
     const appText = readFileSync(join(SRC_DIR, 'app.js'), 'utf8');
     const indexText = readFileSync(join(SRC_DIR, 'index.js'), 'utf8');
     assert.equal(appText.includes('projectGraphRoute'), false);
     assert.equal(indexText.includes('projectGraphRoute'), false);
     const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'apps', 'local-runtime', 'package.json'), 'utf8'));
     assert.equal(JSON.stringify(pkg.exports).includes('projectGraph'), false);
-    return { runtimeSourceFilesScanned: files.length, importers: [], appMentionsRoute: false, indexMentionsRoute: false, packageExportMentionsRoute: false };
+    return { runtimeSourceFilesScanned: files.length, importers, appMentionsRoute: false, indexMentionsRoute: false, packageExportMentionsRoute: false };
   });
 
   await evaluate('purity', 'route source has no ambient clock, filesystem, network, randomness, database or write SQL', () => {
