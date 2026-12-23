@@ -646,8 +646,8 @@ test('W445 wiring is minimal and additive: app.js stays under the 16,277-line bu
   assert.equal(/c\.req\.(query|json|header|param|body)|\.req\.query|\.req\.header/.test(helperCode), false,
     'the wiring never reads request fields beyond the path matched in the gate');
   assert.equal(/writeFile|appendFile|mkdirSync|renameSync|unlinkSync|createWriteStream/.test(helperCode), false);
-  assert.equal(readFileSync(join(HERE, '../src/v3-client.js'), 'utf8').includes('projectHealth'), false,
-    'UI wiring is explicitly out of this slice');
+  assert.equal(readFileSync(join(HERE, '../src/v3-client.js'), 'utf8').includes('v3-v7-project-health-refresh'), true,
+    'the owner on-demand Project Health UI is wired after SW-478');
 });
 
 test('W445 helper construction fails closed when principalAuthz is absent', () => {

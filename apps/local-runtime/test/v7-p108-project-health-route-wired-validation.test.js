@@ -1282,6 +1282,6 @@ test('W458 wiring guard: app.js is 16276 lines under the 16,277 budget, register
   assert.equal(/c\.req\.(query|json|header|param|body)|\.req\.query|\.req\.header/.test(helperCode), false,
     'the wiring never reads request fields beyond the path matched in the gate');
   assert.equal(/writeFile|appendFile|mkdirSync|renameSync|unlinkSync|createWriteStream/.test(helperCode), false);
-  assert.equal(readFileSync(join(HERE, '../src/v3-client.js'), 'utf8').includes('projectHealth'), false,
-    'UI wiring is explicitly out of this slice');
+  assert.equal(readFileSync(join(HERE, '../src/v3-client.js'), 'utf8').includes('v3-v7-project-health-refresh'), true,
+    'the owner on-demand Project Health UI is wired after SW-478');
 });
