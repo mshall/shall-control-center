@@ -1,0 +1,889 @@
+{
+  "schema": "shall.v7.p007ReadinessIndependentValidation.v1",
+  "id": "v7-p007-readiness-independent-2026-12-23",
+  "kind": "v7-p007-readiness-independent-validation",
+  "title": "V7.1 P0-07 Execution Readiness — independent validation (SW-373 / P0-07 / R05): real host facts, loopback IdP owner/non-owner, V7 Controls UI, owner config, real scheduler caps + tiny real CPU-bound child",
+  "task": "SW-373/P0-07/R05",
+  "branch": "swarm/v7-p007-readiness-hardware-validation",
+  "baseCommit": "75e041b24ceb9a966d3b00b3a11ae7a3530adbfd",
+  "baseCommitShort": "75e041b",
+  "worktree": ".worktrees/worker-373-readiness-validation",
+  "timeline": "tree-5b69afa374319480",
+  "generatedAt": "2026-12-23T01:41:30.691Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "release": "27.0.0",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_LIVE_OS_TESTED · FIXTURE_TESTED (labelled scenarios) — PASS WITH OPEN FINDINGS",
+  "verdict": "8/8 independent tests PASS (7 default incl. live-OS + real scheduler/CPU child; 1 opt-in live Chromium UI). 1 HIGH, 2 MEDIUM, 1 LOW, 1 INFO findings OPEN. Validation only: no source fixes. Not a release/P0-12 qualification.",
+  "scopeFilesAdded": [
+    "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+    "docs/implementation/workstreams/v7-p007-readiness-independent.md",
+    "reports/evidence/v7-p007-readiness-independent-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/app.js (v7ReadinessFlags/v7ReadinessCollect/routes/v7LiveHostFacts)",
+    "apps/local-runtime/src/readinessRuntime.js",
+    "apps/local-runtime/src/v7Runtime.js (evaluateHardware/hardwareAdmissionDecision)",
+    "apps/local-runtime/src/hostResourceFacts.js",
+    "packages/shall-product/src/executionReadiness.js",
+    "packages/shall-product/src/hardwareIntelligence.js",
+    "docs/implementation/workstreams/v7-p007-readiness.md",
+    "docs/implementation/workstreams/v7-p007-readiness-runtime.md",
+    "docs/implementation/workstreams/v7-runtime-enforcement.md",
+    "apps/local-runtime/test/v7-p007-readiness-runtime.test.js",
+    "apps/local-runtime/test/v7-p007-readiness-live-e2e.test.js",
+    "apps/local-runtime/test/v7-hardware-unload.test.js",
+    "apps/local-runtime/test/v7-runtime-enforcement.test.js"
+  ],
+  "harness": {
+    "runtime": "real createApp, temp SQLite FILE (67 migrations), temp dataDir under os.tmpdir(); autoStartScheduler false except the two real scheduler tests; v7WatchdogTickMs 0",
+    "clock": "real system clock for all readiness/auth routes (loopback IdP sessions + provenance timestamps must be real)",
+    "hostFacts": "live OS probe (no v7HostResourceFacts override) for the real-host baseline, F1 probe, real workload and live UI; a clearly-labelled healthy synthetic fixture ONLY for the all-Enabled/controls-OFF/egress/budget/config experiment",
+    "auth": "real loopback test IdP on 127.0.0.1 + AccountMigrationService verified owner link + real /api/v1/auth/google start/callback; valid owner and valid second non-owner session cookies; 401 signed-out / 403 non-owner",
+    "scheduler": "real DurablePromptScheduler (autoStartScheduler true) for the real-host capped run and the flag-OFF advisory run; worker is a real tiny node child (60 ms CPU busy loop, one core, bounded) in the capped run and a gated barrier in the advisory run",
+    "ui": "opt-in headless Chromium (playwright-core) against a real loopback HTTP server with real OS host facts + loopback IdP browser sign-in; V7 Controls -> Execution Readiness on-demand -> Check readiness -> Re-run checks",
+    "fixtures": "healthy synthetic host facts only for the labelled controls/config/budget/egress experiment; backup + recovery_tests rows seeded in temp DB; synthetic prompt texts and tiny CPU loop; IdP client secret is a non-live synthetic marker",
+    "noReal": "no real model pull/unload/command, no provider/paid API, no network beyond loopback, no persistent settings in the main workspace, no source edits"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "status": "OPEN — validation only, not fixed",
+      "title": "Non-injected real host facts are sampled once at app boot and never refreshed; readiness marks those stale boot values as freshly observed (observedAt=now, ageMs=0, stale=false) and the hardware cap gate uses the same frozen snapshot.",
+      "evidence": {
+        "source": "apps/local-runtime/src/app.js v7LiveHostFacts: when v7HostResourceFacts is not supplied, an IIFE calls sampleResources()+createHostResourceFacts() once and returns a plain OBJECT; createV7Runtime resolves that object on every evaluateHardware(). Production server.js calls createApp() with no override.",
+        "repro": "SW-373 independent finding F1 test: only node:fs.statfsSync was controlled after boot. Fresh probeHostResourceFacts() saw 409,600,000,000 free / 3,686,400,000,000 total; runtime /api/v1/v7/hardware and /api/v1/v7/readiness still returned 1,638,400,000,000 / 3,276,800,000,000 after 5.3 s (> the documented 5 s probe TTL).",
+        "observed": {
+          "boundaryControlled": "node:fs.statfsSync only (all other host facts remain live OS values)",
+          "bootDiskFreeBytes": 1638400000000,
+          "bootDiskTotalBytes": 3276800000000,
+          "changedOsDiskFreeBytes": 409600000000,
+          "changedOsDiskTotalBytes": 3686400000000,
+          "freshProbeAfterChange": {
+            "diskFreeBytes": 409600000000,
+            "diskTotalBytes": 3686400000000
+          },
+          "runtimeAfterChangeAndTtl": {
+            "diskFreeBytes": 1638400000000,
+            "diskTotalBytes": 3276800000000,
+            "evaluatedAt": "2026-12-23T01:41:24.652Z"
+          },
+          "readinessAfterChange": {
+            "status": "Degraded",
+            "observedAt": "2026-12-23T01:41:24.654Z",
+            "evaluatedAt": "2026-12-23T01:41:24.654Z",
+            "ageMs": 0,
+            "stale": false,
+            "future": false,
+            "diskFreeBytes": 1638400000000,
+            "diskTotalBytes": 3276800000000
+          },
+          "afterRestart": {
+            "diskFreeBytes": 409600000000,
+            "diskTotalBytes": 3686400000000
+          },
+          "ttlWaitedMs": 5300
+        }
+      },
+      "impact": "P0-07 readiness cannot detect thermal/memory/load/disk changes after startup; the hostPressure check can stay stale while its evidence is labelled not-stale/fresh; with SHALL_V7_HARDWARE_ENFORCEMENT=1 the claim-time cap uses the boot snapshot, so tightening is not immediate until restart. Wake/resume semantics only work if inputs are refreshed.",
+      "suggestedFix": "Call the real probe per evaluation through a function (with a bounded TTL) and expose the actual sample timestamp; never stamp old samples with the current observedAt. Re-run the wake/low-disk/thermal tests on the real path."
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "status": "OPEN — interpretation/coverage gap (documented no-config default), not fixed",
+      "title": "Budget readiness is flag-only: SHALL_V7_BUDGET_ENFORCEMENT=Enabled with ZERO configured budget limits, and healthy-fixture unattendedAllowed=true; adding a real owner budget limit changes nothing in the readiness evidence.",
+      "evidence": {
+        "repro": "SW-373 independent all-Enabled healthy-fixture scenario: /api/v1/v7/enforcement budget.limitCount=0 and /api/v1/v7/budget/limits limits=[] BEFORE; readiness budget check Enabled and unattendedAllowed=true; owner POST /api/v1/v7/budget/limits {scope:workspace,scopeId:<workspace>,dailyMinor:100} -> 201 and limitCount=1 AFTER; budget check summary is identical before/after (\"SHALL_V7_BUDGET_ENFORCEMENT=true from createApp\").",
+        "observed": {
+          "finding": "F2: budget Enabled is flag-only; zero configured limits still yields unattendedAllowed=true",
+          "limitCountBefore": 0,
+          "limitsBefore": 0,
+          "limitCreated": {
+            "status": 201,
+            "dailyMinor": 100
+          },
+          "limitCountAfter": 1,
+          "budgetCheckSummaryBefore": "SHALL_V7_BUDGET_ENFORCEMENT=true from createApp",
+          "budgetCheckSummaryAfter": "SHALL_V7_BUDGET_ENFORCEMENT=true from createApp"
+        },
+        "docsNote": "v7-runtime-enforcement.md states: with a flag on but no applicable limit, prompts are still allowed (no-config default). The gap is that P0-07 readiness reports this as Enabled without surfacing that no ceiling exists."
+      },
+      "impact": "A user reading \"Budget enforcement Enabled / Unattended Allowed\" may conclude a global budget is bound when none is configured. Unpriced / non-local work can be admitted without a limit under the no-config default.",
+      "suggestedFix": "Include applicable configured limit presence/count in the budget check evidence and refuse unattended (or clearly label \"gate on, no cap configured\") when no cap applies; alternatively rename the check to \"budget gate flag\"."
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "status": "OPEN — documented optional default, but no runtime override exists",
+      "title": "Egress enforcement is optional by default AND cannot be promoted to required through any app/createApp/owner configuration, so unattendedAllowed=true is reachable with egress enforcement Disabled.",
+      "evidence": {
+        "repro": "SW-373 independent egress scenario: healthy fixture + hardware/budget/watchdog flags ON + owner + seeded backup -> all required checks Enabled, SHALL_V7_EGRESS_ENFORCEMENT Disabled (requiredForUnattended=false), unattendedAllowed=true; policy.requiredForUnattended has 9 ids without egress; app.js has no requiredForUnattended input.",
+        "observed": {
+          "finding": "F3: egress is optional by default; no app/createApp/owner override promotes it to required",
+          "egress": {
+            "status": "Disabled",
+            "requiredForUnattended": false
+          },
+          "optional": [
+            {
+              "id": "SHALL_NIGHT_SHIFT_EXECUTOR",
+              "status": "Disabled",
+              "reasonCode": "flag_disabled",
+              "remedy": "Set SHALL_NIGHT_SHIFT_EXECUTOR=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+            },
+            {
+              "id": "SHALL_V7_HARDWARE_UNLOAD",
+              "status": "Disabled",
+              "reasonCode": "flag_disabled",
+              "remedy": "Set SHALL_V7_HARDWARE_UNLOAD=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+            },
+            {
+              "id": "SHALL_V7_EGRESS_ENFORCEMENT",
+              "status": "Disabled",
+              "reasonCode": "flag_disabled",
+              "remedy": "Set SHALL_V7_EGRESS_ENFORCEMENT=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+            }
+          ],
+          "unattendedAllowed": true,
+          "requiredForUnattended": [
+            "SHALL_V7_HARDWARE_ENFORCEMENT",
+            "SHALL_V7_BUDGET_ENFORCEMENT",
+            "SHALL_V7_WATCHDOG_ADMISSION_BLOCK",
+            "hostPressure",
+            "backup",
+            "identity",
+            "leases",
+            "permissions",
+            "stopPath"
+          ],
+          "policyOverrideInAppSource": false
+        },
+        "docsNote": "v7-p007-readiness.md §2.2 says a caller that can egress must add egress to policy.requiredForUnattended; this runtime never passes such a policy and exposes no option/route to do it."
+      },
+      "impact": "If any unattended task can make an outbound request, readiness may be green while egress enforcement is off; the pure-core documented mitigation is unreachable through the shipped runtime.",
+      "suggestedFix": "Expose an owner/createApp readiness policy (or default egress required for unattended) and state the reachable override in the docs."
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "status": "OPEN — documented limit, validated",
+      "title": "Readiness recheck history is in-memory only (one previous snapshot per app): restart resets checkNumber to 1, first POST recheck returns recheck=null, and no readiness table/key is persisted.",
+      "evidence": {
+        "repro": "SW-373 independent loopback/restart test: same app checkNumber 1 (GET) -> 2 (POST recheck) -> 3 (GET) -> 4 (GET after non-owner 403s); close DB and reopen same temp DB/dataDir -> first GET checkNumber=1 and recheck=null; POST -> checkNumber=2, previousEvaluatedAt = post-restart snapshot; /api/v1/v7/status|budget|hardware|watchdog|enforcement owner 200; non-owner GET/POST/spoof/profile all 403 and do not advance checkNumber.",
+        "observed": {
+          "beforeRestartCheckNumber": 4,
+          "firstAfterRestartCheckNumber": 1,
+          "firstAfterRestartRecheck": null,
+          "previousCapturedAt": "2026-12-23T01:41:25.080Z",
+          "capturedAtAfterRestart": "2026-12-23T01:41:25.271Z",
+          "sessionSurvivedRestart": true,
+          "postRestartRecheckCheckNumber": 2,
+          "postRestartRecheckPreviousEvaluatedAt": "2026-12-23T01:41:25.352Z",
+          "readinessTables": [],
+          "readinessSettings": [],
+          "persistedStateKeys": [
+            "v7.runtime.state.v1"
+          ]
+        },
+        "inMemoryHistory": {
+          "firstGet": 1,
+          "recheck": 2,
+          "getAfterRecheck": 3,
+          "getAfterNonOwner403": 4
+        }
+      },
+      "impact": "No durable audit/history or pre-restart diff; a crash/restart silently drops prior readiness evidence (a fresh evaluation is still performed, so this is not a stale-snapshot claim). GET and POST share the single previous slot, so concurrent readers would overwrite each other's diff baseline.",
+      "suggestedFix": "Optionally persist a bounded readiness history/audit (or clearly mark checkNumber/recheck as process-local in the API), and use a baseline keyed per reader if multi-reader use matters."
+    },
+    {
+      "id": "F5",
+      "severity": "INFO",
+      "status": "OPEN — side-effect observation",
+      "title": "Read-only readiness/hardware GETs mutate the persisted hardware evaluation state (v7.runtime.state.v1 hardware.evaluatedAt null -> timestamp).",
+      "evidence": {
+        "observed": {
+          "stateAtBoot": {
+            "present": true,
+            "hardwareEvaluatedAt": null
+          },
+          "stateAfterReads": {
+            "changed": true,
+            "hardwareEvaluatedAt": "2026-12-23T01:41:18.987Z"
+          }
+        },
+        "source": "v7Runtime.evaluateHardware() always persist()s hardware state; app readiness collector calls evaluateHardware() on every GET/recheck."
+      },
+      "impact": "A GET of a readiness view is not side-effect-free: it advances hardware hysteresis/timestamps and can influence subsequent hardware evaluations (same pre-existing behaviour as GET /api/v1/v7/hardware).",
+      "suggestedFix": "Document it, or evaluate from a read-only path for readiness if hysteresis must not advance on reads."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "C01",
+      "criterion": "real owner GET /api/v1/v7/readiness + POST recheck through loopback IdP; owner V7 Controls environment routes 200",
+      "result": "PASS",
+      "evidence": "owner GET/POST 200; /v7/status,/budget,/hardware,/watchdog,/enforcement 200; identity Enabled ownerBound/sessionValid; checkNumber sequence; cookie not echoed"
+    },
+    {
+      "id": "C02",
+      "criterion": "signed-out 401; valid non-owner GET/POST/recheck 403; spoof does not mutate/advance",
+      "result": "PASS",
+      "evidence": "401 auth/not-signed-in for both; 403 authz/route-not-wired for GET, POST, spoofed body, POST hardware/profile; checkNumber not advanced by 403s"
+    },
+    {
+      "id": "C03",
+      "criterion": "unattendedAllowed=false when required control flags are Disabled even with all other evidence green",
+      "result": "PASS (fixture)",
+      "evidence": "healthy synthetic fixture + seeded backup + owner: 6 evidence checks Enabled, 3 required flags Disabled, unattendedAllowed=false, reason required_controls_disabled, supervisedReady=true, blockers carry remedies"
+    },
+    {
+      "id": "C04",
+      "criterion": "enable flags via createApp + owner config in a temp DB; observe effective hardware caps and budgets",
+      "result": "PASS (fixture + owner routes)",
+      "evidence": "all six flags Enabled (armed unload) -> all 12 checks Enabled/unattendedAllowed=true; owner profile eco/balanced/performance caps 1/2/3 (performance profile max 4 limited by memory headroom 3; hostPressure Degraded under pressure caution); budget limit 0->1 via owner POST dailyMinor=100; profile+limit persisted in temp DB only"
+    },
+    {
+      "id": "C05",
+      "criterion": "no fabricated hardware facts; availability/capability classification correct",
+      "result": "PASS",
+      "evidence": "real OS report: cpu cores 18 == os.cpus().length, cpuModel Apple M5 Pro == os.cpus()[0].model, totalMemory 68,719,476,736 == os.totalmem(), disk total == statfs blocks*bsize; availability computed from HARDWARE_METRICS/REQUIRED/OPTIONAL; missingRequiredMetrics == required not available; factsComplete/failSafe consistent; optional gpu/modelResidency unavailable did not fail completeness; classifyHardwareJob test=non-heavy/build=heavy+diskHeavy"
+    },
+    {
+      "id": "C06",
+      "criterion": "real safe synthetic CPU workload exercises hardware profile/enforcement",
+      "result": "PASS",
+      "evidence": "SHALL_V7_HARDWARE_ENFORCEMENT=1, scheduler concurrency 2, real host report cap 1: 3 Tiny node CPU children (~88-89 ms wall, ~77-79 ms user CPU) ran sequentially (maxActive 1 <= cap 1), all 3 completed, scheduler concurrency restored to 2, enforcement gate cap 1/hardwareMaxConcurrency 1; flag OFF advisory run: real cap 1 but configured concurrency 2 ran 2 concurrent (maxActive 2 > 1) -> default is advisory"
+    },
+    {
+      "id": "C07",
+      "criterion": "recheck persistence/restart honesty",
+      "result": "PASS WITH FINDING F4",
+      "evidence": "in-memory checkNumber 1-2-3-4 then restart resets to 1 and recheck null; no readiness table/key persisted; next recheck baseline is post-restart snapshot; env flag change after boot not observed until restart (provenance capturedAt unchanged); 5.3 s after statfs change runtime still served boot snapshot (F1); after restart new snapshot"
+    },
+    {
+      "id": "C08",
+      "criterion": "V7 Controls actual environment in a real browser",
+      "result": "PASS (opt-in live Chromium 161.0.8219.4)",
+      "evidence": "real loopback HTTP server + real OS host facts + browser loopback IdP sign-in; on-demand Check readiness renders 12 checks matching API exactly (unattended false, supervised true, hostPressure Degraded, backup Degraded, identity Enabled, 6 flags Disabled); Re-run POST 200 (changed 0, unchanged 12); no overflow at 1440x900 and 390x844"
+    },
+    {
+      "id": "C09",
+      "criterion": "advisory vs enforced",
+      "result": "PASS WITH FINDINGS F1/F2/F3",
+      "evidence": "hardware intelligence policy advisoryOnly=true; flag ON cap 1 enforced in real scheduler; flag OFF cap 1 not enforced (2 concurrent claims); F1 frozen real facts; F2 budget flag-only without limits; F3 egress optional with no override"
+    }
+  ],
+  "verification": {
+    "independent_test_command": "SHALL_V7_P007_READINESS_INDEPENDENT_UI=1 SHALL_V7_P007_READINESS_INDEPENDENT_EVIDENCE=reports/evidence/v7-p007-readiness-independent-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+    "independent_test_result": "tests 8 · pass 8 · fail 0 · cancelled 0 · skipped 0 · todo 0 · exit 0 (Node v24.15.0, 12.98 s standalone)",
+    "default_run_without_ui": "tests 8 · pass 7 · skipped 1 (UI opt-in) · fail 0",
+    "full_suite_command": "npm test (26 workspace blocks; local-runtime block includes this new test file)",
+    "full_suite_result": "exit 1 on both runs under very high external machine load (load avg 40-80). Attempt 1: local-runtime 1709 tests / 1646 pass / 5 fail / 58 skipped; the other 25 workspace blocks passed. Failures were unrelated pre-existing timing/network tests (v64-owner-migration identity collision; v65-playwright-live default runtime probe; v7-p001-integration x2; v7-p001-real-evidence) — each passed in isolation immediately after (14/14, 4/4, 4/4, 5/5). Attempt 2: local-runtime 1709 tests / 1649 pass / 2 fail / 58 skipped; the other 25 workspace blocks passed. The 2 failures were v10-r03-synthetic-portfolio-rehearsal tests comparing cleanup.remainingSamePrefixEntries (expected 0, saw 1) — a colliding shall-v10-r03-sw352-* temp prefix from a concurrently running test process; the file passed 20/20 in isolation immediately after. Our new file passed 7/7 default tests inside both full runs (live UI opt-in skipped). A single fully green full-suite run was not achieved under this load; all failures were reproduced as flaky in isolation.",
+    "full_suite_side_effect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the full suite; restored with git checkout -- and not part of this change.",
+    "secret_scan_command": "npm run secret-scan",
+    "secret_scan_result": "exit 0 after staging all three new files: secret scan passed: 1642 tracked text files, 0 findings (current tree only). Re-run if any file changes.",
+    "full_suite_isolated_reruns": "v7-p001-real-evidence 5/5; v7-p001-integration 4/4; v64-owner-migration 14/14; v65-playwright-live 4/4; v10-r03-synthetic-portfolio-rehearsal 20/20 — all exit 0"
+  },
+  "limits": [
+    "Independent validation only: no source, package, migration, UI, settings, or shared evidence edits; the 5 findings remain OPEN for the owner/lead to fix or accept. Only the three NEW scope files are added.",
+    "Real host facts are from ONE macOS arm64 host (Apple M5 Pro, 18 cores, 68.7 GiB) at 2026-12-23T01:41Z (05:41 GST) while the machine was heavily loaded (load avg ~40, thermal fair, pressure constrained, caps 1). Values are observations, not a general hardware/performance claim.",
+    "The healthy all-Enabled scenario uses synthetic host facts + seeded backup/recovery_tests rows + a synthetic owner and is labelled FIXTURE_TESTED; it proves the wiring/evaluator responds to supplied evidence, not that this machine is ready or a real restore exists.",
+    "No real model pull, provider call, paid API, unload command, phone or network beyond loopback 127.0.0.1. The hardware unload flag uses an in-memory ollamaRuntime.unloadModel stub with zero loaded models (armed-only check).",
+    "The only synthetic OS control is node:fs.statfsSync in the F1 probe (to make an otherwise slow disk change deterministic); all other host facts in that runtime remain from the live OS. The patch is restored in finally.",
+    "No P0-12 wall-time qualification (30m..14d), no real backup/restore drill, no Firefox/WebKit/physical phone/accessibility pass; Chromium is headless 161.0.8219.4 at 1440x900 and 390x844 only.",
+    "Full-suite run under extreme machine load had 5 unrelated timing failures; all occurred outside this file and pass in isolation. See verification.full_suite_result. A full green single-run under the same load was not achieved.",
+    "Readiness reads still trust runtime-supplied observations (the evaluator is only as correct as the collector); F1 shows the real-host collector is stale. The pure evaluator remains correct for fresh inputs.",
+    "No changes were made to fix F1-F5; suggested fixes in findings are proposals only and not validated by this validation."
+  ],
+  "observed": {
+    "realHostBaseline": {
+      "source": "live OS (no v7HostResourceFacts override)",
+      "hardware": {
+        "evaluatedAt": "2026-12-23T01:41:18.969Z",
+        "profile": "balanced",
+        "factsComplete": true,
+        "failSafe": false,
+        "limits": {
+          "maxConcurrency": 1,
+          "cpuShare": 0.5,
+          "maxLoadedModels": 2,
+          "profileMaxConcurrency": 2,
+          "profileCpuShare": 0.5,
+          "profileMaxLoadedModels": 2
+        },
+        "pressureLevel": "constrained",
+        "explanationCodes": [
+          "thermal-fair",
+          "memory-pressure-warning",
+          "cpu-load-critical",
+          "swap-used-high",
+          "model-release-skipped"
+        ],
+        "host": {
+          "cpu": {
+            "cores": 18,
+            "loadAverage1m": 40.18,
+            "loadPerCore": 2.232222222222222
+          },
+          "memory": {
+            "totalBytes": 68719476736,
+            "freeBytes": 17162846208,
+            "freePercent": 24.975228309631348,
+            "pressure": "warning"
+          },
+          "thermal": "fair",
+          "disk": {
+            "freeBytes": 171694047232,
+            "totalBytes": 994610155520,
+            "freePercent": 17.262446625857674,
+            "reserveBytes": 49730507776,
+            "headroomBytes": 121963539456
+          },
+          "power": {
+            "onAc": true,
+            "lowPowerMode": false
+          },
+          "battery": {
+            "present": true,
+            "percent": 80,
+            "charging": false
+          },
+          "identity": {
+            "model": null,
+            "cpuModel": "Apple M5 Pro",
+            "os": "darwin arm64",
+            "architecture": null
+          }
+        },
+        "availability": {
+          "cpu": "available",
+          "load": "available",
+          "memory": "available",
+          "memoryPressure": "available",
+          "swap": "available",
+          "thermal": "available",
+          "disk": "available",
+          "power": "available",
+          "battery": "available",
+          "gpu": "unavailable",
+          "modelResidency": "unavailable",
+          "activeBuilds": "available"
+        },
+        "unavailableMetrics": [
+          "gpu",
+          "modelResidency"
+        ],
+        "unknownMetrics": [],
+        "missingRequiredMetrics": [],
+        "policy": {
+          "advisoryOnly": true
+        }
+      },
+      "independentOs": {
+        "cpuCount": 18,
+        "cpuModel": "Apple M5 Pro",
+        "totalmem": 68719476736,
+        "loadavg": [
+          40.17626953125,
+          72.39208984375,
+          65.89892578125
+        ],
+        "diskTotalBytes": 994610155520,
+        "diskFreeBytes": 171693330432
+      },
+      "readiness": {
+        "evaluatedAt": "2026-12-23T01:41:18.975Z",
+        "unattendedAllowed": false,
+        "unattendedReasonCode": "required_controls_blocked",
+        "supervisedReady": false,
+        "statusByFlag": {
+          "SHALL_V7_HARDWARE_ENFORCEMENT": "Disabled",
+          "SHALL_V7_BUDGET_ENFORCEMENT": "Disabled",
+          "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Disabled",
+          "SHALL_NIGHT_SHIFT_EXECUTOR": "Disabled",
+          "SHALL_V7_HARDWARE_UNLOAD": "Disabled",
+          "SHALL_V7_EGRESS_ENFORCEMENT": "Disabled"
+        },
+        "checks": {
+          "SHALL_V7_HARDWARE_ENFORCEMENT": {
+            "status": "Disabled",
+            "reasonCode": "flag_disabled",
+            "requiredForUnattended": true
+          },
+          "SHALL_V7_BUDGET_ENFORCEMENT": {
+            "status": "Disabled",
+            "reasonCode": "flag_disabled",
+            "requiredForUnattended": true
+          },
+          "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": {
+            "status": "Disabled",
+            "reasonCode": "flag_disabled",
+            "requiredForUnattended": true
+          },
+          "SHALL_NIGHT_SHIFT_EXECUTOR": {
+            "status": "Disabled",
+            "reasonCode": "flag_disabled",
+            "requiredForUnattended": false
+          },
+          "SHALL_V7_HARDWARE_UNLOAD": {
+            "status": "Disabled",
+            "reasonCode": "flag_disabled",
+            "requiredForUnattended": false
+          },
+          "SHALL_V7_EGRESS_ENFORCEMENT": {
+            "status": "Disabled",
+            "reasonCode": "flag_disabled",
+            "requiredForUnattended": false
+          },
+          "hostPressure": {
+            "status": "Degraded",
+            "reasonCode": "thermal_fair",
+            "requiredForUnattended": true
+          },
+          "backup": {
+            "status": "Degraded",
+            "reasonCode": "backup_missing",
+            "requiredForUnattended": true
+          },
+          "identity": {
+            "status": "Blocked",
+            "reasonCode": "identity_not_configured",
+            "requiredForUnattended": true
+          },
+          "leases": {
+            "status": "Enabled",
+            "reasonCode": null,
+            "requiredForUnattended": true
+          },
+          "permissions": {
+            "status": "Enabled",
+            "reasonCode": null,
+            "requiredForUnattended": true
+          },
+          "stopPath": {
+            "status": "Enabled",
+            "reasonCode": null,
+            "requiredForUnattended": true
+          }
+        },
+        "hostPressureEvidence": {
+          "summary": "Thermal state is fair; heavy parallel work is halved.",
+          "observedAt": "2026-12-23T01:41:18.975Z",
+          "ageMs": 0,
+          "stale": false,
+          "future": false,
+          "available": true,
+          "failSafeActive": false,
+          "thermal": "fair",
+          "memoryFreePercent": 24.975228309631348,
+          "memoryPressure": "warning",
+          "diskFreeBytes": 171694047232,
+          "diskTotalBytes": 994610155520,
+          "diskReserveBytes": 49730507776,
+          "diskFreePercent": 17.262446625857674,
+          "maxConcurrency": 1,
+          "pressure": "constrained",
+          "missingMetrics": [],
+          "findings": [
+            {
+              "code": "thermal_fair",
+              "status": "Degraded",
+              "reason": "Thermal state is fair; heavy parallel work is halved."
+            },
+            {
+              "code": "memory_pressure_warning",
+              "status": "Degraded",
+              "reason": "Memory pressure is warning."
+            },
+            {
+              "code": "host_pressure_constrained",
+              "status": "Degraded",
+              "reason": "Aggregate host pressure is constrained."
+            }
+          ]
+        },
+        "recheck": {
+          "checkNumber": 2,
+          "changed": [],
+          "unchanged": 12
+        },
+        "persistedRuntimeStateKey": true,
+        "stateAtBoot": {
+          "present": true,
+          "hardwareEvaluatedAt": null
+        },
+        "stateAfterReads": {
+          "changed": true,
+          "hardwareEvaluatedAt": "2026-12-23T01:41:18.987Z"
+        }
+      }
+    },
+    "findingF1StaleHostFacts": {
+      "boundaryControlled": "node:fs.statfsSync only (all other host facts remain live OS values)",
+      "bootDiskFreeBytes": 1638400000000,
+      "bootDiskTotalBytes": 3276800000000,
+      "changedOsDiskFreeBytes": 409600000000,
+      "changedOsDiskTotalBytes": 3686400000000,
+      "freshProbeAfterChange": {
+        "diskFreeBytes": 409600000000,
+        "diskTotalBytes": 3686400000000
+      },
+      "runtimeAfterChangeAndTtl": {
+        "diskFreeBytes": 1638400000000,
+        "diskTotalBytes": 3276800000000,
+        "evaluatedAt": "2026-12-23T01:41:24.652Z"
+      },
+      "readinessAfterChange": {
+        "status": "Degraded",
+        "observedAt": "2026-12-23T01:41:24.654Z",
+        "evaluatedAt": "2026-12-23T01:41:24.654Z",
+        "ageMs": 0,
+        "stale": false,
+        "future": false,
+        "diskFreeBytes": 1638400000000,
+        "diskTotalBytes": 3276800000000
+      },
+      "afterRestart": {
+        "diskFreeBytes": 409600000000,
+        "diskTotalBytes": 3686400000000
+      },
+      "ttlWaitedMs": 5300
+    },
+    "bootCapturedFlags": {
+      "beforeEnvChange": {
+        "status": "Disabled",
+        "source": "runtime",
+        "capturedAt": "2026-12-23T01:41:24.726Z"
+      },
+      "afterPostBootEnvChange": {
+        "stillDisabled": true,
+        "source": "runtime",
+        "sameCapturedAt": true
+      },
+      "afterRestartWithEnv": {
+        "status": "Enabled",
+        "source": "env",
+        "envVar": "SHALL_V7_HARDWARE_ENFORCEMENT",
+        "detail": "environment SHALL_V7_HARDWARE_ENFORCEMENT=\"1\"",
+        "capturedAt": "2026-12-23T01:41:24.879Z"
+      }
+    },
+    "loopbackOwnerAndRestart": {
+      "signedOut": {
+        "get": 401,
+        "post": 401,
+        "code": "auth/not-signed-in"
+      },
+      "owner": {
+        "get": 200,
+        "postRecheck": 200,
+        "identity": {
+          "status": "Enabled",
+          "configured": true,
+          "authenticated": true,
+          "ownerBound": true,
+          "sessionValid": true,
+          "expiresAt": "2026-12-23T02:11:25.249Z"
+        }
+      },
+      "nonOwner": {
+        "get": 403,
+        "postRecheck": 403,
+        "postSpoof": 403,
+        "postHardwareProfile": 403,
+        "code": "authz/route-not-wired"
+      },
+      "v7ControlsEnvStatuses": {
+        "/api/v1/v7/status": 200,
+        "/api/v1/v7/budget": 200,
+        "/api/v1/v7/hardware": 200,
+        "/api/v1/v7/watchdog": 200,
+        "/api/v1/v7/enforcement": 200
+      },
+      "v7ControlsEnforcementEnabled": {
+        "hardware": false,
+        "budget": false,
+        "watchdogAdmissionBlock": false
+      },
+      "v7ControlsHardwareFactsComplete": true,
+      "inMemoryHistory": {
+        "firstGet": 1,
+        "recheck": 2,
+        "getAfterRecheck": 3,
+        "getAfterNonOwner403": 4
+      },
+      "restart": {
+        "beforeRestartCheckNumber": 4,
+        "firstAfterRestartCheckNumber": 1,
+        "firstAfterRestartRecheck": null,
+        "previousCapturedAt": "2026-12-23T01:41:25.080Z",
+        "capturedAtAfterRestart": "2026-12-23T01:41:25.271Z",
+        "sessionSurvivedRestart": true,
+        "postRestartRecheckCheckNumber": 2,
+        "postRestartRecheckPreviousEvaluatedAt": "2026-12-23T01:41:25.352Z",
+        "readinessTables": [],
+        "readinessSettings": [],
+        "persistedStateKeys": [
+          "v7.runtime.state.v1"
+        ]
+      }
+    },
+    "controlsOffHealthyEvidence": {
+      "fixture": "healthy synthetic host facts + seeded backup/recovery_tests + loopback IdP owner",
+      "unattendedAllowed": false,
+      "unattendedReasonCode": "required_controls_disabled",
+      "supervisedReady": true,
+      "disabledRequired": [
+        "SHALL_V7_HARDWARE_ENFORCEMENT",
+        "SHALL_V7_BUDGET_ENFORCEMENT",
+        "SHALL_V7_WATCHDOG_ADMISSION_BLOCK"
+      ],
+      "optional": [
+        {
+          "id": "SHALL_NIGHT_SHIFT_EXECUTOR",
+          "status": "Disabled",
+          "reasonCode": "flag_disabled",
+          "remedy": "Set SHALL_NIGHT_SHIFT_EXECUTOR=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+        },
+        {
+          "id": "SHALL_V7_HARDWARE_UNLOAD",
+          "status": "Disabled",
+          "reasonCode": "flag_disabled",
+          "remedy": "Set SHALL_V7_HARDWARE_UNLOAD=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+        },
+        {
+          "id": "SHALL_V7_EGRESS_ENFORCEMENT",
+          "status": "Disabled",
+          "reasonCode": "flag_disabled",
+          "remedy": "Set SHALL_V7_EGRESS_ENFORCEMENT=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+        }
+      ],
+      "checkStatuses": {
+        "SHALL_V7_HARDWARE_ENFORCEMENT": "Disabled",
+        "SHALL_V7_BUDGET_ENFORCEMENT": "Disabled",
+        "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Disabled",
+        "SHALL_NIGHT_SHIFT_EXECUTOR": "Disabled",
+        "SHALL_V7_HARDWARE_UNLOAD": "Disabled",
+        "SHALL_V7_EGRESS_ENFORCEMENT": "Disabled",
+        "hostPressure": "Enabled",
+        "backup": "Enabled",
+        "identity": "Enabled",
+        "leases": "Enabled",
+        "permissions": "Enabled",
+        "stopPath": "Enabled"
+      }
+    },
+    "allEnabledHealthyFixture": {
+      "fixture": "healthy synthetic host facts + seeded backup + loopback owner + createApp flags (all six) + armed unload stub",
+      "checks": {
+        "SHALL_V7_HARDWARE_ENFORCEMENT": "Enabled",
+        "SHALL_V7_BUDGET_ENFORCEMENT": "Enabled",
+        "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Enabled",
+        "SHALL_NIGHT_SHIFT_EXECUTOR": "Enabled",
+        "SHALL_V7_HARDWARE_UNLOAD": "Enabled",
+        "SHALL_V7_EGRESS_ENFORCEMENT": "Enabled",
+        "hostPressure": "Enabled",
+        "backup": "Enabled",
+        "identity": "Enabled",
+        "leases": "Enabled",
+        "permissions": "Enabled",
+        "stopPath": "Enabled"
+      },
+      "unattendedAllowed": true,
+      "supervisedReady": true,
+      "budget": {
+        "finding": "F2: budget Enabled is flag-only; zero configured limits still yields unattendedAllowed=true",
+        "limitCountBefore": 0,
+        "limitsBefore": 0,
+        "limitCreated": {
+          "status": 201,
+          "dailyMinor": 100
+        },
+        "limitCountAfter": 1,
+        "budgetCheckSummaryBefore": "SHALL_V7_BUDGET_ENFORCEMENT=true from createApp",
+        "budgetCheckSummaryAfter": "SHALL_V7_BUDGET_ENFORCEMENT=true from createApp"
+      },
+      "hardwareProfileCaps": {
+        "balanced": 2,
+        "eco": 1,
+        "ecoProfileMax": 1,
+        "ecoMemoryConcurrencyCap": 13,
+        "ecoPressureLevel": "nominal",
+        "ecoHostCheckStatus": "Enabled",
+        "performance": 3,
+        "performanceProfileMax": 4,
+        "performanceMemoryConcurrencyCap": 3,
+        "performancePressureLevel": "caution",
+        "performanceHostCheckStatus": "Degraded",
+        "balancedProfileMax": 2,
+        "balancedMemoryConcurrencyCap": 6,
+        "balancedPressureLevel": "nominal",
+        "balancedHostCheckStatus": "Enabled"
+      }
+    },
+    "egressOptionalGap": {
+      "finding": "F3: egress is optional by default; no app/createApp/owner override promotes it to required",
+      "egress": {
+        "status": "Disabled",
+        "requiredForUnattended": false
+      },
+      "optional": [
+        {
+          "id": "SHALL_NIGHT_SHIFT_EXECUTOR",
+          "status": "Disabled",
+          "reasonCode": "flag_disabled",
+          "remedy": "Set SHALL_NIGHT_SHIFT_EXECUTOR=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+        },
+        {
+          "id": "SHALL_V7_HARDWARE_UNLOAD",
+          "status": "Disabled",
+          "reasonCode": "flag_disabled",
+          "remedy": "Set SHALL_V7_HARDWARE_UNLOAD=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+        },
+        {
+          "id": "SHALL_V7_EGRESS_ENFORCEMENT",
+          "status": "Disabled",
+          "reasonCode": "flag_disabled",
+          "remedy": "Set SHALL_V7_EGRESS_ENFORCEMENT=1 in the effective installed runtime configuration, restart the runtime if required, then recheck readiness."
+        }
+      ],
+      "unattendedAllowed": true,
+      "requiredForUnattended": [
+        "SHALL_V7_HARDWARE_ENFORCEMENT",
+        "SHALL_V7_BUDGET_ENFORCEMENT",
+        "SHALL_V7_WATCHDOG_ADMISSION_BLOCK",
+        "hostPressure",
+        "backup",
+        "identity",
+        "leases",
+        "permissions",
+        "stopPath"
+      ],
+      "policyOverrideInAppSource": false
+    },
+    "realHostCpuWorkload": {
+      "fixture": "only the tiny CPU-bound child loop is synthetic; host facts are live OS; scheduler is the real DurablePromptScheduler",
+      "configuredConcurrency": 2,
+      "hardwareCap": 1,
+      "hardwareMaxConcurrency": 1,
+      "profile": "balanced",
+      "failSafe": false,
+      "allowed": true,
+      "maxActiveObserved": 1,
+      "started": 3,
+      "completed": 3,
+      "schedulerConcurrencyRestored": true,
+      "children": [
+        {
+          "runId": "pr_9c34685d",
+          "pid": 98943,
+          "code": 0,
+          "ticks": 3579141,
+          "userUs": 77700,
+          "systemUs": 7648,
+          "durationMs": 88
+        },
+        {
+          "runId": "pr_80c7606c",
+          "pid": 98944,
+          "code": 0,
+          "ticks": 3560951,
+          "userUs": 78462,
+          "systemUs": 8565,
+          "durationMs": 89
+        },
+        {
+          "runId": "pr_c026ba49",
+          "pid": 98946,
+          "code": 0,
+          "ticks": 3192028,
+          "userUs": 78981,
+          "systemUs": 7942,
+          "durationMs": 88
+        }
+      ],
+      "enforcementGate": {
+        "cap": 1,
+        "configuredConcurrency": 2,
+        "hardwareMaxConcurrency": 1,
+        "allowed": true
+      },
+      "completedRows": [
+        {
+          "status": "completed",
+          "c": 3
+        }
+      ]
+    },
+    "advisoryWithoutFlag": {
+      "reportHardwareCap": 1,
+      "admissionCap": 1,
+      "allowed": true,
+      "flagEnforcementEnabled": false,
+      "configuredConcurrency": 2,
+      "maxActiveObserved": 2,
+      "observedExceededReportCap": true,
+      "started": 2,
+      "completed": 2,
+      "note": "real-host cap was below configured concurrency; default did not apply it"
+    }
+  },
+  "ui": {
+    "executed": true,
+    "browser": "161.0.8219.4",
+    "headless": true,
+    "hostFacts": "live OS probe (no v7HostResourceFacts override)",
+    "auth": "real loopback IdP owner session through the browser sign-in flow",
+    "checkCount": 12,
+    "allowed": "false",
+    "supervised": "true",
+    "uiChecks": {
+      "SHALL_V7_HARDWARE_ENFORCEMENT": "Disabled",
+      "SHALL_V7_BUDGET_ENFORCEMENT": "Disabled",
+      "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Disabled",
+      "SHALL_NIGHT_SHIFT_EXECUTOR": "Disabled",
+      "SHALL_V7_HARDWARE_UNLOAD": "Disabled",
+      "SHALL_V7_EGRESS_ENFORCEMENT": "Disabled",
+      "hostPressure": "Degraded",
+      "backup": "Degraded",
+      "identity": "Enabled",
+      "leases": "Enabled",
+      "permissions": "Enabled",
+      "stopPath": "Enabled"
+    },
+    "apiChecks": {
+      "SHALL_V7_HARDWARE_ENFORCEMENT": "Disabled",
+      "SHALL_V7_BUDGET_ENFORCEMENT": "Disabled",
+      "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Disabled",
+      "SHALL_NIGHT_SHIFT_EXECUTOR": "Disabled",
+      "SHALL_V7_HARDWARE_UNLOAD": "Disabled",
+      "SHALL_V7_EGRESS_ENFORCEMENT": "Disabled",
+      "hostPressure": "Degraded",
+      "backup": "Degraded",
+      "identity": "Enabled",
+      "leases": "Enabled",
+      "permissions": "Enabled",
+      "stopPath": "Enabled"
+    },
+    "apiUnattendedAllowed": false,
+    "apiUnattendedReasonCode": "required_controls_disabled",
+    "recheck": {
+      "status": 200,
+      "changed": 0,
+      "unchanged": 12
+    },
+    "overflow": {
+      "desktop": false,
+      "mobile": false
+    },
+    "viewports": [
+      "1440x900",
+      "390x844"
+    ],
+    "baselineConsoleTolerated": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  }
+}
