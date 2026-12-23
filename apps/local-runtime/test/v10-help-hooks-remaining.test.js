@@ -342,33 +342,34 @@ test('SW-351 H04/H08 — w343 Help Center a11y fixes are present (24px targets, 
   assert.ok(CLIENT.includes('helpSetBackgroundInert(true)') && CLIENT.includes('helpSetBackgroundInert(false)'), 'inert applied and released');
 });
 
-test('SW-527 H04/H08 inventory refresh — 898 hooked of 935 (96.04%), 37 documented remaining, five new-UI ? triggers, negative controls intact', () => {
+test('SW-596 H04/H08 inventory refresh — 937 hooked of 975 (96.10%), 38 documented remaining, five new-UI ? triggers, negative controls intact', () => {
   assert.ok(existsSync(INVENTORY_EVIDENCE_PATH), 'inventory evidence exists');
   const after = JSON.parse(readFileSync(INVENTORY_EVIDENCE_PATH, 'utf8'));
   const before = { totalControls: 915, withHelpHook: 689, missingHelpHooks: 226, helpHookCoveragePercent: 75.3, surfacesWithAnyHelpHook: 59, questionMarkTriggerCount: 88 };
-  assert.equal(after.worker, 'w527-help-triggers');
-  assert.equal(after.task, 'SW-527 / H08 (refresh after v3-client new-UI help triggers + Project Health select hook)');
-  assert.equal(after.baseCommit, '1f0153e8');
-  assert.equal(after.branch, 'swarm/v7-help-new-ui-triggers-and-select-hook');
-  assert.equal(after.worktree, '.worktrees/worker-527-help-triggers');
+  assert.equal(after.worker, 'w596-help-hooks-scroll');
+  assert.equal(after.task, 'SW-596 / H04 / H08 (refresh after workspace-tree + rich-response + Steer + isolated-restore hooks)');
+  assert.equal(after.baseCommit, '941e30e5');
+  assert.equal(after.branch, 'swarm/v7-a1-06-workspace-rich-help-hooks-scroll');
+  assert.equal(after.worktree, '.worktrees/worker-596-help-hooks-scroll');
   assert.equal(after.timeline.treeId, 'tree-5b69afa374319480');
   const c = after.counts;
   assert.equal(c.withHelpHook + c.missingHelpHooks, c.totalControls, 'withHelpHook + remaining = totalControls');
-  // SW-527: v3-client added dedicated helpIds + ? triggers for the five new-UI
-  // controls (Release Provenance open/refresh, Context Quality refresh, Project
-  // Health refresh + Project select), and the select is no longer missing.
+  // SW-596: the v1.4.2 trigger wiring added Workspace tree, rich-response,
+  // Steer and isolated-restore hooks (+40 rendered controls / +39 hooked) and
+  // one new rendered control on settings:v7-controls is honestly unhooked:
+  // Check QA evidence (data-v7qe-refresh). missing = 38 (the prior 37 + 1).
   // The fixture plugin health state can still vary by one row (Git blocked vs
-  // retry); missing stays 37 in both variants.
-  assert.ok(c.totalControls >= 934 && c.totalControls <= 935, `total controls after SW-527: ${c.totalControls}`);
-  assert.equal(c.withHelpHook, c.totalControls - 37, 'hooked = total - the 37 documented remaining');
-  assert.ok(c.withHelpHook >= 897 && c.withHelpHook <= 898, `hooked count: ${c.withHelpHook}`);
-  assert.equal(c.missingHelpHooks, 37, 'exactly 37 documented low-risk controls remain');
+  // retry); missing stays 38 in both variants.
+  assert.ok(c.totalControls >= 974 && c.totalControls <= 975, `total controls after SW-596: ${c.totalControls}`);
+  assert.equal(c.withHelpHook, c.totalControls - 38, 'hooked = total - the 38 documented remaining');
+  assert.ok(c.withHelpHook >= 936 && c.withHelpHook <= 937, `hooked count: ${c.withHelpHook}`);
+  assert.equal(c.missingHelpHooks, 38, 'exactly 38 documented low-risk controls remain');
   assert.ok(c.helpHookCoveragePercent >= 96, `coverage >= 96%: ${c.helpHookCoveragePercent}`);
   assert.ok(c.withHelpHook >= 850, 'SW-351 floor: >=850 hooked');
   assert.ok(c.surfacesWithAnyHelpHook >= 60, '>=60 surfaces with a hook');
-  assert.equal(c.status, 'RED', 'overall gate is honestly still RED while 37 controls remain unhooked');
+  assert.equal(c.status, 'RED', 'overall gate is honestly still RED while 38 controls remain unhooked');
   assert.equal(c.ok, false);
-  assert.ok(after.helpUi.questionMarkTriggerCount === 101 || after.helpUi.questionMarkTriggerCount === 102, `98→101/102: +5 dedicated new-UI ? triggers plus the fixture ±1 plugin-health row`);
+  assert.ok(after.helpUi.questionMarkTriggerCount === 118 || after.helpUi.questionMarkTriggerCount === 119, `102→118/119: +17 over the w527 snapshot plus the fixture ±1 plugin-health row`);
   assert.ok(after.helpUi.questionMarkTriggerCount > before.questionMarkTriggerCount);
   // Every rendered helpId is a known contextual entry (no invented ids).
   const items = after.inventory.items;
@@ -411,9 +412,10 @@ test('SW-527 H04/H08 inventory refresh — 898 hooked of 935 (96.04%), 37 docume
   const phProject = projectHealth.find((i) => i.action === 'data-v7ph-project');
   assert.ok(phProject && phProject.helpId === 'ui.v7.projectHealth.project' && phProject.helpHookKind === 'data-help-id' && phProject.helpHookVia === 'self', 'Project Health project <select> is self-hooked to its dedicated helpId');
   assert.deepEqual(phProject.ariaDescribedBy, ['v3-v7-project-health-note'], 'the select keeps the read-only note');
-  // The remaining 37 are all routine low-risk and no consequential/disabled control is left unhooked.
+  // The remaining 38 are all routine low-risk and no consequential/disabled control is left unhooked.
   const remaining = items.filter((i) => !i.helpId);
-  assert.equal(remaining.length, 37);
+  assert.equal(remaining.length, 38);
+  assert.equal(remaining.some((i) => i.action === 'data-v7qe-refresh' && i.surfaceId === 'settings:v7-controls'), true, 'the new w596 gap is the QA-evidence refresh button');
   assert.ok(remaining.every((i) => i.disabled === false), 'no disabled control remains unhooked');
   // The heuristic `consequential` flag is verb-driven (theme preset / font reset / danger class);
   // the only flagged remains are local-device appearance/theme preferences plus the legacy
@@ -429,6 +431,7 @@ test('SW-527 H04/H08 inventory refresh — 898 hooked of 935 (96.04%), 37 docume
     /^id=v3-font-scale$/, /^data-font-scale-reset$/, /^data-custom-theme-color=/, /^data-theme-preset=/, /^data-theme-reset=1$/,
     /^data-settings-registry-index-section=(general-desktop|appearance-accessibility|keyboard-shortcuts)$/,
     /^role=disclosure-summary\|label=Canonical settings registry/, /^data-account-action=settings$/,
+    /^data-v7qe-refresh$/,
   ];
   for (const item of remaining) {
     assert.ok(allowed.some((re) => re.test(item.action)), `remaining item is documented low-risk/no-anchor: ${item.surfaceId} ${item.action}`);

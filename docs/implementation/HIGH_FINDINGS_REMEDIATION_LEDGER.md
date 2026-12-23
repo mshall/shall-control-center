@@ -496,3 +496,5 @@ policy) and Info `W553-O2`; close Low `W544-F1` older provenance docs (ledger an
 real build-info producer, real artifact/install/signing verification and beta packaging/artifact — the w549/w554 slice is an unsigned server-owned declaration
 only**. **No GO.**
 - Do not claim R05 / P0-12 / R02 / Help completion — or P0-11 or update-signing completion — until the gate table above changes with new merged evidence.
+
+- **SW-599 current H08 reconciliation (after w596 v1.4.2 trigger wiring):** the H08 validation evidence is re-pinned to v3-client `8def27d6…` and inventory `c02980a5…` — **975 controls / 937 hooked / 38 missing / 96.10% RED**, 74 surfaces, **119 `?` triggers**, 307 expanded specs / 84 triggers / 133 helpIds (18 original / 15 ids); one new missing control is Check QA evidence (`data-v7qe-refresh`). Help source v1.4.2 `b47bf338…` unchanged; `reviewed:false`, 18 critical / 0/18 independent, benchmark unreviewed, coverage RED. Historical w527/w534/w538/w551/w588 pin blocks stay frozen.

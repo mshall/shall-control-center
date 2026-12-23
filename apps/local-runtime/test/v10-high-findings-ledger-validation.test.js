@@ -776,7 +776,7 @@ test('finding W490-F4 fixed: W359-F1/F2/G1 state the no-separate-independent-pos
   assert.match(byId.get('W376-F1').remainingLimitation, CAVEAT);
 });
 
-test('gates at 56d2a476: R05 strict faultLab is fail 3/9 scenarios, 11/31 criteria, 20 missing, 6/9 blocked, 40 blockers; R02 blocked on 2 account blockers; Help RED (H08 935/898/37); no GO', () => {
+test('gates at 56d2a476: R05 strict faultLab is fail 3/9 scenarios, 11/31 criteria, 20 missing, 6/9 blocked, 40 blockers; R02 blocked on 2 account blockers; Help RED (H08 975/937/38); no GO', () => {
   const md = readText(LEDGER_MD);
   const w417 = readJson('reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json');
   const w436 = readJson('reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json');
@@ -836,22 +836,21 @@ test('gates at 56d2a476: R05 strict faultLab is fail 3/9 scenarios, 11/31 criter
   assert.match(md, /18 critical articles pending independent review/);
   assert.match(md, /Help \(H01\/H07\/H08\) \| \*\*Pending review — RED\*\*/);
 
-  // Help H08 hook coverage remains RED after the w527 trigger/select fix and
-  // the w534 pin refresh (v3-client 6430b63c): 935 controls / 898 hooked /
-  // 37 missing / 96.04% / 102 `?` triggers.
+  // Help H08 hook coverage remains RED at the current w596 snapshot (reconciled
+  // by SW-599): 975 controls / 937 hooked / 38 missing / 96.10% / 119 `?` triggers.
   const h08 = readJson('reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json');
   assert.equal(h08.ok, true, 'the H08 validation ran and reproduced the inventory');
-  assert.equal(h08.recomputedCounts.totalControls, 935);
-  assert.equal(h08.recomputedCounts.withHelpHook, 898);
-  assert.equal(h08.recomputedCounts.missingHelpHooks, 37);
-  assert.equal(h08.recomputedCounts.helpHookCoveragePercent, 96.04);
+  assert.equal(h08.recomputedCounts.totalControls, 975);
+  assert.equal(h08.recomputedCounts.withHelpHook, 937);
+  assert.equal(h08.recomputedCounts.missingHelpHooks, 38);
+  assert.equal(h08.recomputedCounts.helpHookCoveragePercent, 96.1);
   assert.equal(h08.recomputedCounts.ok, false);
   assert.equal(h08.recomputedCounts.status, 'RED');
-  assert.equal(h08.triggers.questionMarkHelpTriggers, 102);
+  assert.equal(h08.triggers.questionMarkHelpTriggers, 119);
   assert.ok(h08.pinRefreshW534.v3Client.afterSha256.startsWith('6430b63c'),
     'the H08 inventory records the w534 v3-client 6430b63c pin');
-  assert.match(md, /935 controls \/ 898 hooked \/ 37 missing/);
-  assert.match(md, /102 `\?` triggers/);
+  assert.match(md, /975 controls \/ 937 hooked \/ 38 missing/);
+  assert.match(md, /119 `\?` triggers/);
 
   // No GO. The w479 checkpoint text is the docs snapshot the ledger quotes.
   assert.match(md, /\bno GO\b/i);

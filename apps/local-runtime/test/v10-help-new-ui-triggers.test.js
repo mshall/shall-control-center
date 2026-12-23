@@ -5,13 +5,13 @@
 // dedicated v1.4.0 EN+AR articles (release-provenance, context-quality,
 // project-health). No external URL, no network needed to open the card.
 //
-// This test is always-on static + Node VM; it also re-checks the committed
-// H08 inventory snapshot (935/898/37, 96.04%, RED) and the SW-527 validation
-// pins (re-pinned by SW-534 after w532's v3-client freshness-checker change
-// and by SW-551 after w548's CI-current/delivery freshness-validator change,
-// both of which left every help hook/trigger unchanged). Help review state is
-// unchanged: reviewed:false, 18 critical / 0 independent, coverage RED,
-// benchmark unreviewed — never a release claim.
+// This test is always-on static + Node VM; it re-checks the committed H08
+// inventory snapshot (975/937/38, 96.10%, RED) and the current validation pins
+// (w599 batch-reconciled after w596's v1.4.2 Workspace/rich/Steer/restore
+// trigger wiring moved the counts from 935/898/37 to 975/937/38 and the static
+// table from 264/63/122 to 307/84/133). Help review state is unchanged:
+// reviewed:false, 18 critical / 0 independent, coverage RED, benchmark
+// unreviewed — never a release claim.
 //
 // Run: node --test --test-reporter=spec apps/local-runtime/test/v10-help-new-ui-triggers.test.js
 
@@ -132,11 +132,11 @@ test('SW-527 static — five dedicated ui.v7.* hook specs with trigger:true cove
   // The previous combined selector no longer covers any new-UI control.
   const generic = HOOK_SPECS_EXPANDED.find((entry) => entry.helpId === 'diagnostics.check' && /data-v7-readiness-refresh/.test(entry.selector));
   assert.ok(generic && !/data-v7release|data-v7cq|data-v7ph/.test(generic.selector), 'generic v7 refresh spec is separated from the new-UI controls');
-  // Exact table pins at the SW-527 base.
-  assert.equal(HOOK_SPECS_EXPANDED.length, 264);
-  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((entry) => entry.selector)).size, 264);
-  assert.equal(HOOK_SPECS_EXPANDED.filter((entry) => entry.trigger).length, 63);
-  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((entry) => entry.helpId)).size, 122);
+  // Exact table pins at the w596 snapshot.
+  assert.equal(HOOK_SPECS_EXPANDED.length, 307);
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((entry) => entry.selector)).size, 307);
+  assert.equal(HOOK_SPECS_EXPANDED.filter((entry) => entry.trigger).length, 84);
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((entry) => entry.helpId)).size, 133);
   assert.equal(parseArray('HELP_HOOK_SPECS').length, 18, 'original hook specs unchanged');
   // Every new-UI selector attribute is rendered on a real control in the client.
   for (const attr of ['data-v7release-open', 'data-v7release-refresh', 'data-v7cq-refresh', 'data-v7ph-refresh']) {
@@ -231,15 +231,15 @@ test('SW-527 VM — contextual help opens each new article anchor from embedded 
   assert.match(CLIENT, /const trigger = t\.closest\('\[data-help-trigger\]'\);\s*\n\s*if \(trigger\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); openHelpContextual\(/);
 });
 
-test('SW-527 rendered inventory — committed H08 evidence is 935/898/37 (96.04%, RED) with 102 ? triggers and the new-UI rows hooked; 5 new ? triggers', () => {
+test('SW-596 rendered inventory — committed H08 evidence is 975/937/38 (96.10%, RED) with 119 ? triggers and the new-UI rows hooked; 5 new ? triggers', () => {
   const c = INVENTORY.counts;
-  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks, c.helpHookCoveragePercent, c.status, c.ok], [935, 898, 37, 96.04, 'RED', false]);
-  assert.equal(INVENTORY.worker, 'w527-help-triggers');
-  assert.equal(INVENTORY.baseCommit, '1f0153e8');
-  assert.equal(INVENTORY.inventory.items.length, 935);
-  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 102);
-  assert.equal(INVENTORY.helpUi.dataHelpIdElementsInFinalDom, 390);
-  assert.equal(INVENTORY.helpUi.ariaDescribedByControls, 9);
+  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks, c.helpHookCoveragePercent, c.status, c.ok], [975, 937, 38, 96.1, 'RED', false]);
+  assert.equal(INVENTORY.worker, 'w596-help-hooks-scroll');
+  assert.equal(INVENTORY.baseCommit, '941e30e5');
+  assert.equal(INVENTORY.inventory.items.length, 975);
+  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 119);
+  assert.equal(INVENTORY.helpUi.dataHelpIdElementsInFinalDom, 430);
+  assert.equal(INVENTORY.helpUi.ariaDescribedByControls, 14);
   assert.equal(INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
   const items = INVENTORY.inventory.items;
   for (const ui of NEW_UI) {
@@ -260,13 +260,14 @@ test('SW-527 rendered inventory — committed H08 evidence is 935/898/37 (96.04%
   }
   assert.equal(items.filter((item) => String(item.action).startsWith('data-help-trigger=ui.v7.')).length, 5);
   const missing = items.filter((item) => !item.helpHookKind);
-  assert.equal(missing.length, 37);
+  assert.equal(missing.length, 38);
   assert.equal(missing.some((item) => item.action === 'data-v7ph-project'), false, 'the former 38th missing hook (Project select) is hooked');
-  assert.equal(INVENTORY.inventory.surfaces.find((surface) => surface.surfaceId === 'settings:v7-controls').missingHelpHooks, 0);
+  assert.equal(missing.some((item) => item.action === 'data-v7qe-refresh' && item.surfaceId === 'settings:v7-controls'), true, 'the w596 QA-evidence button is the one new missing hook');
+  assert.equal(INVENTORY.inventory.surfaces.find((surface) => surface.surfaceId === 'settings:v7-controls').missingHelpHooks, 1);
   const ids = items.map((item) => item.elementId).filter(Boolean);
   assert.equal(new Set(ids).size, ids.length, 'no duplicate rendered element ids');
   assert.equal(INVENTORY.negativeControl.baseline.status, 'RED');
-  assert.equal(INVENTORY.negativeControl.oneSyntheticHook.withHelpHook, 899);
+  assert.equal(INVENTORY.negativeControl.oneSyntheticHook.withHelpHook, 938);
   assert.equal(INVENTORY.negativeControl.allSyntheticHooks.status, 'GREEN');
 });
 
@@ -275,8 +276,8 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha('apps/local-runtime/src/v3-client.js'));
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, sha('reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json'));
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '1d14cca5faadf84bbc0f9bae033d48420c8c1d966b2c50e2102c7f1babac1ed3');
-  assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1');
+  assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, 'c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129');
   // SW-534 re-pinned after w532; the earlier w527 pin stays historical.
   assert.equal(VALIDATION.pinRefreshW527.v3Client.afterSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
   assert.equal(VALIDATION.pinRefreshW534.v3Client.beforeSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
@@ -289,17 +290,32 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinRefreshW534.hookTableUnchanged, true);
   // SW-551 re-pinned after w548; the earlier w534 pin stays historical.
   assert.equal(VALIDATION.pinRefreshW551.v3Client.beforeSha256, '6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536');
-  assert.equal(VALIDATION.pinRefreshW551.v3Client.afterSha256, sha('apps/local-runtime/src/v3-client.js'));
+  assert.equal(VALIDATION.pinRefreshW551.v3Client.afterSha256, '1d14cca5faadf84bbc0f9bae033d48420c8c1d966b2c50e2102c7f1babac1ed3');
   assert.equal(VALIDATION.pinRefreshW551.v3Client.bytes, 2526888);
   assert.equal(VALIDATION.pinRefreshW551.hookTable.expandedHookSpecs, 264);
   assert.equal(VALIDATION.pinRefreshW551.hookTable.expandedTriggerSpecs, 63);
   assert.equal(VALIDATION.pinRefreshW551.hookTable.expandedDistinctHelpIds, 122);
   assert.equal(VALIDATION.pinRefreshW551.countsUnchanged, true);
   assert.equal(VALIDATION.pinRefreshW551.hookTableUnchanged, true);
+  // SW-599 batch reconciliation after w596: the current pins moved to the w596
+  // snapshot and the earlier pin blocks stay frozen history.
+  const w599 = VALIDATION.pinRefreshW599;
+  assert.equal(w599.by, 'w599-help-pins-batch');
+  assert.equal(w599.baseCommit, '3aa3f4028d135e5749968e0a8c08d04ffd51a4ae');
+  assert.equal(w599.v3Client.beforeSha256, '1d14cca5faadf84bbc0f9bae033d48420c8c1d966b2c50e2102c7f1babac1ed3');
+  assert.equal(w599.v3Client.afterSha256, sha('apps/local-runtime/src/v3-client.js'));
+  assert.equal(w599.v3Client.bytes, 2672188);
+  assert.equal(w599.h08Inventory.beforeSha256, '47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78');
+  assert.equal(w599.h08Inventory.afterSha256, sha('reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json'));
+  assert.deepEqual(w599.h08Inventory.countsBefore, { totalControls: 935, withHelpHook: 898, missingHelpHooks: 37, helpHookCoveragePercent: 96.04, questionMarkTriggerCount: 102 });
+  assert.deepEqual(w599.h08Inventory.countsAfter, { totalControls: 975, withHelpHook: 937, missingHelpHooks: 38, helpHookCoveragePercent: 96.1, questionMarkTriggerCount: 119 });
+  assert.deepEqual(w599.hookTable.after, { originalHookSpecs: 18, originalDistinctHelpIds: 15, expandedHookSpecs: 307, expandedUniqueSelectors: 307, expandedTriggerSpecs: 84, expandedDistinctHelpIds: 133 });
+  assert.equal(w599.helpReviewStateUnchanged, true);
+  assert.equal(w599.noSourceOrHelpContentEdit, true);
   assert.deepEqual(VALIDATION.recomputedCounts, INVENTORY.counts);
-  assert.equal(VALIDATION.staticHookTable.expandedHookSpecs, 264);
-  assert.equal(VALIDATION.staticHookTable.expandedTriggerSpecs, 63);
-  assert.equal(VALIDATION.staticHookTable.expandedDistinctHelpIds, 122);
+  assert.equal(VALIDATION.staticHookTable.expandedHookSpecs, 307);
+  assert.equal(VALIDATION.staticHookTable.expandedTriggerSpecs, 84);
+  assert.equal(VALIDATION.staticHookTable.expandedDistinctHelpIds, 133);
   assert.equal(VALIDATION.verdict.releaseGoClaimed, false);
   assert.equal(VALIDATION.verdict.selfReviewed, false);
   assert.equal(VALIDATION.verdict.helpReviewed, false);

@@ -6,6 +6,7 @@
 > **Branch:** `swarm/v7-a1-06-workspace-rich-help-hooks-scroll` · **Worktree:** `.worktrees/worker-596-help-hooks-scroll` · **Base:** `941e30e5`
 > **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · darwin arm64 · Headless Chromium 161.0.8219.4
 > **Evidence:** `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json` (re-run live inventory, new counts), `reports/evidence/v7-a1-06-rich-scroll-stability-2026-12-23.json` (scroll fix live Chromium run).
+> **Follow-up (SW-599):** the 17 stale w527-era help-test expectations listed in §3.1 were batch-reconciled to this w596 snapshot; validation `pinRefreshW599` records v3-client `8def27d6…` and H08 inventory `c02980a5…` (975/937/38 RED, 119 `?`, 307/84/133). See `v7-help-current-validation-reconcile.md`.
 
 ## 1. What changed
 
