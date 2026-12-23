@@ -808,7 +808,12 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
     assert.equal(manifestD1Hardened.revokedAt, RESTORE_ISO);
     const durableJobs = manifest.runtime.durableJobs;
     assert.equal(durableJobs.sealed, true);
-    assert.deepEqual(durableJobs.counts, { schedule_runs: 1, schedule_occurrences: 1 });
+    assert.deepEqual(durableJobs.counts, {
+      schedule_runs: 1, schedule_occurrences: 1,
+      prompt_runs: 0, goals: 0, compute_leases: 0, task_leases: 0, game_build_jobs: 0,
+      autopilot_runs: 0, agent_assignments: 0, handoff_packages: 0, worktrees: 0,
+      watchdog_recovery_checkpoints: 0,
+    });
     assert.deepEqual(durableJobs.collections.schedule_runs.map((record) => record.id), ['run1']);
     assert.deepEqual(durableJobs.collections.schedule_occurrences.map((record) => record.id), ['occ1']);
     for (const record of [...durableJobs.collections.schedule_runs, ...durableJobs.collections.schedule_occurrences]) {

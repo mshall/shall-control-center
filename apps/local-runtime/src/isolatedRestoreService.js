@@ -311,11 +311,175 @@ const RUNTIME_RECORD_TABLES = Object.freeze({
   approvals: 'approvals',
 });
 const RUNTIME_COLLECTION_NAMES = Object.freeze(['schedules', 'devices', 'approvals', 'inFlightWrites']);
-const RUNTIME_DURABLE_JOB_TABLES = Object.freeze({
-  schedule_runs: 'schedule_runs',
-  schedule_occurrences: 'schedule_occurrences',
-});
-const RUNTIME_DURABLE_JOB_COLLECTION_NAMES = Object.freeze(['schedule_runs', 'schedule_occurrences']);
+// Every restored table that can represent executable work, a lease/fence or a
+// claim is represented in the sealed runtime manifest. Records carry only the
+// minimal reconciliation-relevant fields (never prompt text, package payloads,
+// filesystem paths or credentials). `state: 'pending_reconciliation'` is the
+// sealed disposition; `status` is the physical state/value of the row.
+const RUNTIME_DURABLE_JOB_DEFINITIONS = Object.freeze([
+  {
+    collection: 'schedule_runs',
+    table: 'schedule_runs',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      scheduleId: String(row.schedule_id),
+      occurrenceId: String(row.occurrence_id),
+      attempt: row.attempt,
+      status: row.status,
+      requiresApproval: Boolean(row.requires_approval),
+    }),
+  },
+  {
+    collection: 'schedule_occurrences',
+    table: 'schedule_occurrences',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      scheduleId: String(row.schedule_id),
+      status: row.status,
+      nominalAt: row.nominal_at,
+    }),
+  },
+  {
+    collection: 'prompt_runs',
+    table: 'prompt_runs',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      projectId: String(row.project_id),
+      status: row.status,
+      cancelRequested: Boolean(row.cancel_requested),
+      attempts: Number(row.attempts ?? 0),
+      hasLease: Boolean(row.lease_owner || row.lease_expires_at || row.heartbeat_at),
+    }),
+  },
+  {
+    collection: 'goals',
+    table: 'goals',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      workspaceId: String(row.workspace_id),
+      status: row.state,
+      dispatchFrozen: Boolean(row.dispatch_frozen),
+      roundsUsed: Number(row.rounds_used ?? 0),
+    }),
+  },
+  {
+    collection: 'compute_leases',
+    table: 'compute_leases',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      nodeId: String(row.node_id),
+      projectId: String(row.project_id),
+      status: row.status,
+    }),
+  },
+  {
+    collection: 'task_leases',
+    table: 'task_leases',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      workItemId: String(row.work_item_id),
+      deviceId: String(row.device_id),
+      status: row.state,
+      fencingToken: row.fencing_token,
+    }),
+  },
+  {
+    collection: 'game_build_jobs',
+    table: 'game_build_jobs',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      gameId: String(row.game_id),
+      target: row.target,
+      status: row.status,
+      attemptCount: Number(row.attempt_count ?? 0),
+    }),
+  },
+  {
+    collection: 'autopilot_runs',
+    table: 'autopilot_runs',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      projectId: String(row.project_id),
+      scope: row.scope,
+      status: row.status,
+      cycle: row.cycle,
+    }),
+  },
+  {
+    collection: 'agent_assignments',
+    table: 'agent_assignments',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      agentId: String(row.agent_id),
+      taskRef: row.task_ref ?? null,
+      status: row.status,
+    }),
+  },
+  {
+    collection: 'handoff_packages',
+    table: 'handoff_packages',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      projectId: String(row.project_id),
+      status: row.status,
+      version: row.version,
+    }),
+  },
+  {
+    collection: 'worktrees',
+    table: 'worktrees',
+    idColumn: 'id',
+    read: (row) => ({
+      id: String(row.id),
+      repositoryId: String(row.repository_id),
+      status: row.state,
+    }),
+  },
+  {
+    collection: 'watchdog_recovery_checkpoints',
+    table: 'watchdog_recovery_checkpoints',
+    idColumn: 'run_id',
+    read: (row) => ({
+      id: String(row.run_id),
+      status: row.status,
+      cursor: row.cursor,
+      fenceEpoch: row.fence_epoch,
+    }),
+  },
+]);
+
+export const ISOLATED_RESTORE_DURABLE_JOB_COLLECTIONS = Object.freeze(
+  RUNTIME_DURABLE_JOB_DEFINITIONS.map((entry) => entry.collection),
+);
+export const ISOLATED_RESTORE_DURABLE_JOB_TABLES = Object.freeze(
+  Object.fromEntries(RUNTIME_DURABLE_JOB_DEFINITIONS.map((entry) => [entry.collection, entry.table])),
+);
+export const ISOLATED_RESTORE_DURABLE_JOB_ACTIVE_STATUSES = Object.freeze(
+  Object.fromEntries([
+    ['schedule_runs', Object.freeze(['queued', 'running'])],
+    ['schedule_occurrences', Object.freeze(['queued', 'running'])],
+    ['prompt_runs', Object.freeze(['queued', 'running', 'waiting'])],
+    ['goals', Object.freeze(['active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying'])],
+    ['compute_leases', Object.freeze(['active'])],
+    ['task_leases', Object.freeze(['held'])],
+    ['game_build_jobs', Object.freeze(['queued', 'running'])],
+    ['autopilot_runs', Object.freeze(['open', 'drafted', 'correcting', 'verifying'])],
+    ['agent_assignments', Object.freeze(['assigned'])],
+    ['handoff_packages', Object.freeze(['ready', 'claimed'])],
+    ['worktrees', Object.freeze(['active'])],
+    ['watchdog_recovery_checkpoints', Object.freeze(['open'])],
+  ]),
+);
 
 /**
  * Read the minimal reconciliation-relevant fields of the actual restored
@@ -362,36 +526,22 @@ function sealRestoredRuntimeCollections(db, { backupSecurity, currentSecurity } 
 }
 
 /**
- * Durable schedule job rows (runs + occurrences) are not covered by the
- * legacy four-collection runtime contract. They are read from the actual
- * restored tables (after the physical hardening pass) and sealed inactive
- * pending reconciliation under `runtime.durableJobs`, with their own
- * collections/counts. Only reconciliation-relevant fields are copied.
+ * Durable job/lease/claim rows are not covered by the legacy four-collection
+ * runtime contract. They are read from the actual restored tables (after the
+ * physical hardening pass) and sealed inactive pending reconciliation under
+ * `runtime.durableJobs`, with their own collections/counts. Only
+ * reconciliation-relevant fields are copied.
  */
 function readRestoredDurableJobInputs(db) {
   const existing = new Set(databaseTableNames(db));
   const out = {};
-  for (const collection of RUNTIME_DURABLE_JOB_COLLECTION_NAMES) {
-    const table = RUNTIME_DURABLE_JOB_TABLES[collection];
+  for (const definition of RUNTIME_DURABLE_JOB_DEFINITIONS) {
+    const { collection, table, idColumn, read } = definition;
     if (!existing.has(table)) { out[collection] = []; continue; }
-    const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)} ORDER BY id`).all();
-    if (collection === 'schedule_runs') {
-      out[collection] = rows.map((row) => ({
-        id: String(row.id),
-        scheduleId: String(row.schedule_id),
-        occurrenceId: String(row.occurrence_id),
-        attempt: row.attempt,
-        status: row.status,
-        requiresApproval: Boolean(row.requires_approval),
-      }));
-    } else {
-      out[collection] = rows.map((row) => ({
-        id: String(row.id),
-        scheduleId: String(row.schedule_id),
-        status: row.status,
-        nominalAt: row.nominal_at,
-      }));
-    }
+    const rows = db.prepare(
+      `SELECT * FROM ${quoteIdent(table)} ORDER BY ${quoteIdent(idColumn)}`,
+    ).all();
+    out[collection] = rows.map((row) => read(row));
   }
   return out;
 }
@@ -400,7 +550,7 @@ function sealRestoredDurableJobCollections(db) {
   const inputs = readRestoredDurableJobInputs(db);
   const collections = {};
   const counts = {};
-  for (const collection of RUNTIME_DURABLE_JOB_COLLECTION_NAMES) {
+  for (const collection of ISOLATED_RESTORE_DURABLE_JOB_COLLECTIONS) {
     collections[collection] = (inputs[collection] ?? []).map((row) => ({
       ...row,
       state: 'pending_reconciliation',
@@ -445,6 +595,45 @@ function readRestoredOutboxFacts(db) {
     ).get().c ?? 0);
   }
   return { present: true, sealed: true, pendingReconciliation: true, counts };
+}
+
+/**
+ * Read the preserved, fail-closed blocking controls of the restored target.
+ *
+ * These are NOT executable work: an emergency stop / stop-control barrier
+ * only blocks dispatch through DB triggers. Restore must never clear them
+ * (doing so would lift a stop and silently allow work), so they are preserved
+ * byte-for-byte and their counts are sealed in the runtime manifest. The
+ * createApp-created emergency tables are absent from a migrate-only fixture;
+ * counts are then zero and `present:false`.
+ */
+function readRestoredBlockingControlFacts(db) {
+  const existing = new Set(databaseTableNames(db));
+  const count = (table, where = '') => (existing.has(table)
+    ? Number(db.prepare(`SELECT COUNT(*) AS c FROM ${quoteIdent(table)}${where}`).get().c ?? 0)
+    : 0);
+  const stops = count('emergency_stops');
+  const requested = count('emergency_stops', " WHERE status = 'requested'");
+  const confirmed = count('emergency_stops', " WHERE status = 'confirmed'");
+  const resumed = count('emergency_stops', " WHERE status = 'resumed'");
+  const counts = {
+    emergencyStops: stops,
+    emergencyStopsRequested: requested,
+    emergencyStopsConfirmed: confirmed,
+    emergencyStopsResumed: resumed,
+    emergencyStopsActive: requested + confirmed,
+    emergencyFreezeScopes: count('emergency_freeze_scopes'),
+    emergencyStopTargets: count('emergency_stop_targets'),
+    emergencyStopEvents: count('emergency_stop_events'),
+    stopControlGates: count('stop_control_gates'),
+  };
+  return {
+    present: existing.has('emergency_stops') || existing.has('stop_control_gates'),
+    sealed: true,
+    preserved: true,
+    policy: 'active emergency stops and stop-control barriers are fail-closed safety controls; restore preserves them so it can never lift a stop. Owner resume remains explicit.',
+    counts,
+  };
 }
 
 function runtimeCollectionCounts(collections) {
@@ -499,6 +688,7 @@ function buildRestoredRuntimeManifest({
   runtimeCollections,
   durableJobs,
   outbox,
+  blockingControls,
   databaseFile,
 }) {
   const runtimeCounts = runtimeCollectionCounts(runtimeCollections);
@@ -546,6 +736,13 @@ function buildRestoredRuntimeManifest({
         pendingReconciliation: outbox.pendingReconciliation,
         counts: outbox.counts,
       },
+      blockingControls: {
+        present: blockingControls.present,
+        sealed: blockingControls.sealed,
+        preserved: blockingControls.preserved,
+        policy: blockingControls.policy,
+        counts: blockingControls.counts,
+      },
       derivation: {
         schedules: 'actual restored schedules table rows, sealed inactive pending reconciliation',
         devices: 'actual restored devices table rows, sealed inactive pending reconciliation',
@@ -553,6 +750,7 @@ function buildRestoredRuntimeManifest({
         inFlightWrites: 'the restored product schema has no persisted in-flight-write table; zero rows',
         durableJobs: 'actual restored schedule_runs/schedule_occurrences rows; each sealed pending reconciliation with active=false, inFlight=false, replayable=false',
         outbox: 'actual restored shall_offline_outbox rows: inflight becomes pending with needs_reconcile=1 and next_attempt_at=NULL; lease token/expiry are NULL; counts.inflight/leased/dispatchable must be 0',
+        blockingControls: 'actual restored emergency_stops/freeze/target/event and stop_control_gates rows: preserved fail-closed (never lifted by restore); counts are re-derived from the tables',
         sealRule: 'planRuntimeRestore forces every restored record inactive pending reconciliation; revoked subjects stay revoked',
       },
     },
@@ -572,6 +770,8 @@ function buildRestoredRuntimeManifest({
     durableJobCounts,
     outboxCounts: outbox.counts,
     outbox,
+    blockingControlCounts: blockingControls.counts,
+    blockingControls,
   };
 }
 
@@ -626,9 +826,25 @@ export const ISOLATED_RESTORE_HARDENING_TABLES = Object.freeze([
   'spending_authorizations',
   'compute_nodes',
   'shall_offline_outbox',
+  'prompt_runs',
+  'goals',
+  'compute_leases',
+  'task_leases',
+  'game_build_jobs',
+  'autopilot_runs',
+  'agent_assignments',
+  'handoff_packages',
+  'worktrees',
+  'watchdog_recovery_checkpoints',
 ]);
 
 const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
+// The watchdog recovery store keeps a canonical SHA-256 result digest next to
+// result_json. The hardening pass closes open checkpoints as `lost`; the
+// digests below keep that proof-bearing result internally consistent with the
+// store's own canonicalisation. They cover a constant object only.
+const HARDENING_WATCHDOG_RESULT_JSON = canonicalJson({ reason: HARDENING_REASON });
+const HARDENING_WATCHDOG_RESULT_DIGEST = `sha256:${sha256Hex(HARDENING_WATCHDOG_RESULT_JSON)}`;
 
 // The only credential-named columns left after EXCLUDED_TABLE_ROWS are
 // emptied. The scan below fails closed for any other secret-like column so a
@@ -737,6 +953,107 @@ const HARDENING_RULES = Object.freeze([
     params: (at) => [at],
     invariant: "SELECT COUNT(*) AS c FROM shall_offline_outbox WHERE state = 'inflight' OR lease_token IS NOT NULL OR lease_expires_at IS NOT NULL OR (state = 'pending' AND (needs_reconcile <> 1 OR next_attempt_at IS NOT NULL))",
   },
+  {
+    table: 'prompt_runs',
+    columns: ['status', 'cancel_requested', 'cancel_reason', 'completed_at', 'updated_at', 'lease_owner', 'lease_expires_at', 'heartbeat_at'],
+    description: 'queued/running/waiting prompt runs are cancelled; cancel_requested is set and every restored dispatch lease column is cleared on every row (terminal history keeps its status)',
+    sql: `UPDATE prompt_runs SET
+        status = CASE WHEN status IN ('queued', 'running', 'waiting') THEN 'cancelled' ELSE status END,
+        cancel_requested = CASE WHEN status IN ('queued', 'running', 'waiting') THEN 1 ELSE cancel_requested END,
+        cancel_reason = CASE WHEN status IN ('queued', 'running', 'waiting') THEN COALESCE(cancel_reason, ?) ELSE cancel_reason END,
+        completed_at = CASE WHEN status IN ('queued', 'running', 'waiting') THEN COALESCE(completed_at, ?) ELSE completed_at END,
+        lease_owner = NULL,
+        lease_expires_at = NULL,
+        heartbeat_at = NULL,
+        updated_at = CASE WHEN status IN ('queued', 'running', 'waiting') OR lease_owner IS NOT NULL OR lease_expires_at IS NOT NULL OR heartbeat_at IS NOT NULL THEN ? ELSE updated_at END
+      WHERE status IN ('queued', 'running', 'waiting') OR lease_owner IS NOT NULL OR lease_expires_at IS NOT NULL OR heartbeat_at IS NOT NULL`,
+    params: (at) => [HARDENING_REASON, at, at],
+    invariant: "SELECT COUNT(*) AS c FROM prompt_runs WHERE status IN ('queued', 'running', 'waiting') OR lease_owner IS NOT NULL OR lease_expires_at IS NOT NULL OR heartbeat_at IS NOT NULL",
+  },
+  {
+    table: 'goals',
+    columns: ['state', 'dispatch_frozen', 'paused_at', 'state_reason', 'updated_at'],
+    description: 'active/waiting/blocked/verifying goals are paused and dispatch_frozen=1; non-terminal non-draft goals must be frozen before returning',
+    sql: `UPDATE goals SET
+        state = CASE WHEN state IN ('active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying') THEN 'paused' ELSE state END,
+        dispatch_frozen = CASE WHEN state IN ('active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying')
+            OR state NOT IN ('draft', 'completed', 'cancelled', 'archived', 'deleted') THEN 1 ELSE dispatch_frozen END,
+        paused_at = CASE WHEN state IN ('active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying') THEN COALESCE(paused_at, ?) ELSE paused_at END,
+        state_reason = CASE WHEN state IN ('active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying') THEN ? ELSE state_reason END,
+        updated_at = CASE WHEN state IN ('active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying')
+            OR (state NOT IN ('draft', 'completed', 'cancelled', 'archived', 'deleted') AND dispatch_frozen <> 1) THEN ? ELSE updated_at END
+      WHERE state IN ('active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying')
+        OR (state NOT IN ('draft', 'completed', 'cancelled', 'archived', 'deleted') AND dispatch_frozen <> 1)`,
+    params: (at) => [at, HARDENING_REASON, at],
+    invariant: "SELECT COUNT(*) AS c FROM goals WHERE state IN ('active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying') OR (state NOT IN ('draft', 'completed', 'cancelled', 'archived', 'deleted') AND dispatch_frozen <> 1)",
+  },
+  {
+    table: 'compute_leases',
+    columns: ['status', 'updated_at'],
+    description: 'active compute leases are released (the same terminal transition EmergencyControlService uses); released/expired/completed history is preserved',
+    sql: "UPDATE compute_leases SET status = 'released', updated_at = ? WHERE status = 'active'",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM compute_leases WHERE status = 'active'",
+  },
+  {
+    table: 'task_leases',
+    columns: ['state'],
+    description: 'held device task leases are fenced; the schema requires a NOT NULL fencing_token with a per-work-item UNIQUE constraint and fencing_counters stay monotonic, so the token is preserved and the state is fenced',
+    sql: "UPDATE task_leases SET state = 'fenced' WHERE state = 'held'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM task_leases WHERE state = 'held'",
+  },
+  {
+    table: 'game_build_jobs',
+    columns: ['status', 'error', 'completed_at', 'updated_at'],
+    description: 'queued/running game build jobs are cancelled with completed_at/error set; completed/failed/cancelled/interrupted history is preserved (interrupted is only resumable by an explicit owner run)',
+    sql: "UPDATE game_build_jobs SET status = 'cancelled', error = COALESCE(error, ?), completed_at = COALESCE(completed_at, ?), updated_at = ? WHERE status IN ('queued', 'running')",
+    params: (at) => [HARDENING_REASON, at, at],
+    invariant: "SELECT COUNT(*) AS c FROM game_build_jobs WHERE status IN ('queued', 'running')",
+  },
+  {
+    table: 'autopilot_runs',
+    columns: ['status', 'stopped_reason', 'updated_at'],
+    description: 'open/drafted/correcting/verifying autopilot runs are stopped; verified/stopped terminal history is preserved',
+    sql: "UPDATE autopilot_runs SET status = 'stopped', stopped_reason = COALESCE(stopped_reason, ?), updated_at = ? WHERE status IN ('open', 'drafted', 'correcting', 'verifying')",
+    params: (at) => [HARDENING_REASON, at],
+    invariant: "SELECT COUNT(*) AS c FROM autopilot_runs WHERE status IN ('open', 'drafted', 'correcting', 'verifying')",
+  },
+  {
+    table: 'agent_assignments',
+    columns: ['status'],
+    description: 'assigned agent claims are released (no updated_at column exists); released history is preserved',
+    sql: "UPDATE agent_assignments SET status = 'released' WHERE status = 'assigned'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM agent_assignments WHERE status = 'assigned'",
+  },
+  {
+    table: 'handoff_packages',
+    columns: ['status', 'revoked_at', 'revoked_reason', 'updated_at'],
+    description: 'ready/claimed session handoff packages are revoked with revoked_at/reason; already-revoked history and its reason are preserved',
+    sql: "UPDATE handoff_packages SET status = 'revoked', revoked_at = COALESCE(revoked_at, ?), revoked_reason = COALESCE(revoked_reason, ?), updated_at = ? WHERE status IN ('ready', 'claimed')",
+    params: (at) => [at, HARDENING_REASON, at],
+    invariant: "SELECT COUNT(*) AS c FROM handoff_packages WHERE status IN ('ready', 'claimed')",
+  },
+  {
+    table: 'worktrees',
+    columns: ['state', 'released_at'],
+    description: 'active worktree claims are abandoned with released_at set; a source-machine path must never be silently reused on the restored target (no updated_at column exists)',
+    sql: "UPDATE worktrees SET state = 'abandoned', released_at = COALESCE(released_at, ?) WHERE state = 'active'",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM worktrees WHERE state = 'active'",
+  },
+  {
+    // Runtime-created on first prompt dispatch (watchdogRecovery.js); absent
+    // from a migrate-only fixture. Timestamps in this table are epoch ms.
+    table: 'watchdog_recovery_checkpoints',
+    idColumn: 'run_id',
+    columns: ['status', 'result_json', 'result_digest', 'completed_at', 'updated_at', 'owner_worker', 'fence_epoch'],
+    description: 'runtime-created open watchdog recovery checkpoints are closed as lost with a canonical result digest, completed_at set, owner cleared and the fence epoch bumped; completed/lost history and all receipts are preserved',
+    sql: "UPDATE watchdog_recovery_checkpoints SET status = 'lost', result_json = ?, result_digest = ?, completed_at = COALESCE(completed_at, ?), updated_at = ?, owner_worker = NULL, fence_epoch = fence_epoch + 1 WHERE status = 'open'",
+    params: (at, atMs) => [HARDENING_WATCHDOG_RESULT_JSON, HARDENING_WATCHDOG_RESULT_DIGEST, atMs, atMs],
+    invariant: "SELECT COUNT(*) AS c FROM watchdog_recovery_checkpoints WHERE status = 'open'",
+  },
 ]);
 
 function tableRowDigestMap(db, table, idColumn = 'id') {
@@ -789,6 +1106,8 @@ function scanRestoreCredentialColumns(db) {
  */
 function applyRestoreHardening(db, { at } = {}) {
   const timestamp = typeof at === 'string' && at.length > 0 ? at : new Date().toISOString();
+  const parsedAtMs = Date.parse(timestamp);
+  const timestampMs = Number.isFinite(parsedAtMs) ? parsedAtMs : Date.now();
   const existing = new Set(databaseTableNames(db));
   const transformations = [];
   let rowsChanged = 0;
@@ -812,7 +1131,7 @@ function applyRestoreHardening(db, { at } = {}) {
       }
       const idColumn = rule.idColumn ?? 'id';
       const before = tableRowDigestMap(db, rule.table, idColumn);
-      const result = db.prepare(rule.sql).run(...rule.params(timestamp));
+      const result = db.prepare(rule.sql).run(...rule.params(timestamp, timestampMs));
       const after = tableRowDigestMap(db, rule.table, idColumn);
       if (before.size !== after.size) {
         throw new Error(`hardening ${rule.table} changed the row count (${before.size} -> ${after.size})`);
@@ -1897,6 +2216,8 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
   let actualRuntimeCollections;
   let actualDurableJobs;
   let actualOutbox;
+  let actualBlockingControls;
+  let actualActiveInvariantViolations;
   try {
     db = new DatabaseSync(`${pathToFileURL(dbPath).href}?immutable=1`, { readOnly: true });
     actualSchema = schemaInfo(db);
@@ -1907,6 +2228,16 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     });
     actualDurableJobs = sealRestoredDurableJobCollections(db);
     actualOutbox = readRestoredOutboxFacts(db);
+    actualBlockingControls = readRestoredBlockingControlFacts(db);
+    actualActiveInvariantViolations = [];
+    {
+      const existing = new Set(databaseTableNames(db));
+      for (const rule of HARDENING_RULES) {
+        if (!existing.has(rule.table)) continue;
+        const remaining = Number(db.prepare(rule.invariant).get().c ?? 0);
+        if (remaining > 0) actualActiveInvariantViolations.push({ table: rule.table, count: remaining });
+      }
+    }
   } catch (error) {
     if (error instanceof IsolatedRestoreError) throw error;
     tampered(`sealed runtime manifest could not re-read the restored DB: ${error.message}`);
@@ -2046,6 +2377,23 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
   if (actualOutbox.counts.inflight !== 0 || actualOutbox.counts.leased !== 0 || actualOutbox.counts.dispatchable !== 0) {
     tampered('restored outbox rows are still inflight, leased or dispatchable');
   }
+  const blockingControls = runtime.blockingControls;
+  if (!isPlainObject(blockingControls) || blockingControls.sealed !== true
+    || blockingControls.preserved !== true || typeof blockingControls.present !== 'boolean'
+    || !isPlainObject(blockingControls.counts)) {
+    tampered('sealed runtime manifest blocking controls are missing or not sealed');
+  }
+  if (blockingControls.present !== actualBlockingControls.present
+    || canonicalJson(blockingControls.counts) !== canonicalJson(actualBlockingControls.counts)) {
+    tampered('sealed runtime manifest blocking control counts do not match the restored runtime tables');
+  }
+  if (actualBlockingControls.counts.emergencyStopsActive
+    !== actualBlockingControls.counts.emergencyStopsRequested + actualBlockingControls.counts.emergencyStopsConfirmed) {
+    tampered('sealed runtime manifest blocking control active count is inconsistent');
+  }
+  if (actualActiveInvariantViolations.length > 0) {
+    tampered(`restored target still contains ${actualActiveInvariantViolations.length} active/unsafe hardening table(s): ${actualActiveInvariantViolations.map((entry) => `${entry.table}:${entry.count}`).join(', ')}`);
+  }
   return {
     ok: true,
     schema: manifest.schema,
@@ -2068,6 +2416,12 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     durableJobCollections: actualDurableJobs.collections,
     outboxCounts: actualOutbox.counts,
     outbox: { present: actualOutbox.present, counts: actualOutbox.counts },
+    blockingControlCounts: actualBlockingControls.counts,
+    blockingControls: {
+      present: actualBlockingControls.present,
+      preserved: actualBlockingControls.preserved,
+      counts: actualBlockingControls.counts,
+    },
   };
 }
 
@@ -2636,6 +2990,14 @@ export function restoreFullDatabaseBackup({
         scheduleJobs: 'schedule_runs/schedule_occurrences have no pending_reconciliation enum value; physical status is cancelled and the sealed manifest state is pending_reconciliation',
         inFlightWrites: 'no generic persisted in-flight-write table exists; the createApp offline outbox is sealed separately in runtime.outbox',
         outbox: 'createApp-created shall_offline_outbox: pending rows get needs_reconcile=1 and next_attempt_at=NULL, inflight becomes pending, and lease_token/lease_expires_at are cleared on every row; terminal states stay terminal and runtime.outbox counts prove 0 inflight/leased/dispatchable',
+        promptRuns: 'queued/running/waiting prompt_runs become cancelled with cancel_requested=1 and cancel_reason; lease_owner/lease_expires_at/heartbeat_at are NULL on every row; terminal statuses and text are preserved',
+        goals: 'active/pausing/waiting/blocked/needs_action/verifying goals become paused with dispatch_frozen=1 and paused_at set; draft/terminal goals keep their state but non-terminal goals must be frozen',
+        leases: 'compute_leases active becomes released; task_leases held becomes fenced and the NOT NULL/UNIQUE fencing_token is preserved (fencing_counters stay monotonic)',
+        gameBuildJobs: 'game_build_jobs queued/running become cancelled with completed_at/error; interrupted/completed/failed/cancelled history is preserved (interrupted is only resumable by an explicit owner run)',
+        autopilotRuns: 'autopilot_runs open/drafted/correcting/verifying become stopped with stopped_reason; verified/stopped history is preserved',
+        claims: 'agent_assignments assigned becomes released; handoff_packages ready/claimed becomes revoked with revoked_at/reason; worktrees active becomes abandoned with released_at',
+        watchdogRecovery: 'runtime-created watchdog_recovery_checkpoints open rows become lost with a canonical result digest, completed_at set, owner_worker cleared and fence_epoch bumped; receipts and completed/lost history are preserved',
+        blockingControls: 'createApp emergency_stops/freeze_scopes/stop_targets/stop_events and stop_control_gates are safety barriers, not work: restored rows are preserved fail-closed and sealed as runtime.blockingControls counts (restore never lifts a stop)',
       },
     };
     const dataComparison = {
@@ -2762,11 +3124,13 @@ export function restoreFullDatabaseBackup({
     let runtimeCounts = null;
     let durableJobCounts = null;
     let outboxCounts = null;
+    let blockingControlCounts = null;
     if (schemaVerified) {
       const runtimeDb = new DatabaseSync(`${pathToFileURL(finalDbPath).href}?immutable=1`, { readOnly: true });
       let runtimeCollections;
       let durableJobs;
       let outbox;
+      let blockingControls;
       try {
         runtimeCollections = sealRestoredRuntimeCollections(runtimeDb, {
           backupSecurity: internal.security,
@@ -2774,6 +3138,7 @@ export function restoreFullDatabaseBackup({
         });
         durableJobs = sealRestoredDurableJobCollections(runtimeDb);
         outbox = readRestoredOutboxFacts(runtimeDb);
+        blockingControls = readRestoredBlockingControlFacts(runtimeDb);
       } finally {
         runtimeDb.close();
       }
@@ -2785,6 +3150,7 @@ export function restoreFullDatabaseBackup({
         runtimeCollections,
         durableJobs,
         outbox,
+        blockingControls,
         databaseFile: internal.meta.db.targetName,
       });
       runtimeManifest = built.manifest;
@@ -2792,6 +3158,7 @@ export function restoreFullDatabaseBackup({
       runtimeCounts = built.counts;
       durableJobCounts = built.durableJobCounts;
       outboxCounts = built.outboxCounts;
+      blockingControlCounts = built.blockingControlCounts;
     }
     const runtimeSnapshot = runtimeManifest !== null
       ? {
@@ -2801,6 +3168,7 @@ export function restoreFullDatabaseBackup({
         restoredTableRows: runtimeCounts,
         durableJobCounts,
         outboxCounts,
+        blockingControlCounts,
       }
       : {
         sealed: false,
@@ -2811,11 +3179,11 @@ export function restoreFullDatabaseBackup({
           approvals: restoredTableRows('approvals'),
           inFlightWrites: null,
         },
-        durableJobCounts: {
-          schedule_runs: restoredTableRows('schedule_runs'),
-          schedule_occurrences: restoredTableRows('schedule_occurrences'),
-        },
+        durableJobCounts: Object.fromEntries(
+          ISOLATED_RESTORE_DURABLE_JOB_COLLECTIONS.map((collection) => [collection, restoredTableRows(collection)]),
+        ),
         outboxCounts: null,
+        blockingControlCounts: null,
       };
     const reportBase = {
       schema: ISOLATED_RESTORE_REPORT_SCHEMA,
@@ -2947,6 +3315,7 @@ export function restoreFullDatabaseBackup({
         counts: runtimeCounts,
         durableJobCounts,
         outboxCounts,
+        blockingControlCounts,
       },
       profileFiles: {
         restored: internal.meta.profile.files.length,

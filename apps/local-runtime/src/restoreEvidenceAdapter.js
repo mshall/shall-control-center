@@ -28,6 +28,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { canonicalJson } from '../../../packages/shall-backup/src/encryptedBackup.js';
 import {
+  ISOLATED_RESTORE_DURABLE_JOB_ACTIVE_STATUSES,
+  ISOLATED_RESTORE_DURABLE_JOB_TABLES,
   ISOLATED_RESTORE_HARDENING_SCHEMA,
   ISOLATED_RESTORE_HARDENING_TABLES,
   ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
@@ -244,10 +246,7 @@ const RUNTIME_COLLECTION_TABLES = Object.freeze({
   devices: 'devices',
   approvals: 'approvals',
 });
-const RUNTIME_DURABLE_JOB_TABLES = Object.freeze({
-  schedule_runs: 'schedule_runs',
-  schedule_occurrences: 'schedule_occurrences',
-});
+const RUNTIME_DURABLE_JOB_TABLES = ISOLATED_RESTORE_DURABLE_JOB_TABLES;
 
 function isPlainRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -322,6 +321,28 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
         problems.push('runtime_manifest_durable_jobs_invalid');
         continue;
       }
+      const activeStatuses = ISOLATED_RESTORE_DURABLE_JOB_ACTIVE_STATUSES[collection] ?? [];
+      for (const record of rows) {
+        if (!isPlainRecord(record)
+          || record.state !== 'pending_reconciliation'
+          || record.active !== false
+          || record.pendingReconciliation !== true
+          || record.inFlight !== false
+          || record.replayable !== false
+          || activeStatuses.includes(record.status)) {
+          problems.push('runtime_manifest_durable_jobs_active');
+          break;
+        }
+        if (collection === 'prompt_runs' && record.hasLease !== false) {
+          problems.push('runtime_manifest_durable_jobs_active');
+          break;
+        }
+        if (collection === 'goals' && record.dispatchFrozen !== true
+          && !['draft', 'completed', 'cancelled', 'archived', 'deleted'].includes(record.status)) {
+          problems.push('runtime_manifest_durable_jobs_active');
+          break;
+        }
+      }
       if (durableJobs.counts[collection] !== rows.length) {
         problems.push('runtime_manifest_durable_job_count_mismatch');
       }
@@ -349,8 +370,38 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
     if (outbox.present) {
       if (!outboxTable) problems.push('runtime_manifest_outbox_target_table_missing');
       else if (outbox.counts.entries !== outboxTable.rows.length) problems.push('runtime_manifest_outbox_count_mismatch');
-    } else if (outboxTable) {
+  } else if (outboxTable) {
       problems.push('runtime_manifest_outbox_count_mismatch');
+    }
+  }
+  const blockingControls = runtime?.blockingControls;
+  if (!isPlainRecord(blockingControls) || blockingControls.sealed !== true
+    || blockingControls.preserved !== true || typeof blockingControls.present !== 'boolean'
+    || !isPlainRecord(blockingControls.counts)) {
+    problems.push('runtime_manifest_blocking_controls_missing');
+  } else {
+    const controlTableNames = {
+      emergencyStops: 'emergency_stops',
+      emergencyFreezeScopes: 'emergency_freeze_scopes',
+      emergencyStopTargets: 'emergency_stop_targets',
+      emergencyStopEvents: 'emergency_stop_events',
+      stopControlGates: 'stop_control_gates',
+    };
+    for (const [field, tableName] of Object.entries(controlTableNames)) {
+      const table = Array.isArray(targetAfter?.data?.tables)
+        ? targetAfter.data.tables.find((entry) => entry?.name === tableName)
+        : null;
+      const rowCount = Array.isArray(table?.rows) ? table.rows.length : 0;
+      if (blockingControls.counts[field] !== rowCount) {
+        problems.push('runtime_manifest_blocking_control_count_mismatch');
+      }
+    }
+    const controlCounts = blockingControls.counts;
+    if (controlCounts.emergencyStopsActive
+        !== controlCounts.emergencyStopsRequested + controlCounts.emergencyStopsConfirmed
+      || controlCounts.emergencyStopsActive > controlCounts.emergencyStops
+      || controlCounts.emergencyStopsActive + controlCounts.emergencyStopsResumed > controlCounts.emergencyStops) {
+      problems.push('runtime_manifest_blocking_control_counts_invalid');
     }
   }
   const restoredState = manifest.restoredState;
@@ -469,6 +520,12 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
         || manifest.runtime.outbox.present !== authoritative.outbox?.present)) {
       problems.push('runtime_manifest_authoritative_outbox_counts_mismatch');
     }
+    if (authoritative !== null && isPlainRecord(manifest.runtime?.blockingControls)
+      && isPlainRecord(manifest.runtime.blockingControls.counts)
+      && (canonicalJson(manifest.runtime.blockingControls.counts) !== canonicalJson(authoritative.blockingControlCounts)
+        || manifest.runtime.blockingControls.present !== authoritative.blockingControls?.present)) {
+      problems.push('runtime_manifest_authoritative_blocking_control_counts_mismatch');
+    }
   }
   const unique = [...new Set(problems)];
   return {
@@ -484,6 +541,15 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
         sealed: outbox.sealed,
         pendingReconciliation: outbox.pendingReconciliation,
         counts: outbox.counts,
+      }
+      : null,
+    blockingControls: unique.length === 0 && isPlainRecord(blockingControls)
+      ? {
+        present: blockingControls.present,
+        sealed: blockingControls.sealed,
+        preserved: blockingControls.preserved,
+        policy: blockingControls.policy,
+        counts: blockingControls.counts,
       }
       : null,
   };
@@ -753,6 +819,9 @@ export function mapServiceRestoreToDrillInput({
       }
       if (verifiedRuntime.outbox !== null) {
         targetAfterOut = { ...targetAfterOut, outbox: verifiedRuntime.outbox };
+      }
+      if (verifiedRuntime.blockingControls !== null) {
+        targetAfterOut = { ...targetAfterOut, blockingControls: verifiedRuntime.blockingControls };
       }
     }
   }
