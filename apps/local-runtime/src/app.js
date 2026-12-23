@@ -71,6 +71,7 @@ import { createExecutionBoundaryFacade } from './executionBoundaryFacade.js';
 import {
   createBoundarySinkGate, boundarySinkBlockedResponse as v7SinkBlocked,
   boundarySinkBodySha256 as v7SinkBodySha256, boundarySinkPluginOAuthDestination as v7PluginOAuthDestination,
+  boundarySinkModelRegistryDestination as v7ModelRegistryDestination,
 } from './boundarySinks.js';
 import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
@@ -8752,6 +8753,11 @@ export function createApp({
   app.post('/api/v1/v7/backups/security', async (c) => {
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
+    if (v7BoundaryFacadeOn) {
+      const bodySha256 = v7SinkBodySha256(parsed.body ?? {});
+      const gate = await v7SinkGate(c, { kind: 'backup_security_set', operationKey: `backup-security:${bodySha256.slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/security', bodySha256 } });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try { return c.json(v7ContextBackup.backups.setSecurity(parsed.body)); } catch (error) { return v7CbError(c, error); }
   });
   app.get('/api/v1/v7/backups/staging', (c) => {
@@ -8772,7 +8778,12 @@ export function createApp({
     }
     try { return c.json(v7ContextBackup.backups.commit(c.req.param('stagingId'), parsed.body)); } catch (error) { return v7CbError(c, error); }
   });
-  app.post('/api/v1/v7/backups/staging/:stagingId/discard', (c) => {
+  app.post('/api/v1/v7/backups/staging/:stagingId/discard', async (c) => {
+    if (v7BoundaryFacadeOn) {
+      const stagingId = c.req.param('stagingId');
+      const blocker = await v7SinkGate(c, { kind: 'backup_discard_staging', operationKey: `backup-discard:${stagingId}`, classification: 'confidential', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/staging/:stagingId/discard', stagingId } });
+      if (!blocker.allowed) return v7SinkBlocked(c, blocker);
+    }
     try { return c.json(v7ContextBackup.backups.discardStaging(c.req.param('stagingId'))); } catch (error) { return v7CbError(c, error); }
   });
   app.post('/api/v1/v7/backups/retention/plan', async (c) => {
@@ -8796,6 +8807,11 @@ export function createApp({
   app.post('/api/v1/v7/backups', async (c) => {
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
+    if (v7BoundaryFacadeOn) {
+      const bodySha256 = v7SinkBodySha256(parsed.body ?? {});
+      const gate = await v7SinkGate(c, { kind: 'backup_create', operationKey: `backup-create:${bodySha256.slice(0, 24)}`, classification: 'internal', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups', bodySha256 } });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try { return c.json(v7ContextBackup.backups.create(parsed.body), 201); } catch (error) { return v7CbError(c, error); }
   });
   app.get('/api/v1/v7/backups/:id', (c) => {
@@ -8814,6 +8830,12 @@ export function createApp({
   app.post('/api/v1/v7/backups/:id/stage', async (c) => {
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
+    if (v7BoundaryFacadeOn) {
+      const backupId = c.req.param('id');
+      const bodySha256 = v7SinkBodySha256(parsed.body ?? {});
+      const gate = await v7SinkGate(c, { kind: 'backup_stage', operationKey: `backup-stage:${backupId}:${bodySha256.slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/:id/stage', backupId, bodySha256 } });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try { return c.json(v7ContextBackup.backups.stage(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
   });
 
@@ -10253,9 +10275,13 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
     if (scope.error) return c.json({ error: scope.error }, scope.status);
-    const record = db.prepare('SELECT id FROM knowledge_records WHERE id = ? AND project_id = ?')
+    const record = db.prepare('SELECT id, classification FROM knowledge_records WHERE id = ? AND project_id = ?')
       .get(c.req.param('id'), scope.projectId);
     if (!record) return c.json({ error: 'knowledge record not found in the explicit project' }, 404);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'knowledge_verify', operationKey: `knowledge-verify:${record.id}`, projectId: scope.projectId, classification: record.classification || 'internal', destination: { id: 'local:knowledge', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/knowledge/:id/verify', recordId: record.id, evidenceSha256: v7SinkBodySha256(String(body.evidence ?? '')) } });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try {
       return c.json(knowledge.verify(record.id, { evidence: body.evidence }));
     } catch (err) {
@@ -11015,6 +11041,11 @@ export function createApp({
   app.post('/api/v1/runtime/ollama/remove', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
     const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) {
+      const modelName = String(body.name ?? '').slice(0, 160);
+      const gate = await v7SinkGate(c, { kind: 'model_remove', operationKey: `model-remove:${modelName}`, classification: 'internal', destination: { id: 'local:model-runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/runtime/ollama/remove', modelName, confirm: body.confirm === true } });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try {
       const removed = await ollamaRuntime.removeModel(body.name, { confirm: body.confirm });
       modelRelease?.markUnloaded(body.name);
@@ -11069,6 +11100,10 @@ export function createApp({
     const identifier = String(body.identifier ?? '').trim();
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(identifier)) return c.json({ error: 'identifier must look like publisher/repo' }, 400);
     for (const j of installJobs.values()) if (j.identifier === identifier && j.status === 'running') return c.json({ error: 'install already running for this model', jobId: j.id }, 409);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'model_install', operationKey: `model-install:${identifier}`, classification: 'internal', destination: v7ModelRegistryDestination('ollama'), remote: true, channel: 'tool_call', sourceKind: 'telemetry', sourceType: 'system', details: { version: 1, route: 'POST /api/v1/models/install', identifier } });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     const id = `inst_${randomUUID().slice(0, 8)}`;
     const job = { id, identifier, command: `ollama pull hf.co/${identifier}`, status: 'running', percent: 0, tail: '', startedAt: new Date().toISOString() };
     installJobs.set(id, job);
@@ -12934,6 +12969,7 @@ export function createApp({
     const candidateId = parsed.body.candidateId ?? undefined;
     if (candidateId !== undefined && typeof candidateId !== 'string') return updateNoStoreError(c, 'invalid_candidate', 'candidateId must be a string when supplied', 400);
     const activeTasks = activePromptTaskCount(); // server-derived; any client activeTasks is ignored
+    if (v7BoundaryFacadeOn) { const bodySha256 = v7SinkBodySha256(parsed.body ?? {}); const gate = await v7SinkGate(c, { kind: 'app_update_apply', operationKey: `app-update-apply:${candidateId ?? 'auto'}:${bodySha256.slice(0, 24)}`, classification: 'internal', destination: { id: 'local:runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/updates/apply', candidateId: candidateId ?? null, bodySha256 } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       // The consent token is only passed to the engine; it is never logged or
       // echoed in an error/response by this route.
@@ -12949,6 +12985,7 @@ export function createApp({
     const { confirm } = parsed.body;
     const backupId = parsed.body.backupId ?? undefined;
     if (backupId !== undefined && typeof backupId !== 'string') return updateNoStoreError(c, 'invalid_backup', 'backupId must be a string when supplied', 400);
+    if (v7BoundaryFacadeOn) { const bodySha256 = v7SinkBodySha256(parsed.body ?? {}); const gate = await v7SinkGate(c, { kind: 'app_update_rollback', operationKey: `app-update-rollback:${backupId ?? 'latest'}:${bodySha256.slice(0, 24)}`, classification: 'internal', destination: { id: 'local:runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/updates/rollback', backupId: backupId ?? null, confirm: confirm === true, bodySha256 } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       // The engine itself refuses anything except explicit confirm === true.
       return pluginJson(c, rollbackUpdates({ root, backupId, confirm }));
@@ -12964,15 +13001,18 @@ export function createApp({
     if (typeof channel !== 'string' || !UPDATE_CHANNELS.includes(channel)) {
       return updateNoStoreError(c, 'invalid_channel', `channel must be one of ${UPDATE_CHANNELS.join(', ')}`, 400);
     }
+    if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'app_update_channel', operationKey: `app-update-channel:${channel}`, classification: 'internal', destination: { id: 'local:runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/updates/channel', channel } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       return pluginJson(c, setUpdateEngineChannel({ root, channel }));
     } catch { return updateNoStoreError(c, 'update_failed', 'the update channel could not be changed'); }
   });
 
   // --- V3.0 plugin registry and versioned artifacts ---------------------------
+  const v7PluginSink = (c, kind, operationKey, details) => v7SinkGate(c, { kind, operationKey, classification: 'confidential', destination: { id: 'local:plugin', locality: 'local' }, details: { version: 1, ...details } });
   app.get('/api/v1/plugins', (c) => c.json({ plugins: plugins.list() }));
   app.post('/api/v1/plugins/install', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) { const bodySha256 = v7SinkBodySha256(body); const gate = await v7PluginSink(c, 'plugin_install', `plugin-install:${bodySha256.slice(0, 24)}`, { route: 'POST /api/v1/plugins/install', bodySha256 }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const before = eventRowIdCeiling('plugin_events');
       const result = plugins.install(body.manifest ?? body, { source: body.source ?? 'local' });
@@ -12983,6 +13023,7 @@ export function createApp({
   app.get('/api/v1/plugins/:id', (c) => { const p = plugins.get(c.req.param('id')); return p ? c.json(p) : c.json({ error: 'plugin not found' }, 404); });
   app.patch('/api/v1/plugins/:id/config', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) { const pluginId = c.req.param('id'); const bodySha256 = v7SinkBodySha256(body); const gate = await v7PluginSink(c, 'plugin_config', `plugin-config:${pluginId}:${bodySha256.slice(0, 24)}`, { route: 'PATCH /api/v1/plugins/:id/config', pluginId, bodySha256 }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const before = eventRowIdCeiling('plugin_events');
       const result = plugins.configure(c.req.param('id'), body.config ?? body);
@@ -12992,6 +13033,7 @@ export function createApp({
   });
   app.post('/api/v1/plugins/:id/enable', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) { const pluginId = c.req.param('id'); const gate = await v7PluginSink(c, 'plugin_enable', `plugin-enable:${pluginId}`, { route: 'POST /api/v1/plugins/:id/enable', pluginId, acknowledgePermissions: body.acknowledgePermissions === true }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const before = eventRowIdCeiling('plugin_events');
       const result = plugins.enable(c.req.param('id'), { acknowledgePermissions: body.acknowledgePermissions === true });
@@ -13000,7 +13042,8 @@ export function createApp({
     }
     catch (error) { return c.json({ error: error.message, code: 'plugin/permission-ack-required' }, /acknowledgement/.test(error.message) ? 409 : 400); }
   });
-  app.post('/api/v1/plugins/:id/disable', (c) => {
+  app.post('/api/v1/plugins/:id/disable', async (c) => {
+    if (v7BoundaryFacadeOn) { const pluginId = c.req.param('id'); const gate = await v7PluginSink(c, 'plugin_disable', `plugin-disable:${pluginId}`, { route: 'POST /api/v1/plugins/:id/disable', pluginId }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const before = eventRowIdCeiling('plugin_events');
       const result = plugins.disable(c.req.param('id'));
@@ -13008,7 +13051,8 @@ export function createApp({
       return c.json(result);
     } catch (error) { return productError(c, error); }
   });
-  app.post('/api/v1/plugins/:id/suspend', (c) => {
+  app.post('/api/v1/plugins/:id/suspend', async (c) => {
+    if (v7BoundaryFacadeOn) { const pluginId = c.req.param('id'); const gate = await v7PluginSink(c, 'plugin_suspend', `plugin-suspend:${pluginId}`, { route: 'POST /api/v1/plugins/:id/suspend', pluginId }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const before = eventRowIdCeiling('plugin_events');
       const result = plugins.suspend(c.req.param('id'));
@@ -13018,6 +13062,7 @@ export function createApp({
   });
   app.post('/api/v1/plugins/:id/update', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) { const pluginId = c.req.param('id'); const bodySha256 = v7SinkBodySha256(body); const gate = await v7PluginSink(c, 'plugin_update', `plugin-update:${pluginId}:${bodySha256.slice(0, 24)}`, { route: 'POST /api/v1/plugins/:id/update', pluginId, bodySha256 }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const before = eventRowIdCeiling('plugin_events');
       const result = plugins.update(c.req.param('id'), body.manifest ?? body);
@@ -13027,6 +13072,7 @@ export function createApp({
   });
   app.post('/api/v1/plugins/:id/rollback', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) { const pluginId = c.req.param('id'); const bodySha256 = v7SinkBodySha256(body); const gate = await v7PluginSink(c, 'plugin_rollback', `plugin-rollback:${pluginId}:${bodySha256.slice(0, 24)}`, { route: 'POST /api/v1/plugins/:id/rollback', pluginId, bodySha256 }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const before = eventRowIdCeiling('plugin_events');
       const result = plugins.rollback(c.req.param('id'), body.version);
@@ -13038,7 +13084,10 @@ export function createApp({
     try { return c.json({ events: pluginEventsForRequest(c, c.req.param('id')) }); }
     catch (error) { return productError(c, error); }
   });
-  app.delete('/api/v1/plugins/:id', (c) => { try { return c.json(plugins.remove(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.delete('/api/v1/plugins/:id', async (c) => {
+    if (v7BoundaryFacadeOn) { const pluginId = c.req.param('id'); const gate = await v7PluginSink(c, 'plugin_remove', `plugin-remove:${pluginId}`, { route: 'DELETE /api/v1/plugins/:id', pluginId }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
+    try { return c.json(plugins.remove(c.req.param('id'))); } catch (error) { return productError(c, error); }
+  });
 
   app.get('/api/v1/artifacts', (c) => {
     const projectId = c.req.query('projectId') ?? null;
@@ -15450,10 +15499,24 @@ export function createApp({
   app.get('/api/v1/health/repairs/:planId', (c) => { try { return c.json(health.getRepairStatus(c.req.param('planId'))); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/health/repairs/:planId/apply', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) {
+      const planId = c.req.param('planId');
+      let projectId = null;
+      try { projectId = db.prepare('SELECT project_id FROM audit_events WHERE id = ?').get(planId)?.project_id ?? null; } catch { /* the gate falls back to the owner workspace */ }
+      const gate = await v7SinkGate(c, { kind: 'health_repair_apply', operationKey: `health-repair-apply:${planId}`, projectId, classification: 'internal', destination: { id: 'local:repair', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/health/repairs/:planId/apply', planId, confirm: body?.confirm === true, bodySha256: v7SinkBodySha256(body ?? {}) } });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try { return c.json(await health.applyRepair(c.req.param('planId'), { confirm: body?.confirm === true, actor: bootstrap.owner.id, reason: body?.reason ?? null })); } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/health/repairs/:planId/rollback', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) {
+      const planId = c.req.param('planId');
+      let projectId = null;
+      try { projectId = db.prepare('SELECT project_id FROM audit_events WHERE id = ?').get(planId)?.project_id ?? null; } catch { /* the gate falls back to the owner workspace */ }
+      const gate = await v7SinkGate(c, { kind: 'health_repair_rollback', operationKey: `health-repair-rollback:${planId}`, projectId, classification: 'internal', destination: { id: 'local:repair', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/health/repairs/:planId/rollback', planId, confirm: body?.confirm === true, bodySha256: v7SinkBodySha256(body ?? {}) } });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try { return c.json(health.rollbackRepair(c.req.param('planId'), { confirm: body?.confirm === true, actor: bootstrap.owner.id, reason: body?.reason ?? null })); } catch (error) { return productError(c, error); }
   });
 

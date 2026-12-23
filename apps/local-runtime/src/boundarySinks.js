@@ -488,3 +488,14 @@ export function boundarySinkPluginOAuthDestination(providerId, flow) {
   } catch { /* provider-default */ }
   return { id: `plugin_oauth:${providerId}:${region}`, locality: 'remote', providerId: `plugin_oauth:${providerId}`, region };
 }
+
+/**
+ * Remote egress destination for an owner model-registry pull. The region is a
+ * deterministic hash of the registry origin so an egress allowlist can name
+ * this exact destination without embedding a URL or model identifier.
+ */
+export function boundarySinkModelRegistryDestination(registry = 'ollama', origin = 'https://huggingface.co') {
+  let region = 'origin-default';
+  try { region = `origin-${createHash('sha256').update(new URL(origin).origin).digest('hex').slice(0, 16)}`; } catch { /* origin-default */ }
+  return { id: `model_registry:${registry}:${region}`, locality: 'remote', providerId: `model_registry:${registry}`, region };
+}
