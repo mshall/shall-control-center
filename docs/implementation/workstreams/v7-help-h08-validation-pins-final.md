@@ -6,6 +6,7 @@
 > **Branch:** `swarm/v7-help-h08-validation-pins-final` · **Worktree:** `.worktrees/worker-522-h08-pins` · **Base:** `1577f60012a590d34d945a07d9b9296b9cf9a4f2` (`1577f600`)
 > **Predecessor:** `v7-help-h08-validation-pins.md` (SW-507, `swarm/v7-help-h08-validation-pins`, merged `87cc1ced`)
 > **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · darwin arm64
+> **Superseded for current pins (SW-534 after w532):** this is the w522 snapshot at `1577f600` — `v3-client.js` is now `6430b63c…` after w532 and the H08 inventory is 935/898/37 (96.04% RED) from SW-527. See `v7-help-h08-pins-after-w532.md`.
 
 ## 1. Why this refresh was needed
 

@@ -7,8 +7,10 @@
 //
 // This test is always-on static + Node VM; it also re-checks the committed
 // H08 inventory snapshot (935/898/37, 96.04%, RED) and the SW-527 validation
-// pins. Help review state is unchanged: reviewed:false, 18 critical / 0
-// independent, coverage RED, benchmark unreviewed — never a release claim.
+// pins (re-pinned by SW-534 after w532's v3-client freshness-checker change,
+// which left every help hook/trigger unchanged). Help review state is
+// unchanged: reviewed:false, 18 critical / 0 independent, coverage RED,
+// benchmark unreviewed — never a release claim.
 //
 // Run: node --test --test-reporter=spec apps/local-runtime/test/v10-help-new-ui-triggers.test.js
 
@@ -272,8 +274,18 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha('apps/local-runtime/src/v3-client.js'));
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, sha('reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json'));
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78');
+  // SW-534 re-pinned after w532; the earlier w527 pin stays historical.
+  assert.equal(VALIDATION.pinRefreshW527.v3Client.afterSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
+  assert.equal(VALIDATION.pinRefreshW534.v3Client.beforeSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
+  assert.equal(VALIDATION.pinRefreshW534.v3Client.afterSha256, sha('apps/local-runtime/src/v3-client.js'));
+  assert.equal(VALIDATION.pinRefreshW534.v3Client.bytes, 2522725);
+  assert.equal(VALIDATION.pinRefreshW534.hookTable.expandedHookSpecs, 264);
+  assert.equal(VALIDATION.pinRefreshW534.hookTable.expandedTriggerSpecs, 63);
+  assert.equal(VALIDATION.pinRefreshW534.hookTable.expandedDistinctHelpIds, 122);
+  assert.equal(VALIDATION.pinRefreshW534.countsUnchanged, true);
+  assert.equal(VALIDATION.pinRefreshW534.hookTableUnchanged, true);
   assert.deepEqual(VALIDATION.recomputedCounts, INVENTORY.counts);
   assert.equal(VALIDATION.staticHookTable.expandedHookSpecs, 264);
   assert.equal(VALIDATION.staticHookTable.expandedTriggerSpecs, 63);

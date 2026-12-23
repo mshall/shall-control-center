@@ -7,6 +7,7 @@
 > **Timeline:** tree `tree-5b69afa374319480` · **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · darwin arm64
 > **Subject:** SW-516 help source `docs/help/shall-help.v1.json` v1.4.0, its w516 handoff and evidence, plus the shipped V7.1 Read-only UIs in `apps/local-runtime/src/v3-client.js`
 > **Evidence:** `reports/evidence/v7-help-new-ui-dedicated-content-validation-2026-12-23.json`
+> **Superseded pin note (SW-534, after w532):** the pre-existing SW-525-F2 v3-client pin drift recorded at base `cea42fb1` was resolved by the later pin-refresh slices (SW-522, SW-527, SW-534). Current `v3-client.js` is `6430b63c…` (2,522,725 B) and all help tests are green. This file stays the historical SW-525 validation record.
 
 ## 1. Scope (3 new files only)
 

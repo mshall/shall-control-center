@@ -11,7 +11,10 @@
 //     Chromium H08 inventory. This test recomputes the CURRENT snapshot from the
 //     raw 935 rows and re-pins the 7 recorded input hashes. The w487 audit
 //     evidence/docs, the w507 pinRefresh block and the w522 pinRefreshFinal
-//     block remain frozen history; pinRefreshW527 records the new state.
+//     block and the w527 pinRefreshW527 block remain frozen history.
+//   * SW-534 re-pinned the v3-client hash after w532 changed only the Project
+//     Health freshness payload checker/validator (no DOM control, hook spec,
+//     help id or help source change). pinRefreshW534 records the refresh.
 //
 // Truth that must NOT change: reviewed:false, 18 critical / 0 independent,
 // coverage RED (18 missing-critical-verification), benchmark unreviewed,
@@ -613,8 +616,26 @@ test('SW-527 reachability — dedicated EN+AR content is reachable from five ded
   assert.equal(w527.hookTableChanged, true);
   assert.equal(w527.helpReviewStateUnchanged, true);
   assert.equal(w527.archivedW487Unchanged, true);
-  assert.equal(w527.v3Client.afterSha256, sha256(readFileSync(CLIENT_PATH)));
+  assert.equal(w527.v3Client.afterSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
   assert.equal(w527.h08Inventory.afterSha256, INVENTORY_HASH);
+  // SW-534 refresh: w532 changed v3-client.js only; the w527 block stays
+  // historical and the new block matches the current actual bytes.
+  const w534 = VALIDATION.pinRefreshW534;
+  assert.equal(w534.by, 'w534-help-pins');
+  assert.equal(w534.task, 'SW-534 / H08 / R05');
+  assert.equal(w534.branch, 'swarm/v7-help-h08-pins-after-w532');
+  assert.equal(w534.worktree, '.worktrees/worker-534-help-pins');
+  assert.equal(w534.baseCommit, 'd06b9077ef08bbeef9267a760be5b67c178388f5');
+  assert.deepEqual(w534.changedPins, ['v3ClientSha256']);
+  assert.equal(w534.v3Client.beforeSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
+  assert.equal(w534.v3Client.afterSha256, sha256(readFileSync(CLIENT_PATH)));
+  assert.equal(w534.v3Client.bytes, 2522725);
+  assert.equal(w534.noHelpContentEdit, true);
+  assert.equal(w534.noSourceOrHelpContentEdit, true);
+  assert.equal(w534.countsUnchanged, true);
+  assert.equal(w534.hookTableUnchanged, true);
+  assert.equal(w534.helpReviewStateUnchanged, true);
+  assert.equal(w534.archivedW487Unchanged, true);
 });
 
 // ---------------------------------------------------------------------------
@@ -708,7 +729,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.0');
@@ -718,7 +739,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   const w527 = VALIDATION.pinRefreshW527;
   assert.deepEqual(w527.changedPins, ['v3ClientSha256', 'h08InventorySha256']);
   assert.equal(w527.v3Client.beforeSha256, 'fd841b1791633aa24dfd7e93c5eacefd2c104192541becdbc1f50d889975de74');
-  assert.equal(w527.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w527.v3Client.afterSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
   assert.equal(w527.v3Client.bytes, 2518540);
   assert.match(w527.v3Client.summary, /ui\.v7|helpId|trigger/i);
   assert.equal(w527.h08Inventory.beforeSha256, '28d8e033443a0dc255cd0c6eb78bbd954b78127dfd37800d303b9138feaa1452');
@@ -728,6 +749,39 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.deepEqual(w527.v3Client.newHelpIds, NEW_UI_HELP_IDS.map(([, helpId]) => helpId));
   assert.equal(w527.v3Client.newTriggerSpecs, 5);
   assert.equal(w527.v3Client.helpExtraEntriesAdded, 5);
+
+  // SW-534 refreshed only the v3-client pin after w532; w527 stays historical.
+  const w534 = VALIDATION.pinRefreshW534;
+  assert.equal(w534.baseCommit, 'd06b9077ef08bbeef9267a760be5b67c178388f5');
+  assert.deepEqual(w534.changedPins, ['v3ClientSha256']);
+  assert.equal(w534.v3Client.beforeSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
+  assert.equal(w534.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w534.v3Client.bytes, 2522725);
+  assert.equal(w534.v3Client.beforeBytes, 2518540);
+  assert.equal(w534.v3Client.commit, '45bd57b015865ea3a9db9f2a1efca4a802f34f82');
+  assert.match(w534.v3Client.summary, /freshness|v7Ph|Project Health/i);
+  assert.deepEqual(w534.unchangedInputs, [
+    'helpSourceSha256',
+    'h08InventorySha256',
+    'w487AuditEvidenceSha256',
+    'h08RefreshDocSha256',
+    'h08InventoryDocSha256',
+    'w487AuditDocSha256',
+  ]);
+  assert.equal(w534.hookTable.expandedHookSpecs, 264);
+  assert.equal(w534.hookTable.expandedUniqueSelectors, 264);
+  assert.equal(w534.hookTable.expandedTriggerSpecs, 63);
+  assert.equal(w534.hookTable.expandedDistinctHelpIds, 122);
+  assert.equal(w534.hookTable.originalHookSpecs, 18);
+  assert.equal(w534.hookTable.originalDistinctHelpIds, 15);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW534, 'w534-help-pins');
+  assert.equal(VALIDATION.tests.validationReRunAfterW534.pass, 9);
+  assert.equal(VALIDATION.tests.validationReRunAfterW534.fail, 0);
+  assert.equal(VALIDATION.tests.validationReRunAfterW534.skipped, 1);
+  assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW534.tests, 113);
+  assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW534.pass, 102);
+  assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW534.fail, 0);
+  assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW534.skipped, 11);
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;
