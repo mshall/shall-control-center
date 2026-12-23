@@ -36,6 +36,14 @@
 > `fingerprintRefreshW529` carries the chain to current bytes. Counts, claims,
 > facts, digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w521.md`.
+>
+> **SW-533/R05 provenance refresh — evidence pins after the SW-531 merge.**
+> main's merge of SW-531's project graph owner GET route grew `app.js` from
+> `999517` to `999858` bytes after the W529 pins; the cascaded w417
+> test/evidence/doc and this test/evidence/doc were re-pinned.
+> `fingerprintRefreshW533` carries the chain to current bytes. Counts, claims,
+> facts, digests and verdicts are unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md`.
 
 **Verdict for the Lead:** the SW-425 core policy holds under independent
 purity-only fixtures. A first `quota_exhausted` observation with

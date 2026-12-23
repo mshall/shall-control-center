@@ -52,6 +52,13 @@
 // counts, digests and the strict fail verdicts are unchanged. See
 // docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w521.md.
 //
+// SW-533/R05 (branch swarm/v10-r05-evidence-pin-refresh-after-w531, base 8f6fa92b):
+// main's merge of SW-531's project graph owner GET route grew app.js from
+// 999517 to 999858 bytes after the W529 pins. The four evidence JSONs were
+// re-pinned through W533 (all four now carry fingerprintRefreshW533); facts,
+// mappings, counts, digests and the strict fail verdicts are unchanged. See
+// docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md.
+//
 // Harness: node --test apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js
 
 import { test } from 'node:test';
@@ -365,7 +372,7 @@ test('every referenced file exists and all 48 current fingerprints match file by
   assert.deepEqual(fingerprintMismatches(w480), [], 'w480: stale fingerprint');
   assert.equal(checked, 48);
 
-  // The w480 chain-pin refresh rides the W482, W488, W496, W520 and W529 states: every pin
+  // The w480 chain-pin refresh rides the W482, W488, W496, W520, W529 and W533 states: every pin
   // in its own evidence JSON is chained from the previously recorded value to
   // the current bytes without claiming a fact/count/report change.
   const w480Refresh = w480.fingerprintRefreshW488;
@@ -462,12 +469,39 @@ test('every referenced file exists and all 48 current fingerprints match file by
   );
   assert.equal(w480RefreshW529.changedFingerprints.length, 11);
   for (const change of w480RefreshW529.changedFingerprints) {
-    const current = currentFingerprint(change.path);
-    assert.deepEqual(change.after, current, `w480 W529: after != current for ${change.path}`);
+    const next = w480.fingerprintRefreshW533.changedFingerprints
+      .find((entry) => entry.path === change.path);
+    assert.ok(next, `w480 W533: W529 path ${change.path} must be re-pinned`);
+    assert.deepEqual(change.after, next.before,
+      `w480 W533: W529 after != W533 before for ${change.path}`);
     assert.notEqual(change.before.sha256, change.after.sha256,
       `w480 W529: ${change.path} must change`);
     assert.equal(w480PinnedPaths.has(change.path), true,
       `w480 W529: ${change.path} must be one of its 15 recorded pins`);
+  }
+  const w480RefreshW533 = w480.fingerprintRefreshW533;
+  assert.equal(w480RefreshW533.task, 'SW-533/R05');
+  assert.equal(w480RefreshW533.worker, 'w533-r05-refresh');
+  assert.equal(w480RefreshW533.branch, 'swarm/v10-r05-evidence-pin-refresh-after-w531');
+  assert.equal(w480RefreshW533.baseCommit, '8f6fa92bbed1b0f0f2fd71e5b47525793720fafe');
+  assert.equal(w480RefreshW533.planDigestUnchanged, true);
+  assert.equal(w480RefreshW533.reportDigestUnchanged, true);
+  assert.equal(w480RefreshW533.factsChanged, false);
+  assert.equal(w480RefreshW533.countsChanged, false);
+  assert.equal(w480RefreshW533.sourceEdits, 0);
+  assert.equal(
+    w480RefreshW533.unchangedFingerprintCount,
+    15 - w480RefreshW533.changedFingerprints.length,
+    'w480 W533: unchangedFingerprintCount must reconcile to 15 pins',
+  );
+  assert.equal(w480RefreshW533.changedFingerprints.length, 11);
+  for (const change of w480RefreshW533.changedFingerprints) {
+    const current = currentFingerprint(change.path);
+    assert.deepEqual(change.after, current, `w480 W533: after != current for ${change.path}`);
+    assert.notEqual(change.before.sha256, change.after.sha256,
+      `w480 W533: ${change.path} must change`);
+    assert.equal(w480PinnedPaths.has(change.path), true,
+      `w480 W533: ${change.path} must be one of its 15 recorded pins`);
   }
 
   // Every repo: reference (list and mapping observation/control) must resolve
@@ -660,7 +694,7 @@ test('w436 plan/report digests and 40 blocking blockers re-derive exactly from t
 /* 5. Chain provenance continuity across the three evidence files      */
 /* ------------------------------------------------------------------ */
 
-test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W488→W496→W520→W529; w434 W471→W482→W488→W496→W520→W529; w436 w442→W471→W482→W488→W496→W520→W529), with unchanged counts reconciling to current fingerprints', () => {
+test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W488→W496→W520→W529→W533; w434 W471→W482→W488→W496→W520→W529→W533; w436 w442→W471→W482→W488→W496→W520→W529→W533), with unchanged counts reconciling to current fingerprints', () => {
   const w417 = readJson(W417_JSON);
   const w434 = readJson(W434_JSON);
   const w436 = readJson(W436_JSON);
@@ -678,6 +712,7 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W
     ['W496', w417.fingerprintRefreshW496],
     ['W520', w417.fingerprintRefreshW520],
     ['W529', w417.fingerprintRefreshW529],
+    ['W533', w417.fingerprintRefreshW533],
   ];
   const changedPaths417 = new Set(blocks417.flatMap(([, block]) => block.changedFingerprints.map((entry) => entry.path)));
   for (const path of changedPaths417) {
@@ -718,6 +753,7 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W
     w417.fingerprintRefreshW496,
     w417.fingerprintRefreshW520,
     w417.fingerprintRefreshW529,
+    w417.fingerprintRefreshW533,
   ]) {
     assert.equal(block.planDigest, w417.plan.digest);
     assert.equal(block.reportDigest, w417.report.digest);
@@ -729,6 +765,7 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W
   assert.equal(w417.fingerprintRefreshW496.worker, 'w496-r05-final-refresh');
   assert.equal(w417.fingerprintRefreshW520.worker, 'w520-r05-refresh');
   assert.equal(w417.fingerprintRefreshW529.worker, 'w529-r05-refresh');
+  assert.equal(w417.fingerprintRefreshW533.worker, 'w533-r05-refresh');
 
   // w434: W471 → W482 → W488 must chain to the current fingerprints and each
   // block's unchanged count must reconcile (12 - changed). Its
@@ -743,6 +780,7 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W
     ['W496', w434.fingerprintRefreshW496],
     ['W520', w434.fingerprintRefreshW520],
     ['W529', w434.fingerprintRefreshW529],
+    ['W533', w434.fingerprintRefreshW533],
   ];
   const changedPaths434 = new Set(blocks434.flatMap(([, block]) => block.changedFingerprints.map((entry) => entry.path)));
   for (const path of changedPaths434) {
@@ -832,6 +870,7 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W
     ['W496', w436.fingerprintRefreshW496],
     ['W520', w436.fingerprintRefreshW520],
     ['W529', w436.fingerprintRefreshW529],
+    ['W533', w436.fingerprintRefreshW533],
   ];
   const changedPaths436 = new Set(blocks436.flatMap(([, block]) => block.changedFingerprints.map((entry) => entry.path)));
   for (const path of changedPaths436) {
@@ -879,12 +918,15 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W
     .find((entry) => entry.path === W417_JSON);
   const w417JsonW529 = w436.fingerprintRefreshW529.changedFingerprints
     .find((entry) => entry.path === W417_JSON);
+  const w417JsonW533 = w436.fingerprintRefreshW533.changedFingerprints
+    .find((entry) => entry.path === W417_JSON);
   assert.deepEqual(w417JsonChangeW436.after, bytesAndSha(w417JsonW482.before));
   assert.deepEqual(w417JsonW482.after, w417JsonW488.before);
   assert.deepEqual(w417JsonW488.after, w417JsonW496.before);
   assert.deepEqual(w417JsonW496.after, w417JsonW520.before);
   assert.deepEqual(w417JsonW520.after, w417JsonW529.before);
-  assert.deepEqual(w417JsonW529.after, current436[W417_JSON]);
+  assert.deepEqual(w417JsonW529.after, w417JsonW533.before);
+  assert.deepEqual(w417JsonW533.after, current436[W417_JSON]);
 
 });
 
@@ -892,7 +934,7 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W
 /* 6. W471 before values are the previous committed bytes               */
 /* ------------------------------------------------------------------ */
 
-test('W471 before values equal the real previous committed file bytes/SHA-256, and after values chain to the current files through W482/W488/W496/W520/W529', () => {
+test('W471 before values equal the real previous committed file bytes/SHA-256, and after values chain to the current files through W482/W488/W496/W520/W529/W533', () => {
   const evidenceByPath = new Map([
     [W417_JSON, readJson(W417_JSON)],
     [W434_JSON, readJson(W434_JSON)],
@@ -922,6 +964,7 @@ test('W471 before values equal the real previous committed file bytes/SHA-256, a
       evidence.fingerprintRefreshW496,
       evidence.fingerprintRefreshW520,
       evidence.fingerprintRefreshW529,
+      evidence.fingerprintRefreshW533,
     ];
     for (const change of evidence.fingerprintRefreshW471.changedFingerprints) {
       const previousBytes = execFileSync(
