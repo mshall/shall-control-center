@@ -4,6 +4,13 @@
 > **Task:** `SW-417/R05` · **Branch:** `swarm/v10-r05-additional-fault-evidence` · **Base:** `de70128a67d34a26437cd045b81559b54f1fde15`
 > **Worktree:** `.worktrees/worker-417-fault-evidence` · **Timeline:** tree `tree-5b69afa374319480`, task `SW-417/R05`
 > **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · macOS arm64
+>
+> **Fingerprint refresh (SW-426/R05):** on base `8425a326` the evidence JSON's
+> `app.js` pin (and, after the refresh's test edit, the test's own pin) were
+> re-bound to actual current-main bytes; w417 fixture facts, plan/report
+> digests, counts and `fail` verdict are unchanged. See
+> `docs/implementation/workstreams/v10-r05-fault-evidence-refresh.md`. The rest
+> of this document is the original SW-417 snapshot.
 
 > **Evidence label:** INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED for
 > watchdog-derived synthetic observations. **Not live qualification, not an R05 pass,
