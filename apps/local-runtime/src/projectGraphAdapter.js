@@ -66,8 +66,10 @@
 
 import { DatabaseSync } from 'node:sqlite';
 import {
+  PROJECT_DEPENDENCY_GRAPH_SCHEMA,
   buildProjectDependencyGraph,
   assessProjectDependencyGraphChange,
+  digestProjectDependencyGraph,
 } from '../../../packages/shall-product/src/projectDependencyGraph.js';
 import { redactSecrets } from '../../../packages/shall-product/src/projectHealth.js';
 
@@ -183,11 +185,36 @@ const CONTRACT_EDGE_KIND = Object.freeze({
 });
 
 export class ProjectGraphAdapterError extends Error {
-  constructor(code, message) {
+  constructor(code, message, options) {
     super(message ?? code);
     this.name = 'ProjectGraphAdapterError';
     this.code = code;
+    if (options !== null && typeof options === 'object') {
+      if (typeof options.errcode === 'number' && Number.isFinite(options.errcode)) this.errcode = options.errcode;
+      if (options.cause !== undefined) this.cause = options.cause;
+    }
   }
+}
+
+function sqliteErrorOptions(error) {
+  if (error === null || typeof error !== 'object') return undefined;
+  const options = { cause: error };
+  if (typeof error.errcode === 'number' && Number.isFinite(error.errcode)) options.errcode = error.errcode;
+  return options;
+}
+
+/**
+ * SHA-256 over the canonical JSON of the adapter provenance object, computed
+ * with the pure core's canonical JSON digest (domain-separated wrapper). This
+ * is an additive unkeyed integrity check (like the graph digest): it detects
+ * changed counters/notes, not a writer that can recompute content and digest.
+ */
+export function digestProjectGraphProvenance(provenance) {
+  return digestProjectDependencyGraph({
+    schema: PROJECT_DEPENDENCY_GRAPH_SCHEMA,
+    version: 1,
+    provenance,
+  });
 }
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -332,7 +359,11 @@ function queryAll(db, sql, params = []) {
   try {
     return db.prepare(sql).all(...params);
   } catch (error) {
-    fail('project_graph/sqlite_read_failed', `could not read project graph sources: ${error?.message ?? error}`);
+    throw new ProjectGraphAdapterError(
+      'project_graph/sqlite_read_failed',
+      `could not read project graph sources: ${error?.message ?? error}`,
+      sqliteErrorOptions(error),
+    );
   }
 }
 
@@ -1182,6 +1213,7 @@ export function buildProjectGraphBundle(sources, observations, options = {}) {
     readOnly: true,
     graph,
     provenance: mapped.provenance,
+    provenanceDigest: digestProjectGraphProvenance(mapped.provenance),
     limitations: mapped.limitations,
   });
 }
@@ -1202,6 +1234,7 @@ export function assessProjectGraphChangeBundle(sources, observations, change, op
     graph,
     impact,
     provenance: mapped.provenance,
+    provenanceDigest: digestProjectGraphProvenance(mapped.provenance),
     limitations: mapped.limitations,
   });
 }
@@ -1216,7 +1249,11 @@ function openReadOnly(dbPath) {
   try {
     return new DatabaseSync(dbPath, { readOnly: true });
   } catch (error) {
-    fail('project_graph/sqlite_open_failed', `could not open database read-only: ${error?.message ?? error}`);
+    throw new ProjectGraphAdapterError(
+      'project_graph/sqlite_open_failed',
+      `could not open database read-only: ${error?.message ?? error}`,
+      sqliteErrorOptions(error),
+    );
   }
 }
 
