@@ -1,0 +1,1647 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-h07-packaged-help-search-2026-12-23",
+  "kind": "v10-h07-packaged-help-search",
+  "workstream": "V10 H07/H01 — independent packaged macOS Development app help status/search validation",
+  "task": "SW-403 / H01 / H07",
+  "worker": "w403-packaged-help-bench",
+  "branch": "swarm/v10-h07-packaged-help-search-validation",
+  "worktree": ".worktrees/worker-403-packaged-help-bench",
+  "baseCommit": "71b5ac52dba60b92aa5872095a4217af3239ac16",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-403",
+      "H01",
+      "H07"
+    ]
+  },
+  "generatedAt": "2026-12-23T03:13:06.873Z",
+  "startedAt": "2026-12-23T03:10:16.847Z",
+  "finishedAt": "2026-12-23T03:13:06.873Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_PACKAGED_HELP_SEARCH=1",
+  "command": "SHALL_V10_PACKAGED_HELP_SEARCH=1 node --test --test-reporter=spec apps/local-runtime/test/v10-h07-packaged-help-search.test.js",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-h07-packaged-help-search.test.js",
+      "docs/implementation/workstreams/v10-h07-packaged-help-search.md",
+      "reports/evidence/v10-h07-packaged-help-search-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdits": false,
+    "helpSourceModified": false,
+    "runtimeCodeModified": false,
+    "independentVerificationOnly": true
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "platform": "darwin",
+    "release": "27.0.0",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "logicalCpus": 18,
+    "availableParallelism": 18,
+    "totalMemoryGiB": 64,
+    "loadAvgAtStart": [
+      53.9399,
+      55.9048,
+      60.2271
+    ],
+    "loadAvgAtEnd": [
+      73.9019,
+      62.7393,
+      62.228
+    ]
+  },
+  "tests": {
+    "file": "apps/local-runtime/test/v10-h07-packaged-help-search.test.js",
+    "optIn": true,
+    "defaultRun": "node --test apps/local-runtime/test/v10-h07-packaged-help-search.test.js (1 skipped, exit 0 without SHALL_V10_PACKAGED_HELP_SEARCH=1)",
+    "thisRun": "opt-in real temp Development app build + packaged bundled-Node help benchmark (SHALL_V10_PACKAGED_HELP_SEARCH=1)"
+  },
+  "packageBuild": {
+    "tool": "scripts/package-macos-dmg.sh",
+    "command": "bash scripts/package-macos-dmg.sh --channel development --output <temp>/out --port <free loopback port> --no-dmg --node <build-time node>",
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "durationMs": 80743,
+    "outputWasExplicitTempDirectory": true,
+    "portWasExplicitFreeLoopbackPort": true,
+    "dmgRequested": false,
+    "stdoutTail": "Channel: development\nApp: <temp>/out/Shall Control Center Dev.app\nDMG: not created (--no-dmg)\nApp files: 1563 (279238757 bytes), symlinks: 30\nHelp bundle: v1.0.0 from help source 1.3.0 · export digest 9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa\nHelp review: reviewed=false, pendingReview=18, static pages=2\nManifest: <temp>/out/package-manifest.json\nBundle ID: com.shall.controlcenter.dev\nPort: 63580 (profile: shall-control-center-dev)\nSigning: ad-hoc only — not Developer ID signed and not notarized\nStaging artifact only — nothing was installed into /Applications\n",
+    "stderrTail": "==> Channel development: Shall Control Center Dev (com.shall.controlcenter.dev), port 63580\n==> Output: <temp>/out\n==> Building verified native host (ad-hoc signed) ...\nBuilt: <temp>/shall-v64-dmg-work-development.VUZnCe/host-build/Shall Control Center.app\nExecutable: <temp>/shall-v64-dmg-work-development.VUZnCe/host-build/Shall Control Center.app/Contents/MacOS/ShallHost\nBundle ID: com.shall.controlcenter.personal\nSigning: ad-hoc only (no paid signing)\nExecutable SHA-256: 9ed27afc8c753efe9b8164a3538ba4ce71c1f69c3acdf50424ba173313b6ee3b\nProfile config: not staged (pass --config <runtime-config> to include one)\n<temp>/shall-v64-dmg-work-development.VUZnCe/host-build/Shall Control Center.app: replacing existing signature\n<temp>/shall-v64-dmg-work-development.VUZnCe/host-build/Shall Control Center.app: valid on disk\n<temp>/shall-v64-dmg-work-development.VUZnCe/host-build/Shall Control Center.app: satisfies its Designated Requirement\n==> Assembling staging app: <temp>/out/Shall Control Center Dev.app\n==> Skipping DMG creation (--no-dmg)\n==> Writing manifest + validation ...\n"
+  },
+  "package": {
+    "channel": "development",
+    "appName": "Shall Control Center Dev",
+    "bundleId": "com.shall.controlcenter.dev",
+    "version": "0.1.0",
+    "build": "301",
+    "port": 63580,
+    "profileName": "shall-control-center-dev",
+    "signing": {
+      "mode": "ad-hoc",
+      "developerId": false,
+      "notarized": false
+    },
+    "stagingOnly": true,
+    "dmg": null,
+    "source": {
+      "commit": "71b5ac52dba60b92aa5872095a4217af3239ac16",
+      "branch": "swarm/v10-h07-packaged-help-search-validation",
+      "trackedDirty": false
+    },
+    "app": {
+      "directory": "Shall Control Center Dev.app",
+      "fileCount": 1563,
+      "totalBytes": 279238757,
+      "symlinkCount": 30
+    },
+    "node": {
+      "version": "v24.15.0",
+      "platform": "darwin arm64",
+      "versionCommandOutput": "v24.15.0",
+      "versionCommandExit": 0,
+      "sha256MatchesManifest": true
+    },
+    "versions": {
+      "packageManifest": "0.1.0",
+      "packageInfo": "0.1.0",
+      "bundledRuntimePackageJson": "0.1.0",
+      "plistShortVersion": "0.1.0",
+      "liveHealth": "0.1.0",
+      "runtimeSourceVersion": "0.1.0",
+      "expected": "0.1.0",
+      "allZeroOneZero": true
+    },
+    "help": {
+      "metadataSha256": "52a4f8c40f479c2be8205d0e3213c9ac9d0665e57859b7f92bbf4450f6c70212",
+      "metadataVersion": "1.0.0",
+      "sourceVersion": "1.3.0",
+      "sourceSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+      "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+      "bundleVersion": "1.0.0",
+      "bundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+      "bundleSha256": "cd8e8df246fa6890970d488915ad203c8635c2671a8f21d691c3527d9866563a",
+      "bundleFileSha256": "cd8e8df246fa6890970d488915ad203c8635c2671a8f21d691c3527d9866563a",
+      "packagedSourceFileSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+      "packagedSourceMatchesRepoSource": true,
+      "metadataSourceMatchesPackagedSource": true,
+      "review": {
+        "reviewed": false,
+        "pendingReview": 18,
+        "pendingReviewArticles": 23,
+        "selfCertified": false,
+        "qualifies": false,
+        "status": "unreviewed",
+        "coverageOk": false,
+        "coverageStatus": "red",
+        "releaseReady": false,
+        "criticalTotal": 18,
+        "criticalVerified": 0,
+        "criticalUnreviewed": 18,
+        "benchmarkReviewed": false
+      },
+      "validation": {
+        "schema": "shall.help.bundle.validation.v1",
+        "ok": true,
+        "failures": 0,
+        "warnings": 20,
+        "warningsByCode": {
+          "source-unreviewed": 1,
+          "critical-unreviewed": 18,
+          "benchmark-unreviewed": 1
+        },
+        "criticalUnreviewed": 18,
+        "coverageOk": false,
+        "reviewReady": false,
+        "releaseReady": false
+      },
+      "payloadVerifyProblems": [],
+      "payloadVerifiedWithManifestHelpBlock": true,
+      "independent": {
+        "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+        "exportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "validationOk": true,
+        "validationFailures": 0,
+        "validationWarnings": 20
+      }
+    },
+    "runtimeRootIsInsideTemp": true,
+    "runtimeRootIsRepoCheckout": false,
+    "runtimeRootIsInsideWorktrees": false,
+    "bundledNodeIsInsideTemp": true,
+    "bundledNodeIsBuildTimeNode": false,
+    "verification": {
+      "plistLint": true,
+      "codesignVerified": true,
+      "plistShortVersion": "0.1.0",
+      "structureMissing": [],
+      "helpBundle": true,
+      "dmgHdiutilVerify": null,
+      "dmgAttachCheck": null
+    }
+  },
+  "repoCheckout": {
+    "sourceOrigin": "module-relative-repo-file",
+    "relativePath": "docs/help/shall-help.v1.json",
+    "sourceVersion": "1.3.0",
+    "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+    "packaged": false,
+    "offlinePackaged": false,
+    "packagingReason": "metadata-missing",
+    "packagingProblems": [
+      "metadata-missing"
+    ],
+    "metadataFound": false,
+    "validation": {
+      "ok": true,
+      "failures": 0,
+      "warnings": 20,
+      "summary": {
+        "failures": 0,
+        "warnings": 20,
+        "byCode": {},
+        "criticalUnreviewed": 18
+      },
+      "coverageOk": false,
+      "reviewReady": false,
+      "releaseReady": false
+    },
+    "reviewed": false,
+    "releaseReady": false
+  },
+  "packagedRuntime": {
+    "origin": "module-relative-packaged-file",
+    "relativeSourcePath": "docs/help/shall-help.v1.json",
+    "packaged": true,
+    "offlinePackaged": true,
+    "sourceVersion": "1.3.0",
+    "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+    "bundleVersion": "1.0.0",
+    "bundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+    "validationOkay": true,
+    "validationFailures": 0,
+    "validationWarnings": 20,
+    "reviewed": false,
+    "coverageStatus": "red",
+    "pendingReview": 18,
+    "pendingReviewArticles": 23,
+    "releaseReady": false,
+    "packaging": {
+      "schema": "shall.help.runtime.packaging.v1",
+      "packaged": true,
+      "verified": true,
+      "reason": "verified",
+      "problems": [],
+      "metadataPath": "help/help-package.json",
+      "metadataVersion": "1.0.0",
+      "metadataSha256": "52a4f8c40f479c2be8205d0e3213c9ac9d0665e57859b7f92bbf4450f6c70212",
+      "sourcePath": "docs/help/shall-help.v1.json",
+      "sourceSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+      "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+      "sourceVersion": "1.3.0",
+      "bundlePath": "help/help-bundle.json",
+      "bundleSha256": "cd8e8df246fa6890970d488915ad203c8635c2671a8f21d691c3527d9866563a",
+      "bundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+      "bundleVersion": "1.0.0"
+    },
+    "searchTopIds": [
+      "backup-restore",
+      "workspace-deletion",
+      "goals-pause-resume-delete"
+    ],
+    "statusJsonLeaksRuntimeRoot": false,
+    "cache": {
+      "mode": "in-memory-process",
+      "loadedAt": "2026-12-23T03:11:42.404Z",
+      "loadCount": 1,
+      "ttlMs": null,
+      "invalidatesOn": [
+        "process-restart",
+        "source-version-change-on-restart"
+      ],
+      "sourceWatch": false
+    }
+  },
+  "source": {
+    "path": "docs/help/shall-help.v1.json",
+    "bytes": 406425,
+    "fileSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+    "schema": "shall.help.source.v1",
+    "version": "1.3.0",
+    "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+    "exportedMetadataSourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+    "exportedMetadataSourceSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+    "exportedMetadataSourceVersion": "1.3.0",
+    "exportedMetadataBundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+    "exportedMetadataBundleSha256": "cd8e8df246fa6890970d488915ad203c8635c2671a8f21d691c3527d9866563a",
+    "exportedMetadataSha256": "52a4f8c40f479c2be8205d0e3213c9ac9d0665e57859b7f92bbf4450f6c70212",
+    "articles": 23,
+    "queries": 262,
+    "queriesByLocale": {
+      "en": 130,
+      "ar": 132
+    },
+    "criticalQueries": 30,
+    "reviewed": false,
+    "benchmarkReviewed": false
+  },
+  "health": {
+    "status": 200,
+    "app": "Shall Control Center Dev",
+    "version": "0.1.0",
+    "runtimeKind": null,
+    "dataDir": "<tempBase>/data"
+  },
+  "ownerSession": {
+    "viaLoopbackTestIdP": true,
+    "flow": "POST /api/v1/auth/google/start -> GET loopback IdP authorizationEndpoint (302) -> GET /api/v1/auth/google/callback with shall_auth_binding cookie (302) -> shall_web_session cookie",
+    "idpBaseUrl": "http://127.0.0.1:49199",
+    "idpTestOnly": true,
+    "idpRequestLog": [
+      {
+        "method": "GET",
+        "path": "/o/oauth2/v2/auth",
+        "outcome": "code_issued"
+      },
+      {
+        "method": "POST",
+        "path": "/token",
+        "outcome": "token_issued"
+      }
+    ],
+    "ownerStatus": 200,
+    "ownerSignedIn": true,
+    "ownerIsInstanceOwner": true,
+    "ownerEmailMatches": true,
+    "ownerIdentityProvider": "google",
+    "ownerIdentitySubjectMatches": true,
+    "nonOwnerStatus": 200,
+    "nonOwnerIsInstanceOwner": false,
+    "sessionCookieReturned": true,
+    "sessionCookieRecorded": false
+  },
+  "auth": {
+    "signedOut": {
+      "status": 401,
+      "code": "auth/not-signed-in"
+    },
+    "invalidSession": {
+      "status": 401,
+      "code": "session/invalid"
+    },
+    "nonOwner": {
+      "status": 403,
+      "code": "authz/forbidden"
+    },
+    "owner": {
+      "status": 200,
+      "code": null
+    },
+    "postBenchmark": {
+      "signedOut": {
+        "status": 401,
+        "code": "auth/not-signed-in"
+      },
+      "invalidSession": {
+        "status": 401,
+        "code": "session/invalid"
+      },
+      "nonOwner": {
+        "status": 403,
+        "code": "authz/forbidden"
+      },
+      "owner": {
+        "status": 200,
+        "code": null
+      }
+    },
+    "writeMethods": {
+      "POST": {
+        "status": 403,
+        "code": "authz/forbidden"
+      },
+      "PUT": {
+        "status": 403,
+        "code": "authz/forbidden"
+      },
+      "PATCH": {
+        "status": 403,
+        "code": "authz/forbidden"
+      },
+      "DELETE": {
+        "status": 403,
+        "code": "authz/forbidden"
+      }
+    }
+  },
+  "cold": {
+    "definition": "first help request in the packaged runtime app instance: HTTP GET /api/v1/help/search with the owner session; triggers the runtime lazy readFileSync+JSON.parse+buildHelpBundle+validateHelpBundle+buildHelpIndex",
+    "queryId": "en-backup-restore",
+    "query": "restore backup",
+    "locale": "en",
+    "httpStatus": 200,
+    "ttfbMs": 1058.3508,
+    "totalMs": 1058.4599,
+    "topIds": [
+      "backup-restore",
+      "workspace-deletion",
+      "goals-pause-resume-delete",
+      "agents-and-artifacts",
+      "plugin-update-rollback"
+    ],
+    "expected": [
+      "backup-restore"
+    ],
+    "top1Hit": true
+  },
+  "integrity": {
+    "expectedFromIndependentBuild": {
+      "manifestSourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+      "manifestExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+      "bundleVersion": "1.0.0",
+      "validationOk": true,
+      "validationFailures": 0,
+      "validationWarnings": 20,
+      "releaseReady": false
+    },
+    "status": {
+      "httpStatus": 200,
+      "schema": "shall.help.runtime.status.v1",
+      "available": true,
+      "okay": true,
+      "sourceVersion": "1.3.0",
+      "bundleVersion": "1.0.0",
+      "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+      "generatedBundleHash": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+      "bundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+      "bundleSourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+      "validation": {
+        "ok": true,
+        "failures": 0,
+        "warnings": 20,
+        "summary": {
+          "failures": 0,
+          "warnings": 20,
+          "byCode": {},
+          "criticalUnreviewed": 18
+        },
+        "coverageOk": false,
+        "reviewReady": false,
+        "releaseReady": false
+      },
+      "coverageStatus": "red",
+      "coverageOk": false,
+      "coverageFailureCount": 18,
+      "pendingReview": 18,
+      "pendingReviewArticles": 23,
+      "reviewed": false,
+      "offlinePackaged": true,
+      "packaged": true,
+      "releaseReady": false,
+      "review": {
+        "reviewed": false,
+        "status": "unreviewed",
+        "qualifies": false,
+        "criticalTotal": 18,
+        "criticalVerified": 0,
+        "benchmarkReviewed": false
+      },
+      "cache": {
+        "mode": "in-memory-process",
+        "loadedAt": "2026-12-23T03:11:47.083Z",
+        "loadCount": 1,
+        "ttlMs": null,
+        "invalidatesOn": [
+          "process-restart",
+          "source-version-change-on-restart"
+        ],
+        "sourceWatch": false
+      },
+      "sourceOrigin": "module-relative-packaged-file",
+      "sourceRelativePath": "docs/help/shall-help.v1.json",
+      "readOnly": true,
+      "noAction": true,
+      "writes": false,
+      "network": false,
+      "cacheControl": null,
+      "packaging": {
+        "schema": "shall.help.runtime.packaging.v1",
+        "packaged": true,
+        "verified": true,
+        "reason": "verified",
+        "metadataPath": "help/help-package.json",
+        "metadataFound": true,
+        "metadataSchema": "shall.help.package.v1",
+        "metadataVersion": "1.0.0",
+        "metadataSha256": "52a4f8c40f479c2be8205d0e3213c9ac9d0665e57859b7f92bbf4450f6c70212",
+        "sourcePath": "docs/help/shall-help.v1.json",
+        "sourceSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+        "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+        "sourceVersion": "1.3.0",
+        "bundlePath": "help/help-bundle.json",
+        "bundleSha256": "cd8e8df246fa6890970d488915ad203c8635c2671a8f21d691c3527d9866563a",
+        "bundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "bundleVersion": "1.0.0",
+        "problems": []
+      },
+      "leaksAbsoluteRuntimeRoot": false
+    }
+  },
+  "honesty": {
+    "searchMeta": {
+      "schema": "shall.help.runtime.meta.v1",
+      "readOnly": true,
+      "noAction": true,
+      "writes": false,
+      "network": false,
+      "reviewed": false,
+      "coverageStatus": "red",
+      "coverageOk": false,
+      "pendingReview": 18,
+      "pendingReviewArticles": 23,
+      "releaseReady": false,
+      "offlinePackaged": true,
+      "packaged": true,
+      "packaging": {
+        "schema": "shall.help.runtime.packaging.v1",
+        "packaged": true,
+        "verified": true,
+        "reason": "verified",
+        "metadataPath": "help/help-package.json",
+        "metadataFound": true,
+        "metadataSchema": "shall.help.package.v1",
+        "metadataVersion": "1.0.0",
+        "metadataSha256": "52a4f8c40f479c2be8205d0e3213c9ac9d0665e57859b7f92bbf4450f6c70212",
+        "sourcePath": "docs/help/shall-help.v1.json",
+        "sourceSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+        "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+        "sourceVersion": "1.3.0",
+        "bundlePath": "help/help-bundle.json",
+        "bundleSha256": "cd8e8df246fa6890970d488915ad203c8635c2671a8f21d691c3527d9866563a",
+        "bundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "bundleVersion": "1.0.0",
+        "problems": []
+      },
+      "generatedBundleHash": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+      "bundleSchema": "shall.help.bundle.v1",
+      "bundleVersion": "1.0.0",
+      "sourceSchema": "shall.help.source.v1",
+      "sourceVersion": "1.3.0",
+      "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112"
+    },
+    "statusReviewed": false,
+    "statusCoverageStatus": "red",
+    "statusCoverageOk": false,
+    "statusPendingReview": 18,
+    "statusOfflinePackaged": true,
+    "statusPackaged": true,
+    "statusReleaseReady": false,
+    "statusValidation": {
+      "ok": true,
+      "failures": 0,
+      "warnings": 20,
+      "summary": {
+        "failures": 0,
+        "warnings": 20,
+        "byCode": {},
+        "criticalUnreviewed": 18
+      },
+      "coverageOk": false,
+      "reviewReady": false,
+      "releaseReady": false
+    },
+    "statusReview": {
+      "reviewed": false,
+      "status": "unreviewed",
+      "qualifies": false,
+      "criticalTotal": 18,
+      "criticalVerified": 0,
+      "benchmarkReviewed": false
+    }
+  },
+  "search": {
+    "measuredWith": "HTTP GET /api/v1/help/search?q=<query>&locale=<locale>&limit=5 with the loopback-IdP owner session cookie, global fetch (packaged Node undici) against 127.0.0.1:<port>",
+    "total": 262,
+    "top1Hit": 262,
+    "top3Hit": 262,
+    "top1Rate": 1,
+    "top3Rate": 1,
+    "critical": {
+      "total": 30,
+      "top1Hit": 30
+    },
+    "byLocale": {
+      "en": {
+        "total": 130,
+        "top1Hit": 130,
+        "top3Hit": 130,
+        "criticalTotal": 16,
+        "criticalTop1Hit": 16
+      },
+      "ar": {
+        "total": 132,
+        "top1Hit": 132,
+        "top3Hit": 132,
+        "criticalTotal": 14,
+        "criticalTop1Hit": 14
+      }
+    },
+    "misses": [],
+    "measuredResponses": 2620,
+    "schemaMismatchCount": 0,
+    "fallbackUsedCount": 0,
+    "localeMismatchCount": 0,
+    "non200Count": 0,
+    "invalidBodyCount": 0,
+    "metaHonestyMismatchCount": 0,
+    "metaNetworkTrueCount": 0,
+    "metaPackagedFalseCount": 0,
+    "metaOfflinePackagedFalseCount": 0,
+    "cacheControlMissingCount": 0
+  },
+  "parity": {
+    "method": "HTTP response body.results compared with searchHelp(buildHelpIndex(source), query, {locale, limit:5}) on an independently built index from the PACKAGED helpCenter module",
+    "comparedMeasuredResponses": 2620,
+    "idSequenceMismatchCount": 0,
+    "resultsJsonMismatchCount": 0,
+    "mismatchExamples": [],
+    "warmUpPass": {
+      "responses": 262,
+      "non200": 0,
+      "invalidBody": 0,
+      "metaMismatch": 0,
+      "idSequenceMismatchCount": 0
+    }
+  },
+  "warm": {
+    "definition": "HTTP round trip from performance.now() before fetch() to after res.text(); includes loopback TCP/HTTP, runtime auth gate, helpCenter.searchHelp on the cached index, JSON serialization and client body read; excludes JSON.parse/assertion work; URL built outside the timer",
+    "rounds": 10,
+    "queriesPerRound": 262,
+    "samples": 2620,
+    "percentile": "nearest-rank (ceil(p*n)-1): min/p50/p95/max over all measured samples",
+    "overall": {
+      "samples": 2620,
+      "minMs": 2.3043,
+      "p50Ms": 8.0042,
+      "p95Ms": 107.466,
+      "maxMs": 1002.3988,
+      "meanMs": 25.0353
+    },
+    "byLocale": {
+      "en": {
+        "samples": 1300,
+        "minMs": 3.2372,
+        "p50Ms": 7.563,
+        "p95Ms": 110.8771,
+        "maxMs": 626.2848,
+        "meanMs": 23.7398
+      },
+      "ar": {
+        "samples": 1320,
+        "minMs": 2.3043,
+        "p50Ms": 8.371,
+        "p95Ms": 107.1935,
+        "maxMs": 1002.3988,
+        "meanMs": 26.3112
+      }
+    },
+    "outliers": {
+      "above100Ms": 141,
+      "atOrAbove200Ms": 72,
+      "note": "A single shared-host scheduling/GC pause can dominate max; p50/p95 are the primary target."
+    },
+    "target": {
+      "warmP95ThresholdMs": 200,
+      "p95UnderTarget": true
+    },
+    "unmeasuredWarmUpPass": {
+      "queries": 262,
+      "non200": 0,
+      "invalidBody": 0,
+      "metaMismatch": 0,
+      "parityMismatch": 0
+    }
+  },
+  "network": {
+    "kind": "in-process loopback HTTP inside packaged runtime modules executed by bundled Node",
+    "hostname": "127.0.0.1",
+    "runtimePort": 63580,
+    "runtimeBaseUrl": "http://127.0.0.1:63580",
+    "idpPort": 49199,
+    "idpBaseUrl": "http://127.0.0.1:49199",
+    "timingBoundary": "fetch() + res.text() included; JSON.parse and assertions excluded",
+    "fetchCallsThroughGuard": 2902,
+    "loopbackFetchCalls": 2902,
+    "externalFetchAttempts": [],
+    "originsContacted": {
+      "http://127.0.0.1:63580": 2900,
+      "http://127.0.0.1:49199": 2
+    }
+  },
+  "noExternalNetwork": {
+    "fetchGuard": {
+      "installedFor": "auth sign-in + all measured HTTP help requests + post-benchmark checks",
+      "calls": 2902,
+      "loopbackCalls": 2902,
+      "externalAttempts": 0,
+      "origins": {
+        "http://127.0.0.1:63580": 2900,
+        "http://127.0.0.1:49199": 2
+      }
+    },
+    "helpRuntimeModuleTextScan": {
+      "file": "apps/local-runtime/src/helpRuntime.js",
+      "checkedFor": [
+        "fetch(",
+        "node:http",
+        "node:https",
+        "node:net",
+        "XMLHttpRequest"
+      ],
+      "hits": []
+    },
+    "metaNetworkTrueCount": 0,
+    "throwingFetchPass": {
+      "globalFetchReplacedWithThrower": true,
+      "pureSearchHelpSucceeded": true,
+      "helpRuntimeSearchSucceeded": true,
+      "inProcessAppHelpSearchSucceeded": true
+    },
+    "note": "The HTTP client itself is the guarded global fetch; external destinations are blocked and recorded. In-process calls use runtime.app.request without network. No claim about OS-level network isolation is made."
+  },
+  "noWrites": {
+    "helpSourceBeforeSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+    "helpSourceAfterSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+    "helpSourceUnchanged": true,
+    "dbSnapshot": {
+      "method": "SHA-256 of sorted JSON rows per sqlite_master table, excluding sqlite_% internal tables",
+      "tablesBefore": 178,
+      "changedTables": [
+        {
+          "table": "shall_account_sessions",
+          "rowsBefore": 2,
+          "rowsAfter": 2,
+          "allowedSessionLiveness": true
+        }
+      ],
+      "allowedSessionLivenessTables": [
+        "shall_account_sessions"
+      ],
+      "unexpectedTableChanges": []
+    },
+    "note": "The existing session gate updates shall_account_sessions.last_seen_at/idle_expires_at on each authenticated request; no help payload is stored in SQLite and no other table content changed. helpRuntime serves docs/help/shall-help.v1.json read-only.",
+    "writeMethodsRejected": {
+      "POST": 403,
+      "PUT": 403,
+      "PATCH": 403,
+      "DELETE": 403
+    },
+    "responseMeta": {
+      "readOnly": true,
+      "noAction": true,
+      "writes": false,
+      "network": false,
+      "packaged": true,
+      "offlinePackaged": true
+    }
+  },
+  "driver": {
+    "executedWith": "the app's bundled Contents/Helpers/node (realpath inside temp app)",
+    "bundledNodeUsed": true,
+    "nodeVersion": "v24.15.0",
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "durationMs": 79270,
+    "stderrTail": "",
+    "stdoutTail": "",
+    "resultWritten": true,
+    "error": null
+  },
+  "cleanup": {
+    "tempBaseRemoved": true,
+    "tempBaseExistsAfterCleanup": false,
+    "appPathExistsAfterCleanup": false,
+    "bundledNodeProcessExited": true,
+    "bundledNodeExit": {
+      "status": 0,
+      "signal": null
+    },
+    "portBindableAfterCleanup": true,
+    "lingeringListenerObserved": false,
+    "ownerProfileTouched": false,
+    "note": "The temp directory is deleted recursively. No runtime server is spawned outside the driver process; the driver closes its HTTP server, loopback IdP and SQLite handle before exit."
+  },
+  "evaluations": [
+    {
+      "group": "package",
+      "name": "package-macos-dmg.sh --channel development --no-dmg exits 0",
+      "ok": true,
+      "detail": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false
+      }
+    },
+    {
+      "group": "package",
+      "name": "build printed only --no-dmg / staging summary (no DMG, no install)",
+      "ok": true,
+      "detail": {
+        "stdoutTail": "Channel: development\nApp: <temp>/out/Shall Control Center Dev.app\nDMG: not created (--no-dmg)\nApp files: 1563 (279238757 bytes), symlinks: 30\nHelp bundle: v1.0.0 from help source 1.3.0 · export digest 9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa\nHelp review: reviewed=false, pendingReview=18, static pages=2\nManifest: <temp>/out/package-manifest.json\nBundle ID: com.shall.controlcenter.dev\nPort: 63580 (profile: shall-control-center-dev)\nSigning: ad-hoc only — not Developer ID signed and not notarized\nStaging artifact only — nothing was installed into /Applications\n"
+      }
+    },
+    {
+      "group": "package",
+      "name": "manifest version is 0.1.0 and equals all package/runtime version facts",
+      "ok": true,
+      "detail": {
+        "packageManifest": "0.1.0",
+        "packageInfo": "0.1.0",
+        "bundledRuntimePackageJson": "0.1.0",
+        "plistShortVersion": "0.1.0",
+        "liveHealth": "0.1.0",
+        "runtimeSourceVersion": "0.1.0",
+        "expected": "0.1.0",
+        "allZeroOneZero": true
+      }
+    },
+    {
+      "group": "package",
+      "name": "development channel: app name, bundle id, explicit port, staging-only, ad-hoc/not notarized, no DMG",
+      "ok": true,
+      "detail": {
+        "channel": "development",
+        "appName": "Shall Control Center Dev",
+        "bundleId": "com.shall.controlcenter.dev",
+        "port": 63580,
+        "signing": {
+          "mode": "ad-hoc",
+          "developerId": false,
+          "notarized": false
+        },
+        "dmg": null
+      }
+    },
+    {
+      "group": "package",
+      "name": "manifest source is the reviewed base commit 71b5ac52 with trackedDirty=false",
+      "ok": true,
+      "detail": {
+        "commit": "71b5ac52dba60b92aa5872095a4217af3239ac16",
+        "trackedDirty": false
+      }
+    },
+    {
+      "group": "package",
+      "name": "package has >800 files and >200 MB bundled runtime payload",
+      "ok": true,
+      "detail": {
+        "fileCount": 1563,
+        "totalBytes": 279238757
+      }
+    },
+    {
+      "group": "package",
+      "name": "bundled node is the app's own executable, matches manifest.node.sha256, reports the manifest node version and is not the build-time node",
+      "ok": true,
+      "detail": {
+        "nodeVersion": "v24.15.0",
+        "versionOutput": "v24.15.0",
+        "shaMatches": true,
+        "isBuildTimeNode": false
+      }
+    },
+    {
+      "group": "package",
+      "name": "package runtime root resolves inside the disposable temp directory, NOT in the repo checkout or any .worktrees path",
+      "ok": true,
+      "detail": {
+        "insideTemp": true,
+        "isRepoCheckout": false
+      }
+    },
+    {
+      "group": "package",
+      "name": "packaged help payload verifies against manifest.help with zero problems",
+      "ok": true,
+      "detail": {
+        "problems": []
+      }
+    },
+    {
+      "group": "package",
+      "name": "packaged help source is 1.3.0 with the repo raw sha256, semantic sourceHash, bundle digest and 0 failures / 20 warnings",
+      "ok": true,
+      "detail": {
+        "sourceVersion": "1.3.0",
+        "sourceSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+        "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+        "exportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "validation": {
+          "schema": "shall.help.bundle.validation.v1",
+          "ok": true,
+          "failures": 0,
+          "warnings": 20,
+          "warningsByCode": {
+            "source-unreviewed": 1,
+            "critical-unreviewed": 18,
+            "benchmark-unreviewed": 1
+          },
+          "criticalUnreviewed": 18,
+          "coverageOk": false,
+          "reviewReady": false,
+          "releaseReady": false
+        }
+      }
+    },
+    {
+      "group": "repoCheckout",
+      "name": "repo checkout createHelpRuntime() reports packaged=false / offlinePackaged=false / metadata-missing with module-relative-repo-file origin",
+      "ok": true,
+      "detail": {
+        "sourceOrigin": "module-relative-repo-file",
+        "relativePath": "docs/help/shall-help.v1.json",
+        "sourceVersion": "1.3.0",
+        "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+        "packaged": false,
+        "offlinePackaged": false,
+        "packagingReason": "metadata-missing",
+        "packagingProblems": [
+          "metadata-missing"
+        ],
+        "metadataFound": false,
+        "validation": {
+          "ok": true,
+          "failures": 0,
+          "warnings": 20,
+          "summary": {
+            "failures": 0,
+            "warnings": 20,
+            "byCode": {},
+            "criticalUnreviewed": 18
+          },
+          "coverageOk": false,
+          "reviewReady": false,
+          "releaseReady": false
+        },
+        "reviewed": false,
+        "releaseReady": false
+      }
+    },
+    {
+      "group": "repoCheckout",
+      "name": "same help source version 1.3.0 and sourceHash in repo and packaged payload (only the packaging provenance differs)",
+      "ok": true,
+      "detail": {
+        "repo": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+        "packaged": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112"
+      }
+    },
+    {
+      "group": "driver",
+      "name": "packaged bundled Node driver exits 0 and reports ok=true",
+      "ok": true,
+      "detail": {
+        "exitCode": 0,
+        "driverOk": true,
+        "error": null,
+        "stderrTail": ""
+      }
+    },
+    {
+      "group": "driver",
+      "name": "driver process was the app's bundled node v24.15.0, not the build-time repo node",
+      "ok": true,
+      "detail": {
+        "nodeVersion": "v24.15.0",
+        "bundledNodeUsed": true
+      }
+    },
+    {
+      "group": "source",
+      "name": "packaged help source is shall.help.source.v1 v1.3.0",
+      "ok": true,
+      "detail": {
+        "schema": "shall.help.source.v1",
+        "version": "1.3.0"
+      }
+    },
+    {
+      "group": "source",
+      "name": "262 benchmark queries (en 130 / ar 132, 30 critical)",
+      "ok": true,
+      "detail": {
+        "total": 262,
+        "en": 130,
+        "ar": 132,
+        "critical": 30
+      }
+    },
+    {
+      "group": "source",
+      "name": "query ids are unique",
+      "ok": true,
+      "detail": 262
+    },
+    {
+      "group": "source",
+      "name": "all expected article ids exist",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "packaged",
+      "name": "default packaged createHelpRuntime() reports packaged=true and offlinePackaged=true",
+      "ok": true,
+      "detail": {
+        "packaged": true,
+        "offlinePackaged": true
+      }
+    },
+    {
+      "group": "packaged",
+      "name": "packaged status origin is the module-relative packaged file and reason is verified",
+      "ok": true,
+      "detail": {
+        "origin": "module-relative-packaged-file",
+        "relativePath": "docs/help/shall-help.v1.json",
+        "reason": "verified",
+        "problems": []
+      }
+    },
+    {
+      "group": "packaged",
+      "name": "packaged status source version is 1.3.0 with matching raw SHA-256 and metadata blocks",
+      "ok": true,
+      "detail": {
+        "sourceVersion": "1.3.0",
+        "rawSha": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+        "expectedRawSha": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+        "metadataVersion": "1.3.0"
+      }
+    },
+    {
+      "group": "packaged",
+      "name": "packaged metadata bundle digest matches independently rebuilt bundle",
+      "ok": true,
+      "detail": {
+        "statusDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "metadataDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "rebuiltDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa"
+      }
+    },
+    {
+      "group": "packaged",
+      "name": "packaged status json leaks no absolute runtime root path",
+      "ok": true,
+      "detail": {
+        "leaked": false
+      }
+    },
+    {
+      "group": "packaged",
+      "name": "packaged direct search returns the expected top article",
+      "ok": true,
+      "detail": [
+        "backup-restore",
+        "workspace-deletion",
+        "goals-pause-resume-delete"
+      ]
+    },
+    {
+      "group": "version",
+      "name": "packaged runtime package.json and package-info version are 0.1.0",
+      "ok": true,
+      "detail": {
+        "packageJson": "0.1.0",
+        "packageInfo": "0.1.0"
+      }
+    },
+    {
+      "group": "version",
+      "name": "live packaged runtime /api/v1/health reports 0.1.0 and the Development app name",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "app": "Shall Control Center Dev",
+        "version": "0.1.0",
+        "runtimeKind": null,
+        "dataDir": "<tempBase>/data"
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "top-1 is 262/262 (packaged HTTP)",
+      "ok": true,
+      "detail": {
+        "top1Hit": 262,
+        "total": 262
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "top-3 overall >= 95%",
+      "ok": true,
+      "detail": {
+        "top3Hit": 262,
+        "total": 262
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "top-3 en >= 95%",
+      "ok": true,
+      "detail": {
+        "total": 130,
+        "top1Hit": 130,
+        "top3Hit": 130,
+        "criticalTotal": 16,
+        "criticalTop1Hit": 16
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "top-3 ar >= 95%",
+      "ok": true,
+      "detail": {
+        "total": 132,
+        "top1Hit": 132,
+        "top3Hit": 132,
+        "criticalTotal": 14,
+        "criticalTop1Hit": 14
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "critical top-1 is 100%",
+      "ok": true,
+      "detail": {
+        "criticalTop1Hit": 30,
+        "criticalTotal": 30
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "all measured responses are 200 shall.help.search.v1 with requested locale and no fallback",
+      "ok": true,
+      "detail": {
+        "measuredResponses": 2620,
+        "non200Count": 0,
+        "invalidBodyCount": 0,
+        "schemaMismatchCount": 0,
+        "fallbackUsedCount": 0,
+        "localeMismatchCount": 0
+      }
+    },
+    {
+      "group": "httpParity",
+      "name": "every measured HTTP response has the exact ordered result-id sequence of pure helpCenter.searchHelp",
+      "ok": true,
+      "detail": {
+        "compared": 2620,
+        "mismatches": 0
+      }
+    },
+    {
+      "group": "httpParity",
+      "name": "every measured HTTP response results array JSON-equals pure helpCenter.searchHelp results",
+      "ok": true,
+      "detail": {
+        "mismatches": 0
+      }
+    },
+    {
+      "group": "httpParity",
+      "name": "the unmeasured warm-up pass is also exact",
+      "ok": true,
+      "detail": {
+        "queries": 262,
+        "warmUpNon200": 0,
+        "warmUpInvalidBody": 0,
+        "warmUpMetaMismatch": 0,
+        "warmUpParityMismatch": 0
+      }
+    },
+    {
+      "group": "latency",
+      "name": "warm sample count is 262 queries x 10 rounds = 2620",
+      "ok": true,
+      "detail": 2620
+    },
+    {
+      "group": "latency",
+      "name": "warm HTTP p95 < 200 ms (target)",
+      "ok": true,
+      "detail": {
+        "samples": 2620,
+        "minMs": 2.3043,
+        "p50Ms": 8.0042,
+        "p95Ms": 107.466,
+        "maxMs": 1002.3988,
+        "meanMs": 25.0353
+      }
+    },
+    {
+      "group": "latency",
+      "name": "cold first help request was measured over loopback HTTP and got 200",
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "ttfbMs": 1058.3508,
+        "totalMs": 1058.4599,
+        "top1": "backup-restore"
+      }
+    },
+    {
+      "group": "latency",
+      "name": "help runtime cache loadCount is 1 after the cold first request and all warm requests",
+      "ok": true,
+      "detail": {
+        "mode": "in-memory-process",
+        "loadedAt": "2026-12-23T03:11:47.083Z",
+        "loadCount": 1,
+        "ttlMs": null,
+        "invalidatesOn": [
+          "process-restart",
+          "source-version-change-on-restart"
+        ],
+        "sourceWatch": false
+      }
+    },
+    {
+      "group": "auth",
+      "name": "signed-out /api/v1/help/search is 401 auth/not-signed-in",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "auth/not-signed-in"
+      }
+    },
+    {
+      "group": "auth",
+      "name": "invalid session /api/v1/help/search is 401 session/invalid",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "session/invalid"
+      }
+    },
+    {
+      "group": "auth",
+      "name": "signed-in non-owner /api/v1/help/search is 403 authz/forbidden",
+      "ok": true,
+      "detail": {
+        "status": 403,
+        "code": "authz/forbidden"
+      }
+    },
+    {
+      "group": "auth",
+      "name": "signed-in owner /api/v1/help/search is 200",
+      "ok": true,
+      "detail": {
+        "cold": {
+          "status": 200,
+          "code": null
+        },
+        "postBenchmark": {
+          "status": 200,
+          "code": null
+        }
+      }
+    },
+    {
+      "group": "auth",
+      "name": "owner session was issued by the real loopback-IdP sign-in flow and is the instance owner",
+      "ok": true,
+      "detail": {
+        "ownerIsInstanceOwner": true,
+        "ownerEmailMatches": true,
+        "nonOwnerIsInstanceOwner": false
+      }
+    },
+    {
+      "group": "auth",
+      "name": "owner POST/PUT/PATCH/DELETE on /api/v1/help/search are 403 authz/forbidden (fail-closed, no write route)",
+      "ok": true,
+      "detail": {
+        "POST": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "PUT": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "PATCH": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "DELETE": {
+          "status": 403,
+          "code": "authz/forbidden"
+        }
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "status.sourceHash equals the independently built bundle manifest sourceHash",
+      "ok": true,
+      "detail": {
+        "statusSourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+        "bundleSourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112"
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "status generatedBundleHash / bundle.exportDigest equal the independently built exportDigest",
+      "ok": true,
+      "detail": {
+        "generatedBundleHash": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "bundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "expected": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa"
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "status sourceVersion is 1.3.0 and validation is ok with 0 failures / 20 warnings",
+      "ok": true,
+      "detail": {
+        "sourceVersion": "1.3.0",
+        "validation": {
+          "ok": true,
+          "failures": 0,
+          "warnings": 20,
+          "summary": {
+            "failures": 0,
+            "warnings": 20,
+            "byCode": {},
+            "criticalUnreviewed": 18
+          },
+          "coverageOk": false,
+          "reviewReady": false,
+          "releaseReady": false
+        }
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "raw packaged help source bytes and sha256 are unchanged across the benchmark",
+      "ok": true,
+      "detail": {
+        "before": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+        "after": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753"
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "packaged /api/v1/help/status reports packaged=true, offlinePackaged=true and packaged source origin",
+      "ok": true,
+      "detail": {
+        "packaged": true,
+        "offlinePackaged": true,
+        "origin": "module-relative-packaged-file",
+        "reason": "verified"
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "packaged status does not leak an absolute filesystem path",
+      "ok": true,
+      "detail": {
+        "leaked": false
+      }
+    },
+    {
+      "group": "honesty",
+      "name": "search meta: reviewed=false, pendingReview=18, coverage red, releaseReady=false, readOnly/noAction/writes=false/network=false, packaged=true",
+      "ok": true,
+      "detail": {
+        "schema": "shall.help.runtime.meta.v1",
+        "readOnly": true,
+        "noAction": true,
+        "writes": false,
+        "network": false,
+        "reviewed": false,
+        "coverageStatus": "red",
+        "coverageOk": false,
+        "pendingReview": 18,
+        "pendingReviewArticles": 23,
+        "releaseReady": false,
+        "offlinePackaged": true,
+        "packaged": true,
+        "packaging": {
+          "schema": "shall.help.runtime.packaging.v1",
+          "packaged": true,
+          "verified": true,
+          "reason": "verified",
+          "metadataPath": "help/help-package.json",
+          "metadataFound": true,
+          "metadataSchema": "shall.help.package.v1",
+          "metadataVersion": "1.0.0",
+          "metadataSha256": "52a4f8c40f479c2be8205d0e3213c9ac9d0665e57859b7f92bbf4450f6c70212",
+          "sourcePath": "docs/help/shall-help.v1.json",
+          "sourceSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+          "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112",
+          "sourceVersion": "1.3.0",
+          "bundlePath": "help/help-bundle.json",
+          "bundleSha256": "cd8e8df246fa6890970d488915ad203c8635c2671a8f21d691c3527d9866563a",
+          "bundleExportDigest": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+          "bundleVersion": "1.0.0",
+          "problems": []
+        },
+        "generatedBundleHash": "9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa",
+        "bundleSchema": "shall.help.bundle.v1",
+        "bundleVersion": "1.0.0",
+        "sourceSchema": "shall.help.source.v1",
+        "sourceVersion": "1.3.0",
+        "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112"
+      }
+    },
+    {
+      "group": "honesty",
+      "name": "packaged status reports reviewed=false, coverage red, pendingReview=18, releaseReady=false, packaged=true",
+      "ok": true,
+      "detail": {
+        "reviewed": false,
+        "coverageStatus": "red",
+        "pendingReview": 18,
+        "offlinePackaged": true,
+        "releaseReady": false
+      }
+    },
+    {
+      "group": "honesty",
+      "name": "all measured responses carry the same honest packaged meta block",
+      "ok": true,
+      "detail": {
+        "metaHonestyMismatchCount": 0,
+        "metaPackagedFalseCount": 0,
+        "metaOfflinePackagedFalseCount": 0,
+        "cacheControlMissingCount": 0
+      }
+    },
+    {
+      "group": "network",
+      "name": "fetch guard saw zero non-loopback/external fetch attempts",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "network",
+      "name": "every fetch through the guard targeted loopback (runtime or loopback IdP)",
+      "ok": true,
+      "detail": {
+        "calls": 2902,
+        "loopback": 2902,
+        "origins": {
+          "http://127.0.0.1:63580": 2900,
+          "http://127.0.0.1:49199": 2
+        }
+      }
+    },
+    {
+      "group": "network",
+      "name": "helpRuntime source contains no network client reference",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "network",
+      "name": "measured responses never claim network=true",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "group": "network",
+      "name": "pure searchHelp, helpRuntime.search and in-process app help search all succeed with global fetch throwing",
+      "ok": true,
+      "detail": {
+        "pureSearchUnderThrowingFetch": true,
+        "helpRuntimeSearchUnderThrowingFetch": true,
+        "inProcessAppSearchUnderThrowingFetch": true
+      }
+    },
+    {
+      "group": "writes",
+      "name": "no non-session SQLite table content changed across the help requests",
+      "ok": true,
+      "detail": {
+        "changedTables": [
+          "shall_account_sessions"
+        ],
+        "unexpected": []
+      }
+    },
+    {
+      "group": "writes",
+      "name": "help source file is untouched and responses declare readOnly/noAction/writes=false",
+      "ok": true,
+      "detail": {
+        "readOnly": true,
+        "noAction": true,
+        "writes": false,
+        "statusWrites": false
+      }
+    },
+    {
+      "group": "writes",
+      "name": "all write methods on the help search route are rejected with 403",
+      "ok": true,
+      "detail": {
+        "POST": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "PUT": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "PATCH": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "DELETE": {
+          "status": 403,
+          "code": "authz/forbidden"
+        }
+      }
+    },
+    {
+      "group": "version",
+      "name": "live packaged runtime /api/v1/health version is 0.1.0 (Development app)",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "app": "Shall Control Center Dev",
+        "version": "0.1.0",
+        "runtimeKind": null,
+        "dataDir": "<tempBase>/data"
+      }
+    },
+    {
+      "group": "version",
+      "name": "driver health dataDir is the disposable temp dataDir (never the owner profile)",
+      "ok": true,
+      "detail": {
+        "dataDir": "<tempBase>/data"
+      }
+    },
+    {
+      "group": "driver",
+      "name": "packaged runtime createHelpRuntime() default path reports packaged=true / offlinePackaged=true / reason verified / source 1.3.0",
+      "ok": true,
+      "detail": {
+        "packaged": true,
+        "offlinePackaged": true,
+        "reason": "verified",
+        "sourceVersion": "1.3.0",
+        "sourceHash": "d34987c250001d068794a1ef3af568a8040a44dd3aef5e73fef81d9e1c330112"
+      }
+    },
+    {
+      "group": "search",
+      "name": "packaged HTTP fixture benchmark: top-1 262/262 and top-3 262/262",
+      "ok": true,
+      "detail": {
+        "total": 262,
+        "top1Hit": 262,
+        "top3Hit": 262
+      }
+    },
+    {
+      "group": "latency",
+      "name": "packaged HTTP warm p95 < 200 ms",
+      "ok": true,
+      "detail": {
+        "samples": 2620,
+        "minMs": 2.3043,
+        "p50Ms": 8.0042,
+        "p95Ms": 107.466,
+        "maxMs": 1002.3988,
+        "meanMs": 25.0353
+      }
+    },
+    {
+      "group": "cleanup",
+      "name": "temp package/app/home/data/SQLite directory is a fresh os.tmpdir() directory, not the repo checkout or a .worktrees path",
+      "ok": true,
+      "detail": {
+        "tempDirectoryWasUnderOsTmpdir": true,
+        "wasInsideRepo": false
+      }
+    },
+    {
+      "group": "cleanup",
+      "name": "temp package/app/home/data/SQLite directory is removed after the run",
+      "ok": true,
+      "detail": {
+        "tempBaseRemoved": true
+      }
+    },
+    {
+      "group": "cleanup",
+      "name": "bundled-node driver exited and its explicit temp port is bindable again (no lingering server)",
+      "ok": true,
+      "detail": {
+        "childExited": true,
+        "portBindable": true
+      }
+    },
+    {
+      "group": "secretScan",
+      "name": "evidence contains no synthetic client secret and no session cookie value",
+      "ok": true,
+      "detail": {
+        "syntheticSecretPresent": false
+      }
+    },
+    {
+      "group": "secretScan",
+      "name": "evidence contains no host temp/repo checkout absolute path",
+      "ok": true,
+      "detail": {
+        "repoPathPresent": false,
+        "hostTempPathPresent": false
+      }
+    }
+  ],
+  "result": {
+    "ok": true,
+    "failedEvaluations": [],
+    "verdict": "PASS",
+    "totalEvaluations": 72,
+    "failedEvaluationCount": 0,
+    "driverEvaluations": 48,
+    "honesty": "Unreviewed fixture benchmark: not an independent content review; evidence written before assertions."
+  },
+  "error": null,
+  "limits": [
+    "Disposable macOS Development --channel development --no-dmg temp app built from this worktree at base 71b5ac52: not a DMG, not notarized, not a clean-install/upgrade target, not a Windows claim.",
+    "The packaged runtime modules (createApp, helpRuntime, helpCenter, helpBundle, loopback test IdP) are executed by the app's own bundled Node with a temp dataDir/SQLite; the native WKWebView host, macOS launcher UI and GUI search latency are NOT exercised by this slice (the v64 package test covers the launcher/CLI start).",
+    "Owner auth uses the synthetic loopback test IdP + temp SQLite/dataDir (no real Google, no real account, no owner profile, no external network); the runtime dataDir is distinct from HOME so the default owner profile is never touched.",
+    "Cold latency is the first help request inside a fresh packaged createApp instance in one bundled-node process (module/JIT/OS page cache warm), not a process cold start.",
+    "Warm p50/p95/max are one recorded run of 262 queries x 10 rounds = 2620 sequential HTTP requests on the recorded host; they vary with host load and are not a GUI/browser search latency claim.",
+    "No independent content review was performed: source.reviewed=false, coverage red, 18 critical articles pending review; benchmark.queries is the provisional fixture set (benchmark.reviewed=false). Top-1/top-3 are fixture relevance only.",
+    "No OS-level network firewall proof: global fetch is guarded to loopback and a throwing-fetch pass proves help search works with fetch disabled; no external fetch was attempted in the guarded run.",
+    "The auth session gate updates shall_account_sessions.last_seen_at/idle_expires_at on authenticated requests; only that pre-existing session-liveness change appears in the SQLite snapshot diff. No help payload is stored in SQLite and the help source file is unchanged."
+  ],
+  "packagedDriverResult": {
+    "schema": "shall.v10-h07.packaged-driver-result.v1",
+    "startedAt": "2026-12-23T03:11:41.586Z",
+    "finishedAt": "2026-12-23T03:13:00.491Z",
+    "ok": true,
+    "result": {
+      "ok": true,
+      "failedEvaluations": [],
+      "verdict": "PASS"
+    },
+    "evaluationCount": 48
+  }
+}
