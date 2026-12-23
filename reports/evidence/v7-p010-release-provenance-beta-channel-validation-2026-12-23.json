@@ -1,0 +1,345 @@
+{
+  "kind": "v7-p010-release-provenance-beta-channel-validation",
+  "task": "SW-544/P0-10/W378-G4-phase1/R05",
+  "status": "INDEPENDENT_VALIDATION \u2014 PASS (fixture/static, pure evaluator + real adapter); W378-G4 stays OPEN; no source edits",
+  "verdict": "W378-G4 phase 1 (w539 / f554281b, merged 7c7af8c2) independently verified: three distinct frozen channel plans with stable/development byte-identical to the V6.4 packaging helpers; complete beta attestation Verified with the full three-channel plan echoed; beta upgrade Limited for exact-candidate test; same-version different beta artifact Mismatched; beta placement mismatch (stable or development, and the reverse) Mismatched with placement findings; cross-channel available candidates over beta in both directions are channel_change Mismatched; unknown channels stay channel_unsupported; beta aliases normalize; policy channelPlan collisions across every channel pair fail closed with release-provenance/invalid-policy; distinct overrides evaluate and are echoed; a consistent single-team identity is still respected for beta; beta does not bypass signing/receipt gates; the real adapter maps beta observations to Verified and a stable channelSettings placement to Mismatched; the runtime route still observes no channel/build/commit (health claims ignored); pre-fix 5ff0e8ee rejects beta as channel_unsupported and silently accepts a colliding plan where the fixed evaluator Verifies beta and rejects the collision. No functional defect found. Two non-blocking findings: W544-F1 stale neighbouring docs/ledger (Low, docs), W544-O1 RELEASE_CHANNEL_PLAN key-order inconsistency (Info). Beta remains a declared, caller-attested model only \u2014 no runtime build/commit/channel/artifact observation, no beta packaging/install.",
+  "branch": "swarm/v7-p010-release-provenance-beta-channel-validation",
+  "worktree": ".worktrees/worker-544-beta-audit",
+  "worker": "w544-beta-audit",
+  "timeline": "tree-5b69afa374319480",
+  "planOwnerSession": "session-a7d34f07-38e5-4c38-acc8-cba035174500",
+  "baseCommit": "7c7af8c2a55d61b1181656cc86993a0de552e1e5",
+  "fixCommit": "f554281b01dbb3190b0535ff7600f829a2787b0b",
+  "preFixCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+  "asOf": "2026-12-23T09:54:20Z",
+  "sourceEdits": false,
+  "suitePass": true,
+  "findingsCount": 2,
+  "functionalDefects": 0,
+  "filesNew": [
+    "apps/local-runtime/test/v7-p010-release-provenance-beta-channel-validation.test.js",
+    "docs/implementation/workstreams/v7-p010-release-provenance-beta-channel-validation.md",
+    "reports/evidence/v7-p010-release-provenance-beta-channel-validation-2026-12-23.json"
+  ],
+  "underTest": {
+    "releaseProvenanceSha256": "da58bc29021261ae4fb02b0221a680d7bb612e1764695d412e6c1f8aed88b2bc",
+    "releaseProvenanceAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
+    "releaseRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
+    "updateCenterSha256": "bf0fdfb4bd9708d9e5feeef6882e6bec7029c46d98da10ecf2a4f968aecb013a",
+    "packagingHelpersSha256": "1509e72e9b15ac59370acbfdaec0d1396ac38b8ab030b37cae955d33c6079738",
+    "w539BetaChannelTestSha256": "6a1062dd2ab1d0dae470ad344193a05cf90c75ccdd19dfabce3b6c546721ec96",
+    "w539BetaChannelDocSha256": "a94241ce50753e60b9ef1f609a887da9927ee6b2e7353c5328b300f01fe938a3",
+    "thisValidationTestSha256": "fd335068cf3c1036ccd19d72530286b325feabf358caec5daecd2461093ad47b",
+    "thisValidationDocSha256": "0a73eeb379b2c0cabbf982617bd0877499694e690eb9246e7d65ac1d68011e4a"
+  },
+  "method": "Independent fixtures authored from the contract (version 4.2.0/build 420, synthetic commits/digests, one synthetic team/signer W544-TEAM-BETA/W544-SIGNER-BETA). Public evaluateReleaseProvenance / createReleaseProvenanceEvaluator for evaluator behavior; real mapReleaseProvenanceInput / evaluateReleaseProvenanceFromObservations with a manually built packaged beta observation object; real collectReleaseProvenanceObservations on the source checkout; real buildReleaseProvenanceResponse with a temp empty root and a health payload smuggling channel/build/commit/artifact claims; real CHANNELS/channelPlan from scripts/v64-package-helpers.mjs and UPDATE_CENTER_CHANNELS; pre-fix sensitivity imports git show 5ff0e8ee:packages/shall-product/src/releaseProvenance.js from a temp .mjs. No live packaged app, codesign, notarytool, Gatekeeper, network, database or owner data.",
+  "checks": {
+    "channelPlans": {
+      "channels": [
+        "stable",
+        "beta",
+        "development"
+      ],
+      "equalsUpdateCenterChannels": true,
+      "stableDevelopmentMatchPackagingHelpers": true,
+      "betaDefaults": {
+        "bundleId": "com.shall.controlcenter.beta",
+        "profileName": "shall-control-center-beta",
+        "port": 3999,
+        "appName": "Shall Control Center Beta"
+      },
+      "bundleIdDistinct": true,
+      "profileNameDistinct": true,
+      "portDistinct": true,
+      "portsValid": true,
+      "frozen": true,
+      "packagingHelperChannels": [
+        "stable",
+        "development"
+      ],
+      "packagingHelperRefusesBeta": true
+    },
+    "completeBeta": {
+      "status": "Verified",
+      "verified": true,
+      "exactCandidateMatch": true,
+      "testReceiptVerified": true,
+      "remedies": 0,
+      "allNineChecksVerified": true,
+      "candidateChannel": "beta",
+      "allRolesBeta": true,
+      "policyChannelPlanKeys": [
+        "stable",
+        "beta",
+        "development"
+      ],
+      "channelEvidencePlanEqualsReportPlan": true,
+      "noChannelUnsupportedAnywhere": true
+    },
+    "betaCompare": {
+      "upgradeKind": "upgrade",
+      "upgradeStatus": "Limited",
+      "upgradeFinding": "upgrade_requires_exact_candidate_test",
+      "upgradeNoAvailableChannelMismatch": true,
+      "sameVersionStatus": "Mismatched",
+      "sameVersionFinding": "same_version_different_artifact",
+      "sameVersionChannelIsolationStillVerified": true,
+      "noChannelUnsupported": true
+    },
+    "placementMismatch": {
+      "betaWithStablePlacement": "Mismatched",
+      "betaWithDevelopmentPlacement": "Mismatched",
+      "placementFindingCodes": [
+        "bundle_id_channel_mismatch",
+        "profile_channel_mismatch",
+        "port_channel_mismatch"
+      ],
+      "singleFieldPortOnly": "port_channel_mismatch",
+      "stableWithBetaPlacement": "Mismatched",
+      "betaCrossChannelCollisionFinding": "cross_channel_collision",
+      "noChannelUnsupported": true
+    },
+    "crossChannelAvailability": {
+      "pairs": [
+        "beta->stable",
+        "beta->development",
+        "stable->beta",
+        "development->beta"
+      ],
+      "allChannelChange": true,
+      "allMismatchedNotVerified": true,
+      "allUpdateFindingAvailableChannelMismatch": true,
+      "allChannelIsolationVerified": true,
+      "noChannelUnsupported": true
+    },
+    "unknownAndAliases": {
+      "unknownChannels": [
+        "nightly",
+        "CANARY",
+        "beta2",
+        "stable-lts",
+        ""
+      ],
+      "allMismatchedChannelUnsupportedInstalledChannelNull": true,
+      "betaAliasesVerified": [
+        "beta",
+        "BETA",
+        " Beta ",
+        "beTa\\t"
+      ],
+      "singleInstalledAliasVerified": true,
+      "existingAliasesPreserved": [
+        "Stable->stable",
+        "DEVELOPMENT->development",
+        "dev->development"
+      ]
+    },
+    "policyCollision": {
+      "collisionCases": 8,
+      "channelPairsCovered": [
+        "stable/beta",
+        "beta/development",
+        "stable/development"
+      ],
+      "fieldsCovered": [
+        "bundleId",
+        "profileName",
+        "port"
+      ],
+      "caseAndWhitespaceInsensitive": true,
+      "unusedChannelCollisionRejected": true,
+      "errorCode": "release-provenance/invalid-policy",
+      "messageNamesFieldAndBothChannels": true,
+      "invalidShapesFailClosed": [
+        "unknown channel key",
+        "null channel plan",
+        "string port",
+        "out-of-range port",
+        "unknown plan field"
+      ],
+      "distinctOverrideStatus": "Verified",
+      "distinctOverrideEchoedInPolicyAndChannelEvidence": true,
+      "swappedDistinctPortsVerified": true,
+      "factoryDistinctPolicyVerified": true,
+      "factoryCollidingPolicyEvaluateThrows": true,
+      "adapterEvaluationCollidingPolicyThrows": true
+    },
+    "teamIdentity": {
+      "consistentSingleTeamBetaVerified": true,
+      "sameTeamStableVerified": true,
+      "trustedAllowlistMatchVerified": true,
+      "wrongTrustedTeamMismatchedCode": "signing_team_untrusted",
+      "differentRunningTeamMismatchedIdentityFinding": "installed_running_mismatch",
+      "differentRunningTeamIdentityFindingFieldsIncludeSigning": true,
+      "channelIsolationStillVerified": true,
+      "noChannelUnsupported": true
+    },
+    "gates": {
+      "adHocBetaStatus": "Limited",
+      "adHocFinding": "signing_ad_hoc",
+      "failedReceiptBetaStatus": "Blocked",
+      "failedReceiptFinding": "test_receipt_failed",
+      "channelIsolationVerifiedBoth": true,
+      "noChannelUnsupported": true
+    },
+    "adapter": {
+      "completeBetaObservationsStatus": "Verified",
+      "mapContradictions": 0,
+      "mappedInstalledChannel": "beta",
+      "mappedInstalledPlacementEchoed": true,
+      "initialMissingRecords": [
+        "available",
+        "tested",
+        "testReceipt"
+      ],
+      "initialNoMissingInstalledFields": true,
+      "reportChannelIsolationEvidenceMatchesPolicy": true,
+      "stableChannelSettingsWithBetaPackageInfoStatus": "Mismatched",
+      "stableChannelSettingsContradiction": "channel_settings_channel_mismatch",
+      "stableChannelSettingsPlacementFindings": [
+        "bundle_id_channel_mismatch",
+        "profile_channel_mismatch",
+        "port_channel_mismatch"
+      ],
+      "noChannelUnsupported": true
+    },
+    "honestLimits": {
+      "evaluatorLimitsSayDeclaredChannelModelOnly": true,
+      "evaluatorLimitsSayNoBetaArtifactBuilt": true,
+      "evaluatorLimitsSayNoRuntimeRouteObservesBuildCommitChannelArtifact": true,
+      "evaluatorLimitsSayW378G4Open": true,
+      "adapterLimitsSayBetaModelCallerAttested": true,
+      "adapterLimitsSayNeverObservesRunningBuildCommitChannelArtifact": true,
+      "adapterLimitsSayW378G4RemainsOpen": true,
+      "adapterSourceHasNoBetaIdentityLiteral": true,
+      "adapterSourceHasNo3999": true,
+      "routeSourceNamesNoChannel": true,
+      "routeHealthSmuggledBetaClaimsIgnored": true,
+      "routeResponseStatus": "Unknown",
+      "routeResponseVerified": false,
+      "routeMissingRunningFieldsIncludeBuildCommitChannelArtifact": true,
+      "routeResponseOmitsBetaBundleIdAndPort": true,
+      "routeChannelIsolationStatus": "Unknown",
+      "sourceCheckoutKind": "source-checkout",
+      "sourceCheckoutPackageInfoNull": true,
+      "sourceCheckoutPackageManifestNull": true,
+      "sourceCheckoutMappedInput": {
+        "now": "2026-12-23T10:00:00.000Z"
+      },
+      "sourceCheckoutStatus": "Unknown",
+      "sourceCheckoutVerified": false
+    },
+    "preFixSensitivity": {
+      "preFixParent": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+      "oldChannels": [
+        "stable",
+        "development"
+      ],
+      "oldChannelPlanKeys": [
+        "stable",
+        "development"
+      ],
+      "oldBetaPlanAbsent": true,
+      "oldStableBaseline": "Verified",
+      "oldBetaStatus": "Mismatched",
+      "oldBetaFinding": "channel_unsupported",
+      "oldBetaInstalledChannel": null,
+      "fixedBetaStatus": "Verified",
+      "fixedBetaNoChannelUnsupported": true,
+      "oldCollisionPlanStableOnly": "Verified",
+      "oldCollisionPlanSilentlyAccepted": true,
+      "fixedCollisionPlanThrows": "release-provenance/invalid-policy",
+      "fixedCollisionMessageNamesPortStableDevelopment": true
+    }
+  },
+  "findings": [
+    {
+      "id": "W544-F1",
+      "severity": "Low",
+      "type": "documentation",
+      "status": "OPEN_DOC",
+      "title": "Neighbouring docs and the remediation ledger still describe beta as unsupported / channel_unsupported",
+      "detail": "w539 explicitly left these for the integrator; this validation confirms the wording is stale at base 7c7af8c2. docs/implementation/workstreams/v7-p010-release-provenance-adapter.md:234 says beta channel Mismatched channel_unsupported (core models stable|development only). docs/implementation/workstreams/v7-p010-release-provenance-runtime.md:64,82,101 says beta is channel_unsupported, models only stable|development, and lists only stable/development in the channel plan. docs/implementation/workstreams/v7-p012-update-signing-provenance-gate.md:63 says releaseProvenance still models only stable|development (beta stays channel_unsupported). docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md:67,138,216,350 says beta unsupported / beta stays channel_unsupported. Dated evidence snapshots reports/evidence/v7-p010-release-provenance-runtime-2026-12-23.json and reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json are stale snapshots of the same wording. No code or test asserts these sentences; focused suite green.",
+      "evidence": "grep -nE \"beta.*(channel_unsupported|unsupported)|stable\\|development\" on the cited docs; the same files were not edited by this validation.",
+      "recommendation": "Integrator updates the live ledger and current workstream docs; leave dated evidence snapshots as history. No source change required for the beta model."
+    },
+    {
+      "id": "W544-O1",
+      "severity": "Info",
+      "type": "cosmetic",
+      "status": "OPEN_OBSERVATION",
+      "title": "RELEASE_CHANNEL_PLAN key order differs from RELEASE_CHANNELS and the report echo order",
+      "detail": "The exported constant is built in the order stable, development, beta (releaseProvenance.js:69-91) while RELEASE_CHANNELS, UPDATE_CENTER_CHANNELS and report.policy.channelPlan / channelIsolation.evidence.channelPlan (built with RELEASE_CHANNELS.map) are stable, beta, development. Key sets and values are identical; only Object.keys/JSON property order differs, so a consumer stringifying the exported plan would see a different order than the report echo. No correctness effect and no test depends on the exported constant's key order.",
+      "evidence": "Object.keys(RELEASE_CHANNEL_PLAN) = ['stable','development','beta']; Object.keys(report.policy.channelPlan) = ['stable','beta','development']; focused tests pass.",
+      "recommendation": "Optional cleanup when the file is next touched: declare beta between stable and development or derive the plan by iterating RELEASE_CHANNELS."
+    }
+  ],
+  "tests": {
+    "newValidation": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-provenance-beta-channel-validation.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0,
+      "durationMs": 507
+    },
+    "focusedProvenance": {
+      "files": 16,
+      "runtimeFiles": 15,
+      "productFiles": 1,
+      "tests": 176,
+      "pass": 174,
+      "fail": 0,
+      "skipped": 2,
+      "skippedReason": "two opt-in Chromium live UI tests (SHALL_V10_P010_RELEASE_UI_VALIDATION / SHALL_V10_P010_RELEASE_UI_E2E not set)",
+      "cancelled": 0,
+      "exitCode": 0,
+      "durationMs": 12385
+    },
+    "productPackage": {
+      "command": "npm test -w packages/shall-product",
+      "tests": 1464,
+      "pass": 1464,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 36698
+    },
+    "localRuntimePackage": {
+      "command": "npm test -w apps/local-runtime",
+      "tests": 2688,
+      "pass": 2611,
+      "fail": 2,
+      "skipped": 75,
+      "exitCode": 1,
+      "failingTests": [
+        "v10-r01-real-source-manifest.test.js:467 main-generated evidence must be checked on that main branch \u2014 actual branch swarm/v7-p010-release-provenance-beta-channel-validation vs expected main (branch environment)",
+        "v7-p003-egress-consume-once-validation.test.js:965 W518 pre-fix sensitivity \u2014 main repo node_modules is available for the temp child (worktree environment)"
+      ],
+      "note": "Same two environmental failures recorded by w539; unrelated to releaseProvenance. All provenance/update/signing tests in the package suite passed."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "findings": 0,
+      "exitCode": 0,
+      "filesScanned": 2055,
+      "note": "secret scan passed: 2055 tracked text files, 0 findings (current tree only); scanned after the three new files were present, before final commit",
+      "commandOutput": "secret scan passed: 2055 tracked text files, 0 findings (current tree only)"
+    },
+    "syntaxCheck": {
+      "command": "node --check apps/local-runtime/test/v7-p010-release-provenance-beta-channel-validation.test.js",
+      "exitCode": 0
+    }
+  },
+  "limits": [
+    "Beta is a declared caller-attested channel model only: no runtime build/commit/channel/artifact observation, no beta app bundle/profile/port/artifact, no beta packaging or install. W378-G4 stays OPEN/PARTIAL; no release GO.",
+    "Synthetic caller-attested signing/team text only: no certificate chain, codesign, notarytool, Gatekeeper or Windows Authenticode verification.",
+    "No live packaged app, packaged UI, HTTP server, browser, database or owner data; route checks use buildReleaseProvenanceResponse with a temp empty root; adapter checks use manually built observation objects, not a real .app/help payload.",
+    "Pre-fix sensitivity is source-level (git show 5ff0e8ee into a temp .mjs); git is required and present; no unfixed service was run.",
+    "Findings W544-F1 and W544-O1 are recorded, not fixed; no source edits by this validation.",
+    "Full local-runtime suite red is environmental/pre-existing (branch=main guard; main-checkout node_modules for unrelated W518 temp child); product suite and all focused provenance tests are green."
+  ],
+  "commit": "reported to Lead (new files only on the validation branch; SHA is the branch tip after commit)"
+}
