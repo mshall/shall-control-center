@@ -414,6 +414,39 @@ function sealRestoredDurableJobCollections(db) {
   return { collections, counts };
 }
 
+/**
+ * Read the sealed outbox facts of the restored target. The four outbox tables
+ * are created by createApp (not by migrations), so a migrate-only fixture has
+ * no outbox and reports present:false with zero counts. After hardening a
+ * present outbox has no inflight/leased/dispatchable entry.
+ */
+function readRestoredOutboxFacts(db) {
+  const existing = new Set(databaseTableNames(db));
+  const counts = {
+    entries: 0, pending: 0, inflight: 0, acked: 0, failed: 0, conflict: 0,
+    leased: 0, dispatchable: 0, attachments: 0, attachmentsIncomplete: 0,
+  };
+  const present = existing.has('shall_offline_outbox');
+  if (!present) return { present: false, sealed: true, pendingReconciliation: true, counts };
+  counts.entries = Number(db.prepare('SELECT COUNT(*) AS c FROM shall_offline_outbox').get().c ?? 0);
+  for (const row of db.prepare('SELECT state, COUNT(*) AS c FROM shall_offline_outbox GROUP BY state').all()) {
+    if (Object.prototype.hasOwnProperty.call(counts, String(row.state))) counts[String(row.state)] = Number(row.c);
+  }
+  counts.leased = Number(db.prepare(
+    'SELECT COUNT(*) AS c FROM shall_offline_outbox WHERE lease_token IS NOT NULL OR lease_expires_at IS NOT NULL',
+  ).get().c ?? 0);
+  counts.dispatchable = Number(db.prepare(
+    "SELECT COUNT(*) AS c FROM shall_offline_outbox WHERE state = 'pending' AND (needs_reconcile = 0 OR next_attempt_at IS NOT NULL)",
+  ).get().c ?? 0);
+  if (existing.has('shall_offline_outbox_attachments')) {
+    counts.attachments = Number(db.prepare('SELECT COUNT(*) AS c FROM shall_offline_outbox_attachments').get().c ?? 0);
+    counts.attachmentsIncomplete = Number(db.prepare(
+      "SELECT COUNT(*) AS c FROM shall_offline_outbox_attachments WHERE state <> 'complete'",
+    ).get().c ?? 0);
+  }
+  return { present: true, sealed: true, pendingReconciliation: true, counts };
+}
+
 function runtimeCollectionCounts(collections) {
   const counts = {};
   for (const collection of RUNTIME_COLLECTION_NAMES) {
@@ -465,6 +498,7 @@ function buildRestoredRuntimeManifest({
   profileFiles,
   runtimeCollections,
   durableJobs,
+  outbox,
   databaseFile,
 }) {
   const runtimeCounts = runtimeCollectionCounts(runtimeCollections);
@@ -506,12 +540,19 @@ function buildRestoredRuntimeManifest({
         collections: durableJobs.collections,
         counts: durableJobCounts,
       },
+      outbox: {
+        present: outbox.present,
+        sealed: outbox.sealed,
+        pendingReconciliation: outbox.pendingReconciliation,
+        counts: outbox.counts,
+      },
       derivation: {
         schedules: 'actual restored schedules table rows, sealed inactive pending reconciliation',
         devices: 'actual restored devices table rows, sealed inactive pending reconciliation',
         approvals: 'actual restored approvals table rows, sealed inactive pending reconciliation',
         inFlightWrites: 'the restored product schema has no persisted in-flight-write table; zero rows',
         durableJobs: 'actual restored schedule_runs/schedule_occurrences rows; each sealed pending reconciliation with active=false, inFlight=false, replayable=false',
+        outbox: 'actual restored shall_offline_outbox rows: inflight becomes pending with needs_reconcile=1 and next_attempt_at=NULL; lease token/expiry are NULL; counts.inflight/leased/dispatchable must be 0',
         sealRule: 'planRuntimeRestore forces every restored record inactive pending reconciliation; revoked subjects stay revoked',
       },
     },
@@ -529,6 +570,8 @@ function buildRestoredRuntimeManifest({
     digest,
     counts: runtimeCounts,
     durableJobCounts,
+    outboxCounts: outbox.counts,
+    outbox,
   };
 }
 
@@ -582,6 +625,7 @@ export const ISOLATED_RESTORE_HARDENING_TABLES = Object.freeze([
   'permission_grants',
   'spending_authorizations',
   'compute_nodes',
+  'shall_offline_outbox',
 ]);
 
 const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
@@ -592,6 +636,7 @@ const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
 const HARDENING_SCRUB_COLUMNS = Object.freeze([
   'compute_nodes.worker_token_hash',
   'compute_nodes.worker_token_issued_at',
+  'shall_offline_outbox.lease_token',
 ]);
 
 // isSecretLikeFieldName is deliberately broad (it also catches ids, counters
@@ -676,14 +721,30 @@ const HARDENING_RULES = Object.freeze([
     params: () => [],
     invariant: 'SELECT COUNT(*) AS c FROM compute_nodes WHERE worker_token_hash IS NOT NULL OR worker_token_issued_at IS NOT NULL',
   },
+  {
+    table: 'shall_offline_outbox',
+    idColumn: 'seq',
+    columns: ['state', 'needs_reconcile', 'next_attempt_at', 'lease_token', 'lease_expires_at', 'updated_at'],
+    description: 'runtime-created outbox entries are sealed non-dispatching: inflight becomes pending with needs_reconcile=1 and next_attempt_at=NULL; lease token/expiry cleared on every row; failed/conflict/acked rows stay terminal',
+    sql: `UPDATE shall_offline_outbox SET
+        state = CASE WHEN state = 'inflight' THEN 'pending' ELSE state END,
+        needs_reconcile = CASE WHEN state IN ('pending', 'inflight') THEN 1 ELSE needs_reconcile END,
+        next_attempt_at = CASE WHEN state IN ('pending', 'inflight') THEN NULL ELSE next_attempt_at END,
+        lease_token = NULL,
+        lease_expires_at = NULL,
+        updated_at = CASE WHEN state IN ('pending', 'inflight') OR lease_token IS NOT NULL OR lease_expires_at IS NOT NULL THEN ? ELSE updated_at END
+      WHERE state IN ('pending', 'inflight') OR lease_token IS NOT NULL OR lease_expires_at IS NOT NULL`,
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM shall_offline_outbox WHERE state = 'inflight' OR lease_token IS NOT NULL OR lease_expires_at IS NOT NULL OR (state = 'pending' AND (needs_reconcile <> 1 OR next_attempt_at IS NOT NULL))",
+  },
 ]);
 
-function tableRowDigestMap(db, table) {
-  const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)} ORDER BY id`).all();
+function tableRowDigestMap(db, table, idColumn = 'id') {
+  const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)} ORDER BY ${quoteIdent(idColumn)}`).all();
   const map = new Map();
   for (const row of rows) {
     const json = JSON.stringify({ ...row });
-    map.set(String(row.id), { sha256: sha256Hex(json), bytes: Buffer.byteLength(json, 'utf8') });
+    map.set(String(row[idColumn]), { sha256: sha256Hex(json), bytes: Buffer.byteLength(json, 'utf8') });
   }
   return map;
 }
@@ -749,9 +810,10 @@ function applyRestoreHardening(db, { at } = {}) {
         });
         continue;
       }
-      const before = tableRowDigestMap(db, rule.table);
+      const idColumn = rule.idColumn ?? 'id';
+      const before = tableRowDigestMap(db, rule.table, idColumn);
       const result = db.prepare(rule.sql).run(...rule.params(timestamp));
-      const after = tableRowDigestMap(db, rule.table);
+      const after = tableRowDigestMap(db, rule.table, idColumn);
       if (before.size !== after.size) {
         throw new Error(`hardening ${rule.table} changed the row count (${before.size} -> ${after.size})`);
       }
@@ -1834,6 +1896,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
   let actualSummary;
   let actualRuntimeCollections;
   let actualDurableJobs;
+  let actualOutbox;
   try {
     db = new DatabaseSync(`${pathToFileURL(dbPath).href}?immutable=1`, { readOnly: true });
     actualSchema = schemaInfo(db);
@@ -1843,6 +1906,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
       currentSecurity: report.securitySnapshot?.current ?? {},
     });
     actualDurableJobs = sealRestoredDurableJobCollections(db);
+    actualOutbox = readRestoredOutboxFacts(db);
   } catch (error) {
     if (error instanceof IsolatedRestoreError) throw error;
     tampered(`sealed runtime manifest could not re-read the restored DB: ${error.message}`);
@@ -1970,6 +2034,18 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     || canonicalJson(durableJobs.counts) !== canonicalJson(actualDurableJobs.counts)) {
     tampered('sealed runtime manifest durable job collections do not match the restored runtime tables');
   }
+  const outbox = runtime.outbox;
+  if (!isPlainObject(outbox) || outbox.sealed !== true || outbox.pendingReconciliation !== true
+    || typeof outbox.present !== 'boolean' || !isPlainObject(outbox.counts)) {
+    tampered('sealed runtime manifest outbox facts are missing or not sealed');
+  }
+  if (outbox.present !== actualOutbox.present
+    || canonicalJson(outbox.counts) !== canonicalJson(actualOutbox.counts)) {
+    tampered('sealed runtime manifest outbox counts do not match the restored runtime tables');
+  }
+  if (actualOutbox.counts.inflight !== 0 || actualOutbox.counts.leased !== 0 || actualOutbox.counts.dispatchable !== 0) {
+    tampered('restored outbox rows are still inflight, leased or dispatchable');
+  }
   return {
     ok: true,
     schema: manifest.schema,
@@ -1990,6 +2066,8 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     runtimeCounts: actualCounts,
     durableJobCounts: actualDurableJobs.counts,
     durableJobCollections: actualDurableJobs.collections,
+    outboxCounts: actualOutbox.counts,
+    outbox: { present: actualOutbox.present, counts: actualOutbox.counts },
   };
 }
 
@@ -2556,7 +2634,8 @@ export function restoreFullDatabaseBackup({
         schedules: 'no enabled/next_run_at columns exist at this schema; the sealed manifest sets enabled=false and nextRunAt=null',
         devices: 'no active/trusted columns exist; state=revoked + revoked_at is the physical inactive form',
         scheduleJobs: 'schedule_runs/schedule_occurrences have no pending_reconciliation enum value; physical status is cancelled and the sealed manifest state is pending_reconciliation',
-        inFlightWrites: 'no persisted in-flight-write table exists in this schema; the sealed inFlightWrites collection remains []',
+        inFlightWrites: 'no generic persisted in-flight-write table exists; the createApp offline outbox is sealed separately in runtime.outbox',
+        outbox: 'createApp-created shall_offline_outbox: pending rows get needs_reconcile=1 and next_attempt_at=NULL, inflight becomes pending, and lease_token/lease_expires_at are cleared on every row; terminal states stay terminal and runtime.outbox counts prove 0 inflight/leased/dispatchable',
       },
     };
     const dataComparison = {
@@ -2682,16 +2761,19 @@ export function restoreFullDatabaseBackup({
     let runtimeManifestDigest = null;
     let runtimeCounts = null;
     let durableJobCounts = null;
+    let outboxCounts = null;
     if (schemaVerified) {
       const runtimeDb = new DatabaseSync(`${pathToFileURL(finalDbPath).href}?immutable=1`, { readOnly: true });
       let runtimeCollections;
       let durableJobs;
+      let outbox;
       try {
         runtimeCollections = sealRestoredRuntimeCollections(runtimeDb, {
           backupSecurity: internal.security,
           currentSecurity: currentSecuritySnapshot ?? {},
         });
         durableJobs = sealRestoredDurableJobCollections(runtimeDb);
+        outbox = readRestoredOutboxFacts(runtimeDb);
       } finally {
         runtimeDb.close();
       }
@@ -2702,12 +2784,14 @@ export function restoreFullDatabaseBackup({
         profileFiles: readRestoredProfileFileFacts(target, internal.meta.profile.files),
         runtimeCollections,
         durableJobs,
+        outbox,
         databaseFile: internal.meta.db.targetName,
       });
       runtimeManifest = built.manifest;
       runtimeManifestDigest = built.digest;
       runtimeCounts = built.counts;
       durableJobCounts = built.durableJobCounts;
+      outboxCounts = built.outboxCounts;
     }
     const runtimeSnapshot = runtimeManifest !== null
       ? {
@@ -2716,6 +2800,7 @@ export function restoreFullDatabaseBackup({
         sealDigest: runtimeManifestDigest,
         restoredTableRows: runtimeCounts,
         durableJobCounts,
+        outboxCounts,
       }
       : {
         sealed: false,
@@ -2730,6 +2815,7 @@ export function restoreFullDatabaseBackup({
           schedule_runs: restoredTableRows('schedule_runs'),
           schedule_occurrences: restoredTableRows('schedule_occurrences'),
         },
+        outboxCounts: null,
       };
     const reportBase = {
       schema: ISOLATED_RESTORE_REPORT_SCHEMA,
@@ -2860,6 +2946,7 @@ export function restoreFullDatabaseBackup({
         manifestSealDigest: runtimeManifestDigest,
         counts: runtimeCounts,
         durableJobCounts,
+        outboxCounts,
       },
       profileFiles: {
         restored: internal.meta.profile.files.length,

@@ -61,6 +61,7 @@ export const RESTORE_DRILL_HARDENING_TABLES = Object.freeze([
   'permission_grants',
   'spending_authorizations',
   'compute_nodes',
+  'shall_offline_outbox',
 ]);
 export const RESTORE_DRILL_DURABLE_JOB_COLLECTIONS = Object.freeze([
   'schedule_runs',
@@ -2004,10 +2005,44 @@ function checkRuntime(input, add) {
     }
   }
 
+  // Optional sealed outbox facts emitted for targets that contain the
+  // createApp-created shall_offline_outbox tables. A present outbox must have
+  // zero inflight/leased/dispatchable rows and stay explicitly sealed.
+  const outbox = isPlainObject(input.targetAfter?.outbox) ? input.targetAfter.outbox : null;
+  let outboxCounts = null;
+  if (outbox) {
+    if (!isPlainObject(outbox.counts)) {
+      add(I.RUNTIME_MANIFEST_MISSING, 'targetAfter.outbox counts must be an object');
+      structural = false;
+    } else {
+      outboxCounts = outbox.counts;
+      if (outbox.sealed !== true || outbox.pendingReconciliation !== true) {
+        add(I.RUNTIME_MANIFEST_MISSING, 'targetAfter.outbox must be sealed and pending reconciliation');
+        structural = false;
+      }
+      for (const field of ['inflight', 'leased', 'dispatchable']) {
+        if (outbox.counts[field] !== 0) {
+          const value = {
+            code: I.RUNTIME_ACTIVE,
+            collection: 'outbox',
+            index: null,
+            id: null,
+            field,
+            expected: 0,
+            actual: outbox.counts[field] ?? null,
+          };
+          violations.push(value);
+          add(I.RUNTIME_ACTIVE, `restored outbox ${field} count must be 0`, value);
+        }
+      }
+    }
+  }
+
   return {
     allInactive: structural && violations.length === 0,
     counts,
     durableJobCounts,
+    outboxCounts,
     violations,
   };
 }

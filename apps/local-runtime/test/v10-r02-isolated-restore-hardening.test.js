@@ -41,6 +41,9 @@ import {
   grantAccountConsent,
 } from '../../../packages/shall-product/src/accountSecurity.js';
 import { ScheduleService } from '../../../packages/shall-product/src/schedules.js';
+import { OfflineOutboxService } from '../../../packages/shall-product/src/offlineOutbox.js';
+import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
+import { createApp } from '../src/app.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../../packages/shall-store/migrations/', import.meta.url));
@@ -277,7 +280,8 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
   assert.deepEqual(
     report.hardening.transformations.map((entry) => [entry.table, entry.changedCount]),
     [['schedules', 1], ['schedule_runs', 2], ['schedule_occurrences', 2], ['devices', 3],
-      ['approvals', 2], ['permission_grants', 1], ['spending_authorizations', 1], ['compute_nodes', 2]],
+      ['approvals', 2], ['permission_grants', 1], ['spending_authorizations', 1], ['compute_nodes', 2],
+      ['shall_offline_outbox', 0]],
   );
   assert.deepEqual(
     report.hardening.transformations.find((entry) => entry.table === 'devices').changedRows,
@@ -394,6 +398,11 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
   assert.equal(manifest.runtime.sealed, true);
   assert.deepEqual(manifest.runtime.counts, { schedules: 2, devices: 4, approvals: 4, inFlightWrites: 0 });
   assert.deepEqual(manifest.runtime.durableJobs.counts, { schedule_runs: 3, schedule_occurrences: 4 });
+  assert.equal(manifest.runtime.outbox.present, false);
+  assert.deepEqual(manifest.runtime.outbox.counts, {
+    entries: 0, pending: 0, inflight: 0, acked: 0, failed: 0, conflict: 0,
+    leased: 0, dispatchable: 0, attachments: 0, attachmentsIncomplete: 0,
+  });
   assert.deepEqual(manifest.runtime.durableJobs.collections.schedule_runs.map((record) => record.id).sort(),
     ['run_done', 'run_queued', 'run_running']);
   assert.deepEqual(manifest.runtime.durableJobs.collections.schedule_occurrences.map((record) => record.id).sort(),
@@ -664,4 +673,134 @@ test('SW-574/R02 negative controls: hardening failure rolls back, G6 unrecorded 
   assert.equal(credential.threw, true);
   assert.equal(credential.code, E.CREDENTIAL_COLUMN_UNHANDLED);
   assert.equal(existsSync(targetCredential), false);
+});
+
+test('SW-574/R02 createApp-created tables: outbox lease token scrubbed, entries sealed non-dispatching, counts in sealed manifest', {
+  timeout: 300_000,
+}, async (t) => {
+  // Regression for the real runtime schema: createApp adds shall_offline_outbox
+  // (and other runtime tables) beyond the 68 migrations. A migrate-only
+  // fixture cannot see shall_offline_outbox.lease_token.
+  const root = mkdtempSync(join(tmpdir(), 'shall-w574-createapp-outbox-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const live = join(root, 'live');
+  mkdirSync(live, { mode: 0o700 });
+  const dbPath = join(live, 'runtime.sqlite');
+  let runtime = null;
+  let accountId;
+  try {
+    runtime = createApp({
+      dbPath, dataDir: live, autoStartScheduler: false, v7WatchdogTickMs: 0, v7HostResourceFacts: () => ({}),
+    });
+    const db = runtime.db;
+    const bootstrap = runtime.bootstrap;
+
+    // Grant the account consent ledger the restore gate requires.
+    const migration = new AccountMigrationService(db, {
+      verifyIdentity: async (_confirmation, claim) => ({
+        verified: true, issuer: claim.issuer, subject: claim.subject,
+        verifiedAt: new Date().toISOString(), method: 'w574-synthetic-test-identity',
+      }),
+    });
+    let ownerAccount = db.prepare('SELECT id FROM shall_accounts WHERE user_id = ?').get(bootstrap.owner.id);
+    if (!ownerAccount) ownerAccount = migration.ensureAccountForUser(bootstrap.owner.id);
+    accountId = typeof ownerAccount === 'string' ? ownerAccount : ownerAccount.id;
+    ensureAccountSecurityState(db, { accountId, at: '2026-12-23T09:00:00.000Z' });
+    grantAccountConsent(db, { accountId, actor: 'owner:w574', at: '2026-12-23T09:00:01.000Z' });
+
+    // Real outbox rows: one plain pending entry and one leased/inflight entry.
+    const outbox = runtime.offlineOutbox;
+    outbox.enqueue({
+      commandId: 'w574-outbox-pending', kind: 'prompt.create', scopeType: 'project', scopeId: 'p1',
+      payload: { text: 'synthetic pending outbox row' }, now: new Date('2026-12-23T09:01:00.000Z'),
+    });
+    outbox.enqueue({
+      commandId: 'w574-outbox-inflight', kind: 'prompt.create', scopeType: 'project', scopeId: 'p1',
+      payload: { text: 'synthetic inflight outbox row' }, now: new Date('2026-12-23T09:01:00.000Z'),
+    });
+    db.prepare(`UPDATE shall_offline_outbox SET state = 'inflight', lease_token = ?, lease_expires_at = ?,
+      needs_reconcile = 0, next_attempt_at = ? WHERE command_id = ?`).run(
+      'W574_OFFLINE_OUTBOX_LEASE_TOKEN_MARKER', '2026-12-23T09:30:00.000Z', '2026-12-23T09:01:00.000Z',
+      'w574-outbox-inflight',
+    );
+
+    writeFileSync(join(live, 'brand.json'), '{"name":"W574 CreateApp Brand"}');
+    chmodSync(join(live, 'brand.json'), 0o600);
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+  } finally {
+    try { runtime?.closeOfflineOutboxes?.(); } catch { /* best effort */ }
+    try { runtime?.db?.close?.(); } catch { /* already closed */ }
+  }
+
+  const outDir = join(root, 'archives');
+  mkdirSync(outDir, { mode: 0o700 });
+  const created = createFullDatabaseBackup({
+    dbPath, dataDir: live, outDir, passphrase: PASSPHRASE,
+    now: new Date(BACKUP_ISO),
+  });
+  const targetDir = join(root, 'createapp-restored');
+  const restored = restoreFullDatabaseBackup({
+    archivePath: created.archivePath, passphrase: PASSPHRASE, targetDir,
+    liveDataDir: live, confirm: true, accountId, now: new Date(RESTORE_ISO),
+  });
+  assert.equal(restored.ok, true);
+  assert.equal(restored.complete, true);
+  assert.equal(restored.outcome, 'restored_and_schema_verified');
+  assert.equal(restored.hardening.credentialScan.scrubbedColumns.includes('shall_offline_outbox.lease_token'), true);
+  assert.equal(restored.hardening.credentialScan.secretLikeColumns.includes('shall_offline_outbox.lease_token'), true);
+  const outboxTransform = restored.hardening.transformations.find((entry) => entry.table === 'shall_offline_outbox');
+  assert.equal(outboxTransform.present, true);
+  assert.equal(outboxTransform.changedCount, 2);
+  assert.deepEqual(outboxTransform.changedRows, ['1', '2']);
+
+  const manifest = restored.report.runtimeManifest;
+  assert.equal(manifest.runtime.outbox.present, true);
+  assert.equal(manifest.runtime.outbox.sealed, true);
+  assert.equal(manifest.runtime.outbox.pendingReconciliation, true);
+  assert.deepEqual(manifest.runtime.outbox.counts, {
+    entries: 2, pending: 2, inflight: 0, acked: 0, failed: 0, conflict: 0,
+    leased: 0, dispatchable: 0, attachments: 0, attachmentsIncomplete: 0,
+  });
+  assert.equal(restored.report.runtimeSnapshot.outboxCounts.entries, 2);
+  assert.equal(readReceipts(targetDir)[1].runtime.outboxCounts.dispatchable, 0);
+  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir });
+  assert.deepEqual(verifiedManifest.outboxCounts, manifest.runtime.outbox.counts);
+  assert.equal(verifiedManifest.outbox.present, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+
+  const targetDbPath = join(targetDir, 'runtime.sqlite');
+  const db = new DatabaseSync(targetDbPath, { readOnly: true });
+  try {
+    const rows = db.prepare(`SELECT command_id, state, needs_reconcile, next_attempt_at, lease_token, lease_expires_at
+      FROM shall_offline_outbox ORDER BY command_id`).all()
+      .map((row) => ({ ...row }));
+    assert.deepEqual(rows, [
+      { command_id: 'w574-outbox-inflight', state: 'pending', needs_reconcile: 1, next_attempt_at: null, lease_token: null, lease_expires_at: null },
+      { command_id: 'w574-outbox-pending', state: 'pending', needs_reconcile: 1, next_attempt_at: null, lease_token: null, lease_expires_at: null },
+    ]);
+    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM shall_offline_outbox WHERE state = 'inflight'").get().c, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM shall_offline_outbox WHERE lease_token IS NOT NULL OR lease_expires_at IS NOT NULL').get().c, 0);
+  } finally {
+    db.close();
+  }
+  assert.equal(readFileSync(targetDbPath).includes(Buffer.from('W574_OFFLINE_OUTBOX_LEASE_TOKEN_MARKER')), false);
+
+  // The real OutboxService cannot claim a restored entry: no candidate is
+  // dispatchable and no executor call happens.
+  const dispatchDb = new DatabaseSync(targetDbPath);
+  let executorCalls = 0;
+  try {
+    const restoredOutbox = new OfflineOutboxService(dispatchDb);
+    const result = await restoredOutbox.dispatchNext({
+      now: '2026-12-23T12:00:00.000Z',
+      executor: { execute: async () => { executorCalls += 1; return { status: 'acked' }; } },
+    });
+    assert.equal(result.dispatched, false);
+    assert.equal(executorCalls, 0);
+    assert.equal(dispatchDb.prepare('SELECT state FROM shall_offline_outbox WHERE command_id = ?').get('w574-outbox-inflight').state, 'pending');
+    assert.equal(dispatchDb.prepare('SELECT COUNT(*) AS c FROM shall_offline_outbox WHERE state = ?').get('inflight').c, 0);
+    assert.equal(dispatchDb.prepare('SELECT COUNT(*) AS c FROM shall_offline_outbox WHERE lease_token IS NOT NULL').get().c, 0);
+  } finally {
+    dispatchDb.close();
+  }
 });
