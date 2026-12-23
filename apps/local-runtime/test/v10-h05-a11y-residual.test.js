@@ -75,9 +75,11 @@ test('w371 modal focus return: openModal captures a stable opener key and closeM
 
 test('w371 CSS targets: Help search focus-visible ring is >=2px and the 390px goal button keeps a >=24px hit area', () => {
   assert.ok(CSS.includes('#v3-help-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }'), 'visible 2px accent ring on the Help search input');
-  assert.ok(CSS.includes('#v3-goal-button { flex-shrink: 0; min-width: 24px; min-height: 24px; }'), 'goal button cannot shrink below 24px at the 390px breakpoint');
+  assert.ok(CSS.includes('.composer-bar { flex-wrap: wrap; row-gap: 4px; }'), 'w392: narrow composer row can wrap instead of overflowing');
+  assert.ok(CSS.includes('.composer-left { flex-wrap: wrap; max-width: 100%; }'), 'w392: narrow composer-left can wrap its controls');
+  assert.ok(CSS.includes('#v3-goal-button { flex-shrink: 1; min-width: 24px; max-width: 100%; min-height: 24px; }'), 'goal button can shrink into the wrapped row but cannot go below 24px at the 390px breakpoint');
   // The new rules stay inside the <=520px media query and use theme tokens only.
-  const idx = CSS.indexOf('#v3-goal-button { flex-shrink: 0; min-width: 24px; min-height: 24px; }');
+  const idx = CSS.indexOf('#v3-goal-button { flex-shrink: 1; min-width: 24px; max-width: 100%; min-height: 24px; }');
   const before = CSS.slice(0, idx);
   assert.ok(before.lastIndexOf('@media (max-width: 520px)') > before.lastIndexOf('@media (max-width: 480px)'), 'goal button rule sits in a <=520px media block');
   const stopCss = CSS.slice(CSS.indexOf('V10 H05 w371 residual targets'));

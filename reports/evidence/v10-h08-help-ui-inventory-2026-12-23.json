@@ -2,25 +2,26 @@
   "schema": "shall.evidence.v1",
   "id": "v10-h08-help-ui-inventory-2026-12-23",
   "kind": "v10-h08-help-ui-inventory",
-  "workstream": "V10 H08 rendered-UI help-hook inventory — SW-351 H04/H08 remaining-hooks re-run after the w338 expansion",
-  "task": "SW-351 / H04 / H08 (re-run of SW-338 inventory)",
-  "worker": "w351-help-hooks2 (re-run of w338 inventory)",
-  "branch": "swarm/v10-h08-help-hooks-remaining",
-  "baseCommit": "2a96656",
-  "worktree": ".worktrees/worker-351-help-hooks2",
+  "workstream": "V10 H08 rendered-UI help-hook inventory — SW-388 H04/H08 re-run after Stop Control contextual Help hooks (and w384 Stop Control a11y fixes)",
+  "task": "SW-388 / H04 / H08 (re-run of SW-351 inventory)",
+  "worker": "w388-stop-help (re-run of w351 inventory)",
+  "branch": "swarm/v10-h04-stop-control-ui-help",
+  "baseCommit": "13b44d5",
+  "worktree": ".worktrees/worker-388-stop-help",
   "timeline": {
     "treeId": "tree-5b69afa374319480",
     "tasks": [
-      "SW-351",
+      "SW-388",
       "H04",
-      "H08"
+      "H08",
+      "H05"
     ]
   },
-  "startedAt": "2026-12-23T00:46:32.642Z",
-  "finishedAt": "2026-12-23T00:47:25.438Z",
+  "startedAt": "2026-12-23T02:34:41.237Z",
+  "finishedAt": "2026-12-23T02:35:36.426Z",
   "ok": true,
   "optInEnv": "SHALL_V10_HELP_UI_INVENTORY=1",
-  "command": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json SHALL_V10_HELP_UI_INVENTORY_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
+  "command": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
   "browser": {
     "engine": "chromium",
     "headless": true,
@@ -32,7 +33,7 @@
     "colorScheme": "light"
   },
   "runtime": {
-    "port": 64090,
+    "port": 60586,
     "db": "temp SQLite file (real migrations)",
     "dbIsTemp": true,
     "dataDirIsTemp": true,
@@ -50,18 +51,18 @@
     "syntheticOnly": true,
     "projectId": "prj_w303_synthetic_help_inventory",
     "projectName": "W303 Synthetic Inventory Project",
-    "goalId": "goal_a2f5859cf7213eea68",
-    "queuedPromptId": "pr_0c9c0497",
+    "goalId": "goal_f47fb62b94dad2ace3",
+    "queuedPromptId": "pr_2121bca6",
     "seededVia": "same-origin fetch with the signed-in owner cookie",
     "queuedPromptStatus": "queued"
   },
   "counts": {
-    "totalControls": 924,
-    "withHelpHook": 887,
+    "totalControls": 925,
+    "withHelpHook": 888,
     "missingHelpHooks": 37,
     "helpHookCoveragePercent": 96,
     "helpHookKinds": {
-      "dataHelpId": 887,
+      "dataHelpId": 888,
       "ariaDescribedByToHelp": 0
     },
     "surfacesWithControls": 73,
@@ -84,14 +85,14 @@
       "settings:canonical-registry",
       "dialog:account-menu"
     ],
-    "consequential": 153,
-    "disabled": 19,
+    "consequential": 154,
+    "disabled": 18,
     "ok": false,
     "status": "RED"
   },
   "inventory": {
     "schema": "shall.v10.help-ui-inventory.v1",
-    "generatedAt": "2026-12-23T00:47:25.391Z",
+    "generatedAt": "2026-12-23T02:35:36.357Z",
     "fields": [
       "surfaceId",
       "label",
@@ -111,14 +112,14 @@
       "disabled": "HTML disabled or aria-disabled=true"
     },
     "surfaceCount": 74,
-    "controlCount": 924,
+    "controlCount": 925,
     "coverage": {
-      "totalControls": 924,
-      "withHelpHook": 887,
+      "totalControls": 925,
+      "withHelpHook": 888,
       "missingHelpHooks": 37,
       "helpHookCoveragePercent": 96,
       "helpHookKinds": {
-        "dataHelpId": 887,
+        "dataHelpId": 888,
         "ariaDescribedByToHelp": 0
       },
       "surfacesWithControls": 73,
@@ -141,8 +142,8 @@
         "settings:canonical-registry",
         "dialog:account-menu"
       ],
-      "consequential": 153,
-      "disabled": 19,
+      "consequential": 154,
+      "disabled": 18,
       "ok": false,
       "status": "RED"
     },
@@ -215,7 +216,7 @@
         "view": "chat",
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-01-chat.png",
+        "screenshot": null,
         "controlCount": 4,
         "withHelpHook": 4,
         "missingHelpHooks": 0,
@@ -230,7 +231,7 @@
         "view": "code",
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-02-code.png",
+        "screenshot": null,
         "controlCount": 10,
         "withHelpHook": 10,
         "missingHelpHooks": 0,
@@ -290,7 +291,7 @@
         "view": "game",
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-03-game.png",
+        "screenshot": null,
         "controlCount": 4,
         "withHelpHook": 4,
         "missingHelpHooks": 0,
@@ -395,7 +396,7 @@
         "view": "goals",
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-04-goals.png",
+        "screenshot": null,
         "controlCount": 7,
         "withHelpHook": 7,
         "missingHelpHooks": 0,
@@ -410,7 +411,7 @@
         "view": "queue",
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-05-queue.png",
+        "screenshot": null,
         "controlCount": 2,
         "withHelpHook": 2,
         "missingHelpHooks": 0,
@@ -425,7 +426,7 @@
         "view": "backlog",
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-06-backlog.png",
+        "screenshot": null,
         "controlCount": 16,
         "withHelpHook": 16,
         "missingHelpHooks": 0,
@@ -440,7 +441,7 @@
         "view": "progress",
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-07-progress.png",
+        "screenshot": null,
         "controlCount": 13,
         "withHelpHook": 13,
         "missingHelpHooks": 0,
@@ -455,7 +456,7 @@
         "view": "actions",
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-08-action-required.png",
+        "screenshot": null,
         "controlCount": 1,
         "withHelpHook": 1,
         "missingHelpHooks": 0,
@@ -486,11 +487,11 @@
         "tab": "discover",
         "settingsKey": null,
         "screenshot": null,
-        "controlCount": 176,
-        "withHelpHook": 176,
+        "controlCount": 175,
+        "withHelpHook": 175,
         "missingHelpHooks": 0,
-        "consequential": 38,
-        "disabled": 3
+        "consequential": 37,
+        "disabled": 2
       },
       {
         "surfaceId": "view:plugins:health",
@@ -500,7 +501,7 @@
         "view": "plugins",
         "tab": "health",
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-09-plugins-health.png",
+        "screenshot": null,
         "controlCount": 138,
         "withHelpHook": 138,
         "missingHelpHooks": 0,
@@ -890,11 +891,11 @@
         "view": null,
         "tab": null,
         "settingsKey": "v7-controls",
-        "screenshot": "v10-help-ui-inventory-10-settings-v7-controls.png",
-        "controlCount": 15,
-        "withHelpHook": 15,
+        "screenshot": null,
+        "controlCount": 17,
+        "withHelpHook": 17,
         "missingHelpHooks": 0,
-        "consequential": 0,
+        "consequential": 2,
         "disabled": 0
       },
       {
@@ -905,7 +906,7 @@
         "view": null,
         "tab": null,
         "settingsKey": "v7-data",
-        "screenshot": "v10-help-ui-inventory-11-settings-v7-data.png",
+        "screenshot": null,
         "controlCount": 41,
         "withHelpHook": 41,
         "missingHelpHooks": 0,
@@ -920,7 +921,7 @@
         "view": null,
         "tab": null,
         "settingsKey": "v7-mission",
-        "screenshot": "v10-help-ui-inventory-12-settings-v7-mission.png",
+        "screenshot": null,
         "controlCount": 20,
         "withHelpHook": 20,
         "missingHelpHooks": 0,
@@ -935,7 +936,7 @@
         "view": null,
         "tab": null,
         "settingsKey": "schedules",
-        "screenshot": "v10-help-ui-inventory-13-settings-schedules.png",
+        "screenshot": null,
         "controlCount": 28,
         "withHelpHook": 28,
         "missingHelpHooks": 0,
@@ -950,7 +951,7 @@
         "view": null,
         "tab": null,
         "settingsKey": "remote-control",
-        "screenshot": "v10-help-ui-inventory-14-settings-remote-control.png",
+        "screenshot": null,
         "controlCount": 20,
         "withHelpHook": 20,
         "missingHelpHooks": 0,
@@ -965,7 +966,7 @@
         "view": null,
         "tab": null,
         "settingsKey": "v7-routing",
-        "screenshot": "v10-help-ui-inventory-15-settings-v7-routing.png",
+        "screenshot": null,
         "controlCount": 39,
         "withHelpHook": 39,
         "missingHelpHooks": 0,
@@ -1040,7 +1041,7 @@
         "view": null,
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-16-dialog-emergency.png",
+        "screenshot": null,
         "controlCount": 9,
         "withHelpHook": 9,
         "missingHelpHooks": 0,
@@ -1055,7 +1056,7 @@
         "view": null,
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-17-dialog-emergency-review.png",
+        "screenshot": null,
         "controlCount": 6,
         "withHelpHook": 6,
         "missingHelpHooks": 0,
@@ -1145,7 +1146,7 @@
         "view": null,
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-18-dialog-goal-delete.png",
+        "screenshot": null,
         "controlCount": 3,
         "withHelpHook": 3,
         "missingHelpHooks": 0,
@@ -1190,7 +1191,7 @@
         "view": null,
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-19-dialog-queue-delete.png",
+        "screenshot": null,
         "controlCount": 3,
         "withHelpHook": 3,
         "missingHelpHooks": 0,
@@ -1250,7 +1251,7 @@
         "view": null,
         "tab": null,
         "settingsKey": null,
-        "screenshot": "v10-help-ui-inventory-20-dialog-safe-repairs.png",
+        "screenshot": null,
         "controlCount": 4,
         "withHelpHook": 4,
         "missingHelpHooks": 0,
@@ -1785,7 +1786,7 @@
         "surfaceId": "sidebar",
         "label": "W303 synthetic queued prompt",
         "role": "button",
-        "action": "data-sidebar-id=conversation:conv_f2b2dfd9-0d5",
+        "action": "data-sidebar-id=conversation:conv_cc85cbf6-241",
         "helpId": "chat.send",
         "consequential": false,
         "disabled": false,
@@ -1801,7 +1802,7 @@
         "className": "sidebar-entry",
         "href": null,
         "dataAttributes": {
-          "data-sidebar-id": "conversation:conv_f2b2dfd9-0d5",
+          "data-sidebar-id": "conversation:conv_cc85cbf6-241",
           "data-sidebar-kind": "conversation",
           "data-help-id": "chat.send"
         },
@@ -1811,7 +1812,7 @@
         "surfaceId": "sidebar",
         "label": "Conversation actions",
         "role": "button",
-        "action": "data-sidebar-conversation-menu=conv_f2b2dfd9-0d5",
+        "action": "data-sidebar-conversation-menu=conv_cc85cbf6-241",
         "helpId": "chat.send",
         "consequential": false,
         "disabled": false,
@@ -1827,7 +1828,7 @@
         "className": "conv-more sidebar-conversation-more",
         "href": null,
         "dataAttributes": {
-          "data-sidebar-conversation-menu": "conv_f2b2dfd9-0d5",
+          "data-sidebar-conversation-menu": "conv_cc85cbf6-241",
           "data-help-id": "chat.send"
         },
         "consequentialSignals": []
@@ -2591,7 +2592,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "W303 synthetic queued prompt",
         "role": "button",
-        "action": "data-queue-expand=pr_0c9c0497",
+        "action": "data-queue-expand=pr_2121bca6",
         "helpId": "surface.queue",
         "consequential": false,
         "disabled": false,
@@ -2607,7 +2608,7 @@
         "className": "queue-row-toggle",
         "href": null,
         "dataAttributes": {
-          "data-queue-expand": "pr_0c9c0497",
+          "data-queue-expand": "pr_2121bca6",
           "data-help-id": "surface.queue"
         },
         "consequentialSignals": []
@@ -2616,7 +2617,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "Edit",
         "role": "button",
-        "action": "data-queue-edit=pr_0c9c0497",
+        "action": "data-queue-edit=pr_2121bca6",
         "helpId": "queue.edit",
         "consequential": false,
         "disabled": false,
@@ -2632,7 +2633,7 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-queue-edit": "pr_0c9c0497",
+          "data-queue-edit": "pr_2121bca6",
           "data-help-id": "queue.edit",
           "data-help-hooked": "queue.edit"
         },
@@ -2667,7 +2668,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "Send now",
         "role": "button",
-        "action": "data-queue-send-now=pr_0c9c0497",
+        "action": "data-queue-send-now=pr_2121bca6",
         "helpId": "queue.send-now",
         "consequential": true,
         "disabled": false,
@@ -2683,7 +2684,7 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-queue-send-now": "pr_0c9c0497",
+          "data-queue-send-now": "pr_2121bca6",
           "data-help-id": "queue.send-now",
           "data-help-hooked": "queue.send-now"
         },
@@ -2722,7 +2723,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "Delete",
         "role": "button",
-        "action": "data-queue-delete=pr_0c9c0497",
+        "action": "data-queue-delete=pr_2121bca6",
         "helpId": "queue.delete",
         "consequential": true,
         "disabled": false,
@@ -2738,7 +2739,7 @@
         "className": "btn small danger",
         "href": null,
         "dataAttributes": {
-          "data-queue-delete": "pr_0c9c0497",
+          "data-queue-delete": "pr_2121bca6",
           "data-help-id": "queue.delete",
           "data-help-hooked": "queue.delete"
         },
@@ -3104,7 +3105,7 @@
         "surfaceId": "view:code",
         "label": "Progress",
         "role": "button",
-        "action": "data-open-progress=pr_0c9c0497",
+        "action": "data-open-progress=pr_2121bca6",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -3120,7 +3121,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_0c9c0497",
+          "data-open-progress": "pr_2121bca6",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -3179,7 +3180,7 @@
         "surfaceId": "view:code-changes",
         "label": "Progress & evidence",
         "role": "button",
-        "action": "data-open-progress=pr_0c9c0497",
+        "action": "data-open-progress=pr_2121bca6",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -3195,7 +3196,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_0c9c0497",
+          "data-open-progress": "pr_2121bca6",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -3652,7 +3653,7 @@
         "surfaceId": "view:goals",
         "label": "Open goal",
         "role": "button",
-        "action": "data-goal-open=goal_a2f5859cf7213eea68",
+        "action": "data-goal-open=goal_f47fb62b94dad2ace3",
         "helpId": "ui.goal.overview",
         "consequential": false,
         "disabled": false,
@@ -3668,7 +3669,7 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-goal-open": "goal_a2f5859cf7213eea68",
+          "data-goal-open": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.overview"
         },
         "consequentialSignals": []
@@ -3677,7 +3678,7 @@
         "surfaceId": "view:goals",
         "label": "Progress & proof",
         "role": "button",
-        "action": "data-goal-progress=goal_a2f5859cf7213eea68",
+        "action": "data-goal-progress=goal_f47fb62b94dad2ace3",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -3693,7 +3694,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-progress": "goal_a2f5859cf7213eea68",
+          "data-goal-progress": "goal_f47fb62b94dad2ace3",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -3702,7 +3703,7 @@
         "surfaceId": "view:goals",
         "label": "History",
         "role": "button",
-        "action": "data-goal-history=goal_a2f5859cf7213eea68",
+        "action": "data-goal-history=goal_f47fb62b94dad2ace3",
         "helpId": "ui.goal.history",
         "consequential": false,
         "disabled": false,
@@ -3718,7 +3719,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_a2f5859cf7213eea68",
+          "data-goal-history": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.history"
         },
         "consequentialSignals": []
@@ -3727,7 +3728,7 @@
         "surfaceId": "view:goals",
         "label": "Archive…",
         "role": "button",
-        "action": "data-goal-archive=goal_a2f5859cf7213eea68",
+        "action": "data-goal-archive=goal_f47fb62b94dad2ace3",
         "helpId": "ui.goals.archive",
         "consequential": true,
         "disabled": false,
@@ -3743,7 +3744,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-archive": "goal_a2f5859cf7213eea68",
+          "data-goal-archive": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goals.archive",
           "data-help-hooked": "x:ui.goals.archive"
         },
@@ -3783,7 +3784,7 @@
         "surfaceId": "view:goals",
         "label": "Edit",
         "role": "button",
-        "action": "data-goal-edit=goal_a2f5859cf7213eea68",
+        "action": "data-goal-edit=goal_f47fb62b94dad2ace3",
         "helpId": "ui.goal.edit",
         "consequential": false,
         "disabled": false,
@@ -3799,7 +3800,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-edit": "goal_a2f5859cf7213eea68",
+          "data-goal-edit": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.edit"
         },
         "consequentialSignals": []
@@ -3833,7 +3834,7 @@
         "surfaceId": "view:queue",
         "label": "Progress & evidence",
         "role": "button",
-        "action": "data-open-progress=pr_0c9c0497",
+        "action": "data-open-progress=pr_2121bca6",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -3849,7 +3850,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_0c9c0497",
+          "data-open-progress": "pr_2121bca6",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -4157,7 +4158,7 @@
         "surfaceId": "view:backlog",
         "label": "Select W303 synthetic queued prompt",
         "role": "checkbox",
-        "action": "data-select-prompt=pr_0c9c0497",
+        "action": "data-select-prompt=pr_2121bca6",
         "helpId": "ui.surface.backlog",
         "consequential": false,
         "disabled": false,
@@ -4173,7 +4174,7 @@
         "className": "backlog-check",
         "href": null,
         "dataAttributes": {
-          "data-select-prompt": "pr_0c9c0497",
+          "data-select-prompt": "pr_2121bca6",
           "data-help-id": "ui.surface.backlog"
         },
         "consequentialSignals": []
@@ -4182,7 +4183,7 @@
         "surfaceId": "view:backlog",
         "label": "Open chat",
         "role": "button",
-        "action": "data-open-conversation=conv_f2b2dfd9-0d5",
+        "action": "data-open-conversation=conv_cc85cbf6-241",
         "helpId": "chat.send",
         "consequential": false,
         "disabled": false,
@@ -4198,7 +4199,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-conversation": "conv_f2b2dfd9-0d5",
+          "data-open-conversation": "conv_cc85cbf6-241",
           "data-help-id": "chat.send"
         },
         "consequentialSignals": []
@@ -4207,7 +4208,7 @@
         "surfaceId": "view:backlog",
         "label": "Move to backlog",
         "role": "combobox",
-        "action": "data-move-prompt=pr_0c9c0497",
+        "action": "data-move-prompt=pr_2121bca6",
         "helpId": "ui.surface.backlog",
         "consequential": false,
         "disabled": false,
@@ -4223,7 +4224,7 @@
         "className": "plain-select",
         "href": null,
         "dataAttributes": {
-          "data-move-prompt": "pr_0c9c0497",
+          "data-move-prompt": "pr_2121bca6",
           "data-help-id": "ui.surface.backlog"
         },
         "consequentialSignals": []
@@ -4232,7 +4233,7 @@
         "surfaceId": "view:backlog",
         "label": "Priority",
         "role": "combobox",
-        "action": "data-priority-prompt=pr_0c9c0497",
+        "action": "data-priority-prompt=pr_2121bca6",
         "helpId": "ui.surface.backlog",
         "consequential": false,
         "disabled": false,
@@ -4248,7 +4249,7 @@
         "className": "plain-select",
         "href": null,
         "dataAttributes": {
-          "data-priority-prompt": "pr_0c9c0497",
+          "data-priority-prompt": "pr_2121bca6",
           "data-help-id": "ui.surface.backlog"
         },
         "consequentialSignals": []
@@ -8919,40 +8920,11 @@
       },
       {
         "surfaceId": "view:plugins:discover",
-        "label": "Unavailable for this connection: Git",
+        "label": "Retry health check: Git",
         "role": "button",
         "action": "data-pd-action=primary",
-        "helpId": "settings.plugins.grant",
+        "helpId": "diagnostics.check",
         "consequential": false,
-        "disabled": true,
-        "helpHookKind": "data-help-id",
-        "helpHookVia": "self",
-        "ariaDescribedBy": [],
-        "ariaDescribedByHelpIds": [],
-        "tag": "button",
-        "elementId": null,
-        "ariaLabel": "Unavailable for this connection: Git",
-        "title": null,
-        "name": null,
-        "className": "shall-pd-cta shall-pd-cta--blocked",
-        "href": null,
-        "dataAttributes": {
-          "data-pd-action": "primary",
-          "data-plugin-id": "git",
-          "data-pd-intent": "blocked",
-          "data-action-id": "status",
-          "data-help-id": "settings.plugins.grant",
-          "data-help-hooked": "x:settings.plugins.grant"
-        },
-        "consequentialSignals": []
-      },
-      {
-        "surfaceId": "view:plugins:discover",
-        "label": "Help: Plugin grants",
-        "role": "button",
-        "action": "data-help-trigger=settings.plugins.grant",
-        "helpId": "settings.plugins.grant",
-        "consequential": true,
         "disabled": false,
         "helpHookKind": "data-help-id",
         "helpHookVia": "self",
@@ -8960,18 +8932,19 @@
         "ariaDescribedByHelpIds": [],
         "tag": "button",
         "elementId": null,
-        "ariaLabel": "Help: Plugin grants",
-        "title": "Help: Plugin grants",
+        "ariaLabel": "Retry health check: Git",
+        "title": null,
         "name": null,
-        "className": "help-q",
+        "className": "shall-pd-cta shall-pd-cta--retry",
         "href": null,
         "dataAttributes": {
-          "data-help-trigger": "settings.plugins.grant",
-          "data-help-id": "settings.plugins.grant"
+          "data-pd-action": "primary",
+          "data-plugin-id": "git",
+          "data-pd-intent": "retry",
+          "data-action-id": "status",
+          "data-help-id": "diagnostics.check"
         },
-        "consequentialSignals": [
-          "label"
-        ]
+        "consequentialSignals": []
       },
       {
         "surfaceId": "view:plugins:discover",
@@ -9606,7 +9579,7 @@
       },
       {
         "surfaceId": "view:plugins:health",
-        "label": "Available 2",
+        "label": "Available 4",
         "role": "button",
         "action": "data-plugin-health-action=set-state",
         "helpId": "diagnostics.check",
@@ -9788,7 +9761,7 @@
       },
       {
         "surfaceId": "view:plugins:health",
-        "label": "Unavailable 5",
+        "label": "Unavailable 3",
         "role": "button",
         "action": "data-plugin-health-action=set-state",
         "helpId": "diagnostics.check",
@@ -14639,7 +14612,7 @@
         "href": null,
         "dataAttributes": {
           "data-auth-action": "migration-rollback",
-          "data-migration-claim": "claim_ecac99463e0e0c62"
+          "data-migration-claim": "claim_f7fb48866b10e6fa"
         },
         "consequentialSignals": [
           "class:danger"
@@ -16117,7 +16090,7 @@
         "tag": "button",
         "elementId": null,
         "ariaLabel": null,
-        "title": "w_4aad93cbc2fc035d",
+        "title": "w_186a9d0d290c10a5",
         "name": null,
         "className": "btn small",
         "href": null,
@@ -17820,6 +17793,63 @@
           "data-help-id": "diagnostics.check"
         },
         "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:v7-controls",
+        "label": "Check stop control status",
+        "role": "button",
+        "action": "data-v7stop-refresh",
+        "helpId": "ui.stopControl.refresh",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [
+          "v7stop-status-feedback"
+        ],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": "v7stop-refresh-btn",
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "btn",
+        "href": null,
+        "dataAttributes": {
+          "data-v7stop-refresh": "",
+          "data-help-id": "ui.stopControl.refresh",
+          "data-help-hooked": "x:ui.stopControl.refresh"
+        },
+        "consequentialSignals": [
+          "label"
+        ]
+      },
+      {
+        "surfaceId": "settings:v7-controls",
+        "label": "Help: Check stop-control status",
+        "role": "button",
+        "action": "data-help-trigger=ui.stopControl.refresh",
+        "helpId": "ui.stopControl.refresh",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Check stop-control status",
+        "title": "Help: Check stop-control status",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "ui.stopControl.refresh",
+          "data-help-id": "ui.stopControl.refresh"
+        },
+        "consequentialSignals": [
+          "label"
+        ]
       },
       {
         "surfaceId": "settings:v7-controls",
@@ -22985,7 +23015,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "verifying",
-          "data-goal-id": "goal_a2f5859cf7213eea68",
+          "data-goal-id": "goal_f47fb62b94dad2ace3",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -23011,7 +23041,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "waiting",
-          "data-goal-id": "goal_a2f5859cf7213eea68",
+          "data-goal-id": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.transition"
         },
         "consequentialSignals": []
@@ -23037,7 +23067,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "blocked",
-          "data-goal-id": "goal_a2f5859cf7213eea68",
+          "data-goal-id": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.transition"
         },
         "consequentialSignals": []
@@ -23063,7 +23093,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "needs_action",
-          "data-goal-id": "goal_a2f5859cf7213eea68",
+          "data-goal-id": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.transition"
         },
         "consequentialSignals": []
@@ -23089,7 +23119,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "cancelled",
-          "data-goal-id": "goal_a2f5859cf7213eea68",
+          "data-goal-id": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.transition"
         },
         "consequentialSignals": [
@@ -23101,7 +23131,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Pause goal",
         "role": "button",
-        "action": "data-goal-pause=goal_a2f5859cf7213eea68",
+        "action": "data-goal-pause=goal_f47fb62b94dad2ace3",
         "helpId": "goals.pause",
         "consequential": true,
         "disabled": false,
@@ -23117,7 +23147,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-pause": "goal_a2f5859cf7213eea68",
+          "data-goal-pause": "goal_f47fb62b94dad2ace3",
           "data-help-id": "goals.pause",
           "data-help-hooked": "x:goals.pause"
         },
@@ -23157,7 +23187,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Archive goal…",
         "role": "button",
-        "action": "data-goal-archive=goal_a2f5859cf7213eea68",
+        "action": "data-goal-archive=goal_f47fb62b94dad2ace3",
         "helpId": "ui.goals.archive",
         "consequential": true,
         "disabled": false,
@@ -23173,7 +23203,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-archive": "goal_a2f5859cf7213eea68",
+          "data-goal-archive": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goals.archive",
           "data-help-hooked": "x:ui.goals.archive"
         },
@@ -23213,7 +23243,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Edit goal",
         "role": "button",
-        "action": "data-goal-edit=goal_a2f5859cf7213eea68",
+        "action": "data-goal-edit=goal_f47fb62b94dad2ace3",
         "helpId": "ui.goal.edit",
         "consequential": false,
         "disabled": false,
@@ -23229,7 +23259,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-edit": "goal_a2f5859cf7213eea68",
+          "data-goal-edit": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.edit"
         },
         "consequentialSignals": []
@@ -23238,7 +23268,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "View progress & proof",
         "role": "button",
-        "action": "data-goal-progress=goal_a2f5859cf7213eea68",
+        "action": "data-goal-progress=goal_f47fb62b94dad2ace3",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -23254,7 +23284,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-progress": "goal_a2f5859cf7213eea68",
+          "data-goal-progress": "goal_f47fb62b94dad2ace3",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -23263,7 +23293,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "History & revisions",
         "role": "button",
-        "action": "data-goal-history=goal_a2f5859cf7213eea68",
+        "action": "data-goal-history=goal_f47fb62b94dad2ace3",
         "helpId": "ui.goal.history",
         "consequential": false,
         "disabled": false,
@@ -23279,7 +23309,7 @@
         "className": "btn ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_a2f5859cf7213eea68",
+          "data-goal-history": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.history"
         },
         "consequentialSignals": []
@@ -23288,7 +23318,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Use for next prompt",
         "role": "button",
-        "action": "data-goal-use=goal_a2f5859cf7213eea68",
+        "action": "data-goal-use=goal_f47fb62b94dad2ace3",
         "helpId": "goals.activate",
         "consequential": false,
         "disabled": false,
@@ -23304,7 +23334,7 @@
         "className": "btn ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-use": "goal_a2f5859cf7213eea68",
+          "data-goal-use": "goal_f47fb62b94dad2ace3",
           "data-help-id": "goals.activate"
         },
         "consequentialSignals": []
@@ -23313,7 +23343,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Delete goal",
         "role": "button",
-        "action": "data-goal-delete=goal_a2f5859cf7213eea68",
+        "action": "data-goal-delete=goal_f47fb62b94dad2ace3",
         "helpId": "goals.delete",
         "consequential": true,
         "disabled": false,
@@ -23329,7 +23359,7 @@
         "className": "btn danger",
         "href": null,
         "dataAttributes": {
-          "data-goal-delete": "goal_a2f5859cf7213eea68",
+          "data-goal-delete": "goal_f47fb62b94dad2ace3",
           "data-help-id": "goals.delete",
           "data-help-hooked": "x:goals.delete"
         },
@@ -23392,7 +23422,7 @@
       },
       {
         "surfaceId": "dialog:goal-history",
-        "label": "Revision 1 current Dec 23, 04:46 AM · Initial revision",
+        "label": "Revision 1 current Dec 23, 06:34 AM · Initial revision",
         "role": "disclosure-summary",
         "action": "data-help-id=ui.goal.history",
         "helpId": "ui.goal.history",
@@ -23490,7 +23520,7 @@
         "surfaceId": "dialog:goal-progress",
         "label": "History & revisions",
         "role": "button",
-        "action": "data-goal-history=goal_a2f5859cf7213eea68",
+        "action": "data-goal-history=goal_f47fb62b94dad2ace3",
         "helpId": "ui.goal.history",
         "consequential": false,
         "disabled": false,
@@ -23506,7 +23536,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_a2f5859cf7213eea68",
+          "data-goal-history": "goal_f47fb62b94dad2ace3",
           "data-help-id": "ui.goal.history"
         },
         "consequentialSignals": []
@@ -24567,7 +24597,7 @@
         "surfaceId": "inline:queue-edit",
         "label": "Save",
         "role": "button",
-        "action": "data-queue-edit-save=pr_0c9c0497",
+        "action": "data-queue-edit-save=pr_2121bca6",
         "helpId": "queue.edit",
         "consequential": false,
         "disabled": false,
@@ -24583,7 +24613,7 @@
         "className": "btn small primary",
         "href": null,
         "dataAttributes": {
-          "data-queue-edit-save": "pr_0c9c0497",
+          "data-queue-edit-save": "pr_2121bca6",
           "data-help-id": "queue.edit"
         },
         "consequentialSignals": []
@@ -25100,10 +25130,10 @@
     ]
   },
   "helpUi": {
-    "dataHelpIdControls": 887,
-    "ariaDescribedByControls": 4,
+    "dataHelpIdControls": 888,
+    "ariaDescribedByControls": 5,
     "ariaDescribedByHelpControls": 0,
-    "dataHelpIdElementsInFinalDom": 378,
+    "dataHelpIdElementsInFinalDom": 380,
     "dataHelpIdSourceOccurrences": 12,
     "ariaDescribedByInlineHintExamples": [
       {
@@ -25180,12 +25210,6 @@
         "label": "Help: Archive a Goal",
         "role": "button",
         "action": "data-help-trigger=ui.goals.archive"
-      },
-      {
-        "surfaceId": "view:plugins:discover",
-        "label": "Help: Plugin grants",
-        "role": "button",
-        "action": "data-help-trigger=settings.plugins.grant"
       },
       {
         "surfaceId": "view:plugins:discover",
@@ -25600,6 +25624,12 @@
         "label": "Help: Review safe repairs",
         "role": "button",
         "action": "data-help-trigger=ui.diagnostics.repairs"
+      },
+      {
+        "surfaceId": "settings:v7-controls",
+        "label": "Help: Check stop-control status",
+        "role": "button",
+        "action": "data-help-trigger=ui.stopControl.refresh"
       },
       {
         "surfaceId": "settings:v7-data",
@@ -25982,12 +26012,6 @@
         "action": "data-help-trigger=settings.plugins.grant"
       },
       {
-        "surfaceId": "view:plugins:discover",
-        "label": "Help: Plugin grants",
-        "role": "button",
-        "action": "data-help-trigger=settings.plugins.grant"
-      },
-      {
         "surfaceId": "settings:account",
         "label": "Help: Account, sessions and sign-out",
         "role": "button",
@@ -26186,6 +26210,12 @@
         "action": "data-help-trigger=ui.diagnostics.repairs"
       },
       {
+        "surfaceId": "settings:v7-controls",
+        "label": "Help: Check stop-control status",
+        "role": "button",
+        "action": "data-help-trigger=ui.stopControl.refresh"
+      },
+      {
         "surfaceId": "settings:v7-data",
         "label": "Help: Destructive actions and recovery",
         "role": "button",
@@ -26329,20 +26359,20 @@
   "negativeControl": {
     "description": "live negative control: clone one real currently-unhooked record and add a synthetic data-help-id (count must rise by exactly one); then hook all",
     "baseline": {
-      "total": 924,
-      "withHelpHook": 887,
+      "total": 925,
+      "withHelpHook": 888,
       "missingHelpHooks": 37,
       "status": "RED"
     },
     "oneSyntheticHook": {
-      "total": 924,
-      "withHelpHook": 888,
+      "total": 925,
+      "withHelpHook": 889,
       "missingHelpHooks": 36,
       "status": "RED"
     },
     "allSyntheticHooks": {
-      "total": 924,
-      "withHelpHook": 924,
+      "total": 925,
+      "withHelpHook": 925,
       "missingHelpHooks": 0,
       "status": "GREEN"
     },
@@ -26482,13 +26512,13 @@
     "seededGoalStateAfterDialogInventory": "active",
     "seededPromptStatusAfterDialogInventory": "queued",
     "inventoryNonEmpty": true,
-    "visibleControlCount": 924,
-    "renderedDisabledControlCount": 19,
-    "renderedConsequentialControlCount": 153,
+    "visibleControlCount": 925,
+    "renderedDisabledControlCount": 18,
+    "renderedConsequentialControlCount": 154,
     "questionMarkHelpTriggerCount": 97,
     "helpCenterNavigationCandidateCount": 3,
-    "dataHelpIdElementsInFinalDom": 378,
-    "finalUrl": "http://127.0.0.1:<port>/v3?workspaceId=w_4aad93cbc2fc035d&experience=chat&view=settings&projectId=prj_w303_synthetic_help_inventory",
+    "dataHelpIdElementsInFinalDom": 380,
+    "finalUrl": "http://127.0.0.1:<port>/v3?workspaceId=w_186a9d0d290c10a5&experience=chat&view=settings&projectId=prj_w303_synthetic_help_inventory",
     "pageErrorCount": 0,
     "consoleErrorCount": 2,
     "expectedOfflineUpdate503Count": 2,
@@ -26525,88 +26555,7 @@
     ],
     "unexpectedHttpErrors": []
   },
-  "screenshots": [
-    {
-      "surfaceId": "view:chat",
-      "filename": "v10-help-ui-inventory-01-chat.png"
-    },
-    {
-      "surfaceId": "view:code",
-      "filename": "v10-help-ui-inventory-02-code.png"
-    },
-    {
-      "surfaceId": "view:game",
-      "filename": "v10-help-ui-inventory-03-game.png"
-    },
-    {
-      "surfaceId": "view:goals",
-      "filename": "v10-help-ui-inventory-04-goals.png"
-    },
-    {
-      "surfaceId": "view:queue",
-      "filename": "v10-help-ui-inventory-05-queue.png"
-    },
-    {
-      "surfaceId": "view:backlog",
-      "filename": "v10-help-ui-inventory-06-backlog.png"
-    },
-    {
-      "surfaceId": "view:progress",
-      "filename": "v10-help-ui-inventory-07-progress.png"
-    },
-    {
-      "surfaceId": "view:actions",
-      "filename": "v10-help-ui-inventory-08-action-required.png"
-    },
-    {
-      "surfaceId": "view:plugins:health",
-      "filename": "v10-help-ui-inventory-09-plugins-health.png"
-    },
-    {
-      "surfaceId": "settings:v7-controls",
-      "filename": "v10-help-ui-inventory-10-settings-v7-controls.png"
-    },
-    {
-      "surfaceId": "settings:v7-data",
-      "filename": "v10-help-ui-inventory-11-settings-v7-data.png"
-    },
-    {
-      "surfaceId": "settings:v7-mission",
-      "filename": "v10-help-ui-inventory-12-settings-v7-mission.png"
-    },
-    {
-      "surfaceId": "settings:schedules",
-      "filename": "v10-help-ui-inventory-13-settings-schedules.png"
-    },
-    {
-      "surfaceId": "settings:remote-control",
-      "filename": "v10-help-ui-inventory-14-settings-remote-control.png"
-    },
-    {
-      "surfaceId": "settings:v7-routing",
-      "filename": "v10-help-ui-inventory-15-settings-v7-routing.png"
-    },
-    {
-      "surfaceId": "dialog:emergency",
-      "filename": "v10-help-ui-inventory-16-dialog-emergency.png"
-    },
-    {
-      "surfaceId": "dialog:emergency-review",
-      "filename": "v10-help-ui-inventory-17-dialog-emergency-review.png"
-    },
-    {
-      "surfaceId": "dialog:goal-delete",
-      "filename": "v10-help-ui-inventory-18-dialog-goal-delete.png"
-    },
-    {
-      "surfaceId": "dialog:queue-delete",
-      "filename": "v10-help-ui-inventory-19-dialog-queue-delete.png"
-    },
-    {
-      "surfaceId": "dialog:safe-repairs",
-      "filename": "v10-help-ui-inventory-20-dialog-safe-repairs.png"
-    }
-  ],
+  "screenshots": [],
   "limits": [
     "Headless Chromium only at 1440×900 light theme: no physical display, native WKWebView, screen reader or mobile pass in this evidence.",
     "DOM semantics are a deterministic HTML scrape (button/a/input/select/textarea/summary/role/aria-label/title/data-*); an accessible-name approximation from DOM order is not a screen-reader announcement test.",
@@ -26616,6 +26565,7 @@
     "The main surface set is DOM-discovered from the sidebar (all modes, mode views, work/tool entries) plus all DOM-discovered Settings nav destinations and the canonical registry. Links to views outside the sidebar (e.g. Missions, Reality) are not traversed as separate surfaces.",
     "Source scan is supporting evidence only (five runtime client files) and is not a substitute for the rendered inventory.",
     "Post-expansion re-run (SW-338): Help Center UI, contextual ? triggers and an expanded per-control data-help-id map exist (real counts above). The overall gate stays RED because routine/low-risk controls remain unhooked; this is not full H04/H08 coverage.",
+    "SW-388 re-run: this inventory deliberately does NOT click \"Check stop control status\". Only the on-demand Stop Control pre-read control (Check stop control status) and its contextual ? were visible at snapshot time and are counted in settings:v7-controls; the loaded Stop Control status/forms/dialogs/reauth/step-up controls are covered separately by the opt-in v10-stop-control-help-hooks live test, not counted here. The 20 baseline v10-help-ui-inventory screenshots were not regenerated in this evidence run (none are referenced as new evidence).",
     "The signed-out/local \"Help & connection diagnostics\" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.",
     "Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls."
   ],

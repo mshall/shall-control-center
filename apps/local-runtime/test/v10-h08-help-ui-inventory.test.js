@@ -441,18 +441,18 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     schema: 'shall.evidence.v1',
     id: 'v10-h08-help-ui-inventory-2026-12-23',
     kind: 'v10-h08-help-ui-inventory',
-    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-351 H04/H08 remaining-hooks re-run after the w338 expansion',
-    task: 'SW-351 / H04 / H08 (re-run of SW-338 inventory)',
-    worker: 'w351-help-hooks2 (re-run of w338 inventory)',
-    branch: 'swarm/v10-h08-help-hooks-remaining',
-    baseCommit: '2a96656',
-    worktree: '.worktrees/worker-351-help-hooks2',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-351', 'H04', 'H08'] },
+    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-388 H04/H08 re-run after Stop Control contextual Help hooks (and w384 Stop Control a11y fixes)',
+    task: 'SW-388 / H04 / H08 (re-run of SW-351 inventory)',
+    worker: 'w388-stop-help (re-run of w351 inventory)',
+    branch: 'swarm/v10-h04-stop-control-ui-help',
+    baseCommit: '13b44d5',
+    worktree: '.worktrees/worker-388-stop-help',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-388', 'H04', 'H08', 'H05'] },
     startedAt,
     finishedAt: null,
     ok: false,
     optInEnv: 'SHALL_V10_HELP_UI_INVENTORY=1',
-    command: 'SHALL_V10_HELP_UI_INVENTORY=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json SHALL_V10_HELP_UI_INVENTORY_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js',
+    command: 'SHALL_V10_HELP_UI_INVENTORY=1 SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js',
     browser: { engine: 'chromium', headless: true, version: null, viewport: { width: 1440, height: 900 }, colorScheme: 'light' },
     runtime: {
       port: null, db: 'temp SQLite file (real migrations)', dbIsTemp: true, dataDirIsTemp: true,
@@ -1141,6 +1141,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       'ui.mission.overview', 'ui.diagnostics.repairs',
       'ui.home.briefing', 'ui.account.sessions', 'ui.chat.outbox', 'ui.surface.game',
       'ui.settings.language', 'ui.updates.unavailable', 'model.discover', 'settings.permissions.mode',
+      'ui.stopControl.refresh',
     ]) {
       assert.ok(dataHelpIdMatches.some((item) => item.helpId === requiredHelpId), `SW-351 remaining-hooks: rendered hook for ${requiredHelpId}`);
     }
@@ -1219,6 +1220,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       'The main surface set is DOM-discovered from the sidebar (all modes, mode views, work/tool entries) plus all DOM-discovered Settings nav destinations and the canonical registry. Links to views outside the sidebar (e.g. Missions, Reality) are not traversed as separate surfaces.',
       'Source scan is supporting evidence only (five runtime client files) and is not a substitute for the rendered inventory.',
       'Post-expansion re-run (SW-338): Help Center UI, contextual ? triggers and an expanded per-control data-help-id map exist (real counts above). The overall gate stays RED because routine/low-risk controls remain unhooked; this is not full H04/H08 coverage.',
+      'SW-388 re-run: this inventory deliberately does NOT click "Check stop control status". Only the on-demand Stop Control pre-read control (Check stop control status) and its contextual ? were visible at snapshot time and are counted in settings:v7-controls; the loaded Stop Control status/forms/dialogs/reauth/step-up controls are covered separately by the opt-in v10-stop-control-help-hooks live test, not counted here. The 20 baseline v10-help-ui-inventory screenshots were not regenerated in this evidence run (none are referenced as new evidence).',
       'The signed-out/local "Help & connection diagnostics" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.',
       'Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls.',
     ];

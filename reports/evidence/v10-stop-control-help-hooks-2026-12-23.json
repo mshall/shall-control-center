@@ -1,0 +1,2203 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-stop-control-help-hooks-2026-12-23",
+  "kind": "v10-stop-control-help-hooks",
+  "workstream": "V10 H04/H08 Stop Control contextual Help hooks + w384 Stop Control UI a11y findings (F1/F2/F3 + low-risk fixes)",
+  "task": "SW-388 / H04 / H08",
+  "worker": "w388-stop-help",
+  "branch": "swarm/v10-h04-stop-control-ui-help",
+  "baseCommit": "13b44d5",
+  "worktree": ".worktrees/worker-388-stop-help",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-388",
+      "H04",
+      "H08"
+    ]
+  },
+  "startedAt": "2026-12-23T02:57:16.418Z",
+  "finishedAt": "2026-12-23T02:57:44.384Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_STOP_CONTROL_HELP_E2E=1",
+  "command": "SHALL_V10_STOP_CONTROL_HELP_E2E=1 SHALL_V10_STOP_CONTROL_HELP_E2E_EVIDENCE=reports/evidence/v10-stop-control-help-hooks-2026-12-23.json SHALL_V10_STOP_CONTROL_HELP_E2E_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-stop-control-help-hooks.test.js",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "colorScheme": "light"
+  },
+  "runtime": {
+    "port": 61536,
+    "db": "temp in-memory SQLite through all migrations",
+    "dataDirIsTemp": true,
+    "schedulerStarted": true,
+    "auth": "gated loopback test IdP only; real Google never contacted"
+  },
+  "fixture": {
+    "syntheticOnly": true,
+    "projectId": "p_bf961b68",
+    "projectName": "W388 Stop Control help hooks synthetic project",
+    "taskId": "prompt:pr_c2bfd005:1",
+    "gatedWorkerCallCount": 1
+  },
+  "checks": [
+    {
+      "name": "w392-goal-button.390-within-viewport-and-composer",
+      "pass": true,
+      "detail": "{\"rect\":{\"left\":25,\"right\":83.1,\"top\":703.2,\"width\":58.1,\"height\":27.8},\"innerWidth\":390,\"withinViewport\":true,\"parentRight\":368,\"composerBarRight\":368,\"withinComposerRow\":true,\"targetAtLeast24\":true,\"docNoOverflow\":true,\"inViewportSamples\":15,\"unobscuredInViewportSamples\":15,\"samples\":[{\"x\":27,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":31,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":35,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":39,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":43,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":47,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":51,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":55,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":59,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":63,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":67,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":71,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":75,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":79,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true},{\"x\":83,\"topId\":\"v3-goal-button\",\"topClass\":\"btn small ghost goal-button\",\"isGoal\":true}]}"
+    },
+    {
+      "name": "on-demand.zero-stop-requests-before-read",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "on-demand.pre-read-only-status-and-help-controls",
+      "pass": true,
+      "detail": "[{\"tag\":\"button\",\"id\":\"v7stop-refresh-btn\",\"type\":\"button\",\"helpId\":\"ui.stopControl.refresh\",\"helpTrigger\":null,\"disabled\":false,\"label\":\"Check stop control status\",\"tabIndex\":0},{\"tag\":\"button\",\"id\":null,\"type\":\"button\",\"helpId\":\"ui.stopControl.refresh\",\"helpTrigger\":\"ui.stopControl.refresh\",\"disabled\":false,\"label\":\"Help: Check stop-control status\",\"tabIndex\":0}]"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.refresh"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.refresh\",\"title\":\"Check stop-control status\",\"answer\":\"Reads GET /api/v1/v7/stop-control/status only. It requests no stop, cancel, acknowledgement, outcome, effect, sweep or resume. Reading first is required before stop-control forms become available; a changed ledger revision drops an older preview so a stale digest cannot be resubmitted.\",\"ref\":\"emergency-stop#what\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Check stop-control status\",\"ref\":\"emergency-stop#what\",\"answer\":\"Reads GET /api/v1/v7/stop-control/status only. It requests no stop, cancel, acknowledgement, outcome, effect, sweep or r\"}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":0,\"afterRequests\":0,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "on-demand.read-is-get-status",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "status.initial-active-honest",
+      "pass": true,
+      "detail": "{\"display\":\"active\",\"stopped\":\"false\",\"label\":\"Active\",\"activeBarriers\":0,\"hasResumeForm\":false,\"previewAllowed\":null,\"digest\":\"\",\"canResumeTrue\":false,\"blockerNotice\":false}"
+    },
+    {
+      "name": "focus.status-read-restored-to-refresh",
+      "pass": true,
+      "detail": "{\"id\":\"v7stop-refresh-btn\",\"tag\":\"BUTTON\",\"isBody\":false,\"helpTrigger\":null,\"insideStop\":true,\"insideAlert\":false,\"insideModal\":false,\"outlineStyle\":\"none\",\"outlineWidth\":\"3px\"}"
+    },
+    {
+      "name": "coverage.initial-active.all-visible-controls-self-hooked",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.initial-active.controls-labelled",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.initial-active.triggers-valid-readonly-buttons",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.refresh"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.refresh\",\"title\":\"Check stop-control status\",\"answer\":\"Reads GET /api/v1/v7/stop-control/status only. It requests no stop, cancel, acknowledgement, outcome, effect, sweep or resume. Reading first is required before stop-control forms become available; a changed ledger revision drops an older preview so a stale digest cannot be resubmitted.\",\"ref\":\"emergency-stop#what\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Check stop-control status\",\"ref\":\"emergency-stop#what\",\"answer\":\"Reads GET /api/v1/v7/stop-control/status only. It requests no stop, cancel, acknowledgement, outcome, effect, sweep or r\"}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.status"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.status\",\"title\":\"Stop-control status and the Stopped label\",\"answer\":\"This is the runtime ledger view verbatim. Pause shows Paused and never Stopped. Drain, cancel or emergency shows Stopped only when active tasks are 0 and no unresolved effects remain. Pending, unsupported, still_running and unknown acknowledgements (including timed_out) keep a task unresolved. Cooperative transport only: no OS process is killed or signalled.\",\"ref\":\"emergency-stop#what\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Stop-control status and the Stopped label\",\"ref\":\"emergency-stop#what\",\"answer\":\"This is the runtime ledger view verbatim. Pause shows Paused and never Stopped. Drain, cancel or emergency shows Stopped\"}"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.acks"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.acks\",\"title\":\"Acknowledgements do not mean the task stopped\",\"answer\":\"Acknowledgements are the worker report on its cancel signal. pending, unsupported, still_running and unknown (including timed_out) remain unresolved; acknowledged alone also needs an explicit terminal outcome. An acknowledgement never marks a task terminal or makes the view Stopped.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Acknowledgements do not mean the task stopped\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Acknowledgements are the worker report on its cancel signal. pending, unsupported, still_running and unknown (including \"}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.effects"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.effects\",\"title\":\"Declared effects and unresolved effects\",\"answer\":\"Effects are caller-declared side effects; the runtime never discovers a provider write. none and completed are resolved (completed is irreversible and never reversed); pending and unknown are unresolved and block Stopped and resume until reconciled. The counts show only declarations received.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Declared effects and unresolved effects\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Effects are caller-declared side effects; the runtime never discovers a provider write. none and completed are resolved \"}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.sweep"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.sweep\",\"title\":\"Sweep overdue signals\",\"answer\":\"Calls POST sweep with {}. It promotes overdue pending signals to timed_out (classified unknown), retries undelivered signals after persisting and may record auto-acknowledgement from a live worker. It never marks a task terminal, never reconciles effects and never sets Stopped. Nothing sweeps automatically in this UI; run this button explicitly.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Sweep overdue signals\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Calls POST sweep with {}. It promotes overdue pending signals to timed_out (classified unknown), retries undelivered sig\"}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.kinds"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.kinds\",\"title\":\"Pause vs drain vs cancel vs emergency\",\"answer\":\"Pause holds admission for the chosen scope, leaves active work running and sends no cancel signal; it never shows Stopped. Drain also sends no cancel signal and waits: it becomes Stopped only at 0 active tasks and 0 unresolved effects. Cancel blocks admission and sends one cooperative cancel request per active task in scope; Stopped still needs terminal outcomes and resolved effects. Emergency is always global, supersedes every active barrier, signals every active task and links one existing emergency stop. None kills an OS process.\",\"ref\":\"emergency-stop#what\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Pause vs drain vs cancel vs emergency\",\"ref\":\"emergency-stop#what\",\"answer\":\"Pause holds admission for the chosen scope, leaves active work running and sends no cancel signal; it never shows Stoppe\"}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.request.scope"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.request.scope\",\"title\":\"Stop-barrier scope\",\"answer\":\"global covers every scope. account, workspace, project, agent or task needs the exact matching id; no hierarchy is inferred. Emergency ignores the scope and is always global, so its scope controls are disabled and no scope is sent. A scoped barrier blocks matching claims only.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Stop-barrier scope\",\"ref\":\"emergency-stop#controls\",\"answer\":\"global covers every scope. account, workspace, project, agent or task needs the exact matching id; no hierarchy is infer\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.request.scope.disabled"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.request.scope.disabled\",\"title\":\"Scope control disabled\",\"answer\":\"This scope control is disabled because emergency is always global, a global scope needs no id, or an operation is in progress. No scope id is guessed or sent while disabled; an emergency request contains no scope.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Scope control disabled\",\"ref\":\"emergency-stop#controls\",\"answer\":\"This scope control is disabled because emergency is always global, a global scope needs no id, or an operation is in pro\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.request"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.request\",\"title\":\"Request or review the selected stop barrier\",\"answer\":\"Pause and drain post the request immediately. Cancel and emergency first open a step-up dialog showing exact kind, scope, reason and deadline; no request is sent before you confirm. After it persists the barrier, cancel signals each active task in scope and emergency signals every active task; pause and drain send no cancel signal. Help itself never submits this form.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Request or review the selected stop barrier\",\"ref\":\"emergency-stop#controls\",\"answer\":\"Pause and drain post the request immediately. Cancel and emergency first open a step-up dialog showing exact kind, scope\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.ack.submit"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.ack.submit\",\"title\":\"Record a task acknowledgement\",\"answer\":\"POST ack records the chosen acknowledgement for the exact taskId. It sends no cancel signal, does not complete the task and does not reconcile effects. A late acknowledgement after the timeout is accepted as late; the runtime view still decides whether anything is Stopped.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Record a task acknowledgement\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"POST ack records the chosen acknowledgement for the exact taskId. It sends no cancel signal, does not complete the task \"}"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.outcome"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.outcome\",\"title\":\"Record a terminal task outcome\",\"answer\":\"Reports what actually happened: completed, failed or cancelled. It is not inferred from an acknowledgement and the runtime needs this explicit report. It does not resolve a pending or unknown effect and never reverses a completed effect.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Record a terminal task outcome\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Reports what actually happened: completed, failed or cancelled. It is not inferred from an acknowledgement and the runti\"}"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.effect.submit"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.effect.submit\",\"title\":\"Record a declared effect\",\"answer\":\"POST effect records this declaration on the exact task id. The runtime does not verify or discover the write. pending or unknown blocks Stopped and resume until reconciled with evidence; completed is irreversible and never reversed.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Record a declared effect\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"POST effect records this declaration on the exact task id. The runtime does not verify or discover the write. pending or\"}"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.reconcile.evidence"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.reconcile.evidence\",\"title\":\"Reconciliation evidence (required)\",\"answer\":\"Enter what you observed and where. The runtime stores this owner-attested text with the reconciliation and does not verify the provider write. Empty evidence is refused client-side without sending a request.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Reconciliation evidence (required)\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Enter what you observed and where. The runtime stores this owner-attested text with the reconciliation and does not veri\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.reconcile.submit"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.reconcile.submit\",\"title\":\"Reconcile this effect with evidence\",\"answer\":\"POST reconcile resolves the named pending or unknown effect with the chosen outcome and the non-empty evidence you entered. It never reverses completed effects and the runtime does not verify the evidence. Successful reconciliation clears the unresolved effect, but Stopped and resume may still wait for other tasks or effects.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Reconcile this effect with evidence\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"POST reconcile resolves the named pending or unknown effect with the chosen outcome and the non-empty evidence you enter\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":1,\"afterRequests\":1,\"beforeRevision\":1,\"afterRevision\":1}"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.status",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.refresh",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.kinds",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.request.scope",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.request",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.sweep",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.acks",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.effects",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.ack.submit",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.outcome",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.effect.submit",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.reconcile.evidence",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "coverage.initial-active.includes.ui.stopControl.reconcile.submit",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh\",\"ui.stopControl.status\",\"ui.stopControl.acks\",\"ui.stopControl.effects\",\"ui.stopControl.sweep\",\"ui.stopControl.kinds\",\"ui.stopControl.request.scope\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request\",\"ui.stopControl.ack.submit\",\"ui.stopControl.outcome\",\"ui.stopControl.effect.submit\",\"ui.stopControl.reconcile.evidence\",\"ui.stopControl.reconcile.submit\"]"
+    },
+    {
+      "name": "keyboard.tab-reaches-help-trigger",
+      "pass": true,
+      "detail": "{\"id\":null,\"tag\":\"BUTTON\",\"isBody\":false,\"helpTrigger\":\"ui.stopControl.kinds\",\"insideStop\":true,\"insideAlert\":false,\"insideModal\":false,\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"}"
+    },
+    {
+      "name": "keyboard.enter-opens-contextual-help",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.kinds\",\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "keyboard.escape-returns-focus-to-help-trigger",
+      "pass": true,
+      "detail": "{\"id\":null,\"tag\":\"BUTTON\",\"isBody\":false,\"helpTrigger\":\"ui.stopControl.kinds\",\"insideStop\":true,\"insideAlert\":false,\"insideModal\":false,\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"}"
+    },
+    {
+      "name": "keyboard.help-is-read-only",
+      "pass": true,
+      "detail": "{\"stopRequests\":[{\"method\":\"GET\",\"path\":\"/api/v1/v7/stop-control/status\"}],\"rev\":1}"
+    },
+    {
+      "name": "server-400.real-status",
+      "pass": true,
+      "detail": "{\"status\":400,\"code\":\"stop/invalid-scope\"}"
+    },
+    {
+      "name": "server-400.alert-focused-in-viewport-and-described",
+      "pass": true,
+      "detail": "{\"role\":\"alert\",\"status\":\"400\",\"code\":\"stop/invalid-scope\",\"text\":\"Stop-control input rejected. Pause stop request was rejected as invalid input (400 · stop/invalid-scope). scope.id must be at most 240 characters stop/invalid-scope\",\"activeId\":null,\"activeTag\":\"DIV\",\"activeInsideAlert\":true,\"inViewport\":true,\"rectTop\":421}"
+    },
+    {
+      "name": "server-400.alert-code-visible",
+      "pass": true,
+      "detail": "Stop-control input rejected. Pause stop request was rejected as invalid input (400 · stop/invalid-scope). scope.id must be at most 240 characters stop/invalid-scope"
+    },
+    {
+      "name": "server-400.view-not-optimistic",
+      "pass": true,
+      "detail": "{\"display\":\"active\",\"stopped\":\"false\",\"label\":\"Active\",\"activeBarriers\":0,\"hasResumeForm\":false,\"previewAllowed\":null,\"digest\":\"\",\"canResumeTrue\":false,\"blockerNotice\":false}"
+    },
+    {
+      "name": "server-400.field-described-by-feedback",
+      "pass": true,
+      "detail": "v7stop-action-feedback"
+    },
+    {
+      "name": "pause.request-201",
+      "pass": true,
+      "detail": "status 201"
+    },
+    {
+      "name": "focus.pause-success-restored-to-request",
+      "pass": true,
+      "detail": "{\"id\":\"v7stop-request-btn\",\"tag\":\"BUTTON\",\"isBody\":false,\"helpTrigger\":null,\"insideStop\":true,\"insideAlert\":false,\"insideModal\":false,\"outlineStyle\":\"none\",\"outlineWidth\":\"3px\"}"
+    },
+    {
+      "name": "pause.view-paused-not-stopped",
+      "pass": true,
+      "detail": "{\"display\":\"paused\",\"stopped\":\"false\",\"label\":\"Paused\",\"activeBarriers\":1,\"hasResumeForm\":false,\"previewAllowed\":null,\"digest\":\"\",\"canResumeTrue\":true,\"blockerNotice\":false}"
+    },
+    {
+      "name": "coverage.paused.all-visible-controls-self-hooked",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.paused.controls-labelled",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.paused.triggers-valid-readonly-buttons",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "blocked-preview.seed-unknown-effect",
+      "pass": true,
+      "detail": "effect status 200"
+    },
+    {
+      "name": "blocked-preview.can-resume-false",
+      "pass": true,
+      "detail": "{\"display\":\"paused\",\"stopped\":\"false\",\"label\":\"Paused\",\"activeBarriers\":1,\"hasResumeForm\":false,\"previewAllowed\":null,\"digest\":\"\",\"canResumeTrue\":false,\"blockerNotice\":true}"
+    },
+    {
+      "name": "coverage.blocked-before-preview.all-visible-controls-self-hooked",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.blocked-before-preview.controls-labelled",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.blocked-before-preview.triggers-valid-readonly-buttons",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "blocked-preview.allowed-false-no-resume-form",
+      "pass": true,
+      "detail": "{\"display\":\"paused\",\"stopped\":\"false\",\"label\":\"Paused\",\"activeBarriers\":1,\"hasResumeForm\":false,\"previewAllowed\":\"false\",\"digest\":\"fbabaa7eeab4e7867a80f46858ceab7ea5f466369281934e30d503d3773660eb\",\"canResumeTrue\":false,\"blockerNotice\":true}"
+    },
+    {
+      "name": "coverage.blocked-preview.all-visible-controls-self-hooked",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.blocked-preview.controls-labelled",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.blocked-preview.triggers-valid-readonly-buttons",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "help.ui.stopControl.resume.blocked.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.resume.blocked"
+    },
+    {
+      "name": "help.ui.stopControl.resume.blocked.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.resume.blocked\",\"title\":\"Resume is blocked or this preview is stale\",\"answer\":\"Resume is unavailable for this state. If the preview says allowed=false, finish or report unresolved tasks and reconcile unresolved effects first, then take a new preview. If the state revision changed, the old digest is stale and a new preview is required. Showing this help sends nothing and resumes nothing.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.blocked.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Resume is blocked or this preview is stale\",\"ref\":\"emergency-stop#recover\",\"answer\":\"Resume is unavailable for this state. If the preview says allowed=false, finish or report unresolved tasks and reconcile\"}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.blocked.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.blocked.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":5,\"afterRequests\":5,\"beforeRevision\":3,\"afterRevision\":3}"
+    },
+    {
+      "name": "blocked-preview.help-explains-blockers",
+      "pass": true,
+      "detail": "Resume is unavailable for this state. If the preview says allowed=false, finish or report unresolved tasks and reconcile unresolved effects first, then take a new preview. If the state revision changed, the old digest is stale and a new preview is required. Showing this help sends nothing and resumes nothing."
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.preview.result"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.preview.result\",\"title\":\"Resume preview result — not a resume\",\"answer\":\"This panel is read-only. allowed=true means the runtime found no blockers at this state revision and lets you enter reauthorization; allowed=false lists blockers and renders no resume form. The digest is bound to stateRevision, so a revision change makes it stale. Preview never reverses completed effects or restarts cancelled work.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Resume preview result — not a resume\",\"ref\":\"emergency-stop#recover\",\"answer\":\"This panel is read-only. allowed=true means the runtime found no blockers at this state revision and lets you enter reau\"}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":5,\"afterRequests\":5,\"beforeRevision\":3,\"afterRevision\":3}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.effects"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.effects\",\"title\":\"Declared effects and unresolved effects\",\"answer\":\"Effects are caller-declared side effects; the runtime never discovers a provider write. none and completed are resolved (completed is irreversible and never reversed); pending and unknown are unresolved and block Stopped and resume until reconciled. The counts show only declarations received.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Declared effects and unresolved effects\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Effects are caller-declared side effects; the runtime never discovers a provider write. none and completed are resolved \"}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":5,\"afterRequests\":5,\"beforeRevision\":3,\"afterRevision\":3}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.acks"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.acks\",\"title\":\"Acknowledgements do not mean the task stopped\",\"answer\":\"Acknowledgements are the worker report on its cancel signal. pending, unsupported, still_running and unknown (including timed_out) remain unresolved; acknowledged alone also needs an explicit terminal outcome. An acknowledgement never marks a task terminal or makes the view Stopped.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Acknowledgements do not mean the task stopped\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Acknowledgements are the worker report on its cancel signal. pending, unsupported, still_running and unknown (including \"}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":5,\"afterRequests\":5,\"beforeRevision\":3,\"afterRevision\":3}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.sweep"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.sweep\",\"title\":\"Sweep overdue signals\",\"answer\":\"Calls POST sweep with {}. It promotes overdue pending signals to timed_out (classified unknown), retries undelivered signals after persisting and may record auto-acknowledgement from a live worker. It never marks a task terminal, never reconciles effects and never sets Stopped. Nothing sweeps automatically in this UI; run this button explicitly.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Sweep overdue signals\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Calls POST sweep with {}. It promotes overdue pending signals to timed_out (classified unknown), retries undelivered sig\"}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":5,\"afterRequests\":5,\"beforeRevision\":3,\"afterRevision\":3}"
+    },
+    {
+      "name": "reconcile.request-200",
+      "pass": true,
+      "detail": "reconcile response"
+    },
+    {
+      "name": "preview.request-200",
+      "pass": true,
+      "detail": "preview response"
+    },
+    {
+      "name": "coverage.allowed-preview.all-visible-controls-self-hooked",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.allowed-preview.controls-labelled",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.allowed-preview.triggers-valid-readonly-buttons",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "allowed-preview.preview-and-form",
+      "pass": true,
+      "detail": "{\"allowed\":\"true\",\"form\":true,\"digestLength\":64}"
+    },
+    {
+      "name": "low-a11y.no-broad-v7-live-region",
+      "pass": true,
+      "detail": "{\"ariaLive\":null}"
+    },
+    {
+      "name": "low-a11y.all-stop-subheads-are-real-headings",
+      "pass": true,
+      "detail": "[{\"tag\":\"H5\",\"text\":\"Active barriers (1)\"},{\"tag\":\"H5\",\"text\":\"Unresolved active task ids (1)\"},{\"tag\":\"H5\",\"text\":\"Resume — confirm and fresh reauthorization\"},{\"tag\":\"H5\",\"text\":\"Request a stop barrier\"},{\"tag\":\"H5\",\"text\":\"Task acknowledgement & outcome\"},{\"tag\":\"H5\",\"text\":\"Declared effects & reconciliation\"}]"
+    },
+    {
+      "name": "low-a11y.reauth-required-programmatic",
+      "pass": true,
+      "detail": "[{\"id\":\"v7stop-reauth-id\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-granted\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-expires\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-digest\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"}]"
+    },
+    {
+      "name": "low-a11y.reauth-described-by-impact",
+      "pass": true,
+      "detail": "{\"required\":[{\"id\":\"v7stop-reauth-id\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-granted\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-expires\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-digest\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"}],\"checkbox\":{\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"}}"
+    },
+    {
+      "name": "low-a11y.resume-form-labelled-by-h5",
+      "pass": true,
+      "detail": "{\"v7BodyAriaLive\":null,\"subheads\":[{\"tag\":\"H5\",\"text\":\"Active barriers (1)\"},{\"tag\":\"H5\",\"text\":\"Unresolved active task ids (1)\"},{\"tag\":\"H5\",\"text\":\"Resume — confirm and fresh reauthorization\"},{\"tag\":\"H5\",\"text\":\"Request a stop barrier\"},{\"tag\":\"H5\",\"text\":\"Task acknowledgement & outcome\"},{\"tag\":\"H5\",\"text\":\"Declared effects & reconciliation\"}],\"required\":[{\"id\":\"v7stop-reauth-id\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-granted\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-expires\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},{\"id\":\"v7stop-reauth-digest\",\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"}],\"checkbox\":{\"ariaRequired\":\"true\",\"describedby\":\"v7stop-resume-impact v7stop-action-feedback\"},\"resumeHeading\":\"v7stop-resume-title\",\"resumeAriaLabelledBy\":\"v7stop-resume-title\",\"impactId\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.refresh"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.refresh\",\"title\":\"Check stop-control status\",\"answer\":\"Reads GET /api/v1/v7/stop-control/status only. It requests no stop, cancel, acknowledgement, outcome, effect, sweep or resume. Reading first is required before stop-control forms become available; a changed ledger revision drops an older preview so a stale digest cannot be resubmitted.\",\"ref\":\"emergency-stop#what\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Check stop-control status\",\"ref\":\"emergency-stop#what\",\"answer\":\"Reads GET /api/v1/v7/stop-control/status only. It requests no stop, cancel, acknowledgement, outcome, effect, sweep or r\"}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.refresh.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.status"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.status\",\"title\":\"Stop-control status and the Stopped label\",\"answer\":\"This is the runtime ledger view verbatim. Pause shows Paused and never Stopped. Drain, cancel or emergency shows Stopped only when active tasks are 0 and no unresolved effects remain. Pending, unsupported, still_running and unknown acknowledgements (including timed_out) keep a task unresolved. Cooperative transport only: no OS process is killed or signalled.\",\"ref\":\"emergency-stop#what\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Stop-control status and the Stopped label\",\"ref\":\"emergency-stop#what\",\"answer\":\"This is the runtime ledger view verbatim. Pause shows Paused and never Stopped. Drain, cancel or emergency shows Stopped\"}"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.status.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.preview"
+    },
+    {
+      "name": "help.ui.stopControl.preview.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.preview\",\"title\":\"Preview safe resume (non-mutating)\",\"answer\":\"Calls POST preview-resume with an empty body or this barrier id. It reads allowed, blockers, stateRevision and a digest and changes no state: it cancels nothing and resumes nothing. If the preview is allowed, only then does the reauthorization form appear; any later state change invalidates the digest.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Preview safe resume (non-mutating)\",\"ref\":\"emergency-stop#recover\",\"answer\":\"Calls POST preview-resume with an empty body or this barrier id. It reads allowed, blockers, stateRevision and a digest \"}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.acks"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.acks\",\"title\":\"Acknowledgements do not mean the task stopped\",\"answer\":\"Acknowledgements are the worker report on its cancel signal. pending, unsupported, still_running and unknown (including timed_out) remain unresolved; acknowledged alone also needs an explicit terminal outcome. An acknowledgement never marks a task terminal or makes the view Stopped.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Acknowledgements do not mean the task stopped\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Acknowledgements are the worker report on its cancel signal. pending, unsupported, still_running and unknown (including \"}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.acks.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.effects"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.effects\",\"title\":\"Declared effects and unresolved effects\",\"answer\":\"Effects are caller-declared side effects; the runtime never discovers a provider write. none and completed are resolved (completed is irreversible and never reversed); pending and unknown are unresolved and block Stopped and resume until reconciled. The counts show only declarations received.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Declared effects and unresolved effects\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Effects are caller-declared side effects; the runtime never discovers a provider write. none and completed are resolved \"}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.effects.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.ready.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.resume.ready"
+    },
+    {
+      "name": "help.ui.stopControl.resume.ready.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.resume.ready\",\"title\":\"No resume blockers reported — preview is still required\",\"answer\":\"The runtime currently reports canResume=true. That is not a resume: take a non-mutating preview, enter a fresh reauthorization record and tick explicit confirmation, then confirm the step-up dialog. The digest is bound to the current state revision, so any change requires a fresh preview.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.ready.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"No resume blockers reported — preview is still required\",\"ref\":\"emergency-stop#recover\",\"answer\":\"The runtime currently reports canResume=true. That is not a resume: take a non-mutating preview, enter a fresh reauthori\"}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.ready.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.ready.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.sweep"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.sweep\",\"title\":\"Sweep overdue signals\",\"answer\":\"Calls POST sweep with {}. It promotes overdue pending signals to timed_out (classified unknown), retries undelivered signals after persisting and may record auto-acknowledgement from a live worker. It never marks a task terminal, never reconciles effects and never sets Stopped. Nothing sweeps automatically in this UI; run this button explicitly.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Sweep overdue signals\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Calls POST sweep with {}. It promotes overdue pending signals to timed_out (classified unknown), retries undelivered sig\"}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.sweep.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.preview.result"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.preview.result\",\"title\":\"Resume preview result — not a resume\",\"answer\":\"This panel is read-only. allowed=true means the runtime found no blockers at this state revision and lets you enter reauthorization; allowed=false lists blockers and renders no resume form. The digest is bound to stateRevision, so a revision change makes it stale. Preview never reverses completed effects or restarts cancelled work.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Resume preview result — not a resume\",\"ref\":\"emergency-stop#recover\",\"answer\":\"This panel is read-only. allowed=true means the runtime found no blockers at this state revision and lets you enter reau\"}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.preview.result.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.form.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.resume.form"
+    },
+    {
+      "name": "help.ui.stopControl.resume.form.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.resume.form\",\"title\":\"Resume — fresh reauthorization and explicit confirmation\",\"answer\":\"Resume only lifts the previewed barrier(s). It never restarts cancelled work, never reverses completed effects and is refused for a stale digest, a grant older than the latest stop request, or an expired record. Enter the reauthorization fields yourself; the page never generates or fills them. Nothing resumes from this form until the step-up confirmation.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.form.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Resume — fresh reauthorization and explicit confirmation\",\"ref\":\"emergency-stop#recover\",\"answer\":\"Resume only lifts the previewed barrier(s). It never restarts cancelled work, never reverses completed effects and is re\"}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.form.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.form.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.reauth.fields.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.reauth.fields"
+    },
+    {
+      "name": "help.ui.stopControl.reauth.fields.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.reauth.fields\",\"title\":\"Reauthorization fields — what to enter\",\"answer\":\"Enter a fresh reauthorization id, granted-at and expires-at in local time, and paste the current preview digest. grantedAt must be at or after the latest stop request and not in the future; expiresAt must be after grantedAt and still in the future. Tick explicit confirmation, and optionally give a reason. This is owner-attested evidence, not a password, passkey or signature; the actor is derived from your session.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.reauth.fields.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Reauthorization fields — what to enter\",\"ref\":\"emergency-stop#recover\",\"answer\":\"Enter a fresh reauthorization id, granted-at and expires-at in local time, and paste the current preview digest. granted\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reauth.fields.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reauth.fields.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.submit.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.resume.submit"
+    },
+    {
+      "name": "help.ui.stopControl.resume.submit.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.resume.submit\",\"title\":\"Review resume and confirm\",\"answer\":\"First validates the fresh reauthorization fields, digest-bound confirmation and explicit checkbox, then opens a step-up dialog showing the exact payload. No resume is sent until you confirm that dialog. On success the one-shot fields and preview are burned. Resume never restarts cancelled work or reverses completed effects.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.submit.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Review resume and confirm\",\"ref\":\"emergency-stop#recover\",\"answer\":\"First validates the fresh reauthorization fields, digest-bound confirmation and explicit checkbox, then opens a step-up \"}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.submit.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.resume.submit.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.kinds"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.kinds\",\"title\":\"Pause vs drain vs cancel vs emergency\",\"answer\":\"Pause holds admission for the chosen scope, leaves active work running and sends no cancel signal; it never shows Stopped. Drain also sends no cancel signal and waits: it becomes Stopped only at 0 active tasks and 0 unresolved effects. Cancel blocks admission and sends one cooperative cancel request per active task in scope; Stopped still needs terminal outcomes and resolved effects. Emergency is always global, supersedes every active barrier, signals every active task and links one existing emergency stop. None kills an OS process.\",\"ref\":\"emergency-stop#what\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Pause vs drain vs cancel vs emergency\",\"ref\":\"emergency-stop#what\",\"answer\":\"Pause holds admission for the chosen scope, leaves active work running and sends no cancel signal; it never shows Stoppe\"}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.request.scope"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.request.scope\",\"title\":\"Stop-barrier scope\",\"answer\":\"global covers every scope. account, workspace, project, agent or task needs the exact matching id; no hierarchy is inferred. Emergency ignores the scope and is always global, so its scope controls are disabled and no scope is sent. A scoped barrier blocks matching claims only.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Stop-barrier scope\",\"ref\":\"emergency-stop#controls\",\"answer\":\"global covers every scope. account, workspace, project, agent or task needs the exact matching id; no hierarchy is infer\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.request.scope.disabled"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.request.scope.disabled\",\"title\":\"Scope control disabled\",\"answer\":\"This scope control is disabled because emergency is always global, a global scope needs no id, or an operation is in progress. No scope id is guessed or sent while disabled; an emergency request contains no scope.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Scope control disabled\",\"ref\":\"emergency-stop#controls\",\"answer\":\"This scope control is disabled because emergency is always global, a global scope needs no id, or an operation is in pro\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.scope.disabled.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.request"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.request\",\"title\":\"Request or review the selected stop barrier\",\"answer\":\"Pause and drain post the request immediately. Cancel and emergency first open a step-up dialog showing exact kind, scope, reason and deadline; no request is sent before you confirm. After it persists the barrier, cancel signals each active task in scope and emergency signals every active task; pause and drain send no cancel signal. Help itself never submits this form.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Request or review the selected stop barrier\",\"ref\":\"emergency-stop#controls\",\"answer\":\"Pause and drain post the request immediately. Cancel and emergency first open a step-up dialog showing exact kind, scope\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.ack.submit"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.ack.submit\",\"title\":\"Record a task acknowledgement\",\"answer\":\"POST ack records the chosen acknowledgement for the exact taskId. It sends no cancel signal, does not complete the task and does not reconcile effects. A late acknowledgement after the timeout is accepted as late; the runtime view still decides whether anything is Stopped.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Record a task acknowledgement\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"POST ack records the chosen acknowledgement for the exact taskId. It sends no cancel signal, does not complete the task \"}"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.ack.submit.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.outcome"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.outcome\",\"title\":\"Record a terminal task outcome\",\"answer\":\"Reports what actually happened: completed, failed or cancelled. It is not inferred from an acknowledgement and the runtime needs this explicit report. It does not resolve a pending or unknown effect and never reverses a completed effect.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Record a terminal task outcome\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Reports what actually happened: completed, failed or cancelled. It is not inferred from an acknowledgement and the runti\"}"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.outcome.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.effect.submit"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.effect.submit\",\"title\":\"Record a declared effect\",\"answer\":\"POST effect records this declaration on the exact task id. The runtime does not verify or discover the write. pending or unknown blocks Stopped and resume until reconciled with evidence; completed is irreversible and never reversed.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Record a declared effect\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"POST effect records this declaration on the exact task id. The runtime does not verify or discover the write. pending or\"}"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.effect.submit.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.reconcile.evidence"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.reconcile.evidence\",\"title\":\"Reconciliation evidence (required)\",\"answer\":\"Enter what you observed and where. The runtime stores this owner-attested text with the reconciliation and does not verify the provider write. Empty evidence is refused client-side without sending a request.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Reconciliation evidence (required)\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"Enter what you observed and where. The runtime stores this owner-attested text with the reconciliation and does not veri\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.evidence.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.reconcile.submit"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.reconcile.submit\",\"title\":\"Reconcile this effect with evidence\",\"answer\":\"POST reconcile resolves the named pending or unknown effect with the chosen outcome and the non-empty evidence you entered. It never reverses completed effects and the runtime does not verify the evidence. Successful reconciliation clears the unresolved effect, but Stopped and resume may still wait for other tasks or effects.\",\"ref\":\"emergency-stop#inflight\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Reconcile this effect with evidence\",\"ref\":\"emergency-stop#inflight\",\"answer\":\"POST reconcile resolves the named pending or unknown effect with the chosen outcome and the non-empty evidence you enter\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.reconcile.submit.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":7,\"afterRequests\":7,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "disabled-state.delayed-read-really-disabled-controls",
+      "pass": true,
+      "detail": "[{\"t\":1797994655961,\"sweepDisabled\":false,\"sweepHelpId\":\"ui.stopControl.sweep\",\"sweepTrigger\":\"ui.stopControl.sweep\",\"refreshDisabled\":false,\"refreshHelpId\":\"ui.stopControl.refresh\",\"loading\":false},{\"t\":1797994656025,\"sweepDisabled\":false,\"sweepHelpId\":\"ui.stopControl.sweep\",\"sweepTrigger\":\"ui.stopControl.sweep\",\"refreshDisabled\":true,\"refreshHelpId\":\"ui.stopControl.refresh.disabled\",\"loading\":false}]"
+    },
+    {
+      "name": "disabled-state.every-disabled-stop-control-maps-to-disabled-help",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "disabled-state.disabled-variants-include-refresh-request-reconcile-ack-kind",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh.disabled\",\"ui.stopControl.resume.submit.disabled\",\"ui.stopControl.kinds.disabled\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request.disabled\",\"ui.stopControl.ack.submit.disabled\",\"ui.stopControl.outcome.disabled\",\"ui.stopControl.effect.submit.disabled\",\"ui.stopControl.reconcile.submit.disabled\"]"
+    },
+    {
+      "name": "disabled-state.trigger-retuned-to-disabled",
+      "pass": true,
+      "detail": "[\"ui.stopControl.refresh.disabled\",\"ui.stopControl.resume.submit.disabled\",\"ui.stopControl.kinds.disabled\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request.scope.disabled\",\"ui.stopControl.request.disabled\",\"ui.stopControl.ack.submit.disabled\",\"ui.stopControl.outcome.disabled\",\"ui.stopControl.effect.submit.disabled\",\"ui.stopControl.reconcile.submit.disabled\"]"
+    },
+    {
+      "name": "help.ui.stopControl.request.disabled.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.request.disabled"
+    },
+    {
+      "name": "help.ui.stopControl.request.disabled.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.request.disabled\",\"title\":\"Stop request button disabled\",\"answer\":\"Request is disabled while a status read or stop-control action is in progress. The button sends nothing while disabled. Wait for the current operation to finish, re-check status and retry if still needed.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.request.disabled.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Stop request button disabled\",\"ref\":\"emergency-stop#controls\",\"answer\":\"Request is disabled while a status read or stop-control action is in progress. The button sends nothing while disabled. \"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.disabled.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.request.disabled.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":8,\"afterRequests\":8,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "disabled-state.help-explains-disabled",
+      "pass": true,
+      "detail": "Request is disabled while a status read or stop-control action is in progress. The button sends nothing while disabled. Wait for the current operation to finish, re-check status and retry if still needed."
+    },
+    {
+      "name": "disabled-state.delayed-read-200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "coverage.allowed-after-disabled-round-trip.all-visible-controls-self-hooked",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.allowed-after-disabled-round-trip.controls-labelled",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.allowed-after-disabled-round-trip.triggers-valid-readonly-buttons",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "disabled-state.same-revision-form-survived",
+      "pass": true,
+      "detail": "{\"rev\":4,\"before\":4}"
+    },
+    {
+      "name": "dialog.resume.hooks-present",
+      "pass": true,
+      "detail": "{\"confirm\":\"ui.stopControl.dialog.resume.confirm\",\"confirmTrigger\":\"ui.stopControl.dialog.resume.confirm\",\"cancel\":\"ui.stopControl.dialog.cancel\",\"unhooked\":[]}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.resume.confirm.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.dialog.resume.confirm"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.resume.confirm.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.dialog.resume.confirm\",\"title\":\"Confirm resume of the stop barrier\",\"answer\":\"Confirming posts exactly the reauthorization record shown to resume the previewed barrier(s). Resume only lifts the barrier: it never restarts cancelled work and never reverses completed effects. Stale digest, non-fresh grant or expired records are refused by the runtime. Cancel sends nothing.\",\"ref\":\"emergency-stop#recover\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.resume.confirm.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Confirm resume of the stop barrier\",\"ref\":\"emergency-stop#recover\",\"answer\":\"Confirming posts exactly the reauthorization record shown to resume the previewed barrier(s). Resume only lifts the barr\"}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.resume.confirm.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.resume.confirm.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":8,\"afterRequests\":8,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "dialog.resume.help-honest",
+      "pass": true,
+      "detail": "Confirming posts exactly the reauthorization record shown to resume the previewed barrier(s). Resume only lifts the barrier: it never restarts cancelled work and never reverses completed effects. Stale digest, non-fresh grant or expired records are refused by the runtime. Cancel sends nothing."
+    },
+    {
+      "name": "dialog.resume.stays-open-after-help",
+      "pass": true,
+      "detail": "dialog open, ledger unchanged"
+    },
+    {
+      "name": "dialog.refusal.emulated-409",
+      "pass": true,
+      "detail": "status 409"
+    },
+    {
+      "name": "dialog.refusal.inline-role-alert-visible",
+      "pass": true,
+      "detail": "{\"modalOpen\":true,\"alertRole\":\"alert\",\"alertStatus\":\"409\",\"alertCode\":\"stop/reauthorization-stale\",\"alertText\":\"The runtime refused the change. The resume digest is stale: the stop-control state changed after this preview. Take a new preview; nothing was resumed. Runtime: reauthorization digest does not match the current preview (W388 synthetic refusal) stop/reauthorization-stale expected digest: w388-emulated\",\"alertInsideAriaHidden\":false,\"alertInsideInert\":false,\"alertInViewport\":true,\"activeTag\":\"DIV\",\"activeId\":null,\"activeInsideModal\":true,\"activeInsideAlert\":true,\"boxDescribedby\":\"v7stop-dialog-feedback\",\"confirmStillOpen\":true}"
+    },
+    {
+      "name": "dialog.refusal.not-in-inert-background",
+      "pass": true,
+      "detail": "{\"modalOpen\":true,\"alertRole\":\"alert\",\"alertStatus\":\"409\",\"alertCode\":\"stop/reauthorization-stale\",\"alertText\":\"The runtime refused the change. The resume digest is stale: the stop-control state changed after this preview. Take a new preview; nothing was resumed. Runtime: reauthorization digest does not match the current preview (W388 synthetic refusal) stop/reauthorization-stale expected digest: w388-emulated\",\"alertInsideAriaHidden\":false,\"alertInsideInert\":false,\"alertInViewport\":true,\"activeTag\":\"DIV\",\"activeId\":null,\"activeInsideModal\":true,\"activeInsideAlert\":true,\"boxDescribedby\":\"v7stop-dialog-feedback\",\"confirmStillOpen\":true}"
+    },
+    {
+      "name": "dialog.refusal.focus-on-inline-alert",
+      "pass": true,
+      "detail": "{\"modalOpen\":true,\"alertRole\":\"alert\",\"alertStatus\":\"409\",\"alertCode\":\"stop/reauthorization-stale\",\"alertText\":\"The runtime refused the change. The resume digest is stale: the stop-control state changed after this preview. Take a new preview; nothing was resumed. Runtime: reauthorization digest does not match the current preview (W388 synthetic refusal) stop/reauthorization-stale expected digest: w388-emulated\",\"alertInsideAriaHidden\":false,\"alertInsideInert\":false,\"alertInViewport\":true,\"activeTag\":\"DIV\",\"activeId\":null,\"activeInsideModal\":true,\"activeInsideAlert\":true,\"boxDescribedby\":\"v7stop-dialog-feedback\",\"confirmStillOpen\":true}"
+    },
+    {
+      "name": "dialog.refusal.described-by-and-code-visible",
+      "pass": true,
+      "detail": "{\"modalOpen\":true,\"alertRole\":\"alert\",\"alertStatus\":\"409\",\"alertCode\":\"stop/reauthorization-stale\",\"alertText\":\"The runtime refused the change. The resume digest is stale: the stop-control state changed after this preview. Take a new preview; nothing was resumed. Runtime: reauthorization digest does not match the current preview (W388 synthetic refusal) stop/reauthorization-stale expected digest: w388-emulated\",\"alertInsideAriaHidden\":false,\"alertInsideInert\":false,\"alertInViewport\":true,\"activeTag\":\"DIV\",\"activeId\":null,\"activeInsideModal\":true,\"activeInsideAlert\":true,\"boxDescribedby\":\"v7stop-dialog-feedback\",\"confirmStillOpen\":true}"
+    },
+    {
+      "name": "dialog.refusal.no-ledger-change",
+      "pass": true,
+      "detail": "revision 4"
+    },
+    {
+      "name": "dialog.refusal.section-alert-available-after-cancel",
+      "pass": true,
+      "detail": "{\"sectionAlertRole\":\"alert\",\"sectionAlertCode\":\"stop/reauthorization-stale\",\"helpClosed\":true}"
+    },
+    {
+      "name": "dialog.cancel.hooks-present",
+      "pass": true,
+      "detail": "{\"confirm\":\"ui.stopControl.dialog.cancel.confirm\",\"cancel\":\"ui.stopControl.dialog.cancel\",\"unhooked\":0}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.cancel.confirm.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.dialog.cancel.confirm"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.cancel.confirm.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.dialog.cancel.confirm\",\"title\":\"Confirm a cancel barrier\",\"answer\":\"Confirming posts the exact cancel request shown: kind, scope, reason and optional deadline. The runtime persists the barrier before sending one cooperative cancel request per active task in scope. No OS process is killed. An acknowledgement or timeout is not a stopped task: Stopped requires terminal outcomes and reconciled effects.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.cancel.confirm.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Confirm a cancel barrier\",\"ref\":\"emergency-stop#controls\",\"answer\":\"Confirming posts the exact cancel request shown: kind, scope, reason and optional deadline. The runtime persists the bar\"}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.cancel.confirm.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.cancel.confirm.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":9,\"afterRequests\":9,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "dialog.cancel.help-explains-cancel",
+      "pass": true,
+      "detail": "Confirming posts the exact cancel request shown: kind, scope, reason and optional deadline. The runtime persists the barrier before sending one cooperative cancel request per active task in scope. No OS process is killed. An acknowledgement or timeout is not a stopped task: Stopped requires terminal outcomes and reconciled effects."
+    },
+    {
+      "name": "dialog.cancel.help-does-not-confirm",
+      "pass": true,
+      "detail": "[{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/preview-resume\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/reconcile\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/preview-resume\"},{\"method\":\"GET\",\"path\":\"/api/v1/v7/stop-control/status\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/resume\"}]"
+    },
+    {
+      "name": "dialog.cancel.escape-sent-nothing",
+      "pass": true,
+      "detail": "[{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/preview-resume\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/reconcile\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/preview-resume\"},{\"method\":\"GET\",\"path\":\"/api/v1/v7/stop-control/status\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/resume\"}]"
+    },
+    {
+      "name": "dialog.emergency.hooks-present",
+      "pass": true,
+      "detail": "{\"confirm\":\"ui.stopControl.dialog.emergency.confirm\",\"confirmTrigger\":\"ui.stopControl.dialog.emergency.confirm\"}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.emergency.confirm.en.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.dialog.emergency.confirm"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.emergency.confirm.en.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.dialog.emergency.confirm\",\"title\":\"Confirm an emergency barrier\",\"answer\":\"Confirming posts the emergency request: always global, supersedes every active barrier, blocks every scope, sends a cooperative cancel signal to every active task and links one existing emergency stop. If the linked legacy stop fails the ledger barrier still blocks. No OS process is killed or signalled; Stopped still needs terminal tasks and reconciled effects.\",\"ref\":\"emergency-stop#controls\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.emergency.confirm.en.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"Confirm an emergency barrier\",\"ref\":\"emergency-stop#controls\",\"answer\":\"Confirming posts the emergency request: always global, supersedes every active barrier, blocks every scope, sends a coop\"}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.emergency.confirm.en.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.dialog.emergency.confirm.en.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":9,\"afterRequests\":9,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "dialog.emergency.help-honest",
+      "pass": true,
+      "detail": "Confirming posts the emergency request: always global, supersedes every active barrier, blocks every scope, sends a cooperative cancel signal to every active task and links one existing emergency stop. If the linked legacy stop fails the ledger barrier still blocks. No OS process is killed or signalled; Stopped still needs terminal tasks and reconciled effects."
+    },
+    {
+      "name": "dialog.emergency.help-does-not-confirm",
+      "pass": true,
+      "detail": "{\"posts\":[{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/preview-resume\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/reconcile\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/preview-resume\"},{\"method\":\"GET\",\"path\":\"/api/v1/v7/stop-control/status\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/resume\"}],\"rev\":4}"
+    },
+    {
+      "name": "dialog.emergency.escape-sent-nothing",
+      "pass": true,
+      "detail": "[{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/preview-resume\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/reconcile\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/preview-resume\"},{\"method\":\"GET\",\"path\":\"/api/v1/v7/stop-control/status\"},{\"method\":\"POST\",\"path\":\"/api/v1/v7/stop-control/resume\"}]"
+    },
+    {
+      "name": "mobile-390.no-horizontal-overflow",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":390,\"innerWidth\":390,\"bodyScrollWidth\":390}"
+    },
+    {
+      "name": "rtl-arabic.lang-dir",
+      "pass": true,
+      "detail": "{\"lang\":\"ar\",\"dir\":\"rtl\",\"viewDir\":\"rtl\",\"stopDir\":\"rtl\",\"docScrollWidth\":1440,\"innerWidth\":1440,\"viewPresent\":true}"
+    },
+    {
+      "name": "rtl-arabic.stop-section-rtl",
+      "pass": true,
+      "detail": "{\"lang\":\"ar\",\"dir\":\"rtl\",\"viewDir\":\"rtl\",\"stopDir\":\"rtl\",\"docScrollWidth\":1440,\"innerWidth\":1440,\"viewPresent\":true}"
+    },
+    {
+      "name": "rtl-arabic.view-survives-locale-switch",
+      "pass": true,
+      "detail": "{\"lang\":\"ar\",\"dir\":\"rtl\",\"viewDir\":\"rtl\",\"stopDir\":\"rtl\",\"docScrollWidth\":1440,\"innerWidth\":1440,\"viewPresent\":true}"
+    },
+    {
+      "name": "rtl-arabic.desktop-no-overflow",
+      "pass": true,
+      "detail": "{\"lang\":\"ar\",\"dir\":\"rtl\",\"viewDir\":\"rtl\",\"stopDir\":\"rtl\",\"docScrollWidth\":1440,\"innerWidth\":1440,\"viewPresent\":true}"
+    },
+    {
+      "name": "rtl-arabic.trigger-labels-localized",
+      "pass": true,
+      "detail": "[\"مساعدة: فحص حالة التحكم في الإيقاف\",\"مساعدة: حالة التحكم في الإيقاف وتسمية Stopped\",\"مساعدة: معاينة الاستئناف الآمن (دون تعديل)\",\"مساعدة: الإقرار لا يعني أن المهمة توقفت\",\"مساعدة: الآثار المعلنة والآثار غير المحلولة\",\"مساعدة: لا توجد موانع للاستئناف — ما زالت المعاينة مطلوبة\",\"مساعدة: معاينة الاستئناف الآمن (دون تعديل)\",\"مساعدة: مسح الإشارات المتأخرة\"]"
+    },
+    {
+      "name": "coverage.arabic-rtl.all-visible-controls-self-hooked",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.arabic-rtl.controls-labelled",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "coverage.arabic-rtl.triggers-valid-readonly-buttons",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.ar.visible-trigger",
+      "pass": true,
+      "detail": "visible trigger exists for ui.stopControl.kinds"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.ar.context-resolves",
+      "pass": true,
+      "detail": "{\"id\":\"ui.stopControl.kinds\",\"title\":\"الفرق بين pause و drain و cancel و emergency\",\"answer\":\"Pause يوقف قبول الطلبات في النطاق المختار ويترك الشغل النشط يعمل ولا يرسل إشارة cancel؛ ولا يعرض Stopped أبداً. Drain أيضاً لا يرسل إشارة cancel وينتظر: يصير Stopped فقط عند 0 مهام نشطة و0 آثار غير محلولة. Cancel يمنع القبول ويرسل طلب cancel تعاونياً واحداً لكل مهمة نشطة في النطاق؛ ولا يصل Stopped إلا بنتائج نهائية وآثار محلولة. Emergency عالمي دائماً ويتجاوز كل الحواجز ويرسل إشارة إلى كل مهمة نشطة ويربط إيقاف طوارئ قديماً واحداً. لا شيء منها يقتل process للنظام.\",\"ref\":\"emergency-stop#what\",\"focusId\":\"help-context-title\",\"helpOpen\":true}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.ar.localized-title-and-answer",
+      "pass": true,
+      "detail": "{\"title\":\"الفرق بين pause و drain و cancel و emergency\",\"ref\":\"emergency-stop#what\",\"answer\":\"Pause يوقف قبول الطلبات في النطاق المختار ويترك الشغل النشط يعمل ولا يرسل إشارة cancel؛ ولا يعرض Stopped أبداً. Drain أي\"}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.ar.focus-on-context-title",
+      "pass": true,
+      "detail": "{\"focusId\":\"help-context-title\"}"
+    },
+    {
+      "name": "help.ui.stopControl.kinds.ar.no-stop-request-or-mutation",
+      "pass": true,
+      "detail": "{\"before\":9,\"afterRequests\":9,\"beforeRevision\":4,\"afterRevision\":4}"
+    },
+    {
+      "name": "rtl-arabic.context-answer-is-arabic",
+      "pass": true,
+      "detail": "{\"title\":\"الفرق بين pause و drain و cancel و emergency\",\"answer\":\"Pause يوقف قبول الطلبات في النطاق المختار ويترك الشغل النشط يعمل ولا يرسل إشارة cancel؛ ولا يعرض Stopped أبداً. Drain أي\"}"
+    },
+    {
+      "name": "rtl-arabic.mobile-390-no-overflow",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":390,\"innerWidth\":390}"
+    },
+    {
+      "name": "diagnostics.no-unexpected-http-errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "diagnostics.no-page-errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "final.ledger-still-paused-at-same-revision",
+      "pass": true,
+      "detail": "{\"display\":\"paused\",\"stopped\":false,\"revision\":4,\"expectedRevision\":4}"
+    },
+    {
+      "name": "final.help-opens-all-verified",
+      "pass": true,
+      "detail": "help opens: 45"
+    }
+  ],
+  "helpOpens": [
+    {
+      "helpId": "ui.stopControl.refresh",
+      "locale": "en",
+      "title": "Check stop-control status",
+      "ref": "emergency-stop#what"
+    },
+    {
+      "helpId": "ui.stopControl.refresh",
+      "locale": "en",
+      "title": "Check stop-control status",
+      "ref": "emergency-stop#what"
+    },
+    {
+      "helpId": "ui.stopControl.status",
+      "locale": "en",
+      "title": "Stop-control status and the Stopped label",
+      "ref": "emergency-stop#what"
+    },
+    {
+      "helpId": "ui.stopControl.acks",
+      "locale": "en",
+      "title": "Acknowledgements do not mean the task stopped",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.effects",
+      "locale": "en",
+      "title": "Declared effects and unresolved effects",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.sweep",
+      "locale": "en",
+      "title": "Sweep overdue signals",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.kinds",
+      "locale": "en",
+      "title": "Pause vs drain vs cancel vs emergency",
+      "ref": "emergency-stop#what"
+    },
+    {
+      "helpId": "ui.stopControl.request.scope",
+      "locale": "en",
+      "title": "Stop-barrier scope",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.request.scope.disabled",
+      "locale": "en",
+      "title": "Scope control disabled",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.request",
+      "locale": "en",
+      "title": "Request or review the selected stop barrier",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.ack.submit",
+      "locale": "en",
+      "title": "Record a task acknowledgement",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.outcome",
+      "locale": "en",
+      "title": "Record a terminal task outcome",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.effect.submit",
+      "locale": "en",
+      "title": "Record a declared effect",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.reconcile.evidence",
+      "locale": "en",
+      "title": "Reconciliation evidence (required)",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.reconcile.submit",
+      "locale": "en",
+      "title": "Reconcile this effect with evidence",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.resume.blocked",
+      "locale": "en",
+      "title": "Resume is blocked or this preview is stale",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.preview.result",
+      "locale": "en",
+      "title": "Resume preview result — not a resume",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.effects",
+      "locale": "en",
+      "title": "Declared effects and unresolved effects",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.acks",
+      "locale": "en",
+      "title": "Acknowledgements do not mean the task stopped",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.sweep",
+      "locale": "en",
+      "title": "Sweep overdue signals",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.refresh",
+      "locale": "en",
+      "title": "Check stop-control status",
+      "ref": "emergency-stop#what"
+    },
+    {
+      "helpId": "ui.stopControl.status",
+      "locale": "en",
+      "title": "Stop-control status and the Stopped label",
+      "ref": "emergency-stop#what"
+    },
+    {
+      "helpId": "ui.stopControl.preview",
+      "locale": "en",
+      "title": "Preview safe resume (non-mutating)",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.acks",
+      "locale": "en",
+      "title": "Acknowledgements do not mean the task stopped",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.effects",
+      "locale": "en",
+      "title": "Declared effects and unresolved effects",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.resume.ready",
+      "locale": "en",
+      "title": "No resume blockers reported — preview is still required",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.sweep",
+      "locale": "en",
+      "title": "Sweep overdue signals",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.preview.result",
+      "locale": "en",
+      "title": "Resume preview result — not a resume",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.resume.form",
+      "locale": "en",
+      "title": "Resume — fresh reauthorization and explicit confirmation",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.reauth.fields",
+      "locale": "en",
+      "title": "Reauthorization fields — what to enter",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.resume.submit",
+      "locale": "en",
+      "title": "Review resume and confirm",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.kinds",
+      "locale": "en",
+      "title": "Pause vs drain vs cancel vs emergency",
+      "ref": "emergency-stop#what"
+    },
+    {
+      "helpId": "ui.stopControl.request.scope",
+      "locale": "en",
+      "title": "Stop-barrier scope",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.request.scope.disabled",
+      "locale": "en",
+      "title": "Scope control disabled",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.request",
+      "locale": "en",
+      "title": "Request or review the selected stop barrier",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.ack.submit",
+      "locale": "en",
+      "title": "Record a task acknowledgement",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.outcome",
+      "locale": "en",
+      "title": "Record a terminal task outcome",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.effect.submit",
+      "locale": "en",
+      "title": "Record a declared effect",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.reconcile.evidence",
+      "locale": "en",
+      "title": "Reconciliation evidence (required)",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.reconcile.submit",
+      "locale": "en",
+      "title": "Reconcile this effect with evidence",
+      "ref": "emergency-stop#inflight"
+    },
+    {
+      "helpId": "ui.stopControl.request.disabled",
+      "locale": "en",
+      "title": "Stop request button disabled",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.dialog.resume.confirm",
+      "locale": "en",
+      "title": "Confirm resume of the stop barrier",
+      "ref": "emergency-stop#recover"
+    },
+    {
+      "helpId": "ui.stopControl.dialog.cancel.confirm",
+      "locale": "en",
+      "title": "Confirm a cancel barrier",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.dialog.emergency.confirm",
+      "locale": "en",
+      "title": "Confirm an emergency barrier",
+      "ref": "emergency-stop#controls"
+    },
+    {
+      "helpId": "ui.stopControl.kinds",
+      "locale": "ar",
+      "title": "الفرق بين pause و drain و cancel و emergency",
+      "ref": "emergency-stop#what"
+    }
+  ],
+  "states": [
+    {
+      "step": "help-loop.initial-active",
+      "ids": [
+        "ui.stopControl.refresh",
+        "ui.stopControl.status",
+        "ui.stopControl.acks",
+        "ui.stopControl.effects",
+        "ui.stopControl.sweep",
+        "ui.stopControl.kinds",
+        "ui.stopControl.request.scope",
+        "ui.stopControl.request.scope.disabled",
+        "ui.stopControl.request",
+        "ui.stopControl.ack.submit",
+        "ui.stopControl.outcome",
+        "ui.stopControl.effect.submit",
+        "ui.stopControl.reconcile.evidence",
+        "ui.stopControl.reconcile.submit"
+      ]
+    },
+    {
+      "step": "help-loop.allowed-preview",
+      "ids": [
+        "ui.stopControl.refresh",
+        "ui.stopControl.status",
+        "ui.stopControl.preview",
+        "ui.stopControl.acks",
+        "ui.stopControl.effects",
+        "ui.stopControl.resume.ready",
+        "ui.stopControl.sweep",
+        "ui.stopControl.preview.result",
+        "ui.stopControl.resume.form",
+        "ui.stopControl.reauth.fields",
+        "ui.stopControl.resume.submit",
+        "ui.stopControl.kinds",
+        "ui.stopControl.request.scope",
+        "ui.stopControl.request.scope.disabled",
+        "ui.stopControl.request",
+        "ui.stopControl.ack.submit",
+        "ui.stopControl.outcome",
+        "ui.stopControl.effect.submit",
+        "ui.stopControl.reconcile.evidence",
+        "ui.stopControl.reconcile.submit"
+      ]
+    }
+  ],
+  "counts": {
+    "stopHelpEntries": 41,
+    "stopHookSpecs": 31,
+    "stopHelpIdsInSpecs": 30,
+    "stopTriggerSpecs": 23,
+    "checks": 326,
+    "passed": 326,
+    "helpOpens": 45,
+    "distinctHelpIdsOpened": 25,
+    "screenshotCount": 10,
+    "finalRevision": 4
+  },
+  "screenshots": [
+    "v10-stop-control-help-10-goal-button-390.png",
+    "v10-stop-control-help-01-initial-on-demand.png",
+    "v10-stop-control-help-02-paused-hooks.png",
+    "v10-stop-control-help-03-blocked-preview.png",
+    "v10-stop-control-help-04-allowed-preview-hooks.png",
+    "v10-stop-control-help-05-resume-dialog.png",
+    "v10-stop-control-help-06-modal-refusal.png",
+    "v10-stop-control-help-07-mobile-390.png",
+    "v10-stop-control-help-08-arabic-rtl-1440.png",
+    "v10-stop-control-help-09-arabic-rtl-390.png"
+  ],
+  "diagnostics": {
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "httpErrors": [
+      "503 GET http://127.0.0.1:61536/api/v1/updates/status",
+      "400 POST http://127.0.0.1:61536/api/v1/v7/stop-control/request",
+      "409 POST http://127.0.0.1:61536/api/v1/v7/stop-control/resume"
+    ],
+    "stopRequests": [
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/request"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/request"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/preview-resume"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/reconcile"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/preview-resume"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/resume"
+      }
+    ],
+    "unexpectedHttpErrors": []
+  },
+  "limits": [
+    "Headless Chromium 161 viewport emulation only (1440×900, 390×844); no physical phone, native WKWebView, real screen reader or WCAG conformance claim.",
+    "Temp in-memory SQLite (real migrations), temp dataDir, dynamic loopback port, loopback test IdP only, and one synthetic gated in-process prompt worker (no child process, no pid, no OS kill, no provider/network call).",
+    "Reauthorization fields are filled by the test acting as the owner for the step-up dialog; no password/passkey ceremony is claimed. One 409 stale-digest response is route-emulated (labelled emulatedResponse:true) to verify inline refusal; no real cancel/emergency/resume is confirmed.",
+    "Help content is the unreviewed baseline; the Stop Control contextual entries are client-only ui.stopControl.* snapshots anchored to real existing source sections (emergency-stop#what/#controls/#inflight/#recover). No docs/help source or dedicated Stop Control article was modified."
+  ],
+  "goalButton": {
+    "rect": {
+      "left": 25,
+      "right": 83.1,
+      "top": 703.2,
+      "width": 58.1,
+      "height": 27.8
+    },
+    "innerWidth": 390,
+    "withinViewport": true,
+    "parentRight": 368,
+    "composerBarRight": 368,
+    "withinComposerRow": true,
+    "targetAtLeast24": true,
+    "docNoOverflow": true,
+    "inViewportSamples": 15,
+    "unobscuredInViewportSamples": 15,
+    "samples": [
+      {
+        "x": 27,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 31,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 35,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 39,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 43,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 47,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 51,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 55,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 59,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 63,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 67,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 71,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 75,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 79,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      },
+      {
+        "x": 83,
+        "topId": "v3-goal-button",
+        "topClass": "btn small ghost goal-button",
+        "isGoal": true
+      }
+    ]
+  },
+  "summary": {
+    "checks": 326,
+    "passed": 326,
+    "failed": 0,
+    "stopHelpEntries": 41,
+    "stopHookSpecs": 31,
+    "stopHelpIdsInSpecs": 30,
+    "stopTriggerSpecs": 23,
+    "helpOpens": 45,
+    "distinctHelpIdsOpened": 25,
+    "screenshotCount": 10,
+    "finalRevision": 4
+  }
+}
