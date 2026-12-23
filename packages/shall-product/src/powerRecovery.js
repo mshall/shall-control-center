@@ -486,9 +486,23 @@ export function evaluateRelay(relay, options = {}) {
 // 2b. Readiness wizard (PWR-03) — read-only, facts in, report out.
 // ===========================================================================
 
+/**
+ * W629-O1 / SW-630 — the one canonical shape rule for the `evidence` option.
+ * Readiness (`assessModelSupport`) and the per-model matrix both consume the
+ * list returned here, so a lone evidence object promotes both or neither.
+ * An explicit array is used as-is; null/undefined means no evidence; any other
+ * single value is wrapped and then rejected/skipped by the same unchanged
+ * modelId / architecture / build / kind binding checks.
+ */
+export function normalizePowerRecoveryEvidence(evidenceInput) {
+  if (Array.isArray(evidenceInput)) return evidenceInput;
+  if (evidenceInput === undefined || evidenceInput === null) return [];
+  return [evidenceInput];
+}
+
 function assessModelSupport(modelId, evidenceInput) {
   const model = typeof modelId === 'string' ? MODEL_BY_ID.get(modelId) ?? null : null;
-  const evidence = Array.isArray(evidenceInput) ? evidenceInput : evidenceInput == null ? [] : [evidenceInput];
+  const evidence = normalizePowerRecoveryEvidence(evidenceInput);
   const accepted = [];
   const rejected = [];
   let supportStatus = 'untested';
@@ -1946,7 +1960,9 @@ export const POWER_RECOVERY_MATRIX_CASES = Object.freeze([
 
 export function buildPowerRecoveryMatrix(input = {}) {
   if (!isPlainObject(input)) fail('powerRecovery/invalid-input', 'buildPowerRecoveryMatrix input must be an object');
-  const evidenceList = Array.isArray(input.evidence) ? input.evidence : [];
+  // W629-O1 / SW-630: same normalizer as readiness — a single evidence object
+  // is one-element evidence, never silently dropped while readiness accepts it.
+  const evidenceList = normalizePowerRecoveryEvidence(input.evidence);
   const rows = [];
 
   for (const model of POWER_RECOVERY_MODELS) {

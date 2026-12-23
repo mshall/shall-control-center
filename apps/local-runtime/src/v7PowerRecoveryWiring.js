@@ -31,6 +31,7 @@ import {
   buildPowerRecoveryMatrix,
   derivePowerState,
   evaluatePowerReadiness,
+  normalizePowerRecoveryEvidence,
   POWER_RECOVERY_LIMITS,
   POWER_RECOVERY_MATRIX_SCHEMA,
   POWER_RECOVERY_MODELS,
@@ -124,6 +125,8 @@ export function resolvePowerRecoveryInput(powerRecoveryInput) {
  *     modelId/facts/evidence -> evaluatePowerReadiness
  *     evidence               -> buildPowerRecoveryMatrix (rows need caseId)
  *     observation            -> derivePowerState
+ * `evidence` may be an array or one evidence object: both evaluators use the
+ * same pure normalizer, so readiness and the matrix always see the same list.
  */
 export function buildPowerRecoveryReport({ powerRecoveryInput = null, now } = {}) {
   if (!isFiniteNumber(now)) {
@@ -133,7 +136,7 @@ export function buildPowerRecoveryReport({ powerRecoveryInput = null, now } = {}
   }
   const resolved = resolvePowerRecoveryInput(powerRecoveryInput);
   const input = resolved.input;
-  const evidence = Array.isArray(input.evidence) ? input.evidence : [];
+  const evidence = normalizePowerRecoveryEvidence(input.evidence);
   const readiness = evaluatePowerReadiness(input, { now, language: 'en' });
   const powerState = derivePowerState(isRecord(input.observation) ? input.observation : {}, { now });
   const matrix = buildPowerRecoveryMatrix({ evidence });

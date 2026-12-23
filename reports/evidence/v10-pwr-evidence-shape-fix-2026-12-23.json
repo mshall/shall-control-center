@@ -1,0 +1,99 @@
+{
+  "schema": "shall.v10.pwrEvidenceShapeFix.v1",
+  "id": "v10-pwr-evidence-shape-fix-2026-12-23",
+  "kind": "findings-fix",
+  "title": "V10 PWR-01/03/05/09 — SW-630 fixes W629-O1 single-object evidence shape inconsistency",
+  "task": "SW-630/PWR-01/03/05/09",
+  "worker": "w630-pwr-evidence-shape",
+  "branch": "swarm/v10-pwr-evidence-shape-fix",
+  "worktree": ".worktrees/worker-630-pwr-evidence-shape",
+  "baseCommit": "6490a2f923dfb02311bb9fd3c8a4b0e2388ed780",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-630/PWR-01/03/05/09"
+  },
+  "generatedAt": "2026-12-23T15:11:34Z",
+  "evidenceLabel": "FIXED · FIXTURE_TESTED (keychain-free, synthetic)",
+  "verdict": "pass",
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "finding": {
+    "id": "W629-O1",
+    "severity": "Low",
+    "status": "fixed",
+    "source": "docs/implementation/workstreams/v10-pwr-readonly-wiring-validation.md §4",
+    "defect": "buildPowerRecoveryReport passed input.evidence unchanged to evaluatePowerReadiness (which wrapped a lone object) but passed only Array.isArray(input.evidence) ? input.evidence : [] to buildPowerRecoveryMatrix. One matching Intel evidence object gave verdict:'ready', 12/12 checks supported, yet matrix.summary.supported:0 / untested:70, Intel model untested and relay-down row untested.",
+    "fixedContract": "One evidence object equals [object] at both readiness and matrix boundaries; readiness, matrix, models are deep-equal between the two shapes. Unbound/blank/wrong-model/wrong-architecture single objects promote neither boundary (still untested, matrix supported 0 / untested 70). modelId + architecture binding and build/kind/passed gates unchanged.",
+    "shapeRule": "normalizePowerRecoveryEvidence: array -> unchanged; non-null object -> [object]; null/undefined -> []; any other single value -> wrapped then rejected/skipped by the unchanged gates"
+  },
+  "fix": {
+    "chosenOption": "normalise single evidence object to one-element array at both readiness and matrix boundaries",
+    "productionFilesEdited": [
+      "packages/shall-product/src/powerRecovery.js",
+      "apps/local-runtime/src/v7PowerRecoveryWiring.js"
+    ],
+    "testFilesEdited": [
+      "apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js"
+    ],
+    "testFilesAdded": [
+      "packages/shall-product/test/v10-pwr-evidence-shape-regression.test.js",
+      "apps/local-runtime/test/v10-pwr-evidence-shape-regression.test.js"
+    ],
+    "docsEdited": [
+      "docs/implementation/workstreams/v10-pwr-readonly-wiring-validation.md"
+    ],
+    "docsAdded": [
+      "docs/implementation/workstreams/v10-pwr-evidence-shape-fix.md"
+    ],
+    "evidenceAdded": [
+      "reports/evidence/v10-pwr-evidence-shape-fix-2026-12-23.json"
+    ],
+    "newExport": "normalizePowerRecoveryEvidence (packages/shall-product/src/powerRecovery.js)",
+    "perFile": {
+      "packages/shall-product/src/powerRecovery.js": "new exported pure normalizePowerRecoveryEvidence; assessModelSupport (readiness) and buildPowerRecoveryMatrix both call it instead of separate Array.isArray guards",
+      "apps/local-runtime/src/v7PowerRecoveryWiring.js": "buildPowerRecoveryReport uses normalizePowerRecoveryEvidence(input.evidence) for the matrix argument (was Array.isArray ? input.evidence : []); readiness still receives the trusted input unchanged and normalizes internally",
+      "apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js": "W629 OBSERVATION O1 characterisation flipped to FIXED by SW-630: object shape deep-equals array shape for matrix/readiness/models; unbound single objects promote neither; lone failed object sticky-unsupported",
+      "packages/shall-product/test/v10-pwr-evidence-shape-regression.test.js": "NEW 5 pure tests: normalizer shapes, readiness/matrix parity, modelId+architecture binding for single objects, kind/passed gates, non-object evidence",
+      "apps/local-runtime/test/v10-pwr-evidence-shape-regression.test.js": "NEW 4 report-boundary tests: single-object vs [object] parity, unbound/wrong-model/wrong-architecture refusal, synthetic/failed gates, absent/non-object fail-closed",
+      "docs/implementation/workstreams/v10-pwr-readonly-wiring-validation.md": "ADDENDUM (SW-630) header + §9 resolution record preserving the historical audit at 5f847405",
+      "docs/implementation/workstreams/v10-pwr-evidence-shape-fix.md": "NEW SW-630 fix record (defect, fix, tests, verification, limits)"
+    }
+  },
+  "scope": {
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false,
+    "credentialsOrSecureStoreTestsRun": false,
+    "liveDeviceOrNetworkActions": 0,
+    "routeOrUiChanges": [],
+    "actionEndpointsAdded": 0
+  },
+  "verification": {
+    "files": {
+      "packages/shall-product/test/powerRecovery.test.js": { "label": "w606", "tests": 37, "pass": 37, "fail": 0, "skipped": 0 },
+      "packages/shall-product/test/v10-pwr-model-independent-validation.test.js": { "label": "w623", "tests": 33, "pass": 33, "fail": 0, "skipped": 0 },
+      "packages/shall-product/test/v10-pwr-model-findings-regression.test.js": { "label": "w626", "tests": 7, "pass": 7, "fail": 0, "skipped": 0 },
+      "packages/shall-product/test/v10-pwr-evidence-shape-regression.test.js": { "label": "w630 pure (new)", "tests": 5, "pass": 5, "fail": 0, "skipped": 0 },
+      "apps/local-runtime/test/v10-pwr-readonly-wiring.test.js": { "label": "w620 wiring", "tests": 12, "pass": 12, "fail": 0, "skipped": 0 },
+      "apps/local-runtime/test/v10-pwr-readonly-http.test.js": { "label": "w620 http", "tests": 3, "pass": 3, "fail": 0, "skipped": 0 },
+      "apps/local-runtime/test/v10-pwr-readonly-ui.test.js": { "label": "w620 ui", "tests": 8, "pass": 7, "fail": 0, "skipped": 1 },
+      "apps/local-runtime/test/v10-pwr-evidence-shape-regression.test.js": { "label": "w630 report (new)", "tests": 4, "pass": 4, "fail": 0, "skipped": 0 },
+      "apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js": { "label": "w629 validation (O1 flipped)", "tests": 14, "pass": 13, "fail": 0, "skipped": 1 }
+    },
+    "requiredSubset": { "files": ["powerRecovery.test.js", "v10-pwr-model-independent-validation.test.js", "v10-pwr-model-findings-regression.test.js", "v10-pwr-readonly-wiring-validation.test.js"], "tests": 91, "pass": 90, "fail": 0, "skipped": 1 },
+    "allNineFilesTogether": { "tests": 123, "pass": 121, "fail": 0, "skipped": 2 },
+    "skippedReason": "two opt-in Chromium E2E tests (w620 UI, w629 validation), not enabled in this run",
+    "secretScan": "node scripts/secret-scan.mjs on staged tree — 0 findings",
+    "gitDiffCheck": "clean",
+    "node": "v24.15.0",
+    "platform": "macOS arm64"
+  },
+  "limits": [
+    "synthetic fixtures only; no real Intel MacBook Pro 16,1 / M5 Pro hardware, battery, thermal, power, relay, network or account observed or changed",
+    "all 70 matrix rows remain untested without injected evidence; synthetic/fixture evidence is not hardware evidence",
+    "read-only slice: no wake/AC/lock/sleep/restart/shutdown endpoint, button, scheduler, probe or persistence added or exercised",
+    "fixes W629-O1 evidence-shape consistency only; other pre-existing evidence-field gate differences between readiness and matrix (e.g. platform / modelIdentifier checks, missing-build handling) were not changed",
+    "two opt-in Chromium tests were not enabled; default skip is expected",
+    "keychain-free targeted tests only per the critical stop; no full npm test; unrelated tests/pins not checked",
+    "branch-local fix only; not merged; not a release GO and not hardware-validated"
+  ]
+}

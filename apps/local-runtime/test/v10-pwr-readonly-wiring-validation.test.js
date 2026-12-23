@@ -395,26 +395,67 @@ test('W629 F7: a failed matching hardware test is sticky in readiness and matrix
   }
 });
 
-test('W629 OBSERVATION O1 (Low, trusted-input shape): single-object evidence promotes readiness to ready but is ignored by matrix; array shape promotes its own row', () => {
+test('W629 OBSERVATION O1 (FIXED by SW-630): single-object evidence is normalised at both readiness and matrix boundaries and matches the one-element-array report', () => {
   const evidence = { ...passEvidence(INTEL), caseId: 'relay-down', recoveryMs: 41_000, dataLoss: false };
   const objectShape = buildPowerRecoveryReport({
     now: NOW,
     powerRecoveryInput: { modelId: INTEL, facts: intelFacts(), evidence },
   });
-  assert.equal(objectShape.verdict, 'ready');
-  assert.equal(objectShape.matrix.summary.supported, 0);
-  assert.equal(objectShape.matrix.summary.untested, 70);
-  assert.equal(objectShape.matrix.rows.find((r) => r.modelId === INTEL && r.caseId === 'relay-down').status, 'untested');
-  assert.equal(objectShape.models.find((m) => m.id === INTEL).status, 'untested');
-
   const arrayShape = buildPowerRecoveryReport({
     now: NOW,
     powerRecoveryInput: { modelId: INTEL, facts: intelFacts(), evidence: [evidence] },
   });
-  assert.equal(arrayShape.verdict, 'ready');
-  assert.equal(arrayShape.matrix.summary.supported, 1);
-  assert.equal(arrayShape.matrix.rows.find((r) => r.modelId === INTEL && r.caseId === 'relay-down').status, 'supported');
-  assert.equal(arrayShape.matrix.summary.untested, 69);
+
+  for (const report of [objectShape, arrayShape]) {
+    assert.equal(report.verdict, 'ready');
+    assert.equal(report.readiness.summary.checks.supported, 12);
+    assert.equal(report.matrix.summary.supported, 1);
+    assert.equal(report.matrix.summary.untested, 69);
+    const row = report.matrix.rows.find((r) => r.modelId === INTEL && r.caseId === 'relay-down');
+    assert.equal(row.status, 'supported');
+    assert.equal(row.recoveryMs, 41_000);
+    assert.equal(row.dataLoss, false);
+    const intel = report.models.find((m) => m.id === INTEL);
+    assert.equal(intel.status, 'partial');
+    assert.equal(intel.supported, 1);
+    assert.equal(intel.untested, 13);
+  }
+  // The two trusted shapes are one report model, not two different verdicts.
+  assert.deepEqual(objectShape.matrix, arrayShape.matrix);
+  assert.deepEqual(objectShape.readiness, arrayShape.readiness);
+  assert.deepEqual(objectShape.models, arrayShape.models);
+
+  // Normalising the shape never bypasses binding: an unbound / wrong-model /
+  // wrong-architecture single object promotes neither readiness nor matrix.
+  for (const unbound of [
+    { ...evidence, modelId: undefined },
+    { ...evidence, modelId: '' },
+    { ...evidence, modelId: M5 },
+    { ...evidence, architecture: 'arm64' },
+  ]) {
+    const report = buildPowerRecoveryReport({
+      now: NOW,
+      powerRecoveryInput: { modelId: INTEL, facts: intelFacts(), evidence: unbound },
+    });
+    assert.notEqual(report.verdict, 'ready');
+    assert.equal(report.readiness.model.supportStatus, 'untested');
+    assert.equal(report.matrix.summary.supported, 0);
+    assert.equal(report.matrix.summary.untested, 70);
+    assert.equal(report.models.find((m) => m.id === INTEL).supported, 0);
+  }
+
+  // A lone failed matching hardware object is sticky-unsupported in both.
+  const failed = buildPowerRecoveryReport({
+    now: NOW,
+    powerRecoveryInput: {
+      modelId: INTEL,
+      facts: intelFacts(),
+      evidence: { ...evidence, passed: false },
+    },
+  });
+  assert.equal(failed.verdict, 'unsupported');
+  assert.equal(failed.matrix.rows.find((r) => r.modelId === INTEL && r.caseId === 'relay-down').status, 'unsupported');
+  assert.equal(failed.matrix.summary.supported, 0);
 });
 
 // ===========================================================================
