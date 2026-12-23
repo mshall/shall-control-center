@@ -4,6 +4,8 @@
 > **Task:** `SW-623/PWR-01/03/05/06/09` (P0 independent validation only, NO source edits) · **Branch:** `swarm/v10-pwr-model-independent-validation` · **Base / HEAD:** `e630bbb3d66e638305218c97db0a2b1310fb8346` · **Worktree:** `.worktrees/worker-623-pwr-model-audit`
 > **Timeline:** tree `tree-5b69afa374319480`, task `SW-623/PWR-01/03/05/06/09` · **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · macOS arm64
 > **Under test (read-only):** SW-606 pure model at `d5fcf16d07ae7d8880547a2d682a5bce2287dcb3` (merged in `612a83fe`; both ancestors of base): `packages/shall-product/src/powerRecovery.js` (92,581 bytes, SHA-256 `4842469c225a4a1dfe6f89601a39a39373c0c035446ada1b876e84156f9ccbea`), `packages/shall-product/test/powerRecovery.test.js` (65,362 bytes, SHA-256 `58d4f1b2629ac959a5ad2c13eb236a2064b4f488e282f4d356cd984cd6de07df`), `docs/implementation/workstreams/v10-pwr-readiness-capability-model.md` (21,168 bytes, SHA-256 `7c7e8cdde3075a12d8fd17acc60aec205b751e4b1b50afbfceef4a100fae1547`). No under-test byte was changed.
+>
+> **ADDENDUM (SW-626):** all seven findings below are **FIXED** in the pure model on base `9e98e82c`; see §8 and `v10-pwr-model-findings-fixes.md`. The audit record above remains the historical state at base `e630bbb3`.
 
 **Directive anchors read:** the assignment message; `reports/evidence/v10-power-recovery-incorporation-2026-12-23.json` PWR-01/02/03/04/05/06/07/08/09 acceptance text; the w606 doc; `packages/shall-product/src/powerRecovery.js` (all 2,018 lines); `packages/shall-product/test/powerRecovery.test.js` (fixtures/assertions read, never imported or reused).
 
@@ -107,3 +109,39 @@ Static purity was independently checked in the test (zero imports and zero forbi
 * **BUILT / FIXTURE_TESTED:** new audit test + this doc + evidence JSON only.
 * **INDEPENDENT_VALIDATED_WITH_FINDINGS:** primary safety gates hold on independent fixtures; **7 OPEN findings** (W623-F1/F2 Medium; F3–F7 Low) are recorded with executable reproductions.
 * **NOT WIRED / NOT MERGED / NOT A RELEASE GO / NO HARDWARE EVIDENCE:** synthetic model-level validation only.
+
+---
+
+## 8. Addendum — SW-626 resolution (2026-12-23)
+
+> **Status:** **FINDINGS_FIXED · FIXTURE_TESTED** — W623-F1..F7 are all fixed in
+> `packages/shall-product/src/powerRecovery.js` on branch
+> `swarm/v10-pwr-model-findings-fixes` (base `9e98e82c`); still **NOT WIRED**, not a release GO,
+> synthetic-only, no hardware evidence.
+
+Fix summary (test-verified; details in `v10-pwr-model-findings-fixes.md`):
+
+| Finding | Fixed contract |
+|---|---|
+| F1 | Evidence requires a non-empty `modelId` equal to the catalog model (`evidence_model_missing` / `evidence_model_mismatch`); unbound evidence never promotes Intel/M5 Pro/Mac mini. |
+| F2 | `derivePowerState` derives relay health from `evaluateRelay().status === 'supported'` — trust/independence/always-on/availability and all public-port aliases gate state and `relayAvailable`. |
+| F3 | `evaluateWorkloadTransfer` refuses `target_scope_missing` unless `target.scopes` is an explicit array containing `workspace.power.transfer` (missing/null/non-array fail closed). |
+| F4 | Duplicate effect ids are de-duplicated (`effectsDeduplicated`); conflicting duplicates are refused with `duplicate_effect_id_conflict`; `effectsToRun` never repeats an id. |
+| F5 | `evaluateRelay` without an injected `now` is `untested` + `relay_clock_missing`; missing heartbeat is `untested` + `relay_heartbeat_missing`; readiness without an injected clock is `untested` (`asOf:null`, `clock_not_injected`). `heartbeatFresh` is reported. |
+| F6 | `verdict:'ready'` requires all 12 readiness checks `supported`/fresh AND all 9 capabilities `supported`; otherwise `limited`/`untested` (`readiness_checks_not_all_supported`). |
+| F7 | Any failed matching hardware test makes the model `unsupported` in readiness and the row `unsupported` (null timings) in the matrix, regardless of pass order; rejected evidence cannot taint. |
+
+**Tests updated:** the seven `FINDING Fx (open...)` characterisation tests in
+`packages/shall-product/test/v10-pwr-model-independent-validation.test.js` now assert the fixed
+contract (`FINDING Fx (FIXED...)`); negative controls are retained. The SW-606 suite adds
+`evaluateRelay` missing-clock/missing-heartbeat/alias assertions. A new
+`packages/shall-product/test/v10-pwr-model-findings-regression.test.js` adds 7 independent
+regressions (one per finding; shared fixtures authored for SW-626).
+
+**Targeted keychain-free verification:** `node --test` on the three pure files (37 + 33 + 7 =
+**77/77 pass**, 0 fail); `node scripts/secret-scan.mjs` on the staged tree; `git diff --check`.
+No full `npm test`; no Keychain / SecureStore / credentials test was run or imported.
+
+**Limits:** synthetic model-level only; no runtime/UI/route/scheduler/storage wiring; no real
+device, power, battery, network, account, relay or credential action; all 70 matrix rows remain
+`untested` with null timings; the seven fixes are fixture-tested, not hardware-validated.

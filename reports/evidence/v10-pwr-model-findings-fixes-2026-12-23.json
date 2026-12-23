@@ -1,0 +1,103 @@
+{
+  "schema": "shall.v10.pwrModelFindingsFixes.v1",
+  "id": "v10-pwr-model-findings-fixes-2026-12-23",
+  "kind": "findings-fix",
+  "title": "V10 PWR-01/03/05/06/09 — SW-626 fixes for the seven SW-623 pure-model findings",
+  "task": "SW-626/PWR-01/03/05/06/09",
+  "worker": "w626-pwr-fixes",
+  "branch": "swarm/v10-pwr-model-findings-fixes",
+  "worktree": ".worktrees/worker-626-pwr-fixes",
+  "baseCommit": "9e98e82cbc3c6f6be78244d18c447e4da99fe5e6",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-626/PWR-01/03/05/06/09"
+  },
+  "generatedAt": "2026-12-23T14:59:33Z",
+  "evidenceLabel": "FIXED · FIXTURE_TESTED (keychain-free, synthetic)",
+  "verdict": "pass",
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "wired": false,
+  "findings": [
+    {
+      "id": "W623-F1",
+      "severity": "Medium",
+      "status": "fixed",
+      "fix": "assessModelSupport requires evidence.modelId to be a non-empty string equal to the selected catalog model (evidence_model_missing / evidence_model_mismatch); architecture/platform/modelIdentifier/build checks retained"
+    },
+    {
+      "id": "W623-F2",
+      "severity": "Medium",
+      "status": "fixed",
+      "fix": "derivePowerState relay health now derives from evaluateRelay(observation.relay,{now}).status === 'supported' (trust/independence/alwaysOn/available/kind + all public-port aliases)"
+    },
+    {
+      "id": "W623-F3",
+      "severity": "Low",
+      "status": "fixed",
+      "fix": "evaluateWorkloadTransfer refuses target_scope_missing unless target.scopes is an explicit array containing workspace.power.transfer"
+    },
+    {
+      "id": "W623-F4",
+      "severity": "Low",
+      "status": "fixed",
+      "fix": "one effect id queues at most once; identical repeats go to effectsDeduplicated (duplicate_effect_id); conflicting repeats are refused with duplicate_effect_id_conflict"
+    },
+    {
+      "id": "W623-F5",
+      "severity": "Low",
+      "status": "fixed",
+      "fix": "evaluateRelay requires injected now and a present fresh heartbeat (relay_clock_missing / relay_heartbeat_missing / relay_heartbeat_stale => untested, usableForWake false); readiness without injected clock is untested, asOf null, clock_not_injected"
+    },
+    {
+      "id": "W623-F6",
+      "severity": "Low",
+      "status": "fixed",
+      "fix": "verdict ready requires all 12 readiness checks supported/fresh AND all 9 capability rows supported; otherwise limited/untested; restriction readiness_checks_not_all_supported added"
+    },
+    {
+      "id": "W623-F7",
+      "severity": "Low",
+      "status": "fixed",
+      "fix": "any failed matching hardware test keeps readiness supportStatus unsupported and matrix row unsupported with null timings regardless of pass order; non-matching rejected evidence cannot taint"
+    }
+  ],
+  "scope": {
+    "productionFilesEdited": [
+      "packages/shall-product/src/powerRecovery.js"
+    ],
+    "testFilesEdited": [
+      "packages/shall-product/test/powerRecovery.test.js",
+      "packages/shall-product/test/v10-pwr-model-independent-validation.test.js",
+      "packages/shall-product/test/v10-pwr-model-findings-regression.test.js"
+    ],
+    "docsEdited": [
+      "docs/implementation/workstreams/v10-pwr-readiness-capability-model.md",
+      "docs/implementation/workstreams/v10-pwr-model-independent-validation.md",
+      "docs/implementation/workstreams/v10-pwr-model-findings-fixes.md"
+    ],
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false,
+    "credentialsOrSecureStoreTestsRun": false,
+    "liveDeviceOrNetworkActions": 0,
+    "wiringOrUiChanges": []
+  },
+  "verification": {
+    "powerRecovery.test.js": { "tests": 37, "pass": 37, "fail": 0 },
+    "v10-pwr-model-independent-validation.test.js": { "tests": 33, "pass": 33, "fail": 0 },
+    "v10-pwr-model-findings-regression.test.js": { "tests": 7, "pass": 7, "fail": 0 },
+    "allThree": { "tests": 77, "pass": 77, "fail": 0 },
+    "secretScan": "0 findings (staged tree)",
+    "gitDiffCheck": "clean",
+    "node": "v24.15.0",
+    "platform": "macOS arm64"
+  },
+  "limits": [
+    "pure synthetic model only; not wired to any runtime, UI, route, scheduler, storage or auth",
+    "no real hardware, power, battery, thermal, relay, network or account observed or changed",
+    "all 70 matrix rows remain untested with null timings/data-loss; no hardware evidence",
+    "clock is caller-injected; never read ambiently; missing now is fail-closed untested",
+    "adverse-evidence policy is conservative: any matching failed test blocks the model/row",
+    "fixture-tested only; not a release GO and not hardware-validated"
+  ]
+}
