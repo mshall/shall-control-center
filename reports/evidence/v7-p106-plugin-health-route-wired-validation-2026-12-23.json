@@ -1,0 +1,507 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p106-plugin-health-route-wired-validation-2026-12-23",
+  "kind": "v7-p106-plugin-health-route-wired-independent-validation",
+  "title": "V7.1 / V10 P1-06 — SW-542 / G2 / R05 independent validation of the wired owner-only plugin health route",
+  "workstream": "V10 P1-06 — independent validation of the SW-521 wired owner-only GET /api/v1/plugins/health route",
+  "task": "SW-542/P1-06/G2/R05",
+  "timelineTask": "SW-542/P1-06/G2/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w542-plugin-route-audit",
+  "branch": "swarm/v7-p106-plugin-health-route-wired-validation",
+  "baseCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+  "validatedSourceCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+  "worktree": ".worktrees/worker-542-plugin-route-audit",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "VALIDATION_ONLY · INDEPENDENT_FIXTURE_TESTED · PASS — 13/13 new tests; 2 INFO wire-scrub observations; no blocking findings",
+  "verdict": "PASS",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T09:53:20Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p106-plugin-health-route-wired-validation.test.js",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-wired-validation.md",
+    "reports/evidence/v7-p106-plugin-health-route-wired-validation-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/src/v7PluginHealthWiring.js",
+    "apps/local-runtime/src/pluginHealthRoute.js",
+    "apps/local-runtime/src/pluginHealthAdapter.js",
+    "packages/shall-product/src/pluginConnectionState.js",
+    "packages/shall-product/src/pluginHealth.js",
+    "packages/shall-plugins/src/connection-lifecycle.js",
+    "packages/shall-plugins/src/connection-store.js",
+    "packages/shall-plugins/src/secure-store-contract.js",
+    "packages/shall-plugins/src/catalog.js",
+    "packages/shall-plugins/src/adapters.js",
+    "apps/local-runtime/test/v7-p106-plugin-health-route-wired.test.js",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-wiring.md",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route.md",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-validation.md",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-echo-fix-validation.md"
+  ],
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/app.js": "3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d",
+    "apps/local-runtime/src/v7PluginHealthWiring.js": "0a2b01a1f94850053a2d822833e8755b50d150dffdff0604e11b7b1962b06da3",
+    "apps/local-runtime/src/pluginHealthRoute.js": "3613add1367d872da5ce0862a0222356abe372f46f2f047765d55e7914cce2cf",
+    "apps/local-runtime/src/pluginHealthAdapter.js": "8baed560335921778826bd49604e397009ac2b9fa0fbed5cff0e0bfb1d9164d4",
+    "packages/shall-product/src/pluginConnectionState.js": "6ee0dbd359cc3e4cb621faf2f7db5d4949adc55bc766e3f0b41754442949d0f2",
+    "packages/shall-product/src/pluginHealth.js": "bde44633e359ad966d6f338e5116f57d242e4c7fb077db8aca0ac9954bb03c3c",
+    "packages/shall-plugins/src/catalog.js": "e5636025926da08bbad0343e21acaf4eb3dbc10c6980b58535df3ae08ca44d4c",
+    "packages/shall-plugins/src/connection-lifecycle.js": "e776c57db942199b9222bca6560f247fd65e0a554ce5ba5aa8f8f5dc778c0821",
+    "packages/shall-plugins/src/connection-store.js": "81cc807fb50cbc385459f0ab97f6302aa5362fb5b5a6a57668808537dea18ff7",
+    "packages/shall-plugins/src/secure-store-contract.js": "1a81bf82103b83a4b5b88fda7fcdfccff2e9fd87232ee29ae97f0a1301444623",
+    "packages/shall-plugins/src/adapters.js": "c120ae1d302674e1470a00aab5e1d9b1e54c466525080cab57f6fd3627899336"
+  },
+  "newFilesSha256": {
+    "apps/local-runtime/test/v7-p106-plugin-health-route-wired-validation.test.js": "b46f13c03a4fb2b7f3fafc0ebddf708aafbad25fc5a47dbd4c3df6f8ff81c18d",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-wired-validation.md": "869d958e2118c450499a230af432bc57cfcef5d5234ff13e9ac563283d2aaa0f"
+  },
+  "newFilesSha256Note": "This evidence JSON cannot hash itself; it records the two other new files (the test and the doc).",
+  "method": {
+    "runtime": "Real createApp() with dbPath at a temp SQLite FILE, temp dataDir, autoStartScheduler false, loopback test IdP, real first-party sessions; all HTTP in-process via app.request() except the loopback IdP socket.",
+    "migrations": 67,
+    "auth": {
+      "owner": "linked instance owner (bootstrap owner) with a real session cookie",
+      "nonowner": "linked signed-in non-owner in the same org (org_owner role, not the instance-owner account) with a real session cookie"
+    },
+    "installedPlugin": "POST /api/v1/plugins/install with toPluginManifest('git') -> 201; persisted in the temp DB through the reboot",
+    "seededConnections": ["github", "gitlab", "slack", "dropbox", "linear", "gmail"],
+    "seededConnectionRoute": "real POST /api/v1/plugins/connections/:id/begin + GET /api/v1/plugins/connections/:id/callback with an injected synthetic verify hook (expiresIn 3600) and a counting memory vault; the runtime writes the real 0600 plugin-connections.json",
+    "storeEdits": "After closing the seed runtime: readConnectionStoreFile, edit the six persisted records, add one foreign user/workspace-scope verified record, writeConnectionStoreFile (real writer); reboot createApp on the same temp DB/dataDir so pluginConnectionHydrateFromStore is the real hydration path.",
+    "explicitReceiptBoots": [
+      "same temp DB/store rebooted with pluginHealthReceipts=[valid synthetic git receipt, fixture receipt]",
+      "same temp DB/store rebooted with pluginHealthReceipts=[]"
+    ],
+    "clock": "v7Now = pluginConnectionNow = () => 2026-12-23T00:00:00.000Z (NOW = 1797984000000)",
+    "tokenPathFixture": "runtime-built ghp_ token + /Users/w542-synthetic/private/plugin-health/connection.json (no literal credential in source); placed in the persisted github account displayName and in the explicit receipt evidence",
+    "negativeControls": "route shadowing (pre-fix :id first); pure derivePluginConnectionState matrix; leak-detector sensitivity; fixture receipt rejection; empty-vs-snapshot live evidence; read-only counters"
+  },
+  "runtimeFixture": {
+    "migrationCount": 67,
+    "tempSqliteFile": true,
+    "tempDataDir": true,
+    "seedConnectionScopes": 6,
+    "storeScopesAfterSyntheticEdit": 7,
+    "foreignScopeRecord": {
+      "providerId": "github",
+      "userKey": "u_w542_foreign_scope",
+      "workspaceId": "w_w542_foreign_scope",
+      "connectionId": "conn_w542foreignscope0001",
+      "recordedState": "verified",
+      "presentInOwnerHealthReply": false,
+      "excludedFromProvenanceRawRecords": true
+    }
+  },
+  "fixtureMatrix": [
+    {
+      "providerId": "github",
+      "persistedFact": "verified identity + credentialExpiresAt now+1h",
+      "canonicalState": "verified",
+      "canonicalReason": "identity_verified",
+      "canonicalExpiryStatus": "valid",
+      "rowState": "verified",
+      "rowReason": "identity_verified",
+      "verified": true
+    },
+    {
+      "providerId": "gitlab",
+      "persistedFact": "verified identity + credentialExpiresAt now-1h",
+      "canonicalState": "expired",
+      "canonicalReason": "credential_expired",
+      "rowState": "expired",
+      "rowReason": "credential_expired",
+      "verified": false
+    },
+    {
+      "providerId": "slack",
+      "persistedFact": "status Reconnect required, needsReconnect true, credentialState expired, errorCode credential_revoked, future expiry now+2h",
+      "canonicalState": "revoked",
+      "canonicalReason": "credential_revoked",
+      "canonicalExpiryStatus": "valid",
+      "rowState": "expired",
+      "rowReason": "credential_revoked",
+      "verified": false
+    },
+    {
+      "providerId": "dropbox",
+      "persistedFact": "status Reconnect required, needsReconnect true, errorCode reconnect_required, future expiry now+2h",
+      "canonicalState": "reauth_required",
+      "canonicalReason": "reconnect_required",
+      "canonicalExpiryStatus": "valid",
+      "rowState": "expired",
+      "rowReason": "reconnect_required",
+      "verified": false
+    },
+    {
+      "providerId": "linear",
+      "persistedFact": "verified identity + credentialExpiresAt null",
+      "canonicalState": "unknown",
+      "canonicalReason": "credential_expiry_missing",
+      "canonicalExpiryStatus": "missing",
+      "rowState": "unknown",
+      "rowReason": "credential_expiry_missing",
+      "verified": false
+    },
+    {
+      "providerId": "gmail",
+      "persistedFact": "credentialExpiresAt 'not-a-date' (hydration safeIso drops it to null)",
+      "canonicalState": "unknown",
+      "canonicalReason": "credential_expiry_missing",
+      "canonicalExpiryStatus": "missing",
+      "rowState": "unknown",
+      "rowReason": "credential_expiry_missing",
+      "verified": false
+    },
+    {
+      "providerId": "google-drive",
+      "persistedFact": "no record; flow not configured",
+      "canonicalBasis": "provider",
+      "canonicalState": "config_required",
+      "canonicalReason": "provider_not_configured",
+      "rowState": "configuration-required",
+      "verified": false
+    },
+    {
+      "providerId": "onedrive",
+      "persistedFact": "no record; flow not configured",
+      "canonicalBasis": "provider",
+      "canonicalState": "config_required",
+      "canonicalReason": "provider_not_configured",
+      "rowState": "configuration-required",
+      "verified": false
+    }
+  ],
+  "observed": {
+    "ownerGet": {
+      "status": 200,
+      "cacheControl": "no-store",
+      "schema": "shall.pluginHealthRoute.v1",
+      "version": 1,
+      "readOnly": true,
+      "asOf": "2026-12-23T00:00:00.000Z",
+      "scope": "only { workspaceId: <owner default> }",
+      "adapter": { "schema": "shall.pluginHealthAdapter.v1", "version": 1 },
+      "rows": 40,
+      "catalogCount": 40,
+      "catalogOrderPreserved": true,
+      "inputFieldPresent": false,
+      "asOfAgreement": "top-level asOf === report.asOf === canonical.asOf === provenance.asOf"
+    },
+    "implementationCounts": {
+      "local-adapter": 7,
+      "oauth-flow": 8,
+      "credential-gated": 25,
+      "declared": 0,
+      "not-implemented": 0,
+      "unknown": 0
+    },
+    "stateCounts": {
+      "available": 0,
+      "enabled": 0,
+      "connected": 0,
+      "verified": 1,
+      "limited": 0,
+      "expired": 3,
+      "configuration-required": 27,
+      "unavailable": 0,
+      "unknown": 9
+    },
+    "verifiedIds": {
+      "reportRows": ["github"],
+      "canonicalProviders": ["github"],
+      "summaryStateCountsVerified": 1
+    },
+    "defaultDatedSnapshot": {
+      "liveVerifiedCount": 5,
+      "liveVerifiedTotal": 40,
+      "liveVerifiedLabel": "5/40 live verified",
+      "liveVerifiedIds": ["docker", "git", "playwright", "sqlite", "ollama"],
+      "verifiedAt": "2026-12-21T00:00:00.000Z",
+      "acceptedLiveReceipts": 5,
+      "rejectedLiveReceipts": [],
+      "liveVerifiedRowStates": "all five snapshot rows have state 'unknown' (health source missing); the snapshot never upgrades a row to Verified",
+      "canonicalVerifiedButNotLiveVerified": "github row: state 'verified', liveVerification.verified false, liveVerification.status 'not-verified'"
+    },
+    "provenance": {
+      "sources": {
+        "health": { "status": "missing", "records": null },
+        "installed": { "status": "ok", "plugins": 1 },
+        "connections": { "status": "ok", "connections": 6, "providers": 8, "rawRecords": 6 },
+        "liveEvidence": { "status": "ok", "receipts": 5 },
+        "implementation": {
+          "status": "ok",
+          "records": 40,
+          "counts": { "local-adapter": 7, "oauth-flow": 8, "credential-gated": 25 }
+        },
+        "operations": { "status": "missing", "records": null }
+      },
+      "observed": {
+        "catalogEntries": 40,
+        "healthRecords": null,
+        "installedPlugins": 1,
+        "connectionRecordsRaw": 6,
+        "connectionRecordsInvalid": 0,
+        "connectionRecordsIgnored": 0,
+        "selectedConnections": 6,
+        "providers": 8,
+        "canonicalStates": {
+          "verified": 1,
+          "expired": 1,
+          "unknown": 2,
+          "revoked": 1,
+          "config_required": 2,
+          "reauth_required": 1
+        },
+        "receipts": 5
+      },
+      "notes": [],
+      "limitationsCount": 17,
+      "limitationsRoutePlusAdapter": "4 route + 13 adapter, all unique and present after wire scrubbing"
+    },
+    "explicitReceipts": {
+      "input": "pluginHealthReceipts = [one valid synthetic git receipt with token/path-shaped evidence, one fixture:true receipt]",
+      "liveVerifiedCount": 1,
+      "liveVerifiedLabel": "1/40 live verified",
+      "liveVerifiedIds": ["git"],
+      "acceptedLiveReceipts": 1,
+      "rejectedLiveReceiptsReason": "fixture_never_counts",
+      "provenanceLiveEvidenceReceipts": 2,
+      "stateCountsUnchanged": true,
+      "gitRowStateNotVerified": true,
+      "githubRowStateVerifiedAndLiveVerificationFalse": true,
+      "tokenAndPathScrubbed": true
+    },
+    "emptyReceipts": {
+      "input": "pluginHealthReceipts = []",
+      "liveVerifiedCount": 0,
+      "liveVerifiedLabel": "0/40 live verified",
+      "liveVerifiedIds": [],
+      "acceptedLiveReceipts": 0,
+      "rejectedLiveReceipts": [],
+      "provenanceLiveEvidenceStatus": "ok",
+      "provenanceLiveEvidenceReceipts": 0,
+      "allRowsLiveVerificationVerifiedFalse": true,
+      "stateCountsUnchanged": true,
+      "canonicalGithubStillVerified": true
+    },
+    "auth": {
+      "signedOut": { "status": 401, "code": "auth/not-signed-in", "cacheControl": "no-store", "hasReport": false },
+      "signedOutWithSpoofedQuery": { "status": 401, "attackerStringEchoed": false, "hasReport": false },
+      "signedInNonOwner": { "status": 403, "code": "authz/route-not-wired", "cacheControl": "no-store", "hasReport": false },
+      "nonOwnerWithQuery": { "status": 403, "code": "authz/route-not-wired", "attackerStringEchoed": false },
+      "owner": { "status": 200, "rows": 40 }
+    },
+    "methods": {
+      "POST": { "status": 405, "allow": "GET", "code": "method_not_allowed", "cacheControl": "no-store", "hasReport": false },
+      "PUT": { "status": 405, "allow": "GET", "code": "method_not_allowed", "cacheControl": "no-store", "hasReport": false },
+      "PATCH": { "status": 405, "allow": "GET", "code": "method_not_allowed", "cacheControl": "no-store", "hasReport": false },
+      "DELETE": { "status": 405, "allow": "GET", "code": "method_not_allowed", "cacheControl": "no-store", "hasReport": false },
+      "HEAD": { "status": 405, "allow": "GET", "cacheControl": "no-store", "reportLeaked": false },
+      "followingGet": { "status": 200, "rows": 40 }
+    },
+    "spoofAudit": {
+      "userKeyOwnerIdAccountIdIgnoredWithValidWorkspace": { "status": 200, "scope": "only server-derived workspaceId", "attackerStringInReply": false, "ownerUserKeyInReply": false },
+      "userKeyOnlyIgnored": { "status": 200, "scope": "owner default workspace" },
+      "sameTenantOtherWorkspace": {
+        "status": 200,
+        "scope": "w_w542_owner_other",
+        "verifiedStateRows": 0,
+        "verifiedCanonicalProviders": 0,
+        "connectionCount": 0,
+        "rawConnectionRecords": 0,
+        "verifiedConnectionLeakedFromDefaultWorkspace": false
+      },
+      "foreignTenantWorkspace": { "status": 404, "code": "workspace_not_found", "cacheControl": "no-store", "hasReport": false, "foreignIdEchoed": false },
+      "missingWorkspace": { "status": 404, "code": "workspace_not_found" },
+      "hostileTokenPathWorkspaceId": { "status": 404, "code": "workspace_not_found", "tokenOrPathEchoed": false },
+      "defaultScopeAfterProbes": { "status": 200, "verifiedRows": 1 }
+    },
+    "readOnly": {
+      "businessTablesExceptShallAccountSessionsDigestUnchanged": true,
+      "excludedTable": "shall_account_sessions",
+      "excludedTableReason": "pre-existing auth gate session heartbeat updates last_seen_at/idle_expires_at on every authenticated request; it is the only changed table",
+      "rawSqliteFileBytesNote": "raw DB file bytes may change only because of that pre-existing auth session row write",
+      "connectionStoreSha256SizeModeMtimeUnchanged": true,
+      "connectionStoreBytesExactlyEqual": true,
+      "dataDirEntryNamesUnchanged": true,
+      "vaultStoreGetSetDeleteDuringHealthRequests": 0,
+      "localAdapterHealthCheckCallsDuringHealthRequests": 0,
+      "fetchCallsDuringHealthRequests": 0,
+      "requestSequenceCovered": ["owner GET", "owner GET with workspaceId", "signed-out 401", "non-owner 403", "owner POST 405", "owner foreign-workspace 404", "owner same-tenant other workspace 200"]
+    },
+    "routeOrder": {
+      "healthRouteSchemaReturned": true,
+      "installedGitIdRoute": { "status": 200, "id": "git" },
+      "unknownPluginIdRoute": { "status": 404, "error": "plugin not found" },
+      "appJsHealthRegistrationIndexLessThanIdRouteIndex": true,
+      "appJsRegistrationLine": 13051,
+      "appJsIdRouteLine": 13052
+    },
+    "scrub": {
+      "persistedAccountDisplayNameTokenAndPathScrubbed": true,
+      "responseTextNeedlesFound": 0,
+      "responseHeaderNeedlesFound": 0,
+      "pathMarkerFound": true,
+      "tokenMarkerFound": true,
+      "tempDirEchoed": false,
+      "runtimeSqliteLiteralEchoed": false,
+      "connectionStoreLiteralEchoed": false,
+      "explicitReceiptEvidenceTokenAndPathScrubbed": true,
+      "deniedHostileWorkspaceIdNeverEchoed": true
+    },
+    "staticWiring": {
+      "appImportsWiringHelper": true,
+      "appRegistersWiringBeforeIdRoute": true,
+      "appDoesNotImportAdapterDirectly": true,
+      "wiringAndRouteHaveNoNetworkOrSpawnTokens": true,
+      "wiringAndRouteHaveNoDbWriteOrAmbientClockTokens": true,
+      "wiringDoesNotCallPluginHealthFor": true,
+      "wiringDoesNotCallReconcileWithVault": true,
+      "wiringUsesLiveReceiptsFromCatalogSnapshot": true,
+      "wiringUsesRegisterPluginHealthRoute": true
+    }
+  },
+  "observations": [
+    {
+      "id": "SW-542-O1",
+      "severity": "INFO",
+      "title": "canonical.providers[].connectionId is conservative-scrubbed to [redacted]",
+      "detail": "The shared redactSecrets long-opaque-string rule matches the 41-char conn_<uuid> connection id, so the wire keeps canonical state/reason/basis/expiryStatus exact but shows connectionId as '[redacted]'. Consumers should key canonical providers by providerId. Existing generic scrub behaviour (not a regression from SW-521).",
+      "blocking": false
+    },
+    {
+      "id": "SW-542-O2",
+      "severity": "INFO",
+      "title": "One adapter limitation string is mutated by the structured-details scrub",
+      "detail": "Adapter limitation #3 embeds '{ now }'; the shared redactSecrets structured-details rule replaces it with '[structured details omitted]'. The note is still present and unique; callers comparing limitation strings must compare scrubWireText(note), not the raw constant. The 17 limitations = 4 route + 13 adapter. No security or behaviour impact.",
+      "blocking": false
+    }
+  ],
+  "findings": [],
+  "findingSummary": "No blocking/High/Medium/Low finding in the wired route at base 5ff0e8ee. Two INFO wire-scrub observations only; no source change requested.",
+  "negativeControls": [
+    {
+      "id": "NC-1",
+      "name": "route-order pre-fix shadowing",
+      "assertion": "a fresh Hono app registering GET /api/v1/plugins/:id BEFORE registerPluginHealthRoute makes /api/v1/plugins/health resolve as :id -> 404 {error:'plugin not found'} with owner/resolve/collect/now counters all 0 and no health no-store contract",
+      "positiveControl": "the same app with health registered first -> 200 route schema, 40 rows"
+    },
+    {
+      "id": "NC-2",
+      "name": "pure canonical identity/expiry matrix",
+      "assertion": "derivePluginConnectionState with explicit NOW: future expiry + verified identity -> verified; future expiry with identityVerified false -> available/identity_not_verified; revoked true -> revoked; expiry exactly at now -> expired (inclusive); now-1ms -> expired; null expiry -> unknown/credential_expiry_missing; 'not-a-date' -> unknown/credential_expiry_invalid; needsReconnect true -> reauth_required"
+    },
+    {
+      "id": "NC-3",
+      "name": "leak-detector sensitivity",
+      "assertion": "the same 5-needle scanner flags a synthetic raw payload containing the runtime-built ghp_ token and /Users/... path (all five needles) and is empty on an ordinary payload; the real 200 text and explicit-receipt text are empty"
+    },
+    {
+      "id": "NC-4",
+      "name": "receipt acceptance / rejection",
+      "assertion": "fixture:true receipt is rejected fixture_never_counts; a valid explicit receipt changes only the live axis; empty list is 0/40 not-verified; dated snapshot rows are dated 2026-12-21 and never become canonical Verified"
+    },
+    {
+      "id": "NC-5",
+      "name": "read-only instrumentation in place",
+      "assertion": "counting vault store and counting catalog healthCheck wrappers had 0 operations during health requests; only the pre-existing auth session table changed in the DB"
+    }
+  ],
+  "limits": [
+    "Validation only: the three new files are the whole commit; no source edited, no merge/rebase/push.",
+    "Synthetic fixture: temp SQLite/dataDir, loopback test IdP, injected synthetic connection verify hook + memory vault, synthetic store-record edits and synthetic receipts; no vendor credential, external provider network, browser or real owner data. The only socket is the loopback auth IdP.",
+    "DB read-only proof excludes the pre-existing shall_account_sessions heartbeat (the auth gate slides last_seen_at/idle_expires_at on every authenticated request); all other table digests are equal, the connection-store bytes/size/mode/mtime are exactly equal, and raw SQLite file bytes can differ only due to that auth write.",
+    "Canonical state is persisted-metadata state: the route deliberately does not read the vault or reconcile; vault credential presence is checked by the pre-existing connections flow, not by this read-only route (documented route/adapter limitation).",
+    "No live probe / no network: fresh-runtime health source is missing (healthRecords null), so 7 local rows stay honest unknown; the default live receipts are the dated 2026-12-21 catalog snapshot (5/40), not a fresh vendor measurement.",
+    "Scrub is heuristic: path/credential-shaped strings are scrubbed; canonical connectionId is conservatively redacted (O1) and one limitation string is mutated by structured-details scrub (O2); no new detector claimed.",
+    "All runtimes created by this validation are closed and the temp dir removed in after; no server/watcher/background job remains."
+  ],
+  "verification": {
+    "newIndependentValidationTest": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-route-wired-validation.test.js",
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    "focusedPluginHealthSuites": {
+      "command": "node --test apps/local-runtime/test/v7-p106-plugin-health-*.test.js apps/local-runtime/test/v10-p106-plugin-health*.test.js",
+      "tests": 123,
+      "pass": 121,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "exitCode": 0,
+      "includesNewValidationTests": 13
+    },
+    "fullLocalRuntimeSuite": {
+      "command": "cd apps/local-runtime && node --test test/*.test.js",
+      "tests": 2678,
+      "pass": 2602,
+      "fail": 1,
+      "skipped": 75,
+      "cancelled": 0,
+      "exitCode": 1,
+      "durationMs": 245043,
+      "newValidationTestsIncludedAndPassed": 13,
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "line": 390,
+          "assertionLine": 467,
+          "failure": "main-generated evidence must be checked on that main branch (branch is the worker branch swarm/v7-p106-plugin-health-route-wired-validation)",
+          "unrelatedToSlice": true,
+          "preExistingAtBase": true
+        }
+      ]
+    },
+    "fullRootWorkspaceSuite": {
+      "command": "npm test --workspaces --if-present",
+      "workspaceBlocks": 26,
+      "tests": 4801,
+      "pass": 4721,
+      "fail": 3,
+      "skipped": 77,
+      "cancelled": 0,
+      "exitCode": 1,
+      "newValidationTestsIncludedAndPassed": 13,
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "failure": "branch-sensitive main assertion (same as local-runtime)"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r03-synthetic-portfolio-rehearsal.test.js",
+          "lines": [2797, 2818],
+          "failure": "concurrent temp-prefix condition: remainingSamePrefixEntries 1; evidence report differs only by that count",
+          "unrelatedToSlice": true,
+          "standaloneRerun": "20 / 20 pass, exit 0"
+        }
+      ]
+    },
+    "r03StandaloneRerun": {
+      "command": "cd apps/local-runtime && node --test test/v10-r03-synthetic-portfolio-rehearsal.test.js",
+      "tests": 20,
+      "pass": 20,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "scannedTextFiles": 2053,
+      "findings": 0,
+      "exitCode": 0
+    },
+    "git": {
+      "diffCheck": "clean",
+      "committedFilesOnly": "the three new scope files; tracked diff empty; suite side effect restored from HEAD"
+    }
+  }
+}
