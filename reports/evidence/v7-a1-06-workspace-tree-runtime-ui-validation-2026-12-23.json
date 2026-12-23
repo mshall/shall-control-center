@@ -1,0 +1,286 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-a1-06-workspace-tree-runtime-ui-validation-2026-12-23",
+  "kind": "v7-a1-06-workspace-tree-runtime-ui-validation",
+  "title": "SW-591/V7-A1-06/WORKSPACE-RICH independent validation of the unified workspace tree runtime, HTTP + UI",
+  "task": "SW-591/V7-A1-06/WORKSPACE-RICH",
+  "worker": "w591-ws-tree-audit",
+  "parentAgent": "lead",
+  "branch": "swarm/v7-a1-06-workspace-tree-ui-validation",
+  "worktree": ".worktrees/worker-591-ws-tree-audit",
+  "baseCommit": "bab8b14c4f2c13286a39b132fbb76c54e1c0929e",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-591/V7-A1-06/WORKSPACE-RICH"
+  },
+  "generatedAt": "2026-12-23T12:24:00Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_VALIDATION / VERIFIED_TEST \u2014 targeted keychain-free synthetic fixtures only; not a release qualification, not production/live evidence",
+  "qualificationClaimed": false,
+  "acceptanceClaimed": false,
+  "sourceEditsByValidation": 0,
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-a1-06-workspace-tree-runtime-ui-validation.test.js",
+      "docs/implementation/workstreams/v7-a1-06-workspace-tree-runtime-ui-validation.md",
+      "reports/evidence/v7-a1-06-workspace-tree-runtime-ui-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": [],
+    "productSourceFilesModified": []
+  },
+  "inputsRead": [
+    "docs/implementation/workstreams/v7-a1-06-workspace-tree-first-slice.md",
+    "docs/implementation/workstreams/v7-a1-06-workspace-tree-runtime-ui.md",
+    "apps/local-runtime/src/workspaceTree.js",
+    "apps/local-runtime/src/workspaceTreeStore.js",
+    "apps/local-runtime/src/v7WorkspaceTreeWiring.js",
+    "apps/local-runtime/src/workspaceTreeUi.js",
+    "apps/local-runtime/src/v3-client.js (workspace tree pane block + sendPrompt guard + archived route helper)",
+    "apps/local-runtime/src/v3-style.css (.wt-* block)",
+    "apps/local-runtime/src/app.js (workspace-tree gate + registration)",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-model.test.js",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-store.test.js",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-wiring.test.js",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-ui.test.js",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-ui-live-e2e.test.js"
+  ],
+  "verification": {
+    "verdict": "PASS_WITH_DOCUMENTED_RESIDUAL",
+    "blockingFindingsInDeclaredScope": 0,
+    "newValidation": {
+      "file": "apps/local-runtime/test/v7-a1-06-workspace-tree-runtime-ui-validation.test.js",
+      "tests": 4,
+      "passWithLiveChromium": 4,
+      "failWithLiveChromium": 0,
+      "skippedWithLiveChromium": 0,
+      "defaultRun": {
+        "pass": 3,
+        "fail": 0,
+        "skipped": 1,
+        "skipReason": "opt-in live Chromium pass: set SHALL_W591_WORKSPACE_TREE_UI=1"
+      },
+      "liveChromium": true
+    },
+    "existingWorkspaceTreeTargeted": {
+      "tests": 31,
+      "pass": 31,
+      "fail": 0,
+      "skipped": 0,
+      "files": [
+        "v7-a1-06-workspace-tree-model.test.js",
+        "v7-a1-06-workspace-tree-store.test.js",
+        "v7-a1-06-workspace-tree-wiring.test.js",
+        "v7-a1-06-workspace-tree-ui.test.js"
+      ]
+    },
+    "existingLiveChromiumE2E": {
+      "tests": 1,
+      "pass": 1,
+      "env": "SHALL_V7_WORKSPACE_TREE_UI_E2E=1"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "pass",
+      "trackedTextFiles": 2180,
+      "findings": 0,
+      "note": "post-commit scan includes the new tracked validation test; pre-commit run reported 2,179"
+    },
+    "fullNpmTestRun": false,
+    "keychainSecureStoreCredentialTestsRun": false
+  },
+  "checks": [
+    {
+      "area": "auth-owner-only-loopback-IdP",
+      "result": "PASS",
+      "observed": "Real temp createApp + loopback synthetic IdP: anonymous snapshot/pin/trash 401 auth/not-signed-in; signed-in non-owner snapshot, trash list and all 15 POST operations 403 authz/route-not-wired; owner snapshot 200 cache-control:no-store with windowId echoed; wrong method 405 with allow POST + no-store; /v3 workspaceTree.js and workspaceTreeUi.js stay public 200 text/javascript."
+    },
+    {
+      "area": "spoof-isolation",
+      "result": "PASS",
+      "observed": "Owner pin with body actorId/ownerId/userId = other user and query actorId/ownerId/workspaceId spoof: 200 owner pin, revision 0->1; overlay owners keys exactly [owner]; other actor fresh revision 0 and no pin visible even via direct store read."
+    },
+    {
+      "area": "unknown-foreign-workspace-404",
+      "result": "PASS",
+      "observed": "Foreign org workspace pin -> 404 workspace-tree/workspace-not-found; unknown workspace pin -> 404 workspace-not-found; cross-workspace item rename -> 404 item-not-found; refused writes do not bump revision or create an overlay scope."
+    },
+    {
+      "area": "revision-conflicts",
+      "result": "PASS",
+      "observed": "Stale content revision -> 409 workspace-tree/revision-conflict details {expectedRevision,revision} and no write; stale window revision -> 409 workspace-tree/window-revision-conflict; stale enabledModes -> 409 workspace-tree/revision-conflict; missing expectedRevision -> 400."
+    },
+    {
+      "area": "create-folder-general-chat-project-chat",
+      "result": "PASS",
+      "observed": "folder:f_*; chat:gchat_* source general_chat projectId null; chat:conv_* source conversation with canonical conversations row; each via real HTTP and bumping revision exactly 1."
+    },
+    {
+      "area": "pin-unpin-single-reference",
+      "result": "PASS",
+      "observed": "Pin folder twice + project chat: one pin reference per key, one tree node per key, pinned true, smart-view counts unchanged; unpin is per item; final pins length 0."
+    },
+    {
+      "area": "reopen-selection-recency-no-auto-expand",
+      "result": "PASS",
+      "observed": "reopen set selection pchat/workspace ws1, revision +1, windowRevision +1, expandedIds unchanged ([folderKey]); model selection hiddenInCollapsedSubtree true; project/chat stay collapsed; Recent lists pchat first."
+    },
+    {
+      "area": "impact-preview-active-run-keep-required",
+      "result": "PASS",
+      "observed": "Real running prompt_run + active schedule -> runningRuns 1, activeSchedules 1, requiresActiveWorkDecision true, choices ['keep'], history 2, token 24 hex. No token ->409 impact-acknowledgement-required; token without decision ->409 active-work-decision-required; pause ->400 active-work-decision-unsupported with no state change; keep ->200; run stays running, schedule active."
+    },
+    {
+      "area": "archive-blocks-tree-new-execution",
+      "result": "PASS",
+      "observed": "After archive+keep: createFolder/createChat/move into project ->409 archived-parent; rename ->409 archived; descendants archived true writable false; all rejects leave revision unchanged."
+    },
+    {
+      "area": "archived-smart-view",
+      "result": "PASS",
+      "observed": "Archived smart view includes project+repo+canonical chats count >=4; item drops out of Running Now/Recent; all Workspaces smart view excludes archived; counts from model.smartViews."
+    },
+    {
+      "area": "restore-reactivated-false-no-resume-no-selection-change",
+      "result": "PASS",
+      "observed": "restored true, reactivated false, resumedSchedules 0, resumedRuns 0, selectionChanged false; windows['pane-a'] + windowRevisions byte-identical before/after; selection pchat unchanged; not auto-expanded; running/completed/paused run+schedule states unchanged. Live browser restore: URL same, notice 'Nothing was resumed or auto-opened.'"
+    },
+    {
+      "area": "trash-reversible-undo-closure-rows-and-repo-intact",
+      "result": "PASS",
+      "observed": "Folder+child trash: missing token 409; token ->200 trashed true reversible true token trash_* keys include child; snapshot hides closure; trash list includes it; canonical table counts equal; undo restores both + trash list empty; counts equal. Project+repo+chat closure includes repo and chat; repo row deep-equal before/after; no rows deleted; undo restores both."
+    },
+    {
+      "area": "move-self-cycle-duplicate-and-preview-token",
+      "result": "PASS",
+      "observed": "self->409 move-into-self; descendant->409 move-cycle; duplicate sibling->409 duplicate-target details.duplicateKey; workspace-not-movable 409; rejects leave revision unchanged. Cross-workspace: no token 409; archive-action token refused 409; pre-bump move token stale after create-folder 409; fresh token 200 crossScope true, folderA + folderB + shared subtree all workspaceId ws2; moved parent workspace:ws2."
+    },
+    {
+      "area": "window-state-enabled-modes-per-window",
+      "result": "PASS",
+      "observed": "pane-a selection+expandedIds+mode code -> windowRevision 1, content revision unchanged; pane-b absent until written; pane-b mode game doesn't mutate pane-a; stale pane-a write 409 window-revision-conflict. enabledModes revision 0->1, windowsModeUnchanged true, windowsWithDisabledMode ['pane-b'], pane-b stays game, content revision unchanged; stale modes 409 revision-conflict; disabled mode save 409 mode-not-enabled; pane-b model modeEnabled false."
+    },
+    {
+      "area": "restart-rehydrate",
+      "result": "PASS",
+      "observed": "createApp closed then reopened on same temp dbPath/dataDir: revision, enabledModesRevision, enabledModes, exact windows map and windowRevisions, deep-equal items, pane-a selection/expandedIds/mode and moved subtree persisted."
+    },
+    {
+      "area": "ui-menus-ellipsis-rightclick-keyboard-longpress",
+      "result": "PASS",
+      "observed": "Live Chromium 1440: ellipsis opens 11 project actions; right-click row and Shift+F10 produce identical action-id array; Escape closes and returns focus; right-click pane head opens no tree menu; ArrowDown moves roving focus; Space persists selection with focus retained and no expansion; reload rehydrates. Mouse long-press 650ms opens same menu while held; after mouseup +950ms URL and persisted selection unchanged (suppressed open works). CDP touch long-press in hasTouch:true,isMobile:true 390px context opens same menu; ellipsis opacity 1 without hover; target >=44px."
+    },
+    {
+      "area": "ui-status-colour-text-icon",
+      "result": "PASS",
+      "observed": "All six statuses from real rows rendered with ids/texts/icon tokens/glyphs: in_progress/In Progress/loader-circle/\u21bb, blocked/Blocked/circle-slash/\u2298, done/Done/circle-check/\u2713, pending/Pending/circle-dashed/\u25cc, action_needed/Action needed/hand/\u270b (aria responsible: You), paused/Paused/pause-circle/\u23f8; role img; six distinct computed colours."
+    },
+    {
+      "area": "ui-smart-view-counts",
+      "result": "PASS",
+      "observed": "DOM order of 8 ids/labels equals server model order; every DOM .wt-smart-count equals createWorkspaceTreeModel(snapshot).smartViews count; compiled server model from live HTTP snapshot with browser windowId; after UI archive Archived DOM count equals model count; Blocked smart view lists blocked project only; aria-pressed initial all_workspaces."
+    },
+    {
+      "area": "ui-archived-send-guard",
+      "result": "PASS",
+      "observed": "Browser at archived destination (?workspaceId&projectId=p1) shows data-tree-destination[data-tree-archived=true]; fill composer + Enter -> toast 'This destination is archived. Restore it before sending new work.'; prompt_runs count for project unchanged; composer text retained."
+    },
+    {
+      "area": "ui-restore-no-route-change",
+      "result": "PASS",
+      "observed": "Archived smart view row has Restore, not Archive/Trash; Restore notice contains 'Nothing was resumed'; URL unchanged; window snapshot identical; project archived false; run still running."
+    },
+    {
+      "area": "ui-390-360-overflow",
+      "result": "PASS",
+      "observed": "At 390 and 360: documentElement.scrollWidth and body.scrollWidth <= innerWidth+1; tree host scrollWidth <= clientWidth+1; tree bounding box inside viewport; first six row heights >=44px; ellipsis opacity 1 on focus; sidebar opens then Escape closes; zero page errors; no unexpected /workspace-tree HTTP failures."
+    },
+    {
+      "area": "gap-finding-W591-G1",
+      "result": "REPRODUCED_DOCUMENTED_RESIDUAL",
+      "observed": "After archive+keep, direct POST /api/v1/prompts with valid mode ask/execute returned 201 queued for the archived project and added prompt_runs (1 -> 3); UI /v3 sendPrompt guard separately blocks (no new prompt_run). Pre-existing w580 \u00a75 declared limit; no source edited."
+    }
+  ],
+  "findings": [
+    {
+      "id": "W591-G1",
+      "title": "server-side prompt creation is not archived-gated",
+      "severity": "medium",
+      "scope": "declared w580 \u00a75 residual limit; not introduced by this slice",
+      "status": "open/documented residual \u2014 not fixed (no source edits)",
+      "evidence": "Own in-memory createApp fixture: project archived via tree preview token + {decision:'keep'} -> project status archived; POST /api/v1/prompts {projectId,conversationId,promptText,mode:'ask',priority:'medium',commandId} -> 201 status queued; mode 'execute' -> 201 queued; prompt_runs for project 1 -> 3. /v3 sendPrompt guard in live browser blocked with toast and no new prompt_runs.",
+      "recommendation": "enforce archived state at prompt creation (or shared execution gate) and cover schedule send-now/other execution entry points; follow-up slice, not in this validation."
+    },
+    {
+      "id": "W591-V1",
+      "title": "w580 long-press was only static-asserted; now live-exercised and passes",
+      "severity": "none",
+      "scope": "w580 \u00a72/\u00a75 honest-limit closure",
+      "status": "closed-no-defect",
+      "evidence": "Live Chromium: mouse pointer 650ms hold opens same menu while held; after mouseup +950ms URL and selection unchanged. CDP Input.dispatchTouchEvent touchStart 650ms in hasTouch:true,isMobile:true 390px context opens same menu, touchend then 950ms URL unchanged. Ellipsis opacity 1 without hover on touch; row height >=44px."
+    }
+  ],
+  "limits": [
+    "No full npm test; no Keychain / SecureStore / credentials tests (explicit stop rule).",
+    "Live Chromium pass uses legacy local-owner mode (auth unconfigured); owner-only 401/403 verified at HTTP with loopback IdP, not in a signed-in browser session.",
+    "No real screen reader / axe pass; ARIA roles/labels/expanded/selected/icon/colour asserted from DOM/computed style only.",
+    "Not implemented and not re-validated as features: drag-and-drop, pause/stop active work (only keep), server-side archive execution gate (W591-G1), background sync/polling, repo-less chat message bodies (metadata only), RTL/Arabic tree chrome, Settings exposure for enabled modes/preferences, help articles.",
+    "Per-window preferences persistence not exercised separately (selection/expansion/mode are); same saveWindowState path.",
+    "Live Chromium pass opt-in (SHALL_W591_WORKSPACE_TREE_UI=1); default run is 3 pass + 1 skip; full 4/4 requires that env. Screenshots are local /tmp artifacts, not committed.",
+    "No production/packaged/live qualification claim; no merge/push."
+  ],
+  "commands": [
+    "node --test apps/local-runtime/test/v7-a1-06-workspace-tree-runtime-ui-validation.test.js",
+    "SHALL_W591_WORKSPACE_TREE_UI=1 node --test apps/local-runtime/test/v7-a1-06-workspace-tree-runtime-ui-validation.test.js",
+    "node --test apps/local-runtime/test/v7-a1-06-workspace-tree-model.test.js apps/local-runtime/test/v7-a1-06-workspace-tree-store.test.js apps/local-runtime/test/v7-a1-06-workspace-tree-wiring.test.js apps/local-runtime/test/v7-a1-06-workspace-tree-ui.test.js",
+    "SHALL_V7_WORKSPACE_TREE_UI_E2E=1 node --test apps/local-runtime/test/v7-a1-06-workspace-tree-ui-live-e2e.test.js",
+    "node scripts/secret-scan.mjs"
+  ],
+  "observedResults": {
+    "newDefault": {
+      "tests": 4,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 1
+    },
+    "newWithLiveChromium": {
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 7324.84
+    },
+    "existingWorkspaceTree": {
+      "tests": 31,
+      "pass": 31,
+      "fail": 0,
+      "skipped": 0
+    },
+    "existingLiveE2E": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0
+    },
+    "secretScan": {
+      "result": "pass",
+      "trackedTextFiles": 2180,
+      "findings": 0
+    }
+  },
+  "artifacts": {
+    "localScreenshots": [
+      "/tmp/w591-tree-ui-shots/desktop-1440.png",
+      "/tmp/w591-tree-ui-shots/drawer-390.png",
+      "/tmp/w591-tree-ui-shots/drawer-360.png"
+    ],
+    "screenshotsCommitted": false
+  },
+  "fileSha256": {
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-runtime-ui-validation.test.js": "a55a08c6df889f1dd008ae873a1edb97eedb39ffac7c00d3814266f6a2121855",
+    "docs/implementation/workstreams/v7-a1-06-workspace-tree-runtime-ui-validation.md": "7616d2a6736c6f3c49dfd4451457c0ce377ea3c17d6c299bb9ad455bc32a8785"
+  },
+  "commitSha": null,
+  "commitNote": "new-files-only validation commit on branch swarm/v7-a1-06-workspace-tree-ui-validation; see git log -1"
+}
