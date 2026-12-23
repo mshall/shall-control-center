@@ -195,7 +195,7 @@ function canonicalObservations(team = TEAM_A, signer = SIGNER_A) {
     diagnostics: {
       capturedAt: OBSERVED_AT,
       runtimeVersion: { status: 'ok', observedRuntime: '3.1.0', observedPackage: '3.1.0' },
-      database: { status: 'ok', migrations: 68, ready: true },
+      database: { status: 'ok', migrations: 68, migrationHead: '0069_v10_account_security', ready: true },
     },
     readiness: {
       evaluatedAt: OBSERVED_AT,

@@ -224,7 +224,7 @@ function canonicalObservations(team = TEAM_A, signer = SIGNER_A) {
     diagnostics: {
       capturedAt: OBSERVED_AT,
       runtimeVersion: { status: 'ok', observedRuntime: '3.1.0', observedPackage: '3.1.0' },
-      database: { status: 'ok', migrations: 68, ready: true },
+      database: { status: 'ok', migrations: 68, migrationHead: '0069_v10_account_security', ready: true },
     },
     readiness: {
       evaluatedAt: OBSERVED_AT,
@@ -989,6 +989,13 @@ test('pre-fix sensitivity via git show temp: unfixed evaluator leaks W519-F1 as 
   // is Verified; fixed, the same underlying packageInfo bytes are Mismatched.
   const oldCanonical = canonicalObservations();
   oldCanonical.packageInfo = oldObserved.packageInfo;
+  // PRE_FIX_COMMIT conflates the diagnostics applied-row count (68) with
+  // databaseMigrationVersion. Spell the attestations the way that old adapter
+  // expected so this sensitivity control isolates the signing-conflict leak
+  // from the later head/count model fix.
+  oldCanonical.attestations.available.databaseMigrationVersion = '68';
+  oldCanonical.attestations.tested.databaseMigrationVersion = '68';
+  oldCanonical.attestations.testReceipt.candidate.databaseMigrationVersion = '68';
   const oldMapped = oldAdapter.mapReleaseProvenanceInput(oldCanonical, { now: NOW });
   assert.equal(oldMapped.contradictions.some((entry) => entry.code === 'signing_claim_conflict'), false,
     'pre-fix adapter records no signing_claim_conflict for the intra-source conflict');

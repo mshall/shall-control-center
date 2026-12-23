@@ -76,7 +76,7 @@ export const RELEASE_PROVENANCE_ADAPTER_IDENTITY_FIELDS = Object.freeze([
 /** Candidate fields the adapter will copy from caller attestations. */
 export const RELEASE_PROVENANCE_ADAPTER_CANDIDATE_FIELDS = Object.freeze([
   'version', 'build', 'commit', 'channel', 'artifactSha256', 'packageManifest',
-  'packageManifestSha256', 'databaseMigrationVersion', 'effectiveFlags', 'signing',
+  'packageManifestSha256', 'databaseMigrationVersion', 'databaseMigrationCount', 'effectiveFlags', 'signing',
   'bundleId', 'profileName', 'port', 'executablePath', 'observedAt', 'builtAt',
   'source', 'expectedDatabaseMigrationVersion',
 ]);
@@ -525,6 +525,11 @@ function normaliseDiagnostics(raw) {
   const runtimeVersion = check('runtime_version');
   const database = check('database');
   const bundle = check('bundle');
+  const migrationList = Array.isArray(database?.details?.migrations) ? database.details.migrations : null;
+  const migrationHead = text(database?.details?.migrationHead)
+    ?? (migrationList && typeof migrationList[migrationList.length - 1] === 'string'
+      ? text(migrationList[migrationList.length - 1])
+      : null);
   return {
     capturedAt: isoOrNull(raw.capturedAt),
     overallStatus: text(raw.overall?.status),
@@ -535,7 +540,8 @@ function normaliseDiagnostics(raw) {
     } : null,
     database: database ? {
       status: text(database.status),
-      migrations: int(database.details?.migrations),
+      migrations: migrationList ? migrationList.length : int(database.details?.migrations),
+      migrationHead,
       ready: bool(database.details?.ready),
     } : null,
     bundle: bundle ? { status: text(bundle.status) } : null,
@@ -662,6 +668,8 @@ function sanitizeCandidatePartial(raw) {
   } else if (Number.isInteger(raw.databaseMigrationVersion)) {
     out.databaseMigrationVersion = String(raw.databaseMigrationVersion);
   }
+  const migrationCount = int(raw.databaseMigrationCount);
+  if (migrationCount !== null && migrationCount >= 0) out.databaseMigrationCount = migrationCount;
   const flags = normaliseEffectiveFlags(raw.effectiveFlags);
   if (flags !== null) out.effectiveFlags = flags;
   const signing = normaliseSigning(raw);
@@ -892,6 +900,12 @@ function sameJson(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+// schema_migrations.version has no ".sql" suffix; a manifest head may carry
+// the filename suffix. Treat those as the same head (and nothing else).
+function migrationHeadValue(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase().replace(/\.sql$/, '') : value;
+}
+
 // Compare only the whitelisted build-info claim fields BOTH projections
 // declare. The manifest's extra signing/source claims cannot be echoed by a
 // build-info (runtimeBuildInfo whitelists them away) and must not become a
@@ -1022,7 +1036,9 @@ function applyAttestation(base, extra, role, { capturedAtMs, recordContradiction
     if (value === undefined || value === null) continue;
     if (out[field] === undefined) {
       out[field] = cloneJson(value);
-    } else if (!sameJson(out[field], value)) {
+    } else if (!(field === 'databaseMigrationVersion'
+      ? migrationHeadValue(out[field]) === migrationHeadValue(value)
+      : sameJson(out[field], value))) {
       recordContradiction('attestation_conflict', { role, field });
       // Neither value is trusted: leave the identity field unknown rather
       // than letting the evaluator appear to confirm a contradicted record.
@@ -1220,8 +1236,13 @@ export function mapReleaseProvenanceInput(observations, options = {}) {
   if (claims === null) claims = buildInfoClaims;
   if (claims !== null) seed.packageManifest = claims;
 
+  // The diagnostics `migrations` number is the applied-row COUNT, not the
+  // schema_migrations HEAD. Keep them in separate fields: 68 applied rows with
+  // head 0069 (0068 unused) is valid and must not compare 68 against 69.
   const migrations = int(diagnostics?.database?.migrations);
-  if (migrations !== null && migrations >= 0) seed.databaseMigrationVersion = String(migrations);
+  if (migrations !== null && migrations >= 0) seed.databaseMigrationCount = migrations;
+  const migrationHead = text(diagnostics?.database?.migrationHead);
+  if (migrationHead !== null) seed.databaseMigrationVersion = migrationHead;
 
   const flags = readiness ? normaliseEffectiveFlags(readiness.flags) : null;
   if (flags !== null) seed.effectiveFlags = flags;

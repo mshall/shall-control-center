@@ -660,7 +660,7 @@ function betaObservations() {
     diagnostics: {
       capturedAt: NOW_ISO,
       runtimeVersion: { observedRuntime: VERSION, observedPackage: VERSION },
-      database: { migrations: 68 },
+      database: { migrations: 68, migrationHead: '0069_v10_account_security' },
     },
     readiness: {
       evaluatedAt: NOW_ISO,

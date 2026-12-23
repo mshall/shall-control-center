@@ -106,7 +106,7 @@ export const RELEASE_PROVENANCE_POLICY_DEFAULTS = Object.freeze({
 
 export const RELEASE_PROVENANCE_LIMITS = Object.freeze([
   'Pure evaluator of caller-supplied attestations: no filesystem, process, database, network, codesign, notary or Gatekeeper access.',
-  'Hashes, commits, manifests, flags, migration versions, signing and Dock-pin facts are trusted as supplied; contradictions are detected only when two supplied records disagree.',
+  'Hashes, commits, manifests, flags, migration versions, signing and Dock-pin facts are trusted as supplied; contradictions are detected only when two supplied records disagree. A migration head (schema_migrations.version) is compared canonically and separately from the applied-row count; the evaluator does not read the migration directory, so an uncontradicted head name is trusted as supplied.',
   'Verified is provenance for these attestations, not a live packaged UI smoke, not independent review and not a release GO (R01/R07).',
   'An available upgrade is not the installed candidate: it is reported Limited/Blocked/Unknown until an exact-candidate packaged smoke and explicit update path succeed.',
   'Signing models macOS Developer ID / ad-hoc / notarization plus caller-attested teamIdentifier/signerId identity; no certificate chain, revocation, timestamp, codesign, notarytool or Gatekeeper verification is performed and Windows Authenticode is not evaluated.',
@@ -139,6 +139,7 @@ const IDENTITY_FIELDS = Object.freeze([
   'artifactSha256',
   'packageManifestSha256',
   'databaseMigrationVersion',
+  'databaseMigrationCount',
   'effectiveFlags',
   'signing',
 ]);
@@ -230,11 +231,51 @@ function normalizeBuild(value) {
   return null;
 }
 
+// A migration HEAD is a schema_migrations.version (for example
+// "0069_v10_account_security"), not the number of applied rows. The runner
+// stores the filename without its ".sql" suffix, while manifests may carry the
+// suffix; strip it and fold case so the same migration compares equal.
+function canonicalMigrationHead(value) {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  if (!text) return null;
+  return text.toLowerCase().replace(/\.sql$/i, '');
+}
+
 function normalizeMigration(value) {
   const raw = normalizeBuild(value);
-  if (raw === null) return { value: null, ordinal: null };
+  if (raw === null) return { value: null, ordinal: null, key: null };
   const match = /^(\d+)/.exec(raw);
-  return { value: raw, ordinal: match ? Number(match[1]) : null };
+  return {
+    value: raw,
+    ordinal: match ? Number(match[1]) : null,
+    key: `migration:${canonicalMigrationHead(raw)}`,
+  };
+}
+
+// Applied-row COUNT from the database diagnostics. It is a separate identity
+// fact from the head ordinal: migration 0068 is unused, so 68 applied rows end
+// at head 0069. Counts compare with counts; heads compare with heads.
+function normalizeMigrationCount(value) {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (!/^\d+$/.test(text)) return null;
+    return Number(text);
+  }
+  return Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+function migrationIdentityDiff(left, right) {
+  const fields = [];
+  if (left.databaseMigrationKey !== null && right.databaseMigrationKey !== null
+    && left.databaseMigrationKey !== right.databaseMigrationKey) {
+    fields.push('databaseMigrationVersion');
+  }
+  if (left.databaseMigrationCount !== null && right.databaseMigrationCount !== null
+    && left.databaseMigrationCount !== right.databaseMigrationCount) {
+    fields.push('databaseMigrationCount');
+  }
+  return fields;
 }
 
 // A signer identity is caller-attested text. It is not a certificate chain;
@@ -604,7 +645,9 @@ function describeCandidate(raw, role, policy) {
     databaseMigrationVersion: null,
     databaseMigrationOrdinal: null,
     databaseMigrationKey: null,
+    databaseMigrationCount: null,
     expectedDatabaseMigrationVersion: null,
+    expectedDatabaseMigrationKey: null,
     effectiveFlags: null,
     effectiveFlagsComplete: false,
     effectiveFlagUnknownKeys: [],
@@ -646,12 +689,13 @@ function describeCandidate(raw, role, policy) {
   const migration = normalizeMigration(raw.databaseMigrationVersion);
   candidate.databaseMigrationVersion = migration.value;
   candidate.databaseMigrationOrdinal = migration.ordinal;
-  candidate.databaseMigrationKey = migration.value === null
-    ? null
-    : (migration.ordinal !== null ? `migration:${migration.ordinal}` : `migration-text:${migration.value}`);
-  candidate.expectedDatabaseMigrationVersion = normalizeMigration(
+  candidate.databaseMigrationKey = migration.key;
+  candidate.databaseMigrationCount = normalizeMigrationCount(raw.databaseMigrationCount);
+  const expectedMigration = normalizeMigration(
     raw.expectedDatabaseMigrationVersion ?? raw.databaseMigrationExpected,
-  ).value;
+  );
+  candidate.expectedDatabaseMigrationVersion = expectedMigration.value;
+  candidate.expectedDatabaseMigrationKey = expectedMigration.key;
   candidate.bundleId = ownText(raw.bundleId);
   candidate.profileName = ownText(raw.profileName);
   candidate.port = ownPort(raw.port);
@@ -923,6 +967,7 @@ function candidateSummary(candidate) {
     packageManifestSha256: candidate.packageManifestSha256,
     databaseMigrationVersion: candidate.databaseMigrationVersion,
     databaseMigrationOrdinal: candidate.databaseMigrationOrdinal,
+    databaseMigrationCount: candidate.databaseMigrationCount,
     effectiveFlags: candidate.effectiveFlags === null ? null : { ...candidate.effectiveFlags },
     effectiveFlagUnknownKeys: [...candidate.effectiveFlagUnknownKeys],
     signing: signingSummary(candidate.signing),
@@ -1522,7 +1567,7 @@ export function evaluateReleaseProvenance(input) {
       continue;
     }
     if (candidate.expectedDatabaseMigrationVersion !== null
-      && candidate.expectedDatabaseMigrationVersion !== candidate.databaseMigrationVersion) {
+      && candidate.expectedDatabaseMigrationKey !== candidate.databaseMigrationKey) {
       databaseIssues.push(makeIssue(
         'database_schema_mismatch',
         'Mismatched',
@@ -1531,17 +1576,31 @@ export function evaluateReleaseProvenance(input) {
         { role, fields: ['databaseMigrationVersion', 'expectedDatabaseMigrationVersion'] },
       ));
     }
+    if (candidate.databaseMigrationCount !== null && candidate.databaseMigrationOrdinal !== null
+      && (candidate.databaseMigrationCount > candidate.databaseMigrationOrdinal
+        || (candidate.databaseMigrationOrdinal > 0 && candidate.databaseMigrationCount === 0))) {
+      databaseIssues.push(makeIssue(
+        'database_migration_count_inconsistent',
+        'Mismatched',
+        `${role} applied migration count ${candidate.databaseMigrationCount} is inconsistent with migration head ${candidate.databaseMigrationVersion} (ordinal ${candidate.databaseMigrationOrdinal}).`,
+        'Re-read schema_migrations: the applied-row count cannot exceed the head ordinal and cannot be zero when a head is reported.',
+        { role, fields: ['databaseMigrationVersion', 'databaseMigrationCount'] },
+      ));
+    }
   }
   for (const [otherRole, other] of databaseRoles.slice(1)) {
     if (!candidates.installed.present || !other.present) continue;
-    if (candidates.installed.databaseMigrationKey !== null && other.databaseMigrationKey !== null
-      && candidates.installed.databaseMigrationKey !== other.databaseMigrationKey) {
+    const differs = migrationIdentityDiff(candidates.installed, other);
+    if (differs.length > 0) {
+      const headDiffers = differs.includes('databaseMigrationVersion');
       databaseIssues.push(makeIssue(
         'database_migration_mismatch',
         'Mismatched',
-        `installed database migration ${candidates.installed.databaseMigrationVersion} differs from ${otherRole} ${other.databaseMigrationVersion}.`,
+        headDiffers
+          ? `installed database migration ${candidates.installed.databaseMigrationVersion} differs from ${otherRole} ${other.databaseMigrationVersion}.`
+          : `installed applied migration count ${candidates.installed.databaseMigrationCount} differs from ${otherRole} ${other.databaseMigrationCount} for the same migration head ${candidates.installed.databaseMigrationVersion}.`,
         `Do not run the mismatched database. Back it up and migrate to the installed candidate's expected migration, or restore the matching backup; never silently downgrade.`,
-        { role: otherRole, fields: ['databaseMigrationVersion'] },
+        { role: otherRole, fields: differs },
       ));
     }
   }

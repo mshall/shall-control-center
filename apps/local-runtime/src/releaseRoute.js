@@ -90,9 +90,18 @@ function diagnosticsObservation({ nowIso, database, runtimeVersion, packageVersi
     });
   }
   if (isRecord(database) && Array.isArray(database.migrations)) {
+    // database.migrations is the applied schema_migrations.version list from
+    // the real runtime read. Its length is the applied-row COUNT; its last
+    // entry is the migration HEAD (e.g. 0069_v10_account_security with 68
+    // rows applied because 0068 is unused). They are different facts.
+    const migrationHead = text(database.migrations[database.migrations.length - 1]);
     checks.push({
       id: 'database',
-      details: { migrations: database.migrations.length, ready: database.ready === true },
+      details: {
+        migrations: database.migrations.length,
+        ...(migrationHead !== null ? { migrationHead } : {}),
+        ready: database.ready === true,
+      },
     });
   }
   if (checks.length === 0) return null;
