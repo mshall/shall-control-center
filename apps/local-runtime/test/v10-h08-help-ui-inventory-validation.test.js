@@ -870,7 +870,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -1195,13 +1195,12 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.deepEqual(w648.changedPins, ['v3ClientSha256']);
   assert.equal(w648.v3Client.beforeSha256, '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e');
   assert.equal(w648.v3Client.afterSha256, 'df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3');
-  assert.equal(w648.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.notEqual(w648.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256,
+    'the historical w648 pin was superseded by the w649 pin refresh');
   assert.equal(w648.v3Client.beforeBytes, 2829343);
   assert.equal(w648.v3Client.bytes, 2830838);
   assert.equal(w648.v3Client.beforeLines, 33229);
   assert.equal(w648.v3Client.lines, 33239);
-  assert.equal(w648.v3Client.bytes, Buffer.byteLength(CLIENT));
-  assert.equal(w648.v3Client.lines, CLIENT.split('\n').length - 1);
   assert.equal(w648.helpContentEdited, false);
   assert.equal(w648.noUiHookChanges, true);
   assert.equal(w648.h08InventoryUnchanged, true);
@@ -1210,6 +1209,34 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w648.reviewUnchanged.coverageGate, 'RED');
   assert.equal(w648.noGoClaimed, true);
   assert.equal(VALIDATION.verdict.pinsRefreshedByW648, 'w648-qualification-ui-copy');
+
+  // W649: wiring the fourth pure core and updating the UI copy moves only the
+  // current v3-client pin; Help content/review and the H08 inventory stay put.
+  const w649 = VALIDATION.pinRefreshW649;
+  assert.equal(w649.by, 'w649-permission-rehearsal');
+  assert.equal(w649.task, 'QA01-PERMISSION-REHEARSAL-WIRING');
+  assert.equal(w649.branch, 'swarm/v10-qa01-permission-rehearsal-wiring');
+  assert.equal(w649.worktree, '.worktrees/worker-649-permission-rehearsal');
+  assert.equal(w649.baseCommit, '99ce37f15c3ef1a85b67d5867069b8f81c8475ae');
+  assert.deepEqual(w649.changedPins, ['v3ClientSha256']);
+  assert.equal(w649.v3Client.beforeSha256, 'df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3');
+  assert.equal(w649.v3Client.afterSha256, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
+  assert.equal(w649.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w649.v3Client.beforeBytes, 2830838);
+  assert.equal(w649.v3Client.bytes, 2831267);
+  assert.equal(w649.v3Client.beforeLines, 33239);
+  assert.equal(w649.v3Client.lines, 33240);
+  assert.equal(w649.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(w649.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.deepEqual(w649.unchangedInputs, w648.unchangedInputs);
+  assert.equal(w649.helpContentEdited, false);
+  assert.equal(w649.noUiHookChanges, true);
+  assert.equal(w649.h08InventoryUnchanged, true);
+  assert.equal(w649.reviewUnchanged.reviewed, false);
+  assert.equal(w649.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w649.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w649.noGoClaimed, true);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW649, 'w649-permission-rehearsal');
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;

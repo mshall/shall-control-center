@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3",
+    "v3ClientSha256": "0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -266,7 +266,8 @@
     "pinsRefreshedByW627": "w627-pwr-live-help-pins",
     "pinsRefreshedByW633": "w633-pwr-help-v145",
     "pinsRefreshedByW635": "w635-help-v146-fixes",
-    "pinsRefreshedByW648": "w648-qualification-ui-copy"
+    "pinsRefreshedByW648": "w648-qualification-ui-copy",
+    "pinsRefreshedByW649": "w649-permission-rehearsal"
   },
   "recomputedCounts": {
     "totalControls": 1039,
@@ -722,7 +723,7 @@
     "releaseReady": false,
     "selfReviewedByThisValidation": false,
     "verifiedAtSetByThisValidation": 0,
-    "note": "Read-only validation only; no help content or review state was changed. v1.4.4 source identity refreshed by w621 (PWR-10 Help slice); v1.4.5 content-only refresh by w633 (PWR Help wording + regenerated embed; H08 inventory unchanged). v1.4.6 documentation-accuracy fixes by w635 (W634-F1/F2/F3 wording + regenerated embed; H08 inventory unchanged). W648 qualification-evidence UI copy only (three wired cores named; no Help source/content or H08 hook change; current v3-client pin refreshed, Help source version unchanged)."
+    "note": "Read-only validation only; no help content or review state was changed. v1.4.4 source identity refreshed by w621 (PWR-10 Help slice); v1.4.5 content-only refresh by w633 (PWR Help wording + regenerated embed; H08 inventory unchanged). v1.4.6 documentation-accuracy fixes by w635 (W634-F1/F2/F3 wording + regenerated embed; H08 inventory unchanged). W648 qualification-evidence UI copy only (three wired cores named; no Help source/content or H08 hook change; current v3-client pin refreshed, Help source version unchanged). W649 permissionRehearsal wiring + qualification-evidence UI copy updated to four wired cores (no Help source/content or H08 hook change; current v3-client pin refreshed, Help source version unchanged)."
   },
   "newUiHelpContent": {
     "helpSourceMentionsNewUi": true,
@@ -2124,6 +2125,47 @@
       "beforeLines": 33229,
       "lines": 33239,
       "summary": "Qualification-evidence UI copy only: three-core introduction/honesty text, data-driven pass label from response cores, W646-O2 fixed; no runtime route/auth/behavior change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW649": {
+    "by": "w649-permission-rehearsal",
+    "task": "QA01-PERMISSION-REHEARSAL-WIRING",
+    "branch": "swarm/v10-qa01-permission-rehearsal-wiring",
+    "worktree": ".worktrees/worker-649-permission-rehearsal",
+    "baseCommit": "99ce37f15c3ef1a85b67d5867069b8f81c8475ae",
+    "asOf": "2026-12-24",
+    "reason": "W649 wires the fourth pure core permissionRehearsal into the existing owner-only read-only qualification evidence reader/route and updates the v3-client qualification-evidence UI copy from three to four wired cores: permissionRehearsal is wired over the persisted v7.qualification.permissionRehearsal.v1 bundle (absent = not_run / not wired in that response), faultLab remains unwired, and a pass requires all four wired cores evaluated and pass. No Help source/content, hook table or H08 inventory change; help source version stays 1.4.6 and review stays RED.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3",
+      "afterSha256": "0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16",
+      "beforeBytes": 2830838,
+      "bytes": 2831267,
+      "beforeLines": 33239,
+      "lines": 33240,
+      "summary": "Qualification-evidence UI copy and data-driven pass label updated for the fourth wired pure core permissionRehearsal; the read-only qualification evidence wiring adds the persisted v7.qualification.permissionRehearsal.v1 bundle evaluation. No app.js route/auth change and no Help source/content or hook-table change."
     },
     "unchangedInputs": [
       "helpSourceSha256",

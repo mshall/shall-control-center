@@ -660,15 +660,18 @@ test('V7 qualification UI static: real owner routes referenced; additive on-dema
     'synthetic test data and disposable', 'Remedy:',
   ]) assert.ok(SOURCE.includes(needle), `v3-client ships ${needle}`);
   assert.ok(SOURCE.includes("const qualificationSection = v7QualificationSectionHtml();"), 'section is part of the V7 Controls body');
-  // W646-O2: the qualification-evidence copy names the three wired pure cores
+  // W649: the qualification-evidence copy names the four wired pure cores
   // and never claims a lifecycle-only pass.
   assert.equal(SOURCE.includes('lifecycle evidence gate only'), false, 'the stale lifecycle-only pass label is gone');
-  assert.ok(SOURCE.includes('Passed — all three wired cores evaluated and passed'));
+  assert.ok(SOURCE.includes('Passed — all four wired cores evaluated and passed'));
+  assert.equal(SOURCE.includes('all three wired cores'), false, 'the stale three-core wording is gone');
   assert.ok(SOURCE.includes('evidenceGate via lifecycleEvidenceAdapter over persisted lifecycle runs'));
   assert.ok(SOURCE.includes('ownerReadinessReport over verified persisted qualification state'));
   assert.ok(SOURCE.includes('verificationDossier over the persisted v7.qualification.dossier.v1 bundle'));
-  assert.ok(SOURCE.includes('permissionRehearsal and faultLab remain unwired'));
-  assert.ok(SOURCE.includes('a pass requires all three wired cores to be evaluated and pass'));
+  assert.ok(SOURCE.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'));
+  assert.ok(SOURCE.includes('faultLab remains unwired'));
+  assert.equal(SOURCE.includes('permissionRehearsal and faultLab remain unwired'), false);
+  assert.ok(SOURCE.includes('a pass requires all four wired cores to be evaluated and pass'));
   assert.ok(CSS.includes('.v7q'), 'qualification CSS exists');
   const tail = CSS.slice(CSS.indexOf('V6.4 U06 / V6.2 — canonical settingsRegistry'));
   assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(tail), false, 'no fixed hex colours were added');
@@ -1067,7 +1070,10 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
       scope: 'wired_qualification_cores_read_only',
       evaluatedAt: '2026-12-23T09:00:00.000Z',
       status: 'blocked',
-      statusReasons: ['lifecycle_evidence_blocked', 'owner_readiness_no_go', 'verification_dossier_no_go'],
+      statusReasons: [
+        'lifecycle_evidence_blocked', 'owner_readiness_no_go', 'permission_rehearsal_pending',
+        'verification_dossier_no_go',
+      ],
       summary: { lifecycleRunCount: 1, evaluatedRunCount: 1, omittedRunCount: 0, passingRunCount: 0, blockedRunCount: 1 },
       ownerReadiness: {
         wired: true, status: 'blocked', statusReasons: ['owner_readiness_no_go'],
@@ -1089,6 +1095,19 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
         source: { key: 'v7.qualification.dossier.v1', schema: 'shall.v7QualificationDossierInput.v1', statePresent: true, inputDigest: 'c'.repeat(64), inputIntegrityVerified: true },
         corruptionReason: null, evaluationErrorCode: null, reportStatus: 'blocked', verdict: 'NO-GO', report: null,
       },
+      permissionRehearsal: {
+        wired: true, status: 'blocked', statusReasons: ['permission_rehearsal_pending'],
+        source: { key: 'v7.qualification.permissionRehearsal.v1', schema: 'shall.v7QualificationPermissionRehearsalInput.v1', statePresent: true, inputDigest: 'f'.repeat(64), inputIntegrityVerified: true },
+        corruptionReason: null, evaluationErrorCode: null, reportStatus: 'pending', verdict: 'pending',
+        report: {
+          schema: 'shall.permissionRehearsal.report.v1', version: 1, matrixSchema: 'shall.permissionRehearsal.matrix.v1',
+          planDigest: '9'.repeat(64), digest: '8'.repeat(64), reportVerified: true, evaluatedAt: '2026-12-23T09:00:00.000Z',
+          verdict: 'pending', ok: false, criticalFailure: false, scenarioCount: 68,
+          summary: { total: 68, passed: 0, failed: 0, pending: 68, blocked: 0, criticalTotal: 68, criticalPassed: 0, criticalFailed: 0, criticalPending: 68, criticalBlocked: 0, liveTestsPending: 68, liveTestsBlocked: 0 },
+          failureCount: 0, failureCodes: [], pendingCount: 68, pendingCodes: ['live_test_pending'],
+          liveTests: { pendingCount: 68, blockedCount: 0, pendingScenarioIds: [], blockedScenarioIds: [] },
+        },
+      },
       lifecycleRuns: [{
         runId: 'lr_w564_fixture', evaluatedAt: '2026-12-23T09:00:00.000Z', verdict: 'blocked', gateVerdict: null,
         lifecycleStatus: 'plan', planRevision: 1, planDigest: 'a'.repeat(64), criterionCount: 1,
@@ -1109,7 +1128,15 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
           blockerCount: 2, pendingCount: 1, counts: null, corruptionReason: null, evaluationErrorCode: null,
           note: 'Evaluated from the verified persisted v7 qualification dossier input bundle through the pure evaluateVerificationDossier.' },
         { id: 'ownerReadinessReport', wired: true, status: 'blocked', via: 'composeOwnerReadinessReport', sizes: { capabilities: 16 }, statusReasons: ['owner_readiness_no_go'], verdict: 'NO-GO', reportDigest: 'b'.repeat(64), planCount: 1, qualificationDays: 0, defectRecordCount: 1, corruptionReason: null, note: 'Composed from the verified persisted v7.1 qualification state.' },
-        { id: 'permissionRehearsal', wired: false, status: 'not_run', sizes: { scenarios: 68 }, note: 'Pure core only.' },
+        { id: 'permissionRehearsal', wired: true, status: 'blocked', via: 'evaluatePermissionRehearsal',
+          schema: 'shall.permissionRehearsal.report.v1', version: 1,
+          sizes: { scenarios: 68, verdicts: ['pass', 'fail', 'pending', 'blocked'] },
+          statusReasons: ['permission_rehearsal_pending'], reportStatus: 'pending', verdict: 'pending',
+          inputDigest: 'f'.repeat(64), planDigest: '9'.repeat(64), reportDigest: '8'.repeat(64),
+          counts: { total: 68, passed: 0, failed: 0, pending: 68, blocked: 0, criticalTotal: 68, criticalPassed: 0, criticalFailed: 0, criticalPending: 68, criticalBlocked: 0, liveTestsPending: 68, liveTestsBlocked: 0 },
+          failureCount: 0, pendingCount: 68, failureCodes: [], pendingCodes: ['live_test_pending'],
+          corruptionReason: null, evaluationErrorCode: null,
+          note: 'Evaluated from the verified persisted v7 qualification permission rehearsal input bundle through the pure evaluatePermissionRehearsal.' },
         { id: 'faultLab', wired: false, status: 'not_run', sizes: { scenarios: 9, criticalCriteria: 31 }, note: 'Pure core only.' },
       ],
       gaps: [
@@ -1141,14 +1168,26 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
   passEvidence.evidence.verificationDossier = {
     ...passEvidence.evidence.verificationDossier, status: 'pass', statusReasons: [], reportStatus: 'pass', verdict: 'GO',
   };
+  passEvidence.evidence.permissionRehearsal = {
+    ...passEvidence.evidence.permissionRehearsal, status: 'pass', statusReasons: [], reportStatus: 'pass', verdict: 'pass',
+    report: {
+      ...passEvidence.evidence.permissionRehearsal.report, verdict: 'pass', ok: true,
+      summary: { ...passEvidence.evidence.permissionRehearsal.report.summary, total: 68, passed: 68, pending: 0, criticalPassed: 68, criticalPending: 0, liveTestsPending: 0 },
+      pendingCount: 0, pendingCodes: [],
+      liveTests: { pendingCount: 0, blockedCount: 0, pendingScenarioIds: [], blockedScenarioIds: [] },
+    },
+  };
   passEvidence.evidence.cores = passEvidence.evidence.cores.map((core) => {
-    if (core.id === 'permissionRehearsal' || core.id === 'faultLab') return core;
+    if (core.id === 'faultLab') return core;
     if (core.id === 'evidenceGate') return { ...core, status: 'pass', passingRunCount: 1, blockedRunCount: 0 };
     if (core.id === 'verificationDossier') return { ...core, status: 'pass', statusReasons: [], reportStatus: 'pass', verdict: 'GO' };
+    if (core.id === 'permissionRehearsal') return { ...core, status: 'pass', statusReasons: [], reportStatus: 'pass', verdict: 'pass' };
     return { ...core, status: 'pass', statusReasons: [], verdict: 'GO' };
   });
   const noDossierEvidence = JSON.parse(JSON.stringify(blockedEvidence));
-  noDossierEvidence.evidence.statusReasons = ['lifecycle_evidence_blocked', 'owner_readiness_no_go'];
+  noDossierEvidence.evidence.statusReasons = [
+    'lifecycle_evidence_blocked', 'owner_readiness_no_go', 'permission_rehearsal_pending',
+  ];
   noDossierEvidence.evidence.verificationDossier = {
     wired: false, status: 'not_run', statusReasons: ['no_verification_dossier_input'],
     source: { key: 'v7.qualification.dossier.v1', schema: 'shall.v7QualificationDossierInput.v1', statePresent: false, inputDigest: null, inputIntegrityVerified: false },
@@ -1172,7 +1211,10 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
       if (evidenceMode === 'not_run') {
         const emptyEvidence = JSON.parse(JSON.stringify(noDossierEvidence));
         emptyEvidence.evidence.status = 'not_run';
-        emptyEvidence.evidence.statusReasons = ['no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input'];
+        emptyEvidence.evidence.statusReasons = [
+          'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans',
+          'no_verification_dossier_input',
+        ];
         emptyEvidence.evidence.summary = { lifecycleRunCount: 0, evaluatedRunCount: 0, omittedRunCount: 0, passingRunCount: 0, blockedRunCount: 0 };
         emptyEvidence.evidence.lifecycleRuns = [];
         emptyEvidence.evidence.ownerReadiness = {
@@ -1180,9 +1222,20 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
           source: { key: 'v7.qualification.state.v1', schema: 'shall.v7QualificationRuntime.state.v1', statePresent: false, planCount: 0 },
           corruptionReason: null, verdict: null, qualificationDays: null, defectRecordCount: null, report: null,
         };
+        emptyEvidence.evidence.permissionRehearsal = {
+          wired: false, status: 'not_run', statusReasons: ['no_permission_rehearsal_input'],
+          source: { key: 'v7.qualification.permissionRehearsal.v1', schema: 'shall.v7QualificationPermissionRehearsalInput.v1', statePresent: false, inputDigest: null, inputIntegrityVerified: false },
+          corruptionReason: null, evaluationErrorCode: null, reportStatus: null, verdict: null, report: null,
+        };
         emptyEvidence.evidence.cores = emptyEvidence.evidence.cores.map((core) => {
           if (core.id === 'evidenceGate') return { ...core, wired: false, status: 'not_run', evaluatedRunCount: 0, passingRunCount: 0, blockedRunCount: 0, note: 'The adapter is wired to persisted lifecycle runs, but this store has no evaluated run; zero runs were evaluated (not_run).' };
           if (core.id === 'ownerReadinessReport') return { ...core, wired: false, status: 'not_run', statusReasons: ['no_qualification_plans'], verdict: null, reportDigest: null, planCount: 0, qualificationDays: null, defectRecordCount: null };
+          if (core.id === 'permissionRehearsal') return {
+            ...core, wired: false, status: 'not_run', statusReasons: ['no_permission_rehearsal_input'],
+            reportStatus: null, verdict: null, inputDigest: null, planDigest: null, reportDigest: null,
+            counts: null, failureCount: null, pendingCount: null, failureCodes: [], pendingCodes: [],
+            note: 'No persisted permission rehearsal input bundle exists at v7.qualification.permissionRehearsal.v1, so no permission rehearsal report is composed (not_run, not wired).',
+          };
           return core;
         });
         return ctx.jsonResponse(emptyEvidence);
@@ -1235,34 +1288,36 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
   assert.ok(html.includes('missing mandatory inputs 5'));
   assert.ok(html.includes('missing build, tests, help.coverage, performance, scopeVerdicts'));
   assert.ok(html.includes('The server reported the composed report as verified.'));
-  assert.ok(html.includes('wired — evidenceGate (blocked), verificationDossier (blocked), ownerReadinessReport (blocked)'));
-  assert.ok(html.includes('not wired or not evaluated — permissionRehearsal (not_run), faultLab (not_run)'));
+  assert.ok(html.includes('wired — evidenceGate (blocked), verificationDossier (blocked), ownerReadinessReport (blocked), permissionRehearsal (blocked)'));
+  assert.ok(html.includes('not wired or not evaluated — faultLab (not_run)'));
   assert.equal(html.includes('lifecycle evidence gate only'), false, 'the stale lifecycle-only pass label is gone');
   assert.equal(html.includes('only the lifecycleEvidenceAdapter → evidenceGate path is wired'), false, 'the stale hardcoded first-slice copy is gone');
   assert.equal(html.includes('other four pure cores are reported not wired'), false, 'the stale note copy is gone');
-  // W646-O2: the intro and honesty note name all three wired cores and the
-  // absent-dossier truth without turning wiring into a qualification claim.
+  // W649: the intro and honesty note name all four wired cores and the
+  // absent-dossier / absent-rehearsal truth without turning wiring into a
+  // qualification claim.
   assert.ok(html.includes('evidenceGate via lifecycleEvidenceAdapter over persisted lifecycle runs'), 'intro names the evidenceGate wiring');
   assert.ok(html.includes('ownerReadinessReport over verified persisted qualification state'), 'intro names the ownerReadinessReport wiring');
   assert.ok(html.includes('verificationDossier over the persisted v7.qualification.dossier.v1 bundle'), 'intro names the verificationDossier wiring');
   assert.ok(html.includes('an absent bundle is not_run / not wired in that response'), 'intro names the absent-dossier truth');
-  assert.ok(html.includes('permissionRehearsal and faultLab remain unwired'), 'intro keeps the two unwired cores');
-  assert.ok(html.includes('a pass requires all three wired cores to be evaluated and pass'), 'intro states the three-core pass rule');
+  assert.ok(html.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'), 'intro names the permissionRehearsal wiring');
+  assert.ok(html.includes('faultLab remains unwired'), 'intro keeps the one unwired core');
+  assert.ok(html.includes('a pass requires all four wired cores to be evaluated and pass'), 'intro states the four-core pass rule');
   assert.ok(html.includes('never a QA-01 / R04 / R05 / R07 pass or a release qualification'), 'intro keeps the no-qualification honesty');
   assert.ok(html.includes('verificationDossier is wired only when a verified persisted v7.qualification.dossier.v1 bundle is present — an absent bundle is not_run / not wired in that response'));
   assert.ok(html.includes('there is no producer route or UI for that row yet'));
-  assert.ok(html.includes('Owner readiness NO-GO / LIMITED and dossier NO-GO / LIMITED are never a release qualification.'));
+  assert.ok(html.includes('Owner readiness NO-GO / LIMITED, dossier NO-GO / LIMITED and permissionRehearsal fail / pending / blocked are never a release qualification.'));
   assert.ok(html.includes('class="v7-alert" role="note" data-v7qo-view="1"'), 'ownerReadiness is a non-alert read-only note');
   // Data-driven flip: when the response reports ownerReadinessReport unwired,
   // the copy follows the response instead of staying hardcoded to the old slice.
   const savedCores = JSON.parse(JSON.stringify(h.api.settingsV7Ui.qualificationEvidence.cores));
   h.api.settingsV7Ui.qualificationEvidence.cores = savedCores.map((core) => core.id === 'ownerReadinessReport' ? { ...core, wired: false, status: 'not_run' } : core);
   html = paintV7Body(h);
-  assert.ok(html.includes('not wired or not evaluated — ownerReadinessReport (not_run), permissionRehearsal (not_run), faultLab (not_run)'));
-  assert.equal(html.includes('wired — evidenceGate (blocked), verificationDossier (blocked), ownerReadinessReport (blocked)'), false);
+  assert.ok(html.includes('not wired or not evaluated — ownerReadinessReport (not_run), faultLab (not_run)'));
+  assert.equal(html.includes('wired — evidenceGate (blocked), verificationDossier (blocked), ownerReadinessReport (blocked), permissionRehearsal (blocked)'), false);
   h.api.settingsV7Ui.qualificationEvidence.cores = savedCores;
   html = paintV7Body(h);
-  assert.ok(html.includes('wired — evidenceGate (blocked), verificationDossier (blocked), ownerReadinessReport (blocked)'));
+  assert.ok(html.includes('wired — evidenceGate (blocked), verificationDossier (blocked), ownerReadinessReport (blocked), permissionRehearsal (blocked)'));
   assert.equal(html.includes('"schema":'), false, 'no raw developer JSON dump in the DOM');
   assert.equal(html.includes('data-v7q-view="1"'), false, 'qualification view stays unloaded');
 
@@ -1291,37 +1346,45 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
   assert.ok(html.includes('data-v7qe-no-runs="1"'));
   assert.ok(html.includes('status is not_run, never pass'));
   assert.ok(html.includes('not wired or not evaluated — evidenceGate (not_run), verificationDossier (not_run), ownerReadinessReport (not_run), permissionRehearsal (not_run), faultLab (not_run)'));
-  assert.ok(html.includes('permissionRehearsal and faultLab remain unwired'));
+  assert.ok(html.includes('faultLab remains unwired'));
 
-  // W646-O2: a pass label is data-driven from the response's three wired cores.
-  // Only all three evaluated/pass paints "all three wired cores ... passed".
+  // W649: a pass label is data-driven from the response's four wired cores.
+  // Only all four evaluated/pass paints "all four wired cores ... passed".
   evidenceMode = 'pass';
   assert.equal(await h.api.loadSettingsV7QualificationEvidence(), true);
   html = paintV7Body(h);
   assert.ok(html.includes('data-v7qe-status="pass"'));
-  assert.ok(html.includes('Evidence gate status: Passed — all three wired cores evaluated and passed'));
+  assert.ok(html.includes('Evidence gate status: Passed — all four wired cores evaluated and passed'));
   assert.equal(html.includes('lifecycle evidence gate only'), false, 'a pass never says lifecycle only');
-  assert.ok(html.includes('wired — evidenceGate (pass), verificationDossier (pass), ownerReadinessReport (pass)'));
-  assert.ok(html.includes('not wired or not evaluated — permissionRehearsal (not_run), faultLab (not_run)'));
+  assert.ok(html.includes('wired — evidenceGate (pass), verificationDossier (pass), ownerReadinessReport (pass), permissionRehearsal (pass)'));
+  assert.ok(html.includes('not wired or not evaluated — faultLab (not_run)'));
   const passCores = JSON.parse(JSON.stringify(h.api.settingsV7Ui.qualificationEvidence.cores));
   h.api.settingsV7Ui.qualificationEvidence.cores = passCores.map((core) => core.id === 'verificationDossier' ? { ...core, status: 'blocked' } : core);
   html = paintV7Body(h);
-  assert.ok(html.includes('Not a qualification pass — response status pass without all three wired cores evaluated/pass'));
-  assert.equal(html.includes('Passed — all three wired cores evaluated and passed'), false);
+  assert.ok(html.includes('Not a qualification pass — response status pass without all four wired cores evaluated/pass'));
+  assert.equal(html.includes('Passed — all four wired cores evaluated and passed'), false);
   h.api.settingsV7Ui.qualificationEvidence.cores = passCores;
   html = paintV7Body(h);
-  assert.ok(html.includes('Passed — all three wired cores evaluated and passed'));
+  assert.ok(html.includes('Passed — all four wired cores evaluated and passed'));
+  // The newly wired fourth core is required by the data-driven pass check too.
+  h.api.settingsV7Ui.qualificationEvidence.cores = passCores.map((core) => (
+    core.id === 'permissionRehearsal' ? { ...core, status: 'blocked' } : core
+  ));
+  html = paintV7Body(h);
+  assert.ok(html.includes('Not a qualification pass — response status pass without all four wired cores evaluated/pass'));
+  assert.equal(html.includes('Passed — all four wired cores evaluated and passed'), false);
+  h.api.settingsV7Ui.qualificationEvidence.cores = passCores;
 
   // Absent persisted dossier bundle = not_run / not wired in that response;
-  // the copy still names the three wired cores and the two unwired cores.
+  // the copy still names the four wired cores and the one unwired core.
   evidenceMode = 'no_dossier';
   assert.equal(await h.api.loadSettingsV7QualificationEvidence(), true);
   html = paintV7Body(h);
   assert.ok(html.includes('data-v7qe-status="blocked"'));
-  assert.ok(html.includes('wired — evidenceGate (blocked), ownerReadinessReport (blocked)'));
-  assert.ok(html.includes('not wired or not evaluated — verificationDossier (not_run), permissionRehearsal (not_run), faultLab (not_run)'));
+  assert.ok(html.includes('wired — evidenceGate (blocked), ownerReadinessReport (blocked), permissionRehearsal (blocked)'));
+  assert.ok(html.includes('not wired or not evaluated — verificationDossier (not_run), faultLab (not_run)'));
   assert.ok(html.includes('verificationDossier is wired only when a verified persisted v7.qualification.dossier.v1 bundle is present — an absent bundle is not_run / not wired in that response'));
-  assert.ok(html.includes('permissionRehearsal and faultLab remain unwired'));
+  assert.ok(html.includes('faultLab remains unwired'));
 
   // Non-owner: no evidence request is sent and no state is kept.
   h.api.state.auth.phase = 'signed_in';
