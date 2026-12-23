@@ -213,9 +213,13 @@ function wiringError(code, message, status) {
 // refusal with no previewDigest, so apply cannot proceed.
 function assertCredentialScanSafe(verified) {
   const scan = isRecord(verified) && isRecord(verified.credentialScan) ? verified.credentialScan : null;
-  if (scan === null || scan.ok === true) return;
-  const findings = Array.isArray(scan.findings) ? scan.findings : [];
-  const count = Number.isFinite(scan.findingCount) ? scan.findingCount : findings.length;
+  // Defense-in-depth (W639-F7): only a scan explicitly reporting ok:true is
+  // safe. A missing, non-object or non-ok scan must fail closed exactly like a
+  // finding — the shipped service always returns the scan, but the seam must
+  // not treat its absence as safe.
+  if (scan !== null && scan.ok === true) return;
+  const findings = scan !== null && Array.isArray(scan.findings) ? scan.findings : [];
+  const count = scan !== null && Number.isFinite(scan.findingCount) ? scan.findingCount : findings.length;
   const locations = findings.slice(0, 5).map((finding) => {
     const table = isRecord(finding) && typeof finding.table === 'string' ? finding.table : 'unknown-table';
     const column = isRecord(finding) && typeof finding.column === 'string' ? finding.column : 'unknown-column';
@@ -223,13 +227,20 @@ function assertCredentialScanSafe(verified) {
     const kind = isRecord(finding) && typeof finding.kind === 'string' ? finding.kind : 'credential-shape';
     return `${table}.${column}${path} [${kind}]`;
   });
-  const message = `the archive contains ${count} credential-shaped value(s) at ${locations.join(', ') || 'restored data'}; refusing to preview or restore credential material (matched values are not echoed)`;
+  let message;
+  if (scan === null) {
+    message = 'the archive verification did not report a credential value scan; refusing to preview or restore without a safe scan (fail closed)';
+  } else if (count > 0) {
+    message = `the archive contains ${count} credential-shaped value(s) at ${locations.join(', ') || 'restored data'}; refusing to preview or restore credential material (matched values are not echoed)`;
+  } else {
+    message = 'the archive credential value scan did not complete cleanly (ok is not true); refusing to preview or restore without a safe scan (fail closed)';
+  }
   throw new V7RestoreWiringError(R.credentialShapedValue, message, 409, {
     blockers: [{ code: R.credentialShapedValue, message }],
     credentialScan: {
-      schema: typeof scan.schema === 'string' ? scan.schema : null,
+      schema: scan !== null && typeof scan.schema === 'string' ? scan.schema : null,
       ok: false,
-      complete: scan.complete === true,
+      complete: scan !== null && scan.complete === true,
       findingCount: count,
       findings: findings.slice(0, 12).map((finding) => ({
         table: isRecord(finding) && typeof finding.table === 'string' ? finding.table : null,
@@ -238,8 +249,8 @@ function assertCredentialScanSafe(verified) {
         path: isRecord(finding) && typeof finding.path === 'string' ? finding.path : null,
         kind: isRecord(finding) && typeof finding.kind === 'string' ? finding.kind : null,
       })),
-      findingsTruncated: scan.findingsTruncated === true || count > Math.min(findings.length, 12),
-      heuristic: typeof scan.heuristic === 'string' ? scan.heuristic : null,
+      findingsTruncated: scan !== null && (scan.findingsTruncated === true || count > Math.min(findings.length, 12)),
+      heuristic: scan !== null && typeof scan.heuristic === 'string' ? scan.heuristic : null,
     },
   });
 }

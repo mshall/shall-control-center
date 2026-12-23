@@ -1127,7 +1127,11 @@ function scanRestoreCredentialColumns(db) {
 //      secret context);
 //   2. a recursive JSON scan: any non-placeholder string value held by a
 //      secret-like key (token/password/secret/credential/...), including
-//      values under a secret-like container, is a finding.
+//      values under a secret-like container, is a finding. JSON object key
+//      names are shape-scanned too (credential-shaped keys are redacted in the
+//      finding path); duplicate keys are all walked; JSON string scalars are
+//      decoded recursively within maxJsonDepth; authorization/cookie(s) are
+//      contextual (only credential-looking values are findings).
 //
 // Findings contain only the table/column/rowid/JSON path/kind — never the
 // matched value. Restore fails CLOSED: the archived DB is scanned before the
@@ -1204,15 +1208,29 @@ function isObviousSyntheticCredentialToken(token) {
 // key (apiKey, access_token, client_secret, password, credentials...), or the
 // key must be a qualified "key" (apiKey, accessKey, privateKey...), or a
 // secret noun followed by a value/hash/pem suffix (secretValue, password_hash).
+// Trailing numeric/version suffixes (apiKey2, api_key_v2, password1,
+// clientSecret2, token2) and qualified plural keys (apiKeys, authTokens) are
+// normalised before matching. A bare "tokens" array/object is an OAuth-style
+// token collection; maxTokens/promptTokens (usage counters) and tokenPolicy
+// are deliberately not matched.
 // This keeps policy/enumeration keys such as `secretExposure: "prohibited"` and
 // usage counters such as `maxTokens: 1200` out of the finding set.
 const CREDENTIAL_JSON_SECRET_NOUNS = new Set([
   'token', 'secret', 'secrets', 'password', 'passwords', 'passwd', 'passphrase', 'passphrases',
-  'credential', 'credentials', 'authorization', 'cookie', 'cookies', 'bearer', 'bearertoken',
+  'credential', 'credentials', 'bearer', 'bearertoken',
   'oauthtoken', 'refreshtoken', 'accesstoken', 'idtoken', 'sessiontoken', 'authtoken', 'csrftoken',
   'apikey', 'accesskey', 'privatekey', 'secretkey', 'signingkey', 'encryptionkey', 'masterkey',
   'recoverykey', 'backupkey', 'authkey', 'licensekey', 'sessionkey', 'clientsecret',
   'connectionstring', 'webhooksecret', 'serviceaccountkey', 'sshkey', 'devicetoken', 'devicesecret',
+]);
+// authorization/cookie(s) commonly carry non-secret policy metadata
+// ("required", "sameSite=lax"). They are contextual hints: their values are
+// flagged only when they look like credential material (auth scheme + value,
+// cookie name=value pairs, a long opaque token, or a high-confidence shape).
+// A value such as "required" is not credential material even though the key
+// names an authorization/cookie field.
+const CREDENTIAL_JSON_CONTEXTUAL_SECRET_NOUNS = new Set([
+  'authorization', 'authorizations', 'cookie', 'cookies',
 ]);
 const CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS = new Set([
   'api', 'access', 'private', 'secret', 'signing', 'encryption', 'master', 'recovery', 'backup',
@@ -1230,21 +1248,52 @@ function credentialKeyParts(name) {
     .filter(Boolean);
 }
 
-function isCredentialJsonSecretKey(key) {
-  const parts = credentialKeyParts(key);
-  if (parts.length === 0) return false;
+// Strip a trailing numeric or version suffix from one key part (apiKey2 ->
+// apiKey, password1 -> password, v2 -> empty). Version-only trailing parts
+// are dropped so api_key_v2 and token_v2 keep their semantic noun/key word.
+function stripCredentialKeyVersionSuffix(part) {
+  return part.replace(/(?:(?:v|ver|version|rev)\d+|\d+)$/, '');
+}
+
+function credentialKeyPartsForMatch(name) {
+  const parts = credentialKeyParts(name);
+  while (parts.length > 0) {
+    const last = parts[parts.length - 1];
+    const stripped = stripCredentialKeyVersionSuffix(last);
+    if (stripped === '') {
+      parts.pop();
+      continue;
+    }
+    parts[parts.length - 1] = stripped;
+    break;
+  }
+  return parts;
+}
+
+// 'strong' → every non-placeholder string leaf is a credential candidate;
+// 'contextual' → only credential-looking values (authorization/cookie);
+// null → not a secret-like key.
+function classifyCredentialJsonSecretKey(key) {
+  const parts = credentialKeyPartsForMatch(key);
+  if (parts.length === 0) return null;
   const last = parts[parts.length - 1];
   const prefix = parts.slice(0, -1);
-  if (CREDENTIAL_JSON_SECRET_NOUNS.has(last)) return true;
-  // Plural token arrays only when they name an auth token collection
-  // (accessTokens/authTokens), never a numeric budget (maxTokens/promptTokens).
-  if (last === 'tokens' && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return true;
-  if (last === 'key' && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return true;
+  if (CREDENTIAL_JSON_SECRET_NOUNS.has(last)) return 'strong';
+  // A bare "tokens" array/object is an OAuth-style token collection
+  // ({"tokens":["..."]}); qualified accessTokens/authTokens are token
+  // collections too. Usage counters maxTokens/promptTokens keep a non-secret
+  // prefix and bare tokenPolicy keeps a non-secret final word, so they are
+  // not matched (numeric values never reach the string predicate anyway).
+  if (last === 'tokens' && (prefix.length === 0
+    || prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part)))) return 'strong';
+  if ((last === 'key' || last === 'keys')
+    && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return 'strong';
   if (CREDENTIAL_JSON_SECRET_VALUE_SUFFIXES.has(last)) {
-    if (prefix.some((part) => CREDENTIAL_JSON_SECRET_NOUNS.has(part))) return true;
-    if (prefix.includes('key') && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return true;
+    if (prefix.some((part) => CREDENTIAL_JSON_SECRET_NOUNS.has(part))) return 'strong';
+    if (prefix.includes('key') && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return 'strong';
   }
-  return false;
+  if (CREDENTIAL_JSON_CONTEXTUAL_SECRET_NOUNS.has(last)) return 'contextual';
+  return null;
 }
 
 // Deterministic high-confidence credential shapes. Global regex instances are
@@ -1295,16 +1344,136 @@ function scanCredentialShapes(text) {
   return matches;
 }
 
-function tryParseJsonContainer(value) {
+function credentialJsonDepthLimitError(location, path) {
+  return new IsolatedRestoreError(
+    E.CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED,
+    `credential value scan JSON depth limit exceeded at ${location.table}.${location.column}${path}`,
+    { limit: 'maxJsonDepth', ...location, path },
+  );
+}
+
+// JSON.parse is last-key-wins: an earlier credential value could be hidden by a
+// later placeholder under the same key. The credential scan therefore parses
+// JSON itself, keeping every object entry (duplicate keys included) so every
+// shadowed value is walked and checked. Object keys are decoded exactly like
+// JSON.parse would decode them before the secret-key predicate sees them.
+class CredentialJsonObject {
+  constructor(entries) {
+    this.entries = entries;
+  }
+}
+
+function parseCredentialJsonDocument(text) {
+  let index = 0;
+  const length = text.length;
+  const invalid = () => { throw new SyntaxError('invalid credential-scan JSON'); };
+  const skipWhitespace = () => {
+    while (index < length) {
+      const code = text.charCodeAt(index);
+      if (code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d) index += 1;
+      else break;
+    }
+  };
+  const parseString = () => {
+    if (text.charCodeAt(index) !== 0x22) invalid();
+    const start = index;
+    index += 1;
+    while (index < length) {
+      const code = text.charCodeAt(index);
+      if (code === 0x5c) { index += 2; continue; }
+      if (code === 0x22) {
+        index += 1;
+        return JSON.parse(text.slice(start, index));
+      }
+      index += 1;
+    }
+    return invalid();
+  };
+  const parseValue = () => {
+    skipWhitespace();
+    const ch = text.charAt(index);
+    if (ch === '{') {
+      index += 1;
+      skipWhitespace();
+      const entries = [];
+      if (text.charAt(index) === '}') { index += 1; return new CredentialJsonObject(entries); }
+      for (;;) {
+        skipWhitespace();
+        const key = parseString();
+        skipWhitespace();
+        if (text.charAt(index) !== ':') invalid();
+        index += 1;
+        const value = parseValue();
+        entries.push({ key, value });
+        skipWhitespace();
+        const separator = text.charAt(index);
+        if (separator === ',') { index += 1; continue; }
+        if (separator === '}') { index += 1; return new CredentialJsonObject(entries); }
+        invalid();
+      }
+    }
+    if (ch === '[') {
+      index += 1;
+      skipWhitespace();
+      const items = [];
+      if (text.charAt(index) === ']') { index += 1; return items; }
+      for (;;) {
+        items.push(parseValue());
+        skipWhitespace();
+        const separator = text.charAt(index);
+        if (separator === ',') { index += 1; continue; }
+        if (separator === ']') { index += 1; return items; }
+        invalid();
+      }
+    }
+    if (ch === '"') return parseString();
+    if (text.startsWith('true', index)) { index += 4; return true; }
+    if (text.startsWith('false', index)) { index += 5; return false; }
+    if (text.startsWith('null', index)) { index += 4; return null; }
+    const number = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+    number.lastIndex = index;
+    const match = number.exec(text);
+    if (!match) return invalid();
+    index += match[0].length;
+    return Number(match[0]);
+  };
+  const value = parseValue();
+  skipWhitespace();
+  if (index !== length) invalid();
+  return value;
+}
+
+// Accepts JSON object/array text, and JSON string scalars (including a
+// double-encoded JSON object: a JSON string whose decoded string is itself a
+// JSON document). `"'[...]'"`-style scalar layers are decoded by the walker
+// recursively, each layer consuming one unit of the existing maxJsonDepth cap.
+function tryParseJsonContainer(value, context = null) {
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > RESTORE_CREDENTIAL_VALUE_SCAN_LIMITS.maxFieldChars) return undefined;
   const first = trimmed[0];
-  if (first !== '{' && first !== '[') return undefined;
+  if (first !== '{' && first !== '[' && first !== '"') return undefined;
+  let parsed;
   try {
-    const parsed = JSON.parse(trimmed);
-    if (parsed !== null && typeof parsed === 'object') return parsed;
-  } catch { /* not valid JSON; the raw text shape scan still runs */ }
-  return undefined;
+    parsed = JSON.parse(trimmed);
+  } catch (error) {
+    // An engine RangeError means the JSON text nests deeper than the engine
+    // can parse; that is an excessive nesting overflow, not ordinary malformed
+    // JSON, and must fail closed.
+    if (error instanceof RangeError && context) {
+      throw credentialJsonDepthLimitError(context.location, context.path);
+    }
+    return undefined; /* not valid JSON; the raw text shape scan still runs */
+  }
+  if (typeof parsed === 'string') return parsed;
+  if (parsed === null || typeof parsed !== 'object') return undefined;
+  try {
+    return parseCredentialJsonDocument(trimmed);
+  } catch (error) {
+    if (error instanceof RangeError && context) {
+      throw credentialJsonDepthLimitError(context.location, context.path);
+    }
+    return undefined;
+  }
 }
 
 function formatCredentialJsonPathKey(key) {
@@ -1316,21 +1485,58 @@ function formatCredentialJsonPathKey(key) {
   return /^[A-Za-z_$][A-Za-z0-9_$-]*$/.test(name) ? `.${name}` : `[${JSON.stringify(name)}]`;
 }
 
-function walkCredentialJsonValue(value, path, inheritedSecretKey, depth, sink) {
+// authorization/cookie(s) are contextual: only credential-looking values are
+// flagged. A policy enum ("required"), cookie policy attribute ("sameSite=lax")
+// or "no credentials" policy stays quiet, while an auth scheme value
+// ("Bearer ..."/"Basic ..."), a session cookie pair, a long opaque token or a
+// high-confidence shape is still a finding under these keys.
+function looksLikeContextualCredentialValue(value) {
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || isPlaceholderCredentialValue(trimmed)) return false;
+  if (scanCredentialShapes(trimmed).length > 0) return true;
+  if (/^(?:bearer|basic|token|digest|negotiate|aws4-hmac-sha256|apikey|api-key)\s+\S{6,}/i.test(trimmed)) return true;
+  const pairs = [];
+  for (const part of trimmed.split(';')) {
+    const equals = part.indexOf('=');
+    if (equals <= 0 || equals === part.length - 1) continue;
+    pairs.push({ name: part.slice(0, equals).trim(), value: part.slice(equals + 1).trim() });
+  }
+  if (pairs.length >= 2) return true;
+  if (pairs.length === 1) {
+    const pair = pairs[0];
+    if (/(?:session|token|auth|sid|csrf|jwt|remember|login|credential|secret|api[-_]?key)/i.test(pair.name)
+      && pair.value.length >= 3) return true;
+  }
+  if (/^[A-Za-z0-9._~+/=-]{24,}$/.test(trimmed)
+    && ((/[0-9]/.test(trimmed) && /[A-Za-z]/.test(trimmed))
+      || (/[a-z]/.test(trimmed) && /[A-Z]/.test(trimmed))
+      || /^[a-fA-F0-9]{32,}$/.test(trimmed))) return true;
+  return false;
+}
+
+function combineCredentialJsonSecretKinds(inheritedKind, keyKind) {
+  if (keyKind === 'strong') return 'strong';
+  if (keyKind === 'contextual') return 'contextual';
+  return inheritedKind;
+}
+
+function walkCredentialJsonValue(value, path, inheritedSecretKind, depth, sink) {
   if (depth > RESTORE_CREDENTIAL_VALUE_SCAN_LIMITS.maxJsonDepth) {
-    throw new IsolatedRestoreError(
-      E.CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED,
-      `credential value scan JSON depth limit exceeded at ${sink.location.table}.${sink.location.column}${path}`,
-      { limit: 'maxJsonDepth', ...sink.location, path },
-    );
+    throw credentialJsonDepthLimitError(sink.location, path);
   }
   if (typeof value === 'string') {
-    if (inheritedSecretKey && !isPlaceholderCredentialValue(value)) {
-      sink.add('json-secret-key-value', path, value.length);
+    if (inheritedSecretKind === 'strong') {
+      if (!isPlaceholderCredentialValue(value)) {
+        sink.add('json-secret-key-value', path, value.length);
+      }
+    } else if (inheritedSecretKind === 'contextual') {
+      if (looksLikeContextualCredentialValue(value)) {
+        sink.add('json-secret-key-value', path, value.length);
+      }
     }
-    const nested = tryParseJsonContainer(value);
+    const nested = tryParseJsonContainer(value, { location: sink.location, path });
     if (nested !== undefined) {
-      walkCredentialJsonValue(nested, path, inheritedSecretKey, depth + 1, sink);
+      walkCredentialJsonValue(nested, path, inheritedSecretKind, depth + 1, sink);
       return;
     }
     for (const hit of scanCredentialShapes(value)) sink.add(hit.kind, path, hit.matchLength);
@@ -1338,15 +1544,39 @@ function walkCredentialJsonValue(value, path, inheritedSecretKey, depth, sink) {
   }
   if (Array.isArray(value)) {
     for (let index = 0; index < value.length; index += 1) {
-      walkCredentialJsonValue(value[index], `${path}[${index}]`, inheritedSecretKey, depth + 1, sink);
+      walkCredentialJsonValue(value[index], `${path}[${index}]`, inheritedSecretKind, depth + 1, sink);
+    }
+    return;
+  }
+  if (value instanceof CredentialJsonObject) {
+    // Same deterministic key ordering as before (sorted keys); duplicate keys
+    // keep their source order relative to each other and every entry is walked.
+    const entries = value.entries.slice().sort((left, right) => (
+      left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+    for (const entry of entries) {
+      const key = entry.key;
+      const keyShapes = scanCredentialShapes(key);
+      // Never echo a credential-shaped key: use a fixed placeholder path
+      // segment for it (the finding still has its kind and matchLength).
+      const childPath = keyShapes.length > 0
+        ? `${path}[<redacted-key>]`
+        : `${path}${formatCredentialJsonPathKey(key)}`;
+      for (const hit of keyShapes) sink.add(hit.kind, childPath, hit.matchLength);
+      const childSecretKind = combineCredentialJsonSecretKinds(inheritedSecretKind, classifyCredentialJsonSecretKey(key));
+      walkCredentialJsonValue(entry.value, childPath, childSecretKind, depth + 1, sink);
     }
     return;
   }
   if (value !== null && typeof value === 'object') {
+    // Defensive fallback for a plain object (the parser emits CredentialJsonObject).
     for (const key of Object.keys(value).sort()) {
-      const childPath = `${path}${formatCredentialJsonPathKey(key)}`;
-      const childInherited = inheritedSecretKey || isCredentialJsonSecretKey(key);
-      walkCredentialJsonValue(value[key], childPath, childInherited, depth + 1, sink);
+      const keyShapes = scanCredentialShapes(key);
+      const childPath = keyShapes.length > 0
+        ? `${path}[<redacted-key>]`
+        : `${path}${formatCredentialJsonPathKey(key)}`;
+      for (const hit of keyShapes) sink.add(hit.kind, childPath, hit.matchLength);
+      const childSecretKind = combineCredentialJsonSecretKinds(inheritedSecretKind, classifyCredentialJsonSecretKey(key));
+      walkCredentialJsonValue(value[key], childPath, childSecretKind, depth + 1, sink);
     }
   }
 }
@@ -1439,10 +1669,10 @@ export function scanRestoreCredentialValues(db) {
         scanned.textValues += 1;
         const location = { table, column, rowRef };
         const locatedSink = { location, add: (kind, path, matchLength) => addFinding(location, kind, path, matchLength) };
-        const parsedJson = tryParseJsonContainer(value);
+        const parsedJson = tryParseJsonContainer(value, { location, path: '$' });
         if (parsedJson !== undefined) {
           scanned.jsonDocuments += 1;
-          walkCredentialJsonValue(parsedJson, '$', false, 0, locatedSink);
+          walkCredentialJsonValue(parsedJson, '$', null, 0, locatedSink);
         } else {
           for (const hit of scanCredentialShapes(value)) locatedSink.add(hit.kind, null, hit.matchLength);
         }
@@ -1458,7 +1688,7 @@ export function scanRestoreCredentialValues(db) {
     findingCount,
     findings,
     findingsTruncated: findingCount > findings.length,
-    heuristic: 'content-aware value scan of every non-excluded text column: high-confidence credential-token/PEM/Bearer shapes and recursive JSON secret-like-key scan (including secret-like containers) for non-placeholder string values; matched values are never recorded',
+    heuristic: 'content-aware value scan of every non-excluded text column: high-confidence credential-token/PEM/Bearer shapes and recursive JSON secret-like-key scan (including secret-like containers, duplicate object keys, JSON object key names, and encoded/scalar JSON) for non-placeholder string values; authorization/cookie keys are contextual and only credential-looking values are flagged; matched values and credential-shaped keys are never recorded',
   };
 }
 

@@ -164,3 +164,23 @@ before this doc was added).
   and to re-word F4/F6 as documented heuristic limits.
 - **W581-F2 and W581-F4 remain OPEN**; this audit did not touch them.
 - **No GO.** No R02/C4 acceptance or qualification is claimed. No merge/push.
+
+## Addendum — w639 (R02-W581-F3-FIXES): W637-F1..F7 are fixed
+
+> **Added:** 2026-12-23 23:05 +04 (Asia/Dubai) by `w639-r02-value-scan-fixes` · branch `swarm/v10-r02-w581-f3-fixes` · base `1e03d73beaab8fc4d1e7db1a1f3771caf7be88c1` · worktree `.worktrees/worker-639-r02-value-scan-fixes`. **The historical validation findings in §4 above are retained as written and are not rewritten.** This addendum records their resolution; full detail is in `docs/implementation/workstreams/v10-r02-w581-f3-fixes.md`.
+
+All seven Low findings from §4 were fixed locally (no push/PR/merge/remote call; no ledger/CP/README/R01 or existing evidence payload edited):
+
+| Finding | Resolution (targeted, keychain-free evidence) |
+|---|---|
+| **W637-F1** | JSON object keys are now shape-scanned; a token-shaped key (including escaped/prefixed keys) yields a finding at the fixed `[<redacted-key>]` path and is never echoed. The exact `{"ghp_…":"placeholder-only"}` input now gives `credentialScan.ok:false`, preview `restore/credential-shaped-value` 409 with no `previewDigest`, direct `ERR_RESTORE_CREDENTIAL_VALUE_DETECTED`, no target. |
+| **W637-F2** | A duplicate-preserving bounded JSON parser walks every duplicate key occurrence regardless of order (incl. escaped key aliases, nested objects and JSON-in-string duplicates), so the shadowed credential is found; placeholder-only duplicates stay clean. |
+| **W637-F3** | JSON string scalars and double/triple-encoded JSON objects are recursed; each encoded layer consumes one `maxJsonDepth` unit, and excessive encoded/raw nesting fails closed with `ERR_RESTORE_CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED` (`limit: maxJsonDepth`). |
+| **W637-F4** | Bare `tokens` array/object is a strong secret-like container; qualified plurals and `maxTokens`/`promptTokens`/`tokenPolicy`/counter/metadata handling remain as documented (counters/policy clean). |
+| **W637-F5** | `authorization`/`cookie`/`cookies` are contextual: `{"authorization":"required"}` and `{"cookies":"sameSite=lax"}` now stay clean, while credential values/shapes (Bearer/Basic scheme, opaque value, session cookie pair, token shape) under those keys still fail closed. |
+| **W637-F6** | Trailing numeric/version suffixes and qualified plurals are normalised: `apiKey2`, `api_key_v2`, `password1`, `clientSecret2`, `token2`, `apiKeys`, `tokens_v2`, `password_hash_v2`, `accessKey_1`, `refreshToken2` etc. now match. |
+| **W637-F7** | `assertCredentialScanSafe` accepts only an object scan with `ok === true`; missing, non-object, `ok:false` or truthy non-boolean `ok` scans fail closed in both preview and apply via the coordinator service seam (409 `restore/credential-shaped-value`, no `previewDigest`, no target). Not reachable with the shipped service. |
+
+**Test pins updated in place (this audit file is history; its test file follows the fixed behavior):** tests 9, 10 (now split into four W639 tests) and 13 now assert the fixed fail-closed behaviour with added duplicate/scalar/suffix/contextual/seam regression cases; the file is **16 tests, 16 pass**. New `apps/local-runtime/test/v10-r02-w581-f3-fixes.test.js` adds **5 pass** scanner-regression tests.
+
+**w639 verification:** 15-file default targeted set **76 pass · 0 fail · 0 skipped**; 3-file opt-in restore validation set with evidence redirected to `/tmp` **3 pass · 0 fail · 0 skipped**; total **18 files, 79 pass**. Existing w636 tests pass unchanged; caps unchanged. **W581-F2 and W581-F4 remain OPEN**; no R02/C4 acceptance, qualification, DLP guarantee or release GO is claimed.

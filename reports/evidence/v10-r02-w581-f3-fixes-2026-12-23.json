@@ -1,0 +1,159 @@
+{
+  "schema": "shall.v10.r02.w581F3Fixes.v1",
+  "kind": "v10-r02-w581-f3-fixes",
+  "title": "V10 R02 W581-F3 fixes for W637-F1..F7 content-aware value scan hardening",
+  "task": "R02-W581-F3-FIXES",
+  "worker": "w639-r02-value-scan-fixes",
+  "generatedAt": "2026-12-23T19:05:35Z",
+  "asOfLocal": "2026-12-23 23:05 +04 (Asia/Dubai)",
+  "branch": "swarm/v10-r02-w581-f3-fixes",
+  "base": "1e03d73beaab8fc4d1e7db1a1f3771caf7be88c1",
+  "worktree": ".worktrees/worker-639-r02-value-scan-fixes",
+  "evidenceLevel": [
+    "BUILT",
+    "FIXTURE_TESTED",
+    "VERIFIED_TEST"
+  ],
+  "localOnly": true,
+  "notClaimed": [
+    "R02/C4 acceptance",
+    "qualification",
+    "release GO",
+    "DLP guarantee",
+    "merged/pushed"
+  ],
+  "findingsFixed": {
+    "W637-F1": {
+      "status": "FIXED",
+      "summary": "JSON object keys shape-scanned; token-shaped key finding uses fixed [<redacted-key>] path, never echoes the key; escaped keys decoded; end-to-end archive/preview/direct restore fail closed with no target."
+    },
+    "W637-F2": {
+      "status": "FIXED",
+      "summary": "Duplicate-preserving bounded JSON parser walks every duplicate key occurrence regardless of order, escaped aliases, nested objects and JSON-in-string; placeholder-only duplicates stay clean."
+    },
+    "W637-F3": {
+      "status": "FIXED",
+      "summary": "JSON string scalars and double/triple-encoded objects recursed; encoded layers consume maxJsonDepth; excessive encoded/raw nesting fails closed with ERR_RESTORE_CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED (maxJsonDepth)."
+    },
+    "W637-F4": {
+      "status": "FIXED",
+      "summary": "Bare tokens array/object and qualified plural token/keys collections are strong secret-like containers; maxTokens/promptTokens/tokenPolicy/counters stay clean."
+    },
+    "W637-F5": {
+      "status": "FIXED",
+      "summary": "authorization/cookie(s) contextual: benign policy enums and sameSite=lax stay clean; schemes, opaque values, cookie session pairs and shapes still fail closed."
+    },
+    "W637-F6": {
+      "status": "FIXED",
+      "summary": "Trailing numeric/version suffix normalisation plus plural/case handling matches apiKey2, api_key_v2, password1, clientSecret2, token2, apiKeys, tokens_v2 etc."
+    },
+    "W637-F7": {
+      "status": "FIXED",
+      "summary": "Wiring guard accepts only object scan with ok === true; missing/non-object/not-ok/truthy-non-boolean ok fail closed in preview and apply via the coordinator seam with 409 restore/credential-shaped-value, no previewDigest and no target."
+    }
+  },
+  "filesChanged": [
+    "apps/local-runtime/src/isolatedRestoreService.js",
+    "apps/local-runtime/src/v7RestoreWiring.js",
+    "apps/local-runtime/test/v10-r02-w581-f3-independent-validation.test.js",
+    "apps/local-runtime/test/v10-r02-w581-f3-fixes.test.js",
+    "docs/implementation/workstreams/v10-r02-w581-f3-fixes.md",
+    "docs/implementation/workstreams/v10-r02-w581-f3-independent-validation.md",
+    "reports/evidence/v10-r02-w581-f3-fixes-2026-12-23.json"
+  ],
+  "notModified": [
+    "ledger",
+    "CP",
+    "README",
+    "R01",
+    "existing evidence payloads",
+    "w636 workstream doc"
+  ],
+  "tests": {
+    "defaultTargetedSet": {
+      "files": 15,
+      "pass": 76,
+      "fail": 0,
+      "skipped": 0
+    },
+    "optInRestoreValidationSet": {
+      "files": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "envFlags": [
+        "SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION",
+        "SHALL_V10_R02_RESTORE_DRILL_RECEIPTS",
+        "SHALL_V10_R02_BACKUP_DRILL"
+      ],
+      "evidenceRedirectedTo": "/tmp"
+    },
+    "total": {
+      "files": 18,
+      "pass": 79,
+      "fail": 0,
+      "skipped": 0
+    },
+    "newFixesFile": {
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-fixes.test.js",
+      "tests": 5,
+      "pass": 5
+    },
+    "updatedIndependentValidationFile": {
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-independent-validation.test.js",
+      "testsBefore": 13,
+      "testsAfter": 16,
+      "pass": 16
+    },
+    "w636ValueScanFile": {
+      "tests": 4,
+      "pass": 4,
+      "unchanged": true
+    },
+    "w581WiringValidationPin": {
+      "tests": 6,
+      "pass": 6,
+      "unchanged": true
+    },
+    "w582RestoreDurableJobsHardening": {
+      "tests": 3,
+      "pass": 3,
+      "unchanged": true
+    },
+    "fullNpmTestRun": false,
+    "keychainOrSecureStoreRun": false
+  },
+  "capsUnchanged": {
+    "maxTables": 1024,
+    "maxColumnsPerTable": 512,
+    "maxRowsPerTable": 200000,
+    "maxFieldChars": 1048576,
+    "maxTotalChars": 67108864,
+    "maxFindings": 100,
+    "maxJsonDepth": 32
+  },
+  "preserved": [
+    "existing negative controls restore verbatim with zero-finding scan",
+    "clean restore seals zero-finding scan evidence",
+    "archive scan before target preflight",
+    "post-migration in-transaction scan with rollback/target cleanup",
+    "preview/apply 409 without previewDigest on findings",
+    "no secret value echo; findings only table/column/rowRef/path/kind/matchLength"
+  ],
+  "residualLimits": [
+    "heuristic content gate, not DLP/entropy",
+    "unprefixed low-entropy opaque object keys not shape-detected",
+    "redacted token-shaped keys share fixed [<redacted-key>] path and same-kind findings are deduped",
+    "placeholder-only duplicate fields stay clean",
+    "bare tokens string metadata now fail closed (numeric counters/tokenPolicy clean)",
+    "ambiguous non-qualifier plurals userTokens/legacyTokens/maxTokens string values stay clean",
+    "contextual authorization/cookie heuristic can miss short unshapen opaque values and may flag long mixed-alphanumeric policy strings or multi-pair cookie-like strings",
+    "malformed JSON is shape-scanned only",
+    "placeholder/test-label exemptions remain heuristic"
+  ],
+  "openWorkstreamItemsNotAddressed": [
+    "W581-F2",
+    "W581-F4"
+  ],
+  "remoteActivity": "none: no push, PR, merge, remote GitHub/Kiorly call, network, deployment or spend"
+}

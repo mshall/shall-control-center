@@ -11,8 +11,10 @@
 // AI evidence-level validation, NOT R02/C4 acceptance or qualification and NOT
 // a release GO. The findings W637-F1..F6 are recorded in
 // docs/implementation/workstreams/v10-r02-w581-f3-independent-validation.md.
-// Test 10 pins the observed residual gaps; it is a characterisation of the
-// current heuristic, not an acceptance of them.
+// w639 (R02-W581-F3-FIXES) updated the F1..F7 pins in place: the historical
+// gap characterisation now asserts the fixed fail-closed behaviour of the same
+// inputs, with extra regression cases; the original findings remain recorded
+// in the independent-validation doc and its w639 addendum.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -803,9 +805,11 @@ test('W637 independent validation — JSON depth cap is exact (32 allowed / 33 r
 });
 
 // ---------------------------------------------------------------------------
-// TEST 9 — malformed JSON behaviour and JSON-in-string recursion.
+// TEST 9 — malformed JSON behaviour and JSON-in-string recursion (W637-F3
+//          fixed by w639: JSON string scalars and double-encoded objects are
+//          recursed, with the existing maxJsonDepth cap failing closed).
 // ---------------------------------------------------------------------------
-test('W637 independent validation — malformed JSON still gets the raw token-shape scan; one nested JSON-in-string layer is walked; JSON-encoded scalars are not recursed (W637-F3)', () => {
+test('W637 independent validation — malformed JSON still gets the raw token-shape scan; nested JSON-in-string layers are walked; JSON-encoded scalars and double-encoded objects are now recursed (W637-F3 fixed by w639)', () => {
   // A token shape in malformed JSON is still found by the raw-text shape scan.
   const malformedWithShape = captureScan(`{"api_key": "${GITHUB_TOKEN}"`);
   assert.equal(malformedWithShape.scan.ok, false);
@@ -828,75 +832,196 @@ test('W637 independent validation — malformed JSON still gets the raw token-sh
   assert.equal(escapedKey.ok, false);
   assert.ok(escapedKey.findings.some((finding) => finding.path === '$.api_key'));
 
-  // A JSON string scalar that itself contains a JSON object is NOT recursed:
-  // tryParseJsonContainer only accepts a leading { or [. Recorded as W637-F3.
+  // W637-F3 fixed by w639: a top-level JSON string scalar that itself encodes
+  // a JSON object is parsed and walked; the secret is found under its decoded path.
   const stringScalar = scanSingleText(JSON.stringify('{"password":"' + OPAQUE_4 + '"}'));
-  assert.equal(stringScalar.ok, true, 'W637-F3: top-level JSON string scalar is shape-scan only');
+  assert.equal(stringScalar.ok, false, 'W637-F3 fixed: top-level JSON string scalar is recursed');
+  assert.ok(stringScalar.findings.some((finding) => finding.path === '$.password'
+    && finding.kind === 'json-secret-key-value'));
   const doubleEncoded = scanSingleText(JSON.stringify(JSON.stringify({ password: OPAQUE_5 })));
-  assert.equal(doubleEncoded.ok, true, 'W637-F3: double-encoded JSON object escapes the key scan');
+  assert.equal(doubleEncoded.ok, false, 'W637-F3 fixed: double-encoded JSON object is recursed');
+  assert.ok(doubleEncoded.findings.some((finding) => finding.path === '$.password'
+    && finding.kind === 'json-secret-key-value'));
+  const decodedScalar = scanSingleText(JSON.stringify('{"password":"' + OPAQUE_5 + '"}'));
+  assert.equal(JSON.stringify(decodedScalar).includes(OPAQUE_5), false, 'the decoded secret is never echoed');
+
+  // A string scalar nested inside a normal JSON object is recursed too.
+  const nestedScalar = scanSingleText(JSON.stringify({
+    wrapper: JSON.stringify('{"password":"' + OPAQUE_6 + '"}'),
+  }));
+  assert.equal(nestedScalar.ok, false, 'nested JSON-encoded scalar object is recursed');
+  assert.ok(nestedScalar.findings.some((finding) => finding.path === '$.wrapper.password'));
+
+  // W637-F3: encoded nesting consumes the existing maxJsonDepth cap and an
+  // excessive encoded structure fails closed with the typed limit error.
+  const encoded = (payload, layers) => {
+    let text = JSON.stringify(payload);
+    for (let index = 0; index < layers; index += 1) text = JSON.stringify(text);
+    return text;
+  };
+  const wrapEncoded = (text, layers) => `${'{"a":'.repeat(layers)}${text}${'}'.repeat(layers)}`;
+  // 21 object wrappers + 10 string layers + the leaf string = depth 32 (allowed),
+  // 22 wrappers = depth 33 (refused). Small inputs keep the test quick.
+  const boundaryAllowed = scanSingleText(wrapEncoded(encoded({ password: OPAQUE_7 }, 10), 21));
+  assert.equal(boundaryAllowed.ok, false, 'encoded nesting at the depth cap is still scanned');
+  assert.ok(boundaryAllowed.findings.some((finding) => finding.path.endsWith('.password')));
+  const boundaryOver = captureScan(wrapEncoded(encoded({ password: OPAQUE_7 }, 10), 22));
+  assert.equal(boundaryOver.scan, null);
+  assert.equal(boundaryOver.code, E.CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED);
+  assert.equal(boundaryOver.details.limit, 'maxJsonDepth');
+  assert.equal(JSON.stringify(boundaryOver.details ?? {}).includes(OPAQUE_7), false,
+    'the depth-limit error never echoes the leaf secret');
 });
 
 // ---------------------------------------------------------------------------
-// TEST 10 — W637 findings (characterisation of the residual heuristic gaps).
-//           NOT acceptance: these assertions pin today's observed behaviour so
-//           a later fix makes this test fail and the evidence is refreshed.
+// TEST 10 (a-e) — W637 findings F1..F6 fixed by w639. These replace the old
+// gap-characterisation pins in place: the same inputs now fail closed and the
+// redacted finding never echoes a matched credential or token-shaped key.
 // ---------------------------------------------------------------------------
-test('W637 findings — token-shaped JSON object key (F1) bypasses the scan and restores; duplicate keys (F2), JSON string scalars (F3), bare "tokens" (F4) and suffixed keys (F6) are missed; authorization/cookies nouns (F5) are false-positive risks', (t) => {
-  // W637-F1: a high-confidence token used as a JSON object KEY is never passed
-  // to scanCredentialShapes (keys only feed the path + secret-key predicate).
+test('W639-F1 fixed — a high-confidence token as a JSON object key is found, path-redacted, never echoed, and refused end-to-end with no target published', (t) => {
   const tokenKeyDoc = JSON.stringify({ [GITHUB_TOKEN]: 'placeholder-only' });
   const tokenKeyScan = scanSingleText(tokenKeyDoc);
-  assert.equal(tokenKeyScan.ok, true, 'W637-F1: token-shaped JSON key is not reported');
-  assert.equal(tokenKeyScan.findingCount, 0);
+  assert.equal(tokenKeyScan.ok, false, 'w639 F1: token-shaped JSON key is reported');
+  assert.equal(tokenKeyScan.findingCount, 1);
+  assert.equal(tokenKeyScan.findings[0].kind, 'github-token');
+  assert.equal(tokenKeyScan.findings[0].path, '$[<redacted-key>]');
+  assert.equal(JSON.stringify(tokenKeyScan).includes(GITHUB_TOKEN), false,
+    'the token-shaped key is never echoed by the scan');
 
-  // F1 end-to-end: the archive is accepted and the token is published in the
-  // restored target database.
+  // A JSON-escaped token key is decoded before the key shape scan too.
+  const escapedTokenKeyDoc = `{"ghp\\u005f${GITHUB_TOKEN.slice(4)}":"placeholder-only"}`;
+  const escapedKeyScan = scanSingleText(escapedTokenKeyDoc);
+  assert.equal(escapedKeyScan.ok, false, 'an escaped token-shaped key is decoded and reported');
+  assert.equal(JSON.stringify(escapedKeyScan).includes(GITHUB_TOKEN), false);
+
   const fixture = createFixture(t);
   mutateDb(fixture.dbPath, (db) => {
-    insertSettings(db, { 'w637.f1.token_key': tokenKeyDoc });
+    insertSettings(db, { 'w639.f1.token_key': tokenKeyDoc });
   });
+  const liveBefore = logicalDbFingerprint(fixture.dbPath);
   backup(fixture);
   const verified = verifyFullDatabaseBackup({ archivePath: fixture.archivePath, passphrase: PASSPHRASE });
-  assert.equal(verified.ok, true);
-  assert.equal(verified.credentialScan.ok, true, 'W637-F1: archive scan reports safe');
-  const restored = restore(fixture);
-  assert.equal(restored.ok, true, 'W637-F1: restore proceeds with a token-shaped JSON key present');
-  const targetDb = new DatabaseSync(join(fixture.targetDir, 'shall-control-center.db'), { readOnly: true });
-  try {
-    const row = targetDb.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get('w637.f1.token_key');
-    assert.equal(row.value_json.includes(GITHUB_TOKEN), true, 'W637-F1: the token is present in the restored DB');
-  } finally { targetDb.close(); }
+  assert.equal(verified.ok, true, 'archive authenticity still verifies');
+  assert.equal(verified.credentialScan.ok, false, 'w639 F1: archive scan reports unsafe');
+  assert.equal(verified.credentialScan.findingCount, 1);
+  assert.equal(verified.credentialScan.findings[0].path, '$[<redacted-key>]');
+  assert.equal(JSON.stringify(verified).includes(GITHUB_TOKEN), false,
+    'the verification result never echoes the token-shaped key');
 
-  // W637-F2: JSON.parse is last-key-wins and the parsed path skips raw shape
-  // scanning, so an earlier duplicate credential field is invisible.
+  const co = coordinatorFor(fixture);
+  const preview = captureThrow(() => co.preview(previewBody(fixture)));
+  assert.equal(preview.threw, true);
+  assert.equal(preview.code, 'restore/credential-shaped-value');
+  assert.equal(preview.status, 409);
+  assert.equal(preview.extra.previewDigest, undefined, 'no previewDigest is issued');
+  assert.equal(JSON.stringify(preview.extra ?? {}).includes(GITHUB_TOKEN), false,
+    'the preview refusal never echoes the token-shaped key');
+  assert.equal(existsSync(fixture.targetDir), false, 'refused preview creates no target');
+
+  const direct = captureThrow(() => restore(fixture));
+  assert.equal(direct.threw, true);
+  assert.equal(direct.code, E.CREDENTIAL_VALUE_DETECTED);
+  assert.equal(direct.message.includes(GITHUB_TOKEN), false);
+  assert.equal(JSON.stringify(direct.details ?? {}).includes(GITHUB_TOKEN), false);
+  assert.equal(existsSync(fixture.targetDir), false, 'no target DB is published with the token key');
+  assert.equal(logicalDbFingerprint(fixture.dbPath), liveBefore, 'live source unchanged');
+});
+
+test('W639-F2 fixed — duplicate JSON keys are all walked regardless of order (nested JSON-in-string and escaped key aliases included), so a shadowed credential value is refused', () => {
   const dupShadowed = scanSingleText(`{"api_key":"${OPAQUE}","api_key":"changeme"}`);
-  assert.equal(dupShadowed.ok, true, 'W637-F2: first duplicate (credential) value is shadowed by a later placeholder');
+  assert.equal(dupShadowed.ok, false, 'w639 F2: first duplicate (credential) value is not hidden by a later placeholder');
+  assert.ok(dupShadowed.findings.some((finding) => finding.path === '$.api_key'
+    && finding.kind === 'json-secret-key-value'));
   const dupLastReal = scanSingleText(`{"api_key":"changeme","api_key":"${OPAQUE}"}`);
-  assert.equal(dupLastReal.ok, false, 'contrast: the last duplicate value is visible and flagged');
+  assert.equal(dupLastReal.ok, false, 'the last duplicate value is still flagged');
 
-  // W637-F3 (see also TEST 9): JSON string scalars are not recursed.
-  assert.equal(scanSingleText(JSON.stringify('{"password":"' + OPAQUE_2 + '"}')).ok, true);
+  // Both duplicate values are checked; a high-confidence shape in a shadowed
+  // non-secret key is also found.
+  const dupShape = scanSingleText(`{"note":"${GITHUB_TOKEN}","note":"ordinary"}`);
+  assert.equal(dupShape.ok, false, 'a shape in a shadowed duplicate value is found');
+  assert.ok(dupShape.findings.some((finding) => finding.kind === 'github-token' && finding.path === '$.note'));
 
-  // W637-F4: unqualified plural "tokens" is neither a secret noun nor a
-  // secret-like container, so an opaque token array/object escapes.
-  assert.equal(scanSingleText(JSON.stringify({ tokens: [OPAQUE_3] })).ok, true, 'W637-F4: bare tokens array not flagged');
-  assert.equal(scanSingleText(JSON.stringify({ tokens: { access: OPAQUE_4 } })).ok, true, 'W637-F4: bare tokens container not flagged');
-  assert.equal(scanSingleText(JSON.stringify({ accessTokens: [OPAQUE_5] })).ok, false, 'contrast: qualified accessTokens is flagged');
+  // Nested JSON-in-string duplicate keys are preserved by the recursive parse.
+  const nestedDup = scanSingleText(JSON.stringify({
+    wrapper: `{"api_key":"${OPAQUE_2}","api_key":"changeme"}`,
+  }));
+  assert.equal(nestedDup.ok, false, 'duplicate keys inside a JSON-in-string value are walked');
+  assert.ok(nestedDup.findings.some((finding) => finding.path === '$.wrapper.api_key'));
 
-  // W637-F5: authorization / cookie(s) are secret nouns regardless of the
-  // value's meaning, so benign config values fail the restore closed.
-  const authorization = scanSingleText(JSON.stringify({ authorization: 'required' }));
-  assert.equal(authorization.ok, false, 'W637-F5: {"authorization":"required"} is false-flagged');
-  assert.equal(authorization.findings[0].kind, 'json-secret-key-value');
-  const cookies = scanSingleText(JSON.stringify({ cookies: 'sameSite=lax' }));
-  assert.equal(cookies.ok, false, 'W637-F5: {"cookies":"sameSite=lax"} is false-flagged');
+  // An escaped key alias decodes to the same key and its shadowed value is walked.
+  const escapedDup = scanSingleText(`{"api_key":"${OPAQUE_3}","api\\u005fkey":"changeme"}`);
+  assert.equal(escapedDup.ok, false, 'escaped duplicate key aliases keep both values visible');
+  assert.ok(escapedDup.findings.some((finding) => finding.path === '$.api_key'));
 
-  // W637-F6: a suffix after the secret noun (digit or version) defeats the
-  // word-position predicate even though the field clearly names a credential.
-  assert.equal(scanSingleText(JSON.stringify({ api_key: OPAQUE_6 })).ok, false, 'contrast: api_key is flagged');
-  assert.equal(scanSingleText(JSON.stringify({ apiKey2: OPAQUE_6 })).ok, true, 'W637-F6: apiKey2 is missed');
-  assert.equal(scanSingleText(JSON.stringify({ api_key_v2: OPAQUE_7 })).ok, true, 'W637-F6: api_key_v2 is missed');
-  assert.equal(scanSingleText(JSON.stringify({ password1: OPAQUE_8 })).ok, true, 'W637-F6: password1 is missed');
+  // Duplicate placeholder-only fields carry no credential material and stay clean.
+  const bothPlaceholders = scanSingleText('{"api_key":"changeme","api_key":"placeholder"}');
+  assert.equal(bothPlaceholders.ok, true, 'duplicate placeholder-only fields are not credential material');
+});
+
+test('W639-F4/F6 fixed — bare "tokens" containers and numeric/version/plural key variants are flagged while counters and tokenPolicy remain clean', () => {
+  for (const [label, value, path] of [
+    ['tokens array', { tokens: [OPAQUE_3] }, '$.tokens[0]'],
+    ['tokens object', { tokens: { access: OPAQUE_4 } }, '$.tokens.access'],
+    ['qualified accessTokens', { accessTokens: [OPAQUE_5] }, '$.accessTokens[0]'],
+  ]) {
+    const scan = scanSingleText(JSON.stringify(value));
+    assert.equal(scan.ok, false, `w639 F4: ${label} is flagged`);
+    assert.ok(scan.findings.some((finding) => finding.path === path
+      && finding.kind === 'json-secret-key-value'), `${label} path ${path}`);
+  }
+  for (const key of [
+    'apiKey2', 'api_key_v2', 'password1', 'clientSecret2', 'token2', 'apiKeys', 'tokens_v2',
+    'password_hash_v2', 'accessKey_1', 'refreshToken2',
+  ]) {
+    const scan = scanSingleText(JSON.stringify({ [key]: OPAQUE_6 }));
+    assert.equal(scan.ok, false, `w639 F6/F4: ${key} is flagged`);
+    assert.ok(scan.findings.some((finding) => finding.kind === 'json-secret-key-value'));
+    assert.equal(JSON.stringify(scan).includes(OPAQUE_6), false);
+  }
+  // Usage counters (numeric or string), tokenPolicy and metadata keys stay clean.
+  const clean = scanSingleText(JSON.stringify({
+    maxTokens: 1200,
+    promptTokens: 42,
+    maxTokensLabel: 'unlimited',
+    tokenCount: 3,
+    tokenType: 'bearer',
+    tokenPolicy: OPAQUE_6,
+    accessTokenExpiresAt: '2030-01-01T00:00:00.000Z',
+    tokenPolicyVersion: 'v2',
+  }));
+  assert.equal(clean.ok, true, `counters/tokenPolicy/metadata must not be flagged: ${JSON.stringify(clean.findings)}`);
+});
+
+test('W639-F5 fixed — benign authorization/cookie policy values are not flagged; credential values and shapes under those keys still are', () => {
+  for (const value of [
+    { authorization: 'required' },
+    { authorization: 'optional' },
+    { authorization: 'none' },
+    { authorization: 'allow' },
+    { cookie: 'sameSite=lax' },
+    { cookies: 'sameSite=lax' },
+    { cookies: 'secure; httponly; sameSite=strict' },
+  ]) {
+    const scan = scanSingleText(JSON.stringify(value));
+    assert.equal(scan.ok, true, `${JSON.stringify(value)} is policy metadata, not credential material`);
+    assert.equal(scan.findingCount, 0);
+  }
+  for (const [label, value] of [
+    ['Bearer scheme', { authorization: `Bearer ${BEARER_TOKEN}` }],
+    ['Basic scheme', { authorization: `Basic ${Buffer.from('W639 synthetic user:password').toString('base64')}` }],
+    ['opaque authorization', { authorization: OPAQUE_7 }],
+    ['session cookie', { cookies: `sessionid=${OPAQUE_8}; Path=/; HttpOnly` }],
+    ['cookie shape', { cookies: GITHUB_TOKEN }],
+  ]) {
+    const scan = scanSingleText(JSON.stringify(value));
+    assert.equal(scan.ok, false, `w639 F5: ${label} is still flagged`);
+    assert.ok(scan.findings.some((finding) => finding.kind === 'json-secret-key-value'
+      || finding.kind === 'bearer-token' || finding.kind === 'github-token'), label);
+    assert.equal(JSON.stringify(scan).includes(OPAQUE_7), false);
+    assert.equal(JSON.stringify(scan).includes(OPAQUE_8), false);
+    assert.equal(JSON.stringify(scan).includes(GITHUB_TOKEN), false);
+    assert.equal(JSON.stringify(scan).includes(BEARER_TOKEN), false);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -974,30 +1099,75 @@ test('W637 independent validation — a token in an excluded table is emptied by
 });
 
 // ---------------------------------------------------------------------------
-// TEST 13 — W637-F7 (defense-in-depth characterisation): the wiring guard
-//           treats a service response with credentialScan missing as safe.
-//           The shipped verifyFullDatabaseBackup always returns the scan, so
-//           this is not reachable with the real service; it is a note for a
-//           future caller/service-contract change, not a live bypass.
+// TEST 13 — W637-F7 fixed by w639: the wiring guard no longer treats a missing
+//           credentialScan as safe. A missing, non-object or non-ok scan via
+//           the coordinator service seam fails closed in BOTH preview and
+//           apply (the shipped verifyFullDatabaseBackup always returns the
+//           scan; this closes the defense-in-depth seam only).
 // ---------------------------------------------------------------------------
-test('W637-F7 characterisation — the wiring guard treats a service response with credentialScan missing as safe and issues a previewDigest (defense-in-depth only)', (t) => {
+test('W639-F7 fixed — preview and apply fail closed when the verify seam returns a missing, non-object or non-ok credentialScan (409 restore/credential-shaped-value, no previewDigest, no target)', (t) => {
   const fixture = createFixture(t);
   mutateDb(fixture.dbPath, (db) => {
-    insertSettings(db, { 'w637.f7.missing_scan': JSON.stringify({ api_key: OPAQUE }) });
+    insertSettings(db, { 'w639.f7.missing_scan': JSON.stringify({ api_key: OPAQUE }) });
   });
   backup(fixture);
   const real = verifyFullDatabaseBackup({ archivePath: fixture.archivePath, passphrase: PASSPHRASE });
   assert.equal(real.credentialScan.ok, false, 'the real service reports the credential');
 
-  const stripped = { ...real };
-  delete stripped.credentialScan;
-  const co = createV7RestoreCoordinator({
-    liveDataDir: fixture.live, databasePath: fixture.dbPath, now: () => NOW,
-    service: { verifyFullDatabaseBackup: () => stripped },
-  });
-  const preview = co.preview(previewBody(fixture));
-  assert.equal(preview.ok, true, 'W637-F7: a missing credentialScan is treated as safe by assertCredentialScanSafe');
-  assert.equal(typeof preview.previewDigest, 'string');
-  assert.equal(existsSync(fixture.targetDir), false);
-  // The shipped service (no override) refuses exactly the same archive (TEST 3).
+  const missing = { ...real };
+  delete missing.credentialScan;
+  const cleanSeam = {
+    ...real,
+    credentialScan: { ...real.credentialScan, ok: true, complete: true, findingCount: 0, findings: [], findingsTruncated: false },
+  };
+  const variants = [
+    ['missing', missing],
+    ['non-object', { ...real, credentialScan: 'not-an-object' }],
+    ['not-ok', { ...real, credentialScan: { ...real.credentialScan, ok: false } }],
+    ['truthy-non-boolean-ok', { ...real, credentialScan: { ...real.credentialScan, ok: 'true' } }],
+  ];
+
+  for (const [label, invalid] of variants) {
+    const co = createV7RestoreCoordinator({
+      liveDataDir: fixture.live, databasePath: fixture.dbPath, now: () => NOW,
+      service: { verifyFullDatabaseBackup: () => invalid },
+    });
+    const preview = captureThrow(() => co.preview(previewBody(fixture)));
+    assert.equal(preview.threw, true, `${label}: preview must fail closed`);
+    assert.equal(preview.code, 'restore/credential-shaped-value');
+    assert.equal(preview.status, 409);
+    assert.equal(preview.extra.previewDigest, undefined, `${label}: no previewDigest is issued`);
+    assert.equal(Object.prototype.hasOwnProperty.call(preview.extra, 'previewDigest'), false);
+    assert.equal(preview.extra.credentialScan.ok, false);
+    assert.ok(Number.isFinite(preview.extra.credentialScan.findingCount));
+    assert.ok(preview.extra.credentialScan.findingCount >= 0);
+    assert.ok(Array.isArray(preview.extra.credentialScan.findings));
+    assert.equal(existsSync(fixture.targetDir), false, `${label}: refused preview creates no target`);
+  }
+
+  // Apply: the seam returns a clean scan for the preview call (a digest is
+  // issued) and an invalid scan for the apply call. Apply must re-verify and
+  // refuse with the credential-shaped-value error BEFORE any service restore.
+  for (const [label, invalid] of variants) {
+    let verifyCalls = 0;
+    const co = createV7RestoreCoordinator({
+      liveDataDir: fixture.live, databasePath: fixture.dbPath, now: () => NOW,
+      service: {
+        verifyFullDatabaseBackup: () => {
+          verifyCalls += 1;
+          return verifyCalls === 1 ? cleanSeam : invalid;
+        },
+      },
+    });
+    const issued = co.preview(previewBody(fixture));
+    assert.equal(issued.ok, true, `${label}: seam-issued preview before the invalid verify`);
+    assert.equal(typeof issued.previewDigest, 'string');
+    const applied = captureThrow(() => co.apply(applyBody(fixture, issued)));
+    assert.equal(applied.threw, true, `${label}: apply must fail closed on an invalid scan`);
+    assert.equal(applied.code, 'restore/credential-shaped-value');
+    assert.equal(applied.status, 409);
+    assert.equal(existsSync(fixture.targetDir), false, `${label}: refused apply creates no target`);
+  }
+
+  // The shipped service (no override) refuses the same archive at preview (TEST 3).
 });
