@@ -196,13 +196,17 @@ test('V10 P1-01 design-token conformance — static post-wiring token + raw-hex 
   // SW-406 post-wiring baseline. The 9,123-char generated DESIGN_TOKENS bridge is
   // embedded in v3-style.css (adding its hex leaves inside the theme-token area)
   // and the hand-written status hex rules are gone, so the pre-wiring 129/70/59/21
-  // baseline moved to 155/130/25/166. Recorded exactly so a silent source change
-  // still changes this audit result rather than being averaged away.
-  assert.equal(source.rawHex.css.occurrences, 155, 'v3-style.css raw hex baseline (post-wiring)');
+  // baseline moved to 155/130/25/166. SW-586 then replaced the fixed-dark rich
+  // code-block/diff hex literals with token vars and SW-610 added the RTL drawer
+  // mirror rules, so the current baseline is 143/130/13/166
+  // (outside theme blocks 13 occurrences / 13 unique / 7 lines; rtl 6). Recorded
+  // exactly so a silent source change still changes this audit result rather
+  // than being averaged away.
+  assert.equal(source.rawHex.css.occurrences, 143, 'v3-style.css raw hex baseline (post-wiring, after SW-586 tokenised rich code blocks)');
   assert.equal(source.rawHex.css.inThemeBlocks, 130, 'v3-style.css theme-block hex baseline (generated bridge + out-of-contract themes)');
-  assert.equal(source.rawHex.css.outsideThemeBlocks, 25, 'v3-style.css non-theme raw hex baseline (was 59 before SW-406)');
-  assert.equal(source.rawHex.css.outsideThemeBlocksUnique, 20);
-  assert.equal(source.rawHex.css.outsideThemeBlockLines, 10);
+  assert.equal(source.rawHex.css.outsideThemeBlocks, 13, 'v3-style.css non-theme raw hex baseline (was 59 before SW-406, 25 before SW-586)');
+  assert.equal(source.rawHex.css.outsideThemeBlocksUnique, 13);
+  assert.equal(source.rawHex.css.outsideThemeBlockLines, 7);
   assert.equal(source.rawHex.client.occurrences, 52, 'v3-client.js raw hex baseline');
   assert.equal(source.cssCustomProperties.count, 166, 'legacy aliases + generated --shall-* custom properties');
   assert.deepEqual(source.rawHex.topOutsideThemeBlockColors.includes('#f97316'), true);
@@ -216,7 +220,7 @@ test('V10 P1-01 design-token conformance — static post-wiring token + raw-hex 
   assert.equal(source.tokenWiring.cssCustomPropertiesForMotion.length, 11, 'motion variables exist (durations, easings, reduced-motion policy)');
   assert.deepEqual(source.tokenWiring.cssCustomPropertiesForTouch, ['--shall-touch-advisory', '--shall-touch-minimum']);
   assert.deepEqual(source.themes.extraThemesWithoutFrozenTokens, ['high-contrast', 'midnight']);
-  assert.equal(source.rtl.selectorCount, 3, 'only the three language-specific [dir=rtl] rules remain (was 23)');
+  assert.equal(source.rtl.selectorCount, 6, 'the three language-specific [dir=rtl] rules + the three SW-610 RTL drawer mirror rules remain (was 23)');
   assert.equal(source.rtl.physicalPropertyDeclarationTotal, 0, 'no physical margin/padding/border/left-right declarations remain (was 39)');
   assert.equal(source.rtl.physicalPropertyDeclarations.textAlignLeftRightDeclarations, 0, 'no physical text-align left/right remains (was 14)');
   assert.deepEqual(source.motion.offScaleDurationsMs, [], 'all source transition durations reference the frozen motion scale');
@@ -953,7 +957,7 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
     assert.equal(evidence.rtl.internalConformance.conversationListMirrored, true, 'logical padding-inline-end mirrors the conversation list in RTL');
     assert.equal(evidence.sourceAudit.rtl.physicalPropertyDeclarationTotal, 0, 'no physical margin/padding/border/left-right declarations remain');
     assert.equal(evidence.sourceAudit.rtl.physicalPropertyDeclarations.textAlignLeftRightDeclarations, 0, 'no physical text-align left/right remains');
-    assert.equal(evidence.sourceAudit.rtl.selectorCount, 3, 'only language-specific [dir=rtl] typography/transform rules remain (was 23)');
+    assert.equal(evidence.sourceAudit.rtl.selectorCount, 6, 'language-specific [dir=rtl] typography/transform rules (3) + SW-610 RTL drawer mirror rules (3) remain (was 23)');
     assert.equal(ltrLazy, true, 'settings has the language switch button after the swap');
     evidence.httpFailureClassification = {
       unrelatedUpdatesStatus503: evidence.httpFailures.filter((line) => line.startsWith('503 ') && line.includes('/api/v1/updates/status')),
@@ -1350,10 +1354,10 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       },
       {
         id: 'W387-F4', severity: 'Medium', category: 'RTL / logical properties', status: 'fixed-verified',
-        title: 'Directional styling uses logical properties; the [dir=rtl] override block shrank from 23 selectors to 3 language-specific rules',
+        title: 'Directional styling uses logical properties; the [dir=rtl] override block shrank from 23 selectors to 3 language-specific rules, plus 3 SW-610 RTL drawer mirror rules (6 total)',
         observed: `rtl selectors: ${evidence.sourceAudit.rtl.selectorCount}; physical declarations: ${JSON.stringify(evidence.sourceAudit.rtl.physicalPropertyDeclarations)} (total ${evidence.sourceAudit.rtl.physicalPropertyDeclarationTotal}); logical margin/padding mentions: ${evidence.sourceAudit.rtl.logicalMarginPaddingMentions}; conversation-list padding LTR right=${ltr.conversationListPaddingRight}/left=${ltr.conversationListPaddingLeft} -> RTL right=${rtl.conversationListPaddingRight}/left=${rtl.conversationListPaddingLeft}; sidebar border still swaps: ${evidence.rtl.internalConformance.sidebarBorderMirrored}`,
         evidence: { ltr, rtl, source: evidence.sourceAudit.rtl },
-        remedy: 'Done: margin-inline-*/padding-inline-*/border-inline-*/text-align:start|end/inset-inline-* replace the physical declarations; the remaining 3 [dir=rtl] rules are Arabic typography and the switch-thumb transform.',
+        remedy: 'Done: margin-inline-*/padding-inline-*/border-inline-*/text-align:start|end/inset-inline-* replace the physical declarations; the 3 original [dir=rtl] rules are Arabic typography and the switch-thumb transform; SW-610 added 3 RTL drawer mirror selectors (6 total), with no physical margin/padding/border/text-align left|right.',
         impact: 'Resolved for the sampled RTL surfaces; the physical sidebar slide transform for the mobile drawer was left as-is (outside the sampled mirroring probe).',
       },
       {
@@ -1393,7 +1397,7 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
     });
     findings.push({
       id: 'W387-F8', severity: 'Low', category: 'raw colour values', status: 'partial',
-      title: 'Raw hardcoded hex colours remain in code blocks, QR, toast and the Google button (reduced from 59 to 25 outside theme blocks)',
+      title: 'Raw hardcoded hex colours remain in QR, toast and the Google button (reduced from 59 to 13 outside theme blocks; SW-586 tokenised rich code blocks)',
       observed: `CSS hex occurrences=${evidence.sourceAudit.rawHex.css.occurrences} (${evidence.sourceAudit.rawHex.css.unique} unique; includes the generated bridge); in theme blocks=${evidence.sourceAudit.rawHex.css.inThemeBlocks}; outside theme blocks=${evidence.sourceAudit.rawHex.css.outsideThemeBlocks} (${evidence.sourceAudit.rawHex.css.outsideThemeBlocksUnique} unique) across ${evidence.sourceAudit.rawHex.css.outsideThemeBlockLines} lines (was 59/42/22); client inline hex occurrences=${evidence.sourceAudit.rawHex.client.occurrences} (${evidence.sourceAudit.rawHex.client.unique} unique)`,
       evidence: evidence.sourceAudit.rawHex,
       remedy: 'Done partly: status rules, callout accents, action-item and bottom-nav dot now use token vars. Remaining raw hex is intentional code/QR/toast/Google-brand chrome; route through semantic tokens in a follow-up.',
