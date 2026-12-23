@@ -1,0 +1,421 @@
+{
+  "schema": "shall.v10-r02-disposable-restore-rehearsal.evidence.v1",
+  "task": "SW-563/R02/P0",
+  "worker": "w563-r02-restore-rehearsal",
+  "branch": "swarm/v10-r02-disposable-restore-rehearsal",
+  "baseCommit": "d1a4d5c3d9efb6e1134d1c856c86f0efb498931a",
+  "authority": "independent rehearsal/validation only; synthetic temp state; no source edits; not runtime-wired; not R02 qualification",
+  "syntheticOnly": true,
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "scenarios": {
+    "cleanBackupToIsolatedRestore": {
+      "ok": true,
+      "timingsMs": {
+        "createWall": 212.387,
+        "verifyWall": 53.303,
+        "restoreWall": 103.419,
+        "serviceRecovery": 93
+      },
+      "archive": {
+        "bytes": 3381151,
+        "sha256": "a8b56ad85552144d29c68c64167d7c6c09b886fb2d8520c5d26a231799518b8d",
+        "backupId": "full_1798016400000_fda5fe54-1699-48e4-8b01-9baa6e07c04a",
+        "schemaVersion": 67
+      },
+      "data": {
+        "source": {
+          "tableCount": 168,
+          "rowCount": 41,
+          "byteCount": 9649
+        },
+        "archivedAfterPolicy": {
+          "tableCount": 168,
+          "rowCount": 23,
+          "byteCount": 5418
+        },
+        "restored": {
+          "tableCount": 168,
+          "rowCount": 23,
+          "byteCount": 5418
+        },
+        "intentionalLoss": {
+          "rows": 18,
+          "bytes": 4231
+        },
+        "unintendedLoss": {
+          "rows": 0,
+          "bytes": 0
+        },
+        "excludedTablesEmptied": 14,
+        "excludedTableRowsRemoved": 18,
+        "excludedTableBytesRemoved": 4231,
+        "profileFilesRestored": 8,
+        "profileFileBytes": 252,
+        "excludedSecretPaths": 4,
+        "skippedProfileEntries": 1
+      },
+      "migration": {
+        "before": 67,
+        "after": 67,
+        "applied": [],
+        "status": "up_to_date"
+      },
+      "exclusions": {
+        "allExcludedTableCountsAfterRestore": {
+          "sessions": 0,
+          "invites": 0,
+          "pairing_tokens": 0,
+          "remote_sessions": 0,
+          "shall_accounts": 0,
+          "shall_account_identities": 0,
+          "shall_account_memberships": 0,
+          "shall_account_membership_roles": 0,
+          "shall_account_sessions": 0,
+          "shall_account_owner_proofs": 0,
+          "shall_account_migration_claims": 0,
+          "shall_account_migration_audit": 0,
+          "shall_resource_shares": 0,
+          "shall_resource_share_audit": 0
+        },
+        "retainedRevokedPermissionGrant": {
+          "id": "pg_revoked",
+          "revokedAt": "2026-12-23T00:00:00.000Z"
+        },
+        "retainedActivePermissionGrant": {
+          "id": "pg_active",
+          "revokedAt": null
+        },
+        "retainedRevokedSpendingAuthorization": {
+          "id": "sp_revoked",
+          "revokedAt": "2026-12-23T00:00:00.000Z"
+        },
+        "retainedWorkerTokenHash": {
+          "table": "compute_nodes",
+          "id": "cn1",
+          "restored": true
+        }
+      },
+      "runtimeAfterRestore": {
+        "sealedManifestCollections": {
+          "schedules": [
+            {
+              "id": "sch1",
+              "state": "pending_reconciliation",
+              "active": false,
+              "pendingReconciliation": true,
+              "enabled": false,
+              "nextRunAt": null
+            }
+          ],
+          "devices": [
+            {
+              "id": "d1",
+              "state": "revoked",
+              "active": false,
+              "pendingReconciliation": true,
+              "trusted": false,
+              "enabled": false
+            },
+            {
+              "id": "d2",
+              "state": "pending_reconciliation",
+              "active": false,
+              "pendingReconciliation": true,
+              "trusted": false,
+              "enabled": false
+            },
+            {
+              "id": "drev",
+              "state": "revoked",
+              "revokedAt": "2026-12-23T00:00:00.000Z",
+              "active": false,
+              "pendingReconciliation": true,
+              "trusted": false,
+              "enabled": false
+            }
+          ],
+          "approvals": [
+            {
+              "id": "ap1",
+              "status": "pending",
+              "state": "pending_reconciliation",
+              "active": false,
+              "pendingReconciliation": true,
+              "effective": false,
+              "effectiveAt": null,
+              "requiresReapproval": true
+            }
+          ],
+          "inFlightWrites": []
+        },
+        "sealedManifestCounts": {
+          "schedules": 1,
+          "devices": 3,
+          "approvals": 1,
+          "inFlightWrites": 0
+        },
+        "dbSchedules": {
+          "sch1": "active"
+        },
+        "dbScheduleRuns": {
+          "run1": "queued"
+        },
+        "dbScheduleOccurrences": {
+          "occ1": "queued"
+        },
+        "dbDevices": {
+          "d1": "online",
+          "d2": "pending_enrollment",
+          "drev": "revoked"
+        },
+        "dbApprovals": {
+          "ap1": "pending"
+        },
+        "runtimeRowsRewritten": false,
+        "schedulerProcessStartedByService": false,
+        "activeResourceTypesBefore": [
+          "PipeWrap",
+          "PipeWrap"
+        ],
+        "activeResourceTypesAfter": [
+          "PipeWrap",
+          "PipeWrap"
+        ]
+      },
+      "baselineRestoreDrill": {
+        "verdict": "blocked",
+        "ok": false,
+        "blockerCount": 2,
+        "blockerCounts": {
+          "account_manifest_missing": 2
+        },
+        "checks": {
+          "isolation": true,
+          "backup": true,
+          "restore": true,
+          "space": true,
+          "schema": true,
+          "data": true,
+          "files": true,
+          "audit": true,
+          "security": false,
+          "runtime": true,
+          "exclusions": true,
+          "measured": true
+        },
+        "blockers": [
+          "restoreDrill/account_manifest_missing",
+          "restoreDrill/account_manifest_missing"
+        ]
+      },
+      "accountModelAbsent": {
+        "migrationCount": 67,
+        "migrationHead": "0067_v66_schedules",
+        "proposedAccountSecurityTablesPresent": [],
+        "epochColumns": [],
+        "migrationTextMentionsAccountEpoch": false
+      },
+      "wiring": {
+        "sourceJsFilesScanned": 93,
+        "sourceFilesReferencingEitherModule": [],
+        "serviceImportsChildProcessOrWorker": false,
+        "adapterImportsChildProcessOrWorker": false,
+        "appServerClientImports": []
+      },
+      "liveDataDirUnchanged": true,
+      "auditChainVerified": true,
+      "runtimeManifestVerified": true
+    },
+    "wrongKeyTamperTruncatedPartialCorrupt": {
+      "ok": true,
+      "negativeCases": [
+        {
+          "name": "wrongPassphrase",
+          "verifyCode": "ERR_BACKUP_AUTH_FAILED",
+          "restoreCode": "ERR_BACKUP_AUTH_FAILED",
+          "targetAbsent": true
+        },
+        {
+          "name": "tamperedLastByte",
+          "verifyCode": "ERR_BACKUP_AUTH_FAILED",
+          "restoreCode": "ERR_BACKUP_AUTH_FAILED",
+          "targetAbsent": true
+        },
+        {
+          "name": "truncatedHalf",
+          "verifyCode": "ERR_BACKUP_TRUNCATED",
+          "restoreCode": "ERR_BACKUP_TRUNCATED",
+          "targetAbsent": true
+        },
+        {
+          "name": "emptyFile",
+          "verifyCode": "ERR_BACKUP_MALFORMED",
+          "restoreCode": "ERR_BACKUP_MALFORMED",
+          "targetAbsent": true
+        },
+        {
+          "name": "garbageBytes",
+          "verifyCode": "ERR_BACKUP_MALFORMED",
+          "restoreCode": "ERR_BACKUP_MALFORMED",
+          "targetAbsent": true
+        },
+        {
+          "name": "partialMissingDatabaseEntry",
+          "verifyCode": "ERR_RESTORE_ARCHIVE_NOT_FULL_DATABASE",
+          "restoreCode": "ERR_RESTORE_ARCHIVE_NOT_FULL_DATABASE",
+          "targetAbsent": true
+        },
+        {
+          "name": "partialMissingMetaEntry",
+          "verifyCode": "ERR_RESTORE_ARCHIVE_NOT_FULL_DATABASE",
+          "restoreCode": "ERR_RESTORE_ARCHIVE_NOT_FULL_DATABASE",
+          "targetAbsent": true
+        },
+        {
+          "name": "corruptDatabasePayload",
+          "verifyCode": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
+          "restoreCode": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
+          "targetAbsent": true
+        },
+        {
+          "name": "corruptMetaJson",
+          "verifyCode": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
+          "restoreCode": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
+          "targetAbsent": true
+        }
+      ],
+      "securityGate": {
+        "staleEpochCode": "ERR_RESTORE_SECURITY_EPOCH_STALE",
+        "unknownRevocationCode": "ERR_RESTORE_SECURITY_EPOCH_STALE",
+        "targetAbsent": true
+      },
+      "cleanupRetry": {
+        "wrongKeyBeforeRetryCode": "ERR_BACKUP_AUTH_FAILED",
+        "retrySucceeded": true,
+        "retryServiceRecoveryMs": 83,
+        "secondRestoreExistingTargetCode": "ERR_RESTORE_TARGET_EXISTS",
+        "existingTargetUnchanged": true,
+        "liveDataDirUnchanged": true,
+        "originalArchiveUnchanged": true
+      }
+    },
+    "interruptedMigration": {
+      "ok": true,
+      "seam": "restoreFullDatabaseBackup({ migrations }) callback (sync)",
+      "cases": [
+        {
+          "name": "callbackThrowsAfterPartialWrite",
+          "code": "ERR_RESTORE_MIGRATION_FAILED",
+          "targetAbsent": true,
+          "message": "schema migration failed on restored DB: synthetic w563 migration interrupted after partial write"
+        },
+        {
+          "name": "callbackReturnsUnrecordedAppliedMigration",
+          "code": "ERR_RESTORE_SCHEMA_MISMATCH",
+          "targetAbsent": true,
+          "message": "migrated schema_migrations do not equal the archived migrations plus the applied migration list"
+        }
+      ],
+      "silentAddedTableObservation": {
+        "callbackReturnedApplied": [],
+        "restoreAccepted": true,
+        "code": null,
+        "targetCreated": true,
+        "meaning": "A migration callback that adds a table but records no schema_migrations row is accepted because schema_migrations is unchanged and added tables are allowed. A future integrator must use the canonical runner or record every applied migration; this is a seam limitation, not a product migration."
+      },
+      "retryIntoRemovedTarget": {
+        "succeeded": true,
+        "serviceRecoveryMs": 75,
+        "schemaStatus": "up_to_date"
+      },
+      "cleanup": {
+        "failedTargetAbsent": true,
+        "liveDataDirUnchanged": true,
+        "originalArchiveUnchanged": true
+      }
+    },
+    "wrongAccountIdentity": {
+      "ok": true,
+      "baseline": {
+        "verdict": "blocked",
+        "blockerCount": 2,
+        "blockerCounts": {
+          "account_manifest_missing": 2
+        }
+      },
+      "accountBoundArchive": {
+        "verifyCode": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
+        "restoreCode": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
+        "targetAbsent": true,
+        "meaning": "The isolated full-database archive must be account-free; verifyArchiveInternal rejects any non-null envelope accountId. There is no expectedAccountId input on this service."
+      },
+      "callerSuppliedAccountContractOnly": {
+        "note": "SYNTHETIC CONTRACT CONTROL ONLY — provenance is caller-supplied/productModel absent; NOT product evidence and NOT a restoreDrill/R02 pass. The default baseline above stays blocked with 2 account blockers.",
+        "matchedVerdict": "pass",
+        "wrongAccountBlockerCodes": [
+          "restoreDrill/account_mismatch"
+        ],
+        "revokedLostBlockerCodes": [
+          "restoreDrill/revocation_lost"
+        ],
+        "epochRegressedBlockerCodes": [
+          "restoreDrill/revocation_epoch_regressed"
+        ],
+        "wrongSideProblems": [
+          "account_manifest_side_mismatch",
+          "account_manifest_binding_mismatch"
+        ],
+        "swappedApplyProblems": [
+          "source:account_manifest_side_mismatch",
+          "source:account_manifest_binding_mismatch",
+          "target:account_manifest_side_mismatch",
+          "target:account_manifest_binding_mismatch"
+        ]
+      },
+      "productAccountModelAbsent": {
+        "migrationCount": 67,
+        "migrationHead": "0067_v66_schedules",
+        "proposedAccountSecurityTablesPresent": [],
+        "epochColumns": [],
+        "migrationTextMentionsAccountEpoch": false
+      },
+      "finalBaselineBlockerCounts": {
+        "account_manifest_missing": 2
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "W563-G1",
+      "severity": "high",
+      "finding": "Runtime sealing is evidence-only: the restored DB still has schedules.state=active, schedule_runs.status=queued and original device states; the sealed runtime manifest marks copies inactive but no restored runtime row is rewritten. No scheduler/process is started by the service (and no runtime wiring exists at this base)."
+    },
+    {
+      "id": "W563-G2",
+      "severity": "high",
+      "finding": "The product account consent/revocation epoch model is absent at this base (all 67 migrations). The real restore -> adapter -> restoreDrill verdict is blocked with exactly account_manifest_missing x2. The service refuses any account-bound archive and has no account identity parameter; account identity is only a caller-supplied adapter contract."
+    },
+    {
+      "id": "W563-G3",
+      "severity": "medium",
+      "finding": "The isolated restore service and evidence adapter are unwired: no app.js/server.js/index.js/v3-client.js import, no HTTP route, no UI handler. The only importers are tests."
+    },
+    {
+      "id": "W563-G4",
+      "severity": "medium",
+      "finding": "Credential/revocation scope is not universal: the 14 explicit account/session/share tables are emptied, but compute_nodes.worker_token_hash is restored and retained permission_grants / spending_authorizations rows (active and revoked) are restored. Revoked_at flags survive, but there is no general credential scrub or current-revocation filtering for these retained tables."
+    },
+    {
+      "id": "W563-G5",
+      "severity": "medium",
+      "finding": "Durable job rows are not sealed or represented: schedule_runs (queued) and schedule_occurrences (queued) are restored unchanged, while the runtime manifest only contains schedules/devices/approvals and inFlightWrites is []. A future executor must reconcile/ignore these rows before any runtime start."
+    },
+    {
+      "id": "W563-G6",
+      "severity": "low",
+      "finding": "The injected migrations callback seam is synchronous and trusted: a callback that adds a table but records no schema_migrations row is accepted (schema_migrations is unchanged and added tables are allowed). An integrator must pass the canonical shall-store migrate runner (or record every applied migration); otherwise an unregistered schema change can be accepted."
+    }
+  ],
+  "generatedAt": "2026-12-23T11:10:37.612Z"
+}
