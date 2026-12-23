@@ -430,6 +430,68 @@ test('a database migration mismatch is Mismatched; an artifact-vs-database expec
   assert.ok(check(expectedReport, 'database').findings.some((entry) => entry.code === 'database_schema_mismatch'));
 });
 
+test('migration head and applied count are distinct: head 0069 with 68 applied rows stays Verified; a wrong head or stale count is Mismatched', () => {
+  // Post-0069 schema: 68 migration files, head 0069 (0068 is unused), ordinal 69.
+  const current = baseInput();
+  setAll(current, { databaseMigrationCount: 68 });
+  const currentReport = reportOf(current);
+  assert.equal(currentReport.status, 'Verified');
+  assert.equal(currentReport.verified, true);
+  assert.equal(currentReport.candidate.databaseMigrationOrdinal, 69);
+  assert.equal(currentReport.candidate.databaseMigrationCount, 68);
+
+  // schema_migrations.version has no ".sql" suffix; manifest-style attestations
+  // may carry it. Both spellings are the same head.
+  const suffix = baseInput();
+  setAll(suffix, { databaseMigrationCount: 68 });
+  suffix.running.databaseMigrationVersion = '0069_v10_account_security';
+  assert.equal(reportOf(suffix).status, 'Verified');
+
+  // The same spelling of the head but a stale applied-row count is mismatch.
+  const staleCount = baseInput();
+  setAll(staleCount, { databaseMigrationCount: 68 });
+  staleCount.running.databaseMigrationCount = 67;
+  const staleReport = reportOf(staleCount);
+  assert.equal(staleReport.status, 'Mismatched');
+  assert.equal(staleReport.verified, false);
+  assert.ok(check(staleReport, 'database').findings.some(
+    (entry) => entry.code === 'database_migration_mismatch'
+      && entry.fields.includes('databaseMigrationCount'),
+  ));
+  assert.ok(check(staleReport, 'identity').findings.some(
+    (entry) => entry.code === 'installed_running_mismatch'
+      && entry.fields.includes('databaseMigrationCount'),
+  ));
+
+  // A stale/other head is still a head mismatch even when the count matches.
+  const otherHead = baseInput();
+  setAll(otherHead, { databaseMigrationCount: 68 });
+  otherHead.running.databaseMigrationVersion = '0068_other_head.sql';
+  const otherHeadReport = reportOf(otherHead);
+  assert.equal(otherHeadReport.status, 'Mismatched');
+  assert.equal(otherHeadReport.verified, false);
+  assert.ok(check(otherHeadReport, 'database').findings.some(
+    (entry) => entry.code === 'database_migration_mismatch'
+      && entry.fields.includes('databaseMigrationVersion'),
+  ));
+
+  // 70 applied rows with head ordinal 69 is impossible and never Verified.
+  const impossible = baseInput();
+  setAll(impossible, { databaseMigrationCount: 70 });
+  const impossibleReport = reportOf(impossible);
+  assert.equal(impossibleReport.status, 'Mismatched');
+  assert.equal(impossibleReport.verified, false);
+  assert.ok(check(impossibleReport, 'database').findings.some(
+    (entry) => entry.code === 'database_migration_count_inconsistent',
+  ));
+
+  // Expected head comparison is canonical too (same migration with/without .sql).
+  const expected = baseInput();
+  setAll(expected, { databaseMigrationCount: 68 });
+  expected.installed.expectedDatabaseMigrationVersion = '0069_v10_account_security';
+  assert.equal(reportOf(expected).status, 'Verified');
+});
+
 test('an available downgrade is Blocked; a forward version with a lower database migration is Blocked', () => {
   const downgrade = baseInput();
   downgrade.available.version = '3.0.0';

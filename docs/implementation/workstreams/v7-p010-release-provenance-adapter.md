@@ -194,8 +194,17 @@ effectiveFlags, signing`.
   SHA-256 of the manifest bytes read. `artifactSha256` is only an explicit
   observation or the manifest's `dmg.sha256` claim (the adapter does not hash
   an app tree or re-hash a DMG; disagreement is a contradiction).
-- `databaseMigrationVersion` ← `diagnostics.checks[database].details.migrations`
-  as a string; `effectiveFlags` ← boolean `provenance[].effectiveValue` entries
+- `databaseMigrationVersion` ← `diagnostics.checks[database].details.migrationHead`
+  (the `schema_migrations.version` head the route reads from the applied
+  migration list); `databaseMigrationCount` ←
+  `diagnostics.checks[database].details.migrations` as a number. The applied-row
+  count is **not** a migration version: post-0069 the DB has 68 rows and head
+  `0069_v10_account_security` (0068 is unused), and the two facts compare
+  separately. A diagnostics payload with only a count records
+  `databaseMigrationCount` and leaves the head missing → Unknown.
+  `details.migrations` may also be the applied-version array: its length is the
+  count and its last string is the head. `effectiveFlags` ← boolean
+  `provenance[].effectiveValue` entries
   (a non-boolean becomes `null` → evaluator `effective_flag_unknown`). Missing
   readiness leaves effective flags omitted, never `{}` as "complete".
 - `signing` ← package-info `signing/developerId/notarized` and package-manifest
@@ -209,7 +218,10 @@ effectiveFlags, signing`.
   `diagnostics.capturedAt`, `readiness.evaluatedAt` (else `capturedAt`).
 - `attestations` may only add missing candidate fields. An attestation that
   contradicts an observed value records `attestation_conflict` and the
-  conflicted field is removed (left unknown), never silently adopted.
+  conflicted field is removed (left unknown), never silently adopted. A
+  `databaseMigrationVersion` attestation may carry the manifest `.sql` suffix:
+  the canonical head (suffix stripped, case-folded) is compared with the
+  observed head. Attestations may also carry `databaseMigrationCount`.
 - `available`, `tested`, `testReceipt`, `dockPin` are never derived from
   update status, backup receipts, health, diagnostics or package metadata.
   Absent → `observation_missing`/`test_receipt_missing` → never Verified.

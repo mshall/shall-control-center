@@ -86,7 +86,8 @@ Canonical fields read:
 | `channel` | `stable` or `development` (`dev` alias normalized; anything else is a mismatch + unknown identity) |
 | `artifactSha256` | 64-hex SHA-256 of the exact installed artifact the caller attests (DMG, zip, app tree, etc.); the evaluator only compares it, it does not hash bytes |
 | `packageManifest` | `{ sha256: '<64-hex>' , ...claims }` summary, a raw 64-hex string, or a real manifest object with a supplied `sha256`; alias `packageManifestSha256` |
-| `databaseMigrationVersion` | non-empty string/number; leading numeric prefix is the ordinal (`0067_v66_schedules.sql` → 67); candidate identity compares the ordinal when available |
+| `databaseMigrationVersion` | non-empty string/number; the `schema_migrations.version` head (`0069_v10_account_security`, or the manifest spelling with `.sql`). Leading numeric prefix is the ordinal (`0069…` → 69) for update direction. Head identity compares the canonical head (suffix stripped, case-folded), not the ordinal |
+| `databaseMigrationCount` | optional non-negative integer applied-row count (`68` after migration `0069`; `0068` is unused). Counts compare with counts, separately from the head; a count above the head ordinal (or zero with a positive head) is Mismatched |
 | `effectiveFlags` | plain object of **boolean** effective values; `null`/other is unknown, never OFF; sorted when serialized |
 | `signing` | `{ kind, developerId, notarized, verified }` (canonical); aliases accepted below |
 | `bundleId` | channel bundle id (checked against the channel plan) |
@@ -157,7 +158,7 @@ Override ports (e.g. a test-only Stable port) are legitimate only when the same 
 
 `IDENTITY_FIELDS` (internal, exposed in `checks.identity.evidence.fields`) are:
 
-`version`, `build`, `commit`, `channel`, `artifactSha256`, `packageManifestSha256`, `databaseMigrationVersion` (canonical ordinal), `effectiveFlags` (canonical sorted booleans), `signing` (kind, developerId, notarized, verified).
+`version`, `build`, `commit`, `channel`, `artifactSha256`, `packageManifestSha256`, `databaseMigrationVersion` (canonical head), `databaseMigrationCount` (applied rows, when supplied), `effectiveFlags` (canonical sorted booleans), `signing` (kind, developerId, notarized, verified).
 
 Compared pairs: installed→running, installed→tested, installed→receipt candidate, tested→receipt candidate. Missing/invalid fields produce **Unknown** `candidate_incomplete` listing the field names before any guess. Different values produce a **Mismatched** `*_mismatch` finding with a `fields` list (e.g. `installed_running_mismatch` → `['artifactSha256']`). The available candidate is allowed to differ (that is an update), but its own identity must be complete and the update check handles direction/compatibility. `checks.identity.evidence.differences['installed→available']` is recorded for diagnostics.
 
@@ -171,7 +172,7 @@ Compared pairs: installed→running, installed→tested, installed→receipt can
 | `identity` | identity fields complete; installed/running/tested/receipt all equal; all available/installed identity fields complete | `candidate_incomplete`, `effective_flag_unknown`, `required_effective_flag_unknown`, `installed_running_mismatch`, `installed_tested_mismatch`, `installed_receipt_candidate_mismatch`, `tested_receipt_candidate_mismatch`; `manifest_*` claim codes |
 | `testReceipt` | receipt exists, has id/candidate, is fresh, `outcome === 'passed'` | `test_receipt_missing`, `test_receipt_id_missing`, `test_receipt_candidate_missing`, `test_receipt_stale`, `test_receipt_from_future`, `test_receipt_predates_candidate` (Mismatched), `test_receipt_not_passed` (Unknown), `test_receipt_failed` (Blocked) |
 | `channelIsolation` | each role's channel/bundle/profile/port matches the channel plan; running path = installed path; no cross-channel collision | `placement_incomplete`, `channel_unsupported`, `bundle_id_channel_mismatch`, `profile_channel_mismatch`, `port_channel_mismatch`, `running_executable_path_mismatch`, `installed_running_placement_mismatch`, `cross_channel_collision` |
-| `database` | installed/running/tested/receipt migration same; expectations agree | `database_migration_missing`, `database_migration_mismatch`, `database_schema_mismatch` |
+| `database` | installed/running/tested/receipt migration head same and known applied counts same; expectations agree; count/head pairing possible | `database_migration_missing`, `database_migration_mismatch`, `database_schema_mismatch`, `database_migration_count_inconsistent` |
 | `source` | all four records attest `source.dirty:false` and no patches | `source_state_unknown`, `source_dirty`, `source_patched` |
 | `signing` | installed signature verifies, Developer ID, notarized | `signing_state_unknown`, `signing_signature_unverified`, `signing_signature_invalid` (Blocked), `signing_unsigned` (Blocked), `signing_ad_hoc` (Limited), `signing_notarization_missing` (Limited), `signing_notarization_unknown`, `signing_claim_inconsistent` |
 | `update` | available equals installed exactly (up to date), or a compatible upgrade is honestly reported Limited | `available_missing`, `available_identity_incomplete`, `installed_identity_incomplete_for_update`, `available_channel_mismatch` (Mismatched), `downgrade_not_safe` (Blocked), `database_downgrade_not_safe` (Blocked), `same_version_different_artifact` (Mismatched), `upgrade_requires_exact_candidate_test` (Limited), `available_signing_*` / `available_database_migration_unknown` |
@@ -254,7 +255,7 @@ Test coverage by scenario (names are in the test file):
 | Developer ID without notarization | `Limited`, `signing_notarization_missing` |
 | invalid signature / unsigned / unknown / contradictory signing | `Blocked` / `Blocked` / `Unknown` / `Mismatched` |
 | unknown effective flag; missing required flag | `Unknown`, `effective_flag_unknown` / `required_effective_flag_unknown` |
-| database migration mismatch; expected-vs-observed mismatch | `Mismatched`, `database_migration_mismatch`, `database_schema_mismatch` |
+| database migration head/count mismatch; expected-vs-observed mismatch; impossible count/head pairing | `Mismatched`, `database_migration_mismatch`, `database_schema_mismatch`, `database_migration_count_inconsistent` |
 | downgrade; upgrade with lower migration; compatible upgrade | `Blocked`; `Blocked` `database_downgrade_not_safe`; `Limited` `upgrade_requires_exact_candidate_test` |
 | same version different artifact | `Mismatched`, `same_version_different_artifact` |
 | dirty / patched / unknown source | `Mismatched` / `Mismatched` / `Unknown` |

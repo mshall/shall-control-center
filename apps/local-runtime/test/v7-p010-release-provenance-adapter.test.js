@@ -38,6 +38,9 @@ const LATER_8_DAYS_ISO = new Date(LATER_8_DAYS).toISOString();
 const COMMIT = 'a'.repeat(40);
 const DMG_SHA = 'b'.repeat(64);
 const SENTINEL = 'SENTINEL-CONTENT-MUST-NEVER-LEAK-386';
+// schema_migrations.version of the 69th migration. Migration 0068 is unused, so
+// the applied-row count is 68 while the head ordinal is 69.
+const MIGRATION_HEAD = '0069_v10_account_security';
 
 const CHANNEL_PLANS = {
   stable: {
@@ -224,6 +227,7 @@ function runtimeFacts(fx, overrides = {}) {
   const healthVersion = overrides.healthVersion ?? fx.healthVersion;
   const observedPackage = overrides.observedPackage ?? fx.packageJsonVersion;
   const migrations = overrides.migrations ?? 68;
+  const migrationHead = overrides.migrationHead ?? MIGRATION_HEAD;
 
   const health = {
     status: 'ok',
@@ -257,7 +261,7 @@ function runtimeFacts(fx, overrides = {}) {
         id: 'database',
         status: 'pass',
         summary: SENTINEL,
-        details: { migrations, ready: true, exists: true, readable: true, integrityOk: true, path: `/tmp/${SENTINEL}` },
+        details: { migrations, migrationHead, ready: true, exists: true, readable: true, integrityOk: true, path: `/tmp/${SENTINEL}` },
         findings: [],
       },
       { id: 'bundle', status: 'pass', summary: SENTINEL, details: {}, findings: [] },
@@ -432,7 +436,7 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
         details: { observedRuntime: pkgVersion, observedPackage: pkgVersion, match: true },
         findings: [],
       },
-      { id: 'database', status: 'pass', details: { migrations: 68, ready: true }, findings: [] },
+      { id: 'database', status: 'pass', details: { migrations: 68, migrationHead: MIGRATION_HEAD, ready: true }, findings: [] },
       { id: 'bundle', status: 'untested', details: {}, findings: [] },
     ],
   };
@@ -461,7 +465,8 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
     'build', 'commit', 'channel', 'artifactSha256', 'packageManifestSha256', 'signing',
   ]);
   assert.equal(mapped.input.running.version, pkgVersion);
-  assert.equal(mapped.input.running.databaseMigrationVersion, '68');
+  assert.equal(mapped.input.running.databaseMigrationVersion, MIGRATION_HEAD);
+  assert.equal(mapped.input.running.databaseMigrationCount, 68);
   assert.equal(mapped.input.running.effectiveFlags.flagOne, false);
   assert.equal('build' in mapped.input.running, false);
   assert.equal('signing' in mapped.input.running, false);
@@ -544,7 +549,8 @@ test('synthetic packaged Developer ID + notarized + verified needs explicit comp
   assert.equal(evOnly.report.roles.installed.channel, 'stable');
   assert.equal(evOnly.report.roles.installed.artifactSha256, DMG_SHA);
   assert.equal(evOnly.report.roles.installed.packageManifestSha256, observationsOnly.packageManifestSha256);
-  assert.equal(evOnly.report.roles.running.databaseMigrationVersion, '68');
+  assert.equal(evOnly.report.roles.running.databaseMigrationVersion, MIGRATION_HEAD);
+  assert.equal(evOnly.report.roles.running.databaseMigrationCount, 68);
 
   const { ev, mapped } = completeEvaluation(fx);
   assert.deepEqual(mapped.contradictions, []);
@@ -988,4 +994,77 @@ test('validation and determinism: bad clock throws, fallback is capturedAt (neve
   assert.ok(Object.isFrozen(ev1));
   assert.ok(Object.isFrozen(ev1.report));
   assert.ok(Object.isFrozen(ev1.contradictions));
+});
+
+// ---------------------------------------------------------------------------
+// 18. W602 — diagnostics applied-row COUNT vs schema_migrations HEAD
+// ---------------------------------------------------------------------------
+
+test('W602: applied migration count 68 with head 0069 is not a mismatch; wrong head or count is Mismatched', (t) => {
+  const fx = packagedFixture(t);
+  const { mapped, ev } = completeEvaluation(fx);
+  assert.equal(mapped.input.installed.databaseMigrationVersion, MIGRATION_HEAD);
+  assert.equal(ev.report.roles.installed.databaseMigrationOrdinal, 69);
+  assert.equal(mapped.input.installed.databaseMigrationCount, 68);
+  assert.equal(mapped.input.running.databaseMigrationVersion, MIGRATION_HEAD);
+  assert.equal(mapped.input.running.databaseMigrationCount, 68);
+  assert.equal(ev.status, 'Verified');
+  assert.equal(ev.verified, true);
+
+  const facts = runtimeFacts(fx);
+  const baseObs = collectFromFixture(fx, facts, { now: NOW });
+  const baseMap = mapReleaseProvenanceInput(baseObs, { now: NOW });
+  const installed = baseMap.input.installed;
+  assert.equal(installed?.databaseMigrationVersion, MIGRATION_HEAD);
+
+  const withTested = (patch) => {
+    const tested = { ...installed, ...patch };
+    const attestations = {
+      tested,
+      available: installed,
+      testReceipt: {
+        id: 'w602-migration-receipt-301',
+        testedAt: new Date(NOW).toISOString(),
+        outcome: 'passed',
+        candidate: installed,
+      },
+      dockPin: {
+        pinnedExecutablePath: installed.executablePath,
+        pinnedBundleId: installed.bundleId,
+      },
+    };
+    return collectFromFixture(fx, facts, { now: NOW, attestations });
+  };
+
+  // The manifest spelling with the ".sql" suffix is the same head: Verified.
+  const suffixObs = withTested({ databaseMigrationVersion: `${MIGRATION_HEAD}.sql` });
+  assert.equal(evaluateReleaseProvenanceFromObservations(suffixObs, { now: NOW }).status, 'Verified');
+
+  // Same head, stale applied-row count: Mismatched, never Verified.
+  const staleObs = withTested({ databaseMigrationCount: 67 });
+  const stale = evaluateReleaseProvenanceFromObservations(staleObs, { now: NOW });
+  assert.equal(stale.status, 'Mismatched');
+  assert.equal(stale.verified, false);
+  const staleDatabase = stale.report.checks.find((entry) => entry.id === 'database');
+  assert.ok(staleDatabase.findings.some((finding) => finding.code === 'database_migration_mismatch'
+    && finding.fields.includes('databaseMigrationCount')));
+  assert.equal(stale.report.roles.tested.databaseMigrationCount, 67);
+
+  // Another head with the same count is still a head mismatch.
+  const otherHeadObs = withTested({ databaseMigrationVersion: '0068_other_head.sql' });
+  const otherHead = evaluateReleaseProvenanceFromObservations(otherHeadObs, { now: NOW });
+  assert.equal(otherHead.status, 'Mismatched');
+  assert.equal(otherHead.verified, false);
+  assert.ok(otherHead.report.checks.find((entry) => entry.id === 'database').findings.some(
+    (finding) => finding.code === 'database_migration_mismatch'
+      && finding.fields.includes('databaseMigrationVersion'),
+  ));
+
+  // A count above the head ordinal is impossible and never accepted.
+  const impossibleObs = withTested({ databaseMigrationCount: 70 });
+  const impossible = evaluateReleaseProvenanceFromObservations(impossibleObs, { now: NOW });
+  assert.equal(impossible.status, 'Mismatched');
+  assert.ok(impossible.report.checks.find((entry) => entry.id === 'database').findings.some(
+    (finding) => finding.code === 'database_migration_count_inconsistent',
+  ));
 });
