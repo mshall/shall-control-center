@@ -4934,6 +4934,7 @@ export function createApp({
     if (previousWorkspaceId === target.workspace.id) {
       return c.json({ project: projectView(project), moved: false, previousWorkspaceId });
     }
+    if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'project_workspace_move', operationKey: `project-workspace-move:${id}:${target.workspace.id}`, classification: 'internal', destination: { id: 'local:project', locality: 'local' }, details: { version: 1, route: 'PATCH /api/v1/projects/:id/workspace', projectId: id, fromWorkspaceId: previousWorkspaceId, toWorkspaceId: target.workspace.id } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     const update = db.prepare('UPDATE projects SET workspace_id = ? WHERE id = ? AND workspace_id = ?')
       .run(target.workspace.id, id, previousWorkspaceId);
     if (update.changes !== 1) {
@@ -4990,6 +4991,7 @@ export function createApp({
   app.post('/api/v1/workspaces', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'workspace_create', operationKey: `workspace-create:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:workspace', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/workspaces', organizationId: typeof body?.organizationId === 'string' ? body.organizationId.slice(0, 120) : null, nameSha256: v7SinkBodySha256(String(body?.name ?? '')), bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const workspace = workspaceLifecycle.create({
         ownerId: ownerIdForRequest(c),
         organizationId: body?.organizationId,
@@ -5010,6 +5012,7 @@ export function createApp({
     const workspaceId = workspaceRouteId(c, body);
     if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
     try {
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'workspace_update', operationKey: `workspace-update:${workspaceId}:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:workspace', locality: 'local' }, details: { version: 1, route: 'PATCH /api/v1/workspaces/:id', workspaceId, nameSha256: v7SinkBodySha256(String(body?.name ?? '')), bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       return c.json({ workspace: workspaceLifecycle.update({ ownerId: ownerIdForRequest(c), workspaceId, name: body?.name }) });
     } catch (error) { return workspaceError(c, error); }
   });
@@ -5019,6 +5022,7 @@ export function createApp({
     const workspaceId = workspaceRouteId(c, body);
     if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
     try {
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: method === 'setDefault' ? 'workspace_set_default' : `workspace_${method}`, operationKey: `workspace-action:${method}:${workspaceId}`, classification: 'internal', destination: { id: 'local:workspace', locality: 'local' }, details: { version: 1, route: `POST /api/v1/workspaces/:id/${method === 'setDefault' ? 'default' : method}`, workspaceId, action: method } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       return c.json({ workspace: workspaceLifecycle[method]({ ownerId: ownerIdForRequest(c), workspaceId }) });
     } catch (error) { return workspaceError(c, error); }
   };
@@ -5031,6 +5035,7 @@ export function createApp({
     const workspaceId = workspaceRouteId(c, body);
     if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
     try {
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'workspace_delete', operationKey: `workspace-delete:${workspaceId}:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:workspace', locality: 'local' }, details: { version: 1, route: 'DELETE /api/v1/workspaces/:id', workspaceId, bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       return c.json(workspaceLifecycle.delete({
         ownerId: ownerIdForRequest(c),
         workspaceId,
@@ -5105,6 +5110,7 @@ export function createApp({
       const body = await readShareBody(c);
       if (body === null) return shareHttpError(c, 400, 'shares/invalid-input', 'request body must be a JSON object');
       const { service, actorAccountId } = shareServiceForRequest(c);
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'share_create', operationKey: `share-create:${actorAccountId}:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:shares', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/shares', resourceType: typeof body.resourceType === 'string' ? body.resourceType.slice(0, 64) : null, resourceId: typeof body.resourceId === 'string' ? body.resourceId.slice(0, 200) : null, actions: Array.isArray(body.actions) ? body.actions.filter((entry) => typeof entry === 'string').slice(0, 20) : [], bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const share = service.createShare({
         actorAccountId,
         accountId: body.accountId,
@@ -5123,6 +5129,7 @@ export function createApp({
       const body = await readShareBody(c);
       if (body === null) return shareHttpError(c, 400, 'shares/invalid-input', 'request body must be a JSON object');
       const { service, actorAccountId } = shareServiceForRequest(c);
+      if (v7BoundaryFacadeOn) { const shareId = c.req.param('id'); const gate = await v7SinkGate(c, { kind: 'share_revoke', operationKey: `share-revoke:${shareId}`, classification: 'internal', destination: { id: 'local:shares', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/shares/:id/revoke', shareId, reasonSha256: v7SinkBodySha256(String(body.reason ?? '')) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const share = service.revokeShare({
         actorAccountId,
         shareId: c.req.param('id'),
@@ -5522,6 +5529,7 @@ export function createApp({
   app.post('/api/v1/devices/pairing', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'device_pairing_token_create', operationKey: `device-pairing-token:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:devices', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/devices/pairing', labelSha256: v7SinkBodySha256(String(body?.label ?? '')), permissionProfile: typeof body?.permissionProfile === 'string' ? body.permissionProfile.slice(0, 64) : null, bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       // Pairing always binds to the verified session user (ownerIdForRequest
       // equals bootstrap.owner.id when auth is unconfigured).
       return c.json(devices.createPairingToken({ userId: ownerIdForRequest(c), label: body.label ?? null, permissionProfile: body.permissionProfile ?? 'operator' }), 201);
@@ -5531,6 +5539,7 @@ export function createApp({
   app.post('/api/v1/devices/enroll', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'device_enroll', operationKey: `device-enroll:${v7SinkBodySha256(String(body?.code ?? '')).slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:devices', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/devices/enroll', codeSha256: v7SinkBodySha256(String(body?.code ?? '')), deviceSha256: v7SinkBodySha256({ name: body?.name ?? null, os: body?.os ?? null, arch: body?.arch ?? null, agentVersion: body?.agentVersion ?? null }) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const result = devices.enroll({ code: body.code, name: body.name, os: body.os, arch: body.arch, agentVersion: body.agentVersion, publicKeyPem: body.publicKeyPem ?? null });
       return c.json(result, 201);
     } catch (err) {
@@ -5547,8 +5556,9 @@ export function createApp({
     }
   });
 
-  app.post('/api/v1/devices/:id/revoke', (c) => {
+  app.post('/api/v1/devices/:id/revoke', async (c) => {
     try {
+      if (v7BoundaryFacadeOn) { const deviceId = c.req.param('id'); const gate = await v7SinkGate(c, { kind: 'device_revoke', operationKey: `device-revoke:${deviceId}`, classification: 'internal', destination: { id: 'local:devices', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/devices/:id/revoke', deviceId } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       devices.revoke(c.req.param('id'));
       return c.json({ revoked: true });
     } catch (err) {
@@ -9090,6 +9100,7 @@ export function createApp({
     if (!parsed.ok) return v7BadBody(c);
     try {
       const owner = v7RemoteOwner(c);
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'remote_control_pairing_begin', operationKey: `rc-pairing-begin:${v7SinkBodySha256(parsed.body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:remote-control', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote-control/pairings', scopes: Array.isArray(parsed.body.scopes) ? parsed.body.scopes.filter((entry) => typeof entry === 'string').slice(0, 20) : [], labelSha256: v7SinkBodySha256(String(parsed.body.label ?? '')), bodySha256: v7SinkBodySha256(parsed.body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const pairing = v7RemoteRuntime.service.beginPairing({
         desktopUserId: owner.userId,
         desktopActorId: owner.actorId,
@@ -9124,6 +9135,7 @@ export function createApp({
     if (!parsed.ok) return v7BadBody(c);
     try {
       const owner = v7RemoteOwner(c);
+      if (v7BoundaryFacadeOn) { const pairingId = c.req.param('pairingId'); const gate = await v7SinkGate(c, { kind: 'remote_control_pairing_cancel', operationKey: `rc-pairing-cancel:${pairingId}`, classification: 'internal', destination: { id: 'local:remote-control', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote-control/pairings/:pairingId/cancel', pairingId } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const pairing = v7RemoteRuntime.service.cancelPairing({
         pairingId: c.req.param('pairingId'), desktopActorId: owner.actorId,
       });
@@ -9151,6 +9163,7 @@ export function createApp({
         return v7RemoteNoStore(c, { error: 'No authenticated owner account is available to verify this claim.', code: 'identity_unverified' }, 401);
       }
       const identity = { bridge: 'desktop-owner-session', accountId: owner.accountId };
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'remote_control_pairing_claim', operationKey: `rc-pairing-claim:${pairingId}`, classification: 'confidential', destination: { id: 'local:remote-control', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote-control/pairings/:pairingId/claim', pairingId, proofKind: proof.qrPayload ? 'qr' : 'manual', deviceSha256: v7SinkBodySha256(body.device ?? null) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const claimed = v7RemoteWithContext(c, () => v7RemoteRuntime.service.claimPairing({
         ...proof,
         pairingId,
@@ -9181,6 +9194,7 @@ export function createApp({
       // state is unreadable, so a credential cannot be issued into limbo.
       const pairingId = c.req.param('pairingId');
       let deliverToPhone = false;
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'remote_control_pairing_confirm', operationKey: `rc-pairing-confirm:${pairingId}:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:remote-control', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote-control/pairings/:pairingId/confirm', pairingId, scopes: Array.isArray(body.scopes) ? body.scopes.filter((entry) => typeof entry === 'string').slice(0, 20) : null, bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       try { deliverToPhone = v7RemoteMobile.hasAwaitingClaim(pairingId); }
       catch (error) { return v7RemoteError(c, error); }
       const confirmation = v7RemoteRuntime.service.confirmPairing({
@@ -9247,6 +9261,7 @@ export function createApp({
       if (v7RemoteInboxBusyForDevice(deviceId)) {
         return v7RemoteNoStore(c, { error: 'An owner command execution for this device is in progress; retry the revocation after it settles.', code: 'command_execution_in_progress' }, 409);
       }
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'remote_control_device_revoke', operationKey: `rc-device-revoke:${deviceId}`, classification: 'internal', destination: { id: 'local:remote-control', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote-control/devices/:deviceId/revoke', deviceId, reasonSha256: v7SinkBodySha256(String(parsed.body.reason ?? '')) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const result = v7RemoteRuntime.service.revokeDevice({
         deviceId, by: owner.actorId, reason: parsed.body.reason,
       });
@@ -9271,6 +9286,7 @@ export function createApp({
       if (credentialRow && v7RemoteInboxBusyForDevice(credentialRow.deviceId)) {
         return v7RemoteNoStore(c, { error: 'An owner command execution for this device is in progress; retry the revocation after it settles.', code: 'command_execution_in_progress' }, 409);
       }
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'remote_control_credential_revoke', operationKey: `rc-credential-revoke:${credentialId}`, classification: 'internal', destination: { id: 'local:remote-control', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote-control/credentials/:credentialId/revoke', credentialId, deviceId: credentialRow?.deviceId ?? null, bodySha256: v7SinkBodySha256(parsed.body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const revocation = v7RemoteRuntime.service.revokeCredential({
         credentialId, by: owner.actorId, reason: parsed.body.reason,
       });
@@ -9341,6 +9357,7 @@ export function createApp({
       if (v7RemoteCommandInboxInflight.has(v7RemoteInboxLockKey(body.deviceId, c.req.param('clientCommandId')))) {
         return v7RemoteNoStore(c, { error: 'An owner command execution is in progress for this command; wait for it to settle.', code: 'command_execution_in_progress' }, 409);
       }
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'remote_control_command_ack', operationKey: `rc-command-ack:${body.deviceId}:${c.req.param('clientCommandId')}:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:remote-control', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote-control/commands/:clientCommandId/ack', deviceId: body.deviceId, clientCommandId: c.req.param('clientCommandId'), outcome: typeof body.outcome === 'string' ? body.outcome.slice(0, 64) : null, bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const command = v7RemoteRuntime.service.acknowledgeCommand({
         deviceId: body.deviceId,
         clientCommandId: c.req.param('clientCommandId'),
@@ -9559,6 +9576,7 @@ export function createApp({
         return v7RemoteInboxError(c, 409, 'command_execution_in_progress',
           'An owner execution for this command is already in progress; it cannot be rejected concurrently.');
       }
+      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'remote_control_command_reject', operationKey: `rc-command-reject:${deviceId}:${clientCommandId}:${v7SinkBodySha256(reason).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:remote-control', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote-control/command-inbox/:deviceId/:clientCommandId/reject', deviceId, clientCommandId, reasonSha256: v7SinkBodySha256(reason) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const owner = v7RemoteOwner(c);
       const nowIso = new Date(v7NowFn()).toISOString();
       const receipt = {
@@ -10062,10 +10080,11 @@ export function createApp({
   });
   // --- Project deletion: unlink (records only) or delete (records + files).
   // Linked repos are read-only imports and are NEVER touched on disk. ---
-  app.delete('/api/v1/projects/:id', (c) => {
+  app.delete('/api/v1/projects/:id', async (c) => {
     const p = db.prepare('SELECT * FROM projects WHERE id = ?').get(c.req.param('id'));
     if (!p) return c.json({ error: 'not found' }, 404);
     const mode = c.req.query('mode') === 'files' ? 'files' : 'unlink';
+    if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'project_delete', operationKey: `project-delete:${p.id}:${mode}`, classification: 'confidential', destination: { id: 'local:project', locality: 'local' }, details: { version: 1, route: 'DELETE /api/v1/projects/:id', projectId: p.id, mode } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     const itemIds = db.prepare('SELECT id FROM work_items WHERE project_id = ?').all(p.id).map((r) => r.id);
     let filesRemoved = 0;
     if (mode === 'files') {
@@ -10179,6 +10198,7 @@ export function createApp({
     if (asserted != null && asserted !== id) return c.json({ error: 'projectId does not match the project in the path' }, 400);
     if (!db.prepare('SELECT id FROM projects WHERE id = ?').get(id)) return c.json({ error: 'project not found' }, 404);
     const b = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'project_team_apply', operationKey: `project-team:${id}:${v7SinkBodySha256(b).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:project', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/projects/:id/team', projectId: id, template: typeof b.template === 'string' ? b.template.slice(0, 64) : null, bodySha256: v7SinkBodySha256(b) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try { return c.json(workforce.applyTemplate(id, b.template ?? 'standard')); } catch (e) { return c.json({ error: e.message }, 400); }
   });
   app.get('/api/v1/projects/:id/team', (c) => {
@@ -11483,6 +11503,7 @@ export function createApp({
     return promptQueuePresenter.queueErrorResponse(c, error);
   };
   const scheduleObjectBody = (body) => (body && typeof body === 'object' && !Array.isArray(body) ? body : {});
+  const v7ScheduleSink = (c, kind, operationKey, details) => v7SinkGate(c, { kind, operationKey, classification: 'internal', destination: { id: 'local:schedule', locality: 'local' }, details: { version: 1, ...details } });
   app.get('/api/v1/schedules', (c) => {
     try {
       const listed = schedules.list({
@@ -11501,6 +11522,7 @@ export function createApp({
     try {
       const headerKey = c.req.header('idempotency-key');
       const idempotency = body.idempotencyKey === undefined && headerKey ? { idempotencyKey: headerKey } : {};
+      if (v7BoundaryFacadeOn) { const gate = await v7ScheduleSink(c, 'schedule_create', `schedule-create:${v7SinkBodySha256({ body, headerKey: headerKey ?? null }).slice(0, 24)}`, { route: 'POST /api/v1/schedules', bodySha256: v7SinkBodySha256(body), idempotencyKeySha256: v7SinkBodySha256(String(headerKey ?? body.idempotencyKey ?? '')) }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const schedule = schedules.create({ ...body, ...idempotency, actorId: scheduleActorFor(c) });
       return c.json({ schedule }, schedule.deduplicated ? 200 : 201);
     } catch (error) { return scheduleErrorResponse(c, error); }
@@ -11519,6 +11541,7 @@ export function createApp({
   const scheduleUpdateHandler = async (c) => {
     const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
     try {
+      if (v7BoundaryFacadeOn) { const scheduleId = c.req.param('id'); const gate = await v7ScheduleSink(c, 'schedule_update', `schedule-update:${scheduleId}:${v7SinkBodySha256(body).slice(0, 24)}`, { route: 'PATCH /api/v1/schedules/:id', scheduleId, bodySha256: v7SinkBodySha256(body) }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const schedule = schedules.update({
         ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
       });
@@ -11530,6 +11553,7 @@ export function createApp({
   app.post('/api/v1/schedules/:id/pause', async (c) => {
     const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
     try {
+      if (v7BoundaryFacadeOn) { const scheduleId = c.req.param('id'); const gate = await v7ScheduleSink(c, 'schedule_pause', `schedule-pause:${scheduleId}`, { route: 'POST /api/v1/schedules/:id/pause', scheduleId }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       return c.json({ schedule: schedules.pause({
         ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
       }) });
@@ -11538,6 +11562,7 @@ export function createApp({
   app.post('/api/v1/schedules/:id/resume', async (c) => {
     const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
     try {
+      if (v7BoundaryFacadeOn) { const scheduleId = c.req.param('id'); const gate = await v7ScheduleSink(c, 'schedule_resume', `schedule-resume:${scheduleId}`, { route: 'POST /api/v1/schedules/:id/resume', scheduleId }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       return c.json({ schedule: schedules.resume({
         ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
       }) });
@@ -11546,6 +11571,7 @@ export function createApp({
   app.post('/api/v1/schedules/:id/skip', async (c) => {
     const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
     try {
+      if (v7BoundaryFacadeOn) { const scheduleId = c.req.param('id'); const gate = await v7ScheduleSink(c, 'schedule_skip', `schedule-skip:${scheduleId}:${v7SinkBodySha256(String(body.occurrenceId ?? '')).slice(0, 24)}`, { route: 'POST /api/v1/schedules/:id/skip', scheduleId, occurrenceIdSha256: v7SinkBodySha256(String(body.occurrenceId ?? '')) }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       return c.json(schedules.skip({
         ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
       }));
@@ -11554,6 +11580,7 @@ export function createApp({
   const scheduleDeleteHandler = async (c) => {
     const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
     try {
+      if (v7BoundaryFacadeOn) { const scheduleId = c.req.param('id'); const gate = await v7ScheduleSink(c, 'schedule_delete', `schedule-delete:${scheduleId}`, { route: 'DELETE /api/v1/schedules/:id', scheduleId }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       return c.json({
         deleted: true,
         schedule: schedules.delete({ ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c) }),
@@ -11669,7 +11696,8 @@ export function createApp({
   app.post('/api/v1/action-items/:id/reopen', (c) => {
     try { return c.json(actionCenter.reopen(c.req.param('id'))); } catch (error) { return productError(c, error); }
   });
-  app.post('/api/v1/remote/revoke-all', (c) => {
+  app.post('/api/v1/remote/revoke-all', async (c) => {
+    if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'remote_session_revoke_all', operationKey: 'remote-session-revoke-all', classification: 'internal', destination: { id: 'local:remote', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/remote/revoke-all' } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     const changed = db.prepare("UPDATE remote_sessions SET revoked_at = ? WHERE revoked_at IS NULL").run(new Date().toISOString()).changes;
     return c.json({ revokedSessions: changed });
   });
@@ -15924,7 +15952,7 @@ export function createApp({
   app.get('/api/v1/compute/nodes', (c) => c.json({ nodes: computeNetwork.listNodes({ ownerUserId: bootstrap.owner.id }) }));
   app.post('/api/v1/compute/nodes', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.registerNode({ ...body, ownerUserId: bootstrap.owner.id }), 201); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/compute/nodes/:id', (c) => { const n = computeNetwork.getNode(c.req.param('id')); return n && n.ownerUserId === bootstrap.owner.id ? c.json(n) : c.json({ error: 'compute node not found' }, 404); });
-  app.post('/api/v1/compute/nodes/:id/token', (c) => { const n = computeNetwork.getNode(c.req.param('id')); if (!n || n.ownerUserId !== bootstrap.owner.id) return c.json({ error: 'compute node not found' }, 404); try { return c.json(computeNetwork.rotateNodeToken(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/compute/nodes/:id/token', async (c) => { const nodeId = c.req.param('id'); const n = computeNetwork.getNode(nodeId); if (!n || n.ownerUserId !== bootstrap.owner.id) return c.json({ error: 'compute node not found' }, 404); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'compute_node_token_rotate', operationKey: `compute-node-token:${nodeId}`, classification: 'confidential', destination: { id: 'local:compute', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/compute/nodes/:id/token', nodeId } }); if (!gate.allowed) return v7SinkBlocked(c, gate); } try { return c.json(computeNetwork.rotateNodeToken(nodeId)); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/compute/nodes/:id/heartbeat', async (c) => { const denied = denyWorker(c, c.req.param('id')); if (denied) return denied; const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.heartbeatNode(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/compute/nodes/:id/status', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.setNodeStatus(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/compute/leases', (c) => { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ leases: computeNetwork.listLeases({ projectId, nodeId: c.req.query('nodeId') ?? null, status: c.req.query('status') ?? null }) }); });
