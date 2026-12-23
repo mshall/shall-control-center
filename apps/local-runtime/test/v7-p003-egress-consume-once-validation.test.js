@@ -961,7 +961,7 @@ function makePreFixShadowTree() {
       return !rel.split(sep).some((part) => part === '.git' || part === '.worktrees' || part === 'node_modules');
     },
   });
-  const nodeModules = resolve(REPO_ROOT, '..', '..', 'node_modules');
+  const nodeModules = resolve(REPO_ROOT, 'node_modules');
   assert.ok(existsSync(nodeModules), 'main repo node_modules is available for the temp child');
   symlinkSync(nodeModules, join(shadow, 'node_modules'), 'dir');
   // The two source files changed by SW-514, read from the pre-fix parent.
