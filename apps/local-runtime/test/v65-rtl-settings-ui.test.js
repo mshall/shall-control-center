@@ -320,9 +320,13 @@ test('V6.5 RTL static contract: locale-aware sidebar, RTL CSS and Settings searc
   assert.ok(SOURCE.includes('id="v3-settings-search-clear"'), 'settings clear control is rendered');
   assert.ok(SOURCE.includes('id="v3-settings-search-status"'), 'settings result status is rendered');
   for (const id of ['account', 'appearance', 'updates', 'language', 'mode-guide']) assert.ok(SOURCE.includes(`data-settings-section="${id}"`) || SOURCE.includes(`data-settings-section=\"${id}\"`) || SOURCE.includes(`'${id}'`), `settings section ${id} is indexed`);
-  for (const sel of ['html[dir="rtl"] .sidebar-entry', 'html[dir="rtl"] .sidebar-chevron', '.settings-search', '[data-settings-section][hidden]']) {
+  for (const sel of ['.settings-search', '[data-settings-section][hidden]']) {
     assert.ok(CSS.includes(sel), `RTL/search CSS ships ${sel}`);
   }
+  // SW-406 (W387-F4): the sidebar now mirrors with logical properties instead of the
+  // html[dir="rtl"] .sidebar-entry / .sidebar-chevron overrides that used to be pinned here.
+  assert.ok(CSS.includes('.sidebar-entry {') && CSS.includes('text-align: start'), 'sidebar entry alignment is logical (mirrors in RTL)');
+  assert.ok(CSS.includes('.sidebar-chevron {') && CSS.includes('margin-inline-start: auto'), 'sidebar chevron uses logical margin');
   const cssTail = CSS.slice(CSS.indexOf('V6.5 unified sidebar IA'));
   assert.ok(cssTail.includes('var(--') && !/#[0-9a-fA-F]{3,8}\s*[;,)]/.test(cssTail), 'appended RTL/search CSS uses theme tokens only');
   assert.ok(!cssTail.includes('url(') && !cssTail.includes('@import'), 'no external assets in appended CSS');

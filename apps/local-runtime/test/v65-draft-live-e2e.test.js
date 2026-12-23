@@ -521,7 +521,9 @@ test('V6.5 draft live E2E — real Chromium + loopback IdP + deterministic worke
     assert.deepEqual(seedRows.map((r) => r.id), [a.id, b.id, c.id], 'UI rows: running first, then queuePosition 1..2');
     assert.deepEqual(seedRows.map((r) => r.order), ['#1', '#2', '#3']);
     assert.deepEqual(seedRows.map((r) => r.status), ['running', 'queued', 'queued']);
-    assert.deepEqual(seedRows.map((r) => r.statusLabel), ['Running', 'Queued', 'Queued']);
+    // SW-406: queue badges show the STATUS_SEMANTICS label (raw status stays on
+    // data-queue-status); statusLabel is read from the .status element text.
+    assert.deepEqual(seedRows.map((r) => r.statusLabel), ['In Progress', 'Pending', 'Pending']);
     assert.deepEqual(seedRows.map((r) => r.preview), [A_TEXT, B_TEXT, C_TEXT], 'queue row previews carry the exact prompt text');
     assert.deepEqual(seedRows.map((r) => r.title), [A_TITLE, B_TITLE, C_TITLE]);
     assert.deepEqual(control.started, [a.id], 'only A was claimed by the scheduler (project lane concurrency 1)');
