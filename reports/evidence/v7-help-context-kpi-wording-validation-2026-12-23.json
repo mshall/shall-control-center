@@ -498,11 +498,63 @@
     "Pre-fix sensitivity uses git objects at 8c7a0a47^ (v1.4.0); the fix parent must exist in local git history.",
     "The secret scan is the repository's current-tree scanner (not a history scan and not a substitute for GitHub secret scanning).",
     "Only the help-focused suite, the new validation file, shall-product package tests, the coverage CLI and the secret scan were run; the full repository suite was not run by this slice.",
-    "Historical pins/docs and existing evidence were not rewritten; only the three new files were added."
+    "Historical pins/docs and existing evidence were not rewritten; only the three new files were added.",
+    "SW-551 pin-refresh addendum after w548: only the live v3-client hash/bytes were re-pinned (6430b63c... 2,522,725 B -> 1d14cca5... 2,526,888 B); the w545 snapshot claims and shippedKpi stay as recorded; no help source or review-state change."
   ],
   "nextActions": [
     "Integrate the three new files only; keep the commit additive.",
     "Keep Help RED / unreviewed — the wording fix does not change 18 critical / 0 independent / benchmark unreviewed / coverage RED / releaseReady:false.",
     "After merge to main, run the normal R01 real-source-manifest refresh outside this validation's scope."
-  ]
+  ],
+  "pinRefreshW551": {
+    "by": "w551-help-pins",
+    "task": "SW-551 / H08 / R05",
+    "branch": "swarm/v7-help-pins-after-w548",
+    "worktree": ".worktrees/worker-551-help-pins",
+    "baseCommit": "b38e336c6051cb3461f75649ebd5b32d55abbbcb",
+    "asOf": "2026-12-23",
+    "supersedes": "no w545 validation claim is rewritten: the shippedKpi / claims snapshot stays as recorded at base 53973518 (v3-client 6430b63c..., 2,522,725 bytes); this addendum records the current w551 v3-client pin after w548",
+    "reason": "w548 (3181aa43, merged b38e336c) changed only the Project Health CI current/latest + delivery freshness validator in apps/local-runtime/src/v3-client.js, moving it from 6430b63c... (2,522,725 bytes) to 1d14cca5... (2,526,888 bytes): v7PhCheckedPayload only. The SW-545 validation test live v3-client literal went stale; SW-551 re-pinned only that literal and kept the fix-parent snapshot hash as history. No help source, KPI markup, counts or review state changed.",
+    "v3Client": {
+      "path": "apps/local-runtime/src/v3-client.js",
+      "snapshotSha256": "6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536",
+      "snapshotBytes": 2522725,
+      "snapshotEqualsFixParent": true,
+      "beforeSha256": "6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536",
+      "afterSha256": "1d14cca5faadf84bbc0f9bae033d48420c8c1d966b2c50e2102c7f1babac1ed3",
+      "beforeBytes": 2522725,
+      "bytes": 2526888,
+      "commit": "3181aa43d3f70b5185fe07a982a5e6f2b345442d",
+      "merge": "b38e336c6051cb3461f75649ebd5b32d55abbbcb",
+      "summary": "v7PhCheckedPayload CI current/latest tie + delivery undated/future tally; no DOM control, help hook, help id or KPI markup change."
+    },
+    "unchangedClaims": {
+      "helpSourceSha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad",
+      "helpSourceBytes": 455747,
+      "helpSourceVersion": "1.4.1",
+      "kpiMarkupCount": 1,
+      "counts": {
+        "totalControls": 935,
+        "withHelpHook": 898,
+        "missingHelpHooks": 37,
+        "helpHookCoveragePercent": 96.04,
+        "questionMarkTriggerCount": 102
+      },
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "criticalWithIndependentReview": 0,
+      "benchmarkReviewed": false,
+      "coverageOk": false
+    },
+    "testsAfter": {
+      "helpSuite": {
+        "files": 21,
+        "tests": 122,
+        "pass": 111,
+        "fail": 0,
+        "skipped": 11,
+        "exit": 0
+      }
+    }
+  }
 }

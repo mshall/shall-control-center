@@ -15,8 +15,10 @@
 //   - reviewed:false, every verifiedAt/verifiedBaseline null, 18 critical /
 //     0 independent review, benchmark unreviewed, coverage gate RED;
 //   - H08: 935 / 898 / 37 / 96.04% RED / 102 ? triggers unchanged, and the
-//     committed H08 inventory + v3-client are byte-identical to the pre-fix
-//     commit parent;
+//     committed H08 inventory is byte-identical to the pre-fix commit parent;
+//     at the w545 snapshot v3-client was byte-identical to that parent too,
+//     before w548 changed only its Project Health CI/delivery validator
+//     (re-pinned by SW-551; no help/hook change);
 //   - search: all 11 w525 rows reproduce with the same totals/top/score/no
 //     locale fallback in both the pre-fix and the fixed source;
 //   - pre-fix sensitivity: the same wording checks fail on v1.4.0 (old
@@ -53,6 +55,10 @@ const H08_VALIDATION_PATH = join(
   'reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json',
 );
 const W525_VALIDATION_REL = 'reports/evidence/v7-help-new-ui-dedicated-content-validation-2026-12-23.json';
+const KPI_VALIDATION_PATH = join(
+  REPO_ROOT,
+  'reports/evidence/v7-help-context-kpi-wording-validation-2026-12-23.json',
+);
 const HELP_BUILDER = join(REPO_ROOT, 'scripts/build-help-bundle.mjs');
 const COVERAGE_CLI = join(REPO_ROOT, 'scripts/check-help-coverage.mjs');
 
@@ -66,8 +72,12 @@ const HELP_SOURCE_SEMANTIC_SHA = '607cd49e59177237473504f35f30ceb65519113d250415
 const PRE_FIX_SOURCE_BYTES = 454661;
 const PRE_FIX_SOURCE_SHA = 'b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a';
 const PRE_FIX_SEMANTIC_SHA = 'e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370';
-const CLIENT_SHA = '6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536';
-const CLIENT_BYTES = 2522725;
+const CLIENT_SHA = '1d14cca5faadf84bbc0f9bae033d48420c8c1d966b2c50e2102c7f1babac1ed3';
+const CLIENT_BYTES = 2526888;
+// Historical snapshot at the w545 validation (and the SW-525 fix parent);
+// w548 later changed only the Project Health CI/delivery validator.
+const CLIENT_SHA_AT_W545 = '6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536';
+const CLIENT_BYTES_AT_W545 = 2522725;
 const INVENTORY_SHA = '47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78';
 
 const KPI_LABEL = 'Current requirements observed';
@@ -95,6 +105,7 @@ const PRE_FIX_INDEX = buildHelpIndex(PRE_FIX);
 const CLIENT = readFileSync(CLIENT_PATH, 'utf8');
 const INVENTORY = JSON.parse(readFileSync(INVENTORY_PATH, 'utf8'));
 const H08_VALIDATION = JSON.parse(readFileSync(H08_VALIDATION_PATH, 'utf8'));
+const KPI_VALIDATION = JSON.parse(readFileSync(KPI_VALIDATION_PATH, 'utf8'));
 const W525_VALIDATION_PRE_FIX = JSON.parse(gitShowText(`${FIX_COMMIT}^:${W525_VALIDATION_REL}`));
 
 function contextQualityArticle(source) {
@@ -228,11 +239,24 @@ test('SW-545 source identity — v1.4.1 is 455747 bytes / fbe11368…, semantic 
   assert.equal(PRE_FIX.version, '1.4.0');
   assert.equal(helpSourceHash(PRE_FIX), PRE_FIX_SEMANTIC_SHA);
 
-  // The shipped client and the committed H08 inventory are byte-identical to the
-  // fix parent: the wording refresh changed no product source or inventory file.
+  // The shipped client matches the current actual pin. At the w545 validation
+  // snapshot (and the SW-525 fix parent) it was byte-identical; w548 later
+  // changed only the Project Health CI/delivery validator, so the historical
+  // snapshot hash is pinned separately. The committed H08 inventory is still
+  // byte-identical to the fix parent.
   assert.equal(sha256(CLIENT), CLIENT_SHA);
   assert.equal(Buffer.byteLength(CLIENT), CLIENT_BYTES);
-  assert.equal(sha256(gitShowBuffer(`${FIX_COMMIT}^:apps/local-runtime/src/v3-client.js`)), CLIENT_SHA);
+  assert.equal(Buffer.byteLength(gitShowBuffer(`${FIX_COMMIT}^:apps/local-runtime/src/v3-client.js`)), CLIENT_BYTES_AT_W545);
+  assert.equal(sha256(gitShowBuffer(`${FIX_COMMIT}^:apps/local-runtime/src/v3-client.js`)), CLIENT_SHA_AT_W545);
+  // The w545 validation snapshot stands as history; SW-551's addendum pins the
+  // current v3-client bytes after w548 without rewriting the w545 claims.
+  assert.equal(KPI_VALIDATION.shippedKpi.sha256, CLIENT_SHA_AT_W545);
+  assert.equal(KPI_VALIDATION.shippedKpi.bytes, CLIENT_BYTES_AT_W545);
+  assert.equal(KPI_VALIDATION.pinRefreshW551.v3Client.snapshotSha256, CLIENT_SHA_AT_W545);
+  assert.equal(KPI_VALIDATION.pinRefreshW551.v3Client.snapshotBytes, CLIENT_BYTES_AT_W545);
+  assert.equal(KPI_VALIDATION.pinRefreshW551.v3Client.afterSha256, CLIENT_SHA);
+  assert.equal(KPI_VALIDATION.pinRefreshW551.v3Client.bytes, CLIENT_BYTES);
+  assert.equal(KPI_VALIDATION.pinRefreshW551.unchangedClaims.helpSourceSha256, HELP_SOURCE_SHA);
   assert.equal(sha256(readFileSync(INVENTORY_PATH)), INVENTORY_SHA);
   assert.equal(
     sha256(gitShowBuffer(`${FIX_COMMIT}^:reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json`)),

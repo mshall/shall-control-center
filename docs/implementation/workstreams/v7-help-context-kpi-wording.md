@@ -5,6 +5,7 @@
 > **Task:** SW-538 / H01–H08 / SW-525-F1 (Low, Context Quality documentation wording)
 > **Branch:** `swarm/v7-help-context-kpi-wording` · **Worktree:** `.worktrees/worker-538-help-wording` · **Base:** `5ff0e8eef2f505a790afccfcfed7eb75502b310d` (`5ff0e8ee`)
 > **Timeline:** tree `tree-5b69afa374319480` · **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · darwin arm64
+> **Superseded pin note (SW-551 after w548):** this w538 record stays historical — it did not touch `v3-client.js` (then `6430b63c…`, 2,522,725 B); w548 (`3181aa43`, merged `b38e336c`) later moved it to `1d14cca5…` (2,526,888 B) with no help/hook change. Current pins are in `v7-help-pins-after-w548.md`.
 
 ## 1. Scope (modified files only; one new doc)
 

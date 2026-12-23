@@ -5,6 +5,7 @@
 > **Task:** SW-545 / H01–H08 / SW-525-F1 / R05 · **Validated fix:** w538 SW-538 / H01–H08 / SW-525-F1 (`8c7a0a47551bf31a948f2555a3784d2bae2ba319`, merged by `53973518a6e00ba258e73dbbb1dedce019a06426`)
 > **Branch:** `swarm/v7-help-context-kpi-wording-validation` · **Worktree:** `.worktrees/worker-545-help-wording-audit` · **Base:** `53973518a6e00ba258e73dbbb1dedce019a06426`
 > **Timeline:** tree `tree-5b69afa374319480`, task `SW-545/H01-H08/SW-525-F1/R05` · **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · darwin arm64
+> **Superseded pin note (SW-551 after w548):** this w545 validation record stays historical — w548 (`3181aa43`, merged `b38e336c`) later moved `v3-client.js` from the w545 snapshot `6430b63c…` (2,522,725 B) to `1d14cca5…` (2,526,888 B, Project Health CI/delivery validator only). Help source v1.4.1 `fbe11368…`, KPI wording, counts and review state are unchanged; see `v7-help-pins-after-w548.md`.
 
 **Verdict for the Lead:** the w538 wording fix holds under a fresh, independent,
 read-only check derived from the current source, git objects and the real

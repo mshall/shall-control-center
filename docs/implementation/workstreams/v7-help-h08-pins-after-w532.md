@@ -5,6 +5,7 @@
 > **Task:** SW-534 / H08 / R05 · **Timeline:** tree `tree-5b69afa374319480` · **Worker:** `w534-help-pins`
 > **Branch:** `swarm/v7-help-h08-pins-after-w532` · **Worktree:** `.worktrees/worker-534-help-pins` · **Base:** `d06b9077ef08bbeef9267a760be5b67c178388f5` (`d06b9077`, merge of w532)
 > **Predecessor pin state:** `v7-help-new-ui-triggers-and-select-hook.md` (SW-527) · **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · darwin arm64
+> **Superseded for current pins (SW-551 after w548):** this w534 record stays historical — w548 (`3181aa43`, merged `b38e336c`) moved `v3-client.js` from `6430b63c…` (2,522,725 B) to `1d14cca5…` (2,526,888 B) with no DOM control, hook spec, help id or help source change; H08 stays **935 / 898 / 37 / 96.04% RED / 102 `?` triggers**, 264 specs. Current pins and the new `pinRefreshW551` block are in `v7-help-pins-after-w548.md`.
 
 ## 1. Why this refresh was needed
 
