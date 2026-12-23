@@ -1,0 +1,663 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p106-plugin-health-adapter-validation-2026-12-23",
+  "kind": "v7-p106-plugin-health-adapter-independent-validation",
+  "title": "V7.1 P1-06 \u2014 independent validation of the read-only plugin health adapter (SW-419)",
+  "workstream": "V10 P1-06 \u2014 independent plugin health adapter validation (SW-419 / P1-06 / R05)",
+  "task": "SW-419/P1-06/R05",
+  "timelineTask": "SW-419/P1-06/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w419-plugin-adapter-validation",
+  "branch": "swarm/v7-p106-plugin-health-adapter-validation",
+  "baseCommit": "d12e41fadb9580ea817cdf9032b7c80fe44ca4fd",
+  "validatedSourceCommit": "d12e41fadb9580ea817cdf9032b7c80fe44ca4fd",
+  "worktree": ".worktrees/worker-419-plugin-adapter-validation",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED \u2014 PASS WITH OPEN FINDINGS (F1-F6, G1-G4); validation only, no source changed",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T04:09:29Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p106-plugin-health-adapter-validation.test.js",
+    "docs/implementation/workstreams/v7-p106-plugin-health-adapter-validation.md",
+    "reports/evidence/v7-p106-plugin-health-adapter-validation-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/pluginHealthAdapter.js",
+    "packages/shall-product/src/pluginConnectionState.js",
+    "packages/shall-product/src/pluginHealth.js",
+    "packages/shall-plugins/src/connection-store.js",
+    "packages/shall-plugins/src/connection-lifecycle.js",
+    "packages/shall-plugins/src/catalog.js",
+    "packages/shall-plugins/src/adapters.js",
+    "apps/local-runtime/src/app.js (pluginConnectionFilterStateToScope ~12422, pluginConnectionProviderStatus ~12546, adapter wiring read-only text check)",
+    "apps/local-runtime/src/v3-client.js (text check only)",
+    "apps/local-runtime/test/v7-p106-plugin-health-adapter.test.js",
+    "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+    "docs/implementation/workstreams/v7-p106-plugin-health-adapter.md",
+    "docs/implementation/workstreams/v7-p106-plugin-health-state-alignment.md",
+    "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md"
+  ],
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "tempSqlite": "mkdtemp under os.tmpdir(); runtime.sqlite with plugins(id TEXT PK, enabled INTEGER): git=1, docker=0, sqlite=1, synthetic-not-in-catalog=1; opened readOnly:true by the adapter via dbPath and also supplied as a readOnly DatabaseSync handle with setAuthorizer + SQL spy",
+    "tempDataDir": true,
+    "tempConnectionStore": "real writeConnectionStoreFile -> <tempDir>/plugin-connections.json with 7 provider scopes; real record shape (scope, providerId, status, credential fields, account)",
+    "fixtures": "synthetic connection records only: valid verified (positive control), invalid expiry, expired TTL, revoked, needsReconnect, missing expiry (identity verified), identity-unverified valid credential; onedrive from provider configured:false; local health source has git/docker records only",
+    "receipts": "no receipts / [] / fixture+simulated+mock+non-live+invalid / one explicit valid receipt / liveReceiptsFromCatalogSnapshot(catalog)",
+    "network": "none; globalThis.fetch replaced by a counting throw stub during the pipeline; static ESM import allowlist",
+    "spawn": "none; static scan for child_process/worker_threads and spawn/exec/fork calls",
+    "authorization": "adapter is unwired and performs no authz; no route/session was exercised (text-only check of app.js/v3-client.js)",
+    "realVendorCredentials": 0,
+    "realVendorNetworkCalls": 0,
+    "pluginActionsInvoked": 0
+  },
+  "observations": {
+    "catalog": {
+      "catalogEntries": 40,
+      "reportRows": 40,
+      "rowIdsEqualCatalogOrder": true,
+      "implementationCounts": {
+        "local-adapter": 7,
+        "oauth-flow": 8,
+        "credential-gated": 25,
+        "declared": 0,
+        "not-implemented": 0,
+        "unknown": 0
+      },
+      "waveCounts": [
+        8,
+        9,
+        4,
+        19
+      ],
+      "invalidCatalogEntries": 0,
+      "schema": "shall.pluginHealthAdapter.v1",
+      "version": 1,
+      "readOnly": true,
+      "frozen": true
+    },
+    "mainFixture": {
+      "sqliteRegistryRows": 4,
+      "sqliteRegistryRowsIds": [
+        "git",
+        "docker",
+        "sqlite",
+        "synthetic-not-in-catalog"
+      ],
+      "installedSnapshot": [
+        {
+          "id": "docker",
+          "enabled": false,
+          "installed": true
+        },
+        {
+          "id": "git",
+          "enabled": true,
+          "installed": true
+        },
+        {
+          "id": "sqlite",
+          "enabled": true,
+          "installed": true
+        },
+        {
+          "id": "synthetic-not-in-catalog",
+          "enabled": true,
+          "installed": true
+        }
+      ],
+      "persistedConnectionRecords": 7,
+      "providersSnapshot": 8,
+      "selectedConnections": 7,
+      "canonicalProviders": 8,
+      "canonicalStates": {
+        "verified": 1,
+        "unknown": 2,
+        "expired": 1,
+        "revoked": 1,
+        "reauth_required": 1,
+        "available": 1,
+        "config_required": 1
+      },
+      "reportStateCounts": {
+        "available": 1,
+        "enabled": 1,
+        "connected": 1,
+        "verified": 1,
+        "limited": 0,
+        "expired": 3,
+        "configuration-required": 26,
+        "unavailable": 0,
+        "unknown": 7
+      },
+      "stateCountSum": 40,
+      "canonicalMapping": [
+        {
+          "providerId": "github",
+          "case": "valid future expiry + identity verified (positive control)",
+          "canonicalState": "verified",
+          "canonicalReason": "identity_verified",
+          "rowState": "verified",
+          "rowReason": "identity_verified"
+        },
+        {
+          "providerId": "gitlab",
+          "case": "invalid expiry text",
+          "canonicalState": "unknown",
+          "canonicalReason": "credential_expiry_invalid",
+          "rowState": "unknown",
+          "rowReason": "connection_status_unrecognized"
+        },
+        {
+          "providerId": "gmail",
+          "case": "expired TTL",
+          "canonicalState": "expired",
+          "canonicalReason": "credential_expired",
+          "rowState": "expired",
+          "rowReason": "credential_expired"
+        },
+        {
+          "providerId": "slack",
+          "case": "revoked:true",
+          "canonicalState": "revoked",
+          "canonicalReason": "credential_revoked",
+          "rowState": "expired",
+          "rowReason": "credential_revoked"
+        },
+        {
+          "providerId": "dropbox",
+          "case": "needsReconnect:true",
+          "canonicalState": "reauth_required",
+          "canonicalReason": "reconnect_required",
+          "rowState": "expired",
+          "rowReason": "reconnect_required"
+        },
+        {
+          "providerId": "google-drive",
+          "case": "Connected identity-verified with no expiry",
+          "canonicalState": "unknown",
+          "canonicalReason": "credential_expiry_missing",
+          "rowState": "unknown",
+          "rowReason": "connection_status_unrecognized"
+        },
+        {
+          "providerId": "linear",
+          "case": "valid future expiry, identity unverified",
+          "canonicalState": "available",
+          "canonicalReason": "identity_not_verified",
+          "rowState": "connected",
+          "rowReason": "identity_not_verified"
+        },
+        {
+          "providerId": "onedrive",
+          "case": "provider configured:false, no record",
+          "canonicalState": "config_required",
+          "canonicalReason": "provider_not_configured",
+          "rowState": "configuration-required",
+          "rowReason": "provider_not_configured"
+        }
+      ],
+      "negativeCasesEverVerified": false,
+      "canonicalEqualsIndependentDerive": true,
+      "localRows": {
+        "git": "enabled (enabled from SQLite)",
+        "docker": "available (enabled=false from SQLite)",
+        "sqlite": "unknown (health_record_missing; installed true/enabled true)",
+        "playwright": "unknown (no health record)",
+        "kubernetes": "unknown (no health record)",
+        "blender": "unknown (no health record)",
+        "ollama": "unknown (no health record)"
+      }
+    },
+    "readOnly": {
+      "sqlStatement": "SELECT id, enabled FROM plugins ORDER BY id",
+      "preparedStatements": 1,
+      "authorizerActionCodesObserved": [
+        "SQLITE_SELECT",
+        "SQLITE_READ"
+      ],
+      "authorizerAllowsOnlySelectReadFunction": true,
+      "writeAttemptOnSameHandleRejected": "not authorized",
+      "directoryFilesBefore": [
+        "plugin-connections.json",
+        "runtime.sqlite"
+      ],
+      "directoryFilesAfter": [
+        "plugin-connections.json",
+        "runtime.sqlite"
+      ],
+      "sha256BytesUnchanged": true,
+      "fileModesUnchanged": true,
+      "noSqliteSidecars": true,
+      "chmodReadOnlyDirectoryAndFilesSucceed": true,
+      "chmodModesUsed": {
+        "dir": "0555",
+        "files": "0444"
+      },
+      "sourceOpen": "DatabaseSync(dbPath, { readOnly: true })",
+      "sourceWrites": "none"
+    },
+    "receipts": {
+      "noReceipts": {
+        "liveVerifiedCount": 0,
+        "liveVerifiedTotal": 40,
+        "liveVerifiedLabel": "0/40 live verified",
+        "acceptedLiveReceipts": 0,
+        "liveEvidenceSourceStatus": "missing",
+        "allRowsLiveStatus": "unknown"
+      },
+      "emptyReceiptArray": {
+        "liveVerifiedCount": 0,
+        "acceptedLiveReceipts": 0,
+        "liveEvidenceSourceStatus": "ok",
+        "allRowsLiveStatus": "not-verified"
+      },
+      "fixtureOnly": {
+        "receipts": 11,
+        "acceptedLiveReceipts": 0,
+        "liveVerifiedCount": 0,
+        "allRejected": true,
+        "rejectionReasons": [
+          "fixture_never_counts",
+          "kind_not_live",
+          "not_explicitly_live",
+          "outcome_not_passed",
+          "action_not_declared",
+          "missing_evidence",
+          "invalid_verified_at"
+        ]
+      },
+      "explicitValidPlusFixtures": {
+        "receipts": 12,
+        "acceptedLiveReceipts": 1,
+        "rejectedLiveReceipts": 11,
+        "liveVerifiedCount": 1,
+        "liveVerifiedLabel": "1/40 live verified",
+        "acceptedIds": [
+          "github"
+        ],
+        "receiptId": "receipt-w419-live-1",
+        "actionId": "repos.list"
+      },
+      "catalogSnapshotBaseline": {
+        "receipts": 5,
+        "liveVerifiedCount": 5,
+        "liveVerifiedLabel": "5/40 live verified",
+        "ids": [
+          "docker",
+          "git",
+          "ollama",
+          "playwright",
+          "sqlite"
+        ],
+        "source": "liveReceiptsFromCatalogSnapshot(CATALOG_ENTRIES)",
+        "note": "dated catalog snapshot asOf 2026-12-21, not a fresh vendor call"
+      },
+      "connectionVerifiedAddsLiveCount": false
+    },
+    "redaction": {
+      "markersAssembledAtRuntime": [
+        "ghp_ token",
+        "refresh token marker",
+        "owner marker",
+        "workspace marker"
+      ],
+      "markersAbsentFrom": [
+        "mapped output",
+        "mapped.input",
+        "bundle",
+        "bundle.provenance",
+        "canonical"
+      ],
+      "rawFieldNamesAbsent": [
+        "accessToken",
+        "refreshToken",
+        "clientSecret"
+      ],
+      "redactedMarkerPresent": true,
+      "surfacesWithRedaction": [
+        "account label/username/email/subject",
+        "connection id",
+        "requested/granted scopes",
+        "health error message/remedy",
+        "receipt id/evidence/source"
+      ],
+      "bundleContainsOwnerOrWorkspaceMarkers": false
+    },
+    "clock": {
+      "missingNowErrors": [
+        "plugin_health/missing_now",
+        "plugin_health/missing_now",
+        "plugin_health/missing_now",
+        "plugin_health/missing_now"
+      ],
+      "invalidNowErrors": [
+        "plugin_health/invalid_now",
+        "plugin_health/invalid_now",
+        "plugin_health/invalid_now"
+      ],
+      "isoMsDateByteIdentical": true,
+      "sameSourcesSameNowByteIdentical": true,
+      "expiryBoundary": {
+        "nowEqualsExpiry": "expired",
+        "oneMsBeforeExpiry": "verified",
+        "reasonAtBoundary": "credential_expired"
+      },
+      "laterNowAtExpiryPlus1h": {
+        "expiredRowCount": 5,
+        "githubCanonical": "expired",
+        "linearCanonical": "expired",
+        "gitlabCanonical": "unknown",
+        "googleDriveCanonical": "unknown"
+      },
+      "epochZero": {
+        "asOf": "1970-01-01T00:00:00.000Z",
+        "githubCanonical": "verified",
+        "expiryStatus": "valid"
+      },
+      "adapterHasDateNow": false,
+      "adapterHasEmptyNewDate": false,
+      "adapterHasPerformanceNow": false,
+      "adapterHasMathRandom": false,
+      "adapterHasTimers": false,
+      "adapterReadsProcessEnv": false
+    },
+    "networkSpawn": {
+      "importSpecifiers": [
+        "../../../packages/shall-plugins/src/adapters.js",
+        "../../../packages/shall-plugins/src/catalog.js",
+        "../../../packages/shall-plugins/src/connection-lifecycle.js",
+        "../../../packages/shall-plugins/src/connection-store.js",
+        "../../../packages/shall-product/src/pluginConnectionState.js",
+        "../../../packages/shall-product/src/pluginHealth.js",
+        "node:path",
+        "node:sqlite"
+      ],
+      "forbiddenModuleImportsAbsent": [
+        "http",
+        "https",
+        "net",
+        "tls",
+        "dgram",
+        "dns",
+        "child_process",
+        "worker_threads",
+        "cluster"
+      ],
+      "fetchCallsObserved": 0,
+      "adapterHasFetch": false,
+      "adapterHasSpawnExecFork": false,
+      "adapterHasFsWriteApi": false,
+      "adapterHasMutatingSql": false,
+      "adapterHasRunOrExecStatement": false,
+      "appImportsAdapter": false,
+      "clientImportsAdapter": false,
+      "appContainsPluginHealthRoute": false
+    },
+    "tamperAndMissing": [
+      {
+        "case": "missing plugin-connections.json",
+        "result": "connectionStoreExists=false; connections=[]; 40 rows; all 8 OAuth-flow rows unknown (provider_configuration_unknown); 0 Verified"
+      },
+      {
+        "case": "missing dataDir",
+        "result": "connectionStoreExists=false; connections=[]"
+      },
+      {
+        "case": "corrupt JSON",
+        "result": "connections.ok=false; error.code=store_corrupt; provenance connections.status=error; OAuth rows unknown; 40 rows; SQLite installed row still enabled=true"
+      },
+      {
+        "case": "unsupported store version 999",
+        "result": "error.code=store_invalid_format; error source; 0 Verified"
+      },
+      {
+        "case": "zero-byte store file",
+        "result": "error.code=store_invalid_size; error source"
+      },
+      {
+        "case": "symlinked store file",
+        "result": "error.code=store_not_regular_file; not followed"
+      },
+      {
+        "case": "two user/workspace pairs without scope",
+        "result": "error.code=connection_scope_ambiguous; 40 rows; 0 Verified; with selected scope -> 1 connection resolved"
+      },
+      {
+        "case": "record.providerId != outer scope providerId",
+        "result": "dropped; observed.connectionStoreWarnings includes connection_provider_mismatch; connections=[]; all OAuth rows unknown"
+      },
+      {
+        "case": "missing dbPath",
+        "result": "throws PluginHealthAdapterError plugin_health/sqlite_open_failed"
+      },
+      {
+        "case": "no plugins table",
+        "result": "installed.ok=false; error.code=plugin_registry_unavailable; installed.status=error; 40 rows; 0 Verified/Available; local rows unknown"
+      },
+      {
+        "case": "plugins table missing enabled column",
+        "result": "installed.ok=false; error.code=plugin_registry_unavailable; 40 rows; 0 Verified"
+      }
+    ],
+    "unwired": {
+      "appImportsAdapter": false,
+      "clientImportsAdapter": false,
+      "routeRegistered": false
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "title": "Persisted record.scope is not validated against the selected scope; a tampered record carrying another principal's scope is included",
+      "sourceRefs": [
+        "apps/local-runtime/src/pluginHealthAdapter.js:484-499 (flattenPersistedConnectionStore)",
+        "apps/local-runtime/src/app.js:12422-12438 (pluginConnectionFilterStateToScope)"
+      ],
+      "evidence": "Outer selected scope = synthetic-owner-w419 / synthetic-workspace-w419; a record inside that scope entry carries scope {userKey:'victim-owner-w419', workspaceId:'victim-workspace-w419'}. loadPluginHealthSources({dataDir, scope}) returns 1 connection whose scope is the foreign one; buildPluginHealthBundle yields github row state=verified with account label 'victim synthetic account'. A record with no record.scope is likewise kept. The runtime hydration filter (pluginConnectionFilterStateToScope) requires record.scope.userKey/workspaceId === selected scope and would drop both.",
+      "impact": "A tampered/corrupt local plugin-connections.json could attribute another principal's connection record (state and account label) to the selected scope's health report. Preconditions: local 0600 file tampering; adapter is unwired (no HTTP route exists), so there is no live exploit path today.",
+      "remedy": "Mirror the runtime filter in flattenPersistedConnectionStore: require record.scope.userKey === selected userKey and record.scope.workspaceId === selected workspaceId (and providerId === scope providerId) before adding a record; warn/drop mismatches (connection_scope_mismatch).",
+      "validationTest": "finding F1 (open): persisted record.scope is not checked against the selected scope \u2014 a tampered record from another scope is included",
+      "status": "OPEN \u2014 validation-only task, no source edited"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "title": "chooseConnection status parity: 'Limited Access' (and reauth aliases) are not recognised for selection, so the adapter can pick a Verified record where evaluatePluginHealth picks Limited",
+      "sourceRefs": [
+        "apps/local-runtime/src/pluginHealthAdapter.js:654-684 (isLimitedStatusKey, chooseConnection)",
+        "packages/shall-product/src/pluginHealth.js:562-595 (connectionStatusFacts, chooseConnection)"
+      ],
+      "evidence": "Two active github records, both isDefault:false: first status 'Limited Access' with requestedScopes [read,write], grantedScopes [read], missingScopes [write]; second plain Connected + identity verified + future expiry. Adapter selects conn_github_connected_w419 -> report row state=verified. evaluatePluginHealth on the same raw connection list selects the first record -> row state=limited. derivePluginConnectionState('Limited Access' record, {now, providerConfigured:true}).state = limited. Adapter isLimitedStatusKey lacks 'limited access' and its reconnect-status selection recognises only exact 'reconnect required' (not 'reauthentication required' etc.).",
+      "impact": "With more than one active connection per provider the adapter can overstate: Verified where the canonical/evaluator choice for the record it would select is Limited. Requires the non-default 'Limited Access' record to precede a connected one. Single-record limited paths are correct.",
+      "remedy": "Use the same status sets as the canonical/evaluator contract for selection (include 'limited access' and the reauth status aliases), or export/reuse one shared selection helper.",
+      "validationTest": "finding F2 (open): chooseConnection parity gap for the canonical \"Limited Access\" status can select a Verified record where the evaluator selects Limited",
+      "status": "OPEN \u2014 validation-only task, no source edited"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "title": "A chosen record with no status and providerConfigured:true is canonical available/provider_configured_no_account but the row is projected Connected/identity_not_verified",
+      "sourceRefs": [
+        "apps/local-runtime/src/pluginHealthAdapter.js:737-744 (projectChosenConnection state === 'available')",
+        "packages/shall-product/src/pluginConnectionState.js:441-456 (status-less record honours providerConfigured)"
+      ],
+      "evidence": "Record with its status field removed (other fields valid, expiry future, identity verified) + providers [{providerId:'github', configured:true}]: adapter canonical entry = state available, reason provider_configured_no_account; report row = state connected, reason identity_not_verified, account label present. Both are non-Verified, but the row contradicts the adapter's own canonical list.",
+      "impact": "A malformed/tampered persisted record without status can be displayed as a Connected account when the canonical entry says the provider is merely configured with no active account. No Verified overstatement.",
+      "remedy": "Project available to Connected only when canonical.reason === 'identity_not_verified'; otherwise project provider_configured_no_account as Available or keep the row Unknown.",
+      "validationTest": "finding F3 (open): a chosen record with no status and providerConfigured:true is canonical available/provider_configured_no_account but the row is projected Connected",
+      "status": "OPEN \u2014 validation-only task, no source edited"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "title": "Canonical-Unknown rows lose the precise canonical reason: row.connectionState/reason/summary/sourceIssue say connection_status_unrecognized instead of credential_expiry_*",
+      "sourceRefs": [
+        "apps/local-runtime/src/pluginHealthAdapter.js:748, 876-885 (projection status Unknown; canonical list keeps precise reason)",
+        "packages/shall-product/src/pluginHealth.js:986-988, 1114-1134 (re-derivation over the projected record)"
+      ],
+      "evidence": "Three cases \u2014 missing expiry, invalid expiry text, unanchored expiresIn \u2014 are canonical unknown with reasons credential_expiry_missing / credential_expiry_invalid / credential_expiry_unanchored. In the report each row.state is unknown but row.reason and row.connectionState.reason are connection_status_unrecognized, row.sourceIssue.message is 'The connection status was not recognized.', row.summary mentions an unrecognized status. The precise reason survives only in bundle.canonical.providers[].",
+      "impact": "Honesty (Unknown, never Verified) holds, but row-level reason/summary/remedy guidance imply a malformed status rather than a missing/invalid expiry fact. report.rows[].connectionState is a re-derivation from the projected record, not the canonical entry.",
+      "remedy": "Carry the canonical entry's state/reason/detail into the health row (or make the projection preserve the expiry facts so the evaluator's canonical derivation reproduces the same reason); do not present a second differing connectionState under the same contract name.",
+      "validationTest": "finding F4 (open): canonical-unknown rows show the re-derived projection reason connection_status_unrecognized, not the precise canonical reason",
+      "status": "OPEN \u2014 validation-only task, no source edited"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "title": "Receipt kind/outcome are sliced but not redacted in mapPluginHealthInput output (bundle/report stay clean)",
+      "sourceRefs": [
+        "apps/local-runtime/src/pluginHealthAdapter.js:378-380 (sanitizeReceipt kind/outcome slice only)"
+      ],
+      "evidence": "A receipt with kind=outcome=runtime-assembled ghp_ token: JSON.stringify(mapPluginHealthInput(sources,{now}).input.liveEvidence) includes the token; JSON.stringify(buildPluginHealthBundle(sources,{now})) does not include it (rejected receipts omit kind/outcome; accepted receipts require kind 'live' and outcome 'passed').",
+      "impact": "A secret-shaped caller string in a receipt's kind/outcome field can survive in the public mapPluginHealthInput output; it cannot reach the bundle/report and the evaluator rejects it (kind_not_live). Low, but inconsistent with the adapter's redact-every-mapped-free-text claim.",
+      "remedy": "Run kind/outcome through cleanString(...,40) or accept only the closed value sets so mapped input never echoes unknown free text.",
+      "validationTest": "finding F5 (open): receipt kind/outcome are sliced but not redacted in mapPluginHealthInput output (bundle/report stay clean)",
+      "status": "OPEN \u2014 validation-only task, no source edited"
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "title": "Provider snapshot entries for non-OAuth catalog ids can make a credential-gated row Available (oauth_flow_configured)",
+      "sourceRefs": [
+        "apps/local-runtime/src/pluginHealthAdapter.js:316-342, 827-841 (sanitizeProviderEntries accepts any catalog id)",
+        "packages/shall-product/src/pluginHealth.js:1135-1160 (provider branch for non-connection rows)"
+      ],
+      "evidence": "connections {connections:[], providers:[{providerId:'github',configured:true},{providerId:'aws',configured:true}]} -> aws row state=available, reason=oauth_flow_configured, implementation kind=credential-gated, canonical available/provider_configured_no_account. The real runtime pluginConnectionProviderStatus enumerates only the 8 OAuth flow providers, so this requires a caller-injected/other provider snapshot.",
+      "impact": "A caller-supplied provider snapshot naming a credential-gated integration can make that row claim Available with OAuth-flow wording. Low precondition; not observed for the real runtime provider payload.",
+      "remedy": "Restrict provider snapshot entries to PROVIDER_FLOW_CONFIGS / oauth-flow implementation ids, or require implementation.kind === 'oauth-flow' before the provider-only branch.",
+      "validationTest": "finding F6 (open): provider snapshot entries for non-OAuth catalog ids can mark a credential-gated row Available (oauth_flow_configured)",
+      "status": "OPEN \u2014 validation-only task, no source edited"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "G1",
+      "severity": "gap (known, SW-413 \u00a77)",
+      "summary": "Adapter is unwired: no GET /api/v1/plugins/health, app.js and v3-client.js do not import it. The adapter performs no authz; an owner-only route must resolve the principal/workspace and gate before calling it. SW-382-F2 (client Health Center legacy derivation) is untouched and not revalidated here."
+    },
+    {
+      "id": "G2",
+      "severity": "gap (API ergonomics, fail-closed)",
+      "summary": "Providers-only snapshot is ignored without a connections source: loadPluginHealthSources({providers}) keeps the array, but mapConnectionsSource returns early when connections is absent -> provenance connections.status=missing, github row unknown/connections_source_missing, canonical.providers empty. Callers must pass connections (even {connections:[], providers}) to get Available/Configuration Required."
+    },
+    {
+      "id": "G3",
+      "severity": "gap (observability)",
+      "summary": "Flatten warnings (e.g. connection_provider_mismatch) exist only on loadPluginHealthSources(...).observed.connectionStoreWarnings; bundle.provenance has no connectionStoreWarnings and records dropped by flatten are not counted in provenance.observed.connectionRecordsRaw (0). An assessPluginHealthReadOnly caller cannot see how many records were rejected."
+    },
+    {
+      "id": "G4",
+      "severity": "gap (known limitations re-confirmed)",
+      "summary": "operations source stays missing (no persisted plugin-operation ledger); receipts are explicit-only (no runtime receipt ledger); local health is caller-supplied (no probe); the 5/40 baseline is a dated catalog snapshot (liveReceiptsFromCatalogSnapshot, asOf 2026-12-21), not a fresh vendor call; only the selected connection per provider is mapped; revoked/reauth collapse to row expired, unavailable->unknown, available(identity_not_verified)->connected (precise canonical detail stays in canonical.providers[])."
+    }
+  ],
+  "limits": [
+    "Validation only: no source, existing test, doc, manifest or lockfile edited; F1-F6 remain OPEN. The finding tests assert current (unfixed) behaviour and must be updated with any fix.",
+    "Synthetic only: temp SQLite/dataDir/plugin-connections.json, synthetic connection records and runtime-assembled secret-shaped markers. No app server, HTTP route, browser UI, IdP session, vendor credential, vendor network, plugin action or real OAuth refresh was involved.",
+    "No authz/route validation: the adapter is unwired at base d12e41fa; app.js/v3-client.js were checked as text only (no adapter import, no /api/v1/plugins/health). The owner gate is out of scope until G1 is wired.",
+    "The 'explicit valid receipt' is a synthetic, well-formed caller-supplied receipt record proving the adapter acceptance path, not a real live vendor verification; liveReceiptsFromCatalogSnapshot is the dated 5/40 catalog snapshot.",
+    "Read-only proof is process/OS-level on this machine (sha256, directory listing, file modes, SQLite setAuthorizer + SQL spy, chmod read-only run, fetch stub): it is not a kernel syscall audit.",
+    "Tamper coverage is the listed cases only (missing store/dataDir, corrupt JSON, bad version, zero-byte, symlink, ambiguous scope, provider mismatch, missing dbPath, missing table/column) \u2014 not an exhaustive fuzz of malformed shapes. F1/F3 use tampered/malformed records the runtime hydration/real lifecycle would drop or never produce.",
+    "Line numbers refer to base d12e41fa and can drift after fixes.",
+    "Full-suite results may include known unrelated concurrency flakes (recorded in verification); any evidence/output files rewritten by existing tests were restored before the scoped commit.",
+    "Focused suite counts: 17/17 new validation tests; 98 related tests / 97 pass / 1 opt-in Chromium skip / 0 fail. No real browser run was performed here."
+  ],
+  "verification": {
+    "focusedValidationTest": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-adapter-validation.test.js",
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 456,
+      "note": "last warm run duration_ms 456; earlier cold runs ~5.6 s; repeated runs pass"
+    },
+    "relatedFocusedSuite": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-adapter.test.js apps/local-runtime/test/v7-p106-plugin-health-adapter-validation.test.js apps/local-runtime/test/v7-p106-plugin-health.test.js apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js apps/local-runtime/test/v7-p106-plugin-health-live-e2e.test.js packages/shall-product/test/pluginHealth.test.js packages/shall-product/test/pluginConnectionState.test.js packages/shall-product/test/pluginHealthStateAlignment.test.js",
+      "tests": 98,
+      "pass": 97,
+      "fail": 0,
+      "skipped": 1,
+      "exitCode": 0,
+      "durationMs": 68142,
+      "skipNote": "opt-in Chromium live E2E skipped without SHALL_V7_P106_PLUGIN_HEALTH_E2E=1"
+    },
+    "fullSuite": {
+      "command": "npm test (root: npm test --workspaces --if-present)",
+      "workspaces": 26,
+      "tests": 4119,
+      "pass": 4048,
+      "fail": 6,
+      "skipped": 65,
+      "exitCode": 1,
+      "wallDurationSecondsApprox": 755,
+      "note": "All 17 new validation tests passed inside this run. 6 failures, all unrelated to plugin health: 5 are load/concurrency flakes that pass standalone (helpCenter benchmark warm p95 224.23ms > 200ms; safety.test P0-001/003/005 8s run-state wait timeout; v64-owner-migration ECONNRESET; v7-p001-real-evidence scheduler-idle wait timeout; v7-p007-readiness-independent ECONNRESET) and 1 is a pre-existing branch-name assertion in v10-r01-real-source-manifest.test.js (manifest records repo.branch swarm/v10-r01-real-source-manifest; current branch is this validation branch; fails standalone too). The full-suite side effect on reports/evidence/v64-app-bundle-updater-2026-12-22.json was restored via git checkout before the scoped commit.",
+      "failures": [
+        {
+          "test": "packages/shall-product/test/helpCenter.test.js : benchmark: fixture meets top-3 and critical-top-1 targets, stays unreviewed, measures in-process warm latency",
+          "failure": "in-process warm p95 224.2265ms should be under the 200ms target",
+          "standaloneRerun": "pass 1/1 (7.7 s)"
+        },
+        {
+          "test": "apps/local-runtime/test/safety.test.js : P0-001/003/005: explicit project wins over active project, local agent changes code, tests verify, task is not self-completed",
+          "failure": "run pr_a783b58b did not reach expected state within 8000ms",
+          "standaloneRerun": "pass 1/1 (1.0 s)"
+        },
+        {
+          "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js : committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+          "failure": "manifest.repo.branch 'swarm/v10-r01-real-source-manifest' !== current branch 'swarm/v7-p106-plugin-health-adapter-validation' (line 435)",
+          "standaloneRerun": "FAIL 0/1 standalone \u2014 pre-existing branch-name baseline at d12e41fa; unrelated to this validation; not fixed (out of scope)"
+        },
+        {
+          "test": "apps/local-runtime/test/v64-owner-migration.test.js : V6.4 owner migration: identity collision, missing/expired ticket and verifier failure fail closed",
+          "failure": "[TypeError: fetch failed] cause read ECONNRESET",
+          "standaloneRerun": "pass 1/1 (0.9 s)"
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p001-real-evidence.test.js : V7.1 P0-01 real evidence: seeded failing test -> review finding -> bounded correction -> fresh attempt-2 evidence -> ready; stale attempt delivery rejected",
+          "failure": "the existing prompt scheduler did not become idle",
+          "standaloneRerun": "pass 2/2 (pattern matched 2 tests; 1.5 s + 3.1 s)"
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p007-readiness-independent.test.js : SW-373 independent: with healthy fixture evidence, controls OFF still blocks unattended; flags ON + owner limit reach all-Enabled; egress is required for unattended",
+          "failure": "[TypeError: fetch failed] cause ECONNRESET",
+          "standaloneRerun": "pass 1/1 (0.7 s)"
+        }
+      ],
+      "standaloneCommandPattern": "node --test --test-name-pattern=\"<test name>\" <test file> (sequential, after restoring the test-modified tracked evidence file)"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "secret scan passed: 1772 tracked text files, 0 findings (current tree only)",
+      "trackedTextFiles": 1772,
+      "findings": 0,
+      "exitCode": 0,
+      "note": "run after restoring the test-modified v64 evidence file and before the scoped commit; current-tree scan only, not a history scan"
+    },
+    "scopeCheck": {
+      "insertedExistingFiles": 0,
+      "newFiles": [
+        "apps/local-runtime/test/v7-p106-plugin-health-adapter-validation.test.js",
+        "docs/implementation/workstreams/v7-p106-plugin-health-adapter-validation.md",
+        "reports/evidence/v7-p106-plugin-health-adapter-validation-2026-12-23.json"
+      ],
+      "trackedDiffEmpty": true,
+      "gitDiffCheckClean": true,
+      "scopedCommit": "reported to lead in the completion message (not embedded to avoid self-reference)"
+    },
+    "testFileSha256": "6308eb5d6412e44aaf382f7fb77bf600bbfa068b94c04c00f2689508cb16d9e3",
+    "docSha256": "3759a95dbda2a24c0b690d9f4444e64f8e5196cae4e2d0f55ebcf5d5e1541035"
+  },
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/pluginHealthAdapter.js": "71ddd57e60cfa90cb429fd4c16c20d2bfdecf8ea4c052de06d481e8e690a181e",
+    "packages/shall-product/src/pluginConnectionState.js": "6ee0dbd359cc3e4cb621faf2f7db5d4949adc55bc766e3f0b41754442949d0f2",
+    "packages/shall-product/src/pluginHealth.js": "bde44633e359ad966d6f338e5116f57d242e4c7fb077db8aca0ac9954bb03c3c"
+  }
+}
