@@ -1,4 +1,4 @@
-// V10 HIGH/MEDIUM findings remediation ledger — SW-502 / P0-12 (follow-up of SW-492 / SW-486 / SW-483 / SW-475 / SW-465; originally SW-397 / R07 / R08).
+// V10 HIGH/MEDIUM findings remediation ledger — SW-510 / P0-12 (follow-up of SW-502 / SW-492 / SW-486 / SW-483 / SW-475 / SW-465; originally SW-397 / R07 / R08).
 //
 // Static, deterministic audit test. It starts no runtime, makes no network calls and uses no
 // clock or randomness. It asserts that the consolidated ledger
@@ -82,19 +82,19 @@ test('ledger JSON is valid, has the expected schema and unique well-formed rows'
   assert.equal(ledger.schema, LEDGER_SCHEMA);
   assert.equal(ledger.taskId, 'SW-397 / R07 / R08');
   assert.equal(ledger.generatedAt, '2026-12-23');
-  assert.equal(ledger.asOf, '2026-12-23T11:05:00+04:00');
-  assert.equal(ledger.branch, 'swarm/v7-high-findings-ledger-followup-5');
-  assert.equal(ledger.refreshTaskId, 'SW-502 / P0-12');
-  assert.equal(ledger.previousBaseCommit, '5085e4bf2a2d3c1d8e7092441c31045f333e27f1');
-  assert.equal(ledger.baseCommit, '88631d50806a1e7729da5533202d021463078bd8');
+  assert.equal(ledger.asOf, '2026-12-23T11:55:00+04:00');
+  assert.equal(ledger.branch, 'swarm/v7-high-findings-ledger-followup-6');
+  assert.equal(ledger.refreshTaskId, 'SW-510 / P0-12');
+  assert.equal(ledger.previousBaseCommit, '88631d50806a1e7729da5533202d021463078bd8');
+  assert.equal(ledger.baseCommit, '87cc1ced895b792799eea1c44ce62c2898e344d1');
   assert.equal(ledger.ledgerDoc, LEDGER_MD);
   assert.match(ledger.baseCommit, COMMIT_HASH);
   assert.ok(isCommit(ledger.baseCommit), 'baseCommit must be a real commit');
   assert.ok(isAncestor(ledger.baseCommit, 'HEAD'), 'baseCommit must be an ancestor of HEAD');
   assert.deepEqual(ledger.activeWorkstreams.map((w) => w.agent),
-    ['w491', 'w495', 'w498', 'w499', 'w500', 'w501']);
+    ['w509']);
   for (const lane of ledger.activeWorkstreams) {
-    assert.match(lane.state, /not merged at 88631d50/, `${lane.agent} must stay unmerged at base`);
+    assert.match(lane.state, /not merged at 87cc1ced/, `${lane.agent} must stay unmerged at base`);
   }
 
   for (const status of STATUSES) {
@@ -205,10 +205,10 @@ test('matrix counts recomputed from rows match the JSON matrix exactly', () => {
     ledger.matrix.total);
   assert.equal(Object.values(ledger.matrix.byStatus).reduce((a, b) => a + b, 0), ledger.matrix.total);
 
-  // Refreshed snapshot at 88631d50: 70 rows (25 high / 43 medium / 2 legacy named low),
+  // Snapshot at 87cc1ced (unchanged from 88631d50): 70 rows (25 high / 43 medium / 2 legacy named low),
   // 53 FIXED_VERIFIED / 12 PARTIAL / 5 OPEN (High 16/8/1, Medium 35/4/4, Low 2/0/0).
-  // Flips since 5085e4bf: W378-G2 OPEN -> PARTIAL, W378-G3 OPEN -> PARTIAL (w484 gate only),
-  // W480-F1 OPEN -> FIXED_VERIFIED (w488). No new rows; no other status change.
+  // No matrix row flipped at 87cc1ced; the low-only W477-O1/O2, W469-O1, W491-O1 and SW-500-F1 moved
+  // (not matrix rows); w509 independent validation of the w504 fix is pending.
   assert.equal(ledger.matrix.total, 70);
   assert.equal(ledger.matrix.bySeverity.high, 25);
   assert.equal(ledger.matrix.bySeverity.medium, 43);
@@ -290,7 +290,7 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   const ledger = readLedger();
   const byId = new Map(ledger.rows.map((r) => [r.id, r]));
 
-  // Exactly this one High row is OPEN at 88631d50.
+  // Exactly this one High row is OPEN at 87cc1ced.
   const openHigh = ledger.rows.filter((r) => r.severity === 'high' && r.status === 'OPEN')
     .map((r) => r.id).sort();
   assert.deepEqual(openHigh, ['W350-R02-RESIDUAL']);
@@ -313,7 +313,7 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(residual.remainingLimitation, /NOT qualified/i);
   assert.match(`${residual.title} ${residual.remainingLimitation}`, /2 blockers/i);
   assert.match(residual.remainingLimitation, /account_manifest_missing/);
-  assert.match(residual.remainingLimitation, /88631d50/);
+  assert.match(residual.remainingLimitation, /87cc1ced/);
   assert.match(residual.remainingLimitation, /w489/);
   assert.match(residual.remainingLimitation, /13 owner decisions/);
 
@@ -338,10 +338,10 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
     assert.match(row.remainingLimitation, /w366 fix \(03832f5\)/);
     assert.match(row.verificationNote, /w366 modified the w359 validator's defect probes/);
   }
-  // W490-F3: V10-R02-F01 Markdown and JSON snapshot date agree at 88631d50.
+  // W490-F3: V10-R02-F01 Markdown and JSON snapshot date agree at 87cc1ced.
   const mdEarly = readMarkdown();
-  assert.match(byId.get('V10-R02-F01').remainingLimitation, /At 88631d50 restoreDrill reports blocked/);
-  assert.match(mdEarly, /At 88631d50 restoreDrill reports blocked with exactly 2 account_manifest_missing blockers/);
+  assert.match(byId.get('V10-R02-F01').remainingLimitation, /At 87cc1ced restoreDrill reports blocked/);
+  assert.match(mdEarly, /At 87cc1ced restoreDrill reports blocked with exactly 2 account_manifest_missing blockers/);
   assert.doesNotMatch(mdEarly, /At 86f37fc5 restoreDrill reports blocked/);
 
   // Post-snapshot flips: w388 + independent w405 close w384 and the goal-button containment defect.
@@ -399,7 +399,7 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   const w378g4 = byId.get('W378-G4');
   assert.equal(w378g4.status, 'OPEN');
   assert.equal(w378g4.fixCommits.length, 0);
-  assert.match(w378g4.remainingLimitation, /88631d50/);
+  assert.match(w378g4.remainingLimitation, /87cc1ced/);
   assert.match(w378g4.remainingLimitation, /channel_unsupported/);
 
   // w382 F1 (w399) and F2 (w408/w412/w424 + w437) are fixed-verified; plugin-health route stays unwired.
@@ -506,7 +506,9 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
     assert.match(row.remainingLimitation, /w474 wired validation 16\/16/);
     assert.match(row.remainingLimitation, /w478, a644c450/);
     assert.match(row.remainingLimitation, /5085e4bf/);
-    assert.match(row.remainingLimitation, /w491 pending/);
+    assert.match(row.remainingLimitation, /w491 independent UI audit PASS/);
+    assert.match(row.remainingLimitation, /W491-O1 was fixed by w504/);
+    assert.match(row.remainingLimitation, /w509 independent validation pending/);
     assert.match(row.verificationNote, /16\/16 PASS/);
     assert.match(row.verificationNote, /w478/);
     assert.ok(row.evidence.includes('commit:38743934838799f33c20fd43a1b1f1272d5c5899'));
@@ -567,7 +569,7 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(md, /w470 `e2fc5c4c`/);
   assert.match(md, /w472 `77d4e773`/);
   assert.match(md, /w473 `a898508c`/);
-  assert.match(md, /w469 independent Chromium audit/);
+  assert.match(md, /w469 independent real-Chromium audit/);
   // Merged earlier: w477/w476 confirmations, w482 R05 refresh, w479 CP-331.
   assert.match(md, /w477 `963f2559`/);
   assert.match(md, /w476 `2beb7e59`/);
@@ -575,8 +577,8 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(md, /27\/27/);
   assert.match(md, /w479 CP-331/);
   assert.match(md, /4527 tests, 4450 pass, 4 fail, 73 skipped/);
-  // Refresh at 88631d50: new snapshot, the 3 flips, and merged since 5085e4bf.
-  assert.match(md, /REFRESHED AT MERGED BASE 88631d50/);
+  // Refresh at 87cc1ced: no matrix flip; merged validations and low-only fixes since 88631d50.
+  assert.match(md, /REFRESHED AT MERGED BASE 87cc1ced/);
   assert.match(md, /53 FIXED_VERIFIED[\s\S]{0,80}12 PARTIAL[\s\S]{0,80}5 OPEN/);
   assert.match(md, /W378-G2`?[^\n]*OPEN → \*\*PARTIAL\*\*/);
   assert.match(md, /W378-G3`?[^\n]*OPEN → \*\*PARTIAL\*\*/);
@@ -601,7 +603,7 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(md, /w493/);
   assert.match(md, /w497/);
   assert.match(md, /4602 tests · 4521 pass · 6 fail · 75 skipped/);
-  assert.match(md, /Active lanes at 88631d50/);
+  assert.match(md, /Active lanes at 87cc1ced/);
   assert.match(md, /w491/);
   assert.match(md, /w495/);
   assert.match(md, /w498/);
@@ -618,7 +620,23 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(md, /w478 owner Project Health UI merged `a644c450`/);
   assert.match(md, /w478 owner UI/);
   assert.match(md, /stale no-UI assertions refreshed at `5085e4bf`/);
-  assert.match(md, /independent UI audit w491 pending/i);
+  assert.match(md, /w491 independent UI audit PASS/);
+  assert.match(md, /independent real-Chromium audit/);
+  assert.match(md, /W491-O1 Low → FIXED/);
+  assert.match(md, /W491-O2 Info stays OPEN/);
+  assert.match(md, /14cd727a/);
+  assert.match(md, /112b62b9/);
+  assert.match(md, /w509 independent validation/);
+  assert.match(md, /w495 update signing gate independent validation/);
+  assert.match(md, /3f7461c2/);
+  assert.match(md, /w503 independent validation/);
+  assert.match(md, /30-row matrix \*\*11 accept \/ 19 reject\*\*/);
+  assert.match(md, /w500 H08 inventory validation/);
+  assert.match(md, /w507/);
+  assert.match(md, /6ca115a9/);
+  assert.match(md, /±1 Git-plugin/);
+  assert.match(md, /SW-500-F1/);
+  assert.match(md, /stale-later/);
   assert.match(md, /W480-F1/);
   assert.match(md, /W480-F2/);
   assert.match(md, /faultLab\/observation-before-plan/);
@@ -636,10 +654,13 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(lowSection, /\| `SW-453-F1` \| Low \| \*\*FIXED_VERIFIED/);
   assert.match(lowSection, /\| `W454-F1` \| Low \| \*\*FIXED_VERIFIED \(independently confirmed\)\*\*/);
   assert.match(lowSection, /\| `W460-R1` \| Low \| \*\*FIXED_VERIFIED \(independently confirmed\)\*\*/);
-  assert.match(lowSection, /\| `W469-O1` \| Low \| OPEN observation/);
+  assert.match(lowSection, /\| `W469-O1` \| Low \| \*\*FIXED_VERIFIED \(independently confirmed\)\*\*/);
   assert.match(lowSection, /\| `W469-O2` \| Info \|/);
-  assert.match(lowSection, /\| `W477-O1` \| Low \| OPEN observation/);
-  assert.match(lowSection, /\| `W477-O2` \| Low \| OPEN observation/);
+  assert.match(lowSection, /\| `W477-O1` \| Low \| \*\*FIXED_VERIFIED \(independently confirmed\)\*\*/);
+  assert.match(lowSection, /\| `W477-O2` \| Low \| \*\*FIXED_VERIFIED \(independently confirmed\)\*\*/);
+  assert.match(lowSection, /\| `W491-O1` \| Low \| \*\*FIXED by w504/);
+  assert.match(lowSection, /\| `W491-O2` \| Info \| observation/);
+  assert.match(lowSection, /\| `SW-500-F1` \| Low \| \*\*FIXED by SW-507\*\*/);
   assert.match(lowSection, /\| `W480-F2` \| Low \| \*\*FIXED_VERIFIED by w488\*\*/);
   assert.match(lowSection, /\| `SW-487-F2` \| Low \| \*\*OPEN\*\*/);
   assert.match(lowSection, /\| `SW-487-F3` \| Low \| \*\*RESOLVED by SW-494 refresh\*\*/);
@@ -663,7 +684,7 @@ test('ledger derivation is deterministic: same inputs produce the same canonical
   assert.equal(canonical(a), canonical(b));
   assert.equal(readMarkdown(), readMarkdown());
   assert.equal(a.generatedAt, '2026-12-23', 'snapshot date must be fixed, not derived from the clock');
-  assert.equal(a.asOf, '2026-12-23T11:05:00+04:00', 'snapshot as-of must be fixed, not derived from the clock');
+  assert.equal(a.asOf, '2026-12-23T11:55:00+04:00', 'snapshot as-of must be fixed, not derived from the clock');
   // Row order is the deterministic source-workstream order used by the register.
   assert.deepEqual(a.rows.map((r) => r.id), b.rows.map((r) => r.id));
   const ids = a.rows.map((r) => r.id);
