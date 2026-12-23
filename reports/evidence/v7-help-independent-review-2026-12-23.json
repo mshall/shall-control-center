@@ -1,0 +1,2297 @@
+{
+  "schema": "shall.help.independentReview.audit.v1",
+  "id": "v7-help-independent-review-2026-12-23",
+  "kind": "independent-audit-evidence",
+  "taskId": "SW-607/H01-H08/P1",
+  "title": "Independent content and accessibility audit of Help v1.4.2",
+  "worktree": ".worktrees/worker-607-help-independent-review",
+  "branch": "swarm/v7-help-independent-content-a11y-review",
+  "baseCommit": "f786389521d58961a44e0d11f0a5ff0300698f0e",
+  "headAtAudit": "f786389521d58961a44e0d11f0a5ff0300698f0e",
+  "reviewedAt": "2026-12-23T13:26:49.044Z",
+  "reviewer": {
+    "kind": "ai-worker",
+    "worker": "w607-help-independent-review",
+    "namedHumanReviewer": null,
+    "humanAttestation": null,
+    "note": "Independent automated/AI audit evidence only. No named human reviewer signed this review. Do not treat this as reviewed:true."
+  },
+  "verdict": "FINDINGS",
+  "gate": {
+    "helpGate": "RED",
+    "outcome": "NOT_PASS",
+    "reviewed": false,
+    "criticalReviewed": 0,
+    "criticalTotal": 18,
+    "independentReview": "0/18",
+    "benchmarkReviewed": false,
+    "acceptedBy": null,
+    "acceptedAt": null,
+    "note": "Help source untouched: reviewed:false, verifiedAt/verifiedBaseline null for all 18 critical articles. Open findings and owner/process acceptance block the gate. No self-certification."
+  },
+  "scope": {
+    "sourceEdits": false,
+    "helpContentEdits": false,
+    "existingFileEdits": false,
+    "newFilesOnly": true,
+    "fullNpmTest": false,
+    "keychainOrSecureStoreTests": false,
+    "liveChecks": "headless Chromium, temp SQLite, temp dataDir, loopback test IdP, synthetic data",
+    "openCriticalReview": "independent audit evidence only"
+  },
+  "corpus": {
+    "schema": "shall.help.source.v1",
+    "version": "1.4.2",
+    "updatedAt": "2026-12-23",
+    "evaluatedAt": "2026-12-23T00:00:00Z",
+    "sourceBytes": 510770,
+    "sourceSha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
+    "semanticHelpSourceHash": "9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa",
+    "articles": 28,
+    "criticalSafety": 18,
+    "sectionsEn": 141,
+    "sectionsAr": 141,
+    "examples": 56,
+    "interactiveEntries": 55,
+    "errorCodes": 60,
+    "flags": 20,
+    "benchmarkQueries": 262,
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewQueueStatus": "pending-independent-review",
+    "reviewQueueReviewed": false,
+    "pendingCritical": 18,
+    "verifiedAtNonNull": 0,
+    "verifiedBaselineNonNull": 0,
+    "benchmarkReviewed": false
+  },
+  "findingsSummary": {
+    "total": 7,
+    "bySeverity": {
+      "high": 1,
+      "medium": 4,
+      "low": 2
+    },
+    "open": 7,
+    "gateBlocking": 5
+  },
+  "findings": [
+    {
+      "id": "W607-F01",
+      "severity": "high",
+      "category": "accuracy/stale-availability-claim",
+      "articleIds": [
+        "rich-responses"
+      ],
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "status": "open",
+      "gateBlocking": true,
+      "title": "rich-responses (EN+AR, 5 sections + example, and 5 contextual answers) still says the rich host wiring is pending / inert / rich.css is not loaded; it shipped and is live in this build.",
+      "evidence": [
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 5209,
+          "quote": "The host still has to load rich.css and create the delegated createRichController for the buttons and copy controls to work \u2014 until that wiring slice, the toolbar buttons in the emitted HTML are inert and the rich stylesheet is not loaded."
+        },
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 5219,
+          "quote": "the host does not load them yet: copy buttons in emitted markup do nothing until the wiring slice creates createRichController"
+        },
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 5224,
+          "quote": "the host integration, a real screen-reader pass and end-to-end visual checks remain for the next slice."
+        },
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 5229,
+          "quote": "host chrome (rich.css plus createRichController, ...) is not loaded by the app yet."
+        },
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 5283,
+          "quote": "Table / Original, copy and expand become active only after the host wiring slice."
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 33,
+          "quote": "import { renderRichResponse, createViewPreferences, createRichController } from '/v3/render/index.js';"
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 3293,
+          "quote": "link.href = '/v3/rich.css';"
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 3385,
+          "quote": "const controller = createRichController(node, {"
+        },
+        {
+          "path": "apps/local-runtime/src/app.js",
+          "line": 6907,
+          "quote": "registerRichResponseRoutes(app);"
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 30659,
+          "quote": "rich.response\u2026 \"The host UI wiring for the toolbar is still pending.\" (5 entries, EN+AR, lines 30659-30663)"
+        },
+        {
+          "path": "packages/shall-product/src/contextualHelp.js",
+          "line": 2641,
+          "quote": "\"plainAnswer\": \"\u2026 The host UI wiring for the toolbar is still pending.\""
+        },
+        {
+          "path": "packages/shall-product/src/contextualHelp.js",
+          "line": 2653,
+          "quote": "\"recovery\": \"If the toolbar buttons are inert or unstyled, the host UI wiring is pending: \u2026 rich.css and createRichController are not loaded yet.\""
+        }
+      ],
+      "liveEvidence": {
+        "richCssLoaded": true,
+        "richBlocks": 2,
+        "blockToolbar": 6,
+        "viewButtons": 6,
+        "copyButtons": 72,
+        "tables": 6,
+        "toggleBefore": "true",
+        "toggleAfter": {
+          "pressed": [
+            "false",
+            "true",
+            "true"
+          ],
+          "stored": [
+            "shall.rich.views.v1"
+          ]
+        },
+        "contextualAnswerAtRuntime": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."
+      },
+      "remedy": "Update the EN/AR rich-responses article (views, copy-export, bidi-accessibility, limits, example) and the 5 rich.response.* contextual answers + contextualHelp.js plainAnswer/recovery to state that host wiring is live: rich.css is loaded when a rich response renders and createRichController binds the Table/Original, copy, expand and remembered preferences. Re-run the content pins/search tests afterwards."
+    },
+    {
+      "id": "W607-F02",
+      "severity": "medium",
+      "category": "accuracy/wrong-error-code",
+      "articleIds": [
+        "steer-and-delivery-lifecycle"
+      ],
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "status": "open",
+      "gateBlocking": true,
+      "title": "Steer submission section cites a non-existent error code \"409 claimed-conflict\"; the shipped code is steer/claimed, and no steer/* code is in the Help errorCodes index.",
+      "evidence": [
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 1137,
+          "quote": "a running or claimed prompt is refused (409 claimed-conflict)."
+        },
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 1175,
+          "quote": "\u0627\u0644\u0637\u0644\u0628 \u0627\u0644\u0644\u064a running \u0623\u0648 claimed \u0628\u064a\u062a\u0631\u0641\u0636 (409 claimed-conflict)."
+        },
+        {
+          "path": "packages/shall-product/src/promptSteer.js",
+          "line": 187,
+          "quote": "fail('steer/claimed', 'prompt was claimed/running; a running prompt is never mutated in place', 409, ...)"
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 4643,
+          "quote": "['steer/claimed', 'steer/invalid-state', 'steer/cancelled', 'steer/deleted'].includes(code)"
+        }
+      ],
+      "extra": {
+        "errorCodesTableContainsSteerCodes": 0
+      },
+      "remedy": "Replace \"claimed-conflict\" with the real `steer/claimed` (and, if useful, list `steer/revision-conflict`, `steer/cancelled`, `steer/invalid-state`, `steer/deleted`, `steer/not-found`, `steer/command-conflict`). Add the shipped steer/* codes to the errorCodes lookup table if the table is meant to cover runtime error codes."
+    },
+    {
+      "id": "W607-F03",
+      "severity": "medium",
+      "category": "accuracy+omission/remote-pairing",
+      "articleIds": [
+        "remote-device-loss"
+      ],
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "status": "open",
+      "gateBlocking": true,
+      "title": "remote-device-loss says there is \"no ... rate limiter yet\" and describes only the legacy 8-character / 15-minute pairing; the shipped V7 remote-control pairing-challenge system has a 5-minute default TTL, manual-code attempt lockout and pairing/command/approval rate limits, and the UI exposes it.",
+      "evidence": [
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 2267,
+          "quote": "There is no passkey or biometric re-authentication, push notification or rate limiter yet"
+        },
+        {
+          "path": "packages/shall-remote/src/remoteControl.js",
+          "line": 134,
+          "quote": "pairingTtlMs: 5 * 60 * 1000,"
+        },
+        {
+          "path": "packages/shall-remote/src/remoteControl.js",
+          "line": 136,
+          "quote": "manualMaxAttempts: 5,"
+        },
+        {
+          "path": "packages/shall-remote/src/remoteControl.js",
+          "line": 137,
+          "quote": "pairingClaimsPerWindow: 20,"
+        },
+        {
+          "path": "packages/shall-remote/src/remoteControl.js",
+          "line": 910,
+          "quote": "this.#consumeRate('pairing', clientKey, this.#config.pairingClaimsPerWindow, this.#config.pairingClaimWindowMs);"
+        },
+        {
+          "path": "apps/local-runtime/src/app.js",
+          "line": 9104,
+          "quote": "app.post('/api/v1/remote-control/pairings', ...)"
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 23643,
+          "quote": "'Pairing challenges' \u2026 'Bridged desktop claim' \u2026 (real Settings \u2192 Remote Control pairing UI)"
+        }
+      ],
+      "remedy": "Scope the rate-limit sentence to the legacy /remote/ UI flow (or drop it) and document the shipped V7 Remote Control pairing challenge: scoped single-use manual code/QR, 5-minute default TTL, lockout after failed attempts, pairing/command approval limits, revoke device/credential, and that the mobile claim is server-derived from the owner session."
+    },
+    {
+      "id": "W607-F04",
+      "severity": "medium",
+      "category": "omission/isolated-restore",
+      "articleIds": [
+        "backup-restore"
+      ],
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "status": "open",
+      "gateBlocking": true,
+      "title": "backup-restore documents the older staged restore and Apply to live profile flow but not the shipped Settings \u2192 V7 Data & Memory \"Isolated restore (owner action)\" surface (Check isolated restore readiness \u00b7 Preview isolated restore \u00b7 Apply isolated restore\u2026).",
+      "evidence": [
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": null,
+          "quote": "backup-restore EN restore section has no \"isolated restore\" control or /api/v1/v7/restore/* description; \"isolated\" appears only in recovery prose."
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 20686,
+          "quote": "'Isolated restore (new directory only)\u2026 Owner-only. Check readiness, then preview \u2026 apply. \u2026 apply never touches live data or starts the restored copy.'"
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 20692,
+          "quote": "'Check isolated restore readiness' | 'Preview isolated restore' | 'Apply isolated restore\u2026'"
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 20698,
+          "quote": "GET /api/v1/v7/restore/readiness \u00b7 POST /api/v1/v7/restore/preview \u00b7 POST /api/v1/v7/restore/apply"
+        }
+      ],
+      "liveEvidence": {
+        "restoreControls": {
+          "readiness": 1,
+          "preview": 1,
+          "apply": 1
+        },
+        "backupRestoreTriggers": {
+          "backup.restore": 6
+        },
+        "contextual": {
+          "contextId": "backup.restore",
+          "title": "Destructive actions and recovery",
+          "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming.",
+          "articleRef": "backup-restore#restore",
+          "activeId": "help-context-title"
+        }
+      },
+      "remedy": "Add an Isolated restore subsection (EN+AR) describing the readiness \u2192 preview \u2192 apply flow, the new empty target directory requirement, the archive passphrase-only-in-body rule, the explicit confirmation, and that the live SQLite store is never replaced and no runtime starts. Keep the old staging/Apply to live profile description separately."
+    },
+    {
+      "id": "W607-F05",
+      "severity": "medium",
+      "category": "omission/account-security",
+      "articleIds": [],
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "status": "open",
+      "gateBlocking": true,
+      "title": "The shipped owner-only Settings \u2192 Account security section (Grant consent \u00b7 Withdraw consent \u00b7 Revoke account \u00b7 Delete account, recent-sign-in requirement, terminal lifecycle, tombstone-not-purge) has no Help article, contextual answer or help hook; Help contains none of these terms.",
+      "evidence": [
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 14763,
+          "quote": "'Account security' \u2026 data-settings-card=\"account-security\""
+        },
+        {
+          "path": "apps/local-runtime/src/v3-client.js",
+          "line": 14741,
+          "quote": "'Grant consent' | 'Withdraw consent' | 'Revoke account' | 'Delete account'"
+        },
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": null,
+          "quote": "0 hits for \"account security\", \"Grant consent\", \"Withdraw consent\", \"Revoke account\", \"Delete account\", \"consent epoch\" (case-insensitive, whole source)."
+        }
+      ],
+      "liveEvidence": {
+        "cardExists": true,
+        "buttons": [
+          "Refresh status",
+          "Grant consent",
+          "Withdraw consent",
+          "Revoke account",
+          "Delete account"
+        ],
+        "helpTriggerCount": 0,
+        "excerpt": "Account security Owner-only: read your own account's consent and revocation ledger and make explicit changes. Status is read only when Settings opens or when you press Refresh; nothing is changed automatically. Copy in this section is English only in this slice. Refresh statusLast read: Dec 23, 05:25 PM Lifecycleactive Consentnot_recorded Consent epoch0 Revocation epoch0 Revision1 UpdatedDec 23, 05:25 PM Recent sign-in satisfied (verified Dec 23, 05:25 PM). The recent-auth window is 5 minutes. Grant consent Withdraw consent Revoke account Delete account Each action opens a confirmation dialog "
+      },
+      "remedy": "Add an Account security article/section (EN+AR) with the exact button labels and the safety boundary (recent sign-in required; revoke/delete terminal; delete is a security tombstone, not a data purge; status read on demand; no automatic change), plus contextual help entries and hooks. Owner to decide whether the English-only section blocks a Help pass."
+    },
+    {
+      "id": "W607-F06",
+      "severity": "low",
+      "category": "wording-drift/workspace-tree",
+      "articleIds": [
+        "workspace-tree"
+      ],
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "status": "open",
+      "gateBlocking": false,
+      "title": "workspace-tree names the smart views \"Running now\" and \"Needs attention\" and the status \"Action Needed\", while the shipped labels are \"Running Now\", \"Needs My Attention\" and \"Action needed\".",
+      "evidence": [
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 4993,
+          "quote": "The smart views are exactly eight: All Workspaces, Recent, Running now, Needs attention, Blocked, Favorites, Scheduled and Archived."
+        },
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 5008,
+          "quote": "The shipped statuses are In Progress, Done, Blocked, Pending, Action Needed and Paused."
+        },
+        {
+          "path": "apps/local-runtime/src/workspaceTreeUi.js",
+          "line": 30,
+          "quote": "running_now: 'Running Now', needs_attention: 'Needs My Attention'"
+        },
+        {
+          "path": "apps/local-runtime/src/workspaceTree.js",
+          "line": 95,
+          "quote": "action_needed: ... text: 'Action needed'"
+        }
+      ],
+      "liveEvidence": {
+        "smartLabelsObserved": [
+          "All Workspaces",
+          "Recent",
+          "Running Now",
+          "Needs My Attention",
+          "Blocked",
+          "Favorites",
+          "Scheduled",
+          "Archived"
+        ]
+      },
+      "remedy": "Use the shipped labels verbatim in EN and AR."
+    },
+    {
+      "id": "W607-F07",
+      "severity": "low",
+      "category": "wording/internal-token-leak",
+      "articleIds": [
+        "automations-and-schedules"
+      ],
+      "locales": [
+        "en",
+        "ar"
+      ],
+      "status": "open",
+      "gateBlocking": false,
+      "title": "Reader-facing schedules text still contains the internal workstream token \"w232\" (EN+AR).",
+      "evidence": [
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 3663,
+          "quote": "A schedule executor exists (w232) but is opt-in and off by default \u2026"
+        },
+        {
+          "path": "docs/help/shall-help.v1.json",
+          "line": 3701,
+          "quote": "\u0641\u064a\u0647 \u0645\u0646\u0641\u0651\u0630 \u0644\u0644\u062c\u062f\u0627\u0648\u0644 (w232) \u0644\u0643\u0646\u0647 opt-in \u2026"
+        }
+      ],
+      "remedy": "Remove the internal token; say \"the ScheduleExecutor\" or \"an opt-in schedule executor\"."
+    }
+  ],
+  "perCriticalArticle": [
+    {
+      "articleId": "emergency-stop",
+      "titleEn": "Emergency stop: freeze new work first, then reconcile what was in flight",
+      "titleAr": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644",
+      "sectionsEn": 4,
+      "sectionsAr": 4,
+      "examples": 2,
+      "anchors": [
+        "what",
+        "controls",
+        "inflight",
+        "recover"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "Seven control labels/scopes exist in v3-client (lines 26849-26879); stop/freeze wording spot-checked against source comments; EN=AR 4 sections.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "queue-actions",
+      "titleEn": "Queue actions: Edit, Delete with Undo, and Send now",
+      "titleAr": "\u0625\u062c\u0631\u0627\u0621\u0627\u062a \u0627\u0644\u0637\u0627\u0628\u0648\u0631: \u062a\u0639\u062f\u064a\u0644\u060c \u062d\u0630\u0641 \u0645\u0639 \u062a\u0631\u0627\u062c\u0639\u060c \u0648\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0622\u0646",
+      "sectionsEn": 4,
+      "sectionsAr": 4,
+      "examples": 2,
+      "anchors": [
+        "edit",
+        "delete",
+        "send-now",
+        "not-running"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "Edit/Delete Undo/Send now next|parallel|replace options and queue/* codes exist in promptQueueOperations.js/v3-client; 4+4 sections.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "goals-pause-resume-delete",
+      "titleEn": "Goals: pause, resume, delete and restore",
+      "titleAr": "\u0627\u0644\u0623\u0647\u062f\u0627\u0641: \u0627\u0644\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0645\u0624\u0642\u062a\u060c \u0627\u0644\u0627\u0633\u062a\u0626\u0646\u0627\u0641\u060c \u0627\u0644\u062d\u0630\u0641 \u0648\u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639",
+      "sectionsEn": 4,
+      "sectionsAr": 4,
+      "examples": 2,
+      "anchors": [
+        "what",
+        "pause",
+        "resume",
+        "delete"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "pause allowed from active|pausing|waiting|blocked|needs_action|verifying and resume only from paused in goals.js (~1173); restore comes back paused (~1578).",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "full-admin-access",
+      "titleEn": "Full Admin Access: what the grant allows and what it never overrides",
+      "titleAr": "\u0635\u0644\u0627\u062d\u064a\u0629 \u0627\u0644\u0623\u062f\u0645\u0646 \u0627\u0644\u0643\u0627\u0645\u0644: \u0627\u0644\u0644\u064a \u0628\u062a\u0633\u0645\u062d \u0628\u064a\u0647 \u0648\u0627\u0644\u0644\u064a \u0639\u0645\u0631\u0647\u0627 \u0645\u0627 \u062a\u062a\u062c\u0627\u0648\u0632\u0647",
+      "sectionsEn": 5,
+      "sectionsAr": 5,
+      "examples": 2,
+      "anchors": [
+        "what",
+        "how",
+        "boundaries",
+        "revoke",
+        "manual-approval"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "Grant TTL bound 60..2592000 (60s\u201330d) in permissions.js; API-only revoke-all wording matches v3-client text; 5+5 sections.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "models-privacy-budget",
+      "titleEn": "Models, destination, privacy and budget",
+      "titleAr": "\u0627\u0644\u0645\u0648\u062f\u064a\u0644 \u0648\u0648\u062c\u0647\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0648\u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629 \u0648\u0627\u0644\u0645\u064a\u0632\u0627\u0646\u064a\u0629",
+      "sectionsEn": 5,
+      "sectionsAr": 5,
+      "examples": 2,
+      "anchors": [
+        "model-selection",
+        "why-model-changed",
+        "destination",
+        "privacy",
+        "budget"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "SHALL_V7_EGRESS_ENFORCEMENT / SHALL_V7_UNIFIED_SPENDING names exist in app.js; privacy/search wording matches wired help route.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "plugin-permissions-oauth",
+      "titleEn": "Plugins and connected accounts: permissions, OAuth return, sign-out and revocation",
+      "titleAr": "\u0627\u0644\u0625\u0636\u0627\u0641\u0627\u062a \u0648\u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a \u0627\u0644\u0645\u0631\u062a\u0628\u0637\u0629: \u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a\u060c \u0639\u0648\u062f\u0629 OAuth\u060c \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c \u0648\u0627\u0644\u0625\u0644\u063a\u0627\u0621",
+      "sectionsEn": 4,
+      "sectionsAr": 4,
+      "examples": 2,
+      "anchors": [
+        "permissions",
+        "oauth-return",
+        "sign-out",
+        "revoke"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "No contradictory shipped string found in this pass; EN+AR parity ok; 4+4 sections.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "workspace-deletion",
+      "titleEn": "Deleting a Workspace and what it keeps",
+      "titleAr": "\u062d\u0630\u0641 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644 \u0648\u0627\u0644\u0644\u064a \u0628\u062a\u062d\u062a\u0641\u0638 \u0628\u064a\u0647",
+      "sectionsEn": 4,
+      "sectionsAr": 4,
+      "examples": 2,
+      "anchors": [
+        "what",
+        "guards",
+        "what-is-kept",
+        "recover"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "No contradictory shipped string found in this pass; default-protected / confirmName / moveProjectsTo guards spot-checked in help+source; EN+AR.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "backup-restore",
+      "titleEn": "Backup, verify and restore safely",
+      "titleAr": "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a: \u0627\u0639\u0645\u0644\u060c \u062a\u062d\u0642\u0642\u060c \u0648\u0627\u0633\u062a\u0639\u064a\u062f \u0628\u0623\u0645\u0627\u0646",
+      "sectionsEn": 4,
+      "sectionsAr": 4,
+      "examples": 2,
+      "anchors": [
+        "create",
+        "restore",
+        "limits",
+        "recover"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "finding",
+      "findingIds": [
+        "W607-F04"
+      ],
+      "checkedAgainst": "Staged restore + Preview restore / Stage restore / Apply to live profile (two confirmations) wording still matches v3-client; new Isolated restore surface is omitted.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "remote-device-loss",
+      "titleEn": "Lost phone or remote device: revoke access and reconnect",
+      "titleAr": "\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0648 \u0627\u0644\u062c\u0647\u0627\u0632 \u0627\u0644\u0628\u0639\u064a\u062f \u0636\u0627\u0639: \u0623\u0644\u063a\u064a \u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0623\u0639\u062f \u0627\u0644\u0631\u0628\u0637",
+      "sectionsEn": 4,
+      "sectionsAr": 4,
+      "examples": 2,
+      "anchors": [
+        "pairing",
+        "lost-device",
+        "check",
+        "limits"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "finding",
+      "findingIds": [
+        "W607-F03"
+      ],
+      "checkedAgainst": "Legacy 8-char / 15-min pairing matches remoteMobile.js; shipped V7 pairing challenge and rate limits contradict \"no rate limiter yet\" and are omitted.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "home-and-chat",
+      "titleEn": "Home and Chat: briefing, sending prompts, attachments and stopping work",
+      "titleAr": "\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0648\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629: \u0627\u0644\u0645\u0644\u062e\u0635\u060c \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0637\u0644\u0628\u0627\u062a\u060c \u0627\u0644\u0625\u0631\u0641\u0627\u0642\u060c \u0648\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0634\u063a\u0644",
+      "sectionsEn": 5,
+      "sectionsAr": 5,
+      "examples": 2,
+      "anchors": [
+        "home",
+        "send",
+        "attach",
+        "cancel",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "Stop appears for running|queued|waiting (v3-client 3540), 25 MiB attachment cap (app.js 5688), cancellation wording match; EN+AR.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "knowledge-and-memory",
+      "titleEn": "Knowledge and Memory: project context, owned preferences and approval",
+      "titleAr": "\u0627\u0644\u0645\u0639\u0631\u0641\u0629 \u0648\u0627\u0644\u0630\u0627\u0643\u0631\u0629: \u0633\u064a\u0627\u0642 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0648\u0627\u0644\u062a\u0641\u0636\u064a\u0644\u0627\u062a \u0648\u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629",
+      "sectionsEn": 7,
+      "sectionsAr": 7,
+      "examples": 2,
+      "anchors": [
+        "knowledge-view",
+        "knowledge-create",
+        "knowledge-verify",
+        "memory-view",
+        "memory-approve",
+        "memory-maintain",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "Knowledge screen is read-only in v3-client (no Add/Verify controls, matches help); memory API boundaries unchanged; EN+AR.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "backlog-progress-actions",
+      "titleEn": "Backlog, Progress and Action Required: plan, verify and decide",
+      "titleAr": "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0639\u0645\u0644 \u0648\u0627\u0644\u062a\u0642\u062f\u0651\u0645 \u0648Action Required: \u062e\u0637\u0651\u0637\u060c \u062a\u062d\u0642\u0651\u0642\u060c \u0648\u0642\u0631\u0651\u0631",
+      "sectionsEn": 5,
+      "sectionsAr": 5,
+      "examples": 2,
+      "anchors": [
+        "backlog",
+        "progress",
+        "verify",
+        "actions",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "No Goal-criterion Verify/evidence form in v3-client (matches help); Progress semantics unchanged; EN+AR.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "missions-lifecycle",
+      "titleEn": "Missions: scope, lifecycle, $0 authorization and the execution ledger",
+      "titleAr": "\u0627\u0644\u0645\u0647\u0627\u0645: \u0627\u0644\u0646\u0637\u0627\u0642 \u0648\u062f\u0648\u0631\u0629 \u0627\u0644\u062d\u064a\u0627\u0629 \u0648\u0627\u0644\u062a\u0641\u0648\u064a\u0636 \u0628\u0640 $0 \u0648\u0633\u062c\u0644 \u0627\u0644\u062a\u0646\u0641\u064a\u0630",
+      "sectionsEn": 7,
+      "sectionsAr": 7,
+      "examples": 2,
+      "anchors": [
+        "what",
+        "create",
+        "lifecycle",
+        "authorize",
+        "execute",
+        "stop",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "No contradictory shipped string found in this pass; EN+AR parity ok.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "agents-and-artifacts",
+      "titleEn": "Agents, artifacts and sharing: availability, versions and explicit access",
+      "titleAr": "\u0627\u0644\u0648\u0643\u0644\u0627\u0621 \u0648\u0627\u0644\u0645\u062e\u0631\u062c\u0627\u062a \u0648\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629: \u0627\u0644\u062a\u0648\u0641\u0631 \u0648\u0627\u0644\u0625\u0635\u062f\u0627\u0631\u0627\u062a \u0648\u0627\u0644\u0648\u0635\u0648\u0644 \u0627\u0644\u0635\u0631\u064a\u062d",
+      "sectionsEn": 5,
+      "sectionsAr": 5,
+      "examples": 2,
+      "anchors": [
+        "agents",
+        "artifacts",
+        "artifact-share",
+        "artifact-restore",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "No contradictory shipped string found in this pass; EN+AR parity ok.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "automations-and-schedules",
+      "titleEn": "Automations and Schedules: one-time scheduled prompts vs recurring rules",
+      "titleAr": "\u0627\u0644\u0623\u062a\u0645\u062a\u0629 \u0648\u0627\u0644\u062c\u062f\u0627\u0648\u0644: \u0637\u0644\u0628 \u0645\u062c\u062f\u0648\u0644 \u0644\u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0645\u0642\u0627\u0628\u0644 \u0642\u0648\u0627\u0639\u062f \u0645\u062a\u0643\u0631\u0631\u0629",
+      "sectionsEn": 5,
+      "sectionsAr": 5,
+      "examples": 2,
+      "anchors": [
+        "automations",
+        "schedule-once",
+        "schedules",
+        "preview",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "finding",
+      "findingIds": [
+        "W607-F07"
+      ],
+      "checkedAgainst": "SHALL_SCHEDULE_EXECUTOR default/off, no webhook field and schedule code words match; reader-facing internal token w232 remains (EN+AR).",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "plugin-update-rollback",
+      "titleEn": "Update and roll back a plugin without bypassing permission review",
+      "titleAr": "\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0625\u0636\u0627\u0641\u0629 \u0648\u0627\u0644\u062a\u0631\u0627\u062c\u0639 \u0628\u062f\u0648\u0646 \u062a\u062e\u0637\u064a \u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a",
+      "sectionsEn": 4,
+      "sectionsAr": 4,
+      "examples": 2,
+      "anchors": [
+        "update",
+        "permissions",
+        "rollback",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "Installed tab has no Update button (source text says update via API only); rollback/permissions wording matches; EN+AR.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "model-discovery",
+      "titleEn": "Discover and enable local models: Ollama detection, the model selector and limits",
+      "titleAr": "\u0627\u0643\u062a\u0634\u0627\u0641 \u0648\u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u0645\u0648\u062f\u064a\u0644\u0627\u062a \u0627\u0644\u0645\u062d\u0644\u064a\u0629: \u0641\u062d\u0635 Ollama \u0648\u0627\u0644\u0645\u0646\u062a\u0642\u064a \u0648\u0627\u0644\u062d\u062f\u0648\u062f",
+      "sectionsEn": 5,
+      "sectionsAr": 5,
+      "examples": 2,
+      "anchors": [
+        "discovery",
+        "enable",
+        "marketplace",
+        "privacy",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "No contradictory shipped string found in this pass; EN+AR parity ok.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    },
+    {
+      "articleId": "goal-create-verify",
+      "titleEn": "Create a Goal and verify its criteria without self-certification",
+      "titleAr": "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0647\u062f\u0641 \u0648\u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0645\u0639\u0627\u064a\u064a\u0631\u0647 \u0628\u062f\u0648\u0646 \u0634\u0647\u0627\u062f\u0629 \u0630\u0627\u062a\u064a\u0629",
+      "sectionsEn": 5,
+      "sectionsAr": 5,
+      "examples": 2,
+      "anchors": [
+        "create",
+        "activate",
+        "verify",
+        "complete",
+        "recovery"
+      ],
+      "version": "1.0.0",
+      "criticalSafety": true,
+      "verdict": "no-finding-in-this-audit",
+      "findingIds": [],
+      "checkedAgainst": "No Goal criterion evidence/verify form in v3-client (matches); goal completion codes present in help data; EN+AR.",
+      "humanAttestation": null,
+      "verifiedAt": null,
+      "verifiedBaseline": null
+    }
+  ],
+  "perCriticalNote": "Verdicts are findings from this audit only. \"no-finding-in-this-audit\" is not an independent-review sign-off and does not set verifiedAt/verifiedBaseline.",
+  "liveAudit": {
+    "environment": {
+      "browserVersion": "161.0.8219.4",
+      "node": "v24.15.0",
+      "platform": "darwin",
+      "tempDirSynthetic": true
+    },
+    "signedInSyntheticOwner": true,
+    "browserPageErrors": 0,
+    "browserConsoleErrors": 1,
+    "honesty": {
+      "reviewed": "false",
+      "pendingReview": "18",
+      "coverage": "red",
+      "offlinePackaged": "false",
+      "text": "Unreviewed baseline18 critical articles pending reviewCoverage redNot offline-packagedv1.4.2",
+      "sourceVersion": "1.4.2",
+      "statusReviewed": false,
+      "statusCoverageStatus": "red",
+      "statusPendingReview": 18,
+      "articleMeta": "Safety and boundaries \u00b7 Critical safety article \u00b7 baseline-authored-unreviewed \u00b7 v1.0.0",
+      "articleStatusText": "baseline-authored-unreviewed",
+      "criticalMarker": true
+    },
+    "keyboard": {
+      "count": 60,
+      "first": "All help",
+      "last": "Errors and troubleshooting: read the code, then recover",
+      "tabStops": 60,
+      "escapedTrap": false,
+      "wrapped": true,
+      "shiftTabWrapped": true,
+      "escapeReturnsToOpener": "v3-input",
+      "closed": true
+    },
+    "searchEn": [
+      {
+        "query": "emergency stop everything",
+        "topLink": "emergency-stop#what",
+        "total": 22,
+        "expectedSlug": "emergency-stop",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "restore backup",
+        "topLink": "backup-restore#restore",
+        "total": 19,
+        "expectedSlug": "backup-restore",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "workspace tree",
+        "topLink": "workspace-tree#what",
+        "total": 26,
+        "expectedSlug": "workspace-tree",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "rich responses",
+        "topLink": "rich-responses#what",
+        "total": 9,
+        "expectedSlug": "rich-responses",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "steer",
+        "topLink": "steer-and-delivery-lifecycle#steer-vs-queue",
+        "total": 5,
+        "expectedSlug": "steer-and-delivery-lifecycle",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "context quality",
+        "topLink": "context-quality#what",
+        "total": 12,
+        "expectedSlug": "context-quality",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "release provenance",
+        "topLink": "release-provenance#what",
+        "total": 9,
+        "expectedSlug": "release-provenance",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "project health",
+        "topLink": "project-health#what",
+        "total": 15,
+        "expectedSlug": "project-health",
+        "top1SlugMatches": true
+      }
+    ],
+    "searchAr": [
+      {
+        "query": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626",
+        "topLink": "emergency-stop#what",
+        "total": 12,
+        "expectedSlug": "emergency-stop",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "\u0627\u0632\u0627\u064a \u0623\u0648\u0642\u0641 \u0627\u0644\u0648\u0643\u064a\u0644\u061f",
+        "topLink": "emergency-stop#what",
+        "total": 12,
+        "expectedSlug": "emergency-stop",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "\u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0646\u0633\u062e\u0629 \u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629",
+        "topLink": "backup-restore#recover",
+        "total": 25,
+        "expectedSlug": "backup-restore",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "\u0634\u062c\u0631\u0629 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644",
+        "topLink": "workspace-tree#what",
+        "total": 24,
+        "expectedSlug": "workspace-tree",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "\u0627\u0644\u0631\u062f\u0648\u062f \u0627\u0644\u063a\u0646\u064a\u0629",
+        "topLink": "rich-responses#what",
+        "total": 13,
+        "expectedSlug": "rich-responses",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "\u0633\u062a\u064a\u0631",
+        "topLink": "steer-and-delivery-lifecycle#steer-vs-queue",
+        "total": 3,
+        "expectedSlug": "steer-and-delivery-lifecycle",
+        "top1SlugMatches": true
+      },
+      {
+        "query": "\u062c\u0648\u062f\u0629 \u0627\u0644\u0633\u064a\u0627\u0642",
+        "topLink": "context-quality#what",
+        "total": 4,
+        "expectedSlug": "context-quality",
+        "top1SlugMatches": true
+      }
+    ],
+    "deepLinks": [
+      {
+        "label": "workspace-tree archive section",
+        "expectSlug": "workspace-tree",
+        "expectAnchor": "archive-restore-trash",
+        "slug": "workspace-tree",
+        "activeAnchor": "archive-restore-trash",
+        "hash": "#help=workspace-tree%23archive-restore-trash",
+        "errorText": null,
+        "title": "Unified Workspace tree: one tree, smart views, archive and restore"
+      },
+      {
+        "label": "rich-responses views section",
+        "expectSlug": "rich-responses",
+        "expectAnchor": "views",
+        "slug": "rich-responses",
+        "activeAnchor": "views",
+        "hash": "#help=rich-responses%23views",
+        "errorText": null,
+        "title": "Rich responses: list tables, per-block views, exact copy and bidi"
+      },
+      {
+        "label": "bad anchor control (negative)",
+        "expectSlug": null,
+        "expectAnchor": null,
+        "slug": null,
+        "activeAnchor": null,
+        "hash": "",
+        "errorText": "\n    Article not found\n    The section \u201cnot-a-real-anchor\u201d is not in this article.\n    \n      HTTP404\n      Codehelp/anchor-not-found\n      \n    \n    \n    \n      Retry\n      All help\n    \n    Availabl",
+        "title": null
+      }
+    ],
+    "deepLinkHelpId": {
+      "contextId": "chat.steer",
+      "hash": "#help-id=chat.steer",
+      "title": "Steer a queued or waiting prompt"
+    },
+    "arabic": {
+      "documentDir": "rtl",
+      "docLang": "ar",
+      "hostDir": "rtl",
+      "hostLang": "ar",
+      "honestyText": "\u0623\u0633\u0627\u0633 \u063a\u064a\u0631 \u0645\u064f\u0631\u0627\u062c\u063918 \u0645\u0642\u0627\u0644\u0627\u064b \u062d\u0631\u062c\u0627\u064b \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0629\u0627\u0644\u062a\u063a\u0637\u064a\u0629 \u062d\u0645\u0631\u0627\u0621\u063a\u064a\u0631 \u0645\u064f\u0636\u0645\u064e\u0651\u0646 \u0644\u0644\u0639\u0645\u0644 \u062f\u0648\u0646 \u0627\u062a\u0635\u0627\u0644v1.4.2",
+      "navCount": 28,
+      "homeCount": 28,
+      "overflow": {
+        "doc": 1440,
+        "inner": 1440
+      },
+      "dialogBox": {
+        "x": 200,
+        "w": 1040
+      },
+      "article": {
+        "slug": "context-quality",
+        "locale": "ar",
+        "dir": "rtl",
+        "title": "\u062c\u0648\u062f\u0629 \u0627\u0644\u0633\u064a\u0627\u0642 (Context Quality): \u0627\u0642\u0631\u0623 \u0627\u0644\u062d\u0627\u0644\u0629 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629\u060c \u0648\u0645\u0627 \u062a\u0637\u0628\u0651\u0642\u0634 \u0623\u064a \u062a\u0635\u062d\u064a\u062d \u062a\u0644\u0642\u0627\u0626\u064a",
+        "meta": "\u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0648\u0627\u0644\u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u00b7 baseline-authored-unreviewed \u00b7 v1.0.0",
+        "hash": "#help=context-quality%23what",
+        "overflow": {
+          "doc": 1440,
+          "inner": 1440
+        }
+      },
+      "deepLink": {
+        "slug": "backup-restore",
+        "locale": "ar",
+        "dir": "rtl",
+        "activeAnchor": "restore",
+        "title": "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a: \u0627\u0639\u0645\u0644\u060c \u062a\u062d\u0642\u0642\u060c \u0648\u0627\u0633\u062a\u0639\u064a\u062f \u0628\u0623\u0645\u0627\u0646",
+        "hash": "#help=backup-restore%23restore"
+      },
+      "mobile390": {
+        "doc": 390,
+        "inner": 390,
+        "dialog": {
+          "x": 0,
+          "w": 390,
+          "h": 844
+        },
+        "contentOverflow": 0,
+        "searchVisible": true,
+        "navDisplay": "none"
+      }
+    },
+    "mobile": [
+      {
+        "doc": 390,
+        "inner": 390,
+        "dialog": {
+          "x": 0,
+          "w": 390,
+          "h": 844
+        },
+        "searchBox": {
+          "w": 324,
+          "h": 30,
+          "visible": true
+        },
+        "navDisplay": "none",
+        "honestyVisible": true,
+        "width": 390,
+        "searchTop": "emergency-stop#what",
+        "article": {
+          "slug": "emergency-stop",
+          "doc": 390,
+          "inner": 390,
+          "dialog": {
+            "x": 0,
+            "w": 390
+          },
+          "contentOverflow": 0
+        }
+      },
+      {
+        "doc": 360,
+        "inner": 360,
+        "dialog": {
+          "x": 0,
+          "w": 360,
+          "h": 844
+        },
+        "searchBox": {
+          "w": 294,
+          "h": 30,
+          "visible": true
+        },
+        "navDisplay": "none",
+        "honestyVisible": true,
+        "width": 360,
+        "searchTop": "emergency-stop#what",
+        "article": {
+          "slug": "emergency-stop",
+          "doc": 360,
+          "inner": 360,
+          "dialog": {
+            "x": 0,
+            "w": 360
+          },
+          "contentOverflow": 0
+        }
+      }
+    ],
+    "contextual": {
+      "tree": {
+        "contextId": "workspace.tree",
+        "title": "Unified Workspace tree",
+        "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work.",
+        "articleRef": "workspace-tree#what",
+        "activeId": "help-context-title",
+        "articleAfterReadSection": {
+          "slug": "workspace-tree",
+          "activeAnchor": "what"
+        }
+      },
+      "treeArchive": {
+        "contextId": "workspace.tree.archive",
+        "title": "Unified Workspace tree"
+      },
+      "treeRestore": {
+        "count": 1,
+        "contextId": "workspace.tree.restore",
+        "title": "Unified Workspace tree"
+      },
+      "treeMenuTriggers": [
+        "workspace.tree.move",
+        "workspace.tree.archive"
+      ],
+      "treeImpactTriggers": [
+        "workspace.tree.archive"
+      ],
+      "rich": {
+        "contextId": "rich.response.tables",
+        "title": "Rich responses",
+        "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending.",
+        "articleRef": "rich-responses#views",
+        "activeId": "help-context-title"
+      },
+      "steer": {
+        "contextId": "chat.steer",
+        "title": "Steer a queued or waiting prompt",
+        "answer": "Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn.",
+        "articleRef": "steer-and-delivery-lifecycle#steer-vs-queue",
+        "activeId": "help-context-title"
+      },
+      "steerDialogDisabledTriggers": [
+        "chat.steer.disabled"
+      ],
+      "steerDialogEnabledTriggers": [
+        "chat.steer",
+        "chat.steer"
+      ],
+      "restore": {
+        "contextId": "backup.restore",
+        "title": "Destructive actions and recovery",
+        "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming.",
+        "articleRef": "backup-restore#restore",
+        "activeId": "help-context-title"
+      },
+      "restoreControlCounts": {
+        "readiness": 1,
+        "preview": 1,
+        "apply": 1
+      }
+    },
+    "richWiringObserved": {
+      "richCssLoaded": true,
+      "richBlocks": 2,
+      "blockToolbar": 6,
+      "viewButtons": 6,
+      "copyButtons": 72,
+      "tables": 6,
+      "triggers": {
+        "rich.response.tables": 7,
+        "rich.response.copy": 10
+      },
+      "toggle": {
+        "before": "true",
+        "after": {
+          "pressed": [
+            "false",
+            "true",
+            "true"
+          ],
+          "stored": [
+            "shall.rich.views.v1"
+          ]
+        }
+      },
+      "contextualAnswer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."
+    },
+    "accountSecurityObserved": {
+      "cardExists": true,
+      "buttons": [
+        "Refresh status",
+        "Grant consent",
+        "Withdraw consent",
+        "Revoke account",
+        "Delete account"
+      ],
+      "helpTriggers": [],
+      "textExcerpt": "Account security Owner-only: read your own account's consent and revocation ledger and make explicit changes. Status is read only when Settings opens or when you press Refresh; nothing is changed automatically. Copy in this section is English only in this slice. Refresh statusLast read: Dec 23, 05:25 PM Lifecycleactive Consentnot_recorded Consent epoch0 Revocation epoch0 Revision1 UpdatedDec 23, 05:25 PM Recent sign-in satisfied (verified Dec 23, 05:25 PM). The recent-auth window is 5 minutes. Grant consent Withdraw consent Revoke account Delete account Each action opens a confirmation dialog "
+    },
+    "rawSections": {
+      "environment": {
+        "browserVersion": "161.0.8219.4",
+        "node": "v24.15.0",
+        "platform": "darwin",
+        "tempDirSynthetic": true
+      },
+      "fixture": {
+        "workspaceId": "w_4c60169876422bed",
+        "projectId": "p_a3fbed4a",
+        "conversationId": "conv_dafcbff8-b6d",
+        "wsStatus": 200,
+        "prStatus": 201,
+        "cvStatus": 201,
+        "prBody": {
+          "project": {
+            "id": "p_a3fbed4a",
+            "workspace_id": "w_4c60169876422bed",
+            "name": "W607 Synthetic Rich Project",
+            "product_name": null,
+            "description": null,
+            "domain": null,
+            "kind": "greenfield",
+            "status": "active",
+            "created_at": "2026-12-23T13:25:40.899Z",
+            "repo_url": null,
+            "repo_path": null,
+            "queue_last_dispatched_at": null,
+            "template_id": null,
+            "template_version": null,
+            "workspaceId": "w_4c60169876422bed"
+          },
+          "repository": null
+        },
+        "cvBody": {
+          "id": "conv_dafcbff8-b6d",
+          "projectId": "p_a3fbed4a",
+          "title": "W607 rich readout (synthetic)",
+          "pinned": false,
+          "archived": false,
+          "folder": null,
+          "temporary": false,
+          "createdAt": "2026-12-23T13:25:40.903Z",
+          "updatedAt": "2026-12-23T13:25:40.903Z",
+          "lastMessageAt": null,
+          "lastReadAt": null,
+          "deletedAt": null,
+          "messageCount": 0
+        },
+        "queued": {
+          "status": 201,
+          "id": "pr_5272dd64",
+          "promptStatus": "queued"
+        }
+      },
+      "initialEnglish": {
+        "triggerIds": {
+          "chat.emergency-stop": 1,
+          "rich.response.tables": 7,
+          "rich.response.copy": 10,
+          "chat.model": 1,
+          "settings.permissions.mode": 1,
+          "chat.send": 1
+        },
+        "treeKeys": [
+          "workspace:w_4c60169876422bed",
+          "project:p_a3fbed4a"
+        ],
+        "smartLabels": [
+          "All Workspaces",
+          "Recent",
+          "Running Now",
+          "Needs My Attention",
+          "Blocked",
+          "Favorites",
+          "Scheduled",
+          "Archived"
+        ],
+        "richBlocks": 2
+      },
+      "honestyHome": {
+        "dir": "ltr",
+        "lang": "en",
+        "reviewed": "false",
+        "pending": "18",
+        "coverage": "red",
+        "offline": "false",
+        "text": "Unreviewed baseline18 critical articles pending reviewCoverage redNot offline-packagedv1.4.2",
+        "navCount": 28,
+        "homeCount": 28,
+        "activeId": "v3-help-title",
+        "insideDialog": true,
+        "role": "dialog",
+        "ariaModal": "true",
+        "status": {
+          "schema": "shall.help.runtime.status.v1",
+          "readOnly": true,
+          "noAction": true,
+          "writes": false,
+          "network": false,
+          "reviewed": false,
+          "coverageStatus": "red",
+          "coverageOk": false,
+          "pendingReview": 18,
+          "pendingReviewArticles": 28,
+          "releaseReady": false,
+          "offlinePackaged": false,
+          "packaged": false,
+          "packaging": {
+            "schema": "shall.help.runtime.packaging.v1",
+            "packaged": false,
+            "verified": false,
+            "reason": "metadata-missing",
+            "metadataPath": "help/help-package.json",
+            "metadataFound": false,
+            "metadataSchema": null,
+            "metadataVersion": null,
+            "metadataSha256": null,
+            "sourcePath": "docs/help/shall-help.v1.json",
+            "sourceSha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
+            "sourceHash": "9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa",
+            "sourceVersion": "1.4.2",
+            "bundlePath": "help/help-bundle.json",
+            "bundleSha256": null,
+            "bundleExportDigest": "68228007a496759c2955b3879cd4262ef60a024ed67fe165aa43accf5da1f31a",
+            "bundleVersion": "1.0.0",
+            "problems": [
+              "metadata-missing"
+            ]
+          },
+          "generatedBundleHash": "68228007a496759c2955b3879cd4262ef60a024ed67fe165aa43accf5da1f31a",
+          "bundleSchema": "shall.help.bundle.v1",
+          "bundleVersion": "1.0.0",
+          "sourceSchema": "shall.help.source.v1",
+          "sourceVersion": "1.4.2",
+          "sourceHash": "9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa",
+          "ok": true,
+          "available": true,
+          "source": {
+            "schema": "shall.help.source.v1",
+            "version": "1.4.2",
+            "sourceStatus": "baseline-authored-unreviewed",
+            "updatedAt": "2026-12-23",
+            "evaluatedAt": "2026-12-23T00:00:00Z",
+            "behaviorBaseline": "f1324b8",
+            "origin": "module-relative-repo-file",
+            "relativePath": "docs/help/shall-help.v1.json"
+          },
+          "bundle": {
+            "schema": "shall.help.bundle.v1",
+            "version": "1.0.0",
+            "manifestSchema": "shall.help.bundle.manifest.v1",
+            "exportDigest": "68228007a496759c2955b3879cd4262ef60a024ed67fe165aa43accf5da1f31a",
+            "sourceHash": "9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa",
+            "generatedAt": null,
+            "contentStats": {
+              "articlesPerLocale": {
+                "ar": 28,
+                "en": 28
+              },
+              "locales": 2,
+              "errorCodes": 60,
+              "flags": 20,
+              "assets": 0
+            }
+          },
+          "validation": {
+            "ok": true,
+            "failures": 0,
+            "warnings": 20,
+            "summary": {
+              "failures": 0,
+              "warnings": 20,
+              "byCode": {},
+              "criticalUnreviewed": 18
+            },
+            "coverageOk": false,
+            "reviewReady": false,
+            "releaseReady": false
+          },
+          "coverage": {
+            "status": "red",
+            "ok": false,
+            "asOf": "2026-12-23T00:00:00Z",
+            "summary": {
+              "articles": {
+                "total": 28,
+                "critical": 18,
+                "fullyLocalized": 28
+              },
+              "screens": {
+                "total": 27,
+                "mapped": 27,
+                "missing": 0
+              },
+              "actions": {
+                "total": 80,
+                "mapped": 80,
+                "missing": 0
+              },
+              "errorCodes": {
+                "total": 60
+              },
+              "flags": {
+                "total": 20
+              },
+              "failures": 18,
+              "byCode": {
+                "missing-critical-verification": 18
+              }
+            },
+            "failureCount": 18
+          },
+          "review": {
+            "reviewed": false,
+            "status": "unreviewed",
+            "qualifies": false,
+            "criticalTotal": 18,
+            "criticalVerified": 0,
+            "benchmarkReviewed": false
+          },
+          "locales": [
+            "ar",
+            "en"
+          ],
+          "requiredLocales": [
+            "ar",
+            "en"
+          ],
+          "defaultLocale": "en",
+          "fallbackLocale": "en",
+          "limits": {
+            "maxQueryChars": 500,
+            "defaultLimit": 5,
+            "maxLimit": 50
+          },
+          "routes": [
+            {
+              "method": "GET",
+              "path": "/api/v1/help",
+              "purpose": "read-only route index + honesty metadata"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/help/status",
+              "purpose": "availability, source/bundle digests, review + coverage honesty"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/help/bundle?locale=",
+              "purpose": "locale-scoped articles, navigation, error codes, flags, assets, review"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/help/search?q=&locale=&limit=&category=&localeFallback=",
+              "purpose": "pure helpCenter search results and top ranks"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/help/article?slug=&locale=",
+              "purpose": "one article by slug (or id / ref) with explicit translation fallback"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/help/manifest",
+              "purpose": "validated bundle manifest + validation summary"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/help/assets",
+              "purpose": "bundle asset manifest/content (baseline: empty)"
+            }
+          ],
+          "cache": {
+            "mode": "in-memory-process",
+            "loadedAt": "2026-12-23T13:25:41.634Z",
+            "loadCount": 1,
+            "ttlMs": null,
+            "invalidatesOn": [
+              "process-restart",
+              "source-version-change-on-restart"
+            ],
+            "sourceWatch": false
+          }
+        }
+      },
+      "keyboard": {
+        "count": 60,
+        "first": "All help",
+        "last": "Errors and troubleshooting: read the code, then recover",
+        "tabStops": 60,
+        "escapedTrap": false,
+        "wrapped": true,
+        "shiftTabWrapped": true,
+        "escapeReturnsToOpener": "v3-input",
+        "closed": true
+      },
+      "searchEn": [
+        {
+          "query": "emergency stop everything",
+          "total": 22,
+          "topTitle": "Emergency stop: freeze new work first, then reconcile what was in flight",
+          "topLink": "emergency-stop#what",
+          "top3": [
+            {
+              "title": "Emergency stop: freeze new work first, then reconcile what was in flight",
+              "link": "emergency-stop#what"
+            },
+            {
+              "title": "Missions: scope, lifecycle, $0 authorization and the execution ledger",
+              "link": "missions-lifecycle#stop"
+            },
+            {
+              "title": "Home and Chat: briefing, sending prompts, attachments and stopping work",
+              "link": "home-and-chat#cancel"
+            }
+          ]
+        },
+        {
+          "query": "restore backup",
+          "total": 19,
+          "topTitle": "Backup, verify and restore safely",
+          "topLink": "backup-restore#restore",
+          "top3": [
+            {
+              "title": "Backup, verify and restore safely",
+              "link": "backup-restore#restore"
+            },
+            {
+              "title": "Deleting a Workspace and what it keeps",
+              "link": "workspace-deletion#recover"
+            },
+            {
+              "title": "Goals: pause, resume, delete and restore",
+              "link": "goals-pause-resume-delete#delete"
+            }
+          ]
+        },
+        {
+          "query": "workspace tree",
+          "total": 26,
+          "topTitle": "Unified Workspace tree: one tree, smart views, archive and restore",
+          "topLink": "workspace-tree#what",
+          "top3": [
+            {
+              "title": "Unified Workspace tree: one tree, smart views, archive and restore",
+              "link": "workspace-tree#what"
+            },
+            {
+              "title": "Deleting a Workspace and what it keeps",
+              "link": "workspace-deletion#what"
+            },
+            {
+              "title": "Create a workspace: explicit organization, unique name and no auto-default",
+              "link": "workspace-create#what"
+            }
+          ]
+        },
+        {
+          "query": "rich responses",
+          "total": 9,
+          "topTitle": "Rich responses: list tables, per-block views, exact copy and bidi",
+          "topLink": "rich-responses#what",
+          "top3": [
+            {
+              "title": "Rich responses: list tables, per-block views, exact copy and bidi",
+              "link": "rich-responses#what"
+            },
+            {
+              "title": "Steer vs Queue: submission, delivery, incorporation and completion",
+              "link": "steer-and-delivery-lifecycle#submission"
+            },
+            {
+              "title": "Project Health: read the server report for one project \u2014 Unknown is not healthy",
+              "link": "project-health#limits"
+            }
+          ]
+        },
+        {
+          "query": "steer",
+          "total": 5,
+          "topTitle": "Steer vs Queue: submission, delivery, incorporation and completion",
+          "topLink": "steer-and-delivery-lifecycle#steer-vs-queue",
+          "top3": [
+            {
+              "title": "Steer vs Queue: submission, delivery, incorporation and completion",
+              "link": "steer-and-delivery-lifecycle#steer-vs-queue"
+            },
+            {
+              "title": "Errors and troubleshooting: read the code, then recover",
+              "link": "errors-troubleshooting#symptoms"
+            },
+            {
+              "title": "Queue actions: Edit, Delete with Undo, and Send now",
+              "link": "queue-actions#not-running"
+            }
+          ]
+        },
+        {
+          "query": "context quality",
+          "total": 12,
+          "topTitle": "Context Quality: read persisted state, never auto-apply a correction",
+          "topLink": "context-quality#what",
+          "top3": [
+            {
+              "title": "Context Quality: read persisted state, never auto-apply a correction",
+              "link": "context-quality#what"
+            },
+            {
+              "title": "Knowledge and Memory: project context, owned preferences and approval",
+              "link": "knowledge-and-memory#knowledge-create"
+            },
+            {
+              "title": "Plugins and connected accounts: permissions, OAuth return, sign-out and revocation",
+              "link": "plugin-permissions-oauth#permissions"
+            }
+          ]
+        },
+        {
+          "query": "release provenance",
+          "total": 9,
+          "topTitle": "Release Provenance: read the server verdict and never call a source checkout Verified",
+          "topLink": "release-provenance#what",
+          "top3": [
+            {
+              "title": "Release Provenance: read the server verdict and never call a source checkout Verified",
+              "link": "release-provenance#what"
+            },
+            {
+              "title": "Project Health: read the server report for one project \u2014 Unknown is not healthy",
+              "link": "project-health#report"
+            },
+            {
+              "title": "Context Quality: read persisted state, never auto-apply a correction",
+              "link": "context-quality#report"
+            }
+          ]
+        },
+        {
+          "query": "project health",
+          "total": 15,
+          "topTitle": "Project Health: read the server report for one project \u2014 Unknown is not healthy",
+          "topLink": "project-health#what",
+          "top3": [
+            {
+              "title": "Project Health: read the server report for one project \u2014 Unknown is not healthy",
+              "link": "project-health#what"
+            },
+            {
+              "title": "Code workspace, Game Studio and Files: where work is built and inspected",
+              "link": "code-game-files#code"
+            },
+            {
+              "title": "Agents, artifacts and sharing: availability, versions and explicit access",
+              "link": "agents-and-artifacts#agents"
+            }
+          ]
+        }
+      ],
+      "articleFromSearch": {
+        "slug": "project-health",
+        "locale": "en",
+        "title": "Project Health: read the server report for one project \u2014 Unknown is not healthy",
+        "meta": "Queue, Steer and Goals \u00b7 baseline-authored-unreviewed \u00b7 v1.0.0",
+        "hash": "#help=project-health%23what"
+      },
+      "criticalArticle": {
+        "slug": "emergency-stop",
+        "meta": "Safety and boundaries \u00b7 Critical safety article \u00b7 baseline-authored-unreviewed \u00b7 v1.0.0",
+        "statusText": "baseline-authored-unreviewed",
+        "hasCriticalMarker": true,
+        "anchors": [
+          "what",
+          "controls",
+          "inflight",
+          "recover"
+        ],
+        "sectionCount": 4
+      },
+      "deepLinks": [
+        {
+          "label": "workspace-tree archive section",
+          "expectSlug": "workspace-tree",
+          "expectAnchor": "archive-restore-trash",
+          "slug": "workspace-tree",
+          "activeAnchor": "archive-restore-trash",
+          "hash": "#help=workspace-tree%23archive-restore-trash",
+          "errorText": null,
+          "title": "Unified Workspace tree: one tree, smart views, archive and restore"
+        },
+        {
+          "label": "rich-responses views section",
+          "expectSlug": "rich-responses",
+          "expectAnchor": "views",
+          "slug": "rich-responses",
+          "activeAnchor": "views",
+          "hash": "#help=rich-responses%23views",
+          "errorText": null,
+          "title": "Rich responses: list tables, per-block views, exact copy and bidi"
+        },
+        {
+          "label": "bad anchor control (negative)",
+          "expectSlug": null,
+          "expectAnchor": null,
+          "slug": null,
+          "activeAnchor": null,
+          "hash": "",
+          "errorText": "\n    Article not found\n    The section \u201cnot-a-real-anchor\u201d is not in this article.\n    \n      HTTP404\n      Codehelp/anchor-not-found\n      \n    \n    \n    \n      Retry\n      All help\n    \n    Availabl",
+          "title": null
+        }
+      ],
+      "deepLinkHelpId": {
+        "contextId": "chat.steer",
+        "hash": "#help-id=chat.steer",
+        "title": "Steer a queued or waiting prompt"
+      },
+      "treeContextual": {
+        "contextId": "workspace.tree",
+        "title": "Unified Workspace tree",
+        "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work.",
+        "articleRef": "workspace-tree#what",
+        "activeId": "help-context-title",
+        "articleAfterReadSection": {
+          "slug": "workspace-tree",
+          "activeAnchor": "what"
+        }
+      },
+      "treeMenu": {
+        "moreSel": "project:p_a3fbed4a",
+        "triggerIds": [
+          "workspace.tree.move",
+          "workspace.tree.archive"
+        ],
+        "actions": [
+          "open",
+          "pin",
+          "favorite",
+          "rename",
+          "appearance",
+          "newFolder",
+          "newProjectChat",
+          "move",
+          "archive",
+          "trash",
+          "copyLink"
+        ],
+        "hasArchiveTrigger": 1,
+        "archiveContext": {
+          "contextId": "workspace.tree.archive",
+          "title": "Unified Workspace tree"
+        },
+        "impactText": "\n    Archive \u201cW607 Synthetic Rich Project\u201d?\n    This is a real impact preview from the current rows. Nothing has changed yet. Counts: active work, history, memory, permissions, dependencies.\n    \n    \n      Active work0 running runs \u00b7 1 queued \u00b7 0 active schedules\n      History3 prompt runs\n      Memory0 memory entries\n      Permissions0 active grants\n      Dependencies0 dependency links\n    \n     Keep existing active work runningConfirmed: existing runs and schedules keep running unchanged. This does not pause or stop anything. Pause/stop is not wired yet, so \u201ckeep\u201d is the only available deci",
+        "impactTriggerIds": [
+          "workspace.tree.archive"
+        ],
+        "restoreContextual": {
+          "count": 1,
+          "contextId": "workspace.tree.restore",
+          "title": "Unified Workspace tree"
+        }
+      },
+      "rich": {
+        "richCssLoaded": true,
+        "richBlocks": 2,
+        "blockToolbar": 6,
+        "viewButtons": 6,
+        "copyButtons": 72,
+        "triggers": {
+          "rich.response.tables": 7,
+          "rich.response.copy": 10
+        },
+        "tables": 6,
+        "toggle": {
+          "before": "true",
+          "after": {
+            "pressed": [
+              "false",
+              "true",
+              "true"
+            ],
+            "stored": [
+              "shall.rich.views.v1"
+            ]
+          }
+        },
+        "triggerSel": "rich.response.tables",
+        "contextual": {
+          "contextId": "rich.response.tables",
+          "title": "Rich responses",
+          "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending.",
+          "articleRef": "rich-responses#views",
+          "activeId": "help-context-title"
+        },
+        "contextualHasPendingWiringClaim": true
+      },
+      "steer": {
+        "triggers": {
+          "queue.edit": 1,
+          "chat.steer": 1,
+          "queue.send-now": 1,
+          "queue.delete": 1
+        },
+        "steerButtons": 1,
+        "contextual": {
+          "contextId": "chat.steer",
+          "title": "Steer a queued or waiting prompt",
+          "answer": "Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn.",
+          "articleRef": "steer-and-delivery-lifecycle#steer-vs-queue",
+          "activeId": "help-context-title"
+        },
+        "confirmDisabled": true,
+        "dialogTriggersDisabled": [
+          "chat.steer.disabled"
+        ],
+        "confirmEnabledAfterText": true,
+        "dialogTriggersEnabled": [
+          "chat.steer",
+          "chat.steer"
+        ]
+      },
+      "restore": {
+        "controls": {
+          "readiness": 1,
+          "preview": 1,
+          "apply": 1
+        },
+        "triggerIds": {
+          "backup.restore": 6
+        },
+        "contextual": {
+          "contextId": "backup.restore",
+          "title": "Destructive actions and recovery",
+          "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming.",
+          "articleRef": "backup-restore#restore",
+          "activeId": "help-context-title"
+        }
+      },
+      "settingsExtras": {
+        "accountSecurityCard": true,
+        "accountSecurityHidden": false,
+        "accountSecurityText": "Account security Owner-only: read your own account's consent and revocation ledger and make explicit changes. Status is read only when Settings opens or when you press Refresh; nothing is changed automatically. Copy in this section is English only in this slice. Refresh statusLast read: Dec 23, 05:25 PM Lifecycleactive Consentnot_recorded Consent epoch0 Revocation epoch0 Revision1 UpdatedDec 23, 05:25 PM Recent sign-in satisfied (verified Dec 23, 05:25 PM). The recent-auth window is 5 minutes. Grant consent Withdraw consent Revoke account Delete account Each action opens a confirmation dialog ",
+        "accountSecurityTriggers": [],
+        "accountSecurityButtons": [
+          "Refresh status",
+          "Grant consent",
+          "Withdraw consent",
+          "Revoke account",
+          "Delete account"
+        ],
+        "updatesExists": true,
+        "updatesHidden": false,
+        "updatesTriggers": [
+          "ui.updates.unavailable",
+          "ui.updates.unavailable",
+          "ui.updates.unavailable",
+          "ui.updates.unavailable"
+        ]
+      },
+      "arabic": {
+        "documentDir": "rtl",
+        "docLang": "ar",
+        "hostDir": "rtl",
+        "hostLang": "ar",
+        "honestyText": "\u0623\u0633\u0627\u0633 \u063a\u064a\u0631 \u0645\u064f\u0631\u0627\u062c\u063918 \u0645\u0642\u0627\u0644\u0627\u064b \u062d\u0631\u062c\u0627\u064b \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0629\u0627\u0644\u062a\u063a\u0637\u064a\u0629 \u062d\u0645\u0631\u0627\u0621\u063a\u064a\u0631 \u0645\u064f\u0636\u0645\u064e\u0651\u0646 \u0644\u0644\u0639\u0645\u0644 \u062f\u0648\u0646 \u0627\u062a\u0635\u0627\u0644v1.4.2",
+        "navCount": 28,
+        "homeCount": 28,
+        "searchDir": null,
+        "overflow": {
+          "doc": 1440,
+          "inner": 1440
+        },
+        "dialogBox": {
+          "x": 200,
+          "w": 1040
+        },
+        "searches": [
+          {
+            "query": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626",
+            "total": 12,
+            "topTitle": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644",
+            "topLink": "emergency-stop#what",
+            "top3": [
+              {
+                "title": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644",
+                "link": "emergency-stop#what"
+              },
+              {
+                "title": "\u0627\u0644\u0645\u0647\u0627\u0645: \u0627\u0644\u0646\u0637\u0627\u0642 \u0648\u062f\u0648\u0631\u0629 \u0627\u0644\u062d\u064a\u0627\u0629 \u0648\u0627\u0644\u062a\u0641\u0648\u064a\u0636 \u0628\u0640 $0 \u0648\u0633\u062c\u0644 \u0627\u0644\u062a\u0646\u0641\u064a\u0630",
+                "link": "missions-lifecycle#stop"
+              },
+              {
+                "title": "\u0627\u0644\u0623\u0647\u062f\u0627\u0641: \u0627\u0644\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0645\u0624\u0642\u062a\u060c \u0627\u0644\u0627\u0633\u062a\u0626\u0646\u0627\u0641\u060c \u0627\u0644\u062d\u0630\u0641 \u0648\u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639",
+                "link": "goals-pause-resume-delete#what"
+              }
+            ]
+          },
+          {
+            "query": "\u0627\u0632\u0627\u064a \u0623\u0648\u0642\u0641 \u0627\u0644\u0648\u0643\u064a\u0644\u061f",
+            "total": 12,
+            "topTitle": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644",
+            "topLink": "emergency-stop#what",
+            "top3": [
+              {
+                "title": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644",
+                "link": "emergency-stop#what"
+              },
+              {
+                "title": "\u0633\u062a\u064a\u0631 \u0648\u0644\u0627 \u0643\u064a\u0648\u061f \u0627\u0644\u0641\u0631\u0642 \u0628\u064a\u0646 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0648\u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0648\u0627\u0644\u0627\u0643\u062a\u0645\u0627\u0644",
+                "link": "steer-and-delivery-lifecycle#steer-vs-queue"
+              },
+              {
+                "title": "\u0627\u0644\u0648\u0643\u0644\u0627\u0621 \u0648\u0627\u0644\u0645\u062e\u0631\u062c\u0627\u062a \u0648\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629: \u0627\u0644\u062a\u0648\u0641\u0631 \u0648\u0627\u0644\u0625\u0635\u062f\u0627\u0631\u0627\u062a \u0648\u0627\u0644\u0648\u0635\u0648\u0644 \u0627\u0644\u0635\u0631\u064a\u062d",
+                "link": "agents-and-artifacts#agents"
+              }
+            ]
+          },
+          {
+            "query": "\u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0646\u0633\u062e\u0629 \u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629",
+            "total": 25,
+            "topTitle": "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a: \u0627\u0639\u0645\u0644\u060c \u062a\u062d\u0642\u0642\u060c \u0648\u0627\u0633\u062a\u0639\u064a\u062f \u0628\u0623\u0645\u0627\u0646",
+            "topLink": "backup-restore#recover",
+            "top3": [
+              {
+                "title": "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a: \u0627\u0639\u0645\u0644\u060c \u062a\u062d\u0642\u0642\u060c \u0648\u0627\u0633\u062a\u0639\u064a\u062f \u0628\u0623\u0645\u0627\u0646",
+                "link": "backup-restore#recover"
+              },
+              {
+                "title": "\u0625\u062b\u0628\u0627\u062a \u0645\u0635\u062f\u0631 \u0627\u0644\u0625\u0635\u062f\u0627\u0631 (Release Provenance): \u0627\u0642\u0631\u0623 \u062d\u0643\u0645 \u0627\u0644\u0633\u064a\u0631\u0641\u0631\u060c \u0648\u0645\u0627 \u062a\u0642\u0648\u0644\u0634 Verified \u0639\u0644\u0649 \u0646\u0633\u062e\u0629 source checkout",
+                "link": "release-provenance#statuses"
+              },
+              {
+                "title": "\u062d\u0630\u0641 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644 \u0648\u0627\u0644\u0644\u064a \u0628\u062a\u062d\u062a\u0641\u0638 \u0628\u064a\u0647",
+                "link": "workspace-deletion#recover"
+              }
+            ]
+          },
+          {
+            "query": "\u0634\u062c\u0631\u0629 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644",
+            "total": 24,
+            "topTitle": "\u0634\u062c\u0631\u0629 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644 \u0627\u0644\u0645\u0648\u062d\u0651\u062f\u0629: \u0634\u062c\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0648\u0639\u0631\u0648\u0636 \u0630\u0643\u064a\u0629 \u0648\u0623\u0631\u0634\u0641\u0629 \u0648\u0627\u0633\u062a\u0639\u0627\u062f\u0629",
+            "topLink": "workspace-tree#what",
+            "top3": [
+              {
+                "title": "\u0634\u062c\u0631\u0629 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644 \u0627\u0644\u0645\u0648\u062d\u0651\u062f\u0629: \u0634\u062c\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0648\u0639\u0631\u0648\u0636 \u0630\u0643\u064a\u0629 \u0648\u0623\u0631\u0634\u0641\u0629 \u0648\u0627\u0633\u062a\u0639\u0627\u062f\u0629",
+                "link": "workspace-tree#what"
+              },
+              {
+                "title": "\u062d\u0630\u0641 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644 \u0648\u0627\u0644\u0644\u064a \u0628\u062a\u062d\u062a\u0641\u0638 \u0628\u064a\u0647",
+                "link": "workspace-deletion#what"
+              },
+              {
+                "title": "\u0625\u0646\u0634\u0627\u0621 \u0645\u0633\u0627\u062d\u0629 \u0639\u0645\u0644: \u0645\u0646\u0638\u0645\u0629 \u0635\u0631\u064a\u062d\u0629 \u0648\u0627\u0633\u0645 \u0641\u0631\u064a\u062f \u0648\u0645\u0646 \u063a\u064a\u0631 \u0627\u0641\u062a\u0631\u0627\u0636\u064a \u062a\u0644\u0642\u0627\u0626\u064a",
+                "link": "workspace-create#what"
+              }
+            ]
+          },
+          {
+            "query": "\u0627\u0644\u0631\u062f\u0648\u062f \u0627\u0644\u063a\u0646\u064a\u0629",
+            "total": 13,
+            "topTitle": "\u0627\u0644\u0631\u062f\u0648\u062f \u0627\u0644\u063a\u0646\u064a\u0629: \u0627\u0644\u0642\u0648\u0627\u0626\u0645 \u0643\u062c\u062f\u0627\u0648\u0644 \u0648\u0639\u0631\u0636 \u0644\u0643\u0644 \u0628\u0644\u0648\u0643 \u0648\u0646\u0633\u062e \u062f\u0642\u064a\u0642 \u0648\u0627\u062a\u062c\u0627\u0647 \u0627\u0644\u0646\u0635",
+            "topLink": "rich-responses#what",
+            "top3": [
+              {
+                "title": "\u0627\u0644\u0631\u062f\u0648\u062f \u0627\u0644\u063a\u0646\u064a\u0629: \u0627\u0644\u0642\u0648\u0627\u0626\u0645 \u0643\u062c\u062f\u0627\u0648\u0644 \u0648\u0639\u0631\u0636 \u0644\u0643\u0644 \u0628\u0644\u0648\u0643 \u0648\u0646\u0633\u062e \u062f\u0642\u064a\u0642 \u0648\u0627\u062a\u062c\u0627\u0647 \u0627\u0644\u0646\u0635",
+                "link": "rich-responses#what"
+              },
+              {
+                "title": "\u0633\u062a\u064a\u0631 \u0648\u0644\u0627 \u0643\u064a\u0648\u061f \u0627\u0644\u0641\u0631\u0642 \u0628\u064a\u0646 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0648\u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0648\u0627\u0644\u0627\u0643\u062a\u0645\u0627\u0644",
+                "link": "steer-and-delivery-lifecycle#submission"
+              },
+              {
+                "title": "\u0627\u0644\u0623\u062e\u0637\u0627\u0621 \u0648\u062d\u0644 \u0627\u0644\u0645\u0634\u0643\u0644\u0627\u062a: \u0627\u0642\u0631\u0623 \u0627\u0644\u0643\u0648\u062f\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u0627\u0639\u0631\u0641 \u0637\u0631\u064a\u0642 \u0627\u0644\u062a\u0639\u0627\u0641\u064a",
+                "link": "errors-troubleshooting#how"
+              }
+            ]
+          },
+          {
+            "query": "\u0633\u062a\u064a\u0631",
+            "total": 3,
+            "topTitle": "\u0633\u062a\u064a\u0631 \u0648\u0644\u0627 \u0643\u064a\u0648\u061f \u0627\u0644\u0641\u0631\u0642 \u0628\u064a\u0646 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0648\u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0648\u0627\u0644\u0627\u0643\u062a\u0645\u0627\u0644",
+            "topLink": "steer-and-delivery-lifecycle#steer-vs-queue",
+            "top3": [
+              {
+                "title": "\u0633\u062a\u064a\u0631 \u0648\u0644\u0627 \u0643\u064a\u0648\u061f \u0627\u0644\u0641\u0631\u0642 \u0628\u064a\u0646 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0648\u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0648\u0627\u0644\u0627\u0643\u062a\u0645\u0627\u0644",
+                "link": "steer-and-delivery-lifecycle#steer-vs-queue"
+              },
+              {
+                "title": "\u0625\u062c\u0631\u0627\u0621\u0627\u062a \u0627\u0644\u0637\u0627\u0628\u0648\u0631: \u062a\u0639\u062f\u064a\u0644\u060c \u062d\u0630\u0641 \u0645\u0639 \u062a\u0631\u0627\u062c\u0639\u060c \u0648\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0622\u0646",
+                "link": "queue-actions#not-running"
+              },
+              {
+                "title": "\u0627\u0644\u0623\u062e\u0637\u0627\u0621 \u0648\u062d\u0644 \u0627\u0644\u0645\u0634\u0643\u0644\u0627\u062a: \u0627\u0642\u0631\u0623 \u0627\u0644\u0643\u0648\u062f\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u0627\u0639\u0631\u0641 \u0637\u0631\u064a\u0642 \u0627\u0644\u062a\u0639\u0627\u0641\u064a",
+                "link": "errors-troubleshooting#symptoms"
+              }
+            ]
+          },
+          {
+            "query": "\u062c\u0648\u062f\u0629 \u0627\u0644\u0633\u064a\u0627\u0642",
+            "total": 4,
+            "topTitle": "\u062c\u0648\u062f\u0629 \u0627\u0644\u0633\u064a\u0627\u0642 (Context Quality): \u0627\u0642\u0631\u0623 \u0627\u0644\u062d\u0627\u0644\u0629 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629\u060c \u0648\u0645\u0627 \u062a\u0637\u0628\u0651\u0642\u0634 \u0623\u064a \u062a\u0635\u062d\u064a\u062d \u062a\u0644\u0642\u0627\u0626\u064a",
+            "topLink": "context-quality#what",
+            "top3": [
+              {
+                "title": "\u062c\u0648\u062f\u0629 \u0627\u0644\u0633\u064a\u0627\u0642 (Context Quality): \u0627\u0642\u0631\u0623 \u0627\u0644\u062d\u0627\u0644\u0629 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629\u060c \u0648\u0645\u0627 \u062a\u0637\u0628\u0651\u0642\u0634 \u0623\u064a \u062a\u0635\u062d\u064a\u062d \u062a\u0644\u0642\u0627\u0626\u064a",
+                "link": "context-quality#what"
+              },
+              {
+                "title": "\u0627\u0644\u0625\u0636\u0627\u0641\u0627\u062a \u0648\u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a \u0627\u0644\u0645\u0631\u062a\u0628\u0637\u0629: \u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a\u060c \u0639\u0648\u062f\u0629 OAuth\u060c \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c \u0648\u0627\u0644\u0625\u0644\u063a\u0627\u0621",
+                "link": "plugin-permissions-oauth#permissions"
+              },
+              {
+                "title": "\u0627\u0644\u0645\u0639\u0631\u0641\u0629 \u0648\u0627\u0644\u0630\u0627\u0643\u0631\u0629: \u0633\u064a\u0627\u0642 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0648\u0627\u0644\u062a\u0641\u0636\u064a\u0644\u0627\u062a \u0648\u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629",
+                "link": "knowledge-and-memory#memory-view"
+              }
+            ]
+          }
+        ],
+        "article": {
+          "slug": "context-quality",
+          "locale": "ar",
+          "dir": "rtl",
+          "title": "\u062c\u0648\u062f\u0629 \u0627\u0644\u0633\u064a\u0627\u0642 (Context Quality): \u0627\u0642\u0631\u0623 \u0627\u0644\u062d\u0627\u0644\u0629 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629\u060c \u0648\u0645\u0627 \u062a\u0637\u0628\u0651\u0642\u0634 \u0623\u064a \u062a\u0635\u062d\u064a\u062d \u062a\u0644\u0642\u0627\u0626\u064a",
+          "meta": "\u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0648\u0627\u0644\u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u00b7 baseline-authored-unreviewed \u00b7 v1.0.0",
+          "hash": "#help=context-quality%23what",
+          "overflow": {
+            "doc": 1440,
+            "inner": 1440
+          }
+        },
+        "deepLink": {
+          "slug": "backup-restore",
+          "locale": "ar",
+          "dir": "rtl",
+          "activeAnchor": "restore",
+          "title": "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a: \u0627\u0639\u0645\u0644\u060c \u062a\u062d\u0642\u0642\u060c \u0648\u0627\u0633\u062a\u0639\u064a\u062f \u0628\u0623\u0645\u0627\u0646",
+          "hash": "#help=backup-restore%23restore"
+        },
+        "mobile390": {
+          "doc": 390,
+          "inner": 390,
+          "dialog": {
+            "x": 0,
+            "w": 390,
+            "h": 844
+          },
+          "contentOverflow": 0,
+          "searchVisible": true,
+          "navDisplay": "none"
+        }
+      },
+      "mobile": [
+        {
+          "doc": 390,
+          "inner": 390,
+          "dialog": {
+            "x": 0,
+            "w": 390,
+            "h": 844
+          },
+          "searchBox": {
+            "w": 324,
+            "h": 30,
+            "visible": true
+          },
+          "navDisplay": "none",
+          "honestyVisible": true,
+          "width": 390,
+          "searchTop": "emergency-stop#what",
+          "article": {
+            "slug": "emergency-stop",
+            "doc": 390,
+            "inner": 390,
+            "dialog": {
+              "x": 0,
+              "w": 390
+            },
+            "contentOverflow": 0
+          }
+        },
+        {
+          "doc": 360,
+          "inner": 360,
+          "dialog": {
+            "x": 0,
+            "w": 360,
+            "h": 844
+          },
+          "searchBox": {
+            "w": 294,
+            "h": 30,
+            "visible": true
+          },
+          "navDisplay": "none",
+          "honestyVisible": true,
+          "width": 360,
+          "searchTop": "emergency-stop#what",
+          "article": {
+            "slug": "emergency-stop",
+            "doc": 360,
+            "inner": 360,
+            "dialog": {
+              "x": 0,
+              "w": 360
+            },
+            "contentOverflow": 0
+          }
+        }
+      ]
+    }
+  },
+  "h08InventoryRerun": {
+    "command": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=/tmp/w607-help-ui-inventory.json node --test apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
+    "result": "2 tests, 2 pass (live Chromium)",
+    "counts": {
+      "totalControls": 975,
+      "withHelpHook": 937,
+      "missingHelpHooks": 38,
+      "helpHookCoveragePercent": 96.1,
+      "helpHookKinds": {
+        "dataHelpId": 937,
+        "ariaDescribedByToHelp": 0
+      },
+      "surfacesWithControls": 73,
+      "surfacesWithAnyHelpHook": 69,
+      "surfacesAllMissing": [
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:canonical-registry"
+      ],
+      "missingHelpHookSurfaceIds": [
+        "sidebar",
+        "shell:header",
+        "settings:nav",
+        "settings:account",
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:v7-controls",
+        "settings:canonical-index",
+        "settings:canonical-registry",
+        "dialog:account-menu"
+      ],
+      "consequential": 165,
+      "disabled": 19,
+      "ok": false,
+      "status": "RED"
+    },
+    "questionMarkTriggerCount": 119,
+    "dataHelpIdControls": 937,
+    "ariaDescribedByHelpControls": 0,
+    "helpNamedControls": 122,
+    "notes": "Independent re-run at base f7863895; unchanged from committed evidence (975/937/38, 96.10% RED, 119 ? triggers). H08 counts misses controls in the account-security card (it is a data-settings-card outside the walked settings-nav targets) \u2014 see W607-F05."
+  },
+  "staticChecks": {
+    "helpCoverage": {
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z",
+      "exitExpected": 1,
+      "result": "FAIL (RED)",
+      "structuralBlockers": 0,
+      "failures": 18,
+      "independentReview": "0/18",
+      "qualityFindings": 37,
+      "criticalFindings": 36,
+      "benchmarkTop1": "100%",
+      "benchmarkReviewed": false
+    },
+    "auditHelpQuality": {
+      "ok": false,
+      "findings": 37,
+      "criticalFindings": 36,
+      "byCode": {
+        "missing-critical-verification": 18,
+        "critical-review-missing": 18,
+        "benchmark-unreviewed": 1
+      },
+      "missingTranslations": 0
+    },
+    "enArParity": {
+      "articles": 28,
+      "bothLocales": 28,
+      "mismatchedSectionCounts": 0
+    }
+  },
+  "validationRuns": {
+    "helpTestsBaseline": {
+      "command": "node --test apps/local-runtime/test/*help*.test.js packages/shall-product/test/help*.test.js packages/shall-product/test/contextualHelp*.test.js",
+      "note": "run before adding the W607 audit test",
+      "tests": 239,
+      "pass": 228,
+      "fail": 0,
+      "skipped": 11,
+      "cancelled": 0,
+      "keychainFree": true
+    },
+    "independentReviewTest": {
+      "command": "node --test apps/local-runtime/test/v7-help-independent-review.test.js",
+      "note": "default static run; the opt-in live test is skipped unless SHALL_W607_HELP_REVIEW_LIVE=1",
+      "tests": 13,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 1
+    },
+    "helpTestsWithAudit": {
+      "command": "node --test apps/local-runtime/test/*help*.test.js packages/shall-product/test/help*.test.js packages/shall-product/test/contextualHelp*.test.js",
+      "note": "after adding the W607 audit test",
+      "tests": 252,
+      "pass": 240,
+      "fail": 0,
+      "skipped": 12,
+      "cancelled": 0,
+      "keychainFree": true
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "passed": true,
+      "trackedTextFiles": 2224,
+      "findings": 0,
+      "scope": "current tree only incl. untracked new files"
+    },
+    "gitDiffCheck": {
+      "command": "git diff --cached --check",
+      "clean": true
+    },
+    "fullNpmTestRun": false,
+    "keychainOrCredentialTestsRun": false
+  },
+  "limits": [
+    "This is AI/automated independent audit evidence, not a named human reviewer attestation. It does not set reviewed:true or verifiedAt.",
+    "All 18 critical articles were read in EN+AR and spot-checked against the shipped source; this is not a line-by-line formal proof of every sentence.",
+    "No screen-reader/VoiceOver/NVDA, physical phone, native WKWebView or WCAG conformance pass was run. Chromium DOM/computed-style/keyboard measurements only.",
+    "No full `npm test` and no Keychain/SecureStore/credentials tests were run (keychain stop).",
+    "Live checks used synthetic local data, loopback-only test IdP, temp SQLite and temp dataDir; no real provider, model, workspace, payment or network was contacted.",
+    "H08 inventory is a rendered-control snapshot with known gaps (account-security card controls are not counted).",
+    "Findings are snapshot at base f7863895 and Help source v1.4.2 (b47bf338\u2026); later content fixes must update the pins/evidence.",
+    "Help remains RED: owner/process must decide finding dispositions, fix content, record a named independent review for the 18 critical articles/benchmark, and address the H08 missing hooks."
+  ],
+  "filesAdded": [
+    "docs/implementation/workstreams/v7-help-independent-review-2026-12-23.md",
+    "reports/evidence/v7-help-independent-review-2026-12-23.json",
+    "apps/local-runtime/test/v7-help-independent-review.test.js"
+  ]
+}
