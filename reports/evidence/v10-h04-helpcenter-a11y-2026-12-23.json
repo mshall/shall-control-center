@@ -1,0 +1,2407 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-h04-helpcenter-a11y-2026-12-23",
+  "kind": "v10-h04-helpcenter-a11y-audit",
+  "workstream": "V10 H04/H05/H08 Help Center accessibility audit",
+  "task": "SW-343 / H04 / H05 / H08",
+  "worker": "w343-helpcenter-a11y",
+  "branch": "swarm/v10-h04-helpcenter-a11y-audit",
+  "baseCommit": "1980d84",
+  "worktree": ".worktrees/worker-343-helpcenter-a11y",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-343",
+      "H04",
+      "H05",
+      "H08"
+    ]
+  },
+  "startedAt": "2026-12-23T00:16:20.983Z",
+  "finishedAt": "2026-12-23T00:17:20.981Z",
+  "ok": true,
+  "verdict": "FINDINGS",
+  "optInEnv": "SHALL_V10_H04_HELPCENTER_A11Y=1",
+  "command": "SHALL_V10_H04_HELPCENTER_A11Y=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_H04_HELPCENTER_A11Y_EVIDENCE=reports/evidence/v10-h04-helpcenter-a11y-2026-12-23.json SHALL_V10_H04_HELPCENTER_A11Y_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4",
+    "viewports": [
+      "1440x900",
+      "1440x560 (snapshot scroll)",
+      "390x844 mobile"
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "colorSchemes": [
+      "light"
+    ],
+    "reducedMotion": "emulated"
+  },
+  "runtime": {
+    "port": 53619,
+    "db": "temp SQLite file (real migrations)",
+    "dbIsTemp": true,
+    "dataDirIsTemp": true,
+    "schedulerStarted": false,
+    "auth": "gated loopback test IdP only; real Google never contacted",
+    "helpSource": "docs/help/shall-help.v1.json served by the owner-only GET /api/v1/help runtime routes"
+  },
+  "owner": {
+    "name": "W343 Help Center A11y Owner",
+    "email": "w343-helpcenter-a11y-owner@example.invalid",
+    "subject": "google-sub-w343-helpcenter-a11y-owner"
+  },
+  "fixture": {
+    "syntheticOnly": true,
+    "projectId": "prj_w343_synthetic_helpcenter_a11y",
+    "projectName": "W343 Synthetic Help Center A11y Project",
+    "goalId": "goal_88b59d679969e25c3b",
+    "queuedPromptId": "pr_7b1ee371",
+    "seededVia": "same-origin fetch with the signed-in owner cookie",
+    "queuedPromptStatus": "queued"
+  },
+  "checks": {
+    "signedInOwnerThroughLoopbackIdP": true,
+    "ownerSessionCookieIssued": true,
+    "syntheticGoalSeeded": true,
+    "syntheticQueuedPromptSeeded": true,
+    "fiveHelpCenterOpenersPresent_headerFooterNav": true,
+    "openersHaveAccessibleLabelsAndF1Shortcut": true,
+    "contextualHelpTriggersRenderedAndEachHasAccessibleLabel": true,
+    "contextualHelpTriggersAreTypeButtonAndNotNestedInLabelOrButton": true,
+    "contextualHelpTriggerTargetsAtLeast24px": false,
+    "initialDialogClosed": true,
+    "chatViewScrollableForSnapshotTest": true,
+    "dialogRoleDialogAriaModalResolvedAccessibleNameAndDescription": true,
+    "focusMovedInsideDialogToTitle": true,
+    "appAndOtherRootsInertWhileDialogOpen": true,
+    "noFocusableBackgroundControlOutsideDialogOrInert": false,
+    "homeHeadingOutlineStartsAtH1": false,
+    "dialogHeadingLevelsDoNotSkipLevels": true,
+    "dialogHasNoNamelessVisibleControls": true,
+    "dialogHasNoPlaceholderOnlyLabels": true,
+    "dialogAriaReferencesResolveToVisibleTargets": true,
+    "lightContrastHomeNoFailures": false,
+    "lightHomeTargetsAtLeast24px": true,
+    "snapshotDraftAndSelectionPreservedWhileHelpOpen": true,
+    "tabTrapKeepsFocusInsideDialogAcrossFullCycle": true,
+    "tabCycleAndShiftTabWrapFirstToLast": true,
+    "everyDialogTabStopHasAccessibleName": true,
+    "everyDialogTabStopHasVisibleFocusIndicator": true,
+    "escapeRestoresDraft": true,
+    "escapeRestoresSelection": true,
+    "escapeRestoresScroll": true,
+    "escapeReturnsFocusToExactOpenerAndReleasesInert": true,
+    "helpContentClearedFromDomOnClose": true,
+    "helpHashClearedOnClose": true,
+    "draftSurvivesBackgroundPollAndIsRestored": true,
+    "selectionSurvivesBackgroundPollAndIsRestored": true,
+    "scrollSurvivesBackgroundPollAndIsRestored": true,
+    "steadyEscapeReturnsFocusToComposerOpenerAfterPoll": true,
+    "opener_header_opensDialogFocusInside": true,
+    "opener_header_immediateEscapeReturnsExactOpener": true,
+    "opener_header_steadyEscapeReturnsExactOpener": true,
+    "opener_footer_opensDialogFocusInside": true,
+    "opener_footer_immediateEscapeReturnsExactOpener": true,
+    "opener_footer_steadyEscapeReturnsExactOpener": true,
+    "opener_nav_opensDialogFocusInside": true,
+    "opener_nav_immediateEscapeReturnsExactOpener": false,
+    "opener_nav_steadyEscapeReturnsExactOpener": false,
+    "opener_F1_immediateEscapeReturnsExactComposerOpener": true,
+    "opener_F1_steadyEscapeReturnsExactComposerOpener": true,
+    "paletteListsHelpCenterActionAndOpensAccessibleDialog": true,
+    "opener_palette_immediateEscapeReturnsToPrePaletteFocus": true,
+    "opener_palette_steadyEscapeReturnsExactPrePaletteFocus": true,
+    "searchInputLabelledByLabelNotPlaceholder": true,
+    "searchCategorySelectLabelled": true,
+    "searchInputAriaControlsResolvesAndAnnounceRegionIsPoliteLive": true,
+    "englishSearchReturnsResultsSnippetsMarksInList": true,
+    "searchResultsCountIsLiveStatusAndAnnounceRegionUpdates": true,
+    "searchUsesOnlyOneAdditionalGetHelpSearch": true,
+    "searchResultTitlesAreNamedButtons": true,
+    "lightContrastSearchNoFailures": false,
+    "lightSearchTargetsAtLeast24px": false,
+    "searchStillHasNoNamelessControls": true,
+    "articleOpensAtExactDeepLinkedSection": true,
+    "articleTitleIsH2AndSectionsAreH3": true,
+    "articleHeadingOutlineStartsWithH1": false,
+    "articleHeadingLevelsDoNotSkip": true,
+    "articleAnchorChipsNamedAndMatchSectionHeadings": true,
+    "targetSectionAriaLabelledbyResolvesToItsHeadingAndFocusesIt": true,
+    "articleShowsUnreviewedStatusAndHashDeepLink": true,
+    "lightContrastArticleNoFailures": false,
+    "lightArticleTargetsAtLeast24px": true,
+    "articleStillHasNoNamelessControls": true,
+    "anchorChipJumpsToRealSectionFocusesItUpdatesHashAndAnnounces": true,
+    "backRestoresSearchStateWithoutRequery": true,
+    "permissionTriggerHasAccessibleNameAndIsAStandaloneTypeButton": true,
+    "contextualPermissionHelpShowsPlainAnswerBoundaryAndExactRef": true,
+    "contextualHelpNeverChangesTheDescribedControl": true,
+    "contextualFocusMovedToContextTitleInsideStillModalDialog": true,
+    "contextualViewHasNoNamelessControls": true,
+    "lightContextualTargetsAtLeast24px": true,
+    "contextualViewHeadingLevelsDoNotSkip": true,
+    "lightContrastContextualNoFailures": false,
+    "contextualReadMoreOpensTheExactArticleSection": true,
+    "backFromContextualArticleReturnsToContextualAnswer": true,
+    "contextualCloseReturnsFocusToItsExactQuestionMarkImmediate": true,
+    "disabledSendNowHasAnEnabledNamedQuestionMarkTrigger": true,
+    "disabledSendNowHelpExplainsTheDisabledState": false,
+    "disabledHelpIsReadOnlyAndDoesNotChangeTheRunningPrompt": true,
+    "contextualCloseAfterPollReturnsFocusToExactTrigger": false,
+    "allRenderedContextualTriggersStillNameTheirTopicAfterReRenders": true,
+    "arabicHelpDialogIsRtlWithLangArAndLocalizedAccessibleName": true,
+    "arabicHomeHeadingOutlineCheck": false,
+    "arabicNamedQueryReturnsArabicResultsInRtlAndAnnounces": true,
+    "arabicArticleRendersRtlLocalizedHeadingsAndTargetFocus": true,
+    "arabicArticleHeadingLevelsDoNotSkip": true,
+    "mobile390HomeFitsViewportNoHorizontalOverflow": true,
+    "mobileNavCollapsesToHomeCategoryList": true,
+    "mobile390SearchFitsViewportNoHorizontalOverflow": true,
+    "mobile390ArticleFitsViewportNoHorizontalOverflow": true,
+    "darkThemeUsesADifferentSurfaceToken": true,
+    "darkContrastHomeNoFailures": true,
+    "darkContrastArticleNoFailures": true,
+    "reducedMotionEliminatesHelpTransitionsAndAnimations": true,
+    "503ShowsRoleAlertMessageWithRemedyAndRetryAndFocusMovedToIt": true,
+    "503AnnouncedAssertivelyAndFailsClosedWithNoHelpContent": true,
+    "503KeepsDialogSemanticsAndInertBackground": true,
+    "retryAfter503RecoversTheRealBundle": true,
+    "search503ShowsRoleAlertWithRetryAndAnnounces": true,
+    "searchRetryAfter503RecoversResults": true,
+    "shareableHelpHashDeepLinkOpensExactSectionAfterReload": true,
+    "deepLinkCloseClearsHelpHash": true,
+    "helpIdDeepLinkOpensContextualTopicAfterReload": true,
+    "negativeControlDeliberateNamelessButtonDetected": true,
+    "negativeControlRemovedAndCountsRestored": true,
+    "everyHelpRequestWasGet": true,
+    "onlyTheFourReadOnlyHelpRoutesWereCalled": true,
+    "helpInteractionsIssuedNoMutatingRequest": true,
+    "fixtureGoalAndPromptUnchangedAfterHelpUsage": true,
+    "zeroPageErrors": true,
+    "noUnexpectedConsoleErrors": true
+  },
+  "checkLog": [
+    {
+      "name": "signedInOwnerThroughLoopbackIdP",
+      "ok": true,
+      "detail": "{\"email\":\"w343-helpcenter-a11y-owner@example.invalid\",\"platformRole\":\"org_owner\"}"
+    },
+    {
+      "name": "ownerSessionCookieIssued",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "syntheticGoalSeeded",
+      "ok": true,
+      "detail": "{\"goalStatus\":201,\"goalId\":\"goal_88b59d679969e25c3b\",\"activateStatus\":200,\"promptStatus\":201,\"promptId\":\"pr_7b1ee371\",\"promptRunStatus\":\"queued\"}"
+    },
+    {
+      "name": "syntheticQueuedPromptSeeded",
+      "ok": true,
+      "detail": "{\"goalStatus\":201,\"goalId\":\"goal_88b59d679969e25c3b\",\"activateStatus\":200,\"promptStatus\":201,\"promptId\":\"pr_7b1ee371\",\"promptRunStatus\":\"queued\"}"
+    },
+    {
+      "name": "fiveHelpCenterOpenersPresent_headerFooterNav",
+      "ok": true,
+      "detail": "{\"header\":{\"exists\":true,\"ariaLabel\":\"Open Help Center (F1)\",\"keyshortcuts\":\"F1\",\"text\":\"?\",\"tag\":\"button\",\"type\":\"button\"},\"footer\":{\"exists\":true,\"ariaLabel\":\"Open Help Center (F1)\",\"keyshortcuts\":\"F1\",\"text\":\"? Help Center F1\",\"tag\":\"button\",\"type\":\"button\"},\"nav\":{\"exists\":true,\"ariaLabel\":\"Open Help Center (F1)\",\"keyshortcuts\":\"F1\",\"text\":\"? Help Center F1\",\"tag\":\"button\",\"type\":\"button\"}}"
+    },
+    {
+      "name": "openersHaveAccessibleLabelsAndF1Shortcut",
+      "ok": true,
+      "detail": "{\"header\":{\"exists\":true,\"ariaLabel\":\"Open Help Center (F1)\",\"keyshortcuts\":\"F1\",\"text\":\"?\",\"tag\":\"button\",\"type\":\"button\"},\"footer\":{\"exists\":true,\"ariaLabel\":\"Open Help Center (F1)\",\"keyshortcuts\":\"F1\",\"text\":\"? Help Center F1\",\"tag\":\"button\",\"type\":\"button\"},\"nav\":{\"exists\":true,\"ariaLabel\":\"Open Help Center (F1)\",\"keyshortcuts\":\"F1\",\"text\":\"? Help Center F1\",\"tag\":\"button\",\"type\":\"button\"}}"
+    },
+    {
+      "name": "contextualHelpTriggersRenderedAndEachHasAccessibleLabel",
+      "ok": true,
+      "detail": "{\"count\":6,\"distinct\":6,\"nameless\":[]}"
+    },
+    {
+      "name": "contextualHelpTriggersAreTypeButtonAndNotNestedInLabelOrButton",
+      "ok": true,
+      "detail": "{\"notTypeButton\":[],\"nested\":[]}"
+    },
+    {
+      "name": "contextualHelpTriggerTargetsAtLeast24px",
+      "ok": false,
+      "detail": "{\"under24\":6,\"sizes\":[\"22x22\"]}"
+    },
+    {
+      "name": "initialDialogClosed",
+      "ok": true,
+      "detail": "hidden on boot"
+    },
+    {
+      "name": "chatViewScrollableForSnapshotTest",
+      "ok": true,
+      "detail": "{\"sh\":427,\"ch\":178,\"st\":80}"
+    },
+    {
+      "name": "dialogRoleDialogAriaModalResolvedAccessibleNameAndDescription",
+      "ok": true,
+      "detail": "{\"role\":\"dialog\",\"ariaModal\":\"true\",\"labelledby\":\"v3-help-title\",\"label\":\"Help Center\",\"labelExists\":true,\"describedby\":\"v3-help-honesty\",\"describedExists\":true,\"describedHidden\":false,\"describedText\":\"Unreviewed baseline 18 critical articles pending review Coverage red Not offline-packaged v1.3.0\",\"hostDir\":\"ltr\",\"hostLang\":\"en\",\"docDir\":\"ltr\",\"docLang\":\"en\",\"activeId\":\"v3-help-title\",\"activeInDialog\":true,\"activeTag\":\"h2\",\"tabindex\":\"-1\"}"
+    },
+    {
+      "name": "focusMovedInsideDialogToTitle",
+      "ok": true,
+      "detail": "{\"activeId\":\"v3-help-title\",\"activeTag\":\"h2\"}"
+    },
+    {
+      "name": "appAndOtherRootsInertWhileDialogOpen",
+      "ok": true,
+      "detail": "{\"v3-app\":{\"inert\":true,\"ariaHidden\":null},\"v3-bottom\":{\"inert\":true,\"ariaHidden\":\"true\"},\"v3-modal\":{\"inert\":true,\"ariaHidden\":null},\"v3-palette\":{\"inert\":true,\"ariaHidden\":null}}"
+    },
+    {
+      "name": "noFocusableBackgroundControlOutsideDialogOrInert",
+      "ok": false,
+      "detail": "[{\"selector\":\"html > body > a.skip-link\",\"tag\":\"a\",\"name\":\"Skip to content\"}]"
+    },
+    {
+      "name": "homeHeadingOutlineStartsAtH1",
+      "ok": false,
+      "detail": "{\"issues\":[{\"code\":\"h1-count\",\"message\":\"expected exactly one h1, found 0\"},{\"code\":\"first-heading-not-h1\",\"message\":\"first visible heading is h2\"}],\"outline\":[{\"level\":2,\"text\":\"Help Center\",\"id\":\"v3-help-title\"},{\"level\":3,\"text\":\"DATA AND RECOVERY\",\"id\":null},{\"level\":3,\"text\":\"LAUNCH AND LIFECYCLE\",\"id\":null},{\"level\":3,\"text\":\"MODELS, PRIVACY AND COST\",\"id\":null},{\"level\":3,\"text\":\"PLUGINS AND REMOTE ACCESS\",\"id\":null},{\"level\":3,\"text\":\"QUEUE, STEER AND GOALS\",\"id\":null},{\"level\":3,\"text\":\"SAFETY AND BOUNDARIES\",\"id\":null},{\"level\":3,\"text\":\"TROUBLESHOOTING\",\"id\":null}]}"
+    },
+    {
+      "name": "dialogHeadingLevelsDoNotSkipLevels",
+      "ok": true,
+      "detail": "[{\"level\":2,\"text\":\"Help Center\",\"id\":\"v3-help-title\",\"selector\":\"#v3-help-title\"},{\"level\":3,\"text\":\"DATA AND RECOVERY\",\"id\":null,\"selector\":\"#v3-help-content > div.help-home > div.help-home-groups > section.help-home-group:nth-of-type(1) > h3\"},{\"level\":3,\"text\":\"LAUNCH AND LIFECYCLE\",\"id\":null,\"selector\":\"#v3-help-content > div.help-home > div.help-home-groups > section.help-home-group:nth-of-type(2) > h3\"},{\"level\":3,\"text\":\"MODELS, PRIVACY AND COST\",\"id\":null,\"selector\":\"#v3-help-content > div.help-home > div.help-home-groups > section.help-home-group:nth-of-type(3) > h3\"},{\"level\":3,\"text\":\"PLUGINS AND REMOTE ACCESS\",\"id\":null,\"selector\":\"#v3-help-content > div.help-home > div.help-home-groups > section.help-home-group:nth-of-type(4) > h3\"},{\"level\":3,\"text\":\"QUEUE, STEER AND GOALS\",\"id\":null,\"selector\":\"#v3-help-content > div.help-home > div.help-home-groups > section.help-home-group:nth-of-type(5) > h3\"},{\"level\":3,\"text\":\"SAFETY AND BOUNDARIES\",\"id\":null,\"selector\":\"#v3-help-c"
+    },
+    {
+      "name": "dialogHasNoNamelessVisibleControls",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "dialogHasNoPlaceholderOnlyLabels",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "dialogAriaReferencesResolveToVisibleTargets",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "lightContrastHomeNoFailures",
+      "ok": false,
+      "detail": "{\"checked\":72,\"failures\":[{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)\",\"tag\":\"span\",\"text\":\"Unreviewed baseline\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)\",\"tag\":\"span\",\"text\":\"18 critical articles pending review\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)\",\"tag\":\"span\",\"text\":\"Coverage red\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(4)\",\"tag\":\"span\",\"text\":\"Not offline-packaged\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"}]}"
+    },
+    {
+      "name": "lightHomeTargetsAtLeast24px",
+      "ok": true,
+      "detail": "{\"under24\":0,\"groups\":[]}"
+    },
+    {
+      "name": "snapshotDraftAndSelectionPreservedWhileHelpOpen",
+      "ok": true,
+      "detail": "{\"value\":\"Synthetic draft \u2014 keep my selection and scroll. W343\",\"start\":6,\"end\":17,\"dir\":\"forward\",\"scrollTop\":80,\"scrollHeight\":427,\"clientHeight\":178,\"activeId\":\"v3-help-title\",\"activeTag\":\"h2\",\"activeTrigger\":null,\"activeIsMarkedOpener\":false,\"openerConnected\":true,\"openerId\":\"v3-input\",\"hostHidden\":false,\"hostHtmlLen\":15431,\"appInert\":true,\"hash\":\"\"}"
+    },
+    {
+      "name": "tabTrapKeepsFocusInsideDialogAcrossFullCycle",
+      "ok": true,
+      "detail": "{\"tabbable\":50,\"visited\":50,\"wrapped\":true,\"escapedTrap\":false}"
+    },
+    {
+      "name": "tabCycleAndShiftTabWrapFirstToLast",
+      "ok": true,
+      "detail": "{\"shiftWrap\":\"f2\",\"last\":\"f2\",\"shiftName\":\"Errors and troubleshooting: read the code, then re\"}"
+    },
+    {
+      "name": "everyDialogTabStopHasAccessibleName",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "everyDialogTabStopHasVisibleFocusIndicator",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "escapeRestoresDraft",
+      "ok": true,
+      "detail": "Synthetic draft \u2014 keep my selection and scroll. W343"
+    },
+    {
+      "name": "escapeRestoresSelection",
+      "ok": true,
+      "detail": "{\"start\":6,\"end\":17}"
+    },
+    {
+      "name": "escapeRestoresScroll",
+      "ok": true,
+      "detail": "80"
+    },
+    {
+      "name": "escapeReturnsFocusToExactOpenerAndReleasesInert",
+      "ok": true,
+      "detail": "{\"activeId\":\"v3-input\",\"openerId\":\"v3-input\",\"inert\":false}"
+    },
+    {
+      "name": "helpContentClearedFromDomOnClose",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "helpHashClearedOnClose",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "draftSurvivesBackgroundPollAndIsRestored",
+      "ok": true,
+      "detail": "{\"during\":\"Synthetic draft \u2014 keep my selection and scroll. W343\",\"after\":\"Synthetic draft \u2014 keep my selection and scroll. W343\"}"
+    },
+    {
+      "name": "selectionSurvivesBackgroundPollAndIsRestored",
+      "ok": true,
+      "detail": "{\"start\":6,\"end\":17}"
+    },
+    {
+      "name": "scrollSurvivesBackgroundPollAndIsRestored",
+      "ok": true,
+      "detail": "{\"before\":80,\"after\":80}"
+    },
+    {
+      "name": "steadyEscapeReturnsFocusToComposerOpenerAfterPoll",
+      "ok": true,
+      "detail": "{\"openerConnected\":true,\"activeId\":\"v3-input\",\"openerId\":\"v3-input\"}"
+    },
+    {
+      "name": "opener_header_opensDialogFocusInside",
+      "ok": true,
+      "detail": "{\"active\":\"v3-help-title\",\"inDialog\":true}"
+    },
+    {
+      "name": "opener_header_immediateEscapeReturnsExactOpener",
+      "ok": true,
+      "detail": "{\"active\":\"v3-help-open-header\",\"activeTag\":\"button\",\"opener\":\"v3-help-open-header\",\"activeMarker\":true}"
+    },
+    {
+      "name": "opener_header_steadyEscapeReturnsExactOpener",
+      "ok": true,
+      "detail": "{\"connectedBefore\":{\"connected\":true,\"openerId\":\"v3-help-open-header\"},\"active\":\"v3-help-open-header\",\"opener\":\"v3-help-open-header\",\"activeId\":\"v3-help-open-header\"}"
+    },
+    {
+      "name": "opener_footer_opensDialogFocusInside",
+      "ok": true,
+      "detail": "{\"active\":\"v3-help-title\",\"inDialog\":true}"
+    },
+    {
+      "name": "opener_footer_immediateEscapeReturnsExactOpener",
+      "ok": true,
+      "detail": "{\"active\":\"v3-help-open-footer\",\"activeTag\":\"button\",\"opener\":\"v3-help-open-footer\",\"activeMarker\":true}"
+    },
+    {
+      "name": "opener_footer_steadyEscapeReturnsExactOpener",
+      "ok": true,
+      "detail": "{\"connectedBefore\":{\"connected\":true,\"openerId\":\"v3-help-open-footer\"},\"active\":\"v3-help-open-footer\",\"opener\":\"v3-help-open-footer\",\"activeId\":\"v3-help-open-footer\"}"
+    },
+    {
+      "name": "opener_nav_opensDialogFocusInside",
+      "ok": true,
+      "detail": "{\"active\":\"v3-help-title\",\"inDialog\":true}"
+    },
+    {
+      "name": "opener_nav_immediateEscapeReturnsExactOpener",
+      "ok": false,
+      "detail": "{\"active\":\"v3-help-open-header\",\"activeTag\":\"button\",\"opener\":\"v3-help-open-nav\",\"activeMarker\":false}"
+    },
+    {
+      "name": "opener_nav_steadyEscapeReturnsExactOpener",
+      "ok": false,
+      "detail": "{\"connectedBefore\":{\"connected\":false,\"openerId\":\"v3-help-open-nav\"},\"active\":\"v3-help-open-header\",\"opener\":\"v3-help-open-nav\",\"activeId\":\"v3-help-open-header\"}"
+    },
+    {
+      "name": "opener_F1_immediateEscapeReturnsExactComposerOpener",
+      "ok": true,
+      "detail": "{\"active\":\"v3-input\",\"marker\":true}"
+    },
+    {
+      "name": "opener_F1_steadyEscapeReturnsExactComposerOpener",
+      "ok": true,
+      "detail": "{\"connectedBefore\":true,\"active\":\"v3-input\",\"opener\":\"v3-input\"}"
+    },
+    {
+      "name": "paletteListsHelpCenterActionAndOpensAccessibleDialog",
+      "ok": true,
+      "detail": "{\"itemText\":\"Help Center \u2014 local read-only guide (F1) help\",\"focusInside\":true,\"activeId\":\"v3-help-title\",\"paletteClosed\":true}"
+    },
+    {
+      "name": "opener_palette_immediateEscapeReturnsToPrePaletteFocus",
+      "ok": true,
+      "detail": "{\"active\":\"v3-palette-open\",\"marker\":true}"
+    },
+    {
+      "name": "opener_palette_steadyEscapeReturnsExactPrePaletteFocus",
+      "ok": true,
+      "detail": "{\"connectedBefore\":true,\"active\":\"v3-palette-open\"}"
+    },
+    {
+      "name": "searchInputLabelledByLabelNotPlaceholder",
+      "ok": true,
+      "detail": "{\"inputType\":\"search\",\"labelText\":\"Search help\",\"categoryLabel\":\"Category filter\",\"ariaControls\":\"v3-help-content\",\"ariaControlsResolves\":true,\"announceRole\":\"status\",\"announceLive\":\"polite\",\"announceAtomic\":\"true\",\"announceTextBefore\":\"Help Center opened\",\"inputPlaceholder\":\"Search help \u2014 e.g. restore backup\"}"
+    },
+    {
+      "name": "searchCategorySelectLabelled",
+      "ok": true,
+      "detail": "Category filter"
+    },
+    {
+      "name": "searchInputAriaControlsResolvesAndAnnounceRegionIsPoliteLive",
+      "ok": true,
+      "detail": "{\"inputType\":\"search\",\"labelText\":\"Search help\",\"categoryLabel\":\"Category filter\",\"ariaControls\":\"v3-help-content\",\"ariaControlsResolves\":true,\"announceRole\":\"status\",\"announceLive\":\"polite\",\"announceAtomic\":\"true\",\"announceTextBefore\":\"Help Center opened\",\"inputPlaceholder\":\"Search help \u2014 e.g. restore backup\"}"
+    },
+    {
+      "name": "englishSearchReturnsResultsSnippetsMarksInList",
+      "ok": true,
+      "detail": "{\"total\":14,\"results\":8,\"marks\":13,\"snippets\":8,\"listTag\":\"OL\",\"firstTitle\":\"Backup, verify and restore safely\",\"firstTitleTag\":\"BUTTON\",\"countRole\":\"status\",\"countText\":\"14 results for \u201crestore backup\u201d\",\"countLive\":null,\"announceText\":\"14 results for restore backup\",\"announceLive\":\"polite\",\"categoryOptions\":8,\"resultNames\":[\"Backup, verify and restore safely\",\"Deleting a Workspace and what it keeps\",\"Goals: pause, resume, delete and restore\"]}"
+    },
+    {
+      "name": "searchResultsCountIsLiveStatusAndAnnounceRegionUpdates",
+      "ok": true,
+      "detail": "{\"count\":\"14 results for \u201crestore backup\u201d\",\"announce\":\"14 results for restore backup\",\"live\":\"polite\"}"
+    },
+    {
+      "name": "searchUsesOnlyOneAdditionalGetHelpSearch",
+      "ok": true,
+      "detail": "GET only"
+    },
+    {
+      "name": "searchResultTitlesAreNamedButtons",
+      "ok": true,
+      "detail": "[\"Backup, verify and restore safely\",\"Deleting a Workspace and what it keeps\",\"Goals: pause, resume, delete and restore\"]"
+    },
+    {
+      "name": "lightContrastSearchNoFailures",
+      "ok": false,
+      "detail": "{\"checked\":80,\"failures\":[{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)\",\"tag\":\"span\",\"text\":\"Unreviewed baseline\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)\",\"tag\":\"span\",\"text\":\"18 critical articles pending review\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)\",\"tag\":\"span\",\"text\":\"Coverage red\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(4)\",\"tag\":\"span\",\"text\":\"Not offline-packaged\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"}]}"
+    },
+    {
+      "name": "lightSearchTargetsAtLeast24px",
+      "ok": false,
+      "detail": "{\"under24\":8,\"groups\":[{\"group\":\"help-result-title\",\"count\":8,\"sample\":{\"selector\":\"#v3-help-content > div.help-results-wrap > ol.help-results > li.help-result:nth-of-type(1) > button.help-result-title\",\"tag\":\"button\",\"name\":\"Backup, verify and restore safely\",\"width\":224.08,\"height\":21.69,\"cls\":\"help-result-title\"},\"minHeight\":21.7,\"minWidth\":224.1}]}"
+    },
+    {
+      "name": "searchStillHasNoNamelessControls",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "articleOpensAtExactDeepLinkedSection",
+      "ok": true,
+      "detail": "{\"slug\":\"backup-restore\",\"locale\":\"en\",\"dir\":\"ltr\",\"title\":\"Backup, verify and restore safely\",\"titleTag\":\"H2\",\"anchors\":4,\"chips\":[{\"name\":\"Create and verify a backup\",\"anchor\":\"create\"},{\"name\":\"Restore: stages, live profile files and the database boundary\",\"anchor\":\"restore\"},{\"name\":\"Honest limits\",\"anchor\":\"limits\"},{\"name\":\"Recover from a failed restore\",\"anchor\":\"recover\"}],\"sections\":4,\"sectionHeadingTags\":[\"H3\",\"H3\",\"H3\",\"H3\"],\"targetId\":\"restore\",\"targetDomId\":\"help-section-backup-restore-restore\",\"targetLabelledBy\":\"help-heading-backup-restore-restore\",\"targetHeading\":\"Restore: stages, live profile files and the database boundary\",\"targetHeadingTag\":\"H3\",\"targetAccessibleNameResolves\":true,\"targetTabindex\":\"-1\",\"activeId\":\"help-section-backup-restore-restore\",\"targetFocused\":true,\"targetInViewport\":true,\"hash\":\"#help=backup-restore%23restore\",\"status\":\"baseline-authored-unreviewed\"}"
+    },
+    {
+      "name": "articleTitleIsH2AndSectionsAreH3",
+      "ok": true,
+      "detail": "{\"title\":\"H2\",\"sections\":4,\"tags\":[\"H3\"]}"
+    },
+    {
+      "name": "articleHeadingOutlineStartsWithH1",
+      "ok": false,
+      "detail": "{\"outline\":[{\"level\":2,\"text\":\"Help Center\",\"id\":\"v3-help-title\"},{\"level\":2,\"text\":\"Backup, verify and restore safely\",\"id\":\"v3-help-article-title\"},{\"level\":3,\"text\":\"Create and verify a backup\",\"id\":\"help-heading-backup-restore-create\"},{\"level\":3,\"text\":\"Restore: stages, live profile files and the database boundary\",\"id\":\"help-heading-backup-restore-restore\"},{\"level\":3,\"text\":\"Honest limits\",\"id\":\"help-heading-backup-restore-limits\"},{\"level\":3,\"text\":\"Recover from a failed restore\",\"id\":\"help-heading-backup-restore-recover\"}],\"issues\":[{\"code\":\"h1-count\",\"message\":\"expected exactly one h1, found 0\"},{\"code\":\"first-heading-not-h1\",\"message\":\"first visible heading is h2\"}]}"
+    },
+    {
+      "name": "articleHeadingLevelsDoNotSkip",
+      "ok": true,
+      "detail": "[{\"level\":2,\"text\":\"Help Center\",\"id\":\"v3-help-title\",\"selector\":\"#v3-help-title\"},{\"level\":2,\"text\":\"Backup, verify and restore safely\",\"id\":\"v3-help-article-title\",\"selector\":\"#v3-help-article-title\"},{\"level\":3,\"text\":\"Create and verify a backup\",\"id\":\"help-heading-backup-restore-create\",\"selector\":\"#help-heading-backup-restore-create\"},{\"level\":3,\"text\":\"Restore: stages, live profile files and the database boundary\",\"id\":\"help-heading-backup-restore-restore\",\"selector\":\"#help-heading-backup-restore-restore\"},{\"level\":3,\"text\":\"Honest limits\",\"id\":\"help-heading-backup-restore-limits\",\"selector\":\"#help-heading-backup-restore-limits\"},{\"level\":3,\"text\":\"Recover from a failed restore\",\"id\":\"help-heading-backup-restore-recover\",\"selector\":\"#help-heading-backup-restore-recover\"}]"
+    },
+    {
+      "name": "articleAnchorChipsNamedAndMatchSectionHeadings",
+      "ok": true,
+      "detail": "[{\"name\":\"Create and verify a backup\",\"anchor\":\"create\"},{\"name\":\"Restore: stages, live profile files and the database boundary\",\"anchor\":\"restore\"},{\"name\":\"Honest limits\",\"anchor\":\"limits\"},{\"name\":\"Recover from a failed restore\",\"anchor\":\"recover\"}]"
+    },
+    {
+      "name": "targetSectionAriaLabelledbyResolvesToItsHeadingAndFocusesIt",
+      "ok": true,
+      "detail": "{\"label\":\"Restore: stages, live profile files and the database boundary\",\"tag\":\"H3\",\"active\":\"help-section-backup-restore-restore\",\"focused\":true}"
+    },
+    {
+      "name": "articleShowsUnreviewedStatusAndHashDeepLink",
+      "ok": true,
+      "detail": "{\"status\":\"baseline-authored-unreviewed\",\"hash\":\"#help=backup-restore%23restore\"}"
+    },
+    {
+      "name": "lightContrastArticleNoFailures",
+      "ok": false,
+      "detail": "{\"checked\":62,\"failures\":[{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)\",\"tag\":\"span\",\"text\":\"Unreviewed baseline\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)\",\"tag\":\"span\",\"text\":\"18 critical articles pending review\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)\",\"tag\":\"span\",\"text\":\"Coverage red\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(4)\",\"tag\":\"span\",\"text\":\"Not offline-packaged\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"}]}"
+    },
+    {
+      "name": "lightArticleTargetsAtLeast24px",
+      "ok": true,
+      "detail": "{\"under24\":0,\"groups\":[]}"
+    },
+    {
+      "name": "articleStillHasNoNamelessControls",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "anchorChipJumpsToRealSectionFocusesItUpdatesHashAndAnnounces",
+      "ok": true,
+      "detail": "{\"targetId\":\"create\",\"heading\":\"Create and verify a backup\",\"headingTag\":\"H3\",\"hash\":\"#help=backup-restore%23create\",\"activeId\":\"help-section-backup-restore-create\",\"activeIsTarget\":true,\"announce\":\"Section focused\"}"
+    },
+    {
+      "name": "backRestoresSearchStateWithoutRequery",
+      "ok": true,
+      "detail": "{\"input\":\"restore backup\",\"results\":8,\"total\":\"14\"}"
+    },
+    {
+      "name": "permissionTriggerHasAccessibleNameAndIsAStandaloneTypeButton",
+      "ok": true,
+      "detail": "{\"ariaLabel\":\"Help: Permission mode\",\"text\":\"?\",\"type\":\"button\",\"inLabel\":false,\"inButton\":false,\"id\":\"settings.permissions.mode\"}"
+    },
+    {
+      "name": "contextualPermissionHelpShowsPlainAnswerBoundaryAndExactRef",
+      "ok": true,
+      "detail": "{\"id\":\"settings.permissions.mode\",\"title\":\"Permission mode\",\"ref\":\"full-admin-access#what\",\"boundary\":\"Help only \u2014 nothing was run, sent, approved or changed.\"}"
+    },
+    {
+      "name": "contextualHelpNeverChangesTheDescribedControl",
+      "ok": true,
+      "detail": "{\"before\":\"auto\",\"after\":\"auto\"}"
+    },
+    {
+      "name": "contextualFocusMovedToContextTitleInsideStillModalDialog",
+      "ok": true,
+      "detail": "{\"active\":\"help-context-title\",\"inDialog\":true,\"role\":\"dialog\"}"
+    },
+    {
+      "name": "contextualViewHasNoNamelessControls",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "lightContextualTargetsAtLeast24px",
+      "ok": true,
+      "detail": "{\"under24\":0,\"groups\":[]}"
+    },
+    {
+      "name": "contextualViewHeadingLevelsDoNotSkip",
+      "ok": true,
+      "detail": "[{\"level\":2,\"text\":\"Help Center\",\"id\":\"v3-help-title\",\"selector\":\"#v3-help-title\"},{\"level\":3,\"text\":\"Permission mode\",\"id\":\"help-context-title\",\"selector\":\"#help-context-title\"}]"
+    },
+    {
+      "name": "lightContrastContextualNoFailures",
+      "ok": false,
+      "detail": "{\"checked\":48,\"failures\":[{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)\",\"tag\":\"span\",\"text\":\"Unreviewed baseline\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)\",\"tag\":\"span\",\"text\":\"18 critical articles pending review\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)\",\"tag\":\"span\",\"text\":\"Coverage red\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"}]}"
+    },
+    {
+      "name": "contextualReadMoreOpensTheExactArticleSection",
+      "ok": true,
+      "detail": "{\"slug\":\"full-admin-access\",\"target\":\"what\",\"title\":\"Full Admin Access: what the grant allows and what it never overrides\",\"activeId\":\"help-section-full-admin-access-what\"}"
+    },
+    {
+      "name": "backFromContextualArticleReturnsToContextualAnswer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "contextualCloseReturnsFocusToItsExactQuestionMarkImmediate",
+      "ok": true,
+      "detail": "{\"active\":null,\"trigger\":\"settings.permissions.mode\",\"marker\":true}"
+    },
+    {
+      "name": "disabledSendNowHasAnEnabledNamedQuestionMarkTrigger",
+      "ok": true,
+      "detail": "{\"sendNowCount\":1,\"disabledCount\":1,\"triggerCount\":1,\"triggerLabels\":[\"Help: Send now\"],\"triggerEnabled\":true,\"status\":[\"running\"]}"
+    },
+    {
+      "name": "disabledSendNowHelpExplainsTheDisabledState",
+      "ok": false,
+      "detail": "{\"id\":\"queue.send-now\",\"title\":\"Send now\",\"answer\":\"Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run.\",\"boundary\":\"Help only \u2014 nothing was run, sent, approved or changed.\",\"activeId\":\"help-context-title\"}"
+    },
+    {
+      "name": "disabledHelpIsReadOnlyAndDoesNotChangeTheRunningPrompt",
+      "ok": true,
+      "detail": "{\"status\":\"running\",\"boundary\":\"Help only \u2014 nothing was run, sent, approved or changed.\"}"
+    },
+    {
+      "name": "contextualCloseAfterPollReturnsFocusToExactTrigger",
+      "ok": false,
+      "detail": "{\"connectedBefore\":{\"connected\":false,\"openerTrigger\":\"queue.send-now\"},\"active\":\"v3-help-open-header\",\"trigger\":null,\"marker\":false}"
+    },
+    {
+      "name": "allRenderedContextualTriggersStillNameTheirTopicAfterReRenders",
+      "ok": true,
+      "detail": "{\"before\":6,\"after\":6,\"nameless\":[]}"
+    },
+    {
+      "name": "arabicHelpDialogIsRtlWithLangArAndLocalizedAccessibleName",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"lang\":\"ar\",\"docLang\":\"ar\",\"docDir\":\"rtl\",\"title\":\"\u0645\u0631\u0643\u0632 \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629\",\"homeArticles\":23,\"searchLabel\":\"\u0627\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629\",\"dialogLabel\":\"\u0645\u0631\u0643\u0632 \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629\"}"
+    },
+    {
+      "name": "arabicHomeHeadingOutlineCheck",
+      "ok": false,
+      "detail": "{\"issues\":[{\"code\":\"h1-count\",\"message\":\"expected exactly one h1, found 0\"},{\"code\":\"first-heading-not-h1\",\"message\":\"first visible heading is h2\"}]}"
+    },
+    {
+      "name": "arabicNamedQueryReturnsArabicResultsInRtlAndAnnounces",
+      "ok": true,
+      "detail": "{\"total\":10,\"results\":8,\"dir\":\"rtl\",\"firstTitle\":\"\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644\",\"firstTitleHasArabic\":true,\"snippetDir\":\"auto\",\"announce\":\"10 \u0646\u062a\u064a\u062c\u0629 \u0639\u0646 \u0627\u0632\u0627\u064a \u0623\u0648\u0642\u0641 \u0627\u0644\u0648\u0643\u064a\u0644\u061f\"}"
+    },
+    {
+      "name": "arabicArticleRendersRtlLocalizedHeadingsAndTargetFocus",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"locale\":\"ar\",\"hostLang\":\"ar\",\"title\":\"\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644\",\"titleTag\":\"H2\",\"sectionHeadings\":[\"\u0628\u064a\u0639\u0645\u0644 \u0625\u064a\u0647\",\"\u0627\u0644\u0623\u062f\u0648\u0627\u062a \u0627\u0644\u0633\u0628\u0639\u0629\",\"\u0627\u0644\u0644\u064a \u0627\u0644\u0625\u064a\u0642\u0627\u0641 \u0645\u0634 \u0628\u064a\u0631\u062c\u0651\u0639\u0647\",\"\u0627\u0644\u0627\u0633\u062a\u0626\u0646\u0627\u0641 \u0648\u0627\u0644\u062a\u0639\u0627\u0641\u064a\"],\"target\":\"what\",\"activeId\":\"help-section-emergency-stop-what\"}"
+    },
+    {
+      "name": "arabicArticleHeadingLevelsDoNotSkip",
+      "ok": true,
+      "detail": "[{\"level\":2,\"text\":\"\u0645\u0631\u0643\u0632 \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629\",\"id\":\"v3-help-title\",\"selector\":\"#v3-help-title\"},{\"level\":2,\"text\":\"\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644\",\"id\":\"v3-help-article-title\",\"selector\":\"#v3-help-article-title\"},{\"level\":3,\"text\":\"\u0628\u064a\u0639\u0645\u0644 \u0625\u064a\u0647\",\"id\":\"help-heading-emergency-stop-what\",\"selector\":\"#help-heading-emergency-stop-what\"},{\"level\":3,\"text\":\"\u0627\u0644\u0623\u062f\u0648\u0627\u062a \u0627\u0644\u0633\u0628\u0639\u0629\",\"id\":\"help-heading-emergency-stop-controls\",\"selector\":\"#help-heading-emergency-stop-controls\"},{\"level\":3,\"text\":\"\u0627\u0644\u0644\u064a \u0627\u0644\u0625\u064a\u0642\u0627\u0641 \u0645\u0634 \u0628\u064a\u0631\u062c\u0651\u0639\u0647\",\"id\":\"help-heading-emergency-stop-inflight\",\"selector\":\"#help-heading-emergency-stop-inflight\"},{\"level\":3,\"text\":\"\u0627\u0644\u0627\u0633\u062a\u0626\u0646\u0627\u0641 \u0648\u0627\u0644\u062a\u0639\u0627\u0641\u064a\",\"id\":\"help-heading-emergency-stop-recover\",\"selector\":\"#help-heading-emergency-stop-recover\"}]"
+    },
+    {
+      "name": "mobile390HomeFitsViewportNoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"viewport\":{\"w\":390,\"h\":844},\"dialogRect\":{\"left\":0,\"right\":390,\"top\":0,\"bottom\":844,\"width\":390,\"height\":844},\"html\":{\"clientWidth\":390,\"scrollWidth\":390},\"body\":{\"clientWidth\":390,\"scrollWidth\":390},\"host\":{\"clientWidth\":390,\"scrollWidth\":390},\"dialog\":{\"clientWidth\":390,\"scrollWidth\":390},\"content\":{\"clientWidth\":390,\"scrollWidth\":390},\"navDisplay\":\"none\",\"navButtonsDisplay\":\"none\",\"offenders\":[],\"docScrollWidth\":390}"
+    },
+    {
+      "name": "mobileNavCollapsesToHomeCategoryList",
+      "ok": true,
+      "detail": "{\"nav\":\"none\"}"
+    },
+    {
+      "name": "mobile390SearchFitsViewportNoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"viewport\":{\"w\":390,\"h\":844},\"dialogRect\":{\"left\":0,\"right\":390,\"top\":0,\"bottom\":844,\"width\":390,\"height\":844},\"html\":{\"clientWidth\":390,\"scrollWidth\":390},\"body\":{\"clientWidth\":390,\"scrollWidth\":390},\"host\":{\"clientWidth\":390,\"scrollWidth\":390},\"dialog\":{\"clientWidth\":390,\"scrollWidth\":390},\"content\":{\"clientWidth\":390,\"scrollWidth\":390},\"navDisplay\":\"none\",\"navButtonsDisplay\":\"none\",\"offenders\":[],\"docScrollWidth\":390}"
+    },
+    {
+      "name": "mobile390ArticleFitsViewportNoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"viewport\":{\"w\":390,\"h\":844},\"dialogRect\":{\"left\":0,\"right\":390,\"top\":0,\"bottom\":844,\"width\":390,\"height\":844},\"html\":{\"clientWidth\":390,\"scrollWidth\":390},\"body\":{\"clientWidth\":390,\"scrollWidth\":390},\"host\":{\"clientWidth\":390,\"scrollWidth\":390},\"dialog\":{\"clientWidth\":390,\"scrollWidth\":390},\"content\":{\"clientWidth\":390,\"scrollWidth\":390},\"navDisplay\":\"none\",\"navButtonsDisplay\":\"none\",\"offenders\":[],\"docScrollWidth\":390}"
+    },
+    {
+      "name": "darkThemeUsesADifferentSurfaceToken",
+      "ok": true,
+      "detail": "rgb(255, 253, 248) -> rgb(33, 30, 26)"
+    },
+    {
+      "name": "darkContrastHomeNoFailures",
+      "ok": true,
+      "detail": "{\"checked\":72,\"failures\":[]}"
+    },
+    {
+      "name": "darkContrastArticleNoFailures",
+      "ok": true,
+      "detail": "{\"checked\":59,\"failures\":[]}"
+    },
+    {
+      "name": "reducedMotionEliminatesHelpTransitionsAndAnimations",
+      "ok": true,
+      "detail": "{\"normal\":0,\"reduced\":0,\"animations\":0}"
+    },
+    {
+      "name": "503ShowsRoleAlertMessageWithRemedyAndRetryAndFocusMovedToIt",
+      "ok": true,
+      "detail": "{\"status\":\"503\",\"role\":\"alert\",\"activeError\":true,\"retry\":\"Retry\"}"
+    },
+    {
+      "name": "503AnnouncedAssertivelyAndFailsClosedWithNoHelpContent",
+      "ok": true,
+      "detail": "{\"live\":\"assertive\",\"nav\":0,\"home\":0,\"honestyHidden\":true}"
+    },
+    {
+      "name": "503KeepsDialogSemanticsAndInertBackground",
+      "ok": true,
+      "detail": "{\"dialogName\":\"Help Center\",\"inert\":true}"
+    },
+    {
+      "name": "retryAfter503RecoversTheRealBundle",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "search503ShowsRoleAlertWithRetryAndAnnounces",
+      "ok": true,
+      "detail": "{\"status\":\"503\",\"role\":\"alert\",\"text\":\"Search failed\\n\\nhelp source unavailable\\n\\nRemedy: Restore the help source file (docs/help/shall-help.v1.json) in the runtime checkout, restart the local runtime, then retry.\\n\\nRetry\",\"retryName\":\"Retry\",\"activeId\":\"v3-help-search\",\"announce\":\"Help is unavailable\",\"live\":\"assertive\"}"
+    },
+    {
+      "name": "searchRetryAfter503RecoversResults",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "shareableHelpHashDeepLinkOpensExactSectionAfterReload",
+      "ok": true,
+      "detail": "{\"slug\":\"queue-actions\",\"target\":\"send-now\",\"hash\":\"#help=queue-actions%23send-now\",\"activeId\":\"help-section-queue-actions-send-now\",\"heading\":\"Send now and the busy-lane options\",\"headingTag\":\"H3\",\"dialogName\":\"Help Center\",\"dialogRole\":\"dialog\"}"
+    },
+    {
+      "name": "deepLinkCloseClearsHelpHash",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "helpIdDeepLinkOpensContextualTopicAfterReload",
+      "ok": true,
+      "detail": "{\"id\":\"chat.model\",\"title\":\"Model and data destination\",\"hash\":\"#help-id=chat.model\",\"dialogName\":\"Help Center\"}"
+    },
+    {
+      "name": "negativeControlDeliberateNamelessButtonDetected",
+      "ok": true,
+      "detail": "{\"type\":\"live DOM mutation: append a 40x40 type=button with no text/aria-label to #v3-help-main, run the same accessible-name checker, remove, re-run\",\"baseline\":{\"nameless\":0,\"controls\":50},\"mutated\":{\"nameless\":1,\"controls\":51,\"flagged\":true},\"restored\":{\"nameless\":0,\"controls\":50},\"detected\":true,\"restoredToBaseline\":true}"
+    },
+    {
+      "name": "negativeControlRemovedAndCountsRestored",
+      "ok": true,
+      "detail": "{\"baseline\":{\"nameless\":0,\"controls\":50},\"restored\":{\"nameless\":0,\"controls\":50}}"
+    },
+    {
+      "name": "everyHelpRequestWasGet",
+      "ok": true,
+      "detail": "[\"GET\"]"
+    },
+    {
+      "name": "onlyTheFourReadOnlyHelpRoutesWereCalled",
+      "ok": true,
+      "detail": "[\"/api/v1/help/article\",\"/api/v1/help/bundle\",\"/api/v1/help/search\",\"/api/v1/help/status\"]"
+    },
+    {
+      "name": "helpInteractionsIssuedNoMutatingRequest",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "fixtureGoalAndPromptUnchangedAfterHelpUsage",
+      "ok": true,
+      "detail": "{\"goalAfter\":\"active\",\"promptAfter\":\"queued\"}"
+    },
+    {
+      "name": "zeroPageErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "noUnexpectedConsoleErrors",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "checkCount": 0,
+  "checksPassed": 105,
+  "checksFailed": 14,
+  "findings": [
+    {
+      "id": "V10-H04-A11Y-001",
+      "group": "target-size-under24",
+      "severity": "medium",
+      "category": "target-size",
+      "title": "Help Center controls are below the 24\u00d724 CSS px WCAG 2.2 AA target minimum",
+      "detail": "contextual triggers: 6 below 24 \u2014 sizes 22x22 | search results: 8 below 24 \u2014 [{\"group\":\"help-result-title\",\"count\":8,\"sample\":{\"selector\":\"#v3-help-content > div.help-results-wrap > ol.help-results > li.help-result:nth-of-type(1) > button.help-result-title\",\"tag\":\"button\",\"name\":\"Backup, verify and restore safely\",\"width\":224.08,\"height\":21.69,\"cls\":\"help-result-title\"},\"minHeight\":21.7,\"minWidth\":224.1}]",
+      "remedy": "Raise the rendered hit area of .help-q (currently 22\u00d722) and other help controls below 24 to at least 24\u00d724 CSS px (44\u00d744 advisory); the WCAG 2.5.8 spacing exception was NOT evaluated, so this is an upper-bound finding.",
+      "checks": [
+        "contextualHelpTriggerTargetsAtLeast24px",
+        "lightSearchTargetsAtLeast24px"
+      ]
+    },
+    {
+      "id": "V10-H04-A11Y-002",
+      "group": "background-focusable",
+      "severity": "low",
+      "category": "inert",
+      "title": "Focusable content outside #v3-app remained outside inert while Help modal is open",
+      "detail": "[{\"selector\":\"html > body > a.skip-link\",\"tag\":\"a\",\"name\":\"Skip to content\"}]",
+      "remedy": "Make every body-level sibling region inert while the dialog is open (e.g. toggle inert on a wrapper containing the skip-link and toast/status regions, or mark them aria-hidden) so only the dialog stays in the accessibility tree.",
+      "checks": [
+        "noFocusableBackgroundControlOutsideDialogOrInert"
+      ]
+    },
+    {
+      "id": "V10-H04-A11Y-003",
+      "group": "heading-no-h1",
+      "severity": "low",
+      "category": "heading-structure",
+      "title": "Visible heading outline starts at h2: the only h1 is inside the inert app",
+      "detail": "{\"outline\":[{\"level\":2,\"text\":\"Help Center\",\"id\":\"v3-help-title\"},{\"level\":3,\"text\":\"DATA AND RECOVERY\",\"id\":null},{\"level\":3,\"text\":\"LAUNCH AND LIFECYCLE\",\"id\":null},{\"level\":3,\"text\":\"MODELS, PRIVACY AND COST\",\"id\":null},{\"level\":3,\"text\":\"PLUGINS AND REMOTE ACCESS\",\"id\":null},{\"level\":3,\"text\":\"QUEUE, STEER AND GOALS\",\"id\":null},{\"level\":3,\"text\":\"SAFETY AND BOUNDARIES\",\"id\":null},{\"level\":3,\"text\":\"TROUBLESHOOTING\",\"id\":null}],\"issues\":[{\"code\":\"h1-count\",\"message\":\"expected exactly one h1, found 0\"},{\"code\":\"first-heading-not-h1\",\"message\":\"first visible heading is h2\"}]} | {\"outline\":[{\"level\":2,\"text\":\"Help Center\",\"id\":\"v3-help-title\"},{\"level\":2,\"text\":\"Backup, verify and restore safely\",\"id\":\"v3-help-article-title\"},{\"level\":3,\"text\":\"Create and verify a backup\",\"id\":\"help-heading-backup-restore-create\"},{\"level\":3,\"text\":\"Restore: stages, live profile files and the database boundary\",\"id\":\"help-heading-backup-restore-restore\"},{\"level\":3,\"text\":\"Honest limits\",\"id\":\"help-heading-backup-restore-limits\"},{\"level\":3,\"text\":\"Recover from a failed restore\",\"id\":\"help-heading-backup-restore-recover\"}],\"issues\":[{\"code\":\"h1-count\",\"message\":\"expected exactly one h1, found 0\"},{",
+      "remedy": "Give the modal a visible h1 (the dialog title) when the background h1 is inert, or use an explicit accessible dialog heading level strategy so the outline starts at level 1; keep h2 article title / h3 sections nested below it.",
+      "checks": [
+        "homeHeadingOutlineStartsAtH1",
+        "articleHeadingOutlineStartsWithH1",
+        "arabicHomeHeadingOutlineCheck"
+      ]
+    },
+    {
+      "id": "V10-H04-A11Y-004",
+      "group": "contrast",
+      "severity": "medium",
+      "category": "contrast",
+      "title": "Help Center text below WCAG AA contrast",
+      "detail": "[{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)\",\"tag\":\"span\",\"text\":\"Unreviewed baseline\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)\",\"tag\":\"span\",\"text\":\"18 critical articles pending review\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)\",\"tag\":\"span\",\"text\":\"Coverage red\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(4)\",\"tag\":\"span\",\"text\":\"Not offline-packaged\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"}] | [{\"selector\":\"#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)\",\"tag\":\"span\",\"text\":\"Unreviewed baseline\",\"ratio\":4.47,\"need\":4.5,\"fontSize\":11.5,\"fontWeight\":650,\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(230,216,200)\"},{\"selector",
+      "remedy": "Adjust the failing text/background token pair to >=4.5:1 for normal text (>=3:1 for large text) in the affected theme.",
+      "checks": [
+        "lightContrastHomeNoFailures",
+        "lightContrastSearchNoFailures",
+        "lightContrastArticleNoFailures",
+        "lightContrastContextualNoFailures"
+      ]
+    },
+    {
+      "id": "V10-H04-A11Y-005",
+      "group": "focus-return-rendered-opener",
+      "severity": "medium",
+      "category": "focus-return",
+      "title": "Escape/close does not return focus to the exact opener after background re-render",
+      "detail": "immediate nav: active=v3-help-open-header opener=v3-help-open-nav | nav after 2.8s: openerConnected=false; activeId=v3-help-open-header; openerId=v3-help-open-nav | contextual queue.send-now after poll: openerConnected=false; activeId=v3-help-open-header; activeTrigger=null",
+      "remedy": "Re-resolve a disconnected opener by stable identity on close (id/data-help-open/data-help-trigger) instead of falling back to the header Help button.",
+      "checks": [
+        "opener_nav_immediateEscapeReturnsExactOpener",
+        "opener_nav_steadyEscapeReturnsExactOpener",
+        "contextualCloseAfterPollReturnsFocusToExactTrigger"
+      ]
+    },
+    {
+      "id": "V10-H04-A11Y-006",
+      "group": "disabled-help-explanation",
+      "severity": "medium",
+      "category": "honest-contextual-help",
+      "title": "A disabled consequential Send now control gets the enabled-state contextual answer, not the disabled-state explanation",
+      "detail": "context helpId=queue.send-now; title=\"Send now\"; answer=\"Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run.\"",
+      "remedy": "When the hooked control is disabled (row.status === \"running\"), select the embedded disabled-state entry `queue.send-now.disabled` (plain answer: \"Send now is disabled for this item\u2026\") instead of always `queue.send-now`; keep the trigger enabled and labelled for the disabled state.",
+      "checks": [
+        "disabledSendNowHelpExplainsTheDisabledState"
+      ]
+    }
+  ],
+  "openers": {
+    "inventory": {
+      "header": {
+        "exists": true,
+        "ariaLabel": "Open Help Center (F1)",
+        "keyshortcuts": "F1",
+        "text": "?",
+        "tag": "button",
+        "type": "button"
+      },
+      "footer": {
+        "exists": true,
+        "ariaLabel": "Open Help Center (F1)",
+        "keyshortcuts": "F1",
+        "text": "? Help Center F1",
+        "tag": "button",
+        "type": "button"
+      },
+      "nav": {
+        "exists": true,
+        "ariaLabel": "Open Help Center (F1)",
+        "keyshortcuts": "F1",
+        "text": "? Help Center F1",
+        "tag": "button",
+        "type": "button"
+      }
+    },
+    "header": {
+      "immediate": {
+        "activeId": "v3-help-open-header",
+        "exact": true
+      },
+      "steady": {
+        "connectedBefore": {
+          "connected": true,
+          "openerId": "v3-help-open-header"
+        },
+        "activeId": "v3-help-open-header",
+        "activeMarker": true,
+        "exact": true
+      }
+    },
+    "footer": {
+      "immediate": {
+        "activeId": "v3-help-open-footer",
+        "exact": true
+      },
+      "steady": {
+        "connectedBefore": {
+          "connected": true,
+          "openerId": "v3-help-open-footer"
+        },
+        "activeId": "v3-help-open-footer",
+        "activeMarker": true,
+        "exact": true
+      }
+    },
+    "nav": {
+      "immediate": {
+        "activeId": "v3-help-open-header",
+        "exact": false
+      },
+      "steady": {
+        "connectedBefore": {
+          "connected": false,
+          "openerId": "v3-help-open-nav"
+        },
+        "activeId": "v3-help-open-header",
+        "activeMarker": false,
+        "exact": false
+      }
+    },
+    "F1": {
+      "immediate": {
+        "activeId": "v3-input",
+        "exact": true
+      },
+      "steady": {
+        "connectedBefore": true,
+        "activeId": "v3-input",
+        "activeMarker": true
+      }
+    },
+    "palette": {
+      "itemText": "Help Center \u2014 local read-only guide (F1) help",
+      "focusInside": true,
+      "activeId": "v3-help-title",
+      "paletteClosed": true,
+      "immediate": {
+        "activeId": "v3-palette-open",
+        "exact": true
+      },
+      "steady": {
+        "connectedBefore": true,
+        "activeId": "v3-palette-open",
+        "exact": true
+      }
+    }
+  },
+  "triggers": {
+    "initial": {
+      "count": 6,
+      "distinct": 6,
+      "helpIds": [
+        "chat.emergency-stop",
+        "queue.edit",
+        "queue.send-now",
+        "queue.delete",
+        "chat.model",
+        "settings.permissions.mode"
+      ],
+      "nameless": [],
+      "notButtonType": [],
+      "placeholderOnly": [],
+      "nested": [],
+      "disabledTriggers": [],
+      "under24": [
+        {
+          "helpId": "chat.emergency-stop",
+          "ariaLabel": "Help: Emergency stop",
+          "text": "?",
+          "name": "Help: Emergency stop",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.edit",
+          "ariaLabel": "Help: Edit, Retry and Reorder",
+          "text": "?",
+          "name": "Help: Edit, Retry and Reorder",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.send-now",
+          "ariaLabel": "Help: Send now",
+          "text": "?",
+          "name": "Help: Send now",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.delete",
+          "ariaLabel": "Help: Delete a queued prompt",
+          "text": "?",
+          "name": "Help: Delete a queued prompt",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "chat.model",
+          "ariaLabel": "Help: Model and data destination",
+          "text": "?",
+          "name": "Help: Model and data destination",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "settings.permissions.mode",
+          "ariaLabel": "Help: Permission mode",
+          "text": "?",
+          "name": "Help: Permission mode",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        }
+      ],
+      "sizes": [
+        "22x22"
+      ],
+      "samples": [
+        {
+          "helpId": "chat.emergency-stop",
+          "ariaLabel": "Help: Emergency stop",
+          "text": "?",
+          "name": "Help: Emergency stop",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.edit",
+          "ariaLabel": "Help: Edit, Retry and Reorder",
+          "text": "?",
+          "name": "Help: Edit, Retry and Reorder",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.send-now",
+          "ariaLabel": "Help: Send now",
+          "text": "?",
+          "name": "Help: Send now",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.delete",
+          "ariaLabel": "Help: Delete a queued prompt",
+          "text": "?",
+          "name": "Help: Delete a queued prompt",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "chat.model",
+          "ariaLabel": "Help: Model and data destination",
+          "text": "?",
+          "name": "Help: Model and data destination",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "settings.permissions.mode",
+          "ariaLabel": "Help: Permission mode",
+          "text": "?",
+          "name": "Help: Permission mode",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        }
+      ]
+    },
+    "afterDisabledState": {
+      "count": 6,
+      "distinct": 6,
+      "helpIds": [
+        "chat.emergency-stop",
+        "queue.edit",
+        "queue.send-now",
+        "queue.delete",
+        "chat.model",
+        "settings.permissions.mode"
+      ],
+      "nameless": [],
+      "notButtonType": [],
+      "placeholderOnly": [],
+      "nested": [],
+      "disabledTriggers": [],
+      "under24": [
+        {
+          "helpId": "chat.emergency-stop",
+          "ariaLabel": "Help: Emergency stop",
+          "text": "?",
+          "name": "Help: Emergency stop",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.edit",
+          "ariaLabel": "Help: Edit, Retry and Reorder",
+          "text": "?",
+          "name": "Help: Edit, Retry and Reorder",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.send-now",
+          "ariaLabel": "Help: Send now",
+          "text": "?",
+          "name": "Help: Send now",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.delete",
+          "ariaLabel": "Help: Delete a queued prompt",
+          "text": "?",
+          "name": "Help: Delete a queued prompt",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "chat.model",
+          "ariaLabel": "Help: Model and data destination",
+          "text": "?",
+          "name": "Help: Model and data destination",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "settings.permissions.mode",
+          "ariaLabel": "Help: Permission mode",
+          "text": "?",
+          "name": "Help: Permission mode",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        }
+      ],
+      "sizes": [
+        "22x22"
+      ],
+      "samples": [
+        {
+          "helpId": "chat.emergency-stop",
+          "ariaLabel": "Help: Emergency stop",
+          "text": "?",
+          "name": "Help: Emergency stop",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.edit",
+          "ariaLabel": "Help: Edit, Retry and Reorder",
+          "text": "?",
+          "name": "Help: Edit, Retry and Reorder",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.send-now",
+          "ariaLabel": "Help: Send now",
+          "text": "?",
+          "name": "Help: Send now",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "queue.delete",
+          "ariaLabel": "Help: Delete a queued prompt",
+          "text": "?",
+          "name": "Help: Delete a queued prompt",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "chat.model",
+          "ariaLabel": "Help: Model and data destination",
+          "text": "?",
+          "name": "Help: Model and data destination",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        },
+        {
+          "helpId": "settings.permissions.mode",
+          "ariaLabel": "Help: Permission mode",
+          "text": "?",
+          "name": "Help: Permission mode",
+          "type": "button",
+          "tag": "button",
+          "inLabel": false,
+          "inButton": false,
+          "disabled": false,
+          "w": 22,
+          "h": 22,
+          "visible": true
+        }
+      ]
+    }
+  },
+  "snapshot": {
+    "before": {
+      "value": "Synthetic draft \u2014 keep my selection and scroll. W343",
+      "start": 6,
+      "end": 17,
+      "dir": "forward",
+      "scrollTop": 80,
+      "scrollHeight": 427,
+      "clientHeight": 178,
+      "activeId": "v3-input",
+      "activeTag": "textarea",
+      "activeTrigger": null,
+      "activeIsMarkedOpener": true,
+      "openerConnected": true,
+      "openerId": "v3-input",
+      "hostHidden": true,
+      "hostHtmlLen": 0,
+      "appInert": false,
+      "hash": ""
+    },
+    "duringOpen": {
+      "value": "Synthetic draft \u2014 keep my selection and scroll. W343",
+      "start": 6,
+      "end": 17,
+      "dir": "forward",
+      "scrollTop": 80,
+      "scrollHeight": 427,
+      "clientHeight": 178,
+      "activeId": "v3-help-title",
+      "activeTag": "h2",
+      "activeTrigger": null,
+      "activeIsMarkedOpener": false,
+      "openerConnected": true,
+      "openerId": "v3-input",
+      "hostHidden": false,
+      "hostHtmlLen": 15431,
+      "appInert": true,
+      "hash": ""
+    },
+    "afterImmediate": {
+      "value": "Synthetic draft \u2014 keep my selection and scroll. W343",
+      "start": 6,
+      "end": 17,
+      "dir": "forward",
+      "scrollTop": 80,
+      "scrollHeight": 427,
+      "clientHeight": 178,
+      "activeId": "v3-input",
+      "activeTag": "textarea",
+      "activeTrigger": null,
+      "activeIsMarkedOpener": true,
+      "openerConnected": true,
+      "openerId": "v3-input",
+      "hostHidden": true,
+      "hostHtmlLen": 0,
+      "appInert": false,
+      "hash": ""
+    },
+    "afterSteadyPoll": {
+      "value": "Synthetic draft \u2014 keep my selection and scroll. W343",
+      "start": 6,
+      "end": 17,
+      "dir": "forward",
+      "scrollTop": 80,
+      "scrollHeight": 427,
+      "clientHeight": 178,
+      "activeId": "v3-input",
+      "activeTag": "textarea",
+      "activeTrigger": null,
+      "activeIsMarkedOpener": true,
+      "openerConnected": true,
+      "openerId": "v3-input",
+      "hostHidden": true,
+      "hostHtmlLen": 0,
+      "appInert": false,
+      "hash": ""
+    },
+    "openerConnectedAfterPoll": true
+  },
+  "dialog": {
+    "role": "dialog",
+    "ariaModal": "true",
+    "labelledby": "v3-help-title",
+    "label": "Help Center",
+    "labelExists": true,
+    "describedby": "v3-help-honesty",
+    "describedExists": true,
+    "describedHidden": false,
+    "describedText": "Unreviewed baseline 18 critical articles pending review Coverage red Not offline-packaged v1.3.0",
+    "hostDir": "ltr",
+    "hostLang": "en",
+    "docDir": "ltr",
+    "docLang": "en",
+    "activeId": "v3-help-title",
+    "activeInDialog": true,
+    "activeTag": "h2",
+    "tabindex": "-1"
+  },
+  "search": {
+    "meta": {
+      "inputType": "search",
+      "labelText": "Search help",
+      "categoryLabel": "Category filter",
+      "ariaControls": "v3-help-content",
+      "ariaControlsResolves": true,
+      "announceRole": "status",
+      "announceLive": "polite",
+      "announceAtomic": "true",
+      "announceTextBefore": "Help Center opened",
+      "inputPlaceholder": "Search help \u2014 e.g. restore backup"
+    },
+    "en": {
+      "total": 14,
+      "results": 8,
+      "marks": 13,
+      "snippets": 8,
+      "listTag": "OL",
+      "firstTitle": "Backup, verify and restore safely",
+      "firstTitleTag": "BUTTON",
+      "countRole": "status",
+      "countText": "14 results for \u201crestore backup\u201d",
+      "countLive": null,
+      "announceText": "14 results for restore backup",
+      "announceLive": "polite",
+      "categoryOptions": 8,
+      "resultNames": [
+        "Backup, verify and restore safely",
+        "Deleting a Workspace and what it keeps",
+        "Goals: pause, resume, delete and restore"
+      ]
+    }
+  },
+  "article": {
+    "en": {
+      "slug": "backup-restore",
+      "locale": "en",
+      "dir": "ltr",
+      "title": "Backup, verify and restore safely",
+      "titleTag": "H2",
+      "anchors": 4,
+      "chips": [
+        {
+          "name": "Create and verify a backup",
+          "anchor": "create"
+        },
+        {
+          "name": "Restore: stages, live profile files and the database boundary",
+          "anchor": "restore"
+        },
+        {
+          "name": "Honest limits",
+          "anchor": "limits"
+        },
+        {
+          "name": "Recover from a failed restore",
+          "anchor": "recover"
+        }
+      ],
+      "sections": 4,
+      "sectionHeadingTags": [
+        "H3",
+        "H3",
+        "H3",
+        "H3"
+      ],
+      "targetId": "restore",
+      "targetDomId": "help-section-backup-restore-restore",
+      "targetLabelledBy": "help-heading-backup-restore-restore",
+      "targetHeading": "Restore: stages, live profile files and the database boundary",
+      "targetHeadingTag": "H3",
+      "targetAccessibleNameResolves": true,
+      "targetTabindex": "-1",
+      "activeId": "help-section-backup-restore-restore",
+      "targetFocused": true,
+      "targetInViewport": true,
+      "hash": "#help=backup-restore%23restore",
+      "status": "baseline-authored-unreviewed"
+    },
+    "anchorJump": {
+      "wanted": "create",
+      "targetId": "create",
+      "heading": "Create and verify a backup",
+      "headingTag": "H3",
+      "hash": "#help=backup-restore%23create",
+      "activeId": "help-section-backup-restore-create",
+      "activeIsTarget": true,
+      "announce": "Section focused"
+    }
+  },
+  "contextual": {
+    "trigger": {
+      "ariaLabel": "Help: Permission mode",
+      "text": "?",
+      "type": "button",
+      "inLabel": false,
+      "inButton": false,
+      "id": "settings.permissions.mode"
+    },
+    "permission": {
+      "id": "settings.permissions.mode",
+      "role": "dialog",
+      "modal": "true",
+      "title": "Permission mode",
+      "answer": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions.",
+      "boundary": "Help only \u2014 nothing was run, sent, approved or changed.",
+      "ref": "full-admin-access#what",
+      "permission": "auto",
+      "activeId": "help-context-title",
+      "activeInDialog": true,
+      "activeTag": "H3",
+      "inert": true
+    },
+    "audit": {
+      "nameless": [],
+      "contrast": {
+        "checked": 48,
+        "failureCount": 4,
+        "failures": [
+          {
+            "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)",
+            "tag": "span",
+            "text": "Unreviewed baseline",
+            "ratio": 4.47,
+            "need": 4.5,
+            "fontSize": 11.5,
+            "fontWeight": 650,
+            "color": "rgb(154, 74, 12)",
+            "background": "rgb(230,216,200)"
+          },
+          {
+            "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)",
+            "tag": "span",
+            "text": "18 critical articles pending review",
+            "ratio": 4.47,
+            "need": 4.5,
+            "fontSize": 11.5,
+            "fontWeight": 650,
+            "color": "rgb(154, 74, 12)",
+            "background": "rgb(230,216,200)"
+          },
+          {
+            "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)",
+            "tag": "span",
+            "text": "Coverage red",
+            "ratio": 4.47,
+            "need": 4.5,
+            "fontSize": 11.5,
+            "fontWeight": 650,
+            "color": "rgb(154, 74, 12)",
+            "background": "rgb(230,216,200)"
+          },
+          {
+            "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(4)",
+            "tag": "span",
+            "text": "Not offline-packaged",
+            "ratio": 4.47,
+            "need": 4.5,
+            "fontSize": 11.5,
+            "fontWeight": 650,
+            "color": "rgb(154, 74, 12)",
+            "background": "rgb(230,216,200)"
+          }
+        ]
+      },
+      "targetsUnder24": 0,
+      "headings": [
+        {
+          "level": 2,
+          "text": "Help Center",
+          "id": "v3-help-title",
+          "selector": "#v3-help-title"
+        },
+        {
+          "level": 3,
+          "text": "Permission mode",
+          "id": "help-context-title",
+          "selector": "#help-context-title"
+        }
+      ]
+    }
+  },
+  "disabledState": {
+    "sendNowCount": 1,
+    "disabledCount": 1,
+    "triggerCount": 1,
+    "triggerLabels": [
+      "Help: Send now"
+    ],
+    "triggerEnabled": true,
+    "status": [
+      "running"
+    ],
+    "context": {
+      "id": "queue.send-now",
+      "title": "Send now",
+      "answer": "Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run.",
+      "boundary": "Help only \u2014 nothing was run, sent, approved or changed.",
+      "activeId": "help-context-title"
+    },
+    "promptStillRunning": "running",
+    "closeAfterPoll": {
+      "connectedBefore": {
+        "connected": false,
+        "openerTrigger": "queue.send-now"
+      },
+      "active": "v3-help-open-header",
+      "activeTrigger": null,
+      "marker": false
+    }
+  },
+  "rtl": {
+    "chrome": {
+      "dir": "rtl",
+      "lang": "ar",
+      "docLang": "ar",
+      "docDir": "rtl",
+      "title": "\u0645\u0631\u0643\u0632 \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629",
+      "homeArticles": 23,
+      "searchLabel": "\u0627\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629",
+      "dialogLabel": "\u0645\u0631\u0643\u0632 \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629"
+    },
+    "search": {
+      "total": 10,
+      "results": 8,
+      "dir": "rtl",
+      "firstTitle": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644",
+      "firstTitleHasArabic": true,
+      "snippetDir": "auto",
+      "announce": "10 \u0646\u062a\u064a\u062c\u0629 \u0639\u0646 \u0627\u0632\u0627\u064a \u0623\u0648\u0642\u0641 \u0627\u0644\u0648\u0643\u064a\u0644\u061f"
+    },
+    "article": {
+      "dir": "rtl",
+      "locale": "ar",
+      "hostLang": "ar",
+      "title": "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0637\u0648\u0627\u0631\u0626: \u064a\u062c\u0645\u0651\u062f \u0627\u0644\u0634\u063a\u0644 \u0627\u0644\u062c\u062f\u064a\u062f \u0627\u0644\u0623\u0648\u0644\u060c \u0648\u0628\u0639\u062f\u064a\u0646 \u064a\u0631\u0627\u062c\u0639 \u0627\u0644\u0644\u064a \u0643\u0627\u0646 \u0634\u063a\u0651\u0627\u0644",
+      "titleTag": "H2",
+      "sectionHeadings": [
+        "\u0628\u064a\u0639\u0645\u0644 \u0625\u064a\u0647",
+        "\u0627\u0644\u0623\u062f\u0648\u0627\u062a \u0627\u0644\u0633\u0628\u0639\u0629",
+        "\u0627\u0644\u0644\u064a \u0627\u0644\u0625\u064a\u0642\u0627\u0641 \u0645\u0634 \u0628\u064a\u0631\u062c\u0651\u0639\u0647",
+        "\u0627\u0644\u0627\u0633\u062a\u0626\u0646\u0627\u0641 \u0648\u0627\u0644\u062a\u0639\u0627\u0641\u064a"
+      ],
+      "target": "what",
+      "activeId": "help-section-emergency-stop-what"
+    }
+  },
+  "mobile": {
+    "home": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dialogRect": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844
+      },
+      "html": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "body": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "host": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "dialog": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "content": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "navDisplay": "none",
+      "navButtonsDisplay": "none",
+      "offenders": [],
+      "docScrollWidth": 390
+    },
+    "search": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dialogRect": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844
+      },
+      "html": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "body": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "host": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "dialog": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "content": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "navDisplay": "none",
+      "navButtonsDisplay": "none",
+      "offenders": [],
+      "docScrollWidth": 390
+    },
+    "article": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dialogRect": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844
+      },
+      "html": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "body": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "host": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "dialog": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "content": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "navDisplay": "none",
+      "navButtonsDisplay": "none",
+      "offenders": [],
+      "docScrollWidth": 390
+    }
+  },
+  "dark": {
+    "lightHome": {
+      "failures": 4,
+      "checked": 72
+    },
+    "surface": {
+      "light": "rgb(255, 253, 248)",
+      "dark": "rgb(33, 30, 26)"
+    },
+    "home": {
+      "checked": 72,
+      "failureCount": 0,
+      "failures": []
+    },
+    "article": {
+      "checked": 59,
+      "failureCount": 0,
+      "failures": []
+    }
+  },
+  "contrast": {
+    "lightHome": {
+      "checked": 72,
+      "failureCount": 4,
+      "failures": [
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)",
+          "tag": "span",
+          "text": "Unreviewed baseline",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)",
+          "tag": "span",
+          "text": "18 critical articles pending review",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)",
+          "tag": "span",
+          "text": "Coverage red",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(4)",
+          "tag": "span",
+          "text": "Not offline-packaged",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        }
+      ]
+    },
+    "lightSearch": {
+      "checked": 80,
+      "failureCount": 4,
+      "failures": [
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)",
+          "tag": "span",
+          "text": "Unreviewed baseline",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)",
+          "tag": "span",
+          "text": "18 critical articles pending review",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)",
+          "tag": "span",
+          "text": "Coverage red",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(4)",
+          "tag": "span",
+          "text": "Not offline-packaged",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        }
+      ]
+    },
+    "lightArticle": {
+      "checked": 62,
+      "failureCount": 4,
+      "failures": [
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(1)",
+          "tag": "span",
+          "text": "Unreviewed baseline",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(2)",
+          "tag": "span",
+          "text": "18 critical articles pending review",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(3)",
+          "tag": "span",
+          "text": "Coverage red",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        },
+        {
+          "selector": "#v3-help-honesty > span.help-honesty-chip.warn:nth-of-type(4)",
+          "tag": "span",
+          "text": "Not offline-packaged",
+          "ratio": 4.47,
+          "need": 4.5,
+          "fontSize": 11.5,
+          "fontWeight": 650,
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(230,216,200)"
+        }
+      ]
+    },
+    "darkHome": {
+      "checked": 72,
+      "failureCount": 0,
+      "failures": []
+    },
+    "darkArticle": {
+      "checked": 59,
+      "failureCount": 0,
+      "failures": []
+    }
+  },
+  "reducedMotion": {
+    "normal": {
+      "prefersReducedMotion": false,
+      "transitionCount": 0,
+      "transitions": [],
+      "animationCount": 0
+    },
+    "reduced": {
+      "prefersReducedMotion": true,
+      "transitionCount": 0,
+      "transitions": [],
+      "animationCount": 0
+    }
+  },
+  "failClosed": {
+    "unavailable503": {
+      "status": "503",
+      "code": "help/source-unavailable",
+      "reason": "source-missing",
+      "role": "alert",
+      "tabindex": "-1",
+      "activeIsError": true,
+      "activeId": null,
+      "text": "Help is unavailable\n\nhelp source unavailable\n\nHTTP\n503\nCode\nhelp/source-unavailable\nReason\nsource-missing\n\nRemedy: Restore the help source file (docs/help/shall-help.v1.json) in the runtime checkout, restart the local runtime, then retry.\n\nRetry\nAll help",
+      "retryName": "Retry",
+      "announce": "Help is unavailable",
+      "announceRole": "alert",
+      "announceLive": "assertive",
+      "navItems": 0,
+      "homeArticles": 0,
+      "honestyHidden": true,
+      "dialogName": "Help Center",
+      "appInert": true
+    },
+    "search503": {
+      "status": "503",
+      "role": "alert",
+      "text": "Search failed\n\nhelp source unavailable\n\nRemedy: Restore the help source file (docs/help/shall-help.v1.json) in the runtime checkout, restart the local runtime, then retry.\n\nRetry",
+      "retryName": "Retry",
+      "activeId": "v3-help-search",
+      "announce": "Help is unavailable",
+      "live": "assertive"
+    }
+  },
+  "deepLink": {
+    "slug": "queue-actions",
+    "target": "send-now",
+    "hash": "#help=queue-actions%23send-now",
+    "activeId": "help-section-queue-actions-send-now",
+    "heading": "Send now and the busy-lane options",
+    "headingTag": "H3",
+    "dialogName": "Help Center",
+    "dialogRole": "dialog"
+  },
+  "hashDeepLink": {
+    "id": "chat.model",
+    "title": "Model and data destination",
+    "hash": "#help-id=chat.model",
+    "dialogName": "Help Center"
+  },
+  "negativeControl": {
+    "type": "live DOM mutation: append a 40x40 type=button with no text/aria-label to #v3-help-main, run the same accessible-name checker, remove, re-run",
+    "baseline": {
+      "nameless": 0,
+      "controls": 50
+    },
+    "mutated": {
+      "nameless": 1,
+      "controls": 51,
+      "flagged": true
+    },
+    "restored": {
+      "nameless": 0,
+      "controls": 50
+    },
+    "detected": true,
+    "restoredToBaseline": true
+  },
+  "network": {
+    "helpPathsHit": [
+      "/api/v1/help/article",
+      "/api/v1/help/bundle",
+      "/api/v1/help/search",
+      "/api/v1/help/status"
+    ],
+    "helpRequestCount": 59,
+    "mutatingRequestsAfterSeed": []
+  },
+  "fixtureFinal": {
+    "goalState": "active",
+    "promptStatus": "queued"
+  },
+  "diagnostics": {
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "pageErrors": [],
+    "httpErrors": [
+      "503 GET /api/v1/help/status",
+      "503 GET /api/v1/help/bundle",
+      "503 GET /api/v1/help/search"
+    ],
+    "unexpectedConsoleErrors": []
+  },
+  "screenshots": [
+    {
+      "slug": "01-home-desktop-light",
+      "filename": "v10-h04-helpcenter-a11y-01-home-desktop-light.png"
+    },
+    {
+      "slug": "02-search-en",
+      "filename": "v10-h04-helpcenter-a11y-02-search-en.png"
+    },
+    {
+      "slug": "03-article-deeplink-en",
+      "filename": "v10-h04-helpcenter-a11y-03-article-deeplink-en.png"
+    },
+    {
+      "slug": "04-contextual-permission",
+      "filename": "v10-h04-helpcenter-a11y-04-contextual-permission.png"
+    },
+    {
+      "slug": "05-search-ar-rtl",
+      "filename": "v10-h04-helpcenter-a11y-05-search-ar-rtl.png"
+    },
+    {
+      "slug": "06-article-ar-rtl",
+      "filename": "v10-h04-helpcenter-a11y-06-article-ar-rtl.png"
+    },
+    {
+      "slug": "07-mobile-390-home",
+      "filename": "v10-h04-helpcenter-a11y-07-mobile-390-home.png"
+    },
+    {
+      "slug": "08-mobile-390-search",
+      "filename": "v10-h04-helpcenter-a11y-08-mobile-390-search.png"
+    },
+    {
+      "slug": "09-mobile-390-article",
+      "filename": "v10-h04-helpcenter-a11y-09-mobile-390-article.png"
+    },
+    {
+      "slug": "10-home-dark",
+      "filename": "v10-h04-helpcenter-a11y-10-home-dark.png"
+    },
+    {
+      "slug": "11-article-dark",
+      "filename": "v10-h04-helpcenter-a11y-11-article-dark.png"
+    },
+    {
+      "slug": "12-unavailable-503",
+      "filename": "v10-h04-helpcenter-a11y-12-unavailable-503.png"
+    },
+    {
+      "slug": "13-deeplink-queue-send-now",
+      "filename": "v10-h04-helpcenter-a11y-13-deeplink-queue-send-now.png"
+    }
+  ],
+  "limits": [
+    "Headless Chromium only: no VoiceOver/NVDA/screen-reader speech-order test, no native WKWebView, no physical device, no real OS keyboard/pointer pass, no axe-core/WCAG conformance certification.",
+    "Accessible names use a DOM approximation (aria-label \u2192 aria-labelledby \u2192 label \u2192 text \u2192 title \u2192 placeholder), not the full W3C AccName algorithm nor an accessibility-tree announcement test.",
+    "Contrast covers visible direct text nodes inside the Help dialog (computed colour vs alpha-composited computed background) \u2014 gradients, images, SVG/canvas text and non-text UI contrast (borders/icons/focus-ring contrast) are not covered; it is a sample across home/search/article/contextual + light/dark, not every Help state.",
+    "Target size uses the WCAG 2.2 AA 24\u00d724 minimum; 44\u00d744 is advisory. The WCAG 2.5.8 spacing exception was NOT evaluated, so <24 findings are upper-bound pending a manual spacing check. Disabled controls were excluded.",
+    "Reduced motion is emulated prefers-reduced-motion with computed transition/animation durations, not a visual film or OS settings pass.",
+    "503/403/401 fail-closed is exercised by intercepting the real help routes in the browser; the real owner/non-owner/signed-out auth gate is covered by apps/local-runtime/test/v10-h01-help-runtime.test.js (w324).",
+    "The synthetic fixture is synthetic only (one project, one active goal, one queued prompt; scheduler off). The disabled consequence check temporarily marks the prompt run `running` in the temp SQLite DB to render the disabled Send now row, then restores it to queued; no real project/user/model data is used.",
+    "Arabic checks cover dir/lang, localized accessible names/query/article headings; translation completeness is out of scope.",
+    "Background polling (1.8 s while a queued/running prompt exists) re-renders the composer/sidebar; the steady-state opener checks deliberately wait past that poll to test exact focus return. This is a DOM/Chromium observation, not a screen-reader test."
+  ],
+  "helpRequests": [
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/search?q=restore+backup&locale=en&limit=8",
+    "GET /api/v1/help/article?slug=backup-restore&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/article?slug=full-admin-access&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=ar",
+    "GET /api/v1/help/search?q=%D8%A7%D8%B2%D8%A7%D9%8A+%D8%A3%D9%88%D9%82%D9%81+%D8%A7%D9%84%D9%88%D9%83%D9%8A%D9%84%D8%9F&locale=ar&limit=8",
+    "GET /api/v1/help/article?slug=emergency-stop&locale=ar",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/search?q=restore+backup&locale=en&limit=8",
+    "GET /api/v1/help/article?slug=backup-restore&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/article?slug=backup-restore&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/search?q=restore+backup&locale=en&limit=8",
+    "GET /api/v1/help/search?q=restore+backup&locale=en&limit=8",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/article?slug=queue-actions&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en"
+  ],
+  "tabCycle": {
+    "tabbableCount": 50,
+    "stopsVisited": 50,
+    "wrapped": true,
+    "escapedTrap": false,
+    "allInDialog": true,
+    "allNamed": true,
+    "missingFocusIndicator": [],
+    "shiftTabFromFirstWrapsToLast": true,
+    "shiftWrapName": "Errors and troubleshooting: read the code, then recover",
+    "lastStopName": "Errors and troubleshooting: read the code, then recover",
+    "stopKeys": [
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+      "f14",
+      "f15",
+      "f16",
+      "f17",
+      "f18",
+      "f19",
+      "f20",
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f26",
+      "f27",
+      "f28",
+      "f29",
+      "f30",
+      "f31",
+      "f32",
+      "f33",
+      "f34",
+      "f35",
+      "f36",
+      "f37",
+      "f38",
+      "f39",
+      "f40",
+      "f41",
+      "f42",
+      "f43",
+      "f44",
+      "f45",
+      "f46",
+      "f47",
+      "f48",
+      "f49",
+      "f50",
+      "f2",
+      "f1"
+    ],
+    "stopNames": [
+      "button:Close Help Center (Escape)",
+      "button:Backup, verify and restore safely \u25cf",
+      "button:Knowledge and Memory: project context, owned prefe",
+      "button:Code workspace, Game Studio and Files: where work ",
+      "button:Home and Chat: briefing, sending prompts, attachme",
+      "button:Launch from the Dock, close the window, or quit",
+      "button:Create a workspace: explicit organization, unique ",
+      "button:Discover and enable local models: Ollama detection",
+      "button:Models, destination, privacy and budget \u25cf",
+      "button:Agents, artifacts and sharing: availability, versi",
+      "button:Plugins and connected accounts: permissions, OAuth",
+      "button:Update and roll back a plugin without bypassing pe",
+      "button:Lost phone or remote device: revoke access and rec",
+      "button:Automations and Schedules: one-time scheduled prom",
+      "button:Backlog, Progress and Action Required: plan, verif",
+      "button:Create a Goal and verify its criteria without self",
+      "button:Goals: pause, resume, delete and restore \u25cf",
+      "button:Missions: scope, lifecycle, $0 authorization and t",
+      "button:Queue actions: Edit, Delete with Undo, and Send no",
+      "button:Steer vs Queue: submission, delivery, incorporatio",
+      "button:Emergency stop: freeze new work first, then reconc",
+      "button:Full Admin Access: what the grant allows and what ",
+      "button:Deleting a Workspace and what it keeps \u25cf",
+      "button:Errors and troubleshooting: read the code, then re",
+      "input:Search help",
+      "select:Category filter",
+      "button:Backup, verify and restore safely \u25cf",
+      "button:Knowledge and Memory: project context, owned prefe",
+      "button:Code workspace, Game Studio and Files: where work ",
+      "button:Home and Chat: briefing, sending prompts, attachme",
+      "button:Launch from the Dock, close the window, or quit",
+      "button:Create a workspace: explicit organization, unique ",
+      "button:Discover and enable local models: Ollama detection",
+      "button:Models, destination, privacy and budget \u25cf",
+      "button:Agents, artifacts and sharing: availability, versi",
+      "button:Plugins and connected accounts: permissions, OAuth",
+      "button:Update and roll back a plugin without bypassing pe",
+      "button:Lost phone or remote device: revoke access and rec",
+      "button:Automations and Schedules: one-time scheduled prom",
+      "button:Backlog, Progress and Action Required: plan, verif",
+      "button:Create a Goal and verify its criteria without self",
+      "button:Goals: pause, resume, delete and restore \u25cf",
+      "button:Missions: scope, lifecycle, $0 authorization and t",
+      "button:Queue actions: Edit, Delete with Undo, and Send no",
+      "button:Steer vs Queue: submission, delivery, incorporatio",
+      "button:Emergency stop: freeze new work first, then reconc",
+      "button:Full Admin Access: what the grant allows and what ",
+      "button:Deleting a Workspace and what it keeps \u25cf",
+      "button:Errors and troubleshooting: read the code, then re",
+      "button:All help"
+    ]
+  },
+  "counts": {
+    "helpRequests": 59,
+    "checks": 119,
+    "screenshots": 13
+  },
+  "summary": {
+    "checks": 119,
+    "passed": 105,
+    "failed": 14,
+    "findings": 6,
+    "bySeverity": {
+      "medium": 4,
+      "low": 2
+    },
+    "verdict": "FINDINGS",
+    "note": "A node:test pass means the audit ran and its negative control detected the deliberate fault; check the checks/findings for the audit verdict."
+  },
+  "tests": {
+    "file": "apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js",
+    "optIn": true,
+    "defaultRun": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js",
+      "tests": 2,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 1
+    },
+    "thisRun": "live Chromium audit (SHALL_V10_H04_HELPCENTER_A11Y=1)",
+    "fullSuite": {
+      "command": "npm test",
+      "exit": 1,
+      "tests": 3445,
+      "pass": 3391,
+      "fail": 1,
+      "skipped": 53,
+      "workspaces": 26,
+      "onlyFailure": "packages/shall-product/test/godotReference.test.js \u2014 Godot 4.8 headless external self-test \"cinematic starts on first panel\" (unrelated to this audit, no product source changed); passes standalone 3/3 in 21.9 s",
+      "localRuntimePackage": {
+        "tests": 1500,
+        "pass": 1449,
+        "fail": 0,
+        "skipped": 51,
+        "includesThisAudit": "1 pure calibration pass + 1 skipped live"
+      }
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed: 1562 tracked text files, 0 findings"
+    },
+    "liveRun": {
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0,
+      "durationSeconds": 60.0,
+      "exit": 0,
+      "auditVerdict": "FINDINGS",
+      "note": "node:test pass = audit ran + negative control detected; verdict comes from the checks/findings"
+    }
+  }
+}
