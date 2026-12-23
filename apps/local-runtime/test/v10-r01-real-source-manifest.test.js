@@ -1,4 +1,6 @@
 // V10 R01 / SW-404/R01 — real checkout source-to-build manifest evidence.
+// SW-416/R01 refreshes the readiness-flag premise after the SW-401 refactor:
+// the budget flag is helper-emitted and the backup anchor left app.js.
 //
 // The synthetic repo cases exercise the script end to end in a temp git repo.
 // The real-evidence case reads the committed reports/evidence JSON, revalidates
@@ -107,13 +109,26 @@ function makeSyntheticRepo(t) {
   writeFile(root, 'packages/shall-store/migrations/0001_init.sql', 'CREATE TABLE one (id INTEGER PRIMARY KEY);\n');
   writeFile(root, 'packages/shall-store/migrations/0002_extra.sql', 'CREATE TABLE two (id INTEGER PRIMARY KEY);\n');
   writeFile(root, 'docs/help/shall-help.v1.json', REAL_HELP_SOURCE_BYTES);
+  // Mirror the post-SW-401 shape: the budget flag is built by a local helper
+  // (push(syntheticBudgetFlag())) while the other five flags stay inline.
+  // The removed v7ReadinessBackupObservation anchor must not be needed.
+  const helperFlagId = 'SHALL_V7_BUDGET_ENFORCEMENT';
+  const inlineFlagIds = READINESS_FLAG_IDS.filter((id) => id !== helperFlagId);
+  writeFile(root, 'apps/local-runtime/src/v7ReadinessWiring.js', [
+    'export function syntheticBudgetFlag() {',
+    `  return { id: '${helperFlagId}', value: false };`,
+    '}',
+    '',
+  ].join('\n'));
   writeFile(root, 'apps/local-runtime/src/app.js', [
+    "import { syntheticBudgetFlag } from './v7ReadinessWiring.js';",
+    '',
     'const v7ReadinessFlags = () => {',
     '  const flags = [];',
-    ...READINESS_FLAG_IDS.map((id) => `  flags.push({ id: '${id}', value: false });`),
+    ...inlineFlagIds.map((id) => `  flags.push({ id: '${id}', value: false });`),
+    '  flags.push(syntheticBudgetFlag());',
     '  return flags;',
     '};',
-    'const v7ReadinessBackupObservation = () => null;',
     '',
   ].join('\n'));
   writeFile(root, 'src/a.js', 'export const a = 1;\n');
@@ -289,6 +304,18 @@ test('synthetic checkout: dirty tracked files and detached HEAD are refused, not
     /tracked-tree-dirty/,
   );
   git(repo.root, ['checkout', '--', 'src/a.js']);
+  // A helper that emits a drifted flag id must fail closed instead of
+  // recording the shared catalog with invented values.
+  writeFileSync(
+    join(repo.root, 'apps', 'local-runtime', 'src', 'v7ReadinessWiring.js'),
+    "export function syntheticBudgetFlag() {\n  return { id: 'SHALL_V7_BUDGET_ENFORCEMENT_DRIFT', value: false };\n}\n",
+  );
+  git(repo.root, ['add', '-A']);
+  git(repo.root, ['commit', '-m', 'synthetic readiness flag drift']);
+  assert.throws(
+    () => buildSourceManifestEvidence({ root: repo.root, now: NOW }),
+    /readiness-flags-drift/,
+  );
   git(repo.root, ['checkout', '--detach', 'HEAD']);
   assert.throws(
     () => buildSourceManifestEvidence({ root: repo.root, now: NOW }),
@@ -432,7 +459,13 @@ test('committed real evidence: digest verifies, source manifest re-hashes to the
   }
   assert.equal(isAncestor, true, 'recorded source commit must be HEAD or an ancestor of HEAD');
   const currentBranch = git(REPO, ['branch', '--show-current']);
-  if (currentBranch.length > 0) assert.equal(manifest.repo.branch, currentBranch);
+  // The evidence records the branch it was generated on. Evidence generated
+  // on a topic branch stays valid after that commit is merged into main, so
+  // only main-generated evidence is compared to the current main checkout.
+  assert.match(manifest.repo.branch, /^\S+$/);
+  if (manifest.repo.branch === 'main' || manifest.repo.branch === 'master') {
+    assert.equal(currentBranch, manifest.repo.branch, 'main-generated evidence must be checked on that main branch');
+  }
 
   // A fresh build at the current tip must reproduce every recorded source
   // hash and all non-commit-specific facts. The source snapshot commit/tree

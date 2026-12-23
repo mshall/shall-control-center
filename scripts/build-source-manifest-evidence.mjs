@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * V10 R01 / SW-404/R01 — build source-to-build manifest evidence from a real
- * current checkout.
+ * current checkout. Refreshed by SW-416/R01 after the SW-401 readiness
+ * refactor moved the budget flag into a local helper and removed the old
+ * `v7ReadinessBackupObservation` anchor from app.js.
  *
  * This script is deliberately read-only with respect to tracked checkout
  * content. It reads git object ids/branch, package metadata, the lockfile,
@@ -36,6 +38,7 @@ import {
   validateSourceToBuildManifest,
 } from '../packages/shall-product/src/sourceToBuildManifest.js';
 import { helpSourceHash } from '../packages/shall-product/src/helpBundle.js';
+import { READINESS_FLAG_IDS } from '../packages/shall-product/src/executionReadiness.js';
 
 export const SOURCE_MANIFEST_EVIDENCE_SCHEMA = 'shall.v10-r01.realSourceManifestEvidence.v1';
 export const SOURCE_MANIFEST_EVIDENCE_KIND = 'v10-r01-real-source-manifest';
@@ -47,19 +50,12 @@ export const MIGRATIONS_PATH = 'packages/shall-store/migrations';
 export const SOURCE_EXCLUDED_PREFIXES = Object.freeze(['.git/', 'node_modules/', 'reports/']);
 
 /**
- * The six effective flags emitted by the current source checkout's
- * `v7ReadinessFlags()` implementation. Their source-checkout defaults are all
- * false; `collectEffectiveFlags` also verifies that the ids still match the
- * actual app.js function before recording anything.
+ * Canonical six-flag catalog shared with the execution-readiness evaluator.
+ * Their source-checkout defaults are all false; `collectEffectiveFlags` also
+ * verifies that the ids emitted by the actual app.js `v7ReadinessFlags()`
+ * body still match this catalog before recording anything.
  */
-export const READINESS_FLAG_IDS = Object.freeze([
-  'SHALL_NIGHT_SHIFT_EXECUTOR',
-  'SHALL_V7_BUDGET_ENFORCEMENT',
-  'SHALL_V7_EGRESS_ENFORCEMENT',
-  'SHALL_V7_HARDWARE_ENFORCEMENT',
-  'SHALL_V7_HARDWARE_UNLOAD',
-  'SHALL_V7_WATCHDOG_ADMISSION_BLOCK',
-]);
+export { READINESS_FLAG_IDS };
 
 /**
  * Environment inputs that could turn one of the default-false values on in a
@@ -301,25 +297,183 @@ function collectHelpSource(root) {
   };
 }
 
+// --- minimal JS source scanning -------------------------------------------
+// The script deliberately has no parser dependency. It only needs to find the
+// matching braces of a function body while ignoring strings, template literals
+// and comments, so a refactor inside `v7ReadinessFlags()` cannot silently cut
+// the scanned region short.
+
+const CLOSING_DELIMITERS = { '(': ')', '[': ']', '{': '}' };
+
+function skipQuoted(source, start) {
+  const quote = source[start];
+  let index = start + 1;
+  while (index < source.length) {
+    const char = source[index];
+    if (char === '\\') { index += 2; continue; }
+    if (char === quote) return index + 1;
+    if (char === '\n' && quote !== '`') return -1;
+    index += 1;
+  }
+  return -1;
+}
+
+function skipTemplateLiteral(source, start) {
+  let index = start + 1;
+  while (index < source.length) {
+    const char = source[index];
+    if (char === '\\') { index += 2; continue; }
+    if (char === '`') return index + 1;
+    if (char === '$' && source[index + 1] === '{') {
+      const close = findClosingDelimiter(source, index + 1);
+      if (close < 0) return -1;
+      index = close + 1;
+      continue;
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+function findClosingDelimiter(source, openIndex) {
+  if (!CLOSING_DELIMITERS[source[openIndex]]) return -1;
+  const stack = [];
+  let index = openIndex;
+  while (index < source.length) {
+    const char = source[index];
+    if (char === "'" || char === '"') {
+      const next = skipQuoted(source, index);
+      if (next < 0) return -1;
+      index = next;
+      continue;
+    }
+    if (char === '`') {
+      const next = skipTemplateLiteral(source, index);
+      if (next < 0) return -1;
+      index = next;
+      continue;
+    }
+    if (char === '/' && source[index + 1] === '/') {
+      const newline = source.indexOf('\n', index + 2);
+      index = newline < 0 ? source.length : newline + 1;
+      continue;
+    }
+    if (char === '/' && source[index + 1] === '*') {
+      const close = source.indexOf('*/', index + 2);
+      if (close < 0) return -1;
+      index = close + 2;
+      continue;
+    }
+    if (CLOSING_DELIMITERS[char]) stack.push(CLOSING_DELIMITERS[char]);
+    else if (char === ')' || char === ']' || char === '}') {
+      if (stack.pop() !== char) return -1;
+      if (stack.length === 0) return index;
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+function delimitedBody(source, openIndex) {
+  const closeIndex = findClosingDelimiter(source, openIndex);
+  return closeIndex < 0 ? null : source.slice(openIndex, closeIndex + 1);
+}
+
+/** Literal `id: 'SHALL_...'` strings carried by a readiness flag function. */
+function literalReadinessFlagIds(body) {
+  return [...body.matchAll(/\bid\s*:\s*['"](SHALL_[A-Z0-9_]+)['"]/g)].map((match) => match[1]);
+}
+
+function importedLocalSpecifier(appSource, localName) {
+  const importPattern = /(?:^|\n)[ \t]*import\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]\s*;?/g;
+  for (const match of appSource.matchAll(importPattern)) {
+    if (!match[2].startsWith('.')) continue;
+    const braces = /\{([\s\S]*?)\}/.exec(match[1]);
+    if (!braces) continue;
+    for (const piece of braces[1].split(',')) {
+      const parts = piece.trim().split(/\s+as\s+/);
+      if (parts.length > 0 && (parts[1] ?? parts[0]).trim() === localName) return match[2];
+    }
+  }
+  return null;
+}
+
+function helperFunctionBody(source, helperName) {
+  const name = helperName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const declaration = new RegExp(`(?:^|\\n)[ \\t]*(?:export\\s+)?(?:async\\s+)?function\\s+${name}\\s*\\(`).exec(source);
+  if (declaration) {
+    const openParen = declaration.index + declaration[0].length - 1;
+    const closeParen = findClosingDelimiter(source, openParen);
+    if (closeParen < 0) return null;
+    const openBrace = source.indexOf('{', closeParen + 1);
+    if (openBrace < 0) return null;
+    return delimitedBody(source, openBrace);
+  }
+  const arrow = new RegExp(`(?:^|\\n)[ \\t]*(?:export\\s+)?(?:const|let|var)\\s+${name}\\s*=\\s*(?:async\\s*)?`).exec(source);
+  if (!arrow) return null;
+  const arrowIndex = source.indexOf('=>', arrow.index + arrow[0].length);
+  if (arrowIndex < 0) return null;
+  const openBrace = source.indexOf('{', arrowIndex + 2);
+  if (openBrace < 0) return null;
+  return delimitedBody(source, openBrace);
+}
+
 /**
- * Read the actual v7ReadinessFlags() ids from app.js and verify they match the
- * expected six. The default source-checkout value is false for each. If a
- * relevant env flag is set to "1", fail instead of writing an all-false claim.
+ * Resolve a helper called as `push(helper(...))` in v7ReadinessFlags(). The
+ * helper must be imported from a local module and carry its own literal
+ * `id: 'SHALL_...'` (SW-401: v7BudgetReadinessFlag supplies the budget flag).
+ */
+function helperReadinessFlagIds(appPath, appSource, helperName) {
+  const specifier = importedLocalSpecifier(appSource, helperName);
+  if (specifier === null) return null;
+  let helperSource;
+  try {
+    helperSource = readFileSync(resolve(dirname(appPath), specifier), 'utf8');
+  } catch {
+    return null;
+  }
+  const body = helperFunctionBody(helperSource, helperName);
+  if (body === null) return null;
+  const ids = literalReadinessFlagIds(body);
+  return ids.length === 0 ? null : ids;
+}
+
+/**
+ * Read the ids actually emitted by the current `v7ReadinessFlags()` body in
+ * app.js. Flags created as object literals carry their id inline; flags built
+ * by a local helper (after SW-401 the budget flag is
+ * `push(v7BudgetReadinessFlag(...))`) have their id read from that helper's
+ * body. The union must equal the shared READINESS_FLAG_IDS catalog exactly.
+ * The default source-checkout value is false for each; if a relevant env flag
+ * is set to "1", fail instead of writing an all-false claim.
  */
 function collectEffectiveFlags(root) {
   const appPath = join(root, 'apps', 'local-runtime', 'src', 'app.js');
   const appSource = readFileSync(appPath, 'utf8');
-  const start = appSource.indexOf('const v7ReadinessFlags = () => {');
-  const end = start < 0 ? -1 : appSource.indexOf('const v7ReadinessBackupObservation', start);
-  if (start < 0 || end < 0) {
-    throw new Error('real-source-manifest/readiness-flags-unreadable: v7ReadinessFlags() region was not found in app.js');
+  const definition = /(?:^|\n)[ \t]*(?:const|let|var)\s+v7ReadinessFlags\s*=\s*(?:async\s*)?\([^)]*\)\s*=>\s*\{/.exec(appSource);
+  if (!definition) {
+    throw new Error('real-source-manifest/readiness-flags-unreadable: v7ReadinessFlags() definition was not found in app.js');
   }
-  const ids = [...new Set(
-    [...appSource.slice(start, end).matchAll(/push\(\{\s*id:\s*'([A-Z][A-Z0-9_]*)'/g)].map((match) => match[1]),
-  )].sort(compareStrings);
+  const openBrace = definition.index + definition[0].length - 1;
+  const body = delimitedBody(appSource, openBrace);
+  if (body === null) {
+    throw new Error('real-source-manifest/readiness-flags-unreadable: v7ReadinessFlags() body is not balanced in app.js');
+  }
+  const found = literalReadinessFlagIds(body);
+  const helperNames = new Set(
+    [...body.matchAll(/\bpush\s*\(\s*([A-Za-z_$][\w$]*)\s*\(/g)].map((match) => match[1]),
+  );
+  for (const helperName of helperNames) {
+    const helperIds = helperReadinessFlagIds(appPath, appSource, helperName);
+    if (helperIds === null) {
+      throw new Error(`real-source-manifest/readiness-flags-unreadable: push(${helperName}(...)) cannot be resolved to a local helper emitting a SHALL_* flag id`);
+    }
+    found.push(...helperIds);
+  }
+  const ids = [...new Set(found)].sort(compareStrings);
   const expected = [...READINESS_FLAG_IDS].sort(compareStrings);
   if (ids.length !== expected.length || ids.some((id, index) => id !== expected[index])) {
-    throw new Error(`real-source-manifest/readiness-flags-drift: app.js emits [${ids.join(', ')}], script expects [${expected.join(', ')}]`);
+    throw new Error(`real-source-manifest/readiness-flags-drift: app.js emits [${ids.join(', ')}], shared READINESS_FLAG_IDS expects [${expected.join(', ')}]`);
   }
   const enabled = READINESS_FLAG_ENV_GUARDS.filter((name) => process.env[name] === '1');
   if (enabled.length > 0) {
