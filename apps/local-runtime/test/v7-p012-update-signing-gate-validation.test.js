@@ -34,9 +34,10 @@
 //   - expiry is re-evaluated at apply through the injected clock and refuses
 //     before consent consumption;
 //   - documented residuals: the direct scripts/shall-updates.mjs engine path
-//     still accepts an unsigned candidate in a temp root (G2), and G3/G4
-//     surfaces are unchanged (no certificate chain/team identity, no build
-//     observation, beta channel not modelled).
+//     still accepts an unsigned candidate in a temp root (G2). G4 is
+//     unchanged (no build observation, beta channel not modelled). W517 later
+//     superseded the G3 gap: releaseProvenance now models caller-attested
+//     teamIdentifier/signerId (no certificate chain/codesign verification).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -526,9 +527,16 @@ test('SW-495 static contract: app.js 16276 lines, gate-before-engine wiring only
   assert.equal(createUpdateSigningGate(null).available, false, 'no default trust');
   assert.equal(createUpdateSigningGate({}).available, false, 'empty config is not trust');
 
-  // Residual G3/G4 facts (documented limits, not new regressions).
-  assert.equal(releaseProvenance.includes('teamIdentifier'), false,
-    'G3: releaseProvenance still has no team/certificate identity');
+  // W517 supersedes the old W378-G3 gap: releaseProvenance signing now models
+  // caller-attested teamIdentifier/signerId and an optional caller-injected
+  // trusted allowlist. It still claims no certificate chain/codesign check.
+  assert.equal(releaseProvenance.includes('teamIdentifier'), true,
+    'W517: releaseProvenance now models caller-attested teamIdentifier signer identity');
+  assert.equal(releaseProvenance.includes('trustedTeamIdentifiers'), true,
+    'W517: an optional caller-injected trusted team allowlist is supported');
+  assert.equal(releaseProvenance.includes('certificate chain'), true,
+    'W517: the limit explicitly does not claim certificate-chain verification');
+  // Residual G4 facts (documented limits, not new regressions).
   const releaseChannels = releaseProvenance.split('\n').find((line) => line.startsWith('export const RELEASE_CHANNELS'));
   assert.ok(releaseChannels && releaseChannels.includes("'stable'") && releaseChannels.includes("'development'")
     && !releaseChannels.includes('beta'), 'G4: releaseProvenance still models only stable/development');

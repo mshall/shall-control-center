@@ -81,13 +81,13 @@ export const RELEASE_PROVENANCE_ADAPTER_LIMITATIONS = Object.freeze([
   'Read-only collector: it reads a small, fixed set of files under the runtime root (package.json, scripts/shall.mjs, help metadata/source/bundle and an explicitly supplied package-info/package-manifest path) and maps caller-supplied route payloads. It performs no writes, network requests, process inspection, git/codesign/notarytool/Gatekeeper calls, migrations or updates.',
   'A source checkout has no installed packaged candidate: it is reported as runtimeKind source-checkout. Missing build/commit/channel/artifact/manifest/signing values stay missing and the evaluator reports Unknown or Blocked, never Verified.',
   'Verified packaged help metadata proves only that help/help-package.json agrees with the source and bundle bytes under the runtime root. It is an integrity check (same filesystem, not signed), not a signature, notarization, install or release approval.',
-  'Build, commit, channel placement, signing kind, Developer ID, notarization and signature-verification claims come only from the observed package-info.json / package-manifest.json bytes or explicit caller attestations. The adapter does not run codesign, notarytool or Gatekeeper and has no Developer ID team identity.',
+  'Build, commit, channel placement, signing kind, Developer ID, notarization and signature-verification claims come only from the observed package-info.json / package-manifest.json bytes or explicit caller attestations. teamIdentifier/signerId are copied verbatim from those caller-supplied facts; the adapter does not run codesign, notarytool or Gatekeeper and performs no certificate identity check.',
   'packageManifestSha256 is the SHA-256 of the package-manifest.json bytes actually read. artifactSha256 is mapped only when an explicit artifact hash is supplied or the package manifest declares dmg.sha256; the adapter does not hash an installed app tree or re-hash a DMG.',
   'available and tested records and the test receipt are never inferred from update status, backup receipts, health, diagnostics or package metadata. They must be explicitly supplied as caller attestations; otherwise they remain missing and the evaluator cannot report Verified.',
   'Update status, update backup receipts and staged-candidate counts describe the managed content-update install. They are reported as facts only and never become installed/running/available/tested identity or a test receipt.',
   'No ambient clock: observations are stamped from the injected now/capturedAt, and evaluator freshness uses the caller-supplied now. Stale observations stay stale and become Unknown.',
   'Output is content-free: only whitelisted scalar/enum fields and a short set of enumerable codes are copied; raw payloads, summaries, messages, logs, dataDir paths and arbitrary object keys are dropped.',
-  'No release is qualified by this adapter. It does not close G1 on its own (no route/UI wiring), G2 (no update signing gate) or G3 (no signer identity), and the pure evaluator supports only stable|development channels (a beta channel claim is Mismatched).',
+  'No release is qualified by this adapter. It does not close G1 on its own (no route/UI wiring) or G2 (no update signing gate). G3 signer/team identity is caller-attested text compared for consistency and against an optional caller-supplied trusted allowlist only; there is no certificate chain, revocation, Authenticode or codesign verification. The pure evaluator supports only stable|development channels (a beta channel claim is Mismatched).',
 ]);
 
 export const RELEASE_PROVENANCE_ADAPTER_ERROR_CODES = Object.freeze([
@@ -122,6 +122,27 @@ function text(value) {
 
 function bool(value) {
   return typeof value === 'boolean' ? value : null;
+}
+
+function readSigningIdentity(raw) {
+  if (!isRecord(raw)) return { teamIdentifier: null, signerId: null };
+  const signing = isRecord(raw.signing) ? raw.signing : null;
+  const signer = signing && isRecord(signing.signer) ? signing.signer : null;
+  const rawSigner = isRecord(raw.signer) ? raw.signer : null;
+  return {
+    teamIdentifier: text(
+      signing?.teamIdentifier ?? signing?.teamID ?? signing?.teamId ?? signing?.signingTeamIdentifier
+      ?? signer?.teamIdentifier ?? signer?.teamID ?? signer?.teamId
+      ?? raw.teamIdentifier ?? raw.teamID ?? raw.teamId ?? raw.signingTeamIdentifier
+      ?? rawSigner?.teamIdentifier ?? rawSigner?.teamID ?? rawSigner?.teamId,
+    ),
+    signerId: text(
+      signing?.signerId ?? signing?.signerID ?? signing?.signerIdentifier
+      ?? signer?.id ?? signer?.signerId
+      ?? raw.signerId ?? raw.signerID ?? raw.signerIdentifier
+      ?? rawSigner?.id ?? rawSigner?.signerId,
+    ),
+  };
 }
 
 function int(value) {
@@ -223,8 +244,13 @@ function normaliseSigning(raw) {
     source?.signatureVerified ?? source?.codesignVerified ?? source?.verified ?? source?.valid
     ?? raw.signatureVerified ?? raw.codesignVerified ?? raw.signingVerified ?? raw.verified,
   );
-  if (kind === null && developerId === null && notarized === null && verified === null) return null;
-  return { kind, developerId, notarized, verified };
+  const identity = readSigningIdentity(raw);
+  if (kind === null && developerId === null && notarized === null && verified === null
+    && identity.teamIdentifier === null && identity.signerId === null) return null;
+  const out = { kind, developerId, notarized, verified };
+  if (identity.teamIdentifier !== null) out.teamIdentifier = identity.teamIdentifier;
+  if (identity.signerId !== null) out.signerId = identity.signerId;
+  return out;
 }
 
 function normaliseSource(raw) {
@@ -258,17 +284,21 @@ function normaliseManifestClaims(raw) {
   if (port !== null) out.port = port;
 
   const signing = isRecord(raw.signing) ? raw.signing : null;
+  const identity = readSigningIdentity(raw);
   const kind = text(
     signing?.kind ?? signing?.mode ?? signing?.signing
     ?? (typeof raw.signing === 'string' ? raw.signing : null),
   );
   const developerId = bool(signing?.developerId ?? raw.developerId);
   const notarized = bool(signing?.notarized ?? raw.notarized);
-  if (kind !== null || developerId !== null || notarized !== null) {
+  if (kind !== null || developerId !== null || notarized !== null
+    || identity.teamIdentifier !== null || identity.signerId !== null) {
     out.signing = {};
     if (kind !== null) out.signing.kind = kind;
     if (developerId !== null) out.signing.developerId = developerId;
     if (notarized !== null) out.signing.notarized = notarized;
+    if (identity.teamIdentifier !== null) out.signing.teamIdentifier = identity.teamIdentifier;
+    if (identity.signerId !== null) out.signing.signerId = identity.signerId;
   }
 
   const source = isRecord(raw.source) ? raw.source : null;
@@ -287,6 +317,7 @@ function normalisePackageInfo(raw) {
   const signing = typeof raw.signing === 'string'
     ? text(raw.signing)
     : text(raw.signing?.mode ?? raw.signing?.kind ?? raw.signing?.signing);
+  const identity = readSigningIdentity(raw);
   return {
     schema: int(raw.schema),
     product: text(raw.product),
@@ -305,16 +336,21 @@ function normalisePackageInfo(raw) {
     developerId: bool(raw.developerId),
     notarized: bool(raw.notarized),
     codesignVerified: bool(raw.codesignVerified),
+    ...(identity.teamIdentifier !== null ? { teamIdentifier: identity.teamIdentifier } : {}),
+    ...(identity.signerId !== null ? { signerId: identity.signerId } : {}),
   };
 }
 
 function normalisePackageManifest(raw, manifestSha256) {
   if (!isRecord(raw)) return null;
   const signingRaw = isRecord(raw.signing) ? raw.signing : null;
+  const identity = readSigningIdentity(raw);
   const signing = signingRaw ? {
     kind: text(signingRaw.mode ?? signingRaw.kind ?? signingRaw.signing),
     developerId: bool(signingRaw.developerId),
     notarized: bool(signingRaw.notarized),
+    ...(identity.teamIdentifier !== null ? { teamIdentifier: identity.teamIdentifier } : {}),
+    ...(identity.signerId !== null ? { signerId: identity.signerId } : {}),
   } : null;
   const sourceRaw = isRecord(raw.source) ? raw.source : null;
   const source = sourceRaw ? {
@@ -772,8 +808,27 @@ function combineSigning(packageInfo, manifest, recordContradiction) {
   }
   const verified = manifestVerified ?? infoVerified;
 
-  if (kind === null && developerId === null && notarized === null && verified === null) return null;
-  return { kind, developerId, notarized, verified };
+  const manifestTeam = text(fromManifest?.teamIdentifier);
+  const infoTeam = text(packageInfo?.teamIdentifier);
+  let teamIdentifier = manifestTeam ?? infoTeam;
+  if (manifestTeam !== null && infoTeam !== null && manifestTeam !== infoTeam) {
+    recordContradiction('signing_claim_conflict', { field: 'teamIdentifier', packageInfo: infoTeam, packageManifest: manifestTeam });
+    teamIdentifier = null;
+  }
+  const manifestSigner = text(fromManifest?.signerId);
+  const infoSigner = text(packageInfo?.signerId);
+  let signerId = manifestSigner ?? infoSigner;
+  if (manifestSigner !== null && infoSigner !== null && manifestSigner !== infoSigner) {
+    recordContradiction('signing_claim_conflict', { field: 'signerId', packageInfo: infoSigner, packageManifest: manifestSigner });
+    signerId = null;
+  }
+
+  if (kind === null && developerId === null && notarized === null && verified === null
+    && teamIdentifier === null && signerId === null) return null;
+  const out = { kind, developerId, notarized, verified };
+  if (teamIdentifier !== null) out.teamIdentifier = teamIdentifier;
+  if (signerId !== null) out.signerId = signerId;
+  return out;
 }
 
 function combineSource(packageInfo, manifest, recordContradiction) {

@@ -987,15 +987,41 @@ test('C09/C10/C11 evaluator refuses unsigned, cross-signed and stale evidence; t
     (finding) => /receipt_candidate_mismatch/.test(finding.code) && Array.isArray(finding.fields) && finding.fields.includes('signing')
   ));
 
-  // Model limit: the evaluator's signing shape is four booleans/kind only. A
-  // Developer ID team identifier is ignored, so two different teams cannot be
-  // told apart by this evaluator (recorded as W378-G3 in the report).
+  // W378-G3 fixed: Developer ID team identity is part of normalized signing
+  // and of the exact-identity comparison. One consistent trusted team is still
+  // Verified; a cross-team record is Mismatched and an untrusted team is
+  // refused when a trusted team allowlist is injected.
   const teamA = provenanceInput();
   const teamB = provenanceInput();
   overrideAll(teamA, (record) => { record.signing = { ...SIGNED_NOTARIZED, teamIdentifier: 'TEAM-A' }; });
   overrideAll(teamB, (record) => { record.signing = { ...SIGNED_NOTARIZED, teamIdentifier: 'TEAM-B' }; });
-  assert.equal(evaluateReleaseProvenance(teamA).status, 'Verified');
-  assert.equal(evaluateReleaseProvenance(teamB).status, 'Verified');
+  const teamAReport = evaluateReleaseProvenance(teamA);
+  assert.equal(teamAReport.status, 'Verified');
+  assert.equal(teamAReport.roles.installed.signing.teamIdentifier, 'TEAM-A');
+  assert.equal(evaluateReleaseProvenance(teamB).roles.installed.signing.teamIdentifier, 'TEAM-B');
+
+  const crossTeam = provenanceInput();
+  overrideAll(crossTeam, (record) => { record.signing = { ...SIGNED_NOTARIZED, teamIdentifier: 'TEAM-A' }; });
+  crossTeam.running.signing = { ...SIGNED_NOTARIZED, teamIdentifier: 'TEAM-B' };
+  const crossTeamReport = evaluateReleaseProvenance(crossTeam);
+  assert.equal(crossTeamReport.status, 'Mismatched');
+  assert.equal(crossTeamReport.verified, false);
+  assert.ok(checkFor(crossTeamReport, 'identity').findings.some(
+    (finding) => finding.code === 'installed_running_mismatch' && finding.fields.includes('signing')
+  ));
+
+  const trusted = provenanceInput();
+  overrideAll(trusted, (record) => { record.signing = { ...SIGNED_NOTARIZED, teamIdentifier: 'TEAM-A' }; });
+  trusted.policy = { trustedTeamIdentifiers: ['TEAM-A'] };
+  assert.equal(evaluateReleaseProvenance(trusted).status, 'Verified');
+  assert.equal(evaluateReleaseProvenance(teamB).status, 'Verified', 'no trusted allowlist means a consistent team is still self-consistent');
+  const untrusted = provenanceInput();
+  overrideAll(untrusted, (record) => { record.signing = { ...SIGNED_NOTARIZED, teamIdentifier: 'TEAM-B' }; });
+  untrusted.policy = { trustedTeamIdentifiers: ['TEAM-A'] };
+  const untrustedReport = evaluateReleaseProvenance(untrusted);
+  assert.equal(untrustedReport.status, 'Mismatched');
+  assert.equal(untrustedReport.verified, false);
+  assert.ok(findingCodes(untrustedReport, 'signing').includes('signing_team_untrusted'));
 
   // Stale provenance: observation (default 5 min) and receipt (default 7 days)
   // both fall to Unknown, never Verified.
