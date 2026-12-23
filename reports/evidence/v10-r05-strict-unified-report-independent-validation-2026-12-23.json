@@ -31,17 +31,17 @@
   },
   "underTest": {
     "evidenceFile": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
-    "evidenceFileSha256": "d4e15d9399602c68df93d0e663ca8c7d92d5c60aa7a6bb5545591b24dbf5ea52",
+    "evidenceFileSha256": "e1cd59233a96c32913b743bedc102fb4f4ca7d3161ccf8fb2ff90d7ace1befa4",
     "files": [
       {
         "path": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
-        "bytes": 157598,
-        "sha256": "d4e15d9399602c68df93d0e663ca8c7d92d5c60aa7a6bb5545591b24dbf5ea52"
+        "bytes": 161469,
+        "sha256": "e1cd59233a96c32913b743bedc102fb4f4ca7d3161ccf8fb2ff90d7ace1befa4"
       },
       {
         "path": "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
-        "bytes": 39732,
-        "sha256": "cc746fe1b65fa179b8f11a44e4738e5d8d4efd21d6fadcc2405e537c1388efee"
+        "bytes": 43153,
+        "sha256": "8442db51416cacc81ddb1ee8e104e8130e4fbb6ea8e033ba9942d0b236282422"
       },
       {
         "path": "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md",
@@ -224,8 +224,8 @@
       "key": "w417",
       "file": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
       "task": "SW-417/R05",
-      "bytes": 69544,
-      "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896",
+      "bytes": 73249,
+      "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f",
       "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
       "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
       "counts": {
@@ -250,14 +250,14 @@
       "planDigestRebuiltFromCatalogAndRecordedClock": true,
       "reportDigestRebuiltFromMappings": true,
       "byteUnchangedFromW570Pin": false,
-      "pinsRefreshedBy": "SW-601/R05"
+      "pinsRefreshedBy": "SW-617/R05"
     },
     {
       "key": "w436",
       "file": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
       "task": "SW-436/R05",
-      "bytes": 64628,
-      "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91",
+      "bytes": 68144,
+      "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f",
       "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
       "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
       "counts": {
@@ -282,14 +282,14 @@
       "planDigestRebuiltFromCatalogAndRecordedClock": true,
       "reportDigestRebuiltFromMappings": true,
       "byteUnchangedFromW570Pin": false,
-      "pinsRefreshedBy": "SW-601/R05"
+      "pinsRefreshedBy": "SW-617/R05"
     },
     {
       "key": "w560",
       "file": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
       "task": "SW-560/R05/P0",
-      "bytes": 26887,
-      "sha256": "5481ce48aa5c93d5cc2551b4c204032145d1775a98efec817cbe82a660f49a49",
+      "bytes": 30072,
+      "sha256": "a00b2b4f5b82b0e44c2a782380cd03578efed6eca81f350400e4902bd7b55fe1",
       "planDigest": "sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96",
       "reportDigest": "sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0",
       "counts": {
@@ -314,7 +314,7 @@
       "planDigestRebuiltFromCatalogAndRecordedClock": true,
       "reportDigestRebuiltFromMappings": true,
       "byteUnchangedFromW570Pin": false,
-      "pinsRefreshedBy": "SW-601/R05"
+      "pinsRefreshedBy": "SW-617/R05"
     },
     {
       "key": "w561",
@@ -552,5 +552,47 @@
     },
     "sourceEdits": 0,
     "doc": "docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md"
+  },
+  "amendmentW617": {
+    "task": "SW-617/R05",
+    "worker": "w617-final-pins",
+    "branch": "swarm/v7-final-current-validation-pins-0c113267",
+    "worktree": ".worktrees/worker-617-final-pins",
+    "baseCommit": "0c1132672cf3bb7d52c791faf2522634a043c44a",
+    "refreshedAt": "2026-12-23T14:24:00Z",
+    "cause": "SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614's Help v1.4.3 sync changed app.js (1001927->1003465 bytes, 16276->16284 lines), cascading through the w417/w434/w436 evidence JSONs/tests and the w560 evidence JSON after the W601 pins.",
+    "method": "Updated underTest and historicalEvidence file hashes to current bytes (same sealed w570 plan/report digests, counts and fail verdicts); added amendmentW617; left the w570 base-time limits unchanged as history. Re-ran the W573 test: 9/9 pass.",
+    "underTestFilesRefreshed": [
+      "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
+      "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
+      "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md"
+    ],
+    "historicalEvidenceHashRefreshed": [
+      "w417",
+      "w436",
+      "w560"
+    ],
+    "sealedPlanDigest": "sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa",
+    "sealedReportDigest": "sha256:f765243ed9d19745439edb8910ea76db0defc83520d74ef578f151d6c0d40a86",
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "reverified": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0
+    },
+    "sourceEdits": 0,
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
+    "reconciledByW627": {
+      "by": "w627-pwr-live-help-pins",
+      "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+      "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+      "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+      "baseCommit": "5f847405",
+      "reason": "Re-pinned the current underTest/historicalEvidence file hashes (w570 evidence/test and w417/w436/w560 evidence bytes) after the w627 current-validation refresh; sealed w570 plan/report digests, counts, findings and verdict unchanged."
+    }
   }
 }

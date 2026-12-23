@@ -1626,7 +1626,7 @@ test('V10 H01/H05 static help export — real Chromium browser validation (opt-i
         rowCount: mobile.rowCount,
       });
       check(`mobile-${locale}-langDirAndArticlesStillRender`, mobile.lang === locale
-        && mobile.dir === (locale === 'ar' ? 'rtl' : 'ltr') && mobile.articles === 28
+        && mobile.dir === (locale === 'ar' ? 'rtl' : 'ltr') && mobile.articles === 29
         && mobile.styleRuleCount > 50 && mobile.viewportMeta === 'width=device-width, initial-scale=1'
         && mobile.scrollingElementTag === 'HTML', {
         lang: mobile.lang, dir: mobile.dir, articles: mobile.articles,
@@ -1701,7 +1701,7 @@ test('V10 H01/H05 static help export — real Chromium browser validation (opt-i
       }));
       check(`offline-${locale}-reportsOfflineAndRendersLocale`, beforeSearch.onLine === false
         && beforeSearch.lang === locale && beforeSearch.dir === (locale === 'ar' ? 'rtl' : 'ltr')
-        && beforeSearch.articles === 28 && beforeSearch.styleRuleCount > 50, beforeSearch);
+        && beforeSearch.articles === 29 && beforeSearch.styleRuleCount > 50, beforeSearch);
       if (beforeSearch.cspViolations) {
         if (beforeSearch.cspViolations.length > 0) normalCspViolations.push({ scope: `offline-${locale}`, violations: beforeSearch.cspViolations });
         check(`offline-${locale}-noCspViolations`, beforeSearch.cspViolations.length === 0, { violations: beforeSearch.cspViolations });

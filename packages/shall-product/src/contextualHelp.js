@@ -232,6 +232,9 @@ function deepCloneJson(value) {
 }
 
 const TOKEN_RE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+// helpIds may carry snake_case segments emitted by the pure powerRecovery model
+// (for example power-recovery.readiness.os_security); other match tokens stay dotted/hyphenated.
+const HELP_ID_TOKEN_RE = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
 const ARTICLE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LOCALE_RE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/;
 const MAX_TOKEN_LENGTH = 80;
@@ -378,6 +381,9 @@ function pushError(errors, code, message, extra = {}) {
 function validToken(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= MAX_TOKEN_LENGTH && TOKEN_RE.test(value);
 }
+function validHelpId(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_TOKEN_LENGTH && HELP_ID_TOKEN_RE.test(value);
+}
 
 function validAnchor(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= MAX_TOKEN_LENGTH && ARTICLE_RE.test(value);
@@ -481,7 +487,7 @@ export function checkContextualHelpRegistry(options = {}) {
       continue;
     }
     const helpId = entry.helpId;
-    if (!validToken(helpId)) {
+    if (!validHelpId(helpId)) {
       pushError(errors, 'invalid_help_id', `entries[${index}].helpId must be a stable lowercase token`, { index });
     } else if (seenHelpIds.has(helpId)) {
       pushError(errors, 'duplicate_help_id', `duplicate helpId "${helpId}"`, { helpId });
@@ -787,7 +793,14 @@ function parseContext(context) {
   }
   const parsed = { locale, helpId: null, confirmation: null, surface: null, control: null, action: null, state: null };
   if (has('helpId')) {
-    parsed.helpId = requireStringToken(raw.helpId, 'helpId');
+    if (typeof raw.helpId !== 'string') {
+      throw new ContextualHelpError('invalid_context', 'context.helpId must be a string');
+    }
+    const helpIdToken = raw.helpId.trim().toLowerCase();
+    if (!validHelpId(helpIdToken)) {
+      throw new ContextualHelpError('invalid_context', 'context.helpId must be a lowercase token');
+    }
+    parsed.helpId = helpIdToken;
     if (has('surface') || has('control') || has('action') || has('state') || has('confirmation')) {
       throw new ContextualHelpError('invalid_context', 'helpId cannot be combined with other selectors');
     }
@@ -2638,49 +2651,929 @@ const CONTENT_DEFINITIONS = {
     "locales": {
       "en": {
         "title": "Rich responses",
-        "plainAnswer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending.",
+        "plainAnswer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered.",
         "sections": {
           "what": "The shared renderer emits safe response HTML: lists render as tables by default (simple, steps, tasks, comparison), a block id is deterministic, and the original list stays in a hidden Original panel. Rendering is synchronous and adds no model call, request or cost.",
-          "when": "Use this help when a response shows a table for a list, when you want the original list view, or when checking why the Table / Original and copy buttons do not respond.",
-          "how": "In the rendered block choose Table or Original; the choice is stored per block under shall.rich.views.v1. In this build the renderer emits the markup, but the host must still load rich.css and create the delegated createRichController before the toolbar buttons and copy controls work.",
-          "prerequisites": "A response rendered by the shared renderer. Per-block preferences need a working Storage-like object (blocked or corrupt storage falls back to in-memory defaults). Copy needs clipboard access from the host controller.",
+          "when": "Use this help when a response shows a table for a list, or when you want the original list view or an exact copy.",
+          "how": "In the rendered block choose Table or Original; the choice is stored per block under shall.rich.views.v1 and the host restores it. When a rich response renders, the app loads rich.css and binds a delegated createRichController, so the Table / Original, copy table, copy cell, expand and message-level Copy Markdown / Export .md controls work.",
+          "prerequisites": "A response rendered by the shared renderer. Per-block preferences need a working Storage-like object (blocked or corrupt storage falls back to in-memory defaults). Copy uses the host clipboard adapter, with a legacy fallback when the async clipboard API is unavailable.",
           "scope": "One response block at a time. Raw HTML is never interpreted; links keep an http, https or mailto allow-list; task checkboxes stay disabled and read-only.",
           "dataDestination": "Everything happens locally in the renderer and the browser. No extra request is sent and no model call is made; the original markdown stays in the same response.",
           "cost": "No additional model, token or request cost. Rendering is deterministic and local.",
           "effect": "Lists show as accessible tables; comparison columns come only from literal source field labels, missing values are empty, nested items flatten with hierarchical numbers, and numeric columns right-align.",
           "success": "The table appears by default and the Original panel keeps the nested list. Copy reads exact plain text or TSV and the original markdown is byte-exact. Remembered views restore on the next render.",
           "undo": "Switch back to Table or Original at any time; remembered preferences use shall.rich.views.v1 and can be cleared. Copy and export never rewrite or reverse text.",
-          "recovery": "If the toolbar buttons are inert or unstyled, the host UI wiring is pending: the renderer core exists but rich.css and createRichController are not loaded yet. Check the emitted markup and the original markdown; nothing is lost.",
+          "recovery": "If a copy fails, check clipboard permission for the page and use the message-level Copy Markdown / Export .md fallback; the original markdown is always available. If the toolbar is missing, the response may not have been rendered by the rich renderer.",
           "irreversibility": "Reading or viewing changes nothing durable except the local per-block view preference. Raw HTML is never executed and task checkboxes cannot be changed from help."
         },
         "examples": [
           {
             "title": "Synthetic example",
-            "body": "A demo answer lists three priorities: the renderer emits a table with an Item column and a Table / Original toolbar. The host still has to wire rich.css and createRichController before the buttons work."
+            "body": "A demo answer lists three priorities: the renderer emits a table with an Item column and a Table / Original toolbar. The host loads rich.css and createRichController with the response, so the buttons, copy and expand controls work and the view choice is remembered."
           }
         ]
       },
       "ar": {
         "title": "الردود الغنية",
-        "plainAnswer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل.",
+        "plainAnswer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ.",
         "sections": {
           "what": "الريندرر المشترك بي emit HTML آمن للردود: القوائم بتترسم كجداول افتراضياً (بسيطة، خطوات، مهام، مقارنة)، والـ block id حتمي، والقائمة الأصلية تفضل في لوحة Original مخفية. الريندرنج متزامن وما بيضيفش نداء موديل ولا طلب ولا تكلفة.",
-          "when": "استخدم المساعدة دي لما الرد يورّي جدول لقائمة، أو لما تحب تشوف القائمة الأصلية، أو لما تفحص ليه أزرار Table / Original والنسخ مش بتستجيب.",
-          "how": "في البلوك المرسوم اختار Table أو Original؛ الاختيار بيتخزن لكل بلوك تحت shall.rich.views.v1. في الإصدار ده الريندرر بي emit الماركب، لكن الاستضافة لسه لازم تحمّل rich.css وتعمل createRichController المفوض قبل ما أزرار الشريط وأدوات النسخ تشتغل.",
-          "prerequisites": "رد مرسوم بالريندرر المشترك. تفضيلات كل بلوك محتاجة Storage شغّال (لو التخزين متعطّل أو تالف بيرجع لـ in-memory افتراضية). والنسخ محتاج وصول clipboard من controller الاستضافة.",
+          "when": "استخدم المساعدة دي لما الرد يورّي جدول لقائمة، أو لما تحب تشوف القائمة الأصلية أو تنسخ نص دقيق.",
+          "how": "في البلوك المرسوم اختار Table أو Original؛ الاختيار بيتخزن لكل بلوك تحت shall.rich.views.v1 والاستضافة بترجّعه. أول ما الرد الغني يترسم التطبيق بتحمّل rich.css ويربط ⁦createRichController⁩ مفوض، فأزرار Table / Original ونسخ الجدول ونسخ الخلية والتوسيع وCopy Markdown / Export .md بتشتغل.",
+          "prerequisites": "رد مرسوم بالريندرر المشترك. تفضيلات كل بلوك محتاجة Storage شغّال (لو التخزين متعطّل أو تالف بيرجع لـ in-memory افتراضية). والنسخ بيستخدم clipboard adapter بتاع الاستضافة، مع fallback قديم لو async clipboard API مش متاحة.",
           "scope": "بلوك رد واحد في المرة. الـ HTML الخام عمره ما يتفسّر؛ واللينكات بتقبل http أو https أو mailto؛ وcheckboxes المهام تفضل disabled وread-only.",
           "dataDestination": "كل حاجة بتحصل محلياً في الريندرر والمتصفح. مفيش طلب زيادة بيتبعت ولا نداء موديل بيحصل؛ والماركداون الأصلي بيفضل في نفس الرد.",
           "cost": "مفيش تكلفة موديل أو توكنز أو طلب زيادة. الريندرنج حتمي ومحلي.",
           "effect": "القوائم تظهر كجداول متاحة؛ أعمدة المقارنة بتيجي بس من أسماء حقول المصدر الحرفية، والقيم الناقصة فاضية، والعناصر المتداخلة بتتسطّح بأرقام هرمية، والأعمدة الرقمية بتتحاذى لليمين.",
           "success": "الجدول يظهر افتراضياً ولوحة Original بتحتفظ بالقائمة المتداخلة. النسخ بيقرأ نص عادي أو TSV دقيق والماركداون الأصلي بايت ببايت. والـ views المحفوظة بترجع في الريندر الجاي.",
           "undo": "ارجع لـ Table أو Original في أي وقت؛ التفضيلات المحفوظة بتستخدم shall.rich.views.v1 وممكن تتمسح. والنسخ والتصدير عمرهم ما يعيدوا كتابة النص أو يعكسوه.",
-          "recovery": "لو أزرار الشريط مش شغالة أو مش متنسقة، توصيل واجهة الاستضافة لسه مؤجل: الريندرر موجود لكن rich.css وcreateRichController لسه مش محمّلين. شوف الماركب المولّد والماركداون الأصلي؛ مفيش حاجة ضايعة.",
+          "recovery": "لو النسخ فشل، راجع صلاحية clipboard للصفحة واستخدم Copy Markdown / Export .md على مستوى الرسالة؛ الماركداون الأصلي دايماً موجود. ولو الشريط مش ظاهر، ممكن الرد ما اتقراش بالريندرر الغني.",
           "irreversibility": "القراءة أو العرض مش بتغيّر حاجة دائمة غير تفضيل العرض المحلي لكل بلوك. الـ HTML الخام عمره ما يتنفذ وcheckboxes المهام مش ممكن تتغيّر من المساعدة."
         },
         "examples": [
           {
             "title": "مثال اصطناعي",
-            "body": "رد تجريبي فيه تلات أولويات: الريندرر بي emit جدول بعمود Item وشريط Table / Original. والاستضافة لسه لازم توصّل rich.css وcreateRichController قبل ما الأزرار تشتغل."
+            "body": "رد تجريبي فيه تلات أولويات: الريندرر بي emit جدول بعمود Item وشريط Table / Original. والاستضافة بتحمّل rich.css وcreateRichController مع الرد، فالأزرار والنسخ والتوسيع شغالين واختيار العرض محفوظ."
+          }
+        ]
+      }
+    }
+  },
+  'account-security': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "what",
+    "locales": {
+      "en": {
+        "title": "Account security",
+        "plainAnswer": "Settings → Account security is the owner-only ledger view of account consent and lifecycle. It shows lifecycle, consent, consent epoch, revocation epoch and revision; every Grant consent, Withdraw consent, Revoke account or Delete account action opens an explicit confirm dialog and needs a recent sign-in.",
+        "sections": {
+          "what": "The owner-only Account security card reads GET /api/v1/v7/account-security/status and shows Lifecycle, Consent, Consent epoch, Revocation epoch, Revision, revocation subjects and recent audit entries. Status is read on demand; Refresh status is a button and there is no polling.",
+          "when": "Use it to review your account consent and lifecycle, before granting or withdrawing consent, and before terminal Revoke account or Delete account.",
+          "how": "Open Settings → Account security, press Refresh status, then choose an action. Each action opens a confirmation dialog; read it and press its Confirm button to send confirm:true, expectedRevision and a generated commandId. Nothing is sent on load or auto-submitted.",
+          "prerequisites": "An active instance-owner session; Grant consent, Withdraw consent, Revoke account and Delete account also need a session authenticated inside the recent-auth window (default 5 minutes).",
+          "scope": "The signed-in owner's own account ledger only. A non-owner sees Owner-only and no live state. Action bodies carry no account id, actor, epoch or reason field.",
+          "dataDestination": "Local runtime account-security routes only; status reads and action posts stay on the local host. No model provider or external service is called and nothing is exported.",
+          "cost": "No model, token or provider cost. Only local account-security state and its append-only audit ledger are read and written.",
+          "effect": "Grant consent advances the consent epoch; Withdraw consent advances both epochs and adds a revocation subject; Revoke account and Delete account are terminal, disable the account and end this session. Server-returned values are displayed verbatim.",
+          "success": "The status reloads with a new Revision, updated epochs and a new audit entry, and the dialog closes. A terminal action paints the signed-out terminal landing instead of the card.",
+          "undo": "Consent changes are recorded, not edited: grant again or withdraw again to move to the next state. Revoke and Delete are terminal and cannot be undone.",
+          "recovery": "403 account-security/recent-auth-required closes the dialog and shows Re-authenticate with Google; re-authenticate, refresh and confirm again. 409 account-security/stale-state re-reads the status and asks you to confirm on the new revision.",
+          "irreversibility": "Revoke and Delete are terminal: the account is disabled, the session ends, sign-in is refused and no later grant or withdraw is allowed. Delete leaves a security tombstone, not a data purge."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner refreshes Account security, chooses Grant consent, reads the confirmation and confirms; the consent epoch moves from 0 to 1 and a new audit row appears."
+          }
+        ]
+      },
+      "ar": {
+        "title": "أمان الحساب",
+        "plainAnswer": "إعدادات ← أمان الحساب هي عرض السجل للمالك فقط لموافقة الحساب ودورة حياته. بتعرض lifecycle والموافقة وconsent epoch وrevocation epoch والمراجعة؛ وكل إجراء Grant consent أو Withdraw consent أو Revoke account أو Delete account بيفتح حوار تأكيد صريح ومحتاج تسجيل دخول حديث.",
+        "sections": {
+          "what": "كارت أمان الحساب للمالك فقط بيقرا GET /api/v1/v7/account-security/status وبيعرض Lifecycle وConsent وConsent epoch وRevocation epoch وRevision وrevocation subjects ومدخلات التدقيق الأخيرة. الحالة بتتقرا عند الطلب؛ وRefresh status زرار ومفيش polling.",
+          "when": "استخدمه لمراجعة موافقة حسابك ودورة حياته، وقبل منح أو سحب الموافقة، وقبل Revoke account أو Delete account النهائيين.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، وبعدين اختار إجراء. كل إجراء بيفتح حوار تأكيد؛ اقراه واضغط زرار Confirm بتاعه عشان يبعت confirm:true وexpectedRevision وcommandId مولّد. مفيش حاجة بتتبعت عند التحميل أو تلقائياً.",
+          "prerequisites": "جلسة مالك نسخة نشطة؛ وGrant consent وWithdraw consent وRevoke account وDelete account كمان محتاجين جلسة اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق).",
+          "scope": "سجل حساب المالك المسجّل بس. غير المالك بيشوف Owner-only ومفيش حالة حية. جسم الإجراء ما فيهوش account id ولا actor ولا epoch ولا reason.",
+          "dataDestination": "مسارات أمان الحساب في الـ runtime المحلي بس؛ قراءة الحالة وإرسال الإجراءات بيفضلوا على الجهاز المحلي. مفيش نداء لمزود أو خدمة خارجية ومفيش حاجة بتتصدّر.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود. اللي بيتقرا ويتكتب هو حالة أمان الحساب المحلية وسجل تدقيقها append-only بس.",
+          "effect": "Grant consent بيزيد consent epoch؛ وWithdraw consent بيزيد الاتنين epochs وبيضيف revocation subject؛ وRevoke account وDelete account نهائيين وبيعطّلوا الحساب وينهوا الجلسة دي. قيم السيرفر بتتعرض زي ما رجعت بالظبط.",
+          "success": "الحالة بتتعاد بمراجعة جديدة وepochs محدثة ومدخل تدقيق جديد، والحوار بيتقفل. الإجراء النهائي بيرسم شاشة تسجيل الخروج النهائية بدل الكارت.",
+          "undo": "تغييرات الموافقة بتتسجل ومش بتتعدّل: اعمل grant تاني أو withdraw تاني عشان تنتقل للحالة الجاية. Revoke وDelete نهائيين ومش ممكن يتراجعوا.",
+          "recovery": "403 account-security/recent-auth-required بيقفل الحوار وبيعرض Re-authenticate with Google؛ اعمل re-authentication وrefresh وأكّد تاني. و409 account-security/stale-state بيعيد قراءة الحالة ويطلب منك تأكيد على المراجعة الجديدة.",
+          "irreversibility": "Revoke وDelete نهائيين: الحساب بيتعطّل والجلسة بتنتهي وتسجيل الدخول بيترفض ومفيش grant أو withdraw بعده. الحذف بيسيب security tombstone مش مسح بيانات."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي بيعمل refresh لأمان الحساب، يختار Grant consent، يقرا التأكيد ويأكّد؛ consent epoch بينتقل من 0 لـ 1 ومدخل تدقيق جديد بيظهر."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-grant-consent': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "grant-consent",
+    "locales": {
+      "en": {
+        "title": "Grant consent",
+        "plainAnswer": "Grant consent records explicit consent for this account after a confirmation dialog. The consent epoch increases by one, an audit entry is written, and a recent sign-in is required.",
+        "sections": {
+          "what": "Grant consent posts POST /api/v1/v7/account-security/consent/grant with confirm:true, the shown expectedRevision and a generated commandId after the dialog Confirm button. It records your explicit consent for this account.",
+          "when": "Use it when you want to grant recorded account consent for the first time or after a withdrawal. A terminal account cannot be granted consent.",
+          "how": "Open Settings → Account security, press Refresh status, choose Grant consent, read the dialog and press Confirm grant consent. Nothing is sent before that confirm.",
+          "prerequisites": "Instance-owner session authenticated inside the recent-auth window (default 5 minutes) and the current status Revision. A non-owner cannot act.",
+          "scope": "Only this account's consent ledger row. The body carries no account id, actor, epoch or reason; the server derives the account from the session.",
+          "dataDestination": "Local account-security route only. The action is logged in the local append-only audit ledger and makes no external or model call.",
+          "cost": "Free; no model, token or provider cost.",
+          "effect": "Sets consent granted and increases the consent epoch by one; lifecycle is unchanged and a consent grant audit entry records session identity and server time.",
+          "success": "The card reloads the status with the incremented consent epoch and the new audit entry. Granting again is recorded as another explicit transition, not a silent no-op.",
+          "undo": "Consent can be withdrawn with Withdraw consent; that also increments the revocation epoch. The original grant audit entry is never rewritten.",
+          "recovery": "403 account-security/recent-auth-required needs Re-authenticate with Google and Refresh status before confirming again. 409 account-security/stale-state reloads the state and asks you to confirm on the new revision. A terminal account returns account-security/account-revoked or account-security/account-deleted.",
+          "irreversibility": "The audit entry is append-only and cannot be removed. On a revoked or deleted account Grant consent is refused forever; deletion is a security tombstone rather than a data purge."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner with consent not recorded confirms Grant consent; the consent epoch goes up by one and a consent-granted audit entry appears."
+          }
+        ]
+      },
+      "ar": {
+        "title": "Grant consent",
+        "plainAnswer": "Grant consent بيسجّل موافقة صريحة للحساب ده بعد حوار تأكيد. consent epoch بيزيد واحد ومدخل تدقيق بيتكتب، ومطلوب تسجيل دخول حديث.",
+        "sections": {
+          "what": "Grant consent بيبعت POST /api/v1/v7/account-security/consent/grant مع confirm:true وexpectedRevision المعروض وcommandId مولّد بعد زرار Confirm في الحوار. بيسجّل موافقتك الصريحة للحساب ده.",
+          "when": "استخدمه لما تحب تسجّل موافقة الحساب لأول مرة أو بعد السحب. الحساب النهائي مينفعش يتعمله grant consent.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، اختار Grant consent، اقرا الحوار واضغط Confirm grant consent. مفيش حاجة بتتبعت قبل التأكيد ده.",
+          "prerequisites": "جلسة مالك نسخة اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق) والمراجعة الحالية للحالة. غير المالك ما يقدرش يتصرف.",
+          "scope": "صف موافقة الحساب ده بس. الجسم ما فيهوش account id ولا actor ولا epoch ولا reason؛ السيرفر بيستخرج الحساب من الجلسة.",
+          "dataDestination": "مسار أمان الحساب المحلي بس. الإجراء بيتسجل في سجل التدقيق المحلي append-only ومفيش نداء خارجي أو موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو توكنز أو مزود.",
+          "effect": "بيخلي الموافقة granted ويزيد consent epoch واحد؛ دورة الحياة ما بتتغيرش ومدخل تدقيق consent-granted بيسجّل هوية الجلسة ووقت السيرفر.",
+          "success": "الكارت بيعيد تحميل الحالة مع consent epoch المزود ومدخل التدقيق الجديد. المنح تاني بيتسجل كانتقال صريح تاني، مش no-op صامت.",
+          "undo": "الموافقة ممكن تتسحب بـ Withdraw consent؛ وده كمان بيزيد revocation epoch. مدخل المنح الأصلي عمره ما بيتعاد كتابته.",
+          "recovery": "403 account-security/recent-auth-required محتاج Re-authenticate with Google وRefresh status قبل التأكيد تاني. و409 account-security/stale-state بيعيد تحميل الحالة ويطلب تأكيد على المراجعة الجديدة. الحساب النهائي بيرجع account-security/account-revoked أو account-security/account-deleted.",
+          "irreversibility": "مدخل التدقيق append-only ومش ممكن يتشال. على حساب revoked أو deleted، Grant consent بيترفض للأبد؛ والحذف security tombstone مش مسح بيانات."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي موافقته مش مسجلة بيأكّد Grant consent؛ consent epoch بيزيد واحد ومدخل تدقيق consent-granted بيظهر."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-withdraw-consent': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "withdraw-consent",
+    "locales": {
+      "en": {
+        "title": "Withdraw consent",
+        "plainAnswer": "Withdraw consent withdraws recorded account consent after a confirmation dialog. The consent epoch and revocation epoch each increase by one and a revocation subject is added to the ledger; a recent sign-in is required.",
+        "sections": {
+          "what": "Withdraw consent posts POST /api/v1/v7/account-security/consent/withdraw after the dialog's Confirm withdraw consent button, adding a consent revocation subject and recording the withdrawal.",
+          "when": "Use it to withdraw recorded consent for this account. A terminal account cannot withdraw because it is already revoked or deleted.",
+          "how": "Open Settings → Account security, press Refresh status, choose Withdraw consent, read the dialog and press Confirm withdraw consent. Nothing is sent before confirm.",
+          "prerequisites": "Owner session authenticated inside the recent-auth window (default 5 minutes), current status Revision and an active, non-terminal account.",
+          "scope": "This account's own consent ledger entry only; no account id, actor, epoch or reason is sent.",
+          "dataDestination": "Local account-security route only; the change is appended to the local audit ledger. No network provider or model call.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Withdraws consent, increments both the consent epoch and the revocation epoch by one and adds a consent revocation subject to the ledger. It does not revoke the account or change lifecycle to revoked.",
+          "success": "The card reloads with both epochs incremented, the new revocation subject and audit entry; the dialog closes.",
+          "undo": "Grant consent again to record a later grant; history stays append-only. Withdraw is not reversible as an edit of old entries.",
+          "recovery": "403 account-security/recent-auth-required shows Re-authenticate with Google and Refresh status; re-authenticate then confirm again. 409 account-security/stale-state reloads the new revision. A terminal account is refused with account-revoked or account-deleted.",
+          "irreversibility": "The new epoch and revocation subject stay recorded; past audit entries are never rewritten. Withdrawing consent alone is not terminal — Revoke account and Delete account are."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner confirms Withdraw consent: both epochs increase by one, a consent revocation subject appears and the lifecycle stays active."
+          }
+        ]
+      },
+      "ar": {
+        "title": "Withdraw consent",
+        "plainAnswer": "Withdraw consent بيسحب موافقة الحساب المسجلة بعد حوار تأكيد. consent epoch وrevocation epoch كل واحد بيزيد واحد وبيتضاف revocation subject للسجل؛ ومطلوب تسجيل دخول حديث.",
+        "sections": {
+          "what": "Withdraw consent بيبعت POST /api/v1/v7/account-security/consent/withdraw بعد زرار Confirm withdraw consent في الحوار، وبيضيف consent revocation subject وبيسجّل السحب.",
+          "when": "استخدمه لسحب الموافقة المسجلة للحساب ده. الحساب النهائي ما يقدرش يسحب لأنه بالفعل revoked أو deleted.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، اختار Withdraw consent، اقرا الحوار واضغط Confirm withdraw consent. مفيش حاجة بتتبعت قبل التأكيد.",
+          "prerequisites": "جلسة مالك اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق)، والمراجعة الحالية للحالة، وحساب نشط وغير نهائي.",
+          "scope": "صف موافقة الحساب ده بس؛ مفيش account id ولا actor ولا epoch ولا reason بيتبعتوا.",
+          "dataDestination": "مسار أمان الحساب المحلي بس؛ التغيير بيتضاف لسجل التدقيق المحلي. مفيش نداء شبكة لمزود أو موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "بيسحب الموافقة، وييزيد consent epoch وrevocation epoch كل واحد واحد، ويضيف consent revocation subject للسجل. مش بيبطل الحساب ولا يغيّر دورة الحياة لـ revoked.",
+          "success": "الكارت بيعيد التحميل مع الاتنين epochs مزودين والـ revocation subject ومدخل التدقيق الجديد؛ والحوار بيتقفل.",
+          "undo": "اعمل Grant consent تاني عشان تسجّل منح لاحق؛ التاريخ يفضل append-only. السحب مش قابل للعكس كتعديل على مدخلات قديمة.",
+          "recovery": "403 account-security/recent-auth-required بيعرض Re-authenticate with Google وRefresh status؛ اعمل re-authentication وبعدين أكّد تاني. و409 account-security/stale-state بيعيد تحميل المراجعة الجديدة. الحساب النهائي بيترفض بـ account-revoked أو account-deleted.",
+          "irreversibility": "الـ epoch الجديد والـ revocation subject بيفضلوا مسجلين؛ ومدخلات التدقيق القديمة عمرها ما بتتعاد كتابتها. سحب الموافقة لوحده مش نهائي — Revoke account وDelete account هما النهائيين."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي بيأكّد Withdraw consent: الاتنين epochs بيزيدوا واحد، وconsent revocation subject بيظهر، ودورة الحياة تفضل active."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-revoke': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "revoke-delete",
+    "locales": {
+      "en": {
+        "title": "Revoke account",
+        "plainAnswer": "Revoke account is terminal. It sets lifecycle revoked, increments the revocation epoch, disables the account and ends this session; consent can no longer be granted or withdrawn. A recent sign-in is required.",
+        "sections": {
+          "what": "Revoke account posts POST /api/v1/v7/account-security/revoke after the Confirm revoke account dialog. It is a terminal lifecycle transition.",
+          "when": "Use it only when you intend to end this account's security lifecycle. It cannot be undone and the account can no longer sign in.",
+          "how": "Open Settings → Account security, press Refresh status, choose Revoke account, read that revocation is terminal, then press Confirm revoke account. Nothing is sent before that confirm.",
+          "prerequisites": "Owner session authenticated inside the recent-auth window (default 5 minutes), current status Revision and an account that is not already terminal.",
+          "scope": "This account's security lifecycle only. No account id, actor, epoch or reason is sent; the server derives the account from the session.",
+          "dataDestination": "Local account-security route only; a private audit entry is appended locally. No external service, provider or model is called.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Lifecycle becomes revoked, the revocation epoch increases by one, the account is disabled and this session ends. No further account-security action is available.",
+          "success": "The dialog closes and this browser returns to the terminal signed-out landing 'Account revoked' with a disabled Sign-in disabled button. Later requests with this session are refused.",
+          "undo": "There is no undo. Revoked is terminal, consent cannot be granted or withdrawn again, and the audit and revocation records stay permanent. Delete may still follow if the lifecycle allows it.",
+          "recovery": "403 account-security/recent-auth-required asks you to Re-authenticate with Google, Refresh status and confirm again. 409 account-security/stale-state reloads the new revision. A revoked session returns to the terminal signed-out screen, not Owner-only.",
+          "irreversibility": "Revoke is terminal and cannot be reversed. The account state row is permanent, the revocation stays recorded and the account can no longer sign in."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner confirms Revoke account; the lifecycle becomes revoked, the revocation epoch goes up by one and the browser shows the terminal Account revoked sign-in-disabled screen."
+          }
+        ]
+      },
+      "ar": {
+        "title": "Revoke account",
+        "plainAnswer": "Revoke account نهائي. بيخلي دورة الحياة revoked ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي؛ والموافقة ما ينفعش تتgrant أو تتwithdraw بعد كده. ومطلوب تسجيل دخول حديث.",
+        "sections": {
+          "what": "Revoke account بيبعت POST /api/v1/v7/account-security/revoke بعد حوار Confirm revoke account. ده انتقال نهائي لدورة الحياة.",
+          "when": "استخدمه بس لما تكون قاصد تنهي دورة حياة أمان الحساب ده. ما ينفعش يتراجع والحساب ما يقدرش يسجل دخول تاني.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، اختار Revoke account، اقرا إن الإبطال نهائي، وبعدين اضغط Confirm revoke account. مفيش حاجة بتتبعت قبل التأكيد.",
+          "prerequisites": "جلسة مالك اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق)، والمراجعة الحالية للحالة، وحساب مش نهائي بالفعل.",
+          "scope": "دورة حياة أمان الحساب ده بس. مفيش account id ولا actor ولا epoch ولا reason بيتبعتوا؛ السيرفر بيستخرج الحساب من الجلسة.",
+          "dataDestination": "مسار أمان الحساب المحلي بس؛ مدخل تدقيق خاص بيتضاف محلياً. مفيش نداء لخدمة خارجية أو مزود أو موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "دورة الحياة تبقى revoked، وrevocation epoch بيزيد واحد، والحساب بيتعطّل والجلسة دي بتنتهي. مفيش إجراء أمان حساب تاني متاح.",
+          "success": "الحوار بيتقفل والمتصفح ده بيرجع لشاشة تسجيل الخروج النهائية «Account revoked» مع زرار Sign-in disabled معطّل. الطلبات الجاية بالجلسة دي بتترفض.",
+          "undo": "مفيش تراجع. revoked نهائي، والموافقة ما ينفعش تتgrant أو تتwithdraw تاني، وسجلات التدقيق والإبطال بتفضل دائمة. Delete ممكن يتبع لو دورة الحياة بتسمح.",
+          "recovery": "403 account-security/recent-auth-required بيطلب Re-authenticate with Google وRefresh status وتأكيد تاني. و409 account-security/stale-state بيعيد تحميل المراجعة الجديدة. الجلسة المبُطلة بترجع لشاشة الخروج النهائية مش Owner-only.",
+          "irreversibility": "Revoke نهائي ومش ممكن يتعكس. صف حالة الحساب دائم والإبطال بيفضل مسجل والحساب ما يقدرش يسجل دخول تاني."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي بيأكّد Revoke account؛ دورة الحياة تبقى revoked وrevocation epoch يزيد واحد والمتصفح يورّي شاشة Account revoked النهائية اللي فيها تسجيل الدخول معطّل."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-delete': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "revoke-delete",
+    "locales": {
+      "en": {
+        "title": "Delete account",
+        "plainAnswer": "Delete account is terminal. It sets lifecycle deleted, increments the revocation epoch, disables the account and ends this session. It leaves a security tombstone, not a data purge; a recent sign-in is required.",
+        "sections": {
+          "what": "Delete account posts POST /api/v1/v7/account-security/delete after the Confirm delete account dialog. It is a terminal lifecycle transition.",
+          "when": "Use it only when you intend to end this account permanently. It cannot be undone and the account can no longer sign in.",
+          "how": "Open Settings → Account security, press Refresh status, choose Delete account, read that deletion is terminal and is not a data purge, then press Confirm delete account. Nothing is sent before that confirm.",
+          "prerequisites": "Owner session authenticated inside the recent-auth window (default 5 minutes), current status Revision and an account that is not already terminal.",
+          "scope": "This account's security lifecycle only. No account id, actor, epoch or reason is sent; the server derives the account from the session.",
+          "dataDestination": "Local account-security route only; a private audit entry is appended locally. No external service, provider or model is called.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Lifecycle becomes deleted, the revocation epoch increases by one, the account is disabled and this session ends. Ledger history, audit records and other records are kept.",
+          "success": "The dialog closes and this browser returns to the terminal signed-out landing 'Account deleted' with a disabled Sign-in disabled button and the tombstone explanation.",
+          "undo": "There is no undo and no self-service undelete. Deleting does not erase ledger history; it ends sign-in and rejects all later account-security actions.",
+          "recovery": "403 account-security/recent-auth-required asks you to Re-authenticate with Google, Refresh status and confirm again. 409 account-security/stale-state reloads the new revision. A deleted session returns to the terminal signed-out screen, not Owner-only.",
+          "irreversibility": "Delete is terminal and cannot be undone. It is a security tombstone, not a data purge: ledger history and audit records are kept, the account state row is permanent and the account can no longer sign in."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner confirms Delete account; the lifecycle becomes deleted, the revocation epoch goes up by one and the terminal Account deleted screen says audit records are kept."
+          }
+        ]
+      },
+      "ar": {
+        "title": "Delete account",
+        "plainAnswer": "Delete account نهائي. بيخلي دورة الحياة deleted ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي. بيسيب security tombstone مش مسح بيانات؛ ومطلوب تسجيل دخول حديث.",
+        "sections": {
+          "what": "Delete account بيبعت POST /api/v1/v7/account-security/delete بعد حوار Confirm delete account. ده انتقال نهائي لدورة الحياة.",
+          "when": "استخدمه بس لما تكون قاصد تنهي الحساب ده نهائياً. ما ينفعش يتراجع والحساب ما يقدرش يسجل دخول تاني.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، اختار Delete account، اقرا إن الحذف نهائي ومش مسح بيانات، وبعدين اضغط Confirm delete account. مفيش حاجة بتتبعت قبل التأكيد.",
+          "prerequisites": "جلسة مالك اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق)، والمراجعة الحالية للحالة، وحساب مش نهائي بالفعل.",
+          "scope": "دورة حياة أمان الحساب ده بس. مفيش account id ولا actor ولا epoch ولا reason بيتبعتوا؛ السيرفر بيستخرج الحساب من الجلسة.",
+          "dataDestination": "مسار أمان الحساب المحلي بس؛ مدخل تدقيق خاص بيتضاف محلياً. مفيش نداء لخدمة خارجية أو مزود أو موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "دورة الحياة تبقى deleted، وrevocation epoch بيزيد واحد، والحساب بيتعطّل والجلسة دي بتنتهي. سجل ledger والتدقيق والسجلات التانية بيفضلوا.",
+          "success": "الحوار بيتقفل والمتصفح ده بيرجع لشاشة تسجيل الخروج النهائية «Account deleted» مع زرار Sign-in disabled معطّل وشرح الـ tombstone.",
+          "undo": "مفيش تراجع ومفيش undelete ذاتي. الحذف ما بيمسحش سجل ledger؛ بينهي تسجيل الدخول ويرفض كل إجراءات أمان الحساب الجاية.",
+          "recovery": "403 account-security/recent-auth-required بيطلب Re-authenticate with Google وRefresh status وتأكيد تاني. و409 account-security/stale-state بيعيد تحميل المراجعة الجديدة. الجلسة المحذوفة بترجع لشاشة الخروج النهائية مش Owner-only.",
+          "irreversibility": "Delete نهائي ومش ممكن يتعكس. هو security tombstone مش مسح بيانات: سجل ledger والتدقيق بيفضلوا، وصف حالة الحساب دائم والحساب ما يقدرش يسجل دخول تاني."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي بيأكّد Delete account؛ دورة الحياة تبقى deleted وrevocation epoch يزيد واحد وشاشة Account deleted النهائية بتقول إن سجلات التدقيق بتبقى."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-recent-auth': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "status-and-recent-auth",
+    "locales": {
+      "en": {
+        "title": "Recent sign-in required",
+        "plainAnswer": "Account security actions need a browser session authenticated inside the recent-auth window (default 5 minutes). If the server answers 403 account-security/recent-auth-required, re-authenticate with Google, press Refresh status and confirm again; nothing changed.",
+        "sections": {
+          "what": "The action routes require the account session to have authenticated inside the recent-auth window; the default window is 5 minutes and the card shows it when satisfied. An older session gets 403 account-security/recent-auth-required.",
+          "when": "Use this when a Grant consent, Withdraw consent, Revoke account or Delete account dialog closes with Recent sign-in required, or you expect the session to be too old.",
+          "how": "Press Re-authenticate with Google, complete the sign-in, return and press Refresh status. Then choose the action again and press its Confirm button; nothing is sent automatically after refresh.",
+          "prerequisites": "The card is owner-only; re-authentication must complete in this browser for the same account. A terminal account cannot re-authenticate and shows the terminal signed-out landing.",
+          "scope": "Only the freshness of this browser session. The window applies to account-security actions; it is separate from local screen auto-lock, which hides the workspace but does not end the server session.",
+          "dataDestination": "The runtime checks the session on the local account-security route. Re-authentication uses the configured Google sign-in; no model provider is called.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Nothing changes until a fresh session confirms an action. The failed action wrote nothing and the dialog was closed.",
+          "success": "After re-authentication and Refresh status the card loads with the current Revision, and a new confirmation dialog can send that revision.",
+          "undo": "There is nothing to undo: the refused request wrote no state. The previous action can be chosen again after refreshing.",
+          "recovery": "If Refresh status still shows the re-auth guidance, re-authenticate again; a 409 account-security/stale-state means re-read and confirm the new revision. Do not retry the old dialog blindly.",
+          "irreversibility": "Re-authentication itself changes nothing; any later confirm carries the same terminal consequences as the chosen action."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner's old session presses Delete account; the dialog closes with Recent sign-in required. After Re-authenticate with Google and Refresh status, the confirm is shown again and nothing was deleted before that."
+          }
+        ]
+      },
+      "ar": {
+        "title": "تسجيل الدخول الحديث مطلوب",
+        "plainAnswer": "إجراءات أمان الحساب محتاجة جلسة متصفح اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق). لو السيرفر رد 403 account-security/recent-auth-required، اعمل re-authentication بـ Google ثم اضغط Refresh status وأكّد تاني؛ مفيش حاجة اتغيرت.",
+        "sections": {
+          "what": "مسارات الإجراءات بتطلب إن جلسة الحساب تكون اتوثقت جوه نافذة recent-auth؛ النافذة الافتراضية 5 دقايق والكارت بيوريها لما تكون متحققة. الجلسة الأقدم بترجع 403 account-security/recent-auth-required.",
+          "when": "استخدم ده لما حوار Grant consent أو Withdraw consent أو Revoke account أو Delete account يتقفل برسالة Recent sign-in required، أو لما تتوقع إن الجلسة قديمة.",
+          "how": "اضغط Re-authenticate with Google، كمّل تسجيل الدخول، ارجع واضغط Refresh status. بعدين اختار الإجراء تاني واضغط زرار Confirm بتاعه؛ مفيش حاجة بتتبعت تلقائياً بعد الـ refresh.",
+          "prerequisites": "الكارت للمالك بس؛ الـ re-authentication لازم تكمل في المتصفح ده لنفس الحساب. الحساب النهائي ما يقدرش يعمل re-authentication وبيورّي شاشة تسجيل الخروج النهائية.",
+          "scope": "حداثة جلسة المتصفح دي بس. النافذة بتطبق على إجراءات أمان الحساب؛ وهي منفصلة عن القفل التلقائي المحلي للشاشة، اللي بيخفي مساحة العمل بس ومش بينهي جلسة السيرفر.",
+          "dataDestination": "الـ runtime بيتحقق من الجلسة على مسار أمان الحساب المحلي. الـ re-authentication بتستخدم Google sign-in المضبوط؛ مفيش نداء لمزود موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "مفيش حاجة بتتغير لحد ما جلسة حديثة تأكّد إجراء. الإجراء الفاشل ما كتبش حاجة والحوار اتقفل.",
+          "success": "بعد الـ re-authentication وRefresh status الكارت بيتحمّل بالمراجعة الحالية، وحوار تأكيد جديد يقدر يبعت المراجعة دي.",
+          "undo": "مفيش حاجة تتراجع: الطلب المرفوض ما كتبش حالة. الإجراء السابق ممكن يتختار تاني بعد الـ refresh.",
+          "recovery": "لو Refresh status لسه بيورّي إرشاد الـ re-auth، اعمل re-authentication تاني؛ و409 account-security/stale-state معناه اقرا الحالة تاني وأكّد المراجعة الجديدة. ما تعيدش الحوار القديم على العمياني.",
+          "irreversibility": "الـ re-authentication نفسها ما بتغيّرش حاجة؛ أي تأكيد بعد كده بياخد نفس نهاية الإجراء المختار النهائية."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "جلسة قديمة لمـالك تجريبي بتضغط Delete account؛ الحوار بيتقفل برسالة Recent sign-in required. بعد Re-authenticate with Google وRefresh status التأكيد بيظهر تاني ومفيش حاجة اتحذفت قبل كده."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-terminal': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "terminal-signed-out",
+    "locales": {
+      "en": {
+        "title": "Terminal signed-out state",
+        "plainAnswer": "After a terminal Revoke account or Delete account, this browser shows the signed-out terminal landing: sign-in is disabled for the account, workspace memory is cleared, polling stops and later requests with that session are refused. It is not an ordinary Sign out.",
+        "sections": {
+          "what": "The terminal signed-out landing shows 'Account revoked' or 'Account deleted', 'You have been signed out. Sign-in is disabled for this account.', a disabled Sign-in disabled button and, for deleted, that records are kept as a security tombstone. An inactive or suspended refusal shows 'Account not active' separately.",
+          "when": "Use this when a revoke or delete action ends the session, or a later request answers 403 principal/inactive with accountTerminal; an ordinary local Sign out does not lead here.",
+          "how": "There is no action to take on the terminal screen: sign-in is disabled. Use Connection diagnostics for the connection only. Another account can sign in only after this browser state is cleared; this browser cannot sign this account in again.",
+          "prerequisites": "A revoked or deleted lifecycle state, or an inactive account refused by the runtime; the terminal response included accountTerminal.",
+          "scope": "This browser's signed-in view only; the terminal state is the account's server-side lifecycle and cannot be reversed by reloading, clearing local storage or retrying.",
+          "dataDestination": "No workspace, project, conversation or queue count is loaded for a terminal session. The browser keeps no previous account workspace in memory and clears local account mirrors and drafts.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Workspace memory is cleared, polling stops, the route is replaced with /v3 and the sign-in button is disabled. The account is disabled and the same session is refused on the next request.",
+          "success": "The landing names the exact terminal state (Account revoked or Account deleted) with the bilingual copy, and no workspace data is painted.",
+          "undo": "No reload or retry reopens the account. There is no self-service reactivation or undelete; revoked and deleted are permanent security states.",
+          "recovery": "If the screen says Account not active instead, that is an inactive/suspended refusal and the instance owner should be contacted. For revoked or deleted, only a new account can sign in; Connection diagnostics does not restore access.",
+          "irreversibility": "The terminal state is permanent: sign-in is disabled, later requests are refused and consent can no longer be granted or withdrawn. Delete is a tombstone, not a data purge."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "After a demo owner confirms Delete account, the browser shows Account deleted with a disabled Sign-in disabled button and clears the workspace; reloading the old session is refused, not shown as Owner-only."
+          }
+        ]
+      },
+      "ar": {
+        "title": "حالة تسجيل الخروج النهائية",
+        "plainAnswer": "بعد Revoke account أو Delete account النهائي، المتصفح ده بيورّي شاشة تسجيل الخروج النهائية: تسجيل الدخول معطّل للحساب، وذاكرة مساحة العمل بتتمسح، والـ polling بيوقف، والطلبات الجاية بالجلسة دي بتترفض. دي مش Sign out عادي.",
+        "sections": {
+          "what": "شاشة تسجيل الخروج النهائية بتورّي «Account revoked» أو «Account deleted»، و«You have been signed out. Sign-in is disabled for this account.»، وزرار Sign-in disabled معطّل، وفي حالة الحذف إن السجلات محفوظة كـ security tombstone. رفض inactive أو suspended بيعرض «Account not active» لوحده.",
+          "when": "استخدم ده لما إجراء revoke أو delete ينهي الجلسة، أو لما طلب لاحق بيرجع 403 principal/inactive مع accountTerminal؛ الـ Sign out المحلي العادي مش بيودّي هنا.",
+          "how": "مفيش إجراء تعمله على الشاشة النهائية: تسجيل الدخول معطّل. استخدم Connection diagnostics للاتصال بس. حساب تاني يقدر يسجل دخول بس بعد ما حالة المتصفح دي تتمسح؛ والمتصفح ده ما يقدرش يسجّل الحساب ده تاني.",
+          "prerequisites": "حالة دورة حياة revoked أو deleted، أو حساب inactive رفضه الـ runtime؛ والرد النهائي كان فيه accountTerminal.",
+          "scope": "عرض تسجيل الدخول في المتصفح ده بس؛ الحالة النهائية هي دورة حياة الحساب على السيرفر ومش ممكن تتغير بعمل reload أو مسح local storage أو إعادة المحاولة.",
+          "dataDestination": "مفيش مساحة عمل أو مشروع أو محادثة أو عدّ طابور بيتحمّل لجلسة نهائية. المتصفح ما بيحتفظش بمساحة عمل حساب سابق في الذاكرة وبيمسح account mirrors والمسودات المحلية.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "ذاكرة مساحة العمل بتتمسح، والـ polling بيوقف، والمسار بيتغير لـ /v3 وزرار تسجيل الدخول بيتعطّل. الحساب بيتعطّل ونفس الجلسة بتترفض في الطلب الجاي.",
+          "success": "الشاشة بتسمّي الحالة النهائية بالظبط (Account revoked أو Account deleted) بالنص المترجم، ومفيش بيانات مساحة عمل بتترسم.",
+          "undo": "مفيش reload أو إعادة محاولة بيفتح الحساب تاني. مفيش reactivation أو undelete ذاتي؛ revoked وdeleted حالات أمان دائمة.",
+          "recovery": "لو الشاشة بتقول Account not active بدل كده، ده رفض inactive أو suspended والمفروض تتواصل مع مالك النسخة. لـ revoked أو deleted، حساب جديد بس هو اللي يقدر يسجل دخول؛ وConnection diagnostics مش بيسترجع الوصول.",
+          "irreversibility": "الحالة النهائية دائمة: تسجيل الدخول معطّل والطلبات الجاية بتترفض والموافقة ما ينفعش تتgrant أو تتwithdraw. الحذف tombstone مش مسح بيانات."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "بعد ما مالك تجريبي يأكّد Delete account، المتصفح بيورّي Account deleted مع زرار Sign-in disabled معطّل وبيمسح مساحة العمل؛ وإعادة تحميل الجلسة القديمة بتترفض مش بتتعرض كـ Owner-only."
+          }
+        ]
+      }
+    }
+  },
+  'power-panel':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "what",
+    "locales": {
+      "en": {
+        "title": "Device Power & Recovery",
+        "plainAnswer": "Device Power & Recovery is the planned My Devices panel for a read-only readiness report and, later, capability-gated power commands. This build contains only a pure synthetic model: no panel, route or DOM hook is wired and no real device, power, battery, relay or network action runs.",
+        "sections": {
+          "what": "The panel is the planned My Devices → Device Power & Recovery surface. Today the only artefact is the pure, zero-import synthetic model packages/shall-product/src/powerRecovery.js with injected facts/evidence: readiness report, seven honest states, capability gates, thresholds/watchdog, workload transfer and the per-model matrix. There is no route, UI panel, scheduler, runtime wiring or DOM hook, and no live probe.",
+          "when": "Read this to understand what the model will show and what it refuses. Use the Article link for the full contract; do not expect a live panel or any button in this build.",
+          "how": "Read the Help Center article and its sections; opening help changes nothing. When the panel is wired, readiness will be an explicitly opted-in read-only report and commands will each require explicit opt-in, scoped authorization, step-up where required, drain, expiry, dedupe/replay protection, audit and rate limits. None of that is a clickable action today.",
+          "prerequisites": "None for reading this help. A future readiness report would take only injected host facts and evidence; a future command would need an explicit opt-in, the one-time pairing and scopes inherited from My Devices, issuer+subject account match, proven capability readiness and an allowed state.",
+          "scope": "The model covers only a paired desktop/mobile device path and per-device/workspace power scopes. It cannot bypass login or FileVault, cannot force a power cut and never acts on an unpaired device, another account's device or an unproven capability.",
+          "dataDestination": "No data moves. The pure module is local and injected-data only; it performs no network call and writes no storage. No real device, power, relay, battery or account state is read or changed.",
+          "cost": "No model, token, provider or billing cost. Help is documentation only and performs no action.",
+          "effect": "Nothing changes today. The synthetic model returns deep-frozen JSON reports (syntheticOnly:true, probesPerformed:false) and never executes a grant.",
+          "success": "Success for this slice is only that the Help content and metadata-only contextual helpIds exist and are searchable in English and Arabic. No UI or real action success is claimed.",
+          "undo": "There is nothing to undo: no real action runs. The model never mutates caller input, and the audit/ledger is returned as new data only.",
+          "recovery": "If a message says unsupported or untested, the reason is in the injected facts or missing matching hardware evidence; it never self-promotes. No real recovery action is offered by this build.",
+          "irreversibility": "No irreversible action exists here. Commands and destructive capabilities are gates with an expiring single-use grant object only; nothing executes it."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A reviewer opens My Devices expecting a panel and sees nothing wired. That is correct: the pure model exists and its help is documented, but there is no route, panel or hook and no real power, device or network action."
+          }
+        ]
+      },
+      "ar": {
+        "title": "تعافي الطاقة والجهاز",
+        "plainAnswer": "لوحة ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ هي لوحة ⁨My⁩ ⁨Devices⁩ المخططة لتقرير جاهزية للقراءة فقط، وبعدين أوامر طاقة مقيّدة بالقدرات. الإصدار الحالي فيه نموذج اصطناعي نقي بس: مفيش لوحة ولا ⁨route⁩ ولا ⁨DOM⁩ ⁨hook⁩ موصول، ومفيش أي فعل حقيقي على الجهاز أو الطاقة أو البطارية أو المرحّل أو الشبكة.",
+        "sections": {
+          "what": "اللوحة هي واجهة ⁨My⁩ ⁨Devices⁩ → ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ المخططة. النهارده الموجود بس هو نموذج اصطناعي نقي من غير ⁨import⁩: ⁨packages/shall-product/src/powerRecovery.js⁩ مع ⁨facts/evidence⁩ محقونة: تقرير جاهزية، 7 حالات أمينة، بوابات القدرات، ⁨thresholds/watchdog⁩، نقل عبء العمل، ومصفوفة لكل موديل. مفيش ⁨route⁩ ولا لوحة ⁨UI⁩ ولا ⁨scheduler⁩ ولا ربط ⁨runtime⁩ ولا ⁨DOM⁩ ⁨hook⁩، ومفيش فحص حي.",
+          "when": "اقرا ده عشان تفهم اللي النموذج هيعرضه واللي بيرفضه. استخدم رابط المقال للعقد الكامل؛ متتوقعش لوحة حية ولا أي زرار في الإصدار ده.",
+          "how": "اقرا مقال مركز المساعدة وأقسامه؛ فتح المساعدة ما بيغيّرش حاجة. لما اللوحة تتوصل، الجاهزية هتبقى تقرير للقراءة فقط بموافقة صريحة، وكل أمر هيحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ حيث مطلوب و⁨drain⁩ و⁨expiry⁩ وحماية تكرار/⁨replay⁩ وتدقيق وحدود معدل. مفيش أي حاجة من دي زرار قابل للضغط النهارده.",
+          "prerequisites": "مفيش حاجة عشان تقرا المساعدة دي. تقرير الجاهزية مستقبلًا هياخد ⁨facts⁩ وأدلة محقونة بس؛ والأمر مستقبلًا هيحتاج ⁨opt-in⁩ صريح، والإقران أحادي الاستخدام والنطاقات الموروثة من ⁨My⁩ ⁨Devices⁩، وتطابق حساب ⁨issuer⁩+⁨subject⁩، وجاهزية قدرة مثبتة، وحالة مسموحة.",
+          "scope": "النموذج يغطي مسار جهاز سطح مكتب/موبايل مقترن ونطاقات طاقة لكل جهاز/مساحة عمل. ما يقدرش يتخطى تسجيل الدخول أو ⁨FileVault⁩، ولا يقطع الكهرباء قسريًا، وعمره ما بيشتغل على جهاز غير مقترن أو جهاز حساب تاني أو قدرة غير مثبتة.",
+          "dataDestination": "مفيش بيانات بتتحرك. الموديول النقي محلي وببيانات محقونة بس؛ مفيش نداء شبكة ولا كتابة تخزين. مفيش حالة جهاز أو طاقة أو مرحّل أو بطارية أو حساب حقيقية بتتقرا أو تتغير.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة. المساعدة توثيق بس وما بتنفذش أي إجراء.",
+          "effect": "مفيش حاجة بتتغير النهارده. النموذج الاصطناعي بيرجع تقارير ⁨JSON⁩ مجمّدة (⁨syntheticOnly:true⁩، ⁨probesPerformed:false⁩) وعمره ما بينفذ ⁨grant⁩.",
+          "success": "نجاح الشريحة دي بس إن محتوى المساعدة و⁨helpIds⁩ الوصفية موجودة وقابلة للبحث بإنجليزي وعربي. مفيش نجاح ⁨UI⁩ أو فعل حقيقي مدّعى.",
+          "undo": "مفيش حاجة تترجع: مفيش إجراء حقيقي بيشتغل. النموذج ما بيغيّرش مدخلات المتصل، والـ ⁨audit/ledger⁩ بترجع كبيانات جديدة بس.",
+          "recovery": "لو رسالة بتقول ⁨untested⁩ أو ⁨unsupported⁩، السبب في ⁨facts⁩ المحقونة أو غياب دليل عتاد مطابق؛ وده ما بيرقّيش نفسه. الإصدار ده ما بيقدّمش أي إجراء تعافٍ حقيقي.",
+          "irreversibility": "مفيش فعل لا رجعة فيه هنا. الأوامر والقدرات التدميرية بوابات بس مع ⁨grant⁩ أحادي الاستخدام منتهي الصلاحية؛ مفيش حاجة بتنفذه."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مراجع بيفتح ⁨My⁩ ⁨Devices⁩ متوقع لوحة ويلاقي مفيش حاجة موصولة. ده صح: النموذج النقي موجود والمساعدة موثقة، بس مفيش ⁨route⁩ ولا لوحة ولا ⁨hook⁩ ومفيش أي فعل حقيقي على الطاقة أو الجهاز أو الشبكة."
+          }
+        ]
+      }
+    }
+  },
+  'power-readiness':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "readiness",
+    "locales": {
+      "en": {
+        "title": "Power readiness (read-only)",
+        "plainAnswer": "Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens.",
+        "sections": {
+          "what": "The readiness report validates a model profile and evaluates 12 checks — architecture (platform, architecture, model identifier such as MacBookPro16,1), OS and security support, compatible agents, compatible tools, battery health, AC power, thermal and resource limits, network adapter, wake settings, lid/clamshell, login and FileVault requirements, and an independent always-on LAN relay. It also reports heartbeat, active work, power, last successful test and restrictions, plus 9 capability rows and bilingual help ids.",
+          "when": "Read it before trusting any capability row or requesting a power command; a capability that is untested or unsupported stays closed. In this build the report is model-only and not wired to a route or panel.",
+          "how": "The model takes only injected facts and evidence with an injected clock (now) and language; it performs no probe. Pass a known modelId and the fact blocks you actually observed; omitted facts remain untested. Apple Silicon evidence is rejected for Intel, and synthetic evidence never promotes hardware.",
+          "prerequisites": "A supported model profile in the catalog and, for a ready verdict, matching injected facts. Every capability requires a proven readiness row. No UI or route exists yet, so you cannot open this report from My Devices.",
+          "scope": "Read-only assessment of the named model and device facts only. It does not read sensors, does not change settings, does not install agents or tools and does not wake a device. A heartbeat or evidence from another model or architecture is rejected.",
+          "dataDestination": "Injected local data only. No network call, no telemetry, no storage write and no real device or account state is touched.",
+          "cost": "No model, token, provider or billing cost; the report is a pure local computation over the supplied fixture.",
+          "effect": "Returns a deep-frozen JSON report with syntheticOnly:true, probesPerformed:false, verdict ready|limited|untested|unsupported, per-check statuses, 9 capability rows, restrictions and help ids. Nothing changes.",
+          "success": "Only a fully injected matching fixture reaches ready (12/12 checks, 9/9 capabilities). Missing facts report untested; contradicting facts report limited or unsupported with reasons. Synthetic fixtures never count as hardware success.",
+          "undo": "Nothing to undo because nothing is written or changed; the caller's input object is never mutated.",
+          "recovery": "Fix or supply the missing fact/evidence, or choose the matching model profile. A failed matching hardware test makes that model unsupported; synthetic evidence never upgrades it.",
+          "irreversibility": "The report itself is non-destructive and reversible by re-running with corrected injected facts; it grants nothing and executes nothing."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "For the Intel model, facts claim an x86_64 host but the evidence is Apple Silicon arm64. The architecture row and capability rows stay untested/unsupported with the mismatch reason; no capability opens."
+          }
+        ]
+      },
+      "ar": {
+        "title": "جاهزية الطاقة (للقراءة فقط)",
+        "plainAnswer": "جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل.",
+        "sections": {
+          "what": "تقرير الجاهزية بيتحقق من بروفايل موديل وبيقيّم 12 فحص — المعمارية (⁨platform⁩ و⁨architecture⁩ ومعرّف الموديل زي ⁨MacBookPro16⁩,1)، دعم نظام التشغيل والأمان، الوكلاء المتوافقين، الأدوات المتوافقة، صحة البطارية، ⁨AC⁩، حدود الحرارة والموارد، محوّل الشبكة، إعدادات الاستيقاظ، الغطاء/⁨clamshell⁩، تسجيل الدخول و⁨FileVault⁩، ومرحّل ⁨LAN⁩ مستقل دائم التشغيل. وبيرجّع كمان ⁨heartbeat⁩ والشغل النشط والطاقة وآخر اختبار ناجح والقيود، و9 صفوف قدرات و⁨helpIds⁩ بالعربي والإنجليزي.",
+          "when": "اقراها قبل ما تثق في أي صف قدرة أو تطلب أمر طاقة؛ القدرة اللي ⁨untested⁩ أو ⁨unsupported⁩ تفضل مقفولة. في الإصدار ده التقرير موديل بس ومش موصول ب⁨route⁩ أو لوحة.",
+          "how": "النموذج بياخد ⁨facts⁩ وأدلة محقونة بس مع ساعة (⁨now⁩) ولغة محقونين؛ ومفيش فحص حي. ابعث ⁨modelId⁩ معروف وبلوكات ⁨facts⁩ اللي شوفتها فعلًا؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩. دليل ⁨Apple⁩ ⁨Silicon⁩ بيترفض على ⁨Intel⁩، والدليل الاصطناعي عمره ما بيرقّي العتاد.",
+          "prerequisites": "بروفايل موديل مدعوم في الكتالوج، ولحكم ⁨ready⁩: ⁨facts⁩ محقونة مطابقة. كل قدرة محتاجة صف جاهزية مثبت. مفيش ⁨UI⁩ ولا ⁨route⁩ لسه، فمش هتقدر تفتح التقرير من ⁨My⁩ ⁨Devices⁩.",
+          "scope": "تقييم للقراءة فقط للموديل المسمّى و⁨facts⁩ الجهاز بس. ما بيقراش حساسات ولا بيغيّر إعدادات ولا بيثبّت وكلاء أو أدوات ولا بيوقظ جهاز. أي ⁨heartbeat⁩ أو دليل من موديل أو معمارية تانية بيترفض.",
+          "dataDestination": "بيانات محلية محقونة بس. مفيش نداء شبكة ولا ⁨telemetry⁩ ولا كتابة تخزين ولا لمس لأي حالة جهاز أو حساب حقيقية.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة؛ التقرير حساب محلي نقي على الـ ⁨fixture⁩ المقدّم.",
+          "effect": "بيرجّع تقرير ⁨JSON⁩ مجمّد فيه ⁨syntheticOnly:true⁩ و⁨probesPerformed:false⁩ و⁨verdict⁩ ⁨ready⁩|⁨limited⁩|⁨untested⁩|⁨unsupported⁩ وحالات لكل فحص و9 صفوف قدرات وقيود و⁨helpIds⁩. مفيش حاجة بتتغير.",
+          "success": "⁨fixture⁩ محقون مطابق بالكامل بس هو اللي بيوصل ⁨ready⁩ (12/12 فحص، 9/9 قدرات). الـ ⁨facts⁩ الناقصة بتقول ⁨untested⁩؛ والمتناقضة بتقول ⁨limited⁩ أو ⁨unsupported⁩ بأسباب. الـ ⁨fixtures⁩ الاصطناعية عمرها ما تتحسب نجاح عتاد.",
+          "undo": "مفيش حاجة تترجع عشان مفيش كتابة ولا تغيير؛ وكائن مدخلات المتصل عمره ما بيتغيّر.",
+          "recovery": "صلّح أو زوّد الـ ⁨fact⁩/الدليل الناقص، أو اختار بروفايل الموديل المطابق. اختبار عتاد مطابق فاشل بيخلي الموديل ⁨unsupported⁩؛ والدليل الاصطناعي عمره ما بيرقّيه.",
+          "irreversibility": "التقرير نفسه غير تدميري وبيتعاد بإعادة التشغيل بـ ⁨facts⁩ مصححة؛ ما بيمنحش ولا بينفذش حاجة."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "لموديل ⁨Intel⁩، الـ ⁨facts⁩ بتقول جهاز ⁨x86_64⁩ بس الدليل ⁨Apple⁩ ⁨Silicon⁩ ⁨arm64⁩. صف المعمارية وصفوف القدرات تفضل ⁨untested/unsupported⁩ مع سبب عدم التطابق؛ ومفيش قدرة بتتفتح."
+          }
+        ]
+      }
+    }
+  },
+  'power-capabilities':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "capabilities",
+    "locales": {
+      "en": {
+        "title": "Capability-gated power commands",
+        "plainAnswer": "Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed.",
+        "sections": {
+          "what": "The model defines 9 capabilities: wake, ac_restore, keep_awake, lock, sleep, restart, shutdown, diagnostics and workload_transfer. Each has a scope (device.power.read, device.power.wake, device.power.ac_restore, device.power.keep_awake, device.power.lock, device.power.sleep, device.power.restart, device.power.shutdown, device.power.diagnostics, workspace.power.transfer), allowed states, readiness checks, step-up, drain requirement, AC need, per-capability sliding-hour rate limit (for example wake 6, ac_restore 4, keep_awake 12, lock 30, sleep 4, restart 4, shutdown 4, diagnostics 30, workload_transfer 10) and maximum request TTL.",
+          "when": "Read it before any future request. In this build nothing is wired: evaluatePowerCommand only returns allowed/refused, reasons, an expiring single-use grant object and a new ledger/audit; no code executes the grant.",
+          "how": "A request needs commandId, capability, deviceId, workspaceId, account{issuer,subject}, explicitOptIn:true, expiresAt and a fresh step_up confirmation for this commandId. The gate requires scoped authorization, a redeemed one-time pairing for this device/account, proven readiness, allowed state, completed drain for sleep/restart/shutdown, no duplicate replay, within the per-capability rate window, not stopped/revoked/unlinked, and an expiry inside the capability bound. Any delayed scheduling field or force/power-cut/bypass option is refused. Diagnostics is the only capability without step-up.",
+          "prerequisites": "Explicit opt-in, scoped authorization, valid one-time pairing, issuer+subject account match, device match, proven readiness row and allowed state. Keep-awake is temporary and AC-only. AC restore needs AC and supported AC restore. No boot promise exists without power; WoL never means cold boot and login/FileVault is never bypassed.",
+          "scope": "Only the named capability on the named paired device, within the granted scope(s) and workspace. It cannot delay an action, schedule recurring commands, force a power cut, bypass login or FileVault or ignore the lid.",
+          "dataDestination": "Local pure evaluation only; the returned ledger/audit is data the caller must record. No network, device, power or credential action and no storage write happens in the module.",
+          "cost": "No model, token, provider or billing cost; evaluation is local.",
+          "effect": "Allowed returns a bound grant object (executeImmediately:true, maxUses:1) and an audited next ledger; refused returns reasons with a recorded attempt. Nothing is executed by the model.",
+          "success": "Success is a gate decision only: an allowed result in a fully proven synthetic fixture, or an honest refusal code. No real power action was tested or is claimed.",
+          "undo": "Nothing has run to undo. Denied attempts and allowed grants are recorded in the returned ledger; a grant expires and cannot be reused or delayed.",
+          "recovery": "Address the named refusal code — add opt-in/scope, confirm step-up, complete drain, wait out the rate limit, refresh readiness or state, re-pair, or unlink/revoke. Every plan/attempt requires re-evaluation; no delayed destructive command is pre-authorized.",
+          "irreversibility": "Destructive capabilities (sleep, restart, shutdown) are gated by step-up and a completed drain; irreversible power cuts and security bypasses are refused outright."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A fully proven Intel fixture sends a valid wake with explicit opt-in, scoped auth, step-up and expiry. The model returns allowed with a single-use grant and audit ledger; nothing wakes. Sending executeAt or bypassLogin is refused with a reason code."
+          }
+        ]
+      },
+      "ar": {
+        "title": "أوامر الطاقة المقيّدة بالقدرات",
+        "plainAnswer": "الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح.",
+        "sections": {
+          "what": "النموذج بيعرّف 9 قدرات: ⁨wake⁩ و⁨ac_restore⁩ و⁨keep_awake⁩ و⁨lock⁩ و⁨sleep⁩ و⁨restart⁩ و⁨shutdown⁩ و⁨diagnostics⁩ و⁨workload_transfer⁩. كل واحدة ليها ⁨scope⁩ (⁨device.power.read⁩ و⁨device.power.wake⁩ و⁨device.power.ac_restore⁩ و⁨device.power.keep_awake⁩ و⁨device.power.lock⁩ و⁨device.power.sleep⁩ و⁨device.power.restart⁩ و⁨device.power.shutdown⁩ و⁨device.power.diagnostics⁩ و⁨workspace.power.transfer⁩)، وحالات مسموحة، وفحوص جاهزية، و⁨step-up⁩، ومتطلب ⁨drain⁩، واحتياج ⁨AC⁩، وحد معدل منزلق لكل قدرة في الساعة (زي ⁨wake⁩ 6، ⁨ac_restore⁩ 4، ⁨keep_awake⁩ 12، ⁨lock⁩ 30، ⁨sleep⁩ 4، ⁨restart⁩ 4، ⁨shutdown⁩ 4، ⁨diagnostics⁩ 30، ⁨workload_transfer⁩ 10) وأقصى ⁨TTL⁩ للطلب.",
+          "when": "اقراها قبل أي طلب مستقبلًا. في الإصدار ده مفيش حاجة موصولة: ⁨evaluatePowerCommand⁩ بيرجّع ⁨allowed/refused⁩ وأسباب وكائن ⁨grant⁩ أحادي الاستخدام منتهي الصلاحية و⁨ledger/audit⁩ جديد؛ ومفيش كود بينفذ الـ ⁨grant⁩.",
+          "how": "الطلب محتاج ⁨commandId⁩ و⁨capability⁩ و⁨deviceId⁩ و⁨workspaceId⁩ و⁨account⁩{⁨issuer⁩,⁨subject⁩} و⁨explicitOptIn:true⁩ و⁨expiresAt⁩ وتأكيد ⁨step_up⁩ طازج للـ ⁨commandId⁩ ده. البوابة محتاجة ⁨auth⁩ مقيّد بالنطاق وإقران أحادي الاستخدام مسترجع للجهاز والحساب ده وجاهزية مثبتة وحالة مسموحة و⁨drain⁩ مكتمل لـ ⁨sleep/restart/shutdown⁩ ومفيش ⁨replay⁩ مكرر وضمن نافذة المعدل ومش ⁨stopped/revoked/unlinked⁩ وانتهاء داخل حد القدرة. أي حقل جدولة مؤجل أو ⁨force/power-cut/bypass⁩ بيترفض. ⁨diagnostics⁩ هي القدرة الوحيدة من غير ⁨step-up⁩.",
+          "prerequisites": "⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق وإقران أحادي الاستخدام صالح وتطابق حساب ⁨issuer⁩+⁨subject⁩ وتطابق الجهاز وجاهزية مثبتة وحالة مسموحة. ⁨keep-awake⁩ مؤقت و⁨AC⁩ فقط. استرجاع ⁨AC⁩ محتاج ⁨AC⁩ ودعم ⁨AC⁩ ⁨restore⁩. مفيش وعد إقلاع من غير طاقة؛ و⁨WoL⁩ عمره ما يعني ⁨cold⁩ ⁨boot⁩، وتسجيل الدخول/⁨FileVault⁩ عمره ما يتخطى.",
+          "scope": "القدرة المسمّاة بس على الجهاز المقترن المسمّى، جوه النطاق/النطاقات الممنوحة ومساحة العمل. ما يقدرش يأجّل إجراء ولا يجدول أوامر متكررة ولا يقطع الكهرباء قسريًا ولا يتخطى تسجيل الدخول أو ⁨FileVault⁩ ولا يتجاهل الغطاء.",
+          "dataDestination": "تقييم نقي محلي بس؛ الـ ⁨ledger/audit⁩ الراجعة بيانات لازم المتصل يسجّلها. مفيش شبكة ولا جهاز ولا طاقة ولا بيانات اعتماد ولا كتابة تخزين بتحصل في الموديول.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة؛ التقييم محلي.",
+          "effect": "⁨allowed⁩ بيرجّع كائن ⁨grant⁩ مقيّد (⁨executeImmediately:true⁩، ⁨maxUses:1⁩) و⁨ledger⁩ تالي مدقّق؛ ⁨refused⁩ بيرجّع أسباب مع محاولة مسجلة. النموذج ما بينفذش حاجة.",
+          "success": "النجاح قرار بوابة بس: نتيجة ⁨allowed⁩ في ⁨fixture⁩ اصطناعي مثبت بالكامل، أو كود رفض أمين. مفيش فعل طاقة حقيقي اتجرب أو مدّعى.",
+          "undo": "مفيش حاجة اشتغلت عشان تترجع. المحاولات المرفوضة والـ ⁨grants⁩ المسموحة بتتسجل في الـ ⁨ledger⁩ الراجع؛ والـ ⁨grant⁩ بينتهي ومش ممكن يتعاد استخدامه أو يتأجل.",
+          "recovery": "عالج كود الرفض المسمّى — زوّد ⁨opt-in/scope⁩، أكّد ⁨step-up⁩، كمّل ⁨drain⁩، استنى حد المعدل، حدّث الجاهزية أو الحالة، أعد الإقران، أو اعمل ⁨unlink/revoke⁩. كل خطة/محاولة محتاجة إعادة تقييم؛ مفيش أمر تدميري مؤجل متفوض مقدمًا.",
+          "irreversibility": "القدرات التدميرية (⁨sleep⁩، ⁨restart⁩، ⁨shutdown⁩) مقيّدة بـ ⁨step-up⁩ و⁨drain⁩ مكتمل؛ القطع القسري وتخطي الأمان بيترفضوا صريحًا."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "⁨fixture⁩ ⁨Intel⁩ مثبت بالكامل بيبعت ⁨wake⁩ صالح مع ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد و⁨step-up⁩ وانتهاء. النموذج بيرجّع ⁨allowed⁩ مع ⁨grant⁩ أحادي الاستخدام و⁨ledger⁩ تدقيق؛ ومفيش حاجة بتصحى. إرسال ⁨executeAt⁩ أو ⁨bypassLogin⁩ بيترفض بكود سبب."
+          }
+        ]
+      }
+    }
+  },
+  'power-thresholds':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "thresholds",
+    "locales": {
+      "en": {
+        "title": "Battery and thermal thresholds, checkpoint and watchdog",
+        "plainAnswer": "Thresholds form an ordered ladder ok → notify → throttle → drain → checkpoint → exhausted with the strongest trigger winning; AC suspends battery thresholds but not thermal. The bounded watchdog reconnects or restarts within a sliding window and resumes only after a complete checkpoint and reconciliation.",
+        "sections": {
+          "what": "evaluatePowerThresholds reads configurable battery percent (notify 20, throttle 15, drain 10, checkpoint 7, stop 5 by default) and thermal temperature/pressure (notify 80C, throttle 90C, drain 100C, checkpoint 105C, critical 110C) ladders. Stages are ok, notify, throttle, drain, checkpoint and exhausted; the strongest trigger wins; invalid ordering or unknown keys are rejected. planWatchdogRecovery bounds reconnect for unreachable and restart for a stalled boot with a complete checkpoint and present power, using a 30-minute sliding window and exponential 30s→5min backoff (max 6 reconnects, 3 restarts).",
+          "when": "Read before configuring thresholds or relying on recovery. In this build it is a pure evaluator only — nothing schedules a restart or drains a device.",
+          "how": "Call evaluatePowerThresholds with injected battery/thermal facts and optional thresholds. At checkpoint the result requires a checkpoint before exhaustion, stops starting new work and actions.checkpoint is true; exhausted also sets stopAllWork:true. With no facts the stage is untested and every action false — never ok. planWatchdogRecovery returns reconnect, restart, safe_resume, wait, stop or exhausted with nextEligibleAt and requiresReevaluation:true.",
+          "prerequisites": "Real observed thresholds require injected facts; missing facts remain untested. A restart requires a stalled boot, a complete checkpoint and a present power source. Safe resume requires a complete checkpoint and reconciled:true.",
+          "scope": "Advisory evaluation only for the supplied device facts. It does not read sensor or battery state, does not change settings, does not drain, restart or stop a device, and never pre-authorizes a delayed destructive command.",
+          "dataDestination": "Local pure computation over injected data; no network, device, sensor or storage access.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns a frozen report with stage, rank, actions, checkpointRequired, reasons and, for the watchdog, a plan with nextEligibleAt; it does not execute anything and does not mutate the caller's history.",
+          "success": "Synthetic fixtures exercise every ladder stage, AC suspension of battery thresholds, strongest-trigger precedence, custom threshold validation, bounded reconnect/restart and safe resume. They are not real device tests.",
+          "undo": "Nothing is written or changed by the evaluator; stopping or revoking returns stop and requires a fresh evaluation.",
+          "recovery": "On unreachable the watchdog reconnects with bounded backoff until exhausted; at exhausted wait for nextEligibleAt and re-evaluate. login_or_filevault_required, sleep, confirmed_off and wake_requested wait — never bypass or restart. stopped or revoked stops.",
+          "irreversibility": "A restart is a destructive capability gated by a complete checkpoint and power; the watchdog plan is bounded and requires re-evaluation, so no delayed restart is pre-authorized."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "Battery 8% on battery power reaches the checkpoint stage (stage checkpoint, checkpointRequired:true, actions.checkpoint:true, stop starting new work). A watchdog plan for a stalled boot returns a bounded restart only with a complete checkpoint and AC power; after 3 restarts in the window it reports exhausted and nextEligibleAt."
+          }
+        ]
+      },
+      "ar": {
+        "title": "حدود البطارية والحرارة ونقطة التحقق والمراقب",
+        "plainAnswer": "الحدود سُلّم مرتّب ⁨ok⁩ → ⁨notify⁩ → ⁨throttle⁩ → ⁨drain⁩ → ⁨checkpoint⁩ → ⁨exhausted⁩ وأقوى سبب بيفوز؛ ⁨AC⁩ بيعلّق حدود البطارية بس مش الحرارة. المراقب المحدود بيعيد الاتصال أو التشغيل جوه نافذة منزلقة ويرجع بعد ⁨checkpoint⁩ مكتمل ومصالحة.",
+        "sections": {
+          "what": "⁨evaluatePowerThresholds⁩ بيقرا سُلّم نسبة البطارية القابل للضبط (⁨notify⁩ 20، ⁨throttle⁩ 15، ⁨drain⁩ 10، ⁨checkpoint⁩ 7، ⁨stop⁩ 5 افتراضيًا) وسُلّم الحرارة/الضغط الحراري (⁨notify⁩ 80C، ⁨throttle⁩ 90C، ⁨drain⁩ 100C، ⁨checkpoint⁩ 105C، ⁨critical⁩ 110C). المراحل ⁨ok⁩ و⁨notify⁩ و⁨throttle⁩ و⁨drain⁩ و⁨checkpoint⁩ و⁨exhausted⁩؛ أقوى سبب بيفوز؛ والترتيب الغلط أو المفاتيح المجهولة بتترفض. ⁨planWatchdogRecovery⁩ بيحدّ إعادة الاتصال لـ ⁨unreachable⁩ وإعادة التشغيل لإقلاع متعطل مع ⁨checkpoint⁩ مكتمل وطاقة موجودة، في نافذة 30 دقيقة و⁨backoff⁩ أسّي 30s→5⁨min⁩ (أقصى 6 إعادة اتصال، 3 إعادة تشغيل).",
+          "when": "اقراها قبل ضبط الحدود أو الاعتماد على التعافي. في الإصدار ده مقيّم نقي بس — مفيش حاجة بتجدول إعادة تشغيل ولا بتفضي جهاز.",
+          "how": "نادي ⁨evaluatePowerThresholds⁩ بـ ⁨facts⁩ بطارية/حرارة محقونة وحدود اختيارية. في ⁨checkpoint⁩ النتيجة بتطلب ⁨checkpoint⁩ قبل النفاد وبتوقف بدء شغل جديد و⁨actions.checkpoint⁩ بتصبح ⁨true⁩؛ و⁨exhausted⁩ كمان بتحدد ⁨stopAllWork:true⁩. من غير ⁨facts⁩ المرحلة ⁨untested⁩ وكل الأفعال ⁨false⁩ — مش ⁨ok⁩ أبدًا. ⁨planWatchdogRecovery⁩ بيرجّع ⁨reconnect⁩ أو ⁨restart⁩ أو ⁨safe_resume⁩ أو ⁨wait⁩ أو ⁨stop⁩ أو ⁨exhausted⁩ مع ⁨nextEligibleAt⁩ و⁨requiresReevaluation:true⁩.",
+          "prerequisites": "الحدود الحقيقية المرصودة محتاجة ⁨facts⁩ محقونة؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩. إعادة التشغيل محتاجة إقلاع متعطل و⁨checkpoint⁩ مكتمل ومصدر طاقة موجود. الاستئناف الآمن محتاج ⁨checkpoint⁩ مكتمل و⁨reconciled:true⁩.",
+          "scope": "تقييم استشاري لـ ⁨facts⁩ الجهاز المقدمة بس. ما بيقراش حساسات ولا بطارية ولا بيغيّر إعدادات ولا بيفضي ولا بيعيد تشغيل ولا بيوقف جهاز، وعمره ما بيفوّض أمر تدميري مؤجل.",
+          "dataDestination": "حساب نقي محلي على بيانات محقونة؛ مفيش شبكة ولا جهاز ولا حساسات ولا تخزين.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع تقرير مجمّد فيه ⁨stage⁩ و⁨rank⁩ و⁨actions⁩ و⁨checkpointRequired⁩ وأسباب، وللمراقب خطة فيها ⁨nextEligibleAt⁩؛ ما بينفذش حاجة وما بيغيّرش ⁨history⁩ المتصل.",
+          "success": "⁨fixtures⁩ اصطناعية بتغطي كل مرحلة، وتعليق ⁨AC⁩ لحدود البطارية، وأولوية أقوى سبب، والتحقق من حدود مخصصة، وإعادة الاتصال/التشغيل المحدودة، والاستئناف الآمن. دي مش اختبارات جهاز حقيقية.",
+          "undo": "المقيّم ما بيكتبش ولا بيغيّر حاجة؛ الإيقاف أو الإبطال بيرجّع ⁨stop⁩ ويحتاج تقييم جديد.",
+          "recovery": "على ⁨unreachable⁩ المراقب بيعيد الاتصال بـ ⁨backoff⁩ محدود لحد ⁨exhausted⁩؛ وعند ⁨exhausted⁩ استنى ⁨nextEligibleAt⁩ وأعد التقييم. ⁨login_or_filevault_required⁩ و⁨sleep⁩ و⁨confirmed_off⁩ و⁨wake_requested⁩ بيستنوا — مفيش تخطي ولا إعادة تشغيل. ⁨stopped⁩ أو ⁨revoked⁩ بيوقف.",
+          "irreversibility": "إعادة التشغيل قدرة تدميرية مقيّدة بـ ⁨checkpoint⁩ مكتمل وطاقة؛ خطة المراقب محدودة وبتطلب إعادة تقييم، فمفيش إعادة تشغيل مؤجلة متفوضة مقدمًا."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "بطارية 8% على طاقة البطارية بتوصل مرحلة ⁨checkpoint⁩ (⁨stage⁩ ⁨checkpoint⁩، ⁨checkpointRequired:true⁩، ⁨actions.checkpoint:true⁩، وقف بدء شغل جديد). خطة مراقب لإقلاع متعطل بترجّع ⁨restart⁩ محدود بس مع ⁨checkpoint⁩ مكتمل وطاقة ⁨AC⁩؛ وبعد 3 إعادة تشغيل في النافذة بتقول ⁨exhausted⁩ و⁨nextEligibleAt⁩."
+          }
+        ]
+      }
+    }
+  },
+  'power-transfer':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "transfer",
+    "locales": {
+      "en": {
+        "title": "Portable workload transfer",
+        "plainAnswer": "Only portable work may be transferred, to a different eligible authorized host on the same issuer+subject account, to a ready target with a proven workload_transfer capability. A strictly newer fencing epoch fences stale writers, uncertain effects must be reconciled first and the model never duplicates a push, deployment or migration.",
+        "sections": {
+          "what": "evaluateWorkloadTransfer is an authorization model for moving portable work between hosts. It requires work.kind:'portable' (or portable:true), a different target host that is eligible, authorized, on the same issuer+subject account, state ready with the workload_transfer scope and a supported capability row. It always allocates a strictly newer fencing.epoch = max(supplied tokens/epochs)+1 with staleWriterFenced:true.",
+          "when": "Read before any handoff between hosts. The function always returns executed:false and is not an executor or scheduler in this build.",
+          "how": "Supply injected work, source and target (with readiness, scopes, state and appliedEffectIds) plus reconciled/stop/revoked facts. confirmed_applied effects and effects already applied on the target are skipped (already_applied / already_applied_on_target) and never re-run. uncertain/unknown effects and reconciled:false block with reconcile_uncertain_effects_first. pending/confirmed_not_applied push, deploy or migration needs an idempotencyKey. stop or revocation returns stop_respected or revoked.",
+          "prerequisites": "Portable work, a different eligible and authorized host, matching issuer+subject account, target state ready, workspace.power.transfer scope and a proven workload_transfer readiness row.",
+          "scope": "Only portable work targeted at the named host; never a live copy of non-portable/machine-bound work. Stop/revoke is respected and uncertain effects block retry.",
+          "dataDestination": "Pure local computation only; no network, host, workspace or storage action; executed:false always.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns a frozen plan with fencing epoch/epochs, staleWriterFenced, skipped effects, required idempotency keys, reconciliation and reasons. Nothing moves or runs.",
+          "success": "Synthetic fixtures show eligible transfers allocate a newer epoch, applied effects skip, uncertain effects block and verified idempotency is required; no real transfer occurred.",
+          "undo": "Nothing was executed to undo. Stop and revocation are honoured; re-evaluation is required after a stop or revoke.",
+          "recovery": "Reconcile uncertain effects first, supply an idempotency key for push/deploy/migration, pick an eligible authorized ready target on the same account, or re-check after stop/revoke. Never retry blindly.",
+          "irreversibility": "Fencing makes stale writers invalid; the model never duplicates a push, deployment or migration and always reports executed:false."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A portable job has one uncertain effect on the old host. evaluateWorkloadTransfer refuses with reconcile_uncertain_effects_first and lists it for reconciliation; after reconciliation a new epoch fences the stale writer and already-applied effects are skipped."
+          }
+        ]
+      },
+      "ar": {
+        "title": "نقل عبء العمل المحمول",
+        "plainAnswer": "الشغل المحمول بس هو اللي ممكن ينتقل، لجهاز تاني مؤهّل ومصرّح على نفس حساب ⁨issuer⁩+⁨subject⁩، لهدف ⁨ready⁩ بقدرة ⁨workload_transfer⁩ مثبتة. ⁨epoch⁩ أحدث بشكل صارم بيفصل الكُتّاب القدماء، والآثار غير المؤكدة لازم تتصالح الأول، والنموذج عمره ما يكرر ⁨push⁩ أو ⁨deploy⁩ أو ⁨migration⁩.",
+        "sections": {
+          "what": "⁨evaluateWorkloadTransfer⁩ نموذج تصريح لنقل الشغل المحمول بين الأجهزة. بيطلب ⁨work.kind⁩:'⁨portable⁩' (أو ⁨portable:true⁩)، وجهاز هدف مختلف مؤهّل ومصرّح وعلى نفس حساب ⁨issuer⁩+⁨subject⁩، وحالة ⁨ready⁩ مع ⁨scope⁩ ⁨workload_transfer⁩ وصف قدرة مدعوم. دايمًا بيخصص ⁨fencing.epoch⁩ أحدث بشكل صارم = ⁨max⁩(التوكنات/⁨epochs⁩ المقدمة)+1 مع ⁨staleWriterFenced:true⁩.",
+          "when": "اقراها قبل أي تسليم بين أجهزة. الدالة دايمًا بترجع ⁨executed:false⁩ ومش منفّذ ولا مجدول في الإصدار ده.",
+          "how": "ابعث ⁨work⁩ و⁨source⁩ و⁨target⁩ محقونين (مع الجاهزية والنطاقات والحالة و⁨appliedEffectIds⁩) بالإضافة لـ ⁨reconciled/stop/revoked⁩. الآثار ⁨confirmed_applied⁩ والآثار المطبقة بالفعل على الهدف بتتخطى (⁨already_applied⁩ / ⁨already_applied_on_target⁩) وعمرها ما بتتعاد. آثار ⁨uncertain/unknown⁩ و⁨reconciled:false⁩ بتمنع بـ ⁨reconcile_uncertain_effects_first⁩. ⁨push⁩ أو ⁨deploy⁩ أو ⁨migration⁩ من نوع ⁨pending/confirmed_not_applied⁩ محتاج ⁨idempotencyKey⁩. ⁨stop⁩ أو الإبطال بيرجّع ⁨stop_respected⁩ أو ⁨revoked⁩.",
+          "prerequisites": "شغل محمول، وجهاز مختلف مؤهّل ومصرّح، وحساب ⁨issuer⁩+⁨subject⁩ مطابق، وحالة الهدف ⁨ready⁩، و⁨scope⁩ ⁨workspace.power.transfer⁩، وصف جاهزية ⁨workload_transfer⁩ مثبت.",
+          "scope": "الشغل المحمول المستهدف للجهاز المسمّى بس؛ عمره ما ينقل نسخة حية لشغل غير محمول أو مربوط بالجهاز. ⁨stop/revoke⁩ بيتحترموا والآثار غير المؤكدة بتمنع الإعادة.",
+          "dataDestination": "حساب نقي محلي بس؛ مفيش شبكة ولا جهاز ولا مساحة عمل ولا تخزين؛ ⁨executed:false⁩ دايمًا.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع خطة مجمّدة فيها ⁨fencing⁩ ⁨epoch/epochs⁩ و⁨staleWriterFenced⁩ والآثار المتخطاة ومفاتيح ⁨idempotency⁩ المطلوبة والمصالحة والأسباب. مفيش حاجة بتتنقل أو بتشتغل.",
+          "success": "⁨fixtures⁩ اصطناعية بتورّي إن النقل المؤهّل بيخصص ⁨epoch⁩ أحدث، والآثار المطبقة بتتخطى، وغير المؤكدة بتمنع، والـ ⁨idempotency⁩ المتحقق مطلوب؛ ومفيش نقل حقيقي حصل.",
+          "undo": "مفيش حاجة اتنفذت عشان تترجع. ⁨stop⁩ والإبطال بيتحترموا؛ وإعادة التقييم مطلوبة بعد ⁨stop⁩ أو ⁨revoke⁩.",
+          "recovery": "صالِح الآثار غير المؤكدة الأول، وقدّم ⁨idempotencyKey⁩ لـ ⁨push/deploy/migration⁩، أو اختار هدف مؤهّل ومصرّح و⁨ready⁩ على نفس الحساب، أو أعد الفحص بعد ⁨stop/revoke⁩. عمرك ما تعيد المحاولة بشكل أعمى.",
+          "irreversibility": "الـ ⁨fencing⁩ بيبطّل الكُتّاب القدماء؛ النموذج عمره ما يكرر ⁨push⁩ أو ⁨deployment⁩ أو ⁨migration⁩ ودايمًا بيقول ⁨executed:false⁩."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "وظيفة محمولة لها أثر واحد غير مؤكد على الجهاز القديم. ⁨evaluateWorkloadTransfer⁩ بيرفض بـ ⁨reconcile_uncertain_effects_first⁩ وبيحطها للمصالحة؛ وبعد المصالحة ⁨epoch⁩ جديد بيفصل الكاتب القديم والآثار المطبقة بالفعل بتتخطى."
+          }
+        ]
+      }
+    }
+  },
+  'power-account-isolation':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "account-isolation",
+    "locales": {
+      "en": {
+        "title": "Power Recovery account isolation and pairing",
+        "plainAnswer": "Device Power & Recovery inherits the My Devices account boundary: identities are the issuer+subject pair (never email), authorization comes from a redeemed, unexpired, non-replayed one-time QR/manual pairing with explicit device/workspace scopes, and any unlink or revocation — including an offline unlink — closes the gate immediately.",
+        "sections": {
+          "what": "The model consumes the inherited authorization input: issuer+subject account, device, scopes, a one-time pairing (kind qr or manual, oneTime:true, consumedAt, expiresAt, replayed/redeemedCount), workspaceIds, unlinkedAt/revokedAt and stop/revoked. accountIsolationKey/isSameAccount use the strict issuer+subject key; email is never an identity key.",
+          "when": "Read when a command or transfer is refused for account, pairing, scope or unlink reasons. It is an inherited input contract only — this build does not implement pairing, auth or the device registry and changes nothing.",
+          "how": "The gate refuses unacceptable account/pairing shapes with explicit codes: authorization_required, account_isolation_required, account_mismatch, device_mismatch, pairing_required, pairing_not_one_time, pairing_not_redeemed, pairing_consumed_after_expiry, pairing_replayed, pairing_device_mismatch, pairing_account_mismatch, device_unlinked, device_revoked, stopped, missing_scope, workspace_id_required or workspace_scope_missing. Supply a valid one-time pairing redeemed before expiry, no replay, matching device/account and the needed scope.",
+          "prerequisites": "An active paired device on the same issuer+subject account, a redeemed unexpired single-use pairing, the exact scope for the capability, a workspace id where required, and no unlink, revocation or stop.",
+          "scope": "Per-account isolation: never cross an account boundary, never use an email as identity, never work on another account's device. The model only evaluates injected inherited data.",
+          "dataDestination": "No account, pairing, auth or device-registry code is called or written; evaluation is local over injected inputs.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Refusals are returned and audited into the next ledger; an allowed result requires all account/pairing/scope checks to pass. Nothing in the account layer changes.",
+          "success": "Synthetic fixtures cover valid one-time pairing, expiry, replay, device/account mismatch, unlink/revoke and offline unlink gates. No real pairing or account action was performed.",
+          "undo": "Nothing was written. Unlink/revocation is deliberately not undoable here; a new pairing is required by the caller's own flow.",
+          "recovery": "Re-pair with a new one-time code, request the exact missing scope/workspace, or stop and re-evaluate. unlinked/revoked/stopped stays refused — an offline unlink requires no online acknowledgement.",
+          "irreversibility": "Once unlinked, revoked or stopped, the gate stays closed; the model never resurrects a revoked or unlinked device."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A valid looking wake request carries a pairing already redeemed after expiry. The gate refuses with pairing_consumed_after_expiry; an offline unlink in the same authorization shape returns device_unlinked with no network call."
+          }
+        ]
+      },
+      "ar": {
+        "title": "عزل حساب تعافي الطاقة والإقران",
+        "plainAnswer": "تعافي الطاقة والجهاز بيورث حدود حساب ⁨My⁩ ⁨Devices⁩: الهوية هي زوج ⁨issuer⁩+⁨subject⁩ (مش الإيميل)، والتصريح من إقران ⁨QR⁩/يدوي أحادي الاستخدام مسترجع وغير منتهي وغير معاد، مع نطاقات جهاز/مساحة عمل صريحة؛ وأي ⁨unlink⁩ أو ⁨revoke⁩ — حتى الفصل دون اتصال — بيقفل البوابة فورًا.",
+        "sections": {
+          "what": "النموذج بيستهلك مدخل التصريح الموروث: حساب ⁨issuer⁩+⁨subject⁩، الجهاز، النطاقات، إقران أحادي الاستخدام (⁨qr⁩ أو ⁨manual⁩، ⁨oneTime:true⁩، ⁨consumedAt⁩، ⁨expiresAt⁩، ⁨replayed/redeemedCount⁩)، ⁨workspaceIds⁩، ⁨unlinkedAt/revokedAt⁩، و⁨stop/revoked⁩. ⁨accountIsolationKey/isSameAccount⁩ بيستخدموا مفتاح ⁨issuer⁩+⁨subject⁩ الصارم؛ والإيميل عمره ما يكون مفتاح هوية.",
+          "when": "اقراها لما أمر أو نقل يترفض بأسباب حساب أو إقران أو نطاق أو ⁨unlink⁩. دي عقد مدخلات موروث بس — الإصدار ده ما بينفذش ⁨pairing⁩ ولا ⁨auth⁩ ولا ⁨device⁩ ⁨registry⁩ وما بيغيّرش حاجة.",
+          "how": "البوابة بترفض أشكال الحساب/الإقران غير المقبولة بأكواد صريحة: ⁨authorization_required⁩، ⁨account_isolation_required⁩، ⁨account_mismatch⁩، ⁨device_mismatch⁩، ⁨pairing_required⁩، ⁨pairing_not_one_time⁩، ⁨pairing_not_redeemed⁩، ⁨pairing_consumed_after_expiry⁩، ⁨pairing_replayed⁩، ⁨pairing_device_mismatch⁩، ⁨pairing_account_mismatch⁩، ⁨device_unlinked⁩، ⁨device_revoked⁩، ⁨stopped⁩، ⁨missing_scope⁩، ⁨workspace_id_required⁩ أو ⁨workspace_scope_missing⁩. قدّم إقران أحادي الاستخدام صالح مسترجع قبل الانتهاء، من غير ⁨replay⁩، وبجهاز/حساب مطابق وبالنطاق المطلوب.",
+          "prerequisites": "جهاز مقترن نشط على نفس حساب ⁨issuer⁩+⁨subject⁩، إقران أحادي الاستخدام مسترجع وغير منتهي، النطاق المطلوب للقدرة، ⁨workspace⁩ ⁨id⁩ حيث مطلوب، ومن غير ⁨unlink⁩ أو إبطال أو ⁨stop⁩.",
+          "scope": "عزل لكل حساب: عمره ما يعبر حدود حساب ولا يستخدم إيميل كهوية ولا يشتغل على جهاز حساب تاني. النموذج بيقيّم بيانات موروثة محقونة بس.",
+          "dataDestination": "مفيش كود حساب أو إقران أو ⁨auth⁩ أو ⁨device⁩ ⁨registry⁩ بيتنادى أو بيتكتب؛ التقييم محلي على مدخلات محقونة.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "الرفض بيرجع وبيتدقق في الـ ⁨ledger⁩ التالي؛ والنتيجة ⁨allowed⁩ محتاجة نجاح كل فحوص الحساب/الإقران/النطاق. مفيش حاجة في طبقة الحساب بتتغير.",
+          "success": "⁨fixtures⁩ اصطناعية بتغطي إقران أحادي صالح، وانتهاء، و⁨replay⁩، وعدم تطابق الجهاز/الحساب، وبوابات ⁨unlink/revoke⁩ والفصل دون اتصال. مفيش إقران أو فعل حساب حقيقي اتعمل.",
+          "undo": "مفيش حاجة اتكتبت. ⁨unlink/revocation⁩ متعمد إنه ما يترجعش هنا؛ الإقران الجديد مطلوب من مسار المتصل نفسه.",
+          "recovery": "أعد الإقران بكود أحادي جديد، اطلب النطاق/مساحة العمل الناقصة بالظبط، أو قف وأعد التقييم. ⁨unlinked/revoked/stopped⁩ بيفضل مرفوض — والفصل دون اتصال مش محتاج إقرار أونلاين.",
+          "irreversibility": "بعد ⁨unlink⁩ أو ⁨revoke⁩ أو ⁨stop⁩ البوابة تفضل مقفولة؛ النموذج عمره ما يرجّع جهاز منزوع أو مبطل."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "طلب ⁨wake⁩ شكله صالح ومعاه إقران اتسترجع بعد انتهائه. البوابة بترفض بـ ⁨pairing_consumed_after_expiry⁩؛ و⁨unlink⁩ دون اتصال بنفس شكل التصريح بيرجّع ⁨device_unlinked⁩ من غير أي نداء شبكة."
+          }
+        ]
+      }
+    }
+  },
+  'power-intel-matrix':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "intel-matrix",
+    "locales": {
+      "en": {
+        "title": "Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "plainAnswer": "MacBookPro16,1 (Intel x86_64) is an explicit secondary-worker candidate that needs its own x86_64-compatible build and its own passing hardware evidence; it never inherits Apple Silicon behaviour. The 5-model × 14-scenario matrix starts with 70 untested rows and only matching hardware evidence can move its own row.",
+        "sections": {
+          "what": "POWER_RECOVERY_MODELS lists: macbook-pro-16-2019-intel (MacBookPro16,1, x86_64, secondary-worker-candidate), macbook-pro-m5-pro (arm64, primary-worker-candidate), mac-mini-future, linux-host-future and windows-host-future. buildPowerRecoveryMatrix produces 5 models × 14 scenarios = 70 rows covering AC/battery, lid open/closed, Wi-Fi/Ethernet, sleep/deep sleep, charger return, mobile off-LAN, relay down, both asleep, lost power/network, locked boot and stale reconnect.",
+          "when": "Read before choosing a host or trusting any timing, data-loss or recovery claim. In this build all rows are untested; no real hardware test was run.",
+          "how": "Evidence must be kind:'hardware', with the target modelId, architecture and buildArchitecture (x86_64 or universal for Intel) and passed:true. Synthetic evidence is always rejected as hardware evidence; model/architecture-mismatched evidence is recorded in reasons and leaves the row untested. Failed matching hardware evidence makes that model unsupported. Untested models keep every capability untested (closed).",
+          "prerequisites": "Own compatible build and own passing hardware evidence for the exact model and architecture. Apple Silicon evidence never fills an Intel row and Intel evidence never fills an Apple Silicon row.",
+          "scope": "Per-model isolation only: each row is upgraded solely by its own matching hardware evidence. No cross-model inference, no timing or data-loss estimate is derived; recoveryMs and dataLoss stay null until measured.",
+          "dataDestination": "Pure local computation over injected evidence; no hardware probe, device, network or storage action.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns the 70-row matrix with statuses untested|supported|unsupported, null timings/data loss where untested and reasons for rejected evidence. Nothing is measured or changed.",
+          "success": "Synthetic fixtures show a matching hardware result upgrades only its own model+architecture row, synthetic evidence never promotes, and mismatches leave rows untested. No real Intel evidence exists yet.",
+          "undo": "Nothing was written or measured; re-run with different injected evidence to evaluate again.",
+          "recovery": "Supply matching hardware evidence from the exact model/architecture (for example from the Intel MacBookPro16,1 build) or leave the row untested/Pending. Do not infer from Apple Silicon results.",
+          "irreversibility": "No irreversible action; the matrix is read-only reporting and never treats synthetic evidence as a real hardware pass."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "Apple Silicon arm64 hardware evidence for the M5 Pro upgrades only that model's row. The Intel MacBookPro16,1 x86_64 row stays untested with recoveryMs:null and dataLoss:null; a synthetic passed Intel fixture also leaves it untested."
+          }
+        ]
+      },
+      "ar": {
+        "title": "⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ والمصفوفة لكل موديل",
+        "plainAnswer": "⁨MacBookPro16⁩,1 (⁨Intel⁩ ⁨x86_64⁩) مرشّح ثانوي صريح محتاج ⁨build⁩ خاص متوافق ⁨x86_64⁩ ودليل عتاد ناجح خاص بيه؛ وعمره ما يورث سلوك ⁨Apple⁩ ⁨Silicon⁩. مصفوفة 5 موديلات × 14 سيناريو بتبدأ بـ 70 صف ⁨untested⁩ ومطابقة دليل العتاد بس هي اللي بترقّي صفها.",
+        "sections": {
+          "what": "⁨POWER_RECOVERY_MODELS⁩ فيها: ⁨macbook-pro-16-2019-intel⁩ (⁨MacBookPro16⁩,1، ⁨x86_64⁩، ⁨secondary-worker-candidate⁩)، ⁨macbook-pro-m5-pro⁩ (⁨arm64⁩، ⁨primary-worker-candidate⁩)، ⁨mac-mini-future⁩، ⁨linux-host-future⁩ و⁨windows-host-future⁩. ⁨buildPowerRecoveryMatrix⁩ بتطلع 5 موديلات × 14 سيناريو = 70 صف بتغطي ⁨AC⁩/بطارية، الغطاء مفتوح/مقفول، ⁨Wi-Fi⁩/إيثرنت، ⁨sleep/deep⁩ ⁨sleep⁩، رجوع الشاحن، موبايل برا ⁨LAN⁩، المرحّل واقع، الاتنين نايمين، ضياع الطاقة/الشبكة، إقلاع مقفول، وإعادة اتصال قديمة.",
+          "when": "اقراها قبل ما تختار جهاز أو تثق في أي زمن أو فقد بيانات أو تعافي. في الإصدار ده كل الصفوف ⁨untested⁩؛ ومفيش اختبار عتاد حقيقي اتعمل.",
+          "how": "الدليل لازم يكون ⁨kind⁩:'⁨hardware⁩' مع ⁨modelId⁩ المستهدف والمعمارية و⁨buildArchitecture⁩ (⁨x86_64⁩ أو ⁨universal⁩ لـ ⁨Intel⁩) و⁨passed:true⁩. الدليل الاصطناعي دايمًا بيترفض كدليل عتاد؛ والدليل غير المطابق للموديل/المعمارية بيتسجل في الأسباب والصف يفضل ⁨untested⁩. دليل عتاد مطابق فاشل بيخلي الموديل ⁨unsupported⁩. الموديلات ⁨untested⁩ بتفضل كل قدراتها ⁨untested⁩ (مقفولة).",
+          "prerequisites": "⁨build⁩ متوافق خاص بيك ودليل عتاد ناجح خاص بيك لنفس الموديل والمعمارية. دليل ⁨Apple⁩ ⁨Silicon⁩ عمره ما يملأ صف ⁨Intel⁩، ودليل ⁨Intel⁩ عمره ما يملأ صف ⁨Apple⁩ ⁨Silicon⁩.",
+          "scope": "عزل لكل موديل بس: كل صف بيترقّى بدليل عتاد مطابق خاص بيه. مفيش استنتاج بين الموديلات ومفيش تقدير زمن أو فقد بيانات؛ ⁨recoveryMs⁩ و⁨dataLoss⁩ بيفضلوا ⁨null⁩ لحد ما يتقاسوا.",
+          "dataDestination": "حساب نقي محلي على دليل محقون؛ مفيش فحص عتاد ولا جهاز ولا شبكة ولا تخزين.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع المصفوفة 70 صف بحالات ⁨untested⁩|⁨supported⁩|⁨unsupported⁩ و⁨timings/dataLoss⁩ ⁨null⁩ لو ⁨untested⁩ وأسباب للأدلة المرفوضة. مفيش حاجة بتتقاس أو تتغير.",
+          "success": "⁨fixtures⁩ اصطناعية بتورّي إن دليل عتاد مطابق بيرقّي صف الموديل والمعمارية بتاعه بس، والاصطناعي عمره ما بيرقّي، وعدم التطابق بيسيب الصفوف ⁨untested⁩. مفيش دليل ⁨Intel⁩ حقيقي لسه.",
+          "undo": "مفيش حاجة اتكتبت أو اتقاست؛ شغّل تاني بدليل محقون مختلف عشان تقيّم تاني.",
+          "recovery": "قدّم دليل عتاد مطابق من نفس الموديل/المعمارية (مثلًا من ⁨build⁩ الـ ⁨Intel⁩ ⁨MacBookPro16⁩,1) أو سيب الصف ⁨untested/Pending⁩. متستنتجش من نتايج ⁨Apple⁩ ⁨Silicon⁩.",
+          "irreversibility": "مفيش فعل لا رجعة فيه؛ المصفوفة تقرير للقراءة فقط وعمرها ما تعامل الدليل الاصطناعي كنجاح عتاد حقيقي."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "دليل عتاد ⁨Apple⁩ ⁨Silicon⁩ ⁨arm64⁩ لـ ⁨M5⁩ ⁨Pro⁩ بيرقّي صف الموديل ده بس. صف ⁨Intel⁩ ⁨MacBookPro16⁩,1 ⁨x86_64⁩ بيفضل ⁨untested⁩ مع ⁨recoveryMs:null⁩ و⁨dataLoss:null⁩؛ و⁨fixture⁩ ⁨Intel⁩ اصطناعي ناجح كمان بيسيبه ⁨untested⁩."
+          }
+        ]
+      }
+    }
+  },
+  'power-relay':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "relay",
+    "locales": {
+      "en": {
+        "title": "Trusted LAN relay, Wake-on-LAN and boot limits",
+        "plainAnswer": "Wake-from-sleep needs a trusted, independent, always-on LAN relay with a fresh heartbeat and no public ports. Relay availability or WoL never promises a cold boot, and boot is never promised without power.",
+        "sections": {
+          "what": "evaluateRelay reports supported, unsupported or untested. A relay is usable for wake only when it is trusted, independent, always-on, available, has a fresh heartbeat and exposes no public ports (for example kind independent-lan-relay). The relay path is the private LAN or private mobile transport; there are no public ports or port forwarding.",
+          "when": "Read before relying on wake. The model only evaluates an injected relay status; there is no live relay, socket or mobile connection in this build.",
+          "how": "Supply the relay facts with lastHeartbeatAt plus the injected clock. A relay with publicPortsExposed:true, untrusted, not independent, not always-on, unavailable or with a stale heartbeat is refused/untested. A trusted independent always-on fresh relay gives usableForWake:true only; wake still needs a sleeping host and a proven wake capability.",
+          "prerequisites": "Trusted independent always-on relay, fresh heartbeat, no public ports, and a host in sleep with supported WoL plus proven readiness. For cold boot, WoL is out of scope.",
+          "scope": "Relay evaluation and wake eligibility only. No public exposure, no remote shell, no login/FileVault bypass and no promise of boot without power.",
+          "dataDestination": "Pure local evaluation of injected relay status; no network probe, bind, port or socket is created.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns a frozen report with status, usableForWake and reasons. It never opens a port, sends a packet or changes a relay setting.",
+          "success": "Synthetic fixtures show only a trusted independent always-on fresh relay is usable and public/untrusted/unavailable/stale cases stay refused or untested. No real relay test was performed.",
+          "undo": "Nothing was changed; relay state is read from injected facts only.",
+          "recovery": "Make the relay trusted, independent, always-on, available and fresh; remove public ports. If the relay is unavailable or the host is asleep with no power, the honest state stays unreachable/sleep/untested — wait for an eligible state and re-evaluate.",
+          "irreversibility": "No irreversible action; WoL is not a cold boot and the model refuses to equate them."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A LAN relay is trusted and always-on but exposes a public port. evaluateRelay refuses it and usableForWake is false; a stale-heartbeat relay is untested. Neither case promises a boot."
+          }
+        ]
+      },
+      "ar": {
+        "title": "مرحّل ⁨LAN⁩ الموثوق و⁨Wake-on-LAN⁩ وحدود الإقلاع",
+        "plainAnswer": "الإيقاظ من السكون محتاج مرحّل ⁨LAN⁩ موثوق مستقل دائم التشغيل مع ⁨heartbeat⁩ طازج ومن غير منافذ عامة. توفر المرحّل أو ⁨WoL⁩ عمره ما يوعد بـ ⁨cold⁩ ⁨boot⁩، والإقلاع عمره ما يتوعد من غير طاقة.",
+        "sections": {
+          "what": "⁨evaluateRelay⁩ بيرجّع ⁨supported⁩ أو ⁨unsupported⁩ أو ⁨untested⁩. المرحّل يبقى صالح للإيقاظ بس لما يكون موثوق ومستقل ودائم التشغيل ومتاح و⁨heartbeat⁩ طازج ومن غير منافذ عامة (مثلًا ⁨kind⁩ ⁨independent-lan-relay⁩). مسار المرحّل هو ⁨LAN⁩ خاص أو ⁨mobile⁩ ⁨transport⁩ خاص؛ مفيش منافذ عامة ولا ⁨port⁩ ⁨forwarding⁩.",
+          "when": "اقراها قبل ما تعتمد على الإيقاظ. النموذج بيقيّم حالة مرحّل محقونة بس؛ مفيش مرحّل حي ولا ⁨socket⁩ ولا اتصال موبايل في الإصدار ده.",
+          "how": "قدّم ⁨facts⁩ المرحّل مع ⁨lastHeartbeatAt⁩ والساعة المحقونة. مرحّل فيه ⁨publicPortsExposed:true⁩ أو غير موثوق أو مش مستقل أو مش دائم التشغيل أو مش متاح أو ⁨heartbeat⁩ قديم بيترفض/يبقى ⁨untested⁩. المرحّل الموثوق المستقل الدائم الطازج بيدي ⁨usableForWake:true⁩ بس؛ والإيقاظ لسه محتاج جهاز نايم وقدرة إيقاظ مثبتة.",
+          "prerequisites": "مرحّل موثوق مستقل دائم التشغيل، ⁨heartbeat⁩ طازج، من غير منافذ عامة، وجهاز في السكون مع دعم ⁨WoL⁩ وجاهزية مثبتة. للإقلاع من إطفاء، ⁨WoL⁩ برا النطاق.",
+          "scope": "تقييم المرحّل وأهلية الإيقاظ بس. مفيش تعريض عام ولا ⁨remote⁩ ⁨shell⁩ ولا تخطي تسجيل الدخول/⁨FileVault⁩ ولا وعد إقلاع من غير طاقة.",
+          "dataDestination": "تقييم نقي محلي لحالة مرحّل محقونة؛ مفيش فحص شبكة ولا ⁨bind⁩ ولا منفذ ولا ⁨socket⁩ بيتعمل.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع تقرير مجمّد فيه ⁨status⁩ و⁨usableForWake⁩ وأسباب. عمره ما يفتح منفذ أو يبعت حزمة أو يغيّر إعداد مرحّل.",
+          "success": "⁨fixtures⁩ اصطناعية بتورّي إن المرحّل الموثوق المستقل الدائم الطازج بس هو الصالح وحالات العام/غير الموثوق/غير المتاح/القديم تفضل مرفوضة أو ⁨untested⁩. مفيش اختبار مرحّل حقيقي اتعمل.",
+          "undo": "مفيش حاجة اتغيرت؛ حالة المرحّل بتتقرا من ⁨facts⁩ محقونة بس.",
+          "recovery": "خلّي المرحّل موثوق ومستقل ودائم التشغيل ومتاح وطازج؛ وشيل المنافذ العامة. لو المرحّل مش متاح أو الجهاز نايم من غير طاقة، الحالة الأمينة تفضل ⁨unreachable/sleep/untested⁩ — استنى حالة مؤهّلة وأعد التقييم.",
+          "irreversibility": "مفيش فعل لا رجعة فيه؛ ⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩ والنموذج بيرفض يساويهم."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مرحّل ⁨LAN⁩ موثوق ودائم التشغيل بس بيعرّض منفذ عام. ⁨evaluateRelay⁩ بيرفضه و⁨usableForWake⁩ ⁨false⁩؛ ومرحّل بـ ⁨heartbeat⁩ قديم يبقى ⁨untested⁩. ولا حالة منهم بتوعد بإقلاع."
+          }
+        ]
+      }
+    }
+  },
+  'power-states':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "states",
+    "locales": {
+      "en": {
+        "title": "Power states: seven honest states",
+        "plainAnswer": "The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot.",
+        "sections": {
+          "what": "POWER_RECOVERY_STATES are unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready and confirmed_off. derivePowerState composes them from injected relay/host/heartbeat/health/wake-request/off facts and an injected clock. It also reports boot.canWakeFromSleep, boot.canColdBoot, wolIsColdBoot:false and guaranteesBoot:false.",
+          "when": "Read whenever a state badge or wake result is shown. The model only derives a state from injected observations; no live probe exists in this build.",
+          "how": "A wake request moves sleep → wake_requested (observation only) → booting → login_or_filevault_required → ready. ready requires a fresh authenticated:true, ok:true health check; confirmed_off requires fresh confirmation. A stale heartbeat is unreachable. A host with no power source cannot be promised to boot; login_or_filevault_required is never bypassed by restart, force or WoL.",
+          "prerequisites": "Injected observation facts and an injected clock (now). Missing/freshness-failing observations stay honest rather than defaulting to ready.",
+          "scope": "State derivation only for the supplied observation; no polling, sensor read, network probe or device action.",
+          "dataDestination": "Pure local computation over injected data; no network, device, account or storage access.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns a frozen report with state plus boot capabilities and reasons; it changes nothing and sends nothing.",
+          "success": "Synthetic fixtures cover all seven states, relay-down/both-asleep, stale heartbeat, authenticated health before ready, fresh confirmation for confirmed_off, and WoL ≠ cold boot. No real device state was observed.",
+          "undo": "Nothing changed; re-derive with fresh injected observations to get a new state.",
+          "recovery": "Fix the observation (fresh authenticated health for ready, fresh confirmation for confirmed_off), or wait for an allowed state. On relay down or both asleep the state stays honest — usually unreachable or sleep. Never force a bypass.",
+          "irreversibility": "No irreversible action; the derived state is read-only and WoL is never treated as cold boot or a boot guarantee."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A wake request is sent while the host is asleep; the derived state is wake_requested, not booting or ready. After a fresh authenticated:true, ok:true health check the state becomes ready; a stale heartbeat gives unreachable instead."
+          }
+        ]
+      },
+      "ar": {
+        "title": "حالات الطاقة: سبع حالات أمينة",
+        "plainAnswer": "النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩.",
+        "sections": {
+          "what": "⁨POWER_RECOVERY_STATES⁩ هي ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨derivePowerState⁩ بتكوّنها من ⁨facts⁩ مرحّل/جهاز/⁨heartbeat/health⁩/طلب إيقاظ/إطفاء محقونة مع ساعة محقونة. وبترجّع كمان ⁨boot.canWakeFromSleep⁩ و⁨boot.canColdBoot⁩ و⁨wolIsColdBoot:false⁩ و⁨guaranteesBoot:false⁩.",
+          "when": "اقراها وقت ما تظهر شارة حالة أو نتيجة إيقاظ. النموذج بيشتق الحالة من ملاحظات محقونة بس؛ مفيش فحص حي في الإصدار ده.",
+          "how": "طلب الإيقاظ بينقل ⁨sleep⁩ → ⁨wake_requested⁩ (ملاحظة بس) → ⁨booting⁩ → ⁨login_or_filevault_required⁩ → ⁨ready⁩. ⁨ready⁩ محتاجة فحص صحي طازج ⁨authenticated:true⁩, ⁨ok:true⁩؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج. ⁨heartbeat⁩ القديم يبقى ⁨unreachable⁩. الجهاز اللي من غير مصدر طاقة ما ينفعش يتوعد بالإقلاع؛ و⁨login_or_filevault_required⁩ عمره ما يتخطى بإعادة تشغيل أو ⁨force⁩ أو ⁨WoL⁩.",
+          "prerequisites": "⁨facts⁩ ملاحظة محقونة وساعة محقونة (⁨now⁩). الملاحظات الناقصة/غير الطازجة بتفضل أمينة بدل ما تتحول لـ ⁨ready⁩.",
+          "scope": "اشتقاق الحالة للملاحظة المقدمة بس؛ مفيش ⁨polling⁩ ولا قراءة حساس ولا فحص شبكة ولا فعل جهاز.",
+          "dataDestination": "حساب نقي محلي على بيانات محقونة؛ مفيش شبكة ولا جهاز ولا حساب ولا تخزين.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع تقرير مجمّد فيه الحالة وقدرات الإقلاع والأسباب؛ ما بيغيّرش حاجة وما بيبعتش حاجة.",
+          "success": "⁨fixtures⁩ اصطناعية بتغطي السبعة حالات، والمرحّل واقع/الاتنين نايمين، و⁨heartbeat⁩ قديم، والفحص الصحي الموثق قبل ⁨ready⁩، والتأكيد الطازج لـ ⁨confirmed_off⁩، و⁨WoL⁩ ≠ ⁨cold⁩ ⁨boot⁩. مفيش حالة جهاز حقيقية اتلاحظت.",
+          "undo": "مفيش حاجة اتغيرت؛ اشتق تاني بملاحظات محقونة طازجة عشان تجيب حالة جديدة.",
+          "recovery": "صلّح الملاحظة (فحص صحي موثق طازج لـ ⁨ready⁩، أو تأكيد طازج لـ ⁨confirmed_off⁩)، أو استنى حالة مسموحة. عند وقوع المرحّل أو نوم الاتنين الحالة تفضل أمينة — غالبًا ⁨unreachable⁩ أو ⁨sleep⁩. عمرك ما تفرض تخطيًا.",
+          "irreversibility": "مفيش فعل لا رجعة فيه؛ الحالة المشتقة للقراءة فقط و⁨WoL⁩ عمره ما يتعامل كـ ⁨cold⁩ ⁨boot⁩ أو ضمان إقلاع."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "طلب إيقاظ اتبعت والجهاز نايم؛ الحالة المشتقة ⁨wake_requested⁩، مش ⁨booting⁩ ولا ⁨ready⁩. بعد فحص صحي طازج ⁨authenticated:true⁩, ⁨ok:true⁩ الحالة تبقى ⁨ready⁩؛ و⁨heartbeat⁩ قديم يدي ⁨unreachable⁩ بدل كده."
           }
         ]
       }
@@ -2715,6 +3608,12 @@ export const CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS = deepFreeze({
   'rich.response.copy': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'copy-export' },
   'rich.response.columns': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'columns' },
   'rich.response.bidi': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'bidi-accessibility' },
+  'settings.account-security.grant-consent': { articleId: 'account-security', slug: 'account-security', anchor: 'grant-consent' },
+  'settings.account-security.withdraw-consent': { articleId: 'account-security', slug: 'account-security', anchor: 'withdraw-consent' },
+  'settings.account-security.revoke': { articleId: 'account-security', slug: 'account-security', anchor: 'revoke-delete' },
+  'settings.account-security.delete': { articleId: 'account-security', slug: 'account-security', anchor: 'revoke-delete' },
+  'settings.account-security.recent-auth': { articleId: 'account-security', slug: 'account-security', anchor: 'status-and-recent-auth' },
+  'settings.account-security.terminal': { articleId: 'account-security', slug: 'account-security', anchor: 'terminal-signed-out' },
 });
 
 function articleRefForEntry(helpId, content) {
@@ -2806,6 +3705,54 @@ const ENTRY_DEFINITIONS = [
   { helpId: 'rich.response.copy', kind: 'control', surface: 'chat', control: 'rich-response', action: 'copy', tier: 'routine', contentId: 'rich-responses' },
   { helpId: 'rich.response.columns', kind: 'control', surface: 'chat', control: 'rich-response', action: 'columns', tier: 'routine', contentId: 'rich-responses' },
   { helpId: 'rich.response.bidi', kind: 'control', surface: 'chat', control: 'rich-response', action: 'bidi', tier: 'routine', contentId: 'rich-responses' },
+  // Account security — metadata-only contextual helpIds (Settings → Account security; DOM hooks in the next slice).
+  { helpId: 'settings.account-security', kind: 'control', surface: 'settings.account-security', control: 'account-security', tier: 'consequential', contentId: 'account-security' },
+  { helpId: 'settings.account-security.grant-consent', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'grant-consent', tier: 'consequential', contentId: 'account-security-grant-consent' },
+  { helpId: 'settings.account-security.withdraw-consent', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'withdraw-consent', tier: 'consequential', contentId: 'account-security-withdraw-consent' },
+  { helpId: 'settings.account-security.revoke', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'revoke', tier: 'consequential', contentId: 'account-security-revoke' },
+  { helpId: 'settings.account-security.delete', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'delete', tier: 'consequential', contentId: 'account-security-delete' },
+  { helpId: 'settings.account-security.recent-auth', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'recent-auth', tier: 'consequential', contentId: 'account-security-recent-auth' },
+  { helpId: 'settings.account-security.terminal', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'terminal', tier: 'consequential', contentId: 'account-security-terminal' },
+  // Device Power & Recovery — metadata-only contextual helpIds for the pure synthetic PWR model (SW-621 PWR-10; DOM hooks in the next slice).
+  { helpId: 'surface.power-recovery', kind: 'surface', surface: 'power-recovery', tier: 'routine', contentId: 'power-panel' },
+  { helpId: 'power-recovery.panel', kind: 'control', surface: 'power-recovery', control: 'panel', tier: 'routine', contentId: 'power-panel' },
+  { helpId: 'power-recovery.readiness', kind: 'control', surface: 'power-recovery', control: 'readiness', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.architecture', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'architecture', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.os_security', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'os-security', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.agents', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'agents', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.tools', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'tools', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.battery_health', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'battery-health', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.ac_power', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'ac-power', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.thermal_resource', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'thermal-resource', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.network_adapter', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'network-adapter', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.wake_settings', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'wake-settings', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.lid', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'lid', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.login_filevault', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'login-filevault', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.independent_relay', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'independent-relay', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.capabilities', kind: 'control', surface: 'power-recovery', control: 'capabilities', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.wake', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'wake', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.ac_restore', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'ac-restore', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.keep_awake', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'keep-awake', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.lock', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'lock', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.sleep', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'sleep', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.restart', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'restart', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.shutdown', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'shutdown', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.diagnostics', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'diagnostics', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.workload_transfer', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'workload-transfer', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.thresholds', kind: 'control', surface: 'power-recovery', control: 'thresholds', tier: 'consequential', contentId: 'power-thresholds' },
+  { helpId: 'power-recovery.transfer', kind: 'control', surface: 'power-recovery', control: 'transfer', tier: 'consequential', contentId: 'power-transfer' },
+  { helpId: 'power-recovery.account-isolation', kind: 'control', surface: 'power-recovery', control: 'account-isolation', tier: 'consequential', contentId: 'power-account-isolation' },
+  { helpId: 'power-recovery.matrix', kind: 'control', surface: 'power-recovery', control: 'matrix', tier: 'routine', contentId: 'power-intel-matrix' },
+  { helpId: 'power-recovery.matrix.intel', kind: 'control', surface: 'power-recovery', control: 'matrix', action: 'intel', tier: 'routine', contentId: 'power-intel-matrix' },
+  { helpId: 'power-recovery.relay', kind: 'control', surface: 'power-recovery', control: 'relay', tier: 'routine', contentId: 'power-relay' },
+  { helpId: 'power-recovery.states', kind: 'control', surface: 'power-recovery', control: 'states', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.unreachable', kind: 'control', surface: 'power-recovery', control: 'state', action: 'unreachable', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.sleep', kind: 'control', surface: 'power-recovery', control: 'state', action: 'sleep', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.wake_requested', kind: 'control', surface: 'power-recovery', control: 'state', action: 'wake-requested', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.booting', kind: 'control', surface: 'power-recovery', control: 'state', action: 'booting', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.login_or_filevault_required', kind: 'control', surface: 'power-recovery', control: 'state', action: 'login-or-filevault-required', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.ready', kind: 'control', surface: 'power-recovery', control: 'state', action: 'ready', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.confirmed_off', kind: 'control', surface: 'power-recovery', control: 'state', action: 'confirmed-off', tier: 'routine', contentId: 'power-states' },
 ];
 
 export const CONTEXTUAL_HELP_ENTRIES = deepFreeze(ENTRY_DEFINITIONS);

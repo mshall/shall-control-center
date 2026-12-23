@@ -22,11 +22,12 @@ import {
   SIDEBAR_PREFERENCES_KEY, resolveSidebarKey, sidebarDrawerReducer,
   createSidebarDrawerState, resolveSidebarDrawerFocus,
 } from './sidebarModel.js';
-import { createWorkspaceTreeModel } from './workspaceTree.js';
+import { createWorkspaceTreeModel, planTreeMove } from './workspaceTree.js';
 import {
   TREE_UI_VIEW_IDS, renderWorkspaceTreePaneHtml, renderWorkspaceTreeMenuHtml, renderWorkspaceTreeImpactDialogHtml,
   renderWorkspaceTreeMoveDialogHtml, renderWorkspaceTreeTextDialogHtml, renderWorkspaceTreeAppearanceDialogHtml,
   treeMenuItems, treeMoveTargets, treeVisibleKeys, treeRovingKey, workspaceTreeActiveKey,
+  planTreeDrop, orderTreePins, reorderTreePinKeys, TREE_DROP_REASON_KEYS,
 } from './workspaceTreeUi.js';
 // V7-A1-06 (SW-586): real rich renderer modules served at /v3/render/*.js plus
 // browser-safe wiring helpers served at /v3/richResponses.js.
@@ -317,6 +318,7 @@ const UI_TEXT_AR = {
   accountTerminalSignInDisabled: 'تسجيل الدخول معطّل',
   accountTerminalHeader: 'الحساب مغلق',
   accountTerminalHeaderSub: 'هذا الحساب لم يعد قادراً على تسجيل الدخول',
+  authHelpDiagnostics: 'المساعدة وتشخيصات الاتصال',
   // SW-604 (W598-F2) — Steer queue button/dialog/notices.
   steerButton: 'توجيه…',
   steerButtonAriaPrefix: 'توجيه الطلب المعلّق',
@@ -347,6 +349,195 @@ const UI_TEXT_AR = {
   steerSuccessToast: 'سُجّل إرشاد التوجيه — لم يبدأ هذا الطلب ولم يتوقف ولم يُستأنف.',
   steerBlockedToast: 'سُجّل إرشاد التوجيه — ما زال الإيقاف يحجب الإرسال.',
   steerDismissQueueNotice: 'إخفاء تنبيه الطابور',
+  // SW-610 — unified workspace tree chrome, rows, smart views, statuses,
+  // menus, dialogs, notices and pointer drag/drop announcements. English is
+  // the fallback in workspaceTreeUi.js / v3-client.js.
+  wtPaneTitle: 'شجرة مساحة العمل',
+  wtPaneAria: 'شجرة مساحة العمل',
+  wtLoading: 'جارٍ تحميل شجرة مساحة العمل…',
+  wtRevWord: 'مراجعة',
+  wtRevTitle: 'مراجعة محتوى الشجرة',
+  wtRefresh: 'تحديث شجرة مساحة العمل',
+  wtDestinationKicker: 'الوجهة الحالية',
+  wtDestinationNote: 'الإرسال هنا يستخدم المشروع والمحادثة الحاليّين.',
+  wtDestinationNoWorkspace: 'لم تُختر مساحة عمل — اختر واحدة قبل الإرسال.',
+  wtDestinationNoProject: 'لم يُختر مشروع — لا يمكن إرسال الطلبات حتى تفتح مشروعاً.',
+  wtDestinationArchived: 'مؤرشف — استعد هذا العنصر قبل إرسال عمل جديد.',
+  wtNewChat: 'محادثة جديدة',
+  wtNoWorkspace: 'بلا مساحة عمل',
+  wtCrumbSep: ' ‹ ',
+  wtScopeLabel: 'نطاق الشجرة',
+  wtViewAll: 'كل مساحات العمل',
+  wtViewRecent: 'الأحدث',
+  wtViewRunning: 'قيد التشغيل الآن',
+  wtViewAttention: 'يحتاج انتباهي',
+  wtViewBlocked: 'محجوب',
+  wtViewFavorites: 'المفضلة',
+  wtViewScheduled: 'المجدولة',
+  wtViewArchived: 'المؤرشفة',
+  wtSmartViews: 'العروض الذكية',
+  wtSmartTitle: '{label}: {count} عنصراً',
+  wtSmartEmpty: '{label}: لا عناصر',
+  wtSmartUnavailable: 'العرض الذكي غير متاح',
+  wtEmptyTree: 'لا توجد مساحة عمل متاحة في نطاق الشجرة هذا بعد.',
+  wtKindWorkspace: 'مساحة عمل',
+  wtKindProject: 'مشروع',
+  wtKindRepo: 'مستودع',
+  wtKindFolder: 'مجلد',
+  wtKindChat: 'محادثة',
+  wtArchived: 'مؤرشف',
+  wtArchivedTitle: 'مؤرشف — استعده قبل عمل جديد',
+  wtArchivedSuffix: ' (مؤرشف)',
+  wtPinned: 'المثبّتة',
+  wtPinnedSuffix: ' · مثبّت',
+  wtPinnedAria: 'العناصر المثبّتة — تُحتسب مرة واحدة',
+  wtPinChipTitle: '{kind}: {label}',
+  wtOpenPinned: 'افتح {kind} المثبّت: {label}',
+  wtUnpinAria: 'إلغاء تثبيت {label}',
+  wtCollapse: 'طيّ {label}',
+  wtExpand: 'توسيع {label}',
+  wtMoreActionsFor: 'إجراءات أخرى لـ',
+  wtActionsFor: 'إجراءات {label}',
+  wtUnavailable: 'غير متاح',
+  wtModeChat: 'الدردشة',
+  wtModeCode: 'الكود',
+  wtModeGame: 'استوديو الألعاب',
+  wtPaneModeAria: 'وضع اللوحة',
+  wtModePaneTitle: 'وضع اللوحة: {mode}',
+  wtModeDisabledTitle: '{mode} معطّل في الإعدادات — تُبقي هذه اللوحة وضعها الحالي حتى تبدّله.',
+  wtModeWarning: 'وضع هذه اللوحة ({mode}) معطّل في الإعدادات. تبقى على ذلك الوضع؛ بدّل صراحةً إلى وضع مفعّل.',
+  wtStatusInProgress: 'قيد التقدّم',
+  wtStatusDone: 'منجز',
+  wtStatusBlocked: 'محجوب',
+  wtStatusPending: 'قيد الانتظار',
+  wtStatusActionNeeded: 'يتطلب إجراءً',
+  wtStatusPaused: 'متوقف مؤقتاً',
+  wtStatusResponsible: 'المسؤول',
+  wtYou: 'أنت',
+  wtMenuOpen: 'فتح',
+  wtMenuRestore: 'استعادة',
+  wtMenuPin: 'تثبيت',
+  wtMenuUnpin: 'إلغاء التثبيت',
+  wtMenuFavorite: 'إضافة إلى المفضلة',
+  wtMenuUnfavorite: 'إزالة من المفضلة',
+  wtMenuRename: 'إعادة تسمية…',
+  wtMenuAppearance: 'تغيير الأيقونة / اللون…',
+  wtMenuNewFolder: 'مجلد جديد هنا…',
+  wtMenuNewChat: 'محادثة جديدة هنا…',
+  wtMenuNewProjectChat: 'محادثة مشروع جديدة…',
+  wtMenuMove: 'نقل إلى…',
+  wtMenuArchive: 'أرشفة…',
+  wtMenuTrash: 'نقل إلى المهملات…',
+  wtMenuArchiveWorkspace: 'أرشفة مساحة العمل…',
+  wtMenuCopyLink: 'نسخ الرابط',
+  wtMoveDisabledArchived: 'استعد العنصر قبل نقله.',
+  wtMoveTitle: 'نقل «{label}» إلى…',
+  wtMoveDescription: 'اختر أباً صالحاً. تُستبعد العناصر المؤرشفة والعنصر نفسه وشجرته الفرعية. تُعرض معاينة أثر قبل نقل أي شيء.',
+  wtMoveDestination: 'وجهة النقل',
+  wtMoveNone: 'لا توجد وجهة صالحة.',
+  wtMoveHere: 'انقل إلى هنا',
+  wtCancel: 'إلغاء',
+  wtAnotherWorkspace: ' · مساحة عمل أخرى',
+  wtCurrentParent: ' · الحالي',
+  wtImpactVerbTrash: 'نقل إلى المهملات',
+  wtImpactVerbMove: 'نقل',
+  wtImpactVerbArchive: 'أرشفة',
+  wtImpactTitle: '{verb} «{label}»؟',
+  wtImpactDescription: 'هذه معاينة أثر حقيقية من الصفوف الحالية. لم يتغيّر شيء بعد. العدّادات: العمل النشط، السجل، الذاكرة، الأذونات، التبعيات.',
+  wtImpactActiveWork: 'العمل النشط',
+  wtImpactRunningRuns: 'تشغيلات قيد التشغيل',
+  wtImpactQueued: 'في الانتظار',
+  wtImpactActiveSchedules: 'جداول نشطة',
+  wtImpactHistory: 'السجل',
+  wtImpactPromptRuns: 'تشغيلات الطلبات',
+  wtImpactMemory: 'الذاكرة',
+  wtImpactMemoryEntries: 'مدخلات ذاكرة',
+  wtImpactPermissions: 'الأذونات',
+  wtImpactActiveGrants: 'منح نشطة',
+  wtImpactDependencies: 'التبعيات',
+  wtImpactDependencyLinks: 'روابط التبعيات',
+  wtImpactDecision: 'إبقاء العمل النشط الحالي قيد التشغيل',
+  wtImpactDecisionHelp: 'مؤكَّد: تستمر التشغيلات والجداول الحالية بلا تغيير. هذا لا يوقف أو يؤجّل أي شيء. الإيقاف/التأجيل غير موصول بعد، لذا «الإبقاء» هو القرار المتاح الوحيد.',
+  wtImpactNoActive: 'لا تشغيلات أو جداول نشطة محتسبة لهذا العنصر.',
+  wtNewName: 'اسم جديد',
+  wtNameLabel: 'الاسم',
+  wtSave: 'حفظ',
+  wtCreate: 'إنشاء',
+  wtRenameConfirm: 'إعادة التسمية',
+  wtRenameTitle: 'إعادة تسمية «{label}»',
+  wtNewFolderTitle: 'مجلد جديد هنا',
+  wtNewChatTitle: 'محادثة جديدة هنا',
+  wtNewProjectChatTitle: 'محادثة مشروع جديدة',
+  wtNewFolderHint: 'يُنشأ المجلد داخل العنصر المختار.',
+  wtNewChatHint: 'تعيش المحادثة العامة في جذر مساحة العمل (بلا مستودع). تُحفظ بياناتها الوصفية؛ ولم تُوصَل نصوص الرسائل بعد.',
+  wtNewProjectChatHint: 'تنتمي محادثة المشروع إلى هذا المشروع وتُستخدم وجهةً للمحادثة.',
+  wtAppearanceTitle: 'الأيقونة واللون — {label}',
+  wtAppearanceDesc: 'رمز أيقونة قصير بأحرف صغيرة ولون تمييز من اللوحة (أو #rrggbb). اتركه فارغاً للمسح.',
+  wtIconToken: 'رمز الأيقونة',
+  wtAccent: 'لون التمييز',
+  wtCustomAccent: 'لون تمييز مخصص (#rrggbb، اختياري)',
+  wtSaveAppearance: 'حفظ المظهر',
+  wtAccentDefault: 'افتراضي',
+  wtAccentBlue: 'أزرق',
+  wtAccentGreen: 'أخضر',
+  wtAccentAmber: 'كهرماني',
+  wtAccentRose: 'وردي',
+  wtAccentViolet: 'بنفسجي',
+  wtUndo: 'تراجع',
+  wtTrashedItem: 'نُقل «{label}» إلى المهملات.',
+  wtItemFallback: 'العنصر',
+  wtNoticeModeDisabled: '{mode} معطّل في الإعدادات — تُبقي هذه اللوحة وضعها الحالي.',
+  wtNoticeArchivedOpen: '«{label}» مؤرشف. استعده قبل فتحه.',
+  wtNoticeGeneralChatOpened: 'فُتحت «{label}» — تُخزَّن المحادثات العامة بياناتٍ وصفية فقط؛ ولم تُوصَل نصوص الرسائل بعد.',
+  wtNoticeProjectUnavailable: 'لم يعد هذا المشروع متاحاً في مساحة العمل هذه.',
+  wtNoticeLinkCopied: 'نُسخ الرابط.',
+  wtNoticeClipboardUnavailable: 'الحافظة غير متاحة — {link}',
+  wtLoadError: 'تعذّر تحميل شجرة مساحة العمل: {message}',
+  wtNoticeReloaded: 'تغيّرت شجرة مساحة العمل في مكان آخر — أُعيد التحميل مع إبقاء اختيارك وتوسيعك الأخيرين.',
+  wtNoticePreviewStale: 'كانت تلك المعاينة قديمة. أُعيد عرض أرقام الأثر المحدّثة.',
+  wtActionFailed: 'فشل إجراء شجرة مساحة العمل.',
+  wtNoticeTrashed: 'نُقل «{label}» إلى المهملات. تراجع خلال 10 ثوانٍ أو من مدخل المهملات.',
+  wtNoticeMoved: 'نُقل «{label}».',
+  wtNoticeArchived: 'أُرشف «{label}». أُبقي العمل الموجود كما اخترت؛ ولم يُوقف شيء.',
+  wtNoticeUndoTrash: 'أُعيد العنصر من المهملات.',
+  wtNoticeEnterName: 'أدخل اسماً.',
+  wtNoticeCreatedFolder: 'أُنشئ مجلد «{name}».',
+  wtNoticeCreatedChat: 'أُنشئت محادثة «{name}».',
+  wtNoticeRenamed: 'أُعيدت التسمية إلى «{name}».',
+  wtNoticeAppearance: 'حُدّثت الأيقونة واللون.',
+  wtNoticeRestored: 'استُعيد «{label}». لم يُستأنف أو يُفتح شيء تلقائياً.',
+  wtNoticeUnpinned: 'أُلغي تثبيت «{label}».',
+  wtNoticePinned: 'ثُبّت «{label}».',
+  wtNoticeUnfavorited: 'أُزيل «{label}» من المفضلة.',
+  wtNoticeFavorited: 'أُضيف «{label}» إلى المفضلة.',
+  wtNoticeSendArchived: 'هذه الوجهة مؤرشفة. استعدها قبل إرسال عمل جديد.',
+  wtDndMoved: 'نُقل «{label}» إلى {parent}.',
+  wtDndReordered: 'أُعيد ترتيب «{label}».',
+  wtDndRolledBack: 'تعذّر نقل «{label}»: {reason}. أُعيدت الشجرة — لم يتغيّر شيء.',
+  wtDndRolledBackRevision: 'تغيّرت شجرة مساحة العمل في مكان آخر — أُلغي نقل «{label}» وعُرضت أحدث شجرة.',
+  wtDndCancelled: 'أُلغي النقل.',
+  wtDndPickup: 'تسحب «{label}». للإفلات اختر وجهة صالحة؛ وللوحة المفاتيح استخدم «نقل إلى…» من قائمة الإجراءات.',
+  wtDndPreviewExpanded: 'وُسّع «{label}» للمعاينة مؤقتاً.',
+  wtDndInvalidTarget: 'لا يمكن الإفلات هنا',
+  wtDndCrossPreview: 'النقل إلى مساحة عمل أخرى يحتاج معاينة أثر — راجعها قبل التأكيد.',
+  wtDndReasonSelf: 'لا يمكن نقل العنصر إلى نفسه',
+  wtDndReasonCycle: 'لا يمكن نقل عنصر داخل شجرته الفرعية',
+  wtDndReasonArchived: 'لا يمكن للعناصر المؤرشفة أن تستقبل عملاً أو أن تُنقل',
+  wtDndReasonInvalidParent: 'هذا العنصر لا يصلح أباً لهذا النوع',
+  wtDndReasonRepoProject: 'لا يمكن نقل المستودع خارج مشروعه الأصلي',
+  wtDndReasonDuplicate: 'يوجد هناك عنصر شقيق بالاسم نفسه',
+  wtDndReasonCrossUnsupported: 'هذا النوع لا يعبر حدود مساحة العمل',
+  wtDndReasonWorkspace: 'لا يمكن نقل مساحة العمل',
+  wtDndReasonGeneric: 'رفض الخادم النقل',
+  wtDndReasonStale: 'تغيّرت الشجرة منذ بدء السحب',
+  wtDndReasonActiveWork: 'العمل النشط يحتاج قرار إبقاء صريح',
+  wtPinReordered: 'نُقل التثبيت «{label}» إلى الموضع {position} من {total}.',
+  wtPinReorderHint: 'اسحب التثبيت لإعادة ترتيبه',
+  wtPreviewRefreshed: 'كانت تلك المعاينة لمراجعة أخرى — هذه هي الأرقام المحدّثة.',
+  wtDialogActionFailed: 'فشل الإجراء.',
+  wtPinReorderAria: 'اسحب {label} لإعادة ترتيب التثبيتات',
+  wtPinReorderLabel: 'ترتيب التثبيت',
+  wtDragHint: 'اسحب للنقل',
 };
 const NAV = [
   { id: 'home', label: 'Home', icon: '⌂' },
@@ -911,6 +1102,7 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
   }
   syncQuickControls();
   if (typeof refreshHelpOpenerLabels === 'function') refreshHelpOpenerLabels();
+  if (typeof workspaceTreeUiAvailable === 'function' && workspaceTreeUiAvailable()) renderWorkspaceTree();
 }
 // ---------------------------------------------------------------------------
 // V7-A1-06 — unified workspace tree pane (one tree: workspace → projects /
@@ -921,10 +1113,15 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
 // ---------------------------------------------------------------------------
 const WORKSPACE_TREE_WINDOW_KEY = 'shall.v3.workspaceTree.windowId';
 const WORKSPACE_TREE_SCROLL_KEY = 'shall.v3.workspaceTree.scroll';
+const WORKSPACE_TREE_PIN_ORDER_KEY = 'shall.v3.workspaceTree.pinOrder';
+const WORKSPACE_TREE_DRAG_THRESHOLD = 6;
+const WORKSPACE_TREE_HOVER_EXPAND_MS = 600;
 let workspaceTreeModuleReady = null;
 let workspaceTreeState = null;
 let workspaceTreeListenersBound = false;
 let workspaceTreePointer = null;
+let workspaceTreeDrag = null;
+let workspaceTreePinDrag = null;
 
 function workspaceTreeUiAvailable() {
   if (workspaceTreeModuleReady === null) {
@@ -944,6 +1141,7 @@ function workspaceTreeStoreState() {
       view: 'all_workspaces', focusKey: null, menuKey: null,
       notice: null, error: null, noticeTimer: null, undo: null, undoTimer: null,
       dialog: null, requestSeq: 0, typeahead: '', typeaheadAt: 0, suppressOpen: null,
+      live: null, suppressClick: false, pinOrder: null, optimistic: null, dnd: null,
     };
   }
   if (!workspaceTreeState.windowId) {
@@ -1014,7 +1212,7 @@ function workspaceTreeMenuMarkup() {
   if (!wt.menuKey || !model || !model.index) return '';
   const node = model.index[wt.menuKey];
   if (!node) return '';
-  return renderWorkspaceTreeMenuHtml(node, treeMenuItems(node, {}), {});
+  return renderWorkspaceTreeMenuHtml(node, treeMenuItems(node, { t: uiText }), { t: uiText });
 }
 
 function workspaceTreePositionMenu() {
@@ -1028,16 +1226,35 @@ function workspaceTreePositionMenu() {
   if (!row || typeof row.getBoundingClientRect !== 'function') return;
   const rect = row.getBoundingClientRect();
   const available = (typeof window !== 'undefined' && window.innerWidth) || 1024;
+  let width = 248;
+  try {
+    const measured = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
+    if (measured && Number.isFinite(measured.width) && measured.width > 0) width = measured.width;
+  } catch { /* measured width is best-effort */ }
+  const targetLeft = Math.max(8, Math.min(Math.round(rect.left), Math.max(8, available - width - 8)));
+  const targetTop = Math.round(rect.bottom + 4);
   menu.style.position = 'fixed';
-  menu.style.top = `${Math.round(rect.bottom + 4)}px`;
-  menu.style.left = `${Math.max(8, Math.min(Math.round(rect.left), available - 248))}px`;
+  menu.style.top = `${targetTop}px`;
+  menu.style.left = `${targetLeft}px`;
+  // A transformed ancestor (the mobile slide-in drawer) becomes the containing
+  // block for position:fixed. Measure where the menu actually landed and
+  // correct by the offset so it stays inside the viewport (RTL included).
+  try {
+    const placed = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
+    if (placed && placed.width > 0) {
+      const dx = targetLeft - placed.left;
+      const dy = targetTop - placed.top;
+      if (Math.abs(dx) > 0.5) menu.style.left = `${Math.round((Number.parseFloat(menu.style.left) || 0) + dx)}px`;
+      if (Math.abs(dy) > 0.5) menu.style.top = `${Math.round((Number.parseFloat(menu.style.top) || 0) + dy)}px`;
+    }
+  } catch { /* placement correction is best-effort */ }
 }
 
 function workspaceTreeFocusMenu() {
   const host = $('#v3-workspace-tree-host');
   if (!host || typeof host.querySelector !== 'function') return;
   const first = host.querySelector('[data-tree-menu] [data-tree-action]:not([disabled])');
-  if (first && typeof first.focus === 'function') { try { first.focus(); } catch { /* focus optional */ } }
+  if (first && typeof first.focus === 'function') { try { first.focus({ preventScroll: true }); } catch { /* focus optional */ } }
 }
 
 function workspaceTreeFocusRow(key) {
@@ -1045,7 +1262,7 @@ function workspaceTreeFocusRow(key) {
   if (!host || !key || typeof host.querySelector !== 'function') return false;
   const safe = String(key).replace(/["\\]/g, '\\$&');
   const el = host.querySelector(`[data-tree-row-target="${safe}"]`) || host.querySelector(`[data-tree-open="${safe}"]`);
-  if (el && typeof el.focus === 'function') { try { el.focus(); } catch { return false; } return true; }
+  if (el && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch { return false; } return true; }
   return false;
 }
 
@@ -1062,10 +1279,13 @@ function renderWorkspaceTree() {
     const openTarget = focused.closest('[data-tree-open]');
     const toggle = focused.closest('[data-tree-toggle]');
     const more = focused.closest('[data-tree-more]');
+    const unpin = focused.closest('[data-tree-unpin]');
     if (openTarget && openTarget.dataset) restoreKey = openTarget.dataset.treeOpen;
     else if (toggle && toggle.dataset) restoreKey = toggle.dataset.treeToggle;
     else if (more && more.dataset) restoreKey = more.dataset.treeMore;
+    else if (unpin && unpin.dataset) restoreKey = unpin.dataset.treeUnpin;
   }
+  const dnd = wt.dnd;
   const html = renderWorkspaceTreePaneHtml(model, {
     view: wt.view,
     route,
@@ -1075,13 +1295,21 @@ function renderWorkspaceTree() {
     menu: Boolean(wt.menuKey),
     menuHtml: workspaceTreeMenuMarkup(),
     notice: wt.notice, error: wt.error, undo: wt.undo, busy: wt.busy || wt.loading,
+    live: wt.live,
+    t: uiText,
+    previewExpanded: dnd && Array.isArray(dnd.previewExpanded) ? dnd.previewExpanded : [],
+    draggingKey: dnd && dnd.phase === 'dragging' ? dnd.key : null,
+    drop: workspaceTreeDropMarkup(dnd),
+    pinOrder: workspaceTreeLoadPinOrder(),
   });
   if (host.__wtHtml === html) return;
   host.__wtHtml = html;
+  const previousScroll = Number(host.scrollTop) || 0;
   host.innerHTML = html;
   workspaceTreeRestoreScroll(host);
+  if (previousScroll > 0 && typeof host.scrollTop === 'number') host.scrollTop = previousScroll;
   if (wt.menuKey) { workspaceTreePositionMenu(); workspaceTreeFocusMenu(); }
-  else if (restoreKey) workspaceTreeFocusRow(restoreKey);
+  else if (restoreKey && !(wt.dnd && wt.dnd.phase === 'dragging')) workspaceTreeFocusRow(restoreKey);
 }
 
 async function loadWorkspaceTree(options = {}) {
@@ -1098,7 +1326,7 @@ async function loadWorkspaceTree(options = {}) {
     workspaceTreeBuildModel();
     return wt.model;
   } catch (error) {
-    if (seq === wt.requestSeq) wt.error = 'Could not load the workspace tree: ' + ((error && error.message) || 'unknown error');
+    if (seq === wt.requestSeq) wt.error = uiTextFmt('wtLoadError', 'Could not load the workspace tree: {message}', { message: (error && error.message) || 'unknown error' });
     return null;
   } finally {
     if (seq === wt.requestSeq) { wt.loading = false; renderWorkspaceTree(); }
@@ -1125,12 +1353,12 @@ async function workspaceTreeCall(operation, body, options = {}) {
     wt.busy = false;
     const code = error && error.data ? error.data.code : null;
     if (code === 'workspace-tree/revision-conflict' || code === 'workspace-tree/window-revision-conflict') {
-      wt.notice = 'The workspace tree changed elsewhere — reloaded with your latest selection and expansion kept.';
+      wt.notice = uiText('wtNoticeReloaded', 'The workspace tree changed elsewhere — reloaded with your latest selection and expansion kept.');
       await loadWorkspaceTree({ silent: true });
     } else if (code === 'workspace-tree/impact-acknowledgement-required') {
-      wt.notice = 'That preview was out of date. The refreshed impact numbers are shown again.';
+      wt.notice = uiText('wtNoticePreviewStale', 'That preview was out of date. The refreshed impact numbers are shown again.');
     } else if (!options.silentError) {
-      wt.error = (error && error.message) || 'Workspace tree action failed.';
+      wt.error = (error && error.message) || uiText('wtActionFailed', 'Workspace tree action failed.');
       if (typeof toast === 'function') toast(wt.error);
     }
     return { __error: true, code, error };
@@ -1181,7 +1409,7 @@ function workspaceTreeSetMode(mode) {
   const wt = workspaceTreeStoreState();
   const model = wt.model; if (!model) return;
   if (!(model.enabledModes || []).includes(mode)) {
-    workspaceTreeSetNotice(`${mode} is disabled in Settings — this pane keeps its current mode.`);
+    workspaceTreeSetNotice(uiTextFmt('wtNoticeModeDisabled', '{mode} is disabled in Settings — this pane keeps its current mode.', { mode: workspaceTreeModeName(mode) }));
     return;
   }
   if (model.mode === mode) return;
@@ -1194,7 +1422,7 @@ async function workspaceTreeOpen(key) {
   const node = model && model.index ? model.index[key] : null;
   if (!node) return;
   wt.focusKey = key; wt.menuKey = null;
-  if (node.archived) { workspaceTreeSetNotice(`“${node.label}” is archived. Restore it before opening.`); return; }
+  if (node.archived) { workspaceTreeSetNotice(uiTextFmt('wtNoticeArchivedOpen', '“{label}” is archived. Restore it before opening.', { label: node.label })); return; }
   const raw = (wt.snapshot && Array.isArray(wt.snapshot.items) ? wt.snapshot.items : []).find((item) => item && item.key === key) || null;
   const reopened = await workspaceTreeCall('reopen', { key, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
   if (!reopened || reopened.__error) return;
@@ -1217,7 +1445,7 @@ async function workspaceTreeOpen(key) {
   }
   if (node.kind === 'chat') {
     if (!raw || raw.source === 'general_chat' || !raw.projectId) {
-      workspaceTreeSetNotice(`Opened “${node.label}” — general chats store metadata only; message bodies are not wired yet.`);
+      workspaceTreeSetNotice(uiTextFmt('wtNoticeGeneralChatOpened', 'Opened “{label}” — general chats store metadata only; message bodies are not wired yet.', { label: node.label }));
       return;
     }
     if (nav.route.workspaceId !== node.workspaceId) {
@@ -1226,7 +1454,7 @@ async function workspaceTreeOpen(key) {
     }
     if (nav.route.projectId !== raw.projectId) {
       await loadProjectsForWorkspace(node.workspaceId);
-      if (!(state.projects || []).some((project) => project.id === raw.projectId)) { workspaceTreeSetNotice('That project is no longer available in this workspace.'); return; }
+      if (!(state.projects || []).some((project) => project.id === raw.projectId)) { workspaceTreeSetNotice(uiText('wtNoticeProjectUnavailable', 'That project is no longer available in this workspace.')); return; }
       const selected = await navigateAction({ type: 'switchProject', projectId: raw.projectId, source: 'workspace-tree' });
       if (!selected) return;
     }
@@ -1291,10 +1519,10 @@ function workspaceTreeCopyLink(node) {
   const link = workspaceTreeLinkFor(node);
   const clip = typeof navigator !== 'undefined' ? navigator.clipboard : null;
   if (clip && typeof clip.writeText === 'function') {
-    try { clip.writeText(link).then(() => toast('Link copied.'), () => toast('Clipboard unavailable — ' + link)); return; }
+    try { clip.writeText(link).then(() => toast(uiText('wtNoticeLinkCopied', 'Link copied.')), () => toast(uiTextFmt('wtNoticeClipboardUnavailable', 'Clipboard unavailable — {link}', { link }))); return; }
     catch { /* fall through */ }
   }
-  toast('Clipboard unavailable — ' + link);
+  toast(uiTextFmt('wtNoticeClipboardUnavailable', 'Clipboard unavailable — {link}', { link }));
 }
 
 async function workspaceTreeBeginImpact(action, node, extra = {}) {
@@ -1325,7 +1553,7 @@ function workspaceTreeWireImpactDialog() {
     keep.onchange = () => {
       dialog.decision = Boolean(keep.checked);
       const box = $('#v3-modal-box');
-      if (box) box.innerHTML = renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error });
+      if (box) box.innerHTML = renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error, t: uiText });
       workspaceTreeWireImpactDialog();
       const nextKeep = $('#wt-impact-keep'); if (nextKeep && typeof nextKeep.focus === 'function') { try { nextKeep.focus(); } catch { /* focus optional */ } }
     };
@@ -1338,7 +1566,7 @@ function workspaceTreeRenderImpactDialog() {
   const wt = workspaceTreeStoreState();
   const dialog = wt.dialog;
   if (!dialog || dialog.type !== 'impact') return;
-  openModal(renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error }));
+  openModal(renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error, t: uiText }));
   state.modalCleanup = () => { if (workspaceTreeState && workspaceTreeState.dialog === dialog) workspaceTreeState.dialog = null; };
   workspaceTreeWireImpactDialog();
 }
@@ -1370,11 +1598,11 @@ async function workspaceTreeConfirmImpact() {
       });
       if (refreshed && refreshed.preview) {
         dialog.preview = refreshed.preview; dialog.decision = false;
-        dialog.error = 'That preview was for another revision — these are the refreshed numbers.';
+        dialog.error = uiText('wtPreviewRefreshed', 'That preview was for another revision — these are the refreshed numbers.');
         workspaceTreeRenderImpactDialog();
       }
     } else if (res) {
-      dialog.error = (res.error && res.error.message) || 'The action failed.';
+      dialog.error = (res.error && res.error.message) || uiText('wtDialogActionFailed', 'The action failed.');
       workspaceTreeRenderImpactDialog();
     }
     return;
@@ -1389,11 +1617,11 @@ async function workspaceTreeConfirmImpact() {
     current.undoTimer = setTimeout(() => {
       if (current.undo && current.undo.token === token) { current.undo = null; current.undoTimer = null; renderWorkspaceTree(); }
     }, 10000);
-    workspaceTreeSetNotice(`Trashed “${dialog.label}”. Undo within 10 seconds or from the trash entry.`);
+    workspaceTreeSetNotice(uiTextFmt('wtNoticeTrashed', 'Trashed “{label}”. Undo within 10 seconds or from the trash entry.', { label: dialog.label }));
     return;
   }
-  if (dialog.action === 'move') workspaceTreeSetNotice(`Moved “${dialog.label}”.`);
-  else workspaceTreeSetNotice(`Archived “${dialog.label}”. Existing work was kept as chosen; nothing was stopped.`);
+  if (dialog.action === 'move') workspaceTreeSetNotice(uiTextFmt('wtNoticeMoved', 'Moved “{label}”.', { label: dialog.label }));
+  else workspaceTreeSetNotice(uiTextFmt('wtNoticeArchived', 'Archived “{label}”. Existing work was kept as chosen; nothing was stopped.', { label: dialog.label }));
 }
 
 async function workspaceTreeUndoTrash() {
@@ -1402,7 +1630,7 @@ async function workspaceTreeUndoTrash() {
   const res = await workspaceTreeCall('undo-trash', { token: undo.token, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
   if (res && !res.__error) {
     wt.undo = null; if (wt.undoTimer) { clearTimeout(wt.undoTimer); wt.undoTimer = null; }
-    workspaceTreeSetNotice('Restored the trashed item.');
+    workspaceTreeSetNotice(uiText('wtNoticeUndoTrash', 'Restored the trashed item.'));
   }
 }
 
@@ -1415,13 +1643,17 @@ function workspaceTreeOpenTextDialog(dialogState, html) {
 }
 
 function workspaceTreeOpenCreateDialog(createKind, node) {
-  const titles = { folder: 'New folder here', chat: 'New chat here', projectChat: 'New project chat' };
+  const titles = {
+    folder: uiText('wtNewFolderTitle', 'New folder here'),
+    chat: uiText('wtNewChatTitle', 'New chat here'),
+    projectChat: uiText('wtNewProjectChatTitle', 'New project chat'),
+  };
   const hint = createKind === 'chat'
-    ? 'A general chat lives at the workspace root (no repository). Its metadata is persisted; message bodies are not wired yet.'
-    : createKind === 'projectChat' ? 'A project chat belongs to this project and is usable as a conversation destination.' : 'The folder is created inside the chosen item.';
+    ? uiText('wtNewChatHint', 'A general chat lives at the workspace root (no repository). Its metadata is persisted; message bodies are not wired yet.')
+    : createKind === 'projectChat' ? uiText('wtNewProjectChatHint', 'A project chat belongs to this project and is usable as a conversation destination.') : uiText('wtNewFolderHint', 'The folder is created inside the chosen item.');
   workspaceTreeOpenTextDialog(
     { type: 'create', createKind, nodeKey: node.key, workspaceId: node.workspaceId, projectId: createKind === 'projectChat' ? node.id : undefined },
-    renderWorkspaceTreeTextDialogHtml({ dialog: 'create', title: `${titles[createKind]} — ${node.label}`, fieldLabel: 'Name', value: '', hint, confirmLabel: 'Create' }),
+    renderWorkspaceTreeTextDialogHtml({ dialog: 'create', title: `${titles[createKind]} — ${node.label}`, fieldLabel: uiText('wtNameLabel', 'Name'), value: '', hint, confirmLabel: uiText('wtCreate', 'Create'), t: uiText }),
   );
   const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmCreate;
 }
@@ -1432,7 +1664,7 @@ async function workspaceTreeConfirmCreate() {
   if (!dialog || dialog.type !== 'create') return;
   const input = $('#wt-dialog-name');
   const name = input ? String(input.value || '').trim() : '';
-  if (!name) { toast('Enter a name.'); return; }
+  if (!name) { toast(uiText('wtNoticeEnterName', 'Enter a name.')); return; }
   const revision = wt.snapshot ? wt.snapshot.revision : 0;
   let res;
   if (dialog.createKind === 'folder') res = await workspaceTreeCall('create-folder', { workspaceId: dialog.workspaceId, name, parentId: dialog.nodeKey, expectedRevision: revision });
@@ -1445,12 +1677,12 @@ async function workspaceTreeConfirmCreate() {
   if (parent && parent.collapsible && !(after.model.expandedIds || []).includes(dialog.nodeKey)) {
     await workspaceTreeSaveWindow({ expandedIds: [...(after.model.expandedIds || []), dialog.nodeKey] });
   }
-  workspaceTreeSetNotice(dialog.createKind === 'folder' ? `Created folder “${name}”.` : `Created chat “${name}”.`);
+  workspaceTreeSetNotice(dialog.createKind === 'folder' ? uiTextFmt('wtNoticeCreatedFolder', 'Created folder “{name}”.', { name }) : uiTextFmt('wtNoticeCreatedChat', 'Created chat “{name}”.', { name }));
 }
 
 function workspaceTreeOpenRenameDialog(node) {
   workspaceTreeOpenTextDialog({ type: 'rename', key: node.key, workspaceId: node.workspaceId },
-    renderWorkspaceTreeTextDialogHtml({ dialog: 'rename', title: `Rename “${node.label}”`, fieldLabel: 'Name', value: node.label, confirmLabel: 'Rename' }));
+    renderWorkspaceTreeTextDialogHtml({ dialog: 'rename', title: uiTextFmt('wtRenameTitle', 'Rename “{label}”', { label: node.label }), fieldLabel: uiText('wtNameLabel', 'Name'), value: node.label, confirmLabel: uiText('wtRenameConfirm', 'Rename'), t: uiText }));
   const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmRename;
 }
 
@@ -1460,16 +1692,16 @@ async function workspaceTreeConfirmRename() {
   if (!dialog || dialog.type !== 'rename') return;
   const input = $('#wt-dialog-name');
   const name = input ? String(input.value || '').trim() : '';
-  if (!name) { toast('Enter a name.'); return; }
+  if (!name) { toast(uiText('wtNoticeEnterName', 'Enter a name.')); return; }
   const res = await workspaceTreeCall('rename', { workspaceId: dialog.workspaceId, key: dialog.key, name, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
   if (!res || res.__error) { if (res && res.error) toast(res.error.message); return; }
   closeModal();
-  workspaceTreeSetNotice(`Renamed to “${name}”.`);
+  workspaceTreeSetNotice(uiTextFmt('wtNoticeRenamed', 'Renamed to “{name}”.', { name }));
 }
 
 function workspaceTreeOpenAppearanceDialog(node) {
   workspaceTreeOpenTextDialog({ type: 'appearance', key: node.key, workspaceId: node.workspaceId },
-    renderWorkspaceTreeAppearanceDialogHtml(node));
+    renderWorkspaceTreeAppearanceDialogHtml(node, { t: uiText }));
   const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmAppearance;
 }
 
@@ -1484,7 +1716,7 @@ async function workspaceTreeConfirmAppearance() {
   const res = await workspaceTreeCall('appearance', { workspaceId: dialog.workspaceId, key: dialog.key, icon, accent, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
   if (!res || res.__error) { if (res && res.error) toast(res.error.message); return; }
   closeModal();
-  workspaceTreeSetNotice('Updated icon and colour.');
+  workspaceTreeSetNotice(uiText('wtNoticeAppearance', 'Updated icon and colour.'));
 }
 
 function workspaceTreeOpenMoveDialog(node) {
@@ -1492,7 +1724,7 @@ function workspaceTreeOpenMoveDialog(node) {
   const model = wt.model; if (!model || !model.index || !model.index[node.key]) return;
   const targets = treeMoveTargets(model, node.key);
   wt.dialog = { type: 'move', key: node.key, selectedTarget: null, targets };
-  openModal(renderWorkspaceTreeMoveDialogHtml(model, node.key, targets, { selectedTarget: null }));
+  openModal(renderWorkspaceTreeMoveDialogHtml(model, node.key, targets, { selectedTarget: null, t: uiText }));
   state.modalCleanup = () => { if (workspaceTreeState && workspaceTreeState.dialog === wt.dialog) workspaceTreeState.dialog = null; };
   workspaceTreeWireMoveDialog();
 }
@@ -1514,7 +1746,7 @@ function workspaceTreeChooseMoveTarget(targetKey) {
   if (!dialog.targets.some((target) => target.key === targetKey)) return;
   dialog.selectedTarget = targetKey;
   const box = $('#v3-modal-box');
-  if (box) box.innerHTML = renderWorkspaceTreeMoveDialogHtml(wt.model, dialog.key, dialog.targets, { selectedTarget: targetKey });
+  if (box) box.innerHTML = renderWorkspaceTreeMoveDialogHtml(wt.model, dialog.key, dialog.targets, { selectedTarget: targetKey, t: uiText });
   workspaceTreeWireMoveDialog();
   const confirm = $('#wt-move-confirm'); if (confirm && typeof confirm.focus === 'function') { try { confirm.focus(); } catch { /* focus optional */ } }
 }
@@ -1547,21 +1779,26 @@ async function workspaceTreeMenuAction(actionId) {
   const revision = wt.snapshot ? wt.snapshot.revision : 0;
   const base = { workspaceId: node.workspaceId, key: node.key };
   wt.focusKey = node.key;
+  // Drop the menu DOM before any dialog opens. openModal remembers the focused
+  // element so closeModal() can restore it; if the old menu item survives, it
+  // would be re-focused after Escape and keep intercepting clicks.
+  renderWorkspaceTree();
+  workspaceTreeFocusRow(node.key);
   switch (actionId) {
     case 'open': await workspaceTreeOpen(node.key); return;
     case 'restore': {
       const res = await workspaceTreeCall('restore', { ...base, expectedRevision: revision });
-      if (res && !res.__error) { workspaceTreeSetNotice(`Restored “${node.label}”. Nothing was resumed or auto-opened.`); workspaceTreeFocusRow(node.key); }
+      if (res && !res.__error) { workspaceTreeSetNotice(uiTextFmt('wtNoticeRestored', 'Restored “{label}”. Nothing was resumed or auto-opened.', { label: node.label })); workspaceTreeFocusRow(node.key); }
       return;
     }
     case 'pin': {
       const res = await workspaceTreeCall('pin', { ...base, pinned: !node.pinned, expectedRevision: revision });
-      if (res && !res.__error) { workspaceTreeSetNotice(node.pinned ? `Unpinned “${node.label}”.` : `Pinned “${node.label}”.`); workspaceTreeFocusRow(node.key); }
+      if (res && !res.__error) { workspaceTreeSetNotice(node.pinned ? uiTextFmt('wtNoticeUnpinned', 'Unpinned “{label}”.', { label: node.label }) : uiTextFmt('wtNoticePinned', 'Pinned “{label}”.', { label: node.label })); workspaceTreeTouchPinOrder(node.key, !node.pinned); workspaceTreeFocusRow(node.key); }
       return;
     }
     case 'favorite': {
       const res = await workspaceTreeCall('favorite', { ...base, favorite: !node.favorite, expectedRevision: revision });
-      if (res && !res.__error) { workspaceTreeSetNotice(node.favorite ? `Removed “${node.label}” from favorites.` : `Favorited “${node.label}”.`); workspaceTreeFocusRow(node.key); }
+      if (res && !res.__error) { workspaceTreeSetNotice(node.favorite ? uiTextFmt('wtNoticeUnfavorited', 'Removed “{label}” from favorites.', { label: node.label }) : uiTextFmt('wtNoticeFavorited', 'Favorited “{label}”.', { label: node.label })); workspaceTreeFocusRow(node.key); }
       return;
     }
     case 'rename': workspaceTreeOpenRenameDialog(node); return;
@@ -1579,7 +1816,15 @@ async function workspaceTreeMenuAction(actionId) {
 
 async function handleWorkspaceTreeClick(e) {
   if (!workspaceTreeUiAvailable() || !e || !e.target || typeof e.target.closest !== 'function') return;
+  const wtState = workspaceTreeStoreState();
+  if (wtState.suppressClick) { wtState.suppressClick = false; e.preventDefault?.(); e.stopPropagation?.(); return; }
   const target = e.target;
+  const unpinButton = target.closest('[data-tree-unpin]');
+  if (unpinButton && unpinButton.dataset && unpinButton.dataset.treeUnpin) {
+    e.preventDefault?.();
+    await workspaceTreeSetPinned(unpinButton.dataset.treeUnpin, false);
+    return;
+  }
   const actionButton = target.closest('[data-tree-action]');
   if (actionButton) {
     if (actionButton.disabled) return;
@@ -1625,9 +1870,14 @@ async function handleWorkspaceTreeChange(e) {
 function handleWorkspaceTreeContextMenu(e) {
   if (!workspaceTreeUiAvailable() || !e || !e.target || typeof e.target.closest !== 'function') return;
   const row = e.target.closest('[data-tree-row]');
-  if (!row || !row.dataset.treeRow) return; // rows only, never empty space
+  let key = row && row.dataset ? row.dataset.treeRow : null;
+  if (!key) {
+    const pin = e.target.closest('[data-tree-pin]');
+    if (pin && pin.dataset && pin.dataset.treePin) key = pin.dataset.treePin;
+  }
+  if (!key) return; // rows / pin chips only, never empty space
   e.preventDefault?.();
-  workspaceTreeOpenMenu(row.dataset.treeRow);
+  workspaceTreeOpenMenu(key);
 }
 
 function workspaceTreeTypeahead(key) {
@@ -1649,6 +1899,10 @@ function workspaceTreeTypeahead(key) {
 function handleWorkspaceTreeKeydown(e) {
   if (!workspaceTreeUiAvailable() || !e) return;
   const wt = workspaceTreeStoreState();
+  if (workspaceTreeDrag || workspaceTreePinDrag) {
+    if (e.key === 'Escape') { e.preventDefault?.(); e.stopPropagation?.(); workspaceTreeCancelDrag(); }
+    return;
+  }
   const model = wt.model; if (!model) return;
   if (wt.menuKey) {
     if (e.key === 'Escape') { e.preventDefault?.(); e.stopPropagation?.(); workspaceTreeCloseMenu(true); return; }
@@ -1693,6 +1947,423 @@ function handleWorkspaceTreeKeydown(e) {
   }
 }
 
+function workspaceTreeModeName(mode) {
+  if (mode === 'code') return uiText('wtModeCode', 'Code');
+  if (mode === 'game') return uiText('wtModeGame', 'Game Studio');
+  return uiText('wtModeChat', 'Chat');
+}
+
+function workspaceTreeLoadPinOrder() {
+  const wt = workspaceTreeStoreState();
+  if (Array.isArray(wt.pinOrder)) return wt.pinOrder;
+  let order = [];
+  try {
+    const raw = localStorage.getItem(WORKSPACE_TREE_PIN_ORDER_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(parsed)) order = parsed.filter((entry) => typeof entry === 'string');
+  } catch { order = []; }
+  wt.pinOrder = order;
+  return order;
+}
+
+function workspaceTreeStorePinOrder(order) {
+  const wt = workspaceTreeStoreState();
+  wt.pinOrder = Array.isArray(order) ? order.slice() : [];
+  try { localStorage.setItem(WORKSPACE_TREE_PIN_ORDER_KEY, JSON.stringify(wt.pinOrder)); } catch { /* device-local convenience only */ }
+}
+
+/** Keep the device-local pin order in step with the server pin flag. */
+function workspaceTreeTouchPinOrder(key, pinned) {
+  if (!key) return;
+  const without = workspaceTreeLoadPinOrder().filter((entry) => entry !== key);
+  workspaceTreeStorePinOrder(pinned ? [...without, key] : without);
+}
+
+function workspaceTreeDropMarkup(dnd) {
+  if (!dnd || dnd.phase !== 'dragging' || !dnd.overKey || !dnd.plan) return null;
+  if (dnd.plan.ok) return { key: dnd.overKey, position: dnd.plan.position, invalid: false };
+  if (dnd.plan.reason === 'self' || dnd.plan.reason === 'source-missing' || dnd.plan.reason === 'target-missing') return null;
+  return { key: dnd.overKey, position: '', invalid: true };
+}
+
+/** Polite live-region announcement (reuses the pane's role=status node). */
+function workspaceTreeAnnounce(text) {
+  const wt = workspaceTreeStoreState();
+  wt.live = text || null;
+  const host = $('#v3-workspace-tree-host');
+  if (host && typeof host.querySelector === 'function') {
+    const live = host.querySelector('[data-tree-live]');
+    if (live) { try { live.textContent = wt.live || ''; return; } catch { /* fall through to a render */ } }
+  }
+  renderWorkspaceTree();
+}
+
+const WORKSPACE_TREE_DROP_FALLBACKS = Object.freeze({
+  wtDndReasonSelf: 'an item cannot be moved into itself',
+  wtDndReasonCycle: 'an item cannot be moved inside its own subtree',
+  wtDndReasonArchived: 'archived items cannot receive work or be moved',
+  wtDndReasonInvalidParent: 'that item cannot be a parent for this kind',
+  wtDndReasonRepoProject: 'a repository can only live inside its own project',
+  wtDndReasonDuplicate: 'a sibling with this name already exists there',
+  wtDndReasonCrossUnsupported: 'this kind cannot cross a workspace boundary',
+  wtDndReasonWorkspace: 'a workspace cannot be moved',
+  wtDndReasonGeneric: 'the server refused the move',
+});
+
+function workspaceTreeDropReasonText(reason) {
+  const key = TREE_DROP_REASON_KEYS[reason];
+  if (!key) return uiText('wtDndReasonGeneric', 'the server refused the move');
+  return uiText(key, WORKSPACE_TREE_DROP_FALLBACKS[key] || 'the move was refused');
+}
+
+function workspaceTreeMoveErrorText(code) {
+  switch (code) {
+    case 'workspace-tree/duplicate-target': return workspaceTreeDropReasonText('duplicate-target');
+    case 'workspace-tree/move-cycle': return workspaceTreeDropReasonText('cycle');
+    case 'workspace-tree/move-into-self': return workspaceTreeDropReasonText('self');
+    case 'workspace-tree/invalid-parent-kind': return workspaceTreeDropReasonText('invalid-parent-kind');
+    case 'workspace-tree/repo-project-mismatch': return workspaceTreeDropReasonText('repo-project-mismatch');
+    case 'workspace-tree/archived-parent':
+    case 'workspace-tree/archived': return workspaceTreeDropReasonText('archived');
+    case 'workspace-tree/cross-scope-requires-preview':
+    case 'workspace-tree/impact-acknowledgement-required':
+    case 'workspace-tree/revision-conflict':
+    case 'workspace-tree/window-revision-conflict': return uiText('wtDndReasonStale', 'the tree changed since the drag started');
+    case 'workspace-tree/active-work-decision-required': return uiText('wtDndReasonActiveWork', 'active work needs an explicit keep decision');
+    case 'workspace-tree/cross-scope-unsupported': return workspaceTreeDropReasonText('cross-scope-unsupported');
+    default: return workspaceTreeDropReasonText('generic');
+  }
+}
+
+function workspaceTreeAnnounceMoveError(move, code, error) {
+  const wt = workspaceTreeStoreState();
+  const reason = workspaceTreeMoveErrorText(code) || (error && error.message) || workspaceTreeDropReasonText('generic');
+  const message = uiTextFmt('wtDndRolledBack', 'Could not move “{label}”: {reason}. The tree was restored — nothing changed.', { label: move.label, reason });
+  wt.error = message;
+  if (typeof toast === 'function') toast(message);
+  wt.focusKey = move.key;
+  renderWorkspaceTree(); workspaceTreeFocusRow(move.key);
+  workspaceTreeAnnounce(message);
+}
+
+/** Same-workspace pointer drop: optimistic local plan, then the real move. */
+async function workspaceTreeCommitMove(move) {
+  const wt = workspaceTreeStoreState();
+  const before = wt.snapshot;
+  if (!before || !Array.isArray(before.items)) return;
+  let planned;
+  try {
+    planned = planTreeMove(before.items, { key: move.key, targetParentId: move.targetParentId, targetIndex: move.targetIndex });
+  } catch (error) {
+    workspaceTreeAnnounceMoveError(move, error && error.code ? error.code : null, error);
+    return;
+  }
+  wt.optimistic = before;
+  wt.snapshot = { ...before, items: planned.items };
+  workspaceTreeBuildModel();
+  wt.focusKey = move.key;
+  renderWorkspaceTree();
+  const res = await workspaceTreeCall('move', {
+    workspaceId: move.workspaceId, key: move.key, targetParentId: move.targetParentId,
+    targetIndex: move.targetIndex, expectedRevision: move.revision,
+  });
+  if (res && res.__error) {
+    if (res.code === 'workspace-tree/revision-conflict' || res.code === 'workspace-tree/window-revision-conflict') {
+      wt.optimistic = null;
+      const message = uiTextFmt('wtDndRolledBackRevision', 'The workspace tree changed elsewhere — your move of “{label}” was rolled back and the latest tree is shown.', { label: move.label });
+      wt.error = message; wt.notice = null;
+      if (typeof toast === 'function') toast(message);
+      wt.focusKey = move.key;
+      renderWorkspaceTree(); workspaceTreeFocusRow(move.key);
+      workspaceTreeAnnounce(message);
+      return;
+    }
+    if (wt.optimistic) { wt.snapshot = wt.optimistic; wt.optimistic = null; workspaceTreeBuildModel(); }
+    const message = uiTextFmt('wtDndRolledBack', 'Could not move “{label}”: {reason}. The tree was restored — nothing changed.', { label: move.label, reason: workspaceTreeMoveErrorText(res.code) });
+    wt.error = message; wt.notice = null;
+    if (typeof toast === 'function') toast(message);
+    wt.focusKey = move.key;
+    renderWorkspaceTree(); workspaceTreeFocusRow(move.key);
+    workspaceTreeAnnounce(message);
+    return;
+  }
+  wt.optimistic = null;
+  const after = wt.model;
+  if (move.position === 'inside' && after && after.index) {
+    const parent = after.index[move.targetParentId];
+    if (parent && parent.kind !== 'workspace' && !(after.expandedIds || []).includes(parent.key)) {
+      await workspaceTreeSaveWindow({ expandedIds: [...(after.expandedIds || []), parent.key] });
+    }
+  }
+  const finalModel = wt.model;
+  const parent = finalModel && finalModel.index ? finalModel.index[move.targetParentId] : null;
+  const message = planned.previousParentId === move.targetParentId
+    ? uiTextFmt('wtDndReordered', 'Reordered “{label}”.', { label: move.label })
+    : uiTextFmt('wtDndMoved', 'Moved “{label}” to {parent}.', { label: move.label, parent: parent ? parent.label : move.targetParentId });
+  wt.error = null;
+  workspaceTreeSetNotice(message);
+  workspaceTreeAnnounce(message);
+  wt.focusKey = move.key;
+  renderWorkspaceTree();
+  workspaceTreeFocusRow(move.key);
+}
+
+function workspaceTreeClearDropHover(drag) {
+  if (drag && drag.hoverTimer) { clearTimeout(drag.hoverTimer); drag.hoverTimer = null; }
+  if (drag) drag.hoverKey = null;
+}
+
+function workspaceTreePaintDrop() {
+  const host = $('#v3-workspace-tree-host');
+  if (!host || typeof host.querySelectorAll !== 'function') return;
+  for (const el of [...host.querySelectorAll('[data-tree-drop], [data-tree-drop-invalid]')]) {
+    el.removeAttribute('data-tree-drop'); el.removeAttribute('data-tree-drop-invalid');
+  }
+  const drag = workspaceTreeDrag;
+  if (!drag || drag.phase !== 'dragging' || !drag.overKey || !drag.plan) return;
+  const safe = String(drag.overKey).replace(/["\\]/g, '\\$&');
+  const row = host.querySelector(`[data-tree-row="${safe}"]`);
+  if (!row) return;
+  if (drag.plan.ok) row.setAttribute('data-tree-drop', drag.plan.position);
+  else if (!['self', 'source-missing', 'target-missing'].includes(drag.plan.reason)) row.setAttribute('data-tree-drop-invalid', 'true');
+}
+
+function workspaceTreeScheduleHoverExpand(model, drag, targetKey, plan) {
+  if (!plan || !plan.ok || plan.position !== 'inside') { workspaceTreeClearDropHover(drag); return; }
+  const target = model.index ? model.index[targetKey] : null;
+  if (!target || target.expanded || !(target.childCount > 0)) { workspaceTreeClearDropHover(drag); return; }
+  if (drag.previewExpanded.includes(targetKey)) return;
+  if (drag.hoverKey === targetKey && drag.hoverTimer) return;
+  if (drag.hoverTimer) clearTimeout(drag.hoverTimer);
+  drag.hoverKey = targetKey;
+  drag.hoverTimer = setTimeout(() => {
+    drag.hoverTimer = null;
+    if (workspaceTreeDrag !== drag || drag.phase !== 'dragging' || drag.overKey !== targetKey) return;
+    if (drag.previewExpanded.includes(targetKey)) return;
+    drag.previewExpanded = [...drag.previewExpanded, targetKey];
+    workspaceTreeAnnounce(uiTextFmt('wtDndPreviewExpanded', 'Expanded “{label}” for preview.', { label: target.label || targetKey }));
+    renderWorkspaceTree();
+    workspaceTreePaintDrop();
+  }, WORKSPACE_TREE_HOVER_EXPAND_MS);
+}
+
+function workspaceTreePrunePreviewExpansion(model, drag, targetKey) {
+  if (!drag.previewExpanded.length) return;
+  const target = model.index ? model.index[targetKey] : null;
+  if (!target) return;
+  const keep = drag.previewExpanded.filter((key) => key === targetKey || (Array.isArray(target.path) && target.path.includes(key)));
+  if (keep.length === drag.previewExpanded.length) return;
+  drag.previewExpanded = keep;
+  if (drag.hoverKey && !keep.includes(drag.hoverKey)) { if (drag.hoverTimer) clearTimeout(drag.hoverTimer); drag.hoverKey = null; drag.hoverTimer = null; }
+  renderWorkspaceTree();
+  workspaceTreePaintDrop();
+}
+
+function workspaceTreeBeginDrag(e) {
+  const drag = workspaceTreeDrag;
+  if (!drag) return;
+  const wt = workspaceTreeStoreState();
+  drag.phase = 'dragging';
+  drag.edgeSince = 0;
+  drag.revision = wt.snapshot ? wt.snapshot.revision : 0;
+  const node = wt.model && wt.model.index ? wt.model.index[drag.key] : null;
+  drag.label = (node && node.label) || drag.label || drag.key;
+  if (workspaceTreePointer && workspaceTreePointer.timer) clearTimeout(workspaceTreePointer.timer);
+  workspaceTreePointer = null;
+  wt.suppressClick = true;
+  setTimeout(() => { if (workspaceTreeState && workspaceTreeState.suppressClick) workspaceTreeState.suppressClick = false; }, 400);
+  wt.menuKey = null;
+  wt.dnd = drag;
+  const host = $('#v3-workspace-tree-host');
+  if (host && typeof host.setPointerCapture === 'function' && e && e.pointerId !== undefined) { try { host.setPointerCapture(e.pointerId); } catch { /* optional */ } }
+  if (host && host.classList) host.classList.add('wt-dragging');
+  // Paint the drag source in place instead of replacing innerHTML: a full
+  // re-render at drag start can move rows under the pointer.
+  if (host && typeof host.querySelector === 'function') {
+    const safe = String(drag.key).replace(/["\\]/g, '\\$&');
+    const source = host.querySelector(`[data-tree-row="${safe}"]`);
+    if (source) source.setAttribute('data-tree-dragging', 'true');
+  }
+  workspaceTreeAnnounce(uiTextFmt('wtDndPickup', 'Dragging “{label}”. Drop on a valid target, or use the keyboard Move to… dialog instead.', { label: drag.label }));
+}
+
+function workspaceTreeUpdateDrag(e) {
+  const drag = workspaceTreeDrag;
+  const wt = workspaceTreeStoreState();
+  if (!drag || drag.phase !== 'dragging' || !wt.model) return;
+  const host = $('#v3-workspace-tree-host');
+  const x = Number(e.clientX) || 0;
+  const y = Number(e.clientY) || 0;
+  if (host && typeof host.getBoundingClientRect === 'function' && typeof host.scrollTop === 'number') {
+    const hb = host.getBoundingClientRect();
+    const nearEdge = y < hb.top + 28 || y > hb.bottom - 28;
+    if (!nearEdge) drag.edgeSince = 0;
+    else {
+      if (!drag.edgeSince) drag.edgeSince = Date.now();
+      // Only auto-scroll when the pointer dwells near an edge: a quick pass
+      // across the list must not shift the row under the pointer mid-drag.
+      if (Date.now() - drag.edgeSince > 250) {
+        if (y < hb.top + 28) host.scrollTop = Math.max(0, host.scrollTop - 14);
+        else host.scrollTop += 14;
+      }
+    }
+  }
+  const el = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(x, y) : null;
+  const row = el && el.closest ? el.closest('[data-tree-row]') : null;
+  const targetKey = row && row.dataset ? row.dataset.treeRow : null;
+  if (!targetKey) {
+    drag.overKey = null; drag.plan = null;
+    workspaceTreeClearDropHover(drag);
+    workspaceTreePaintDrop();
+    return;
+  }
+  const rect = typeof row.getBoundingClientRect === 'function' ? row.getBoundingClientRect() : null;
+  const ratio = rect && rect.height > 0 ? Math.max(0, Math.min(1, (y - rect.top) / rect.height)) : 0.5;
+  const plan = planTreeDrop(wt.model, drag.key, targetKey, ratio);
+  const changed = drag.overKey !== targetKey || drag.ratio !== ratio || !drag.plan
+    || drag.plan.ok !== plan.ok || drag.plan.position !== plan.position || drag.plan.reason !== plan.reason;
+  drag.overKey = targetKey; drag.ratio = ratio; drag.plan = plan;
+  if (!changed) return;
+  workspaceTreePaintDrop();
+  workspaceTreeScheduleHoverExpand(wt.model, drag, targetKey, plan);
+  workspaceTreePrunePreviewExpansion(wt.model, drag, targetKey);
+}
+
+function workspaceTreeClearDragVisuals(drag) {
+  if (drag && drag.hoverTimer) clearTimeout(drag.hoverTimer);
+  if (drag) { drag.hoverTimer = null; drag.hoverKey = null; }
+  const wt = workspaceTreeStoreState();
+  if (wt.dnd === drag) wt.dnd = null;
+  const host = $('#v3-workspace-tree-host');
+  if (host && host.classList) host.classList.remove('wt-dragging');
+  if (host && drag && drag.pointerId !== undefined && typeof host.releasePointerCapture === 'function') { try { host.releasePointerCapture(drag.pointerId); } catch { /* optional */ } }
+}
+
+async function workspaceTreeFinishDrop(drag) {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model;
+  const key = drag.key;
+  const node = model && model.index ? model.index[key] : null;
+  const plan = drag.plan;
+  renderWorkspaceTree();
+  if (!node) return;
+  if (!plan || !plan.ok) {
+    if (plan && plan.reason && plan.reason !== 'self') {
+      workspaceTreeAnnounce(workspaceTreeDropReasonText(plan.reason));
+      wt.focusKey = key;
+      renderWorkspaceTree(); workspaceTreeFocusRow(key);
+    }
+    return;
+  }
+  if (plan.needsPreview || plan.crossWorkspace) {
+    workspaceTreeAnnounce(uiText('wtDndCrossPreview', 'Moving to another workspace needs an impact preview — review it before confirming.'));
+    await workspaceTreeBeginImpact('move', node, {
+      targetParentId: plan.targetParentId, targetWorkspaceId: plan.targetWorkspaceId, targetIndex: plan.targetIndex,
+    });
+    return;
+  }
+  await workspaceTreeCommitMove({
+    key, workspaceId: node.workspaceId, label: node.label || key,
+    targetParentId: plan.targetParentId, targetIndex: plan.targetIndex,
+    position: plan.position, revision: drag.revision,
+  });
+}
+
+function workspaceTreeCancelDrag() {
+  const drag = workspaceTreeDrag;
+  workspaceTreeDrag = null;
+  if (drag) {
+    workspaceTreeClearDragVisuals(drag);
+    workspaceTreeAnnounce(uiText('wtDndCancelled', 'Move cancelled.'));
+    renderWorkspaceTree();
+  }
+  const pin = workspaceTreePinDrag;
+  workspaceTreePinDrag = null;
+  if (pin) {
+    const host = $('#v3-workspace-tree-host');
+    if (host && host.classList) host.classList.remove('wt-pin-dragging');
+    if (host && typeof host.querySelectorAll === 'function') for (const node of host.querySelectorAll('[data-tree-pin-drop]')) node.removeAttribute('data-tree-pin-drop');
+    if (host && pin.pointerId !== undefined && typeof host.releasePointerCapture === 'function') { try { host.releasePointerCapture(pin.pointerId); } catch { /* optional */ } }
+  }
+}
+
+function workspaceTreeBeginPinDrag(e) {
+  const drag = workspaceTreePinDrag;
+  if (!drag) return;
+  drag.phase = 'dragging';
+  const wt = workspaceTreeStoreState();
+  wt.suppressClick = true;
+  setTimeout(() => { if (workspaceTreeState && workspaceTreeState.suppressClick) workspaceTreeState.suppressClick = false; }, 400);
+  wt.menuKey = null;
+  const host = $('#v3-workspace-tree-host');
+  if (host && typeof host.setPointerCapture === 'function' && e && e.pointerId !== undefined) { try { host.setPointerCapture(e.pointerId); } catch { /* optional */ } }
+  if (host && host.classList) host.classList.add('wt-pin-dragging');
+  const pin = (wt.model && wt.model.pins ? wt.model.pins : []).find((entry) => entry.key === drag.key);
+  workspaceTreeAnnounce(uiTextFmt('wtPinReorderHint', 'Drag a pin to reorder it', { label: pin ? pin.label : drag.key }));
+}
+
+function workspaceTreeUpdatePinDrag(e) {
+  const drag = workspaceTreePinDrag;
+  if (!drag || drag.phase !== 'dragging') return;
+  const x = Number(e.clientX) || 0;
+  const y = Number(e.clientY) || 0;
+  const el = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(x, y) : null;
+  const chip = el && el.closest ? el.closest('[data-tree-pin]') : null;
+  const host = $('#v3-workspace-tree-host');
+  if (host && typeof host.querySelectorAll === 'function') {
+    for (const node of host.querySelectorAll('[data-tree-pin-drop]')) node.removeAttribute('data-tree-pin-drop');
+  }
+  if (!chip || !chip.dataset || !chip.dataset.treePin || chip.dataset.treePin === drag.key) { drag.overKey = null; drag.position = null; return; }
+  const rect = typeof chip.getBoundingClientRect === 'function' ? chip.getBoundingClientRect() : null;
+  let position = 'before';
+  if (rect && rect.width > 0) {
+    const rtl = typeof document !== 'undefined' && document.documentElement && document.documentElement.dir === 'rtl';
+    const before = rtl ? (x > rect.left + rect.width / 2) : (x < rect.left + rect.width / 2);
+    position = before ? 'before' : 'after';
+  }
+  drag.overKey = chip.dataset.treePin;
+  drag.position = position;
+  chip.setAttribute('data-tree-pin-drop', position);
+}
+
+function workspaceTreeFinishPinDrag(drag, e) {
+  const host = $('#v3-workspace-tree-host');
+  if (host && host.classList) host.classList.remove('wt-pin-dragging');
+  if (host && typeof host.querySelectorAll === 'function') for (const node of host.querySelectorAll('[data-tree-pin-drop]')) node.removeAttribute('data-tree-pin-drop');
+  if (host && drag.pointerId !== undefined && typeof host.releasePointerCapture === 'function') { try { host.releasePointerCapture(drag.pointerId); } catch { /* optional */ } }
+  if (!drag || drag.phase !== 'dragging') return;
+  if (e && e.type === 'pointercancel') return;
+  if (!drag.overKey || drag.overKey === drag.key) return;
+  const wt = workspaceTreeStoreState();
+  const model = wt.model;
+  if (!model) return;
+  const ordered = orderTreePins(model.pins || [], workspaceTreeLoadPinOrder()).map((pin) => pin.key);
+  const next = reorderTreePinKeys(ordered, drag.key, drag.overKey, drag.position || 'before');
+  if (!next) return;
+  workspaceTreeStorePinOrder(next);
+  const pin = (model.pins || []).find((entry) => entry.key === drag.key);
+  const label = pin ? pin.label : drag.key;
+  const index = next.indexOf(drag.key);
+  const message = uiTextFmt('wtPinReordered', 'Moved pin “{label}” to position {position} of {total}.', { label, position: index + 1, total: next.length });
+  wt.notice = message; wt.error = null;
+  if (wt.noticeTimer) clearTimeout(wt.noticeTimer);
+  wt.noticeTimer = setTimeout(() => { wt.notice = null; wt.noticeTimer = null; renderWorkspaceTree(); }, 6000);
+  renderWorkspaceTree();
+  workspaceTreeAnnounce(message);
+}
+
+async function workspaceTreeSetPinned(key, pinned) {
+  const wt = workspaceTreeStoreState();
+  const node = wt.model && wt.model.index ? wt.model.index[key] : null;
+  if (!node) return;
+  const res = await workspaceTreeCall('pin', { workspaceId: node.workspaceId, key, pinned, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
+  if (res && !res.__error) {
+    workspaceTreeTouchPinOrder(key, pinned);
+    workspaceTreeSetNotice(pinned ? uiTextFmt('wtNoticePinned', 'Pinned “{label}”.', { label: node.label }) : uiTextFmt('wtNoticeUnpinned', 'Unpinned “{label}”.', { label: node.label }));
+    workspaceTreeFocusRow(key);
+  }
+}
+
 function workspaceTreePointerCancel() {
   if (workspaceTreePointer && workspaceTreePointer.timer) clearTimeout(workspaceTreePointer.timer);
   workspaceTreePointer = null;
@@ -1701,6 +2372,19 @@ function workspaceTreePointerCancel() {
 function handleWorkspaceTreePointerDown(e) {
   if (!e || !e.target || typeof e.target.closest !== 'function') return;
   workspaceTreePointerCancel();
+  const wt = workspaceTreeStoreState();
+  wt.suppressClick = false;
+  const pinChip = e.target.closest('[data-tree-pin]');
+  if (pinChip && pinChip.dataset && pinChip.dataset.treePin) {
+    if (e.target.closest('[data-tree-unpin]')) return;
+    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
+    workspaceTreePinDrag = {
+      key: pinChip.dataset.treePin, x: Number(e.clientX) || 0, y: Number(e.clientY) || 0,
+      phase: 'pending', pointerId: e.pointerId, overKey: null, position: null,
+    };
+    return;
+  }
   const row = e.target.closest('[data-tree-row]');
   if (!row || !row.dataset.treeRow) return;
   if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
@@ -1709,24 +2393,86 @@ function handleWorkspaceTreePointerDown(e) {
   pointer.timer = setTimeout(() => {
     if (!workspaceTreePointer || workspaceTreePointer !== pointer) return;
     workspaceTreePointer = null;
-    const wt = workspaceTreeStoreState();
     wt.suppressOpen = { key, until: Date.now() + 900 };
+    // The pointerup/touchend after a long press synthesises a click that can
+    // land on the freshly opened menu; swallow it (pointerdown clears this).
+    wt.suppressClick = true;
+    setTimeout(() => { if (workspaceTreeState && workspaceTreeState.suppressClick) workspaceTreeState.suppressClick = false; }, 1200);
     workspaceTreeOpenMenu(key);
   }, 500);
   workspaceTreePointer = pointer;
+  // Pointer drag is mouse/pen only: touch keeps the 500ms long-press menu.
+  if (e.pointerType === 'touch') return;
+  if (e.target.closest('[data-tree-toggle], [data-tree-more], [data-tree-unpin]')) return;
+  const model = wt.model;
+  if (!model || !model.index) return;
+  if (wt.view !== 'all_workspaces' && wt.view !== 'tree') return;
+  const node = model.index[key];
+  if (!node || node.kind === 'workspace' || node.archived) return;
+  workspaceTreeDrag = {
+    phase: 'pending', type: 'tree', key,
+    label: node.label || key,
+    x: pointer.x, y: pointer.y,
+    pointerId: e.pointerId,
+    revision: wt.snapshot ? wt.snapshot.revision : 0,
+    overKey: null, ratio: 0.5, plan: null,
+    previewExpanded: [], hoverKey: null, hoverTimer: null,
+  };
 }
 
 function handleWorkspaceTreePointerMove(e) {
   const pointer = workspaceTreePointer;
-  if (!pointer || !e) return;
-  const dx = (Number(e.clientX) || 0) - pointer.x;
-  const dy = (Number(e.clientY) || 0) - pointer.y;
-  if ((dx * dx + dy * dy) > 64) workspaceTreePointerCancel();
+  if (pointer && e) {
+    const dx = (Number(e.clientX) || 0) - pointer.x;
+    const dy = (Number(e.clientY) || 0) - pointer.y;
+    if ((dx * dx + dy * dy) > 64) workspaceTreePointerCancel();
+  }
+  if (!e) return;
+  if (workspaceTreePinDrag) {
+    const pin = workspaceTreePinDrag;
+    if (pin.phase === 'pending') {
+      const dx = (Number(e.clientX) || 0) - pin.x;
+      const dy = (Number(e.clientY) || 0) - pin.y;
+      if ((dx * dx + dy * dy) < WORKSPACE_TREE_DRAG_THRESHOLD * WORKSPACE_TREE_DRAG_THRESHOLD) return;
+      workspaceTreeBeginPinDrag(e);
+    }
+    if (pin.phase === 'dragging') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      workspaceTreeUpdatePinDrag(e);
+    }
+    return;
+  }
+  const drag = workspaceTreeDrag;
+  if (!drag) return;
+  if (drag.phase === 'pending') {
+    const dx = (Number(e.clientX) || 0) - drag.x;
+    const dy = (Number(e.clientY) || 0) - drag.y;
+    if ((dx * dx + dy * dy) < WORKSPACE_TREE_DRAG_THRESHOLD * WORKSPACE_TREE_DRAG_THRESHOLD) return;
+    workspaceTreeBeginDrag(e);
+  }
+  if (drag.phase === 'dragging') {
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    workspaceTreeUpdateDrag(e);
+  }
 }
 
-function handleWorkspaceTreePointerUp() {
+function handleWorkspaceTreePointerUp(e) {
   if (workspaceTreePointer && workspaceTreePointer.timer) clearTimeout(workspaceTreePointer.timer);
   workspaceTreePointer = null;
+  const pinDrag = workspaceTreePinDrag;
+  workspaceTreePinDrag = null;
+  if (pinDrag) workspaceTreeFinishPinDrag(pinDrag, e);
+  const drag = workspaceTreeDrag;
+  if (!drag) return;
+  workspaceTreeDrag = null;
+  if (drag.phase !== 'dragging') return;
+  workspaceTreeClearDragVisuals(drag);
+  if (e && e.type === 'pointercancel') {
+    workspaceTreeAnnounce(uiText('wtDndCancelled', 'Move cancelled.'));
+    renderWorkspaceTree();
+    return;
+  }
+  workspaceTreeFinishDrop(drag);
 }
 
 function handleWorkspaceTreeModalKeydown(e) {
@@ -3262,7 +4008,7 @@ async function loadCurrentView() {
     else if (state.view === 'plugins') await loadPlugins();
     else if (state.view === 'artifacts') await loadArtifacts();
     else if (state.view === 'automations') await loadAutomations();
-    else if (state.view === 'remote') await loadRemote();
+    else if (state.view === 'remote') { await loadRemote(); loadPowerRecovery().catch(() => {}); }
     else if (state.view === 'settings') {
       renderSettings();
       await refreshUpdatesForSettings();
@@ -3773,7 +4519,7 @@ async function openConversation(id) {
 }
 async function sendPrompt() {
   if (!authContentAllowed()) return;
-  if (workspaceTreeRouteArchived()) { toast('This destination is archived. Restore it before sending new work.'); return; }
+  if (workspaceTreeRouteArchived()) { toast(uiText('wtNoticeSendArchived', 'This destination is archived. Restore it before sending new work.')); return; }
   const ta = $('#v3-input'); const text = ta.value.trim(); if (!text) return;
   if (text.startsWith('/')) { if (await handleSlash(text)) return; }
   if (state.view === 'game') { await createGameFromPrompt(text); return; }
@@ -8969,8 +9715,274 @@ function renderRemote() {
     <div class="card" style="margin-top:10px;"><div class="row"><strong>Playable game review</strong><span class="growth"><a class="btn small" href="/game/" target="_blank" rel="noopener">Open Lantern Meadows</a></span></div><div class="muted small" style="margin-top:5px;">An authenticated remote session (viewer or higher) can open the same local three-level reference slice through the relay for review. No extra public port or unauthenticated game route is opened; this is game review, not remote engine control.</div></div>
     <div class="card" style="margin-top:10px;"><div class="row"><strong>Trusted devices</strong><span class="muted small">${state.devices.length} enrolled</span><span class="growth"><button class="btn small danger" id="v3-revoke-all-sessions">Revoke all remote sessions</button></span></div>
       <div style="margin-top:7px;">${state.devices.length ? state.devices.map((d) => `<div class="device-row"><span class="status ${d.state === 'revoked' ? 'st-cancelled' : 'st-done'}">${esc(d.state)}</span><strong>${esc(d.name)}</strong><span class="muted small">${esc(d.os || '')} ${esc(d.arch || '')} · last seen ${esc(fmtTime(d.last_heartbeat_at))}</span><span class="growth"><button class="btn small" data-revoke-device="${esc(d.id)}" ${d.state === 'revoked' ? 'disabled' : ''}>Revoke</button></span></div>`).join('') : '<div class="muted small">No trusted devices enrolled yet.</div>'}</div></div>
+    ${powerRecoveryPanelHtml()}
     <div class="muted small" style="margin:12px 2px;">Security: per-device binding, HttpOnly session cookies for browsers, optional Ed25519 request signatures for Node agents, profile enforcement, revocation, audit trail and emergency revoke-all. The Mac must be powered on and connected to execute local work; offline state is shown honestly.</div></div>`;
 }
+// ---------------------------------------------------------------------------
+// V10 PWR-01/03/05/09 — My Devices → Device Power & Recovery (owner-only,
+// read-only). Real owner route: GET /api/v1/v7/power-recovery/readiness.
+//
+// Contract kept by this panel:
+//   * GET only on view open (plus an explicit Refresh button); no timer and
+//     no polling. No request is sent when a signed-in account is positively
+//     known to be a non-owner.
+//   * Facts come only from the server's trusted createApp option. The browser
+//     never sends facts, a clock, an owner or any action request.
+//   * READ-ONLY: no wake / AC / lock / sleep / restart / shutdown control is
+//     rendered. A default response must stay "untested" and never fake ready.
+//   * A 401/403 or an invalid response clears the report and shows an honest
+//     owner/error note; the panel never paints stale data as current.
+// ---------------------------------------------------------------------------
+const POWER_RECOVERY_ROUTE = '/api/v1/v7/power-recovery/readiness';
+const POWER_RECOVERY_VIEW_SCHEMA = 'shall.powerRecoveryWiring.route.v1';
+const powerRecoveryUi = { loading: false, loaded: false, loadedAt: null, data: null, error: null, blocked: null };
+
+const POWER_RECOVERY_TEXT = Object.freeze({
+  en: Object.freeze({
+    title: 'Device Power & Recovery', intro: 'Read-only readiness and recovery evidence for this host. Facts are server-injected only; no OS, network, device or battery probe runs and no power action is available here.',
+    ownerOnlyStrong: 'Owner-only.', ownerNote: 'Only the instance owner can read this panel; a signed-in non-owner is blocked without a request.',
+    readOnly: 'Read-only', refresh: 'Refresh', refreshing: 'Refreshing…', loading: 'Loading power-recovery status…', notLoaded: 'Not loaded yet.',
+    lastRead: 'Last read', noPolling: 'on-open GET only · no polling timer',
+    blockedSignedOut: 'Owner-only. Sign in as the instance owner to read Device Power & Recovery.',
+    blockedOwner: 'Owner-only. This signed-in account is not the instance owner, so Device Power & Recovery was not requested.',
+    error: 'Could not read Device Power & Recovery.', invalid: 'The runtime returned an unexpected power-recovery response; nothing is shown as ready.', retry: 'Retry',
+    verdict: 'Verdict', checks: 'Readiness checks', capabilities: 'Capability availability',
+    capabilityNote: 'Availability only: no wake, power, AC, lock, sleep, restart or shutdown action is offered.',
+    powerState: 'Power state', relay: 'Relay status', models: 'Per-model recovery matrix', power: 'Power facts',
+    source: 'Input source', serverInjected: 'Server-injected facts', absentDefault: 'No facts injected — honest untested defaults',
+    noProbes: 'No probes performed · synthetic-only model · read-only',
+    acPower: 'AC power', battery: 'Battery', batteryLevel: 'Battery level', present: 'Present', absent: 'Absent',
+    connected: 'Connected', disconnected: 'Disconnected', notReported: 'Not reported', usableForWake: 'Usable for wake',
+    yes: 'Yes', no: 'No', reasons: 'Reasons', stateReason: 'Reason', confidence: 'Confidence',
+    untested: 'Untested', supported: 'Supported', unsupported: 'Unsupported', ready: 'Ready', limited: 'Limited',
+    unreachable: 'Unreachable', wakeRequested: 'Wake requested', booting: 'Booting',
+    loginOrFilevault: 'Login or FileVault required', confirmedOff: 'Confirmed off', sleep: 'Sleep',
+    model: 'Model', architecture: 'Architecture', modelIdentifier: 'Model identifier', stateCol: 'State', scenarios: 'Scenarios',
+    scenarioNote: '14 scenarios per model · missing timings and data-loss facts stay null.',
+    untestedCount: 'untested', limits: 'Limits',
+    noActions: 'No action buttons: wake, AC restore, lock, sleep, restart and shutdown are not available in this slice.',
+    hardEvidence: 'Hardware evidence pending — synthetic or missing evidence never promotes a model.',
+    checksSummary: 'Checks', capabilitiesSummary: 'Capabilities', hardwareEvidence: 'Hardware evidence',
+  }),
+  ar: Object.freeze({
+    title: 'طاقة الجهاز والاستعادة', intro: 'جاهزية واستعادة للقراءة فقط لهذا المضيف. الحقائق تُمرَّر من الخادم فقط؛ لا يُشغَّل أي فحص لنظام التشغيل أو الشبكة أو الأجهزة أو البطارية ولا يتوفر أي إجراء طاقة هنا.',
+    ownerOnlyStrong: 'للمالك فقط.', ownerNote: 'يمكن لمالك المثيل فقط قراءة هذه اللوحة؛ يُمنع الحساب غير المالك دون إرسال أي طلب.',
+    readOnly: 'للقراءة فقط', refresh: 'تحديث', refreshing: 'جارٍ التحديث…', loading: 'جارٍ تحميل حالة الطاقة والاستعادة…', notLoaded: 'لم يتم التحميل بعد.',
+    lastRead: 'آخر قراءة', noPolling: 'طلب GET عند الفتح فقط · بلا مؤقت استقصاء',
+    blockedSignedOut: 'للمالك فقط. سجّل الدخول بحساب مالك المثيل لقراءة طاقة الجهاز والاستعادة.',
+    blockedOwner: 'للمالك فقط. هذا الحساب المسجّل ليس مالك المثيل، لذلك لم تُطلب طاقة الجهاز والاستعادة.',
+    error: 'تعذّر قراءة طاقة الجهاز والاستعادة.', invalid: 'أعاد التشغيل استجابة طاقة واستعادة غير متوقعة؛ لا شيء يُعرض كجاهز.', retry: 'إعادة المحاولة',
+    verdict: 'الحكم', checks: 'فحوصات الجاهزية', capabilities: 'توفر القدرات',
+    capabilityNote: 'التوفر فقط: لا تُعرض أي إجراءات إيقاظ أو طاقة أو قفل أو سكون أو إعادة تشغيل أو إيقاف تشغيل.',
+    powerState: 'حالة الطاقة', relay: 'حالة المرحّل', models: 'مصفوفة الاستعادة لكل طراز', power: 'بيانات الطاقة',
+    source: 'مصدر المدخلات', serverInjected: 'بيانات مُدارة من الخادم', absentDefault: 'لا توجد بيانات مُمرّرة — افتراضات غير مُختبرة',
+    noProbes: 'لا فحوصات · نموذج اصطناعي فقط · للقراءة فقط',
+    acPower: 'التيار الكهربائي', battery: 'البطارية', batteryLevel: 'نسبة البطارية', present: 'موجود', absent: 'غير موجود',
+    connected: 'متصل', disconnected: 'غير متصل', notReported: 'غير مُبلَّغ', usableForWake: 'صالح للإيقاظ',
+    yes: 'نعم', no: 'لا', reasons: 'الأسباب', stateReason: 'السبب', confidence: 'الثقة',
+    untested: 'غير مُختبر', supported: 'مدعوم', unsupported: 'غير مدعوم', ready: 'جاهز', limited: 'محدود',
+    unreachable: 'غير قابل للوصول', wakeRequested: 'طُلب الإيقاظ', booting: 'قيد الإقلاع',
+    loginOrFilevault: 'يلزم تسجيل الدخول أو FileVault', confirmedOff: 'مؤكد إيقاف التشغيل', sleep: 'سكون',
+    model: 'الطراز', architecture: 'المعمارية', modelIdentifier: 'معرّف الطراز', stateCol: 'الحالة', scenarios: 'السيناريوهات',
+    scenarioNote: '14 سيناريو لكل طراز · الأوقات المفقودة وفقدان البيانات تبقى غير معروفة.',
+    untestedCount: 'غير مُختبر', limits: 'الحدود',
+    noActions: 'لا أزرار إجراء: الإيقاظ واستعادة التيار الكهربائي والقفل والسكون وإعادة التشغيل وإيقاف التشغيل غير متاحة في هذه الشريحة.',
+    hardEvidence: 'دليل العتاد معلّق — الدليل الاصطناعي أو المفقود لا يرقّي أي طراز.',
+    checksSummary: 'الفحوصات', capabilitiesSummary: 'القدرات', hardwareEvidence: 'دليل العتاد',
+  }),
+});
+function powerRecoveryText(key) {
+  const locale = currentLocale() === 'ar' ? 'ar' : 'en';
+  return POWER_RECOVERY_TEXT[locale][key] ?? POWER_RECOVERY_TEXT.en[key] ?? key;
+}
+function powerRecoveryLocalizedLabel(label) {
+  if (!label || typeof label !== 'object') return String(label ?? '');
+  return (currentLocale() === 'ar' ? label.ar : label.en) ?? label.en ?? '';
+}
+function powerRecoveryStatusLabel(status) {
+  const map = {
+    untested: 'untested', supported: 'supported', unsupported: 'unsupported', ready: 'ready', limited: 'limited', partial: 'limited',
+    unreachable: 'unreachable', sleep: 'sleep', wake_requested: 'wakeRequested', booting: 'booting',
+    login_or_filevault_required: 'loginOrFilevault', confirmed_off: 'confirmedOff',
+  };
+  const key = map[status];
+  return key ? powerRecoveryText(key) : String(status ?? 'untested');
+}
+function powerRecoveryBadgeClass(status) {
+  if (status === 'supported' || status === 'ready') return 'badge green';
+  if (status === 'unsupported') return 'badge red';
+  if (status === 'limited' || status === 'partial') return 'badge orange';
+  return 'badge neutral';
+}
+function powerRecoveryReasonCodes(reasons) {
+  return (Array.isArray(reasons) ? reasons : [])
+    .map((reason) => (reason && typeof reason.code === 'string' ? reason.code : ''))
+    .filter(Boolean).join(', ');
+}
+// Defensive acceptance of the real owner-route response. Anything unexpected
+// fails closed to the invalid-response error (never to a Ready verdict).
+function powerRecoveryView(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (data.schema !== POWER_RECOVERY_VIEW_SCHEMA || data.readOnly !== true || data.actionsAvailable !== false) return null;
+  if (data.syntheticOnly !== true || data.probesPerformed !== false) return null;
+  const readiness = data.readiness;
+  if (!readiness || typeof readiness !== 'object' || readiness.schema !== 'shall.powerRecovery.readiness.v1') return null;
+  if (!Array.isArray(readiness.checks) || !Array.isArray(readiness.capabilities)) return null;
+  const powerState = data.powerState;
+  if (!powerState || typeof powerState !== 'object' || typeof powerState.state !== 'string') return null;
+  const matrix = data.matrix;
+  if (!matrix || typeof matrix !== 'object' || !Array.isArray(matrix.rows) || !Array.isArray(matrix.models)) return null;
+  if (!Array.isArray(data.models)) return null;
+  return data;
+}
+function powerRecoverySectionState(d) {
+  const readiness = d.readiness || {};
+  const checks = Array.isArray(readiness.checks) ? readiness.checks : [];
+  const capabilities = Array.isArray(readiness.capabilities) ? readiness.capabilities : [];
+  const summary = readiness.summary || {};
+  const checkCounts = summary.checks || {};
+  const capCounts = summary.capabilities || {};
+  const matrixSummary = (d.matrix && d.matrix.summary) || {};
+  return { readiness, checks, capabilities, checkCounts, capCounts, matrixSummary };
+}
+function powerRecoveryChecksHtml(d) {
+  const { checks } = powerRecoverySectionState(d);
+  const rows = checks.length ? checks.map((check) => {
+    const label = powerRecoveryLocalizedLabel(check && check.label) || check.id || 'check';
+    return `<li data-power-recovery-check="${esc(String(check.id || ''))}" data-power-recovery-check-status="${esc(String(check.status || 'untested'))}"><span class="${powerRecoveryBadgeClass(check.status)}">${esc(powerRecoveryStatusLabel(check.status))}</span> <strong>${esc(label)}</strong> <span class="muted small"><code>${esc(String(check.reason || ''))}</code></span></li>`;
+  }).join('') : `<li class="muted small">${esc(powerRecoveryText('notReported'))}</li>`;
+  return `<div class="v7-section" data-power-recovery-section="checks"><div class="v7-section-head"><h4>${esc(powerRecoveryText('checks'))}</h4></div><ul class="v7-compact-list" data-power-recovery-check-list="1">${rows}</ul></div>`;
+}
+function powerRecoveryCapabilitiesHtml(d) {
+  const { capabilities } = powerRecoverySectionState(d);
+  const rows = capabilities.length ? capabilities.map((cap) => {
+    const label = powerRecoveryLocalizedLabel(cap && cap.label) || cap.id || 'capability';
+    const reasons = powerRecoveryReasonCodes(cap && cap.reasons);
+    return `<li data-power-recovery-capability="${esc(String(cap.id || ''))}" data-power-recovery-capability-status="${esc(String(cap.status || 'untested'))}"><span class="${powerRecoveryBadgeClass(cap.status)}">${esc(powerRecoveryStatusLabel(cap.status))}</span> <strong>${esc(label)}</strong>${reasons ? ` <span class="muted small"><code>${esc(reasons)}</code></span>` : ''}</li>`;
+  }).join('') : `<li class="muted small">${esc(powerRecoveryText('notReported'))}</li>`;
+  return `<div class="v7-section" data-power-recovery-section="capabilities"><div class="v7-section-head"><h4>${esc(powerRecoveryText('capabilities'))}</h4><p class="muted small">${esc(powerRecoveryText('capabilityNote'))}</p></div><ul class="v7-compact-list" data-power-recovery-capability-list="1">${rows}</ul></div>`;
+}
+function powerRecoveryStateHtml(d) {
+  const state = (d.powerState && typeof d.powerState === 'object') ? d.powerState : {};
+  const power = d.power || {};
+  const ac = power.acConnected === true ? powerRecoveryText('connected') : power.acConnected === false ? powerRecoveryText('disconnected') : powerRecoveryText('notReported');
+  const present = power.present === true ? powerRecoveryText('present') : power.present === false ? powerRecoveryText('absent') : powerRecoveryText('notReported');
+  const battery = typeof power.batteryPercent === 'number' && Number.isFinite(power.batteryPercent) ? `${power.batteryPercent}%` : powerRecoveryText('notReported');
+  const stateValue = String(state.state || 'unreachable');
+  const relay = d.relay || {};
+  const relayStatus = String(relay.status || 'untested');
+  const relayUsable = relay.usableForWake === true ? powerRecoveryText('yes') : powerRecoveryText('no');
+  const relayReasons = powerRecoveryReasonCodes(relay.reasons);
+  return `<div class="v7-section" data-power-recovery-section="state"><div class="v7-section-head"><h4>${esc(powerRecoveryText('powerState'))}</h4></div>
+      <dl class="v7-dl"><dt>${esc(powerRecoveryText('stateCol'))}</dt><dd><span class="${powerRecoveryBadgeClass(stateValue)}" data-power-recovery-state="${esc(stateValue)}">${esc(powerRecoveryStatusLabel(stateValue))}</span></dd>
+        <dt>${esc(powerRecoveryText('stateReason'))}</dt><dd><code>${esc(String(state.reason || powerRecoveryText('notReported')))}</code></dd>
+        <dt>${esc(powerRecoveryText('confidence'))}</dt><dd>${esc(String(state.confidence || powerRecoveryText('notReported')))}</dd></dl>
+      <div class="v7-section-head"><h4>${esc(powerRecoveryText('power'))}</h4></div>
+      <dl class="v7-dl" data-power-recovery-power="1"><dt>${esc(powerRecoveryText('acPower'))}</dt><dd>${esc(ac)}</dd><dt>${esc(powerRecoveryText('battery'))}</dt><dd>${esc(present)}</dd><dt>${esc(powerRecoveryText('batteryLevel'))}</dt><dd>${esc(battery)}</dd></dl></div>
+    <div class="v7-section" data-power-recovery-section="relay"><div class="v7-section-head"><h4>${esc(powerRecoveryText('relay'))}</h4></div>
+      <dl class="v7-dl"><dt>${esc(powerRecoveryText('stateCol'))}</dt><dd><span class="${powerRecoveryBadgeClass(relayStatus)}" data-power-recovery-relay-status="${esc(relayStatus)}">${esc(powerRecoveryStatusLabel(relayStatus))}</span></dd>
+        <dt>${esc(powerRecoveryText('usableForWake'))}</dt><dd>${esc(relayUsable)}</dd>
+        <dt>${esc(powerRecoveryText('reasons'))}</dt><dd><code>${esc(relayReasons || powerRecoveryText('notReported'))}</code></dd></dl></div>`;
+}
+function powerRecoveryModelsHtml(d) {
+  const models = Array.isArray(d.models) ? d.models : [];
+  const rows = models.length ? models.map((model) => {
+    const status = String(model.status || 'untested');
+    const untested = Number.isFinite(model.untested) ? model.untested : 0;
+    const total = Number.isFinite(model.total) ? model.total : 0;
+    const identifier = typeof model.modelIdentifier === 'string' && model.modelIdentifier
+      ? `<code dir="ltr">${esc(model.modelIdentifier)}</code>`
+      : `<span class="muted small">${esc(powerRecoveryText('notReported'))}</span>`;
+    return `<tr data-power-recovery-model="${esc(String(model.id || ''))}" data-power-recovery-model-status="${esc(status)}"><td><strong>${esc(String(model.label || model.id || ''))}</strong></td><td><code dir="ltr">${esc(String(model.architecture || ''))}</code></td><td>${identifier}</td><td><span class="${powerRecoveryBadgeClass(status)}">${esc(powerRecoveryStatusLabel(status))}</span></td><td><span dir="ltr">${esc(String(untested))} / ${esc(String(total))}</span> ${esc(powerRecoveryText('untestedCount'))}</td></tr>`;
+  }).join('') : `<tr><td colspan="5" class="muted small">${esc(powerRecoveryText('notReported'))}</td></tr>`;
+  return `<div class="v7-section" data-power-recovery-section="matrix"><div class="v7-section-head"><h4>${esc(powerRecoveryText('models'))}</h4><p class="muted small">${esc(powerRecoveryText('scenarioNote'))} ${esc(powerRecoveryText('hardEvidence'))}</p></div>
+      <div class="table-wrap" tabindex="0"><table class="message-table" data-power-recovery-matrix="1"><thead><tr><th>${esc(powerRecoveryText('model'))}</th><th>${esc(powerRecoveryText('architecture'))}</th><th>${esc(powerRecoveryText('modelIdentifier'))}</th><th>${esc(powerRecoveryText('stateCol'))}</th><th>${esc(powerRecoveryText('scenarios'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function powerRecoveryBodyHtml() {
+  const ui = powerRecoveryUi;
+  if (ui.blocked) {
+    const message = ui.blocked === 'signed_out' ? powerRecoveryText('blockedSignedOut') : powerRecoveryText('blockedOwner');
+    return `<div class="v7-alert" role="alert" data-power-recovery-blocked="owner-only">${esc(message)}</div>`;
+  }
+  if (ui.error) {
+    const message = ui.error === 'invalid' ? powerRecoveryText('invalid') : powerRecoveryText('error');
+    return `<div class="v7-alert" role="alert" data-power-recovery-error="${esc(ui.error)}">${esc(message)} <button type="button" class="btn small" data-power-recovery-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? powerRecoveryText('refreshing') : powerRecoveryText('retry'))}</button></div>`;
+  }
+  const d = ui.data;
+  if (!d) {
+    if (ui.loading) return `<div class="v7-loading" role="status" data-power-recovery-loading="1">${esc(powerRecoveryText('loading'))}</div>`;
+    return `<div class="muted small" data-power-recovery-idle="1">${esc(powerRecoveryText('notLoaded'))}</div>`;
+  }
+  const { readiness, checks, capabilities, checkCounts, capCounts, matrixSummary } = powerRecoverySectionState(d);
+  const verdict = String(d.verdict || 'untested');
+  const source = d.provenance && d.provenance.source === 'server_injected' ? powerRecoveryText('serverInjected') : powerRecoveryText('absentDefault');
+  const lastRead = ui.loadedAt ? fmtTime(new Date(ui.loadedAt).toISOString()) : '';
+  const limitations = Array.isArray(d.limitations) ? d.limitations : [];
+  const checksTotal = checkCounts.total ?? checks.length;
+  const capsTotal = capCounts.total ?? capabilities.length;
+  return `<div class="v7-toolbar" data-power-recovery-toolbar="1"><button type="button" class="btn small" data-power-recovery-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? powerRecoveryText('refreshing') : powerRecoveryText('refresh'))}</button><span class="muted small" data-power-recovery-loaded-at="1">${esc(powerRecoveryText('lastRead'))}: ${esc(lastRead || powerRecoveryText('notReported'))} · ${esc(powerRecoveryText('noPolling'))}</span></div>
+    <div class="v7-kpi-grid" data-power-recovery-summary="1">
+      <div class="v7-kpi" data-power-recovery-kpi="verdict"><span class="muted small">${esc(powerRecoveryText('verdict'))}</span><strong><span class="${powerRecoveryBadgeClass(verdict)}" data-power-recovery-verdict="${esc(verdict)}">${esc(powerRecoveryStatusLabel(verdict))}</span></strong></div>
+      <div class="v7-kpi" data-power-recovery-kpi="checks"><span class="muted small">${esc(powerRecoveryText('checksSummary'))}</span><strong dir="ltr">${esc(String(checkCounts.supported ?? 0))} / ${esc(String(checksTotal))}</strong><span class="muted small">${esc(String(checkCounts.untested ?? 0))} ${esc(powerRecoveryText('untestedCount'))}</span></div>
+      <div class="v7-kpi" data-power-recovery-kpi="capabilities"><span class="muted small">${esc(powerRecoveryText('capabilitiesSummary'))}</span><strong dir="ltr">${esc(String(capCounts.supported ?? 0))} / ${esc(String(capsTotal))}</strong><span class="muted small">${esc(String(capCounts.untested ?? 0))} ${esc(powerRecoveryText('untestedCount'))}</span></div>
+      <div class="v7-kpi" data-power-recovery-kpi="state"><span class="muted small">${esc(powerRecoveryText('powerState'))}</span><strong>${esc(powerRecoveryStatusLabel(String((d.powerState || {}).state || 'unreachable')))}</strong></div>
+      <div class="v7-kpi" data-power-recovery-kpi="matrix"><span class="muted small">${esc(powerRecoveryText('models'))}</span><strong dir="ltr">${esc(String(matrixSummary.untested ?? 0))} / ${esc(String(matrixSummary.totalRows ?? 0))}</strong><span class="muted small">${esc(powerRecoveryText('untestedCount'))}</span></div>
+    </div>
+    <p class="muted small" data-power-recovery-provenance="${esc(String((d.provenance || {}).source || 'absent_default'))}">${esc(powerRecoveryText('source'))}: <strong>${esc(source)}</strong> · ${esc(powerRecoveryText('noProbes'))}</p>
+    ${powerRecoveryChecksHtml(d)}${powerRecoveryCapabilitiesHtml(d)}${powerRecoveryStateHtml(d)}${powerRecoveryModelsHtml(d)}
+    <div class="v7-notice" role="note" data-power-recovery-no-actions="1">${esc(powerRecoveryText('noActions'))}</div>
+    <details data-power-recovery-limits="1"><summary>${esc(powerRecoveryText('limits'))}</summary><ul class="v7-compact-list">${limitations.map((line) => `<li>${esc(String(line))}</li>`).join('')}</ul></details>`;
+}
+function powerRecoveryPanelHtml() {
+  return `<section class="card setting-card" style="margin-top:10px;" id="v3-power-recovery" data-power-recovery-panel="1" data-power-recovery-read-only="1" aria-labelledby="v3-power-recovery-title">
+      <div class="v7-head"><div><h3 id="v3-power-recovery-title">${esc(powerRecoveryText('title'))}</h3><p class="muted small">${esc(powerRecoveryText('intro'))}</p></div><span class="badge neutral" data-power-recovery-readonly-badge="1">${esc(powerRecoveryText('readOnly'))}</span></div>
+      <p class="muted small" data-power-recovery-owner-note="1"><strong>${esc(powerRecoveryText('ownerOnlyStrong'))}</strong> ${esc(powerRecoveryText('ownerNote'))}</p>
+      <div id="v3-power-recovery-body" data-power-recovery-body="1" aria-live="polite">${powerRecoveryBodyHtml()}</div>
+    </section>`;
+}
+function paintPowerRecoveryPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-power-recovery-body');
+  if (!body) return false;
+  body.innerHTML = powerRecoveryBodyHtml();
+  // Re-insert the contextual help triggers synchronously after the async
+  // repaint (same pattern as the account-security card). The MutationObserver
+  // sweep is still the fallback for the first render.
+  try { syncHelpHooks(); } catch { /* best effort */ }
+  return true;
+}
+async function loadPowerRecovery() {
+  const ui = powerRecoveryUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true; ui.blocked = 'owner'; ui.error = null; ui.data = null;
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  ui.loading = true; ui.error = null; ui.blocked = null;
+  paintPowerRecoveryPanel();
+  let data = null; let error = null;
+  try { data = await api(POWER_RECOVERY_ROUTE); } catch (caught) { error = caught; }
+  ui.loading = false; ui.loaded = true;
+  if (error) {
+    ui.data = null; ui.loadedAt = null;
+    if (error.status === 401) ui.blocked = 'signed_out';
+    else if (error.status === 403) ui.blocked = 'owner';
+    else ui.error = 'error';
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  const view = powerRecoveryView(data);
+  if (!view) {
+    ui.data = null; ui.loadedAt = null; ui.error = 'invalid';
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  ui.data = view; ui.loadedAt = Date.now(); ui.error = null; ui.blocked = null;
+  paintPowerRecoveryPanel();
+  return true;
+}
+function refreshPowerRecovery() { return loadPowerRecovery(); }
 async function createPairingCode() {
   const profile = $('#v3-pair-profile')?.value || 'operator';
   const relayBase = $('#v3-relay-base')?.value.trim(); if (relayBase) localStorage.setItem('shall.v3.relay', relayBase);
@@ -14920,6 +15932,10 @@ function paintSettingsAccountSecurityPanel() {
   let restoreId = null;
   try { restoreId = active && active.id && typeof body.contains === 'function' && body.contains(active) ? active.id : null; } catch { restoreId = null; }
   body.innerHTML = settingsAccountSecurityBodyHtml();
+  // Re-insert the contextual help triggers synchronously after the status /
+  // dialog repaint (same pattern as the V7 Controls panel). The MutationObserver
+  // sweep is still the fallback for other renders.
+  try { syncHelpHooks(); } catch { /* best effort */ }
   if (restoreId) {
     const el = document.getElementById(restoreId);
     if (el && !el.disabled && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch { /* best effort */ } }
@@ -15039,8 +16055,8 @@ function accountSecurityDialogHtml(dialog) {
     ${dialog.notice ? `<div class="v7-alert" role="status" tabindex="-1" data-account-security-dialog-notice="1">${esc(dialog.notice.text)}</div>` : ''}
     ${dialog.error ? `<div class="v7-alert" role="alert" data-account-security-dialog-error="1">${esc(dialog.error)}</div>` : ''}
     <div class="form-actions">
-      <button type="button" class="btn ${meta.danger ? 'danger' : 'primary'}" id="v3-account-security-confirm" data-account-security-confirm="1"${dialog.busy ? ' disabled' : ''}>${dialog.busy ? esc(uiText('accSecRecording', 'Recording…')) : esc(confirm)}</button>
-      <button type="button" class="btn" id="v3-account-security-cancel" data-account-security-cancel="1">${esc(uiText('accSecCancel', 'Cancel'))}</button>
+      <button type="button" class="btn ${meta.danger ? 'danger' : 'primary'}" id="v3-account-security-confirm" data-account-security-confirm="1" data-account-security-confirm-action="${esc(dialog.action)}"${dialog.busy ? ' disabled' : ''}>${dialog.busy ? esc(uiText('accSecRecording', 'Recording…')) : esc(confirm)}</button>
+      <button type="button" class="btn" id="v3-account-security-cancel" data-account-security-cancel="1" data-account-security-cancel-action="${esc(dialog.action)}">${esc(uiText('accSecCancel', 'Cancel'))}</button>
       <span class="muted small">${esc(uiTextFmt('accSecNothingSent', 'Nothing is sent until you press {confirm}. Escape cancels.', { confirm }))}</span>
     </div>`;
 }
@@ -15057,6 +16073,7 @@ function renderAccountSecurityDialog() {
   if (!box) return false;
   box.innerHTML = accountSecurityDialogHtml(dialog);
   bindAccountSecurityDialog();
+  try { syncHelpHooks(); } catch { /* best effort */ }
   let target = box;
   try { target = (dialog.notice && typeof box.querySelector === 'function' && box.querySelector('[data-account-security-dialog-notice]')) || box; } catch { target = box; }
   if (target && typeof target.focus === 'function') { try { target.focus({ preventScroll: true }); } catch { try { target.focus(); } catch { /* best effort */ } } }
@@ -17339,6 +18356,33 @@ function v7QualificationEvidenceSizes(sizes) {
   }
   return parts.join(' · ');
 }
+function v7QualificationOwnerReadinessHtml(owner) {
+  if (!v7IsRecord(owner)) return '';
+  const report = v7IsRecord(owner.report) ? owner.report : null;
+  const source = v7IsRecord(owner.source) ? owner.source : {};
+  const status = typeof owner.status === 'string' && owner.status ? owner.status : 'not_run';
+  const wired = owner.wired === true;
+  const verdict = typeof owner.verdict === 'string' && owner.verdict ? owner.verdict : null;
+  const reasons = Array.isArray(owner.statusReasons) ? owner.statusReasons.filter((value) => typeof value === 'string') : [];
+  const parts = [`status ${status}`];
+  if (reasons.length) parts.push(`reasons ${reasons.join(', ')}`);
+  if (Number.isFinite(source.planCount)) parts.push(`plans ${v7FmtInt(source.planCount)}`);
+  if (Number.isFinite(owner.qualificationDays)) parts.push(`qualified days ${String(owner.qualificationDays)}`);
+  if (Number.isFinite(owner.defectRecordCount)) parts.push(`defect records ${v7FmtInt(owner.defectRecordCount)}`);
+  const verdictText = wired
+    ? (verdict ? `${verdict}${report && report.reportVerified === true ? ' (report verified)' : ''}` : 'wired — no verdict reported')
+    : (verdict ? `${verdict} (not wired)` : 'not wired / not composed');
+  const reportBits = [];
+  if (report) {
+    if (Number.isFinite(report.blockerCount)) reportBits.push(`blockers ${v7FmtInt(report.blockerCount)}`);
+    if (Number.isFinite(report.missingCount)) reportBits.push(`missing mandatory inputs ${v7FmtInt(report.missingCount)}`);
+    if (Number.isFinite(report.issueCount)) reportBits.push(`issues ${v7FmtInt(report.issueCount)}`);
+    if (Number.isFinite(report.limitationCount)) reportBits.push(`limitations ${v7FmtInt(report.limitationCount)}`);
+    if (Array.isArray(report.blockerCodes) && report.blockerCodes.length) reportBits.push(`blocker codes ${report.blockerCodes.map(String).join(', ')}`);
+    if (Array.isArray(report.missing) && report.missing.length) reportBits.push(`missing ${report.missing.map(String).join(', ')}`);
+  }
+  return `<div class="v7-alert" role="note" data-v7qo-view="1" data-v7qo-wired="${wired ? 'true' : 'false'}" data-v7qo-status="${esc(status)}" data-v7qo-verdict="${esc(verdict || '')}"><strong>Owner readiness: ${esc(verdictText)}.</strong> ${esc(parts.join(' · '))}.${reportBits.length ? ` ${esc(reportBits.join(' · '))}.` : ''}${report && report.reportVerified === true ? ' The server reported the composed report as verified.' : ''} This is a pure-core verdict over persisted qualification facts, not a release qualification.</div>`;
+}
 function v7QualificationEvidenceHtml(ev) {
   const summary = v7IsRecord(ev.summary) ? ev.summary : {};
   const cores = Array.isArray(ev.cores) ? ev.cores.filter(v7IsRecord) : [];
@@ -17346,6 +18390,9 @@ function v7QualificationEvidenceHtml(ev) {
   const reasons = Array.isArray(ev.statusReasons) ? ev.statusReasons.map(String) : [];
   const limitations = Array.isArray(ev.limitations) ? ev.limitations.filter((line) => typeof line === 'string') : [];
   const status = ['not_run', 'blocked', 'pass'].includes(ev.status) ? ev.status : 'blocked';
+  const wiredCores = cores.filter((core) => core.wired === true);
+  const unwiredCores = cores.filter((core) => core.wired !== true);
+  const coreList = (list) => list.map((core) => `${String(core.id ?? 'core')} (${String(core.status ?? 'not_run')})`).join(', ');
   const coreRows = cores.map((core) => {
     const wired = core.wired === true ? 'wired' : 'not wired';
     return `<li data-v7qe-core="${esc(String(core.id ?? ''))}"><strong>${esc(String(core.id ?? 'core'))}</strong> — ${esc(wired)}, ${esc(String(core.status ?? 'not_run'))}. ${esc(String(core.note ?? ''))} <span class="muted small">${esc(v7QualificationEvidenceSizes(core.sizes))}</span></li>`;
@@ -17360,12 +18407,13 @@ function v7QualificationEvidenceHtml(ev) {
   }).join('');
   return `<div data-v7qe-view="1">
       <div class="v7-alert" role="note" data-v7qe-status="${esc(status)}"><strong>Evidence gate status: ${esc(v7QualificationEvidenceStatusLabel(status))}.</strong>${reasons.length ? ` Reason codes: ${esc(reasons.join(', '))}.` : ''}</div>
+      ${v7QualificationOwnerReadinessHtml(ev.ownerReadiness)}
       <p class="muted small" data-v7qe-summary="1">Lifecycle runs ${esc(v7FmtInt(summary.lifecycleRunCount ?? runs.length))} · evaluated ${esc(v7FmtInt(summary.evaluatedRunCount ?? runs.length))} · blocked ${esc(v7FmtInt(summary.blockedRunCount ?? 0))} · passing ${esc(v7FmtInt(summary.passingRunCount ?? 0))} · omitted ${esc(v7FmtInt(summary.omittedRunCount ?? 0))}</p>
       <h5 class="v7-subhead">Pure qualification cores (${esc(v7FmtInt(cores.length))})</h5>
       ${coreRows ? `<ul class="v7-compact-list" data-v7qe-cores="1">${coreRows}</ul>` : ''}
       <h5 class="v7-subhead">Persisted lifecycle runs (${esc(v7FmtInt(runs.length))})</h5>
       ${runRows ? `<ul class="v7-compact-list" data-v7qe-runs="1">${runRows}</ul>` : '<p class="muted small" data-v7qe-no-runs="1">No persisted lifecycle run exists. The evidence gate has not run; status is not_run, never pass.</p>'}
-      <p class="muted small" data-v7qe-honesty="1"><strong>Honest limits:</strong> only the lifecycleEvidenceAdapter → evidenceGate path is wired. verificationDossier, ownerReadinessReport, permissionRehearsal and faultLab are not wired and are reported not_run. This is not a QA-01 / R04 / R05 / R07 pass and not a release qualification.</p>
+      <p class="muted small" data-v7qe-honesty="1"><strong>Honest limits (read from this response):</strong> ${wiredCores.length ? `wired — ${esc(coreList(wiredCores))}` : 'no pure core is wired in this response'}${unwiredCores.length ? `; not wired or not evaluated — ${esc(coreList(unwiredCores))}` : ''}. A wired core can still be blocked or not_run; wiring is not a pass. This is not a QA-01 / R04 / R05 / R07 pass and not a release qualification.</p>
       ${limitations.length ? `<details class="v7-details" data-v7qe-limitations="1"><summary>Read-only limitations (${esc(v7FmtInt(limitations.length))})</summary><ul class="v7-compact-list">${limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></details>` : ''}
     </div>`;
 }
@@ -17389,7 +18437,7 @@ function v7QualificationEvidencePanelHtml() {
   else content = '<div class="v7-idle muted small" data-v7qe-empty="1">Not checked yet. Choose Check QA evidence to read the owner-only, read-only qualification evidence status. This never runs a gate, seeds a plan or records evidence.</div>';
   return `<section class="v7q" data-v7qe-section="1" aria-labelledby="v3-v7-qualification-evidence-title">
       <h4 class="v7-subhead" id="v3-v7-qualification-evidence-title">QA qualification evidence</h4>
-      <p class="muted small" id="v3-v7-qualification-evidence-note">GET /api/v1/v7/qualification/evidence — owner-only read-only status composed from persisted lifecycle runs through the existing evidenceGate adapter. A pass is only the server's lifecycle evidence gate result; the other four pure cores are reported not wired.</p>
+      <p class="muted small" id="v3-v7-qualification-evidence-note">GET /api/v1/v7/qualification/evidence — owner-only read-only status composed from persisted lifecycle runs and persisted qualification state. Core wiring is read from each response's cores; a pass requires every wired core to pass. The page never runs a gate, seeds a plan or records evidence.</p>
       ${toolbar}${errorHtml}${content}
     </section>`;
 }
@@ -26776,6 +27824,10 @@ async function resolveAccount() {
       a.probe.me = { path: AUTH_ME_PATH, http: me.status || 0, at: new Date().toISOString() };
       if (me.networkError) return setAccountError('Signed in, but your identity could not be verified because the account service could not be reached. Workspace data was not loaded.');
       if (authPayloadLocked(me.data)) return settleServerLocked(me.data, { source: 'me' });
+      // W613-F1: a terminal session answered by /auth/me (auth route, outside
+      // the central gate) keeps the same honest terminal landing as /status
+      // rather than falling back to the generic session-expired sign-in card.
+      if (me.data && me.data.accountTerminal === true) return settleAccountTerminal(me.data.lifecycleState);
       if (me.status === 401 || me.status === 403) return settleSignedOutAccount('session-expired', 'Your session could not be verified. Sign in again.');
       if (!me.ok) return setAccountError(`Signed in, but your identity could not be verified (HTTP ${me.status || 0}). Workspace data was not loaded.`);
       const user = extractAuthUser(me.data);
@@ -28088,15 +29140,17 @@ function renderAuthLandingHtml() {
     const hint = deleted ? uiText('accountTerminalDeletedHint', "The account's security lifecycle is deleted. Audit records are kept; deletion is a security tombstone, not a data purge.")
       : revoked ? uiText('accountTerminalRevokedHint', "This account's session ended because its security lifecycle is terminal. The revocation stays recorded and cannot be undone.")
         : uiText('accountTerminalInactiveHint', 'The runtime refused this session because the account is not active. Contact the instance owner if this is unexpected.');
-    return `<div class="view-inner auth-landing"><div class="auth-card" data-account-terminal-state="${esc(closed)}">
+    return `<div class="view-inner auth-landing"><div class="auth-card" data-account-terminal-state="${esc(closed)}" role="region" aria-labelledby="v3-account-terminal-title" aria-describedby="v3-account-terminal-copy">
       <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
       <div class="v6-kicker">${esc(uiText('accountTerminalKicker', 'ACCOUNT SECURITY'))}</div>
-      <h2>${esc(title)}</h2>
-      <p data-account-terminal-copy="1">${esc(uiText('accountTerminalBody', 'You have been signed out. Sign-in is disabled for this account.'))}</p>
-      <p class="muted small">${esc(hint)}</p>
+      <div role="alert" aria-live="assertive" aria-atomic="true" data-account-terminal-announce="1">
+        <h2 id="v3-account-terminal-title" tabindex="-1">${esc(title)}</h2>
+        <p id="v3-account-terminal-copy" data-account-terminal-copy="1">${esc(uiText('accountTerminalBody', 'You have been signed out. Sign-in is disabled for this account.'))}</p>
+        <p class="muted small">${esc(hint)}</p>
+      </div>
       <div class="auth-actions">
         <button type="button" class="google-signin-button" data-account-terminal-signin="disabled" disabled aria-disabled="true">${AUTH_GOOGLE_G}<span>${esc(uiText('accountTerminalSignInDisabled', 'Sign-in disabled'))}</span></button>
-        <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+        <button type="button" class="btn ghost" data-auth-action="help">${esc(uiText('authHelpDiagnostics', 'Help & connection diagnostics'))}</button>
       </div>
     </div></div>`;
   }
@@ -28111,7 +29165,7 @@ function renderAuthLandingHtml() {
         <button type="button" class="btn primary" data-auth-action="retry">Retry account check</button>
         ${googleSignInButtonHtml()}
         <button type="button" class="btn" data-auth-action="settings">Account &amp; Login settings</button>
-        <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+        <button type="button" class="btn ghost" data-auth-action="help">${esc(uiText('authHelpDiagnostics', 'Help & connection diagnostics'))}</button>
       </div>
       ${notice}
       <p class="muted small">Checked ${esc(fmtTime(a.lastCheckedAt) || 'just now')} · ${esc(a.probe?.path || AUTH_STATUS_PATH)} → HTTP ${esc(a.probe?.http || 0)}</p>
@@ -28129,7 +29183,7 @@ function renderAuthLandingHtml() {
     <div class="auth-actions">
       ${googleSignInButtonHtml()}
       <button type="button" class="btn" data-auth-action="settings">Account &amp; Login settings</button>
-      <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+      <button type="button" class="btn ghost" data-auth-action="help">${esc(uiText('authHelpDiagnostics', 'Help & connection diagnostics'))}</button>
     </div>
     ${notice}
     <ul class="auth-points muted small">
@@ -28142,6 +29196,21 @@ function renderAuthLandingHtml() {
 function setHeaderText(title, subtitle) {
   const titleEl = $('#v3-view-title'); if (titleEl) titleEl.textContent = title;
   const subEl = $('#v3-view-subtitle'); if (subEl) subEl.textContent = subtitle;
+}
+// W613-F3: after a terminal transition (or a terminal-cookie reload) the
+// heading receives programmatic focus and the role=alert wrapper announces the
+// lifecycle title/body/hint. Never steal focus from an active interaction that
+// is already inside the terminal view.
+function focusAccountTerminalLanding(viewEl) {
+  if (typeof document === 'undefined') return false;
+  try {
+    const heading = document.getElementById('v3-account-terminal-title');
+    if (!heading || typeof heading.focus !== 'function') return false;
+    const active = document.activeElement;
+    if (active && active !== document.body && viewEl && typeof viewEl.contains === 'function' && viewEl.contains(active)) return false;
+    heading.focus({ preventScroll: true });
+    return true;
+  } catch { return false; }
 }
 function renderAuthScreen() {
   const a = state.auth;
@@ -28176,6 +29245,7 @@ function renderAuthScreen() {
     else setHeaderText('Welcome', 'Sign in to open your private workspace');
     viewEl.className = 'view';
     viewEl.innerHTML = renderAuthLandingHtml();
+    if (closed) focusAccountTerminalLanding(viewEl);
   }
   closeSidebar();
 }
@@ -28989,6 +30059,7 @@ function handleViewClick(e) {
   }
   if (state.view === 'actions') { if (t.dataset.resolveAction) resolveAction(t.dataset.resolveAction, t.dataset.status); return; }
   if (state.view === 'remote') {
+    if (t.dataset.powerRecoveryRefresh !== undefined) { refreshPowerRecovery().catch(() => {}); return; }
     if (t.id === 'v3-new-pairing') { createPairingCode(); return; }
     if (t.id === 'v3-save-relay') { localStorage.setItem('shall.v3.relay', $('#v3-relay-base').value.trim()); toast('Relay address saved on this device.'); return; }
     if (t.id === 'v3-copy-pair') { const base = ($('#v3-relay-base')?.value || localStorage.getItem('shall.v3.relay') || '').replace(/\/$/, ''); const url = `${base}/pair?code=${encodeURIComponent(state.remotePair?.code || '')}`; navigator.clipboard?.writeText(url).then(() => toast('Pairing URL copied.')).catch(() => toast('Clipboard unavailable — select the URL manually.')); return; }
@@ -30251,506 +31322,115 @@ const HELP_UI_TEXT = {
   },
 };
 
-// Generated from the pure contextual-help registry (38 of 45 helpIds, en+ar).
-// The 7 unavailable instruction-control entries are omitted: this build has no
-// such control, and the runtime source scan (v10-h03 re-audit) forbids the word.
-// Do not hand-edit: regenerate from the pure registry; anchors stay locale-independent.
+// Generated from the pure contextual-help registry (all 101 v1.4.4 helpIds, en+ar).
+// SW-627 synced the embed from packages/shall-product/src/contextualHelp.js:
+// the 39 PWR-10 Device Power & Recovery helpIds (surface, panel, readiness,
+// capability, state, relay, matrix) are now included alongside the prior 62.
+// Do not hand-edit: regenerate from the pure registry; anchors stay
+// locale-independent.
 const HELP_CONTEXTUAL = {
-  "backup.restore": {
-    "slug": "backup-restore",
-    "anchor": "restore",
-    "tier": "consequential",
-    "en": {
-      "title": "Destructive actions and recovery",
-      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
-    },
-    "ar": {
-      "title": "الإجراءات المدمّرة والتعافي",
-      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
-    }
-  },
-  "chat.emergency-stop": {
-    "slug": "emergency-stop",
-    "anchor": "controls",
-    "tier": "consequential",
-    "en": {
-      "title": "Emergency stop",
-      "answer": "Emergency stop asks the runtime to stop starting new work for the chosen task, project, workspace or account. New work is blocked; in-flight work may not be recoverable."
-    },
-    "ar": {
-      "title": "الإيقاف الطارئ",
-      "answer": "يطلب الإيقاف الطارئ من التشغيل التوقف عن بدء عمل جديد للمهمة أو المشروع أو مساحة العمل أو الحساب المختار. يُحجب العمل الجديد؛ وقد لا يكون العمل الجاري قابلًا للاستعادة."
-    }
-  },
-  "chat.model": {
-    "slug": "models-privacy-budget",
-    "anchor": "model-selection",
-    "tier": "consequential",
-    "en": {
-      "title": "Model and data destination",
-      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
-    },
-    "ar": {
-      "title": "النموذج ووجهة البيانات",
-      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
-    }
-  },
-  "confirm.destructive-recovery": {
-    "slug": "backup-restore",
-    "anchor": "restore",
-    "tier": "consequential",
-    "en": {
-      "title": "Destructive actions and recovery",
-      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
-    },
-    "ar": {
-      "title": "الإجراءات المدمّرة والتعافي",
-      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
-    }
-  },
-  "confirm.model-destination": {
-    "slug": "models-privacy-budget",
-    "anchor": "destination",
-    "tier": "consequential",
-    "en": {
-      "title": "Model and data destination",
-      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
-    },
-    "ar": {
-      "title": "النموذج ووجهة البيانات",
-      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
-    }
-  },
-  "confirm.permission-mode": {
-    "slug": "full-admin-access",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Permission mode",
-      "answer": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."
-    },
-    "ar": {
-      "title": "وضع الأذونات",
-      "answer": "يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."
-    }
-  },
-  "confirm.plugin-grant": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "permissions",
-    "tier": "consequential",
-    "en": {
-      "title": "Plugin grants",
-      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
-    },
-    "ar": {
-      "title": "منح الإضافات",
-      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
-    }
-  },
-  "confirm.queue-action": {
-    "slug": "queue-actions",
-    "anchor": "send-now",
-    "tier": "consequential",
-    "en": {
-      "title": "Queue actions and consequences",
-      "answer": "Queue actions decide what happens to a queued or running prompt: send now, pause, resume, retry, edit, reorder, cancel or delete. Send now never interrupts the active run."
-    },
-    "ar": {
-      "title": "إجراءات الطابور وعواقبها",
-      "answer": "تحدد إجراءات الطابور ما يحدث لطلب في الانتظار أو قيد التشغيل: إرسال الآن، إيقاف مؤقت، استئناف، إعادة محاولة، تحرير، إعادة ترتيب، إلغاء أو حذف. الإرسال الآن لا يقاطع التشغيل النشط."
-    }
-  },
-  "confirm.remote-access": {
-    "slug": "remote-device-loss",
-    "anchor": "pairing",
-    "tier": "consequential",
-    "en": {
-      "title": "Remote access",
-      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
-    },
-    "ar": {
-      "title": "الوصول عن بُعد",
-      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "confirm.workspace-boundary": {
-    "slug": "workspace-create",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Workspace boundary",
-      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
-    },
-    "ar": {
-      "title": "حدود مساحة العمل",
-      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
-    }
-  },
-  "queue.cancel": {
-    "slug": "home-and-chat",
-    "anchor": "cancel",
-    "tier": "consequential",
-    "en": {
-      "title": "Cancel a queue item or run",
-      "answer": "Cancel stops the selected run or removes a queued item from waiting. It is not undo."
-    },
-    "ar": {
-      "title": "إلغاء عنصر أو تشغيل في الطابور",
-      "answer": "الإلغاء يوقف التشغيل المختار أو يزيل عنصرًا منتظرًا من الانتظار. وهو ليس تراجعًا."
-    }
-  },
-  "queue.delete": {
-    "slug": "queue-actions",
-    "anchor": "delete",
-    "tier": "consequential",
-    "en": {
-      "title": "Delete a queued prompt",
-      "answer": "Delete removes a queued prompt and its text from the queue. It is not the same as cancel or pause, and it cannot be undone."
-    },
-    "ar": {
-      "title": "حذف طلب منتظر",
-      "answer": "الحذف يزيل طلبًا منتظرًا ونصه من الطابور. وليس مثل الإلغاء أو الإيقاف المؤقت، ولا يمكن التراجع عنه."
-    }
-  },
-  "queue.edit": {
-    "slug": "queue-actions",
-    "anchor": "edit",
-    "tier": "routine",
-    "en": {
-      "title": "Edit, Retry and Reorder",
-      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
-    },
-    "ar": {
-      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
-      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
-    }
-  },
-  "queue.pause": {
-    "slug": "goals-pause-resume-delete",
-    "anchor": "pause",
-    "tier": "routine",
-    "en": {
-      "title": "Pause and Resume",
-      "answer": "Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."
-    },
-    "ar": {
-      "title": "الإيقاف المؤقت والاستئناف",
-      "answer": "الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."
-    }
-  },
-  "queue.reorder": {
-    "slug": "queue-actions",
-    "anchor": "edit",
-    "tier": "routine",
-    "en": {
-      "title": "Edit, Retry and Reorder",
-      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
-    },
-    "ar": {
-      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
-      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
-    }
-  },
-  "queue.resume": {
-    "slug": "goals-pause-resume-delete",
-    "anchor": "resume",
-    "tier": "routine",
-    "en": {
-      "title": "Pause and Resume",
-      "answer": "Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."
-    },
-    "ar": {
-      "title": "الإيقاف المؤقت والاستئناف",
-      "answer": "الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."
-    }
-  },
-  "queue.retry": {
-    "slug": "queue-actions",
-    "anchor": "edit",
-    "tier": "routine",
-    "en": {
-      "title": "Edit, Retry and Reorder",
-      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
-    },
-    "ar": {
-      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
-      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
-    }
-  },
-  "queue.send-now": {
-    "slug": "queue-actions",
-    "anchor": "send-now",
-    "tier": "consequential",
-    "en": {
-      "title": "Send now",
-      "answer": "Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run."
-    },
-    "ar": {
-      "title": "أرسل الآن",
-      "answer": "يطلب «أرسل الآن» من المجدول حجز هذا العنصر المنتظر تاليًا بدل انتظار الطلبات الأخرى. ولا يقاطع التشغيل النشط أبدًا."
-    }
-  },
-  "queue.send-now.disabled": {
-    "slug": "queue-actions",
-    "anchor": "send-now",
-    "tier": "consequential",
-    "en": {
-      "title": "Send now is disabled",
-      "answer": "Send now is disabled for this item, so pressing it would do nothing. It is only available for a queued item whose lane can accept it."
-    },
-    "ar": {
-      "title": "«أرسل الآن» معطّل",
-      "answer": "خيار «أرسل الآن» معطّل لهذا العنصر، لذا فإن الضغط عليه لن يفعل شيئًا. وهو متاح فقط لعنصر منتظر يمكن لمساره استقباله."
-    }
-  },
-  "remote.pair": {
-    "slug": "remote-device-loss",
-    "anchor": "pairing",
-    "tier": "consequential",
-    "en": {
-      "title": "Remote access",
-      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
-    },
-    "ar": {
-      "title": "الوصول عن بُعد",
-      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "remote.revoke-device": {
-    "slug": "remote-device-loss",
-    "anchor": "lost-device",
-    "tier": "consequential",
-    "en": {
-      "title": "Remote access",
-      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
-    },
-    "ar": {
-      "title": "الوصول عن بُعد",
-      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "remote.scopes": {
-    "slug": "remote-device-loss",
-    "anchor": "pairing",
-    "tier": "consequential",
-    "en": {
-      "title": "Remote access",
-      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
-    },
-    "ar": {
-      "title": "الوصول عن بُعد",
-      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "settings.models.default-model": {
-    "slug": "models-privacy-budget",
-    "anchor": "model-selection",
-    "tier": "consequential",
-    "en": {
-      "title": "Model and data destination",
-      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
-    },
-    "ar": {
-      "title": "النموذج ووجهة البيانات",
-      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
-    }
-  },
-  "settings.models.routing": {
-    "slug": "models-privacy-budget",
-    "anchor": "model-selection",
-    "tier": "consequential",
-    "en": {
-      "title": "Model and data destination",
-      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
-    },
-    "ar": {
-      "title": "النموذج ووجهة البيانات",
-      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
-    }
-  },
-  "settings.permissions.full-admin": {
-    "slug": "full-admin-access",
-    "anchor": "boundaries",
-    "tier": "consequential",
-    "en": {
-      "title": "Full Admin hard boundaries",
-      "answer": "Full Admin is an explicit, time-bound grant for specific non-governance actions inside one workspace or project. It never crosses a boundary, never grants governance, and never bypasses approvals, spending rules or policy."
-    },
-    "ar": {
-      "title": "حدود الوصول الكامل Admin",
-      "answer": "الوصول الكامل Admin منحة صريحة محدودة الزمن لأفعال محددة غير إدارية داخل مساحة عمل أو مشروع واحد. لا يتجاوز أي حد، ولا يمنح الحوكمة، ولا يتخطى الموافقات أو قواعد الإنفاق أو السياسة."
-    }
-  },
-  "settings.permissions.mode": {
-    "slug": "full-admin-access",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Permission mode",
-      "answer": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."
-    },
-    "ar": {
-      "title": "وضع الأذونات",
-      "answer": "يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."
-    }
-  },
-  "settings.plugins.allow-unverified": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "permissions",
-    "tier": "consequential",
-    "en": {
-      "title": "Plugin grants",
-      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
-    },
-    "ar": {
-      "title": "منح الإضافات",
-      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
-    }
-  },
-  "settings.plugins.grant": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "permissions",
-    "tier": "consequential",
-    "en": {
-      "title": "Plugin grants",
-      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
-    },
-    "ar": {
-      "title": "منح الإضافات",
-      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
-    }
-  },
-  "settings.plugins.revoke": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "revoke",
-    "tier": "consequential",
-    "en": {
-      "title": "Plugin grants",
-      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
-    },
-    "ar": {
-      "title": "منح الإضافات",
-      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
-    }
-  },
-  "surface.backup": {
-    "slug": "backup-restore",
-    "anchor": "create",
-    "tier": "routine",
-    "en": {
-      "title": "Backup & recovery",
-      "answer": "Backup and recovery lets you save a copy of your data and restore it when something goes wrong."
-    },
-    "ar": {
-      "title": "النسخ الاحتياطي والتعافي",
-      "answer": "يتيح النسخ الاحتياطي والتعافي حفظ نسخة من بياناتك واستعادتها عند حدوث خطأ."
-    }
-  },
-  "surface.queue": {
-    "slug": "queue-actions",
-    "anchor": "not-running",
-    "tier": "routine",
-    "en": {
-      "title": "Queue",
-      "answer": "Queue shows prompts waiting to run and runs in progress for this workspace, in order. Use the item controls to send now, pause, resume, retry, edit, reorder, cancel or delete."
-    },
-    "ar": {
-      "title": "الطابور",
-      "answer": "يعرض الطابور الطلبات المنتظرة للتشغيل والتشغيلات الجارية لمساحة العمل هذه بترتيبها. استخدم عناصر التحكم للإرسال الآن أو الإيقاف المؤقت أو الاستئناف أو إعادة المحاولة أو التحرير أو إعادة الترتيب أو الإلغاء أو الحذف."
-    }
-  },
-  "surface.remote": {
-    "slug": "remote-device-loss",
-    "anchor": "pairing",
-    "tier": "routine",
-    "en": {
-      "title": "Remote Control & Devices",
-      "answer": "Remote control lets a paired device view and act through scoped credentials; Full Admin is never remotely grantable."
-    },
-    "ar": {
-      "title": "التحكم عن بُعد والأجهزة",
-      "answer": "التحكم عن بُعد يتيح لجهاز مقترن العرض والعمل عبر بيانات اعتماد محددة النطاق؛ ولا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "surface.settings.permissions": {
-    "slug": "full-admin-access",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Permissions and security",
-      "answer": "Permissions and security control the default permission mode, allowed capabilities, network access, auto-lock and diagnostics sharing."
-    },
-    "ar": {
-      "title": "الأذونات والأمان",
-      "answer": "الأذونات والأمان تتحكم في وضع الأذونات الافتراضي والقدرات المسموحة وصول الشبكة والقفل التلقائي ومشاركة التشخيص."
-    }
-  },
-  "surface.settings.plugins": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "permissions",
-    "tier": "routine",
-    "en": {
-      "title": "Plugins",
-      "answer": "Plugins add capabilities and external connections that you explicitly install and grant."
-    },
-    "ar": {
-      "title": "الإضافات",
-      "answer": "الإضافات تضيف قدرات واتصالات خارجية تثبّتها وتمنحها صراحةً."
-    }
-  },
-  "surface.workspace": {
-    "slug": "workspace-create",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Workspaces",
-      "answer": "Workspaces keep each project data, conversations, memory and grants separate."
-    },
-    "ar": {
-      "title": "مساحات العمل",
-      "answer": "تُبقي مساحات العمل بيانات كل مشروع ومحادثاته وذاكرته ومنحه منفصلة."
-    }
-  },
-  "workspace.delete": {
-    "slug": "workspace-deletion",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Destructive actions and recovery",
-      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
-    },
-    "ar": {
-      "title": "الإجراءات المدمّرة والتعافي",
-      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
-    }
-  },
-  "workspace.isolation": {
-    "slug": "workspace-create",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Workspace boundary",
-      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
-    },
-    "ar": {
-      "title": "حدود مساحة العمل",
-      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
-    }
-  },
-  "workspace.switch": {
-    "slug": "workspace-create",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Workspace boundary",
-      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
-    },
-    "ar": {
-      "title": "حدود مساحة العمل",
-      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
-    }
-  }
-};;
+  "backup.restore": {"slug":"backup-restore","anchor":"restore","tier":"consequential","en":{"title":"Destructive actions and recovery","answer":"A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."},"ar":{"title":"الإجراءات المدمّرة والتعافي","answer":"الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."}},
+  "chat.emergency-stop": {"slug":"emergency-stop","anchor":"controls","tier":"consequential","en":{"title":"Emergency stop","answer":"Emergency stop asks the runtime to stop starting new work for the chosen task, project, workspace or account. New work is blocked; in-flight work may not be recoverable."},"ar":{"title":"الإيقاف الطارئ","answer":"يطلب الإيقاف الطارئ من التشغيل التوقف عن بدء عمل جديد للمهمة أو المشروع أو مساحة العمل أو الحساب المختار. يُحجب العمل الجديد؛ وقد لا يكون العمل الجاري قابلًا للاستعادة."}},
+  "chat.model": {"slug":"models-privacy-budget","anchor":"model-selection","tier":"consequential","en":{"title":"Model and data destination","answer":"The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."},"ar":{"title":"النموذج ووجهة البيانات","answer":"يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."}},
+  "chat.steer": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer a queued or waiting prompt","answer":"Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn."},"ar":{"title":"توجيه طلب في الطابور أو في الانتظار","answer":"Steer إجراء متشحن للمالك فقط على طلب queued أو waiting. بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول ليه؛ والطلب اللي شغّال مينفعش يتوجّه وسط الدور."}},
+  "chat.steer.disabled": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer is unavailable for this prompt","answer":"Steer is shipped, but only a queued or waiting prompt can be steered. Steer is disabled for this prompt right now because it is running or claimed, already finished, flagged for cancellation or deleted, or its row is stale. Stop or cancel a running prompt and submit a new prompt instead."},"ar":{"title":"Steer مش متاح للطلب ده","answer":"Steer متشحن، لكن الطلب اللي queued أو waiting بس هو اللي ممكن يتوجّه. Steer معطّل للطلب ده دلوقتي لأنه running أو claimed، أو خلص، أو معلم للإلغاء أو محذوف، أو الصف بتاعه قديم. اعمل Stop أو cancel للطلب الشغّال وابعت طلب جديد بدلاً منه."}},
+  "chat.steer.stage.completion": {"slug":"steer-and-delivery-lifecycle","anchor":"completion","tier":"consequential","en":{"title":"Steer stage 4 — Completion","answer":"Completion is the terminal run state after the worker returns. A steered prompt completes on the same prompt after its next claim ran with the guidance; submission, delivery and incorporation are not completion."},"ar":{"title":"مرحلة Steer 4 — الإكمال","answer":"الإكمال حالة نهائية للتشغيل بعد ما العامل يرجع. الطلب المتوجّه بيكتمل على نفس الطلب بعد ما الـ claim الجاي اشتغل بالإرشادات؛ والإرسال والتسليم والتطبيق مش إكمال."}},
+  "chat.steer.stage.delivery": {"slug":"steer-and-delivery-lifecycle","anchor":"delivery","tier":"consequential","en":{"title":"Steer stage 2 — Delivery","answer":"Delivery means the scheduler next admits the steered prompt: the claim receives the appended guidance. Delivery does not happen mid-run, and Stop or another blocker still holds dispatch until it clears."},"ar":{"title":"مرحلة Steer 2 — التسليم","answer":"التوصيل معناه إن الـ scheduler يقبل الطلب المتوجّه في المرة الجاية: الـ claim بيستلم الإرشادات المتضافة. التوصيل مش بيحصل وسط التشغيل، وStop أو أي مانع تاني لسه بيوقف الإرسال لحد ما يتشال."}},
+  "chat.steer.stage.incorporation": {"slug":"steer-and-delivery-lifecycle","anchor":"incorporation","tier":"consequential","en":{"title":"Steer stage 3 — Incorporation","answer":"Incorporation means the claimed run actually consumed the steered guidance and is acting on it. Delivery is not incorporation; a running turn is never injected mid-flight."},"ar":{"title":"مرحلة Steer 3 — الدمج","answer":"التطبيق معناه إن التشغيل المحجوز فعلاً استهلك إرشادات Steer وبيتصرف على أساسها. التوصيل مش تطبيق؛ والدور الشغّال عمره ما يتفحن فيه وسط التشغيل."}},
+  "chat.steer.stage.submission": {"slug":"steer-and-delivery-lifecycle","anchor":"submission","tier":"consequential","en":{"title":"Steer stage 1 — Submission","answer":"Submission for Steer is the owner-only POST /api/v1/prompts/:id/steer request accepted for a queued or waiting prompt at the expected revision. It records guidance and returns the new revision; it does not claim or start the run."},"ar":{"title":"مرحلة Steer 1 — الإرسال","answer":"الإرسال في Steer معناه إن طلب POST /api/v1/prompts/:id/steer للمالك بس اتقبل لطلب queued أو waiting على المراجعة المتوقعة. بيسجّل الإرشادات ويرجّع المراجعة الجديدة؛ وما بيحجزش ولا بيبدأ التشغيل."}},
+  "confirm.destructive-recovery": {"slug":"backup-restore","anchor":"restore","tier":"consequential","en":{"title":"Destructive actions and recovery","answer":"A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."},"ar":{"title":"الإجراءات المدمّرة والتعافي","answer":"الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."}},
+  "confirm.model-destination": {"slug":"models-privacy-budget","anchor":"destination","tier":"consequential","en":{"title":"Model and data destination","answer":"The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."},"ar":{"title":"النموذج ووجهة البيانات","answer":"يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."}},
+  "confirm.permission-mode": {"slug":"full-admin-access","anchor":"what","tier":"consequential","en":{"title":"Permission mode","answer":"Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."},"ar":{"title":"وضع الأذونات","answer":"يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."}},
+  "confirm.plugin-grant": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"consequential","en":{"title":"Plugin grants","answer":"A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."},"ar":{"title":"منح الإضافات","answer":"تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."}},
+  "confirm.queue-action": {"slug":"queue-actions","anchor":"send-now","tier":"consequential","en":{"title":"Queue actions and consequences","answer":"Queue actions decide what happens to a queued or running prompt: send now, pause, resume, retry, edit, reorder, cancel or delete. Send now never interrupts the active run."},"ar":{"title":"إجراءات الطابور وعواقبها","answer":"تحدد إجراءات الطابور ما يحدث لطلب في الانتظار أو قيد التشغيل: إرسال الآن، إيقاف مؤقت، استئناف، إعادة محاولة، تحرير، إعادة ترتيب، إلغاء أو حذف. الإرسال الآن لا يقاطع التشغيل النشط."}},
+  "confirm.remote-access": {"slug":"remote-device-loss","anchor":"pairing","tier":"consequential","en":{"title":"Remote access","answer":"Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."},"ar":{"title":"الوصول عن بُعد","answer":"يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "confirm.workspace-boundary": {"slug":"workspace-create","anchor":"what","tier":"consequential","en":{"title":"Workspace boundary","answer":"A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."},"ar":{"title":"حدود مساحة العمل","answer":"مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."}},
+  "power-recovery.account-isolation": {"slug":"power-recovery","anchor":"account-isolation","tier":"consequential","en":{"title":"Power Recovery account isolation and pairing","answer":"Device Power & Recovery inherits the My Devices account boundary: identities are the issuer+subject pair (never email), authorization comes from a redeemed, unexpired, non-replayed one-time QR/manual pairing with explicit device/workspace scopes, and any unlink or revocation — including an offline unlink — closes the gate immediately."},"ar":{"title":"عزل حساب تعافي الطاقة والإقران","answer":"تعافي الطاقة والجهاز بيورث حدود حساب ⁨My⁩ ⁨Devices⁩: الهوية هي زوج ⁨issuer⁩+⁨subject⁩ (مش الإيميل)، والتصريح من إقران ⁨QR⁩/يدوي أحادي الاستخدام مسترجع وغير منتهي وغير معاد، مع نطاقات جهاز/مساحة عمل صريحة؛ وأي ⁨unlink⁩ أو ⁨revoke⁩ — حتى الفصل دون اتصال — بيقفل البوابة فورًا."}},
+  "power-recovery.capabilities": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.ac_restore": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.diagnostics": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.keep_awake": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.lock": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.restart": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.shutdown": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.sleep": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.wake": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.workload_transfer": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.matrix": {"slug":"power-recovery","anchor":"intel-matrix","tier":"routine","en":{"title":"Intel MacBook Pro 16-inch 2019 and the per-model matrix","answer":"MacBookPro16,1 (Intel x86_64) is an explicit secondary-worker candidate that needs its own x86_64-compatible build and its own passing hardware evidence; it never inherits Apple Silicon behaviour. The 5-model × 14-scenario matrix starts with 70 untested rows and only matching hardware evidence can move its own row."},"ar":{"title":"⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ والمصفوفة لكل موديل","answer":"⁨MacBookPro16⁩,1 (⁨Intel⁩ ⁨x86_64⁩) مرشّح ثانوي صريح محتاج ⁨build⁩ خاص متوافق ⁨x86_64⁩ ودليل عتاد ناجح خاص بيه؛ وعمره ما يورث سلوك ⁨Apple⁩ ⁨Silicon⁩. مصفوفة 5 موديلات × 14 سيناريو بتبدأ بـ 70 صف ⁨untested⁩ ومطابقة دليل العتاد بس هي اللي بترقّي صفها."}},
+  "power-recovery.matrix.intel": {"slug":"power-recovery","anchor":"intel-matrix","tier":"routine","en":{"title":"Intel MacBook Pro 16-inch 2019 and the per-model matrix","answer":"MacBookPro16,1 (Intel x86_64) is an explicit secondary-worker candidate that needs its own x86_64-compatible build and its own passing hardware evidence; it never inherits Apple Silicon behaviour. The 5-model × 14-scenario matrix starts with 70 untested rows and only matching hardware evidence can move its own row."},"ar":{"title":"⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ والمصفوفة لكل موديل","answer":"⁨MacBookPro16⁩,1 (⁨Intel⁩ ⁨x86_64⁩) مرشّح ثانوي صريح محتاج ⁨build⁩ خاص متوافق ⁨x86_64⁩ ودليل عتاد ناجح خاص بيه؛ وعمره ما يورث سلوك ⁨Apple⁩ ⁨Silicon⁩. مصفوفة 5 موديلات × 14 سيناريو بتبدأ بـ 70 صف ⁨untested⁩ ومطابقة دليل العتاد بس هي اللي بترقّي صفها."}},
+  "power-recovery.panel": {"slug":"power-recovery","anchor":"what","tier":"routine","en":{"title":"Device Power & Recovery","answer":"Device Power & Recovery is the planned My Devices panel for a read-only readiness report and, later, capability-gated power commands. This build contains only a pure synthetic model: no panel, route or DOM hook is wired and no real device, power, battery, relay or network action runs."},"ar":{"title":"تعافي الطاقة والجهاز","answer":"لوحة ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ هي لوحة ⁨My⁩ ⁨Devices⁩ المخططة لتقرير جاهزية للقراءة فقط، وبعدين أوامر طاقة مقيّدة بالقدرات. الإصدار الحالي فيه نموذج اصطناعي نقي بس: مفيش لوحة ولا ⁨route⁩ ولا ⁨DOM⁩ ⁨hook⁩ موصول، ومفيش أي فعل حقيقي على الجهاز أو الطاقة أو البطارية أو المرحّل أو الشبكة."}},
+  "power-recovery.readiness": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.ac_power": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.agents": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.architecture": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.battery_health": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.independent_relay": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.lid": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.login_filevault": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.network_adapter": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.os_security": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.thermal_resource": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.tools": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.wake_settings": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.relay": {"slug":"power-recovery","anchor":"relay","tier":"routine","en":{"title":"Trusted LAN relay, Wake-on-LAN and boot limits","answer":"Wake-from-sleep needs a trusted, independent, always-on LAN relay with a fresh heartbeat and no public ports. Relay availability or WoL never promises a cold boot, and boot is never promised without power."},"ar":{"title":"مرحّل ⁨LAN⁩ الموثوق و⁨Wake-on-LAN⁩ وحدود الإقلاع","answer":"الإيقاظ من السكون محتاج مرحّل ⁨LAN⁩ موثوق مستقل دائم التشغيل مع ⁨heartbeat⁩ طازج ومن غير منافذ عامة. توفر المرحّل أو ⁨WoL⁩ عمره ما يوعد بـ ⁨cold⁩ ⁨boot⁩، والإقلاع عمره ما يتوعد من غير طاقة."}},
+  "power-recovery.state.booting": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.confirmed_off": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.login_or_filevault_required": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.ready": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.sleep": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.unreachable": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.wake_requested": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.states": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.thresholds": {"slug":"power-recovery","anchor":"thresholds","tier":"consequential","en":{"title":"Battery and thermal thresholds, checkpoint and watchdog","answer":"Thresholds form an ordered ladder ok → notify → throttle → drain → checkpoint → exhausted with the strongest trigger winning; AC suspends battery thresholds but not thermal. The bounded watchdog reconnects or restarts within a sliding window and resumes only after a complete checkpoint and reconciliation."},"ar":{"title":"حدود البطارية والحرارة ونقطة التحقق والمراقب","answer":"الحدود سُلّم مرتّب ⁨ok⁩ → ⁨notify⁩ → ⁨throttle⁩ → ⁨drain⁩ → ⁨checkpoint⁩ → ⁨exhausted⁩ وأقوى سبب بيفوز؛ ⁨AC⁩ بيعلّق حدود البطارية بس مش الحرارة. المراقب المحدود بيعيد الاتصال أو التشغيل جوه نافذة منزلقة ويرجع بعد ⁨checkpoint⁩ مكتمل ومصالحة."}},
+  "power-recovery.transfer": {"slug":"power-recovery","anchor":"transfer","tier":"consequential","en":{"title":"Portable workload transfer","answer":"Only portable work may be transferred, to a different eligible authorized host on the same issuer+subject account, to a ready target with a proven workload_transfer capability. A strictly newer fencing epoch fences stale writers, uncertain effects must be reconciled first and the model never duplicates a push, deployment or migration."},"ar":{"title":"نقل عبء العمل المحمول","answer":"الشغل المحمول بس هو اللي ممكن ينتقل، لجهاز تاني مؤهّل ومصرّح على نفس حساب ⁨issuer⁩+⁨subject⁩، لهدف ⁨ready⁩ بقدرة ⁨workload_transfer⁩ مثبتة. ⁨epoch⁩ أحدث بشكل صارم بيفصل الكُتّاب القدماء، والآثار غير المؤكدة لازم تتصالح الأول، والنموذج عمره ما يكرر ⁨push⁩ أو ⁨deploy⁩ أو ⁨migration⁩."}},
+  "queue.cancel": {"slug":"home-and-chat","anchor":"cancel","tier":"consequential","en":{"title":"Cancel a queue item or run","answer":"Cancel stops the selected run or removes a queued item from waiting. It is not undo."},"ar":{"title":"إلغاء عنصر أو تشغيل في الطابور","answer":"الإلغاء يوقف التشغيل المختار أو يزيل عنصرًا منتظرًا من الانتظار. وهو ليس تراجعًا."}},
+  "queue.delete": {"slug":"queue-actions","anchor":"delete","tier":"consequential","en":{"title":"Delete a queued prompt","answer":"Delete removes a queued prompt and its text from the queue. It is not the same as cancel or pause, and it cannot be undone."},"ar":{"title":"حذف طلب منتظر","answer":"الحذف يزيل طلبًا منتظرًا ونصه من الطابور. وليس مثل الإلغاء أو الإيقاف المؤقت، ولا يمكن التراجع عنه."}},
+  "queue.edit": {"slug":"queue-actions","anchor":"edit","tier":"routine","en":{"title":"Edit, Retry and Reorder","answer":"Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."},"ar":{"title":"التحرير وإعادة المحاولة وإعادة الترتيب","answer":"التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."}},
+  "queue.pause": {"slug":"goals-pause-resume-delete","anchor":"pause","tier":"routine","en":{"title":"Pause and Resume","answer":"Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."},"ar":{"title":"الإيقاف المؤقت والاستئناف","answer":"الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."}},
+  "queue.reorder": {"slug":"queue-actions","anchor":"edit","tier":"routine","en":{"title":"Edit, Retry and Reorder","answer":"Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."},"ar":{"title":"التحرير وإعادة المحاولة وإعادة الترتيب","answer":"التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."}},
+  "queue.resume": {"slug":"goals-pause-resume-delete","anchor":"resume","tier":"routine","en":{"title":"Pause and Resume","answer":"Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."},"ar":{"title":"الإيقاف المؤقت والاستئناف","answer":"الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."}},
+  "queue.retry": {"slug":"queue-actions","anchor":"edit","tier":"routine","en":{"title":"Edit, Retry and Reorder","answer":"Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."},"ar":{"title":"التحرير وإعادة المحاولة وإعادة الترتيب","answer":"التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."}},
+  "queue.send-now": {"slug":"queue-actions","anchor":"send-now","tier":"consequential","en":{"title":"Send now","answer":"Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run."},"ar":{"title":"أرسل الآن","answer":"يطلب «أرسل الآن» من المجدول حجز هذا العنصر المنتظر تاليًا بدل انتظار الطلبات الأخرى. ولا يقاطع التشغيل النشط أبدًا."}},
+  "queue.send-now.disabled": {"slug":"queue-actions","anchor":"send-now","tier":"consequential","en":{"title":"Send now is disabled","answer":"Send now is disabled for this item, so pressing it would do nothing. It is only available for a queued item whose lane can accept it."},"ar":{"title":"«أرسل الآن» معطّل","answer":"خيار «أرسل الآن» معطّل لهذا العنصر، لذا فإن الضغط عليه لن يفعل شيئًا. وهو متاح فقط لعنصر منتظر يمكن لمساره استقباله."}},
+  "remote.pair": {"slug":"remote-device-loss","anchor":"pairing","tier":"consequential","en":{"title":"Remote access","answer":"Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."},"ar":{"title":"الوصول عن بُعد","answer":"يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "remote.revoke-device": {"slug":"remote-device-loss","anchor":"lost-device","tier":"consequential","en":{"title":"Remote access","answer":"Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."},"ar":{"title":"الوصول عن بُعد","answer":"يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "remote.scopes": {"slug":"remote-device-loss","anchor":"pairing","tier":"consequential","en":{"title":"Remote access","answer":"Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."},"ar":{"title":"الوصول عن بُعد","answer":"يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "rich.response": {"slug":"rich-responses","anchor":"what","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "rich.response.bidi": {"slug":"rich-responses","anchor":"bidi-accessibility","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "rich.response.columns": {"slug":"rich-responses","anchor":"columns","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "rich.response.copy": {"slug":"rich-responses","anchor":"copy-export","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "rich.response.tables": {"slug":"rich-responses","anchor":"views","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "settings.account-security": {"slug":"account-security","anchor":"what","tier":"consequential","en":{"title":"Account security","answer":"Settings → Account security is the owner-only ledger view of account consent and lifecycle. It shows lifecycle, consent, consent epoch, revocation epoch and revision; every Grant consent, Withdraw consent, Revoke account or Delete account action opens an explicit confirm dialog and needs a recent sign-in."},"ar":{"title":"أمان الحساب","answer":"إعدادات ← أمان الحساب هي عرض السجل للمالك فقط لموافقة الحساب ودورة حياته. بتعرض lifecycle والموافقة وconsent epoch وrevocation epoch والمراجعة؛ وكل إجراء Grant consent أو Withdraw consent أو Revoke account أو Delete account بيفتح حوار تأكيد صريح ومحتاج تسجيل دخول حديث."}},
+  "settings.account-security.delete": {"slug":"account-security","anchor":"revoke-delete","tier":"consequential","en":{"title":"Delete account","answer":"Delete account is terminal. It sets lifecycle deleted, increments the revocation epoch, disables the account and ends this session. It leaves a security tombstone, not a data purge; a recent sign-in is required."},"ar":{"title":"Delete account","answer":"Delete account نهائي. بيخلي دورة الحياة deleted ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي. بيسيب security tombstone مش مسح بيانات؛ ومطلوب تسجيل دخول حديث."}},
+  "settings.account-security.grant-consent": {"slug":"account-security","anchor":"grant-consent","tier":"consequential","en":{"title":"Grant consent","answer":"Grant consent records explicit consent for this account after a confirmation dialog. The consent epoch increases by one, an audit entry is written, and a recent sign-in is required."},"ar":{"title":"Grant consent","answer":"Grant consent بيسجّل موافقة صريحة للحساب ده بعد حوار تأكيد. consent epoch بيزيد واحد ومدخل تدقيق بيتكتب، ومطلوب تسجيل دخول حديث."}},
+  "settings.account-security.recent-auth": {"slug":"account-security","anchor":"status-and-recent-auth","tier":"consequential","en":{"title":"Recent sign-in required","answer":"Account security actions need a browser session authenticated inside the recent-auth window (default 5 minutes). If the server answers 403 account-security/recent-auth-required, re-authenticate with Google, press Refresh status and confirm again; nothing changed."},"ar":{"title":"تسجيل الدخول الحديث مطلوب","answer":"إجراءات أمان الحساب محتاجة جلسة متصفح اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق). لو السيرفر رد 403 account-security/recent-auth-required، اعمل re-authentication بـ Google ثم اضغط Refresh status وأكّد تاني؛ مفيش حاجة اتغيرت."}},
+  "settings.account-security.revoke": {"slug":"account-security","anchor":"revoke-delete","tier":"consequential","en":{"title":"Revoke account","answer":"Revoke account is terminal. It sets lifecycle revoked, increments the revocation epoch, disables the account and ends this session; consent can no longer be granted or withdrawn. A recent sign-in is required."},"ar":{"title":"Revoke account","answer":"Revoke account نهائي. بيخلي دورة الحياة revoked ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي؛ والموافقة ما ينفعش تتgrant أو تتwithdraw بعد كده. ومطلوب تسجيل دخول حديث."}},
+  "settings.account-security.terminal": {"slug":"account-security","anchor":"terminal-signed-out","tier":"consequential","en":{"title":"Terminal signed-out state","answer":"After a terminal Revoke account or Delete account, this browser shows the signed-out terminal landing: sign-in is disabled for the account, workspace memory is cleared, polling stops and later requests with that session are refused. It is not an ordinary Sign out."},"ar":{"title":"حالة تسجيل الخروج النهائية","answer":"بعد Revoke account أو Delete account النهائي، المتصفح ده بيورّي شاشة تسجيل الخروج النهائية: تسجيل الدخول معطّل للحساب، وذاكرة مساحة العمل بتتمسح، والـ polling بيوقف، والطلبات الجاية بالجلسة دي بتترفض. دي مش Sign out عادي."}},
+  "settings.account-security.withdraw-consent": {"slug":"account-security","anchor":"withdraw-consent","tier":"consequential","en":{"title":"Withdraw consent","answer":"Withdraw consent withdraws recorded account consent after a confirmation dialog. The consent epoch and revocation epoch each increase by one and a revocation subject is added to the ledger; a recent sign-in is required."},"ar":{"title":"Withdraw consent","answer":"Withdraw consent بيسحب موافقة الحساب المسجلة بعد حوار تأكيد. consent epoch وrevocation epoch كل واحد بيزيد واحد وبيتضاف revocation subject للسجل؛ ومطلوب تسجيل دخول حديث."}},
+  "settings.models.default-model": {"slug":"models-privacy-budget","anchor":"model-selection","tier":"consequential","en":{"title":"Model and data destination","answer":"The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."},"ar":{"title":"النموذج ووجهة البيانات","answer":"يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."}},
+  "settings.models.routing": {"slug":"models-privacy-budget","anchor":"model-selection","tier":"consequential","en":{"title":"Model and data destination","answer":"The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."},"ar":{"title":"النموذج ووجهة البيانات","answer":"يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."}},
+  "settings.permissions.full-admin": {"slug":"full-admin-access","anchor":"boundaries","tier":"consequential","en":{"title":"Full Admin hard boundaries","answer":"Full Admin is an explicit, time-bound grant for specific non-governance actions inside one workspace or project. It never crosses a boundary, never grants governance, and never bypasses approvals, spending rules or policy."},"ar":{"title":"حدود الوصول الكامل Admin","answer":"الوصول الكامل Admin منحة صريحة محدودة الزمن لأفعال محددة غير إدارية داخل مساحة عمل أو مشروع واحد. لا يتجاوز أي حد، ولا يمنح الحوكمة، ولا يتخطى الموافقات أو قواعد الإنفاق أو السياسة."}},
+  "settings.permissions.mode": {"slug":"full-admin-access","anchor":"what","tier":"consequential","en":{"title":"Permission mode","answer":"Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."},"ar":{"title":"وضع الأذونات","answer":"يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."}},
+  "settings.plugins.allow-unverified": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"consequential","en":{"title":"Plugin grants","answer":"A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."},"ar":{"title":"منح الإضافات","answer":"تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."}},
+  "settings.plugins.grant": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"consequential","en":{"title":"Plugin grants","answer":"A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."},"ar":{"title":"منح الإضافات","answer":"تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."}},
+  "settings.plugins.revoke": {"slug":"plugin-permissions-oauth","anchor":"revoke","tier":"consequential","en":{"title":"Plugin grants","answer":"A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."},"ar":{"title":"منح الإضافات","answer":"تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."}},
+  "surface.backup": {"slug":"backup-restore","anchor":"create","tier":"routine","en":{"title":"Backup & recovery","answer":"Backup and recovery lets you save a copy of your data and restore it when something goes wrong."},"ar":{"title":"النسخ الاحتياطي والتعافي","answer":"يتيح النسخ الاحتياطي والتعافي حفظ نسخة من بياناتك واستعادتها عند حدوث خطأ."}},
+  "surface.chat": {"slug":"home-and-chat","anchor":"send","tier":"routine","en":{"title":"Chat","answer":"Chat is the conversation workspace where you write prompts, see answers and stop active runs. Steer is shipped for queued or waiting prompts: choose Steer on that queue row to record explicit guidance for the next claim; a running prompt cannot be steered mid-turn."},"ar":{"title":"المحادثة","answer":"المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوقف التشغيلات النشطة. Steer متشحن للطلبات queued أو waiting: اختار Steer من صف الطابور ده عشان تسجّل إرشادات صريحة للـ claim الجاي؛ والطلب الشغّال مينفعش يتوجّه وسط الدور."}},
+  "surface.power-recovery": {"slug":"power-recovery","anchor":"what","tier":"routine","en":{"title":"Device Power & Recovery","answer":"Device Power & Recovery is the planned My Devices panel for a read-only readiness report and, later, capability-gated power commands. This build contains only a pure synthetic model: no panel, route or DOM hook is wired and no real device, power, battery, relay or network action runs."},"ar":{"title":"تعافي الطاقة والجهاز","answer":"لوحة ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ هي لوحة ⁨My⁩ ⁨Devices⁩ المخططة لتقرير جاهزية للقراءة فقط، وبعدين أوامر طاقة مقيّدة بالقدرات. الإصدار الحالي فيه نموذج اصطناعي نقي بس: مفيش لوحة ولا ⁨route⁩ ولا ⁨DOM⁩ ⁨hook⁩ موصول، ومفيش أي فعل حقيقي على الجهاز أو الطاقة أو البطارية أو المرحّل أو الشبكة."}},
+  "surface.queue": {"slug":"queue-actions","anchor":"not-running","tier":"routine","en":{"title":"Queue","answer":"Queue shows prompts waiting to run and runs in progress for this workspace, in order. Use the item controls to send now, pause, resume, retry, edit, reorder, cancel or delete."},"ar":{"title":"الطابور","answer":"يعرض الطابور الطلبات المنتظرة للتشغيل والتشغيلات الجارية لمساحة العمل هذه بترتيبها. استخدم عناصر التحكم للإرسال الآن أو الإيقاف المؤقت أو الاستئناف أو إعادة المحاولة أو التحرير أو إعادة الترتيب أو الإلغاء أو الحذف."}},
+  "surface.remote": {"slug":"remote-device-loss","anchor":"pairing","tier":"routine","en":{"title":"Remote Control & Devices","answer":"Remote control lets a paired device view and act through scoped credentials; Full Admin is never remotely grantable."},"ar":{"title":"التحكم عن بُعد والأجهزة","answer":"التحكم عن بُعد يتيح لجهاز مقترن العرض والعمل عبر بيانات اعتماد محددة النطاق؛ ولا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "surface.settings.permissions": {"slug":"full-admin-access","anchor":"what","tier":"routine","en":{"title":"Permissions and security","answer":"Permissions and security control the default permission mode, allowed capabilities, network access, auto-lock and diagnostics sharing."},"ar":{"title":"الأذونات والأمان","answer":"الأذونات والأمان تتحكم في وضع الأذونات الافتراضي والقدرات المسموحة وصول الشبكة والقفل التلقائي ومشاركة التشخيص."}},
+  "surface.settings.plugins": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"routine","en":{"title":"Plugins","answer":"Plugins add capabilities and external connections that you explicitly install and grant."},"ar":{"title":"الإضافات","answer":"الإضافات تضيف قدرات واتصالات خارجية تثبّتها وتمنحها صراحةً."}},
+  "surface.workspace": {"slug":"workspace-create","anchor":"what","tier":"routine","en":{"title":"Workspaces","answer":"Workspaces keep each project data, conversations, memory and grants separate."},"ar":{"title":"مساحات العمل","answer":"تُبقي مساحات العمل بيانات كل مشروع ومحادثاته وذاكرته ومنحه منفصلة."}},
+  "workspace.delete": {"slug":"workspace-deletion","anchor":"what","tier":"consequential","en":{"title":"Destructive actions and recovery","answer":"A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."},"ar":{"title":"الإجراءات المدمّرة والتعافي","answer":"الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."}},
+  "workspace.isolation": {"slug":"workspace-create","anchor":"what","tier":"routine","en":{"title":"Workspace boundary","answer":"A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."},"ar":{"title":"حدود مساحة العمل","answer":"مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."}},
+  "workspace.switch": {"slug":"workspace-create","anchor":"what","tier":"routine","en":{"title":"Workspace boundary","answer":"A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."},"ar":{"title":"حدود مساحة العمل","answer":"مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."}},
+  "workspace.tree": {"slug":"workspace-tree","anchor":"what","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.archive": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.move": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.restore": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.smart-views": {"slug":"workspace-tree","anchor":"smart-views","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}}
+};
 
 // ---------------------------------------------------------------------------
 // V10 H01/H04/H05 — in-app Help Center (owner-only GET /api/v1/help routes)
@@ -30761,16 +31441,9 @@ const HELP_CONTEXTUAL = {
 // help content.
 // ---------------------------------------------------------------------------
 const HELP_EXTRA_ENTRIES = {
-  'approvals.action-required': {
-    slug: 'backlog-progress-actions', anchor: 'actions', tier: 'consequential',
-    en: { title: 'Approvals — Action Required', answer: 'Approve / Resolve or Reject records your decision for one open owner request. An approval is single-use; nothing runs until the runtime accepts your decision.' },
-    ar: { title: 'الموافقات — الإجراء المطلوب', answer: 'الموافقة أو الرفض تسجّل قرارك لطلب مفتوح واحد. الموافقة تُستخدم مرة واحدة، ولا شيء يُنفَّذ قبل أن يقبلها التشغيل.' },
-  },
-  'schedules.executor': {
-    slug: 'automations-and-schedules', anchor: 'recovery', tier: 'consequential',
-    en: { title: 'Schedules and the opt-in executor', answer: 'The ScheduleExecutor is opt-in and OFF by default (SHALL_SCHEDULE_EXECUTOR=1, no UI toggle). Until the owner enables it, a rule is not reliable scheduled execution; external_write stays queued for approval.' },
-    ar: { title: 'الجداول والمنفّذ الاختياري', answer: 'منفّذ الجداول اختياري ومغلق افتراضياً (SHALL_SCHEDULE_EXECUTOR=1، ولا مفتاح في الواجهة). قبل تمكينه لا تُعتبر القاعدة تنفيذاً مجدولاً موثوقاً، وما يكتب خارجياً يبقى في الانتظار للموافقة.' },
-  },  "chat.send": {"slug":"home-and-chat","anchor":"send","tier":"consequential","en":{"title":"Send a prompt","answer":"Send submits the prompt to the selected project with the chosen mode, model, permission mode, optional Goal and attachments. A mode changes what the agent is asked to do; it does not by itself grant permission."},"ar":{"title":"إرسال طلب","answer":"الإرسال يرسل الطلب إلى المشروع المحدد بالنمط والنموذج ووضع الأذونات والهدف والمرفقات المختارة. النمط يغيّر ما يُطلب من الوكيل لكنّه لا يمنح إذناً من تلقاء نفسه."}},
+  "approvals.action-required": {"slug":"backlog-progress-actions","anchor":"actions","tier":"consequential","en":{"title":"Approvals — Action Required","answer":"Approve / Resolve or Reject records your decision for one open owner request. An approval is single-use; nothing runs until the runtime accepts your decision."},"ar":{"title":"الموافقات — الإجراء المطلوب","answer":"الموافقة أو الرفض تسجّل قرارك لطلب مفتوح واحد. الموافقة تُستخدم مرة واحدة، ولا شيء يُنفَّذ قبل أن يقبلها التشغيل."}},
+  "schedules.executor": {"slug":"automations-and-schedules","anchor":"recovery","tier":"consequential","en":{"title":"Schedules and the opt-in executor","answer":"The ScheduleExecutor is opt-in and OFF by default (SHALL_SCHEDULE_EXECUTOR=1, no UI toggle). Until the owner enables it, a rule is not reliable scheduled execution; external_write stays queued for approval."},"ar":{"title":"الجداول والمنفّذ الاختياري","answer":"منفّذ الجداول اختياري ومغلق افتراضياً (SHALL_SCHEDULE_EXECUTOR=1، ولا مفتاح في الواجهة). قبل تمكينه لا تُعتبر القاعدة تنفيذاً مجدولاً موثوقاً، وما يكتب خارجياً يبقى في الانتظار للموافقة."}},
+  "chat.send": {"slug":"home-and-chat","anchor":"send","tier":"consequential","en":{"title":"Send a prompt","answer":"Send submits the prompt to the selected project with the chosen mode, model, permission mode, optional Goal and attachments. A mode changes what the agent is asked to do; it does not by itself grant permission."},"ar":{"title":"إرسال طلب","answer":"الإرسال يرسل الطلب إلى المشروع المحدد بالنمط والنموذج ووضع الأذونات والهدف والمرفقات المختارة. النمط يغيّر ما يُطلب من الوكيل لكنّه لا يمنح إذناً من تلقاء نفسه."}},
   "chat.attach": {"slug":"home-and-chat","anchor":"attach","tier":"routine","en":{"title":"Attach files","answer":"Attach accepts multiple files for the current project; each uploads when you press Send, and a removed chip is not uploaded. Files are limited to 25 MiB and empty files are rejected."},"ar":{"title":"إرفاق ملفات","answer":"يتيح الإرفاق عدة ملفات للمشروع الحالي؛ يُرفع كل ملف عند الضغط على إرسال، والرقاقة المحذوفة لا تُرفع. الحد 25 ميغابايت والملفات الفارغة مرفوضة."}},
   "chat.cancel": {"slug":"home-and-chat","anchor":"cancel","tier":"consequential","en":{"title":"Stop a prompt","answer":"Stop asks the runtime to cancel a queued, waiting or running prompt. A running prompt stays unconfirmed until the runtime acknowledges cancellation, and an already-performed action may not be reversible."},"ar":{"title":"إيقاف طلب","answer":"الإيقاف يطلب من التشغيل إلغاء طلب في الانتظار أو قيد التشغيل. الطلب الجاري لا يُعتبر ملغياً قبل تأكيد التشغيل، وقد لا يكون الإجراء الذي نُفّذ قابلاً للتراجع."}},
   "goals.pause": {"slug":"goals-pause-resume-delete","anchor":"pause","tier":"consequential","en":{"title":"Pause a Goal","answer":"Pause sets the Goal to paused and freezes its dispatch at once; queued attached prompts wait with goal_paused. It does not cancel work that is already running."},"ar":{"title":"إيقاف هدف مؤقتاً","answer":"الإيقاف المؤقت يجعل حالة الهدف paused ويجمّد إرساله فوراً؛ الطلبات المرتبطة تنتظر بحالة goal_paused. لا يُلغي العمل الذي يجري بالفعل."}},
@@ -30881,21 +31554,7 @@ const HELP_EXTRA_ENTRIES = {
   "ui.v7.releaseProvenance.refresh": {"slug":"release-provenance","anchor":"read","tier":"routine","en":{"title":"Check or refresh Release Provenance","answer":"Sends exactly one bare GET /api/v1/v7/release/provenance for the owner on demand — no query, body, clock or evaluator option. The previous verdict is cleared before each read; it is not part of the V7 load or its 15-second poll. Reading never signs, updates or releases anything, and a source checkout can never be Verified."},"ar":{"title":"فحص أو تحديث Release Provenance","answer":"يرسل طلباً واحداً بالظبط GET /api/v1/v7/release/provenance للمالك عند الطلب — بلا query أو body أو ساعة أو evaluator option. يُمسح الحكم السابق قبل كل قراءة، وليس جزءاً من تحميل V7 ولا من polling كل 15 ثانية. القراءة لا توقّع ولا تحدّث ولا تصدر شيئاً، و source checkout عمره ما يبقى Verified."}},
   "ui.v7.contextQuality.refresh": {"slug":"context-quality","anchor":"read","tier":"routine","en":{"title":"Check or refresh Context Quality","answer":"Sends exactly one bare GET /api/v1/v7/context/quality for the owner on demand, with no query, body or input. It reads persisted ContextManager state only; the previous report is cleared before each read. Suggestions and correction route hints are text only — never link, button, form, fetch or auto-apply."},"ar":{"title":"فحص أو تحديث Context Quality","answer":"يرسل طلباً واحداً بالظبط GET /api/v1/v7/context/quality للمالك عند الطلب، بلا query أو body أو input. يقرأ حالة ContextManager المحفوظة فقط، ويُمسح التقرير السابق قبل كل قراءة. الاقتراحات وإشارات المسارات نص فقط — لا لينك ولا زرار ولا form ولا fetch ولا تطبيق تلقائي."}},
   "ui.v7.projectHealth.refresh": {"slug":"project-health","anchor":"read","tier":"routine","en":{"title":"Check or refresh Project Health","answer":"Sends exactly one bare GET /api/v1/v7/projects/…/health for the one listed project currently selected. Read-only: it never repairs, approves, schedules or executes anything, and next actions are descriptors only. A dimension the server did not observe stays Unknown — Unknown is not healthy."},"ar":{"title":"فحص أو تحديث Project Health","answer":"يرسل طلباً واحداً بالظبط GET /api/v1/v7/projects/…/health للمشروع الواحد المختار من القائمة. للقراءة فقط: لا يصلّح ولا يوافق ولا يجدول ولا ينفّذ شيئاً، والإجراءات الجاية وصف فقط. أي بُعد السيرفر ما شافوش يبقى Unknown — و Unknown مش healthy."}},
-  "ui.v7.projectHealth.project": {"slug":"project-health","anchor":"read","tier":"routine","en":{"title":"Project Health project picker","answer":"Choose a project from the owner project list already loaded on the page; there is no free-text project-id field. The current project is preselected when listed. Choosing does not send a request; changing the picker clears the previous report, and an id not in the loaded list never reaches the network."},"ar":{"title":"اختيار مشروع Project Health","answer":"اختر مشروعاً من قائمة مشاريع المالك المحمّلة في الصفحة؛ لا توجد خانة كتابة project-id. المشروع الحالي بيتحدد لوحده لو موجود في القائمة. الاختيار لا يرسل طلباً؛ تغيير المختار يمسح التقرير السابق، وأي id مش في القائمة المحمّلة عمره ما يوصل الشبكة."}},
-  // SW-596: contextual answers for the new v1.4.2 workspace-tree, rich-response and shipped Steer controls.
-  // Generated verbatim from the pure contextual-help registry (en+ar title+plainAnswer).
-  "workspace.tree": {"slug":"workspace-tree","anchor":"what","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "workspace.tree.smart-views": {"slug":"workspace-tree","anchor":"smart-views","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "workspace.tree.archive": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "workspace.tree.restore": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "workspace.tree.move": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "rich.response": {"slug":"rich-responses","anchor":"what","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "rich.response.tables": {"slug":"rich-responses","anchor":"views","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "rich.response.copy": {"slug":"rich-responses","anchor":"copy-export","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "rich.response.columns": {"slug":"rich-responses","anchor":"columns","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "rich.response.bidi": {"slug":"rich-responses","anchor":"bidi-accessibility","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "chat.steer": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer a queued or waiting prompt","answer":"Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn."},"ar":{"title":"توجيه طلب في الطابور أو في الانتظار","answer":"Steer إجراء متشحن للمالك فقط على طلب queued أو waiting. بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول ليه؛ والطلب اللي شغّال مينفعش يتوجّه وسط الدور."}},
-  "chat.steer.disabled": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer is unavailable for this prompt","answer":"Steer is shipped, but only a queued or waiting prompt can be steered. Steer is disabled for this prompt right now because it is running or claimed, already finished, flagged for cancellation or deleted, or its row is stale. Stop or cancel a running prompt and submit a new prompt instead."},"ar":{"title":"Steer مش متاح للطلب ده","answer":"Steer متشحن، لكن الطلب اللي queued أو waiting بس هو اللي ممكن يتوجّه. Steer معطّل للطلب ده دلوقتي لأنه running أو claimed، أو خلص، أو معلم للإلغاء أو محذوف، أو الصف بتاعه قديم. اعمل Stop أو cancel للطلب الشغّال وابعت طلب جديد بدلاً منه."}},
+  "ui.v7.projectHealth.project": {"slug":"project-health","anchor":"read","tier":"routine","en":{"title":"Project Health project picker","answer":"Choose a project from the owner project list already loaded on the page; there is no free-text project-id field. The current project is preselected when listed. Choosing does not send a request; changing the picker clears the previous report, and an id not in the loaded list never reaches the network."},"ar":{"title":"اختيار مشروع Project Health","answer":"اختر مشروعاً من قائمة مشاريع المالك المحمّلة في الصفحة؛ لا توجد خانة كتابة project-id. المشروع الحالي بيتحدد لوحده لو موجود في القائمة. الاختيار لا يرسل طلباً؛ تغيير المختار يمسح التقرير السابق، وأي id مش في القائمة المحمّلة عمره ما يوصل الشبكة."}}
 };
 
 
@@ -32168,6 +32827,96 @@ const HELP_HOOK_SPECS_EXPANDED = [
   { selector: '#v3-v7restore-passphrase, #v3-v7restore-confirm', helpId: 'backup.restore' },
   { selector: '[data-v7restore-readiness]', helpId: 'backup.restore', trigger: true },
   { selector: '[data-v7restore-preview], [data-v7restore-apply]', helpId: 'backup.restore', trigger: true },
+
+  // --- SW-614 / H04 / H08 — v1.4.3 Account security card + dialog actions ----
+  // One real control per match; the card/section itself is never marked (that
+  // would make every child "ancestor hooked" and hide inventory gaps). The
+  // existing aria-describedby notes on the action buttons are preserved; the
+  // `?` sibling is inserted next to the button, never inside an input/label.
+  { selector: '#v3-account-security-title', helpId: 'settings.account-security', trigger: true },
+  { selector: '[data-account-security-refresh]', helpId: 'settings.account-security' },
+  { selector: '[data-account-security-action="grantConsent"]', helpId: 'settings.account-security.grant-consent', trigger: true },
+  { selector: '[data-account-security-action="withdrawConsent"]', helpId: 'settings.account-security.withdraw-consent', trigger: true },
+  { selector: '[data-account-security-action="revoke"]', helpId: 'settings.account-security.revoke', trigger: true },
+  { selector: '[data-account-security-action="delete"]', helpId: 'settings.account-security.delete', trigger: true },
+  { selector: '[data-account-security-recent-auth]', helpId: 'settings.account-security.recent-auth', trigger: true },
+  { selector: '[data-account-security-reauth]', helpId: 'settings.account-security.recent-auth', trigger: true },
+  { selector: '[data-account-security-terminal]', helpId: 'settings.account-security.terminal' },
+  { selector: '[data-account-security-confirm-action="grantConsent"]', helpId: 'settings.account-security.grant-consent', trigger: true },
+  { selector: '[data-account-security-confirm-action="withdrawConsent"]', helpId: 'settings.account-security.withdraw-consent', trigger: true },
+  { selector: '[data-account-security-confirm-action="revoke"]', helpId: 'settings.account-security.revoke', trigger: true },
+  { selector: '[data-account-security-confirm-action="delete"]', helpId: 'settings.account-security.delete', trigger: true },
+  { selector: '[data-account-security-cancel-action="grantConsent"]', helpId: 'settings.account-security.grant-consent' },
+  { selector: '[data-account-security-cancel-action="withdrawConsent"]', helpId: 'settings.account-security.withdraw-consent' },
+  { selector: '[data-account-security-cancel-action="revoke"]', helpId: 'settings.account-security.revoke' },
+  { selector: '[data-account-security-cancel-action="delete"]', helpId: 'settings.account-security.delete' },
+
+  // --- SW-627 / H04 / H08 — v1.4.4 Device Power & Recovery (PWR-10) -------
+  // Per-control only: the panel/card is never marked as one ancestor hook.
+  // Row helpers get a data-only hook on the row plus a sibling ? trigger next
+  // to the row label (never inside an input); existing aria-describedby notes
+  // on the read-only note are preserved. thresholds/transfer/account-isolation
+  // have no rendered control in this slice, so they stay unmapped here.
+  { selector: '#v3-power-recovery-title', helpId: 'power-recovery.panel', trigger: true },
+  { selector: '[data-power-recovery-refresh]', helpId: 'power-recovery.readiness', trigger: true },
+  { selector: '[data-power-recovery-limits] > summary', helpId: 'power-recovery.panel' },
+  { selector: '[data-power-recovery-owner-note]', helpId: 'surface.power-recovery' },
+  { selector: '[data-power-recovery-section="checks"] .v7-section-head h4', helpId: 'power-recovery.readiness', trigger: true },
+  { selector: '[data-power-recovery-check="architecture"]', helpId: 'power-recovery.readiness.architecture' },
+  { selector: '[data-power-recovery-check="architecture"] > strong', helpId: 'power-recovery.readiness.architecture', trigger: true },
+  { selector: '[data-power-recovery-check="os_security"]', helpId: 'power-recovery.readiness.os_security' },
+  { selector: '[data-power-recovery-check="os_security"] > strong', helpId: 'power-recovery.readiness.os_security', trigger: true },
+  { selector: '[data-power-recovery-check="agents"]', helpId: 'power-recovery.readiness.agents' },
+  { selector: '[data-power-recovery-check="agents"] > strong', helpId: 'power-recovery.readiness.agents', trigger: true },
+  { selector: '[data-power-recovery-check="tools"]', helpId: 'power-recovery.readiness.tools' },
+  { selector: '[data-power-recovery-check="tools"] > strong', helpId: 'power-recovery.readiness.tools', trigger: true },
+  { selector: '[data-power-recovery-check="battery_health"]', helpId: 'power-recovery.readiness.battery_health' },
+  { selector: '[data-power-recovery-check="battery_health"] > strong', helpId: 'power-recovery.readiness.battery_health', trigger: true },
+  { selector: '[data-power-recovery-check="ac_power"]', helpId: 'power-recovery.readiness.ac_power' },
+  { selector: '[data-power-recovery-check="ac_power"] > strong', helpId: 'power-recovery.readiness.ac_power', trigger: true },
+  { selector: '[data-power-recovery-check="thermal_resource"]', helpId: 'power-recovery.readiness.thermal_resource' },
+  { selector: '[data-power-recovery-check="thermal_resource"] > strong', helpId: 'power-recovery.readiness.thermal_resource', trigger: true },
+  { selector: '[data-power-recovery-check="network_adapter"]', helpId: 'power-recovery.readiness.network_adapter' },
+  { selector: '[data-power-recovery-check="network_adapter"] > strong', helpId: 'power-recovery.readiness.network_adapter', trigger: true },
+  { selector: '[data-power-recovery-check="wake_settings"]', helpId: 'power-recovery.readiness.wake_settings' },
+  { selector: '[data-power-recovery-check="wake_settings"] > strong', helpId: 'power-recovery.readiness.wake_settings', trigger: true },
+  { selector: '[data-power-recovery-check="lid"]', helpId: 'power-recovery.readiness.lid' },
+  { selector: '[data-power-recovery-check="lid"] > strong', helpId: 'power-recovery.readiness.lid', trigger: true },
+  { selector: '[data-power-recovery-check="login_filevault"]', helpId: 'power-recovery.readiness.login_filevault' },
+  { selector: '[data-power-recovery-check="login_filevault"] > strong', helpId: 'power-recovery.readiness.login_filevault', trigger: true },
+  { selector: '[data-power-recovery-check="independent_relay"]', helpId: 'power-recovery.readiness.independent_relay' },
+  { selector: '[data-power-recovery-check="independent_relay"] > strong', helpId: 'power-recovery.readiness.independent_relay', trigger: true },
+  { selector: '[data-power-recovery-section="capabilities"] .v7-section-head h4', helpId: 'power-recovery.capabilities', trigger: true },
+  { selector: '[data-power-recovery-capability="wake"]', helpId: 'power-recovery.capability.wake' },
+  { selector: '[data-power-recovery-capability="wake"] > strong', helpId: 'power-recovery.capability.wake', trigger: true },
+  { selector: '[data-power-recovery-capability="ac_restore"]', helpId: 'power-recovery.capability.ac_restore' },
+  { selector: '[data-power-recovery-capability="ac_restore"] > strong', helpId: 'power-recovery.capability.ac_restore', trigger: true },
+  { selector: '[data-power-recovery-capability="keep_awake"]', helpId: 'power-recovery.capability.keep_awake' },
+  { selector: '[data-power-recovery-capability="keep_awake"] > strong', helpId: 'power-recovery.capability.keep_awake', trigger: true },
+  { selector: '[data-power-recovery-capability="lock"]', helpId: 'power-recovery.capability.lock' },
+  { selector: '[data-power-recovery-capability="lock"] > strong', helpId: 'power-recovery.capability.lock', trigger: true },
+  { selector: '[data-power-recovery-capability="sleep"]', helpId: 'power-recovery.capability.sleep' },
+  { selector: '[data-power-recovery-capability="sleep"] > strong', helpId: 'power-recovery.capability.sleep', trigger: true },
+  { selector: '[data-power-recovery-capability="restart"]', helpId: 'power-recovery.capability.restart' },
+  { selector: '[data-power-recovery-capability="restart"] > strong', helpId: 'power-recovery.capability.restart', trigger: true },
+  { selector: '[data-power-recovery-capability="shutdown"]', helpId: 'power-recovery.capability.shutdown' },
+  { selector: '[data-power-recovery-capability="shutdown"] > strong', helpId: 'power-recovery.capability.shutdown', trigger: true },
+  { selector: '[data-power-recovery-capability="diagnostics"]', helpId: 'power-recovery.capability.diagnostics' },
+  { selector: '[data-power-recovery-capability="diagnostics"] > strong', helpId: 'power-recovery.capability.diagnostics', trigger: true },
+  { selector: '[data-power-recovery-capability="workload_transfer"]', helpId: 'power-recovery.capability.workload_transfer' },
+  { selector: '[data-power-recovery-capability="workload_transfer"] > strong', helpId: 'power-recovery.capability.workload_transfer', trigger: true },
+  { selector: '[data-power-recovery-section="state"] .v7-section-head h4', helpId: 'power-recovery.states', trigger: true },
+  { selector: '[data-power-recovery-state="unreachable"]', helpId: 'power-recovery.state.unreachable', trigger: true },
+  { selector: '[data-power-recovery-state="sleep"]', helpId: 'power-recovery.state.sleep', trigger: true },
+  { selector: '[data-power-recovery-state="wake_requested"]', helpId: 'power-recovery.state.wake_requested', trigger: true },
+  { selector: '[data-power-recovery-state="booting"]', helpId: 'power-recovery.state.booting', trigger: true },
+  { selector: '[data-power-recovery-state="login_or_filevault_required"]', helpId: 'power-recovery.state.login_or_filevault_required', trigger: true },
+  { selector: '[data-power-recovery-state="ready"]', helpId: 'power-recovery.state.ready', trigger: true },
+  { selector: '[data-power-recovery-state="confirmed_off"]', helpId: 'power-recovery.state.confirmed_off', trigger: true },
+  { selector: '[data-power-recovery-section="relay"] .v7-section-head h4', helpId: 'power-recovery.relay', trigger: true },
+  { selector: '[data-power-recovery-section="matrix"] .v7-section-head h4', helpId: 'power-recovery.matrix', trigger: true },
+  { selector: '[data-power-recovery-matrix] tbody tr:not([data-power-recovery-model="macbook-pro-16-2019-intel"]) > td:first-child strong', helpId: 'power-recovery.matrix', trigger: true },
+  { selector: '[data-power-recovery-model="macbook-pro-16-2019-intel"] > td:first-child strong', helpId: 'power-recovery.matrix.intel', trigger: true },
 ];
 
 function helpTriggerLabel(helpId) {

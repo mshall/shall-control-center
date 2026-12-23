@@ -1,0 +1,452 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-help-s614-live-embeds-terminal-lows-2026-12-23",
+  "kind": "v7-help-s614-live-embeds-terminal-lows",
+  "task": "SW-614 / H01-H08 / R02 P1/P0",
+  "worker": "w614-help-live-embeds",
+  "branch": "swarm/v7-help-v143-live-embeds-terminal-lows",
+  "baseCommit": "3d6c355d",
+  "worktree": ".worktrees/worker-614-help-live-embeds",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T14:10:49.700Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "ok": true,
+  "status": "BUILT / FIXTURE_TESTED (targeted keychain-free help + account lane, real HTTP + opt-in Chromium) / HELP UNREVIEWED / coverage RED",
+  "releaseGoClaimed": false,
+  "qualificationClaimed": false,
+  "scope": [
+    "apps/local-runtime/src/v3-client.js",
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/test/*help*.test.js",
+    "apps/local-runtime/test/v7-help-*.test.js",
+    "apps/local-runtime/test/v10-h05-accessibility-audit.test.js",
+    "apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
+    "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json",
+    "docs/implementation/workstreams/v10-h08-help-ui-inventory.md",
+    "docs/implementation/workstreams/v7-help-h08-inventory-validation.md",
+    "docs/implementation/workstreams/v7-help-s614-live-embeds-terminal-lows-2026-12-23.md"
+  ],
+  "notTouched": [
+    "workspace DnD logic/render/restore/power",
+    "help source docs/help/shall-help.v1.json",
+    "pure registry packages/shall-product/src/contextualHelp.js",
+    "review state",
+    "v10-high-findings-ledger-validation.test.js"
+  ],
+  "helpSource": {
+    "version": "1.4.3",
+    "bytes": 544947,
+    "sha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+    "articles": 29,
+    "criticalSafetyArticles": 18,
+    "sectionsEn": 150,
+    "sectionsAr": 150,
+    "examples": 58,
+    "interactiveEntries": 62,
+    "errorCodes": 72,
+    "reviewed": false,
+    "reviewQueue": "pending-independent-review",
+    "pendingCriticalArticles": 18,
+    "independentReview": "0/18",
+    "coverageGate": "RED",
+    "benchmarkReviewed": false
+  },
+  "source": {
+    "v3Client": {
+      "sha256": "1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53",
+      "bytes": 2754921,
+      "previousSha256": "8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1",
+      "previousBytes": 2738418
+    },
+    "appJs": {
+      "sha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52",
+      "bytes": 1003465,
+      "previousSha256": "db6c9e9c88a73b71a5b0a8943ee89eba3cf0b8927fe7a5e1ae3f07b1aaed2871",
+      "previousBytes": 1002847
+    }
+  },
+  "embeddedContextual": {
+    "pureRegistryHelpIds": 62,
+    "embeddedHelpIds": 62,
+    "extraEntriesBefore": 126,
+    "extraEntriesAfter": 114,
+    "pureDuplicatesRemovedFromExtras": 12,
+    "richResponseIds": [
+      "rich.response",
+      "rich.response.tables",
+      "rich.response.copy",
+      "rich.response.columns",
+      "rich.response.bidi"
+    ],
+    "richResponseWording": "live wiring (rich.css + createRichController load with the response; Table/Original, copy, expand, Copy Markdown/Export .md work; view remembered under shall.rich.views.v1)",
+    "noPendingInert": true,
+    "accountSecurityIds": [
+      "settings.account-security",
+      "settings.account-security.grant-consent",
+      "settings.account-security.withdraw-consent",
+      "settings.account-security.revoke",
+      "settings.account-security.delete",
+      "settings.account-security.recent-auth",
+      "settings.account-security.terminal"
+    ],
+    "allEmbeddedFieldsMatchPureRegistry": true
+  },
+  "accountSecurityHooks": {
+    "expandedSpecsAdded": 17,
+    "triggerSpecsAdded": 11,
+    "helpIdsUsed": 7,
+    "cardSurface": {
+      "surfaceId": "settings:account-security",
+      "controls": 11,
+      "withHelpHook": 11,
+      "missingHelpHooks": 0,
+      "questionMarkTriggers": 6
+    },
+    "dialogs": {
+      "dialog:account-security-grant-consent": {
+        "controls": 3,
+        "withHelpHook": 3
+      },
+      "dialog:account-security-revoke": {
+        "controls": 3,
+        "withHelpHook": 3
+      },
+      "dialog:account-security-delete": {
+        "controls": 3,
+        "withHelpHook": 3
+      }
+    },
+    "withdrawDialogNotOpenedBecauseActionDisabled": true,
+    "ariaDescribedByNotesPreserved": [
+      "v3-account-security-actions-help"
+    ],
+    "triggersSiblingOnlyOutsideInputs": true,
+    "containerNeverHooked": true
+  },
+  "h08Inventory": {
+    "path": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "sha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
+    "bytes": 908484,
+    "counts": {
+      "totalControls": 995,
+      "withHelpHook": 957,
+      "missingHelpHooks": 38,
+      "helpHookCoveragePercent": 96.18,
+      "helpHookKinds": {
+        "dataHelpId": 957,
+        "ariaDescribedByToHelp": 0
+      },
+      "surfacesWithControls": 77,
+      "surfacesWithAnyHelpHook": 73,
+      "surfacesAllMissing": [
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:canonical-registry"
+      ],
+      "missingHelpHookSurfaceIds": [
+        "sidebar",
+        "shell:header",
+        "settings:nav",
+        "settings:account",
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:v7-controls",
+        "settings:canonical-index",
+        "settings:canonical-registry",
+        "dialog:account-menu"
+      ],
+      "consequential": 177,
+      "disabled": 20,
+      "ok": false,
+      "status": "RED"
+    },
+    "surfaces": 78,
+    "surfacesWithControls": 77,
+    "questionMarkTriggerCount": 128,
+    "dataHelpIdElementsInFinalDom": 443,
+    "ariaDescribedByControls": 18,
+    "staticHookTable": {
+      "originalHookSpecs": 18,
+      "originalDistinctHelpIds": 15,
+      "expandedHookSpecs": 324,
+      "expandedUniqueSelectors": 324,
+      "expandedTriggerSpecs": 95,
+      "expandedDistinctHelpIds": 140
+    },
+    "newSurfaces": [
+      "settings:account-security",
+      "dialog:account-security-grant-consent",
+      "dialog:account-security-revoke",
+      "dialog:account-security-delete"
+    ],
+    "missingUnchanged": true,
+    "reraunAtFinalSource": true,
+    "screenshotsWritten": 0
+  },
+  "validationEvidence": {
+    "path": "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json",
+    "sha256": "7885330029d815e10dcefa9613d080ab8d2e680da6f3c68afcebf42c24662f4b",
+    "pinnedInputs": {
+      "v3ClientSha256": "1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53",
+      "helpSourceSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+      "h08InventorySha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
+      "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
+      "h08RefreshDocSha256": "ea030c91d907b7f402dd9309a7ccf0fa33bdd25ea2bb4bc3816a4dc58f36bdab",
+      "h08InventoryDocSha256": "f46aeb12540aae65424760c5d7e7a93d4cdaa50c3ec44be4b893cb5d926a09a9",
+      "w487AuditDocSha256": "c9e5da5971727df65d841020f2f5f419e00d4f97e5f24249e04fd00570eb5f5d",
+      "helpSourceVersion": "1.4.3",
+      "helpSourceUpdatedAt": "2026-12-23",
+      "helpSourceReviewed": false,
+      "helpSourceSourceStatus": "baseline-authored-unreviewed"
+    },
+    "recomputedCountsMatchInventory": true,
+    "pinRefreshW614": {
+      "by": "w614-help-live-embeds",
+      "task": "SW-614 / H01-H08 / R02 P1/P0",
+      "branch": "swarm/v7-help-v143-live-embeds-terminal-lows",
+      "worktree": ".worktrees/worker-614-help-live-embeds",
+      "baseCommit": "3d6c355d",
+      "asOf": "2026-12-23",
+      "repinnedAt": "2026-12-23T14:04:43.644Z",
+      "reason": "SW-614 synced v3-client HELP_CONTEXTUAL to the pure v1.4.3 registry (62 helpIds; rich.response* live wording; 7 account-security ids), wired the Account security card + dialog actions, fixed W613-F1/F2/F3 and re-ran the live H08 Chromium inventory at 3d6c355d. v3Client and H08 inventory pins move; help source pins stay at 1.4.3.",
+      "changedPins": [
+        "v3ClientSha256",
+        "h08InventorySha256",
+        "h08InventoryDocSha256"
+      ],
+      "unchangedInputs": [
+        "helpSourceSha256",
+        "w487AuditEvidenceSha256",
+        "h08RefreshDocSha256",
+        "w487AuditDocSha256"
+      ],
+      "v3Client": {
+        "beforeSha256": "8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1",
+        "afterSha256": "1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53",
+        "beforeBytes": 2738418,
+        "bytes": 2754921,
+        "summary": "SW-614 HELP_CONTEXTUAL sync to all 62 pure v1.4.3 ids (rich.response* live wording + 7 account-security ids; extras pruned to 114 non-pure ids), account-security hook specs (+17 specs/+11 triggers) and W613-F2/F3 localization/focus fixes."
+      },
+      "h08Inventory": {
+        "beforeSha256": "c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129",
+        "afterSha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
+        "beforeBytes": 882376,
+        "bytes": 908484,
+        "countsBefore": {
+          "totalControls": 975,
+          "withHelpHook": 937,
+          "missingHelpHooks": 38,
+          "helpHookCoveragePercent": 96.1,
+          "questionMarkTriggerCount": 119
+        },
+        "countsAfter": {
+          "totalControls": 995,
+          "withHelpHook": 957,
+          "missingHelpHooks": 38,
+          "helpHookCoveragePercent": 96.18,
+          "questionMarkTriggerCount": 128
+        },
+        "surfacesBefore": 74,
+        "surfacesAfter": 78,
+        "newSurfaces": [
+          "settings:account-security",
+          "dialog:account-security-grant-consent",
+          "dialog:account-security-revoke",
+          "dialog:account-security-delete"
+        ],
+        "newAccountSecurityControls": 20,
+        "newAccountSecurityHooks": 20,
+        "missingUnchanged": true
+      },
+      "hookTable": {
+        "before": {
+          "originalHookSpecs": 18,
+          "originalDistinctHelpIds": 15,
+          "expandedHookSpecs": 307,
+          "expandedUniqueSelectors": 307,
+          "expandedTriggerSpecs": 84,
+          "expandedDistinctHelpIds": 133
+        },
+        "after": {
+          "originalHookSpecs": 18,
+          "originalDistinctHelpIds": 15,
+          "expandedHookSpecs": 324,
+          "expandedUniqueSelectors": 324,
+          "expandedTriggerSpecs": 95,
+          "expandedDistinctHelpIds": 140
+        }
+      },
+      "accountSecuritySurfaces": {
+        "card": {
+          "surfaceId": "settings:account-security",
+          "controls": 11,
+          "withHelpHook": 11,
+          "missingHelpHooks": 0
+        },
+        "dialogs": {
+          "dialog:account-security-grant-consent": {
+            "controls": 3,
+            "withHelpHook": 3
+          },
+          "dialog:account-security-revoke": {
+            "controls": 3,
+            "withHelpHook": 3
+          },
+          "dialog:account-security-delete": {
+            "controls": 3,
+            "withHelpHook": 3
+          }
+        },
+        "withdrawDialogNotOpenedBecauseActionDisabled": true
+      },
+      "v3ClientRepinned": true,
+      "h08InventoryRepinned": true,
+      "reviewUnchanged": {
+        "reviewed": false,
+        "criticalSafetyArticles": 18,
+        "independentReview": "0/18",
+        "coverageGate": "RED",
+        "benchmarkReviewed": false
+      },
+      "noReviewStateChange": true,
+      "noGoClaimed": true
+    }
+  },
+  "fixes": {
+    "W613-F1": {
+      "status": "FIXED",
+      "summary": "GET /api/v1/auth/me with a terminal cookie now answers 401 with server-derived accountTerminal:true + lifecycleState (revoked/deleted), keeps the session cookie (does not clear it), returns no principal/session; client resolveAccount settles the terminal landing when /auth/me reports accountTerminal. /auth/status stays consistent. No auth weakening/resurrection.",
+      "server": "apps/local-runtime/src/app.js (/api/v1/auth/me catch)",
+      "client": "apps/local-runtime/src/v3-client.js (resolveAccount)",
+      "tests": [
+        "SW-614 HTTP revoked",
+        "SW-614 HTTP deleted",
+        "SW-614 Chromium Arabic /auth/me probe + reload",
+        "SW-613 8/8 rerun"
+      ]
+    },
+    "W613-F2": {
+      "status": "FIXED",
+      "summary": "Arabic terminal landing uses UI_TEXT_AR.authHelpDiagnostics (المساعدة وتشخيصات الاتصال); no Latin Help & connection diagnostics label remains.",
+      "w613RerunResidualLatinTokens": []
+    },
+    "W613-F3": {
+      "status": "FIXED",
+      "summary": "Terminal landing heading h2#v3-account-terminal-title (tabindex=-1) receives focus after terminal response and after reload; message wrapper is role=alert aria-live=assertive aria-atomic=true; card exposes aria-labelledby/aria-describedby.",
+      "observedFocus": "H2#v3-account-terminal-title insideView=true; reload also focuses it"
+    }
+  },
+  "tests": [
+    {
+      "name": "H08 live Chromium inventory",
+      "command": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "keychain-free help suite",
+      "command": "node --test apps/local-runtime/test/*help*.test.js apps/local-runtime/test/v7-help*.test.js packages/shall-product/test/help*.test.js packages/shall-product/test/contextualHelp*.test.js",
+      "tests": 261,
+      "pass": 248,
+      "fail": 0,
+      "skipped": 13
+    },
+    {
+      "name": "SW-614 targeted default",
+      "command": "node --test apps/local-runtime/test/v7-help-s614-live-embeds-terminal-lows.test.js",
+      "tests": 4,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 1
+    },
+    {
+      "name": "SW-614 targeted Chromium",
+      "command": "SHALL_V7_HELP_S614_E2E=1 node --test apps/local-runtime/test/v7-help-s614-live-embeds-terminal-lows.test.js",
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "SW-613 independent terminal/RTL validation rerun",
+      "command": "SHALL_V10_R02_ACCOUNT_TERMINAL_RTL_VALIDATION_E2E=1 node --test apps/local-runtime/test/v10-r02-account-terminal-rtl-validation.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "SW-592/604 account-security model/owner-api/runtime/ui",
+      "command": "node --test apps/local-runtime/test/v10-r02-account-security-model.test.js apps/local-runtime/test/v10-r02-account-security-owner-api.test.js apps/local-runtime/test/v10-r02-account-security-runtime.test.js apps/local-runtime/test/v10-r02-account-security-ui.test.js",
+      "tests": 25,
+      "pass": 25,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "SW-604 account-security Chromium E2E",
+      "command": "SHALL_V10_R02_ACCOUNT_SECURITY_E2E=1 node --test apps/local-runtime/test/v10-r02-account-security-browser-e2e.test.js",
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "SW-598 account-security runtime/UI validation Chromium",
+      "command": "SHALL_V10_R02_ACCOUNT_SECURITY_VALIDATION_E2E=1 node --test apps/local-runtime/test/v10-r02-account-security-runtime-ui-validation.test.js",
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "peripheral help-pin consumers",
+      "command": "node --test apps/local-runtime/test/v10-h05-accessibility-audit.test.js apps/local-runtime/test/v10-p108-context-quality-ui-validation.test.js apps/local-runtime/test/v10-p108-project-health-ui-validation.test.js",
+      "tests": 6,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 3
+    },
+    {
+      "name": "help coverage gate",
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z",
+      "exit": 1,
+      "expected": "RED",
+      "structuralBlockers": 0,
+      "coverageFailures": 18,
+      "qualityFindings": 37,
+      "criticalFindings": 36,
+      "independentReview": "0/18",
+      "benchmarkReviewed": false
+    },
+    {
+      "name": "secret scan",
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed",
+      "trackedTextFiles": 2243,
+      "findings": 0,
+      "note": "current tree only"
+    },
+    {
+      "name": "git diff --check",
+      "result": "clean"
+    }
+  ],
+  "knownOutOfScopeNotEdited": {
+    "v10-high-findings-ledger-validation.test.js": "already red at base on an unrelated v10-r05-additional-fault-evidence byte-length pin (69544 vs 66617); its live H08 cross-check also expects the old 975; ledger-owner file, not edited"
+  },
+  "limits": [
+    "Targeted keychain-free tests only; no full npm test and no Keychain/SecureStore/credentials test.",
+    "18 critical articles remain pending independent review (0/18), benchmark unreviewed, coverage RED; reviewed:false everywhere. H08 remains partial 995/957/38 RED.",
+    "The H08 inventory is headless Chromium 1440x900 light, fresh synthetic owner fixture; no mobile/dark/screen-reader pass in this refresh.",
+    "withdrawConsent dialog is not opened in the H08 fresh fixture (honest disabled action; consent not recorded); action button still counted/hooked.",
+    "W613-F1 verified with real HTTP + direct browser /auth/me + reload; concurrent in-flight race not stress-tested."
+  ]
+}

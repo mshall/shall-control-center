@@ -1,9 +1,9 @@
-// SW-588 / H01-H08 / P1 Help — current-source validation of the v1.4.2 Help
+// SW-588 / H01-H08 / P1 Help — current-source validation of the v1.4.3 Help
 // content after the Context Quality persisted-requirement observation landed
 // and Steer shipped.
 //
 // This replaces the SW-545 v1.4.1 wording-only assertions with checks derived
-// from the current source (v1.4.2), the shipped v3-client KPI, the real
+// from the current source (v1.4.3), the shipped v3-client KPI, the real
 // helpCenter / helpQuality helpers, the committed H08 inventory and git
 // history. Nothing here edits help source or claims a review.
 //
@@ -33,9 +33,9 @@ const CLIENT_PATH = join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
 const INVENTORY_PATH = join(REPO_ROOT, 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json');
 const NOW = '2026-12-23T00:00:00Z';
 
-const HELP_SOURCE_SHA = 'b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4';
-const HELP_SOURCE_SEMANTIC_SHA = '9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa';
-const HELP_SOURCE_BYTES = 510770;
+const HELP_SOURCE_SHA = 'c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181';
+const HELP_SOURCE_SEMANTIC_SHA = '12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27';
+const HELP_SOURCE_BYTES = 601828;
 const PRE_V142_COMMIT = '8c7a0a47551bf31a948f2555a3784d2bae2ba319';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -67,23 +67,23 @@ const allText = (source, id, locale) => {
 // 1. Current source identity + counts
 // ---------------------------------------------------------------------------
 
-test('v1.4.2 source identity — 510770 bytes / 292fa0cd…, semantic 6a2bea5e…; 28 articles / 18 critical / 141+141 sections / 56 examples / 55 entries', () => {
+test('v1.4.4 source identity — 601828 bytes / c4a50834…, semantic 12a655a3…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.2');
+  assert.equal(HELP.version, '1.4.4');
   assert.equal(HELP.updatedAt, '2026-12-23');
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(Buffer.byteLength(HELP_RAW), HELP_SOURCE_BYTES);
   assert.equal(sha256(HELP_RAW), HELP_SOURCE_SHA);
   assert.equal(helpSourceHash(HELP), HELP_SOURCE_SEMANTIC_SHA);
-  assert.equal(HELP.articles.length, 28);
+  assert.equal(HELP.articles.length, 30);
   assert.equal(HELP.articles.filter((a) => a.criticalSafety === true).length, 18);
-  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 141);
-  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 141);
-  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 56);
-  assert.equal(HELP.interactiveEntries.length, 55);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 160);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 160);
+  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 60);
+  assert.equal(HELP.interactiveEntries.length, 101);
   assert.equal(HELP.benchmark.queries.length, 262);
-  assert.equal(HELP.errorCodes.length, 60);
+  assert.equal(HELP.errorCodes.length, 72);
   assert.equal(HELP.flags.find((flag) => flag.id === 'steer').status, 'available');
   assert.equal(HELP.inventory.actions.find((action) => action.id === 'queue.steer').availability, 'available');
 });
@@ -154,7 +154,8 @@ test('Steer Help EN+AR describes the shipped owner-only queued/waiting action, n
   assert.match(en, /Steer is now shipped as a real owner-only action for a queued or waiting prompt/i);
   assert.match(en, /cannot be steered/i);
   assert.match(en, /explicit confirmation dialog/i);
-  assert.match(en, /409 revision conflict/i);
+  assert.match(en, /409 steer\/claimed/);
+  assert.match(en, /409 steer\/revision-conflict/);
   assert.match(en, /Stop remains in force/i);
   assert.match(en, /next admitted claim/i);
   assert.match(en, /never clears Stop/i);
@@ -211,9 +212,13 @@ test('Rich responses EN+AR article exists (6 sections) with default tables, Tabl
   for (const needle of ['every list renders as an accessible table by default', 'Table and Original buttons', 'Source-only columns', 'first-seen order', 'never invents Score', 'byte-exact original markdown', 'adds no model call', 'bidi', 'aria-label', 'rich.css', 'createRichController']) {
     assert.ok(en.includes(needle), `rich-responses EN covers ${needle}`);
   }
-  // Honest availability: the host chrome is not wired yet in this build.
-  assert.match(en, /host still has to load rich.css and create the delegated createRichController/);
-  assert.match(en, /toolbar buttons in the emitted HTML are inert/);
+  // v1.4.3: host wiring is live (no stale pending/inert copy); the fixture
+  // evidence stays honest about the absence of a real screen-reader pass.
+  assert.match(en, /host wiring is live in this build/i);
+  assert.match(en, /the app loads rich.css and binds a delegated createRichController/);
+  assert.equal(/toolbar buttons .* inert/i.test(en), false);
+  assert.equal(/host .* has to load rich\.css/i.test(en), false);
+  assert.equal(/not loaded by the app yet/i.test(en), false);
   assert.ok(node.labels.includes('experimental'));
   assert.ok(node.aliases.en.includes('rich responses') && node.aliases.ar.includes('ردود غنية'));
   const search = searchHelp(HELP_INDEX, 'rich responses', { locale: 'en' });
@@ -228,9 +233,9 @@ test('review state stays unreviewed — 18 critical pending / 0 independent, cov
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP.reviewQueue.reviewed, false);
-  assert.equal(HELP.reviewQueue.pendingCounts.articles, 28);
+  assert.equal(HELP.reviewQueue.pendingCounts.articles, 30);
   assert.equal(HELP.reviewQueue.pendingCounts.criticalArticles, 18);
-  assert.equal(HELP.reviewQueue.pendingArticles.length, 28);
+  assert.equal(HELP.reviewQueue.pendingArticles.length, 30);
   assert.equal(HELP.reviewQueue.pendingCriticalArticles.length, 18);
   for (const a of HELP.articles) {
     assert.equal(a.verifiedAt, null, `${a.id} verifiedAt stays null`);
@@ -240,7 +245,7 @@ test('review state stays unreviewed — 18 critical pending / 0 independent, cov
   assert.equal(coverage.ok, false);
   assert.equal(coverage.failures.length, 18);
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.deepEqual(coverage.summary.articles, { total: 28, critical: 18, fullyLocalized: 28 });
+  assert.deepEqual(coverage.summary.articles, { total: 30, critical: 18, fullyLocalized: 30 });
   assert.equal(coverage.summary.screens.total, 27);
   assert.equal(coverage.summary.screens.mapped, 27);
   assert.equal(coverage.summary.actions.total, 80);
@@ -250,7 +255,7 @@ test('review state stays unreviewed — 18 critical pending / 0 independent, cov
   assert.equal(quality.findings.length, 37);
   assert.equal(quality.criticalFailures.length, 36);
   assert.deepEqual(quality.summary.byCode, { 'missing-critical-verification': 18, 'critical-review-missing': 18, 'benchmark-unreviewed': 1 });
-  assert.equal(quality.summary.articles.total, 28);
+  assert.equal(quality.summary.articles.total, 30);
   assert.equal(quality.summary.articles.critical, 18);
   assert.equal(quality.summary.articles.criticalWithIndependentReview, 0);
   assert.equal(quality.benchmark.reviewed, false);
@@ -277,28 +282,28 @@ test('benchmark stays 262/262 top-1 and 30/30 critical through the real search; 
   assert.equal(benchmark.reviewed, false);
 });
 
-test('H08 UI inventory current at the w596 snapshot (975 / 937 / 38 / 96.10% RED)', () => {
+test('H08 UI inventory current at the SW-627 snapshot (1039 / 997 / 42 / 95.96% RED)', () => {
   assert.deepEqual(INVENTORY.counts, {
-    totalControls: 975,
-    withHelpHook: 937,
-    missingHelpHooks: 38,
-    helpHookCoveragePercent: 96.1,
-    helpHookKinds: { dataHelpId: 937, ariaDescribedByToHelp: 0 },
-    surfacesWithControls: 73,
-    surfacesWithAnyHelpHook: 69,
+    totalControls: 1039,
+    withHelpHook: 997,
+    missingHelpHooks: 42,
+    helpHookCoveragePercent: 95.96,
+    helpHookKinds: { dataHelpId: 997, ariaDescribedByToHelp: 0 },
+    surfacesWithControls: 78,
+    surfacesWithAnyHelpHook: 74,
     surfacesAllMissing: ['settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:canonical-registry'],
-    missingHelpHookSurfaceIds: ['sidebar', 'shell:header', 'settings:nav', 'settings:account', 'settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:v7-controls', 'settings:canonical-index', 'settings:canonical-registry', 'dialog:account-menu'],
-    consequential: 165,
-    disabled: 19,
+    missingHelpHookSurfaceIds: ['sidebar', 'shell:header', 'view:remote', 'settings:nav', 'settings:account', 'settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:v7-controls', 'settings:canonical-index', 'settings:canonical-registry', 'dialog:account-menu'],
+    consequential: 179,
+    disabled: 20,
     ok: false,
     status: 'RED',
   });
   // One new rendered control is honestly unhooked: Check QA evidence
   // (data-v7qe-refresh) on settings:v7-controls; the prior 37 remain unchanged.
-  assert.equal(INVENTORY.worker, 'w596-help-hooks-scroll');
-  assert.equal(INVENTORY.inventory.items.filter((item) => !item.helpHookKind).length, 38);
+  assert.equal(INVENTORY.worker, 'w627-pwr-live-help-pins');
+  assert.equal(INVENTORY.inventory.items.filter((item) => !item.helpHookKind).length, 42);
   assert.equal(INVENTORY.inventory.items.some((item) => item.action === 'data-v7qe-refresh' && !item.helpHookKind), true);
-  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 119);
+  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 164);
   // The two new contextual helpIds are metadata-only; no DOM trigger was added
   // by this slice (the trigger wiring itself lives in v3-client.js, owned elsewhere).
   assert.equal(HELP.interactiveEntries.some((entry) => entry.helpId === 'workspace.tree'), true);

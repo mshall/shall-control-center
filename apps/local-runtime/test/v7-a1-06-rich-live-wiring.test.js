@@ -162,7 +162,15 @@ test('SW-586 wiring contract: client imports the real renderer, prefixes per mes
   assert.ok(CLIENT.includes('data-copy-markdown=') && CLIENT.includes('data-export-markdown='), 'copy/export original Markdown controls');
   assert.ok(CLIENT.includes('richChatMemo') && CLIENT.includes('richPatchChat') && CLIENT.includes('richChatPendingRefresh'), 'incremental/memoised transcript patch + deferred selection-safe refresh');
   assert.ok(CLIENT.includes("if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;"), 'scroll behaviour: only follow when near the bottom');
-  assert.ok(CLIENT.includes('if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;\n        else el.scrollTop = scrollBefore;'), 'scrolled-up readers keep their scroll offset');
+  assert.ok(CLIENT.includes('if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;\n        else setTranscriptScroll(el, scrollBefore);'), 'scrolled-up readers keep their scroll offset');
+  // SW-596 (W594-F2): the plain scrollTop restore was replaced by the instant
+  // `setTranscriptScroll` helper because `.view { scroll-behavior: smooth }`
+  // animated it and a streaming poll could freeze the offset a few pixels off.
+  assert.ok(CLIENT.includes('function setTranscriptScroll(el, top) {')
+    && CLIENT.includes("el.scrollTo({ top: y, behavior: 'instant' })"),
+    'SW-596 scroll restore bypasses smooth scrolling');
+  assert.equal(CLIENT.split('else setTranscriptScroll(el, scrollBefore);').length - 1, 2,
+    'both the incremental patch and the full rebuild restore the scrolled-up offset through setTranscriptScroll');
   assert.ok(CLIENT.includes('output = `<div dir="auto" class="rich-response">${m.output_html || esc(m.output_text)}</div>`;'), 'legacy VM fallback output is preserved verbatim');
   assert.ok(CLIENT.includes('selectionIntersects(out)'), 'streaming snapshot replacement defers while a selection intersects it');
   assert.ok(CLIENT.includes('document.addEventListener(\'selectionchange\''), 'deferred snapshot applies when the selection collapses');
@@ -176,7 +184,7 @@ test('SW-586 wiring contract: client imports the real renderer, prefixes per mes
   assert.ok(!/node:/.test(helperSource), 'browser-safe helper has no Node imports');
 
   // app.js: only existing lines were extended, its audited line budget is intact.
-  assert.equal(APP.split('\n').length - 1, 16276, 'app.js keeps its 16276-line base budget');
+  assert.equal(APP.split('\n').length - 1, 16284, 'app.js keeps its 16284-line base budget');
   assert.ok(APP.includes("registerRichResponseRoutes(app);"), 'route registration called');
   assert.ok(APP.includes('...RICH_RESPONSE_STATIC_PATHS,') && APP.includes("registerRichResponseRoutes, RICH_RESPONSE_STATIC_PATHS"), 'static paths are public in the auth gate');
   assert.ok(APP.includes("from './richResponseRoutes.js'") && APP.includes('registerRichResponseRoutes') && APP.includes('renderPromptOutputHtml'), 'host app imports the route helper');

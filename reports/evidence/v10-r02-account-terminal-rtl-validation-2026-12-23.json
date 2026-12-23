@@ -1,0 +1,251 @@
+{
+  "schema": "shall.v10-r02-account-terminal-rtl-validation.evidence.v1",
+  "id": "v10-r02-account-terminal-rtl-validation-2026-12-23",
+  "kind": "v10-r02-account-terminal-rtl-independent-validation",
+  "task": "SW-613/R02/P0",
+  "worker": "w613-account-terminal-audit",
+  "branch": "swarm/v10-r02-account-terminal-rtl-validation",
+  "baseCommit": "fc419ba80c48c75f25083ffebbf6efcb23e60c00",
+  "baseCommitShort": "fc419ba8",
+  "worktree": ".worktrees/worker-613-account-terminal-audit",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-613/R02/P0",
+    "note": "assigned task id only; no child leaf task id was supplied to this worker"
+  },
+  "testedSubject": {
+    "fixCommit": "46664c53ec25b74cab50582243992cc7276b6bba",
+    "fixMerge": "fa85734ea73079b157c411ad7218c5bc2a3700ec",
+    "fixBase": "f786389521d58961a44e0d11f0a5ff0300698f0e",
+    "subjectFiles": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/src/v7AccountSecurityWiring.js",
+      "apps/local-runtime/src/v3-client.js",
+      "packages/shall-product/src/accountSecurity.js"
+    ]
+  },
+  "asOfUtc": "2026-12-23T13:37:41Z",
+  "asOfLocal": "2026-12-23 17:37 +04 (Asia/Dubai)",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "osVersion": "27.0.0",
+    "browser": {
+      "name": "Chromium",
+      "version": "161.0.8219.4",
+      "playwrightCore": "1.66.1",
+      "headless": true
+    }
+  },
+  "envGate": "SHALL_V10_R02_ACCOUNT_TERMINAL_RTL_VALIDATION_E2E=1",
+  "evidenceLabel": "INDEPENDENT_VALIDATION · FIXTURE_TESTED · PASS with 3 Low findings",
+  "sourceEditsByValidation": 0,
+  "ok": true,
+  "verdict": "Independent validation PASS: new suite 8/8 (4 real-HTTP/temp-SQLite + 4 real headless Chromium); 25/25 subject account-security tests; 4/4 browser E2E; 10/10 runtime/UI validation; 45 regression tests = 44 pass/1 opt-in skip/0 fail. Pre-fix snapshot f7863895 fails 7/8 (the remaining pass is the additive-field-absence check that must not depend on the fix). Revoked is fully terminal (409 ACCOUNT_REVOKED at the real handler/service, all capabilities false, same-session 403 principal/inactive + accountTerminal/lifecycleState, honest /api/v1/auth/status, zero writes, no resurrection, direct delete from non-terminal works). EN+AR terminal landings verified at 1440 and 390 with disabled sign-in, no account-security action buttons, no dead Delete/Owner-only, no further account-security polling, reload persistence; Arabic card/dialogs and Steer UI localized with dir=auto guidance and dialog/Steer keyboard focus verified. 3 Low findings open: W613-F1 terminal cookie lost via exempt /api/v1/auth/me, W613-F2 English Help label on Arabic terminal landing, W613-F3 focus lands on BODY after terminal. Evidence-level only; not a release GO.",
+  "newFiles": [
+    "apps/local-runtime/test/v10-r02-account-terminal-rtl-validation.test.js",
+    "docs/implementation/workstreams/v10-r02-account-terminal-rtl-validation.md",
+    "reports/evidence/v10-r02-account-terminal-rtl-validation-2026-12-23.json"
+  ],
+  "method": {
+    "http": "real temp-file createApp() through the full migration chain + real Hono app + real central session gate; real loopback synthetic IdP sign-in (owner identity linked via real AccountMigrationService) returns a real shall_web_session cookie",
+    "writeOracle": "byte-comparison of every row in shall_account_security_state, shall_account_revocation, shall_account_security_audit and all workforce_settings rows matching 'v7.accountSecurity.command.v1:%'",
+    "reopen": "close DB + new createApp() on the same temp DB file, same cookie; then raw shall_accounts.status flip + createSession refusal",
+    "browser": "real /v3, Settings -> Account security card, real confirmation dialogs, pointer+keyboard, real loopback IdP sign-in, headless Chromium 161.0.8219.4 at 1440x900 and 390x844, EN + AR (dir=rtl)",
+    "instrumentationOnly": [
+      "sign-in click",
+      "locale switch click",
+      "page.evaluate focus/layout measurements",
+      "non-asserting /api/v1/auth/me fetch probe",
+      "non-asserting Ctrl+, terminal Settings probe"
+    ],
+    "isolation": "all SHALL_* + NODE_ENV saved/cleared per test, temp dir, ephemeral loopback port, runtime/server/provider/browser closed in finally",
+    "keychainFree": true,
+    "reusesSubjectTestHelper": false,
+    "nodeModulesShallSymlinks": "test-only, gitignored, point at this worktree's own packages/apps; not committed"
+  },
+  "checks": [
+    {
+      "id": "C1",
+      "criterion": "revoked is terminal; all capabilities false",
+      "result": "PASS",
+      "evidence": "HTTP POST revoke 200 terminal=true state revoked rev 2 revocationEpoch 1 capabilities={grantConsent:false,withdrawConsent:false,revoke:false,delete:false}; audit account_revoked actor owner:<userId>; subject account:revoked:<account>:1; baseline capabilities.delete=true"
+    },
+    {
+      "id": "C2",
+      "criterion": "delete API refused (409) after revoke",
+      "result": "PASS",
+      "evidence": "central gate first answers 403; real HTTP handler (same v7AccountSecurityWiring function without gate) delete -> 409 account-security/account-revoked; grant/withdraw 409 account-revoked; re-revoke 409 conflict; service deleteAccount(revoked) throws ACCOUNT_SECURITY_ERROR_CODES.ACCOUNT_REVOKED; zero ledger writes"
+    },
+    {
+      "id": "C3",
+      "criterion": "subsequent session 403 principal/inactive with accountTerminal/lifecycleState",
+      "result": "PASS",
+      "evidence": "after revoke same real cookie: GET status + all four POSTs 403 code principal/inactive accountTerminal=true lifecycleState=revoked, cache-control no-store, no capabilities; identical after DB reopen; after direct delete lifecycleState=deleted; spoof body fields still 403; x-shall-owner:true refused; snapshot unchanged"
+    },
+    {
+      "id": "C4",
+      "criterion": "/api/v1/auth/status honest",
+      "result": "PASS",
+      "evidence": "terminal cookie 200 {configured:true,testMode:true,signedIn:false,accountTerminal:true,lifecycleState:'revoked'|'deleted'}; no user/principal/token/subject; no-store; unchanged after reopen; anonymous/garbage cookie no accountTerminal; merely inactive (non-terminal, shall_accounts.status disabled) 403 without accountTerminal/lifecycleState and auth/status not terminal; reactivation returns the same cookie to 200"
+    },
+    {
+      "id": "C5",
+      "criterion": "owner UI after revoke EN: localized terminal signed-out landing, disabled sign-in, no action buttons/dead Delete/Owner-only, no further account-security polling, reload keeps terminal",
+      "result": "PASS",
+      "evidence": "Chromium 1440: dialog 'Revoke this account?' with focus inside modal + aria-describedby; Escape restores focus to opener; POST body exactly confirm/expectedRevision/commandId; [data-account-terminal-state=account-revoked] 'Account revoked' + 'You have been signed out. Sign-in is disabled for this account.'; disabled sign-in 1; zero data-account-security-status/actions/action/blocked; no settings card; no dead Delete; no Owner-only; only enabled control is help; 2.3s wait: request list unchanged (0 API requests at all); only GET = Settings open; reload 1440+390 keeps account-revoked + disabled sign-in; DB revoked rev2 audit 1; direct same-session GET 403 + delete 403 accountTerminal; zero writes"
+    },
+    {
+      "id": "C6",
+      "criterion": "owner UI after delete EN",
+      "result": "PASS",
+      "evidence": "Chromium: dialog contains terminal/tombstone; POST delete 3-key body rev1; [data-account-terminal-state=account-deleted] 'Account deleted' + tombstone hint; disabled sign-in 1; no settings card/actions/Owner-only/dead Delete; only Help enabled; 2.2s no further account-security request; reload 390 keeps; DB deleted rev2 revocationEpoch1 audit account_deleted; direct GET 403 lifecycleState deleted; auth/status honest"
+    },
+    {
+      "id": "C7",
+      "criterion": "direct delete from non-terminal still works",
+      "result": "PASS",
+      "evidence": "fresh active not_recorded rev1 POST delete 200 applied deleted rev2 revocationEpoch1 capabilities all false audit account_deleted subject account:deleted:<account>:1 account row disabled; post-delete all 403 terminal; handler all four 409 account-security/account-deleted; zero writes; EN+AR Chromium direct delete flows pass"
+    },
+    {
+      "id": "C8",
+      "criterion": "auth not weakened / resurrection impossible",
+      "result": "PASS",
+      "evidence": "static zero account-security in authPublicApiPaths + one owner-only registration + terminal helper only from error.details.accountId & shall_account_security_state whitelisting revoked/deleted (never request input), attached only on 403; anonymous GET status 401; fresh real IdP sign-in after revoke/delete 403 account/inactive no session cookie no new session row; after reopen same; createSession direct throws terminal account/inactive even after raw shall_accounts.status flip to active; SQLite triggers refuse lifecycle->active, consent change without epoch, DELETE state row; zero ledger writes"
+    },
+    {
+      "id": "C9",
+      "criterion": "Arabic/RTL labels, dialogs, Steer UI, terminal landing; dir=auto guidance; keyboard/focus",
+      "result": "PASS with Low findings W613-F2/F3",
+      "evidence": "AR card lang=ar dir=rtl computed rtl heading أمان الحساب 4 AR action labels KPI labels Arabic all 88 accSec*/steer*/accountTerminal* uiText keys present; keyboard Enter opens AR dialog title/desc/confirm/cancel Arabic focus inside modal Tab trapped 4 presses Escape returns focus to opener 0 POST; Steer real queued prompt button توجيه… Arabic aria/title dialog title/label/buttons Arabic #queue-steer-guidance dir=auto Escape returns focus confirm shows AR queue notice + toast focus lands on NEW Steer button (old detached sameAsOriginal false) exactly 1 steer POST; AR revoke dialog + Arabic terminal landing تم إبطال الحساب/تم تسجيل خروجك/تسجيل الدخول معطّل disabled sign-in no account actions no Owner-only no English title/body reload 1440+390 keeps Arabic terminal; AR delete landing تم حذف الحساب + reload 390"
+    },
+    {
+      "id": "C10",
+      "criterion": "390/1440 layouts",
+      "result": "PASS",
+      "evidence": "terminal landing 1440 card 568..1148 scrollWidth=1440 fits; 390 card 12..378 scrollWidth=390 no horizontal overflow disabled sign-in visible (EN revoke+delete, AR revoke+delete); AR account-security card 1440 fits, 390 fits sectionOverflow=0 docOverflow=0"
+    },
+    {
+      "id": "C11",
+      "criterion": "pre-fix sensitivity",
+      "result": "PASS",
+      "evidence": "git archive f7863895 + new test file -> 8 tests 1 pass 7 fail; failures: missing terminal helper, revoke capabilities.delete true, post-delete 403 lacks accountTerminal, Chromium revoke/delete never show terminal landing, AR card never switches (heading English); the one pass is the additive-field-absence check that must not depend on the fix"
+    },
+    {
+      "id": "C12",
+      "criterion": "targeted keychain-free re-runs",
+      "result": "PASS",
+      "evidence": "subject account-security 25/25; SW-604 browser E2E 4/4; SW-598 runtime/UI validation 10/10; broader regression 45 tests 44 pass 1 opt-in skip 0 fail"
+    }
+  ],
+  "findings": [
+    {
+      "id": "W613-F1",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "GET /api/v1/auth/me with a terminal cookie answers 401 without accountTerminal and clears the terminal session cookie; a later reload loses the terminal landing",
+      "detail": "The auth route is exempt from the central gate, resolves the session itself and on any AccountMigrationError returns 401 {error:'not signed in', code:'principal/inactive'} plus Set-Cookie shall_web_session=; Max-Age=0 (no accountTerminal/lifecycleState). With the cookie cleared /api/v1/auth/status returns {configured:true, signedIn:false} only and the next reload shows the ordinary sign-in landing with an enabled 'Sign in with Google' (callback then 403 account/inactive). Normal client path is safe (resolveAccount reads auth/status first and settles terminal before /auth/me; reload tests pass); only an out-of-flow/in-flight /auth/me call loses the cookie. No auth weakening/resurrection. Evidence: Chromium page.evaluate fetch probe + HTTP probe. Suggested fix (out of scope): include terminal fields on /auth/me terminal errors and keep the cookie."
+    },
+    {
+      "id": "W613-F2",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "Arabic terminal landing still has one hard-coded English control ('Help & connection diagnostics'); the alternate terminal Settings view via Ctrl+, is only partly localized",
+      "detail": "Residual Latin tokens in the AR terminal landing are exactly ['Help & connection diagnostics'] (enabled data-auth-action=help) after correct Arabic heading/body/hint and disabled 'تسجيل الدخول معطّل'. Terminal Settings (Ctrl+,) shows localized terminal title/body plus English 'Connection diagnostics' heading, English shell labels (Settings, Account & Login, Back) and pre-existing English Local owner migration panel, with enabled help/retry. Required terminal heading/body/hint and disabled sign-in are Arabic; all 88 new dictionary keys exist. Not a core acceptance failure."
+    },
+    {
+      "id": "W613-F3",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "After the terminal revoke response document.activeElement is BODY; the terminal landing does not move focus or announce itself",
+      "detail": "Chromium measurement: {tag:'BODY', id:null, insideView:false, insideModal:false}. No autofocus/tabindex=-1 heading and no live region; keyboard users must Tab to reach the only enabled help control (sign-in correctly disabled). Dialog and Steer focus behavior verified correct: modal focus, Tab trap, Escape restores opener, Steer success focus on rerendered button."
+    }
+  ],
+  "acceptedBehavior": [
+    "terminal landing has exactly one enabled control: non-mutating data-auth-action=help; zero account-security action buttons, zero dead Delete, zero Owner-only/blocked card"
+  ],
+  "observations": [
+    "auth/me after terminal (direct fetch): status 401 body {error:'not signed in', code:'principal/inactive'}; Set-Cookie clears shall_web_session; next auth/status 200 {configured:true,testMode:true,signedIn:false}; next reload ordinary sign-in landing with enabled sign-in (see W613-F1)",
+    "post-terminal 2.3s request trace in EN revoke: zero API requests at all",
+    "AR terminal landing residual Latin tokens: ['Help & connection diagnostics']",
+    "focus after EN terminal revoke: BODY",
+    "1440 terminal card 568..1148, scrollWidth=1440; 390 card 12..378, scrollWidth=390"
+  ],
+  "tests": [
+    {
+      "command": "node --test apps/local-runtime/test/v10-r02-account-terminal-rtl-validation.test.js",
+      "result": "8 tests · 4 pass · 0 fail · 4 skipped (opt-in Chromium) · ~0.7 s"
+    },
+    {
+      "command": "SHALL_V10_R02_ACCOUNT_TERMINAL_RTL_VALIDATION_E2E=1 node --test apps/local-runtime/test/v10-r02-account-terminal-rtl-validation.test.js",
+      "result": "8 pass · 0 fail · 0 skipped · ~18.0 s"
+    },
+    {
+      "command": "cd apps/local-runtime && node --test test/v10-r02-account-security-model.test.js test/v10-r02-account-security-owner-api.test.js test/v10-r02-account-security-runtime.test.js test/v10-r02-account-security-ui.test.js",
+      "result": "25 pass · 0 fail"
+    },
+    {
+      "command": "cd apps/local-runtime && SHALL_V10_R02_ACCOUNT_SECURITY_E2E=1 node --test test/v10-r02-account-security-browser-e2e.test.js",
+      "result": "4 pass · 0 fail"
+    },
+    {
+      "command": "cd apps/local-runtime && SHALL_V10_R02_ACCOUNT_SECURITY_VALIDATION_E2E=1 node --test test/v10-r02-account-security-runtime-ui-validation.test.js",
+      "result": "10 pass · 0 fail"
+    },
+    {
+      "command": "cd apps/local-runtime && node --test test/v10-r05-steer-route-ui.test.js test/v10-r05-steer-route-ui-validation.test.js test/v64-account-ui.test.js test/v65-settings-ux.test.js test/v7-controls-ui.test.js test/v7-a1-06-workspace-tree-ui.test.js",
+      "result": "45 tests · 44 pass · 0 fail · 1 skip (opt-in W590 validation browser)"
+    },
+    {
+      "command": "pre-fix: test file copied into /tmp git archive f7863895 snapshot; SHALL_V10_R02_ACCOUNT_TERMINAL_RTL_VALIDATION_E2E=1 node --test apps/local-runtime/test/v10-r02-account-terminal-rtl-validation.test.js",
+      "result": "8 tests · 1 pass · 7 fail (expected)"
+    },
+    {
+      "command": "node --check apps/local-runtime/test/v10-r02-account-terminal-rtl-validation.test.js",
+      "result": "OK"
+    },
+    {
+      "command": "git diff --check",
+      "result": "clean"
+    },
+    {
+      "command": "git add 3 new files -> node scripts/secret-scan.mjs",
+      "result": "passed · 0 findings (current tree only)"
+    }
+  ],
+  "preFixSensitivity": {
+    "snapshot": "f786389521d58961a44e0d11f0a5ff0300698f0e (fix base)",
+    "result": "8 tests · 1 pass · 7 fail",
+    "passingTest": "SW-613 HTTP additive terminal fields are absent for a merely inactive account (asserts absence only; must not depend on the fix)",
+    "failures": [
+      "static: server-side terminal helper must exist",
+      "HTTP revoke: capabilities.delete must be false in a terminal state (was true)",
+      "HTTP direct delete: 403 after delete lacks accountTerminal",
+      "Chromium EN revoke: no account-revoked terminal landing (timeout)",
+      "Chromium EN delete: no account-deleted terminal landing (timeout)",
+      "Chromium AR/RTL: Arabic card heading never appears (timeout)",
+      "Chromium AR delete: Arabic card heading never appears (timeout)"
+    ]
+  },
+  "limitations": [
+    "Synthetic only: temp-file SQLite, temp dataDir, loopback synthetic IdP, headless Chromium; no real Google/network, no production data; not a release GO/live qualification",
+    "No full npm test; no Keychain/SecureStore/credentials test imported or run",
+    "Chromium only (headless 161.0.8219.4); no Firefox/Safari; no screen-reader/contrast audit; widths 1440x900 and 390x844 only; no pixel-level RTL visual diff",
+    "409 delete after revoke verified at the real handler + service; a live HTTP request is refused first by the central gate with 403 principal/inactive+accountTerminal; no fresh session can reach the handler",
+    "Restart = DB close + new createApp() on same temp DB, not an OS process kill",
+    "Concurrency/races not stress-tested; W613-F1 names a plausible in-flight /auth/me race but its result was proven via direct browser fetch, not a concurrent reproduction",
+    "Out of scope: whole-shell Arabic localization (settings shell/migration panel), API-token mode, real device flows, audit rollover, CORS/CSRF beyond normal same-origin flow"
+  ],
+  "reproduction": {
+    "cwd": ".worktrees/worker-613-account-terminal-audit",
+    "default": "node --test apps/local-runtime/test/v10-r02-account-terminal-rtl-validation.test.js",
+    "chromium": "SHALL_V10_R02_ACCOUNT_TERMINAL_RTL_VALIDATION_E2E=1 node --test apps/local-runtime/test/v10-r02-account-terminal-rtl-validation.test.js"
+  },
+  "secretScan": {
+    "command": "node scripts/secret-scan.mjs",
+    "result": "passed: 2233 tracked text files, 0 findings (current tree only)",
+    "findings": 0,
+    "trackedTextFiles": 2233
+  }
+}

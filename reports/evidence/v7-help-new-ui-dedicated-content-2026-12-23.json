@@ -70,12 +70,12 @@
   "source": {
     "path": "docs/help/shall-help.v1.json",
     "versionBefore": "1.3.0",
-    "version": "1.4.2",
+    "version": "1.4.4",
     "updatedAt": "2026-12-23",
     "sha256Before": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
-    "sha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
-    "bytes": 510770,
-    "semanticSourceHash": "9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa",
+    "sha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
+    "bytes": 601828,
+    "semanticSourceHash": "12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27",
     "sourceStatus": "baseline-authored-unreviewed",
     "reviewed": false
   },
@@ -234,24 +234,24 @@
       "actions": 80
     },
     "counts": {
-      "articles": 28,
+      "articles": 30,
       "criticalSafety": 18,
       "articlesWithVerifiedAt": 0,
-      "enSections": 141,
-      "arSections": 141,
-      "examples": 56,
-      "errorCodes": 60,
+      "enSections": 160,
+      "arSections": 160,
+      "examples": 60,
+      "errorCodes": 72,
       "flags": 20,
-      "interactiveEntries": 55,
+      "interactiveEntries": 101,
       "benchmarkQueries": 262,
       "inventoryScreens": 27,
       "inventoryActions": 80
     },
     "reviewQueue": {
-      "pendingArticles": 28,
+      "pendingArticles": 30,
       "pendingCriticalArticles": 18,
       "pendingCounts": {
-        "articles": 28,
+        "articles": 30,
         "criticalArticles": 18
       }
     },
@@ -261,63 +261,63 @@
     {
       "locale": "en",
       "query": "provenance",
-      "total": 3,
+      "total": 4,
       "topArticleId": "release-provenance",
-      "topScore": 235.6801,
+      "topScore": 237.5148,
       "topSection": "what",
       "searchedBy": "packages/shall-product/src/helpCenter.js searchHelp(buildHelpIndex(source))"
     },
     {
       "locale": "en",
       "query": "release provenance",
-      "total": 9,
+      "total": 10,
       "topArticleId": "release-provenance",
-      "topScore": 339.3306,
+      "topScore": 342.9999,
       "topSection": "what",
       "searchedBy": "packages/shall-product/src/helpCenter.js searchHelp(buildHelpIndex(source))"
     },
     {
       "locale": "en",
       "query": "context quality",
-      "total": 12,
+      "total": 14,
       "topArticleId": "context-quality",
-      "topScore": 365.6165,
+      "topScore": 369.2858,
       "topSection": "what",
       "searchedBy": "packages/shall-product/src/helpCenter.js searchHelp(buildHelpIndex(source))"
     },
     {
       "locale": "en",
       "query": "project health",
-      "total": 15,
+      "total": 16,
       "topArticleId": "project-health",
-      "topScore": 312.3104,
+      "topScore": 310.4593,
       "topSection": "what",
       "searchedBy": "packages/shall-product/src/helpCenter.js searchHelp(buildHelpIndex(source))"
     },
     {
       "locale": "ar",
       "query": "جودة السياق",
-      "total": 4,
+      "total": 5,
       "topArticleId": "context-quality",
-      "topScore": 220.4279,
+      "topScore": 222.2508,
       "topSection": "what",
       "searchedBy": "packages/shall-product/src/helpCenter.js searchHelp(buildHelpIndex(source))"
     },
     {
       "locale": "ar",
       "query": "صحة المشروع",
-      "total": 17,
+      "total": 18,
       "topArticleId": "project-health",
-      "topScore": 201.4519,
+      "topScore": 200.5992,
       "topSection": "what",
       "searchedBy": "packages/shall-product/src/helpCenter.js searchHelp(buildHelpIndex(source))"
     },
     {
       "locale": "ar",
       "query": "مصدر الإصدار",
-      "total": 23,
+      "total": 24,
       "topArticleId": "release-provenance",
-      "topScore": 186.5984,
+      "topScore": 184.2925,
       "topSection": "statuses",
       "searchedBy": "packages/shall-product/src/helpCenter.js searchHelp(buildHelpIndex(source))"
     }
@@ -327,7 +327,7 @@
     "sourceStatus": "baseline-authored-unreviewed",
     "reviewQueueStatus": "pending-independent-review",
     "pendingCriticalArticles": 18,
-    "pendingArticles": 28,
+    "pendingArticles": 30,
     "criticalSafetyArticles": 18,
     "criticalVerified": 0,
     "criticalWithIndependentReview": 0,
@@ -343,8 +343,8 @@
     "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z",
     "exitCode": 1,
     "expected": "RED (release gate fails while independent critical review and benchmark review are pending)",
-    "sourceVersion": "1.4.0",
-    "sourceSha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
+    "sourceVersion": "1.4.4",
+    "sourceSha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
     "structuralBlockers": 0,
     "reviewGateFindings": 93,
     "coverageFailures": 18,
@@ -387,15 +387,15 @@
     "verifyOk": true,
     "source": {
       "schema": "shall.help.source.v1",
-      "version": "1.4.2",
-      "sourceHash": "9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa",
+      "version": "1.4.4",
+      "sourceHash": "12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27",
       "sourceStatus": "baseline-authored-unreviewed",
       "updatedAt": "2026-12-23",
       "evaluatedAt": "2026-12-23T00:00:00Z",
       "behaviorBaseline": "f1324b8",
       "path": "docs/help/shall-help.v1.json",
-      "bytes": 510770,
-      "sha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4"
+      "bytes": 601828,
+      "sha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181"
     },
     "validation": {
       "schema": "shall.help.bundle.validation.v1",
@@ -415,7 +415,7 @@
     "review": {
       "reviewed": false,
       "pendingReview": 18,
-      "pendingReviewArticles": 28,
+      "pendingReviewArticles": 30,
       "selfCertified": false,
       "qualifies": false,
       "status": "unreviewed",
@@ -430,18 +430,18 @@
     "counts": {
       "locales": 2,
       "articlesPerLocale": {
-        "ar": 28,
-        "en": 28
+        "ar": 30,
+        "en": 30
       },
       "sectionsPerLocale": {
-        "ar": 141,
-        "en": 141
+        "ar": 160,
+        "en": 160
       },
-      "articleCount": 28,
-      "localizedArticles": 56,
-      "errorCodes": 60,
+      "articleCount": 30,
+      "localizedArticles": 60,
+      "errorCodes": 72,
       "flags": 20,
-      "searchDocuments": 56,
+      "searchDocuments": 60,
       "assets": 0,
       "screens": 27,
       "actions": 80,
@@ -452,38 +452,50 @@
       "schema": "shall.help.bundle.v1",
       "version": "1.0.0",
       "path": "help/help-bundle.json",
-      "bytes": 1994905,
-      "sha256": "704a58ed30b409c2dbafd90b7c540f6054ec27257b7605734c6fafc26b2d1353",
-      "exportDigest": "68228007a496759c2955b3879cd4262ef60a024ed67fe165aa43accf5da1f31a"
+      "bytes": 2305624,
+      "sha256": "52e4ca93b9ba4cd44c88b1bf13dda5a123ed7c474e35445bef765494744f5ffc",
+      "exportDigest": "fa3f00eceb9c829bb84f044a01be48467dcb8e2d3d64bbc527bd4effc7298ebe"
     },
     "static": {
-      "manifestSha256": "4b6b2418ce4262db0de991007da0412834962636b8389a3a6e79bc32b32565ae",
+      "locales": [
+        "ar",
+        "en"
+      ],
       "pages": [
         {
           "name": "ar/index.html",
-          "bytes": 501299,
-          "sha256": "2cfc85b06f104546dd54e89925a24b360311cab3e2109f044b6f286ea455ff95"
+          "locale": "ar",
+          "direction": "rtl",
+          "mediaType": "text/html; charset=utf-8",
+          "path": "help/static/ar/index.html",
+          "bytes": 590353,
+          "sha256": "cd5c16cb6c7c177110946f63828c81a215f54d9d792fa410c064791411289169"
         },
         {
           "name": "en/index.html",
-          "bytes": 401455,
-          "sha256": "2c0df8bee563979b6281270ca00597c5274d6f4552834cd54cb8b03cf86a3cc1"
+          "locale": "en",
+          "direction": "ltr",
+          "mediaType": "text/html; charset=utf-8",
+          "path": "help/static/en/index.html",
+          "bytes": 473686,
+          "sha256": "199fc3fc447fbc147ab213860ebae3fe58713323de5ea8e17ad4bb66f35341a1"
         }
-      ]
+      ],
+      "manifestSha256": "307b7af690d72bf83de49b75007322e3a05161ebaaee64daf79f0dba1b90dfda"
     },
     "assets": {
       "count": 0,
       "manifestSha256": "673720f17e742f13601f8b3b8a4f356360491eae659f29bc6a632f95c34aa081"
     },
-    "packageMetadataSha256": "cd73d20b026d6d92388e93861dfa9ca4fbdfe05b640da9399870e3a864460c3f",
+    "packageMetadataSha256": "5a40af94bf9a5b69c24a05c669a564cef97c77a51af5628fc6abf9894b61631a",
     "packageMetadataBytes": 5386,
     "artifactHashes": {
-      "help/help-bundle.json": "704a58ed30b409c2dbafd90b7c540f6054ec27257b7605734c6fafc26b2d1353",
-      "help/help-package.json": "cd73d20b026d6d92388e93861dfa9ca4fbdfe05b640da9399870e3a864460c3f",
-      "help/static/manifest.json": "4b6b2418ce4262db0de991007da0412834962636b8389a3a6e79bc32b32565ae",
-      "help/static/en/index.html": "2c0df8bee563979b6281270ca00597c5274d6f4552834cd54cb8b03cf86a3cc1",
-      "help/static/ar/index.html": "2cfc85b06f104546dd54e89925a24b360311cab3e2109f044b6f286ea455ff95",
-      "docs/help/shall-help.v1.json": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4"
+      "help/help-bundle.json": "52e4ca93b9ba4cd44c88b1bf13dda5a123ed7c474e35445bef765494744f5ffc",
+      "help/help-package.json": "5a40af94bf9a5b69c24a05c669a564cef97c77a51af5628fc6abf9894b61631a",
+      "help/static/manifest.json": "307b7af690d72bf83de49b75007322e3a05161ebaaee64daf79f0dba1b90dfda",
+      "help/static/en/index.html": "199fc3fc447fbc147ab213860ebae3fe58713323de5ea8e17ad4bb66f35341a1",
+      "help/static/ar/index.html": "cd5c16cb6c7c177110946f63828c81a215f54d9d792fa410c064791411289169",
+      "docs/help/shall-help.v1.json": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181"
     },
     "committed": false
   },
@@ -713,5 +725,147 @@
     "reason": "Help source v1.4.2: Context Quality observed-requirements wording, shipped Steer lifecycle, Workspace tree and Rich responses EN+AR articles; counts 28/18/141+141/56/55; bundle/static rebuilt hashes refreshed in this block. reviewed:false, independent review 0/18, coverage RED, benchmark unreviewed.",
     "sourceVersion": "1.4.2",
     "sourceSha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4"
+  },
+  "pinRefreshW611": {
+    "by": "w611-help-v143",
+    "task": "SW-611 / H01-H08 / P1",
+    "branch": "swarm/v7-help-audit-findings-v143",
+    "baseCommit": "fc419ba8",
+    "asOf": "2026-12-23",
+    "reason": "v1.4.3 fixes W607 F01-F07; refresh source identity/counts/search rows/gate and the temp bundle+static artifact digests. reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed.",
+    "sourceVersion": "1.4.3",
+    "sourceSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+    "source": {
+      "beforeVersion": "1.4.2",
+      "beforeSha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
+      "beforeBytes": 510770,
+      "version": "1.4.3",
+      "sha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+      "bytes": 544947,
+      "semanticSourceHash": "5c014b491c0e130745c2ad57af697aa7d5dfe6f11965398e9605174eeb9e912e"
+    },
+    "bundle": {
+      "schema": "shall.help.bundle.v1",
+      "version": "1.0.0",
+      "path": "help/help-bundle.json",
+      "bytes": 2127202,
+      "sha256": "b8b303cb0d952cfb968fa36d2161f55385c21c6ffa6dfb9a7806bab35f50124b",
+      "exportDigest": "5de5d4c2d9f9550eacc2c59b486726c3f141c09edfd3423ab0a6b692b3d69133"
+    },
+    "static": {
+      "locales": [
+        "ar",
+        "en"
+      ],
+      "pages": [
+        {
+          "name": "ar/index.html",
+          "locale": "ar",
+          "direction": "rtl",
+          "mediaType": "text/html; charset=utf-8",
+          "path": "help/static/ar/index.html",
+          "bytes": 538402,
+          "sha256": "707ffd62cb8a479247abf4d225d848e7e1e71a475e7d89539df5d483ce506f4d"
+        },
+        {
+          "name": "en/index.html",
+          "locale": "en",
+          "direction": "ltr",
+          "mediaType": "text/html; charset=utf-8",
+          "path": "help/static/en/index.html",
+          "bytes": 432393,
+          "sha256": "c55134a2401b524fbc48ad9691ee2738580d42ad692fb1819e8aa681d8dc72f1"
+        }
+      ],
+      "manifestSha256": "608cbc002edb32288e07fab9972aabc4eec19173572d29ba7085ccf5f216d6ab"
+    },
+    "validation": {
+      "failures": 0,
+      "warnings": 20,
+      "criticalUnreviewed": 18,
+      "coverageOk": false,
+      "releaseReady": false
+    },
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "noReviewStateChange": true
+  },
+  "pinRefreshW621": {
+    "by": "w621-pwr-help",
+    "task": "SW-621 / PWR-10 / H01-H08 / P1",
+    "branch": "swarm/v10-pwr-help-bilingual",
+    "baseCommit": "e630bbb3",
+    "asOf": "2026-12-23",
+    "reason": "v1.4.4 adds the Device Power & Recovery EN+AR article and 39 metadata-only contextual helpIds (9 content sets) over the pure synthetic powerRecovery model. Refresh source identity/counts/search rows/gate and the temp bundle+static artifact digests. reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed; v3-client not edited and not repinned (w620 moves it next).",
+    "sourceVersion": "1.4.4",
+    "sourceSha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
+    "source": {
+      "beforeVersion": "1.4.3",
+      "beforeSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+      "beforeBytes": 544947,
+      "version": "1.4.4",
+      "sha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
+      "bytes": 601828,
+      "semanticSourceHash": "12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27"
+    },
+    "bundle": {
+      "schema": "shall.help.bundle.v1",
+      "version": "1.0.0",
+      "path": "help/help-bundle.json",
+      "bytes": 2305624,
+      "sha256": "52e4ca93b9ba4cd44c88b1bf13dda5a123ed7c474e35445bef765494744f5ffc",
+      "exportDigest": "fa3f00eceb9c829bb84f044a01be48467dcb8e2d3d64bbc527bd4effc7298ebe"
+    },
+    "static": {
+      "locales": [
+        "ar",
+        "en"
+      ],
+      "pages": [
+        {
+          "name": "ar/index.html",
+          "locale": "ar",
+          "direction": "rtl",
+          "mediaType": "text/html; charset=utf-8",
+          "path": "help/static/ar/index.html",
+          "bytes": 590353,
+          "sha256": "cd5c16cb6c7c177110946f63828c81a215f54d9d792fa410c064791411289169"
+        },
+        {
+          "name": "en/index.html",
+          "locale": "en",
+          "direction": "ltr",
+          "mediaType": "text/html; charset=utf-8",
+          "path": "help/static/en/index.html",
+          "bytes": 473686,
+          "sha256": "199fc3fc447fbc147ab213860ebae3fe58713323de5ea8e17ad4bb66f35341a1"
+        }
+      ],
+      "manifestSha256": "307b7af690d72bf83de49b75007322e3a05161ebaaee64daf79f0dba1b90dfda"
+    },
+    "validation": {
+      "failures": 0,
+      "warnings": 20,
+      "criticalUnreviewed": 18,
+      "coverageOk": false,
+      "releaseReady": false
+    },
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "noReviewStateChange": true,
+    "noV3ClientEdit": true,
+    "noAppOrV3ClientEdit": true,
+    "noGoClaimed": true,
+    "note": "Contextual contents 46 (was 37), helpIds 101 (was 62), localized contextual blocks 92 (was 74) in the pure registry; v3-client HELP_CONTEXTUAL stays at the previous 62 embedded ids until w620."
   }
 }

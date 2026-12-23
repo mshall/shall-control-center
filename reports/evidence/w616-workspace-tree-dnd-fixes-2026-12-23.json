@@ -1,0 +1,150 @@
+{
+  "task": "SW-616 / V7-A1-06 / P0 DnD fixes",
+  "worker": "w616-dnd-fixes",
+  "branch": "swarm/v7-a1-06-workspace-tree-dnd-fixes",
+  "base": "6b9ae13324772e24068ee9dbf7e4c23258a85fc1",
+  "worktree": ".worktrees/worker-616-dnd-fixes",
+  "asOf": "2026-12-23",
+  "status": [
+    "BUILT",
+    "FIXTURE_TESTED",
+    "LIVE_CHROMIUM_TESTED",
+    "NOT_MERGED",
+    "NOT_PUSHED"
+  ],
+  "node": "v24.15.0",
+  "environment": {
+    "platform": "macOS arm64",
+    "chromium": "161.0.8219.4 headless (playwright-core 1.66.1 via /tmp/w47-pw)",
+    "db": "in-memory SQLite via createApp({dbPath:':memory:'})",
+    "authMode": "legacy local owner (auth unconfigured)",
+    "keychain": "not imported or run"
+  },
+  "findingsFixed": {
+    "W615-F1": {
+      "severity": "medium",
+      "status": "FIXED",
+      "rootCause": "model/planTreeDrop sorted equal positions by (position,label,key); planTreeMove sorted by (position,key)",
+      "fix": "export compareTreeItems (position,label,key) from workspaceTree.js; use it in createWorkspaceTreeModel, planTreeMove (target siblings + previous-parent densify), treeDisplayChildren and planTreeDrop; removed local compareNodeOrder",
+      "verified": {
+        "pureBefore": "[repo:r1, chat:c1, chat:c2, repo:r2] + drop repo:r2 before chat:c1 -> [repo:r1, repo:r2, chat:c1, chat:c2]",
+        "pureAfter": "same order + drop repo:r2 after chat:c1 -> [repo:r1, chat:c1, repo:r2, chat:c2]",
+        "liveBefore": "two-project fixture: indicator before chat:c1 -> DOM+server [repo:r1, repo:r2, chat:c1, chat:c2]",
+        "liveAfter": "fresh equal-position project: indicator after chat:c3 -> DOM+server [repo:r3, chat:c3, repo:r4, chat:c4]"
+      }
+    },
+    "W615-F2": {
+      "severity": "medium",
+      "status": "FIXED (safe restriction)",
+      "decision": "restrict repo targets to canonical projectId; no canonical repositories.project_id reparent implemented",
+      "fix": "normalizeSnapshotItem keeps projectId; viewEntry exposes projectId on repo nodes only; planTreeDrop returns {ok:false,reason:'repo-project-mismatch'} for non-canonical targets (inside/before/after); treeMoveTargets excludes non-canonical targets for repos; planTreeMove throws WorkspaceTreeModelError code workspace-tree/repo-project-mismatch status 409 (store.move rethrows; revision unchanged); client maps the code, adds English fallback + Arabic wtDndReasonRepoProject; TREE_DROP_REASON_KEYS entry",
+      "verified": {
+        "pure": "planTreeDrop foreign inside/before/after => repo-project-mismatch; planTreeMove throws code/status; canonical inside + sibling reorder still ok; treeMoveTargets(repo) == ['project:pMix']",
+        "store": "store.move repo:r1 -> project:p2 throws workspace-tree/repo-project-mismatch 409; revision, parentId, projectId, repositories.project_id, repo row count unchanged; same-project reorder succeeds",
+        "live": "target data-tree-drop-invalid=true with no data-tree-drop; aria-live 'a repository can only live inside its own project'; 0 POST /move; revision unchanged; parentId=project:pMix; projectId=pMix; repositories.project_id=pMix; foreign project not expanded; click opens ?projectId=pMix"
+      }
+    },
+    "W615-F3": {
+      "severity": "low",
+      "status": "FIXED",
+      "fix": "workspaceTreeMenuAction now renders the tree and focuses the live row after clearing menuKey and before the action switch (so before any dialog opens); closeModal focus restoration targets the row, not the removed menu item",
+      "verified": {
+        "live": "more -> Move dialog: [data-tree-menu] count 0 while dialog open and after Escape; focus key project:pMix; menu can be reopened; same asserted in the RTL journey and after rename/appearance Escape",
+        "static": "ordering assertion in new regression file (menuKey=null -> renderWorkspaceTree -> workspaceTreeFocusRow -> switch)"
+      }
+    }
+  },
+  "changedFiles": [
+    "apps/local-runtime/src/workspaceTree.js",
+    "apps/local-runtime/src/workspaceTreeUi.js",
+    "apps/local-runtime/src/v3-client.js",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-fixes.test.js",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl-validation.test.js",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-store.test.js",
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-ui.test.js",
+    "docs/implementation/workstreams/v7-a1-06-workspace-tree-dnd-rtl-validation.md",
+    "docs/implementation/workstreams/v7-a1-06-workspace-tree-dnd-fixes.md",
+    "reports/evidence/w616-workspace-tree-dnd-fixes-2026-12-23.json"
+  ],
+  "notTouched": [
+    "app.js (0-line diff; remains merged 16,284 lines)",
+    "workspaceTreeStore.js",
+    "v7WorkspaceTreeWiring.js",
+    "v3-style.css",
+    "help/account/rich/restore/power modules",
+    "manifests, lockfiles, migrations"
+  ],
+  "tests": {
+    "newRegressionDefault": {
+      "command": "node --test apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-fixes.test.js",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "allWorkspaceTreeDefault": {
+      "command": "node --test apps/local-runtime/test/v7-a1-06-workspace-tree*.test.js",
+      "tests": 58,
+      "pass": 50,
+      "fail": 0,
+      "skipped": 8,
+      "note": "8 skipped are the opt-in browser contracts"
+    },
+    "w615ValidationWithLive": {
+      "command": "SHALL_W615_WORKSPACE_TREE_DND_RTL=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl-validation.test.js",
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 13346
+    },
+    "w610LiveE2E": {
+      "command": "SHALL_W610_WORKSPACE_TREE_DND_RTL=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl-live-e2e.test.js",
+      "tests": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "w591ValidationWithLive": {
+      "command": "SHALL_W591_WORKSPACE_TREE_UI=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v7-a1-06-workspace-tree-runtime-ui-validation.test.js",
+      "tests": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "w580UiLiveE2E": {
+      "command": "SHALL_V7_WORKSPACE_TREE_UI_E2E=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v7-a1-06-workspace-tree-ui-live-e2e.test.js",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "helpStaticReviewReadsTreeSource": {
+      "command": "node --test apps/local-runtime/test/v7-help-independent-review.test.js",
+      "tests": 13,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 1
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "secret scan passed: 2249 tracked text files, 0 findings (current tree only)"
+    }
+  },
+  "liveRegressionDiagnostics": [
+    "W616-F3: menu DOM count 0 after Move dialog Escape; focus returns to project row and the row menu reopens",
+    "W616-F1 before: indicator before chat:<c1>; resulting project children = repo:r1, repo:r2, chat:<c1>, chat:<c2>",
+    "W616-F1 after: indicator after chat:<c3>; resulting project children = repo:r3, chat:<c3>, repo:r4, chat:<c4>",
+    "W616-F2: foreign-project drop invalid; live=\"a repository can only live inside its own project\"; parentId=project:<pMix>; projectId=<pMix>; 0 move POSTs; route projectId=<pMix>"
+  ],
+  "preexistingBaselineDrift": {
+    "found": "v7-a1-06-workspace-tree-ui.test.js asserted app.js === 16276 lines, but merged Help v1.4.3 sync (7c34e210) had already made it 16284 at base 6b9ae133",
+    "handling": "updated the static expectation to 16284 (app.js untouched, 0-line diff); note added beside the assertion and in the doc",
+    "cause": "SW-614 help sync +8 lines"
+  },
+  "limits": [
+    "no npm test; no Keychain/SecureStore/credential suites",
+    "live Chromium runs in legacy local-owner mode (auth unconfigured) on in-memory SQLite; headless Chromium 161 only",
+    "no Firefox/Safari, touch drag, real screen-reader/VoiceOver or axe pass",
+    "W615-F2 is a restriction, not a canonical repo reparent feature; legacy split placements are not auto-migrated (dragging back to canonical project is allowed)",
+    "F1 tie-break change applies to planTreeMove for every kind (position, label, key), matching the display order",
+    "no screenshots added; the w610 screenshot manifest/hashes remain unchanged and w615 static hash test passes",
+    "not merged, not pushed"
+  ]
+}

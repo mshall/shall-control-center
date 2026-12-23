@@ -162,7 +162,7 @@ test('help source path is absolute and module-relative; status reports unreviewe
       assert.equal(s.coverageStatus, 'red');
       assert.equal(s.coverageOk, false);
       assert.equal(s.pendingReview, 18);
-      assert.equal(s.pendingReviewArticles, 28);
+      assert.equal(s.pendingReviewArticles, 30);
       assert.equal(s.releaseReady, false);
       assert.equal(s.offlinePackaged, false);
       assert.equal(s.packaged, false);
@@ -333,7 +333,7 @@ test('bundle, manifest, assets and index routes expose the validated locale-scop
       assert.equal(en.data.schema, 'shall.help.runtime.bundleView.v1');
       assert.equal(en.data.locale, 'en');
       assert.equal(en.data.fallback.used, false);
-      assert.equal(en.data.articles.length, 28);
+      assert.equal(en.data.articles.length, 30);
       assert.equal(en.data.navigation.length, 7);
       assert.deepEqual(en.data.articles, BUNDLE.articles.byLocale.en);
       assert.deepEqual(en.data.navigation, BUNDLE.navigation.byLocale.en);
@@ -348,7 +348,7 @@ test('bundle, manifest, assets and index routes expose the validated locale-scop
       const ar = await call(runtime, '/api/v1/help/bundle?locale=ar');
       assert.equal(ar.status, 200);
       assert.equal(ar.data.locale, 'ar');
-      assert.equal(ar.data.articles.length, 28);
+      assert.equal(ar.data.articles.length, 30);
       assert.deepEqual(ar.data.articles, BUNDLE.articles.byLocale.ar);
       assert.equal(ar.data.localeDirections.ar, 'rtl');
 

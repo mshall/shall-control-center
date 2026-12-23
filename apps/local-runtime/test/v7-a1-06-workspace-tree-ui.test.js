@@ -57,7 +57,7 @@ const PATH_TO_OPERATION = Object.freeze({
 // ---------------------------------------------------------------------------
 // Static wiring contract (source + CSS + app.js line budget)
 // ---------------------------------------------------------------------------
-test('V7-A1-06 UI static: client imports the tree modules, app.js stays 16276 lines, CSS is token-only and accessible hooks exist', () => {
+test('V7-A1-06 UI static: client imports the tree modules, app.js stays 16284 lines, CSS is token-only and accessible hooks exist', () => {
   assert.ok(SOURCE.includes("from './workspaceTree.js'"), 'client imports the merged tree model');
   assert.ok(SOURCE.includes("from './workspaceTreeUi.js'"), 'client imports the browser-safe UI helpers');
   for (const symbol of [
@@ -71,12 +71,14 @@ test('V7-A1-06 UI static: client imports the tree modules, app.js stays 16276 li
   assert.ok(SOURCE.includes('function handleWorkspaceTreeClick(e)') && SOURCE.includes('function handleWorkspaceTreeKeydown(e)') && SOURCE.includes('function handleWorkspaceTreeContextMenu(e)'), 'pointer/keyboard/context-menu entry points exist');
   assert.ok(SOURCE.includes('function handleWorkspaceTreePointerDown(e)') && SOURCE.includes('500)'), 'mobile long-press timer (~500 ms) exists');
   assert.ok(SOURCE.includes('function workspaceTreeRouteArchived()'));
-  assert.ok(SOURCE.includes("if (workspaceTreeRouteArchived()) { toast('This destination is archived. Restore it before sending new work.'); return; }"), 'send guard blocks archived work');
+  assert.ok(SOURCE.includes("if (workspaceTreeRouteArchived()) { toast(uiText('wtNoticeSendArchived', 'This destination is archived. Restore it before sending new work.')); return; }"), 'send guard blocks archived work (localized via uiText, English fallback kept)');
   assert.ok(SOURCE.includes('saveWindowState') === false, 'the client never calls the store directly (HTTP only)');
   assert.ok(SOURCE.includes("`/api/v1/workspace-tree?windowId=") && SOURCE.includes("`/api/v1/workspace-tree/${operation}`"), 'all client tree traffic goes through the HTTP API');
 
   // app.js line budget + wiring stays in the helper module.
-  assert.equal(APP.split('\n').length - 1, 16276, 'app.js stays exactly at the 16,276-line base');
+  // 16,276 base + 8 lines from the merged v7.1 Help v1.4.3 sync (SW-614).
+  // SW-616 does not edit app.js; the workspace tree stays out of it.
+  assert.equal(APP.split('\n').length - 1, 16284, 'app.js stays exactly at the merged 16,284-line base');
   assert.ok(APP.includes("import { registerV7WorkspaceTreeRoutes } from './v7WorkspaceTreeWiring.js';"));
   assert.equal(count(APP, 'registerV7WorkspaceTreeRoutes(app,'), 1, 'exactly one registration');
   assert.ok(APP.includes('/api/v1/workspace-tree') && APP.includes('workspace tree is restricted to the instance owner'), 'owner-only gate branch in app.js');

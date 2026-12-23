@@ -125,9 +125,9 @@ function sectionCount(locale) {
 // 1. Source identity and aggregate content counts
 // ---------------------------------------------------------------------------
 
-test('SW-525 source — v1.4.2 source is 28 articles / 18 critical / 141 EN + 141 AR sections / 56 examples with no external URLs', () => {
+test('SW-525 source — v1.4.4 source is 30 articles / 18 critical / 160 EN + 160 AR sections / 60 examples with no external URLs', () => {
   assert.equal(HELP_SOURCE.schema, 'shall.help.source.v1');
-  assert.equal(HELP_SOURCE.version, '1.4.2');
+  assert.equal(HELP_SOURCE.version, '1.4.4');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(HELP_SOURCE.reviewed, false);
@@ -137,18 +137,18 @@ test('SW-525 source — v1.4.2 source is 28 articles / 18 critical / 141 EN + 14
   assert.equal(HELP_SOURCE.fallbackLocale, 'en');
 
   // Exact w516 source identity, recomputed independent of its evidence file.
-  assert.equal(Buffer.byteLength(HELP_RAW), 510770);
-  assert.equal(HELP_SHA256, 'b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4');
+  assert.equal(Buffer.byteLength(HELP_RAW), 601828);
+  assert.equal(HELP_SHA256, 'c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181');
   assert.equal(
     helpSourceHash(HELP_SOURCE),
-    '9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa',
+    '12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27',
   );
 
-  assert.equal(HELP_SOURCE.articles.length, 28);
-  assert.equal(new Set(HELP_SOURCE.articles.map((article) => article.id)).size, 28);
+  assert.equal(HELP_SOURCE.articles.length, 30);
+  assert.equal(new Set(HELP_SOURCE.articles.map((article) => article.id)).size, 30);
   assert.equal(HELP_SOURCE.articles.filter((article) => article.criticalSafety === true).length, 18);
-  assert.equal(sectionCount('en'), 141);
-  assert.equal(sectionCount('ar'), 141);
+  assert.equal(sectionCount('en'), 160);
+  assert.equal(sectionCount('ar'), 160);
 
   for (const article of HELP_SOURCE.articles) {
     assert.equal(article.verifiedAt, null, `${article.id} keeps verifiedAt null`);
@@ -169,8 +169,8 @@ test('SW-525 source — v1.4.2 source is 28 articles / 18 critical / 141 EN + 14
   }
 
   const examples = HELP_SOURCE.articles.flatMap((article) => (Array.isArray(article.examples) ? article.examples : []));
-  assert.equal(examples.length, 56);
-  assert.equal(new Set(examples.map((example) => example.id)).size, 56);
+  assert.equal(examples.length, 60);
+  assert.equal(new Set(examples.map((example) => example.id)).size, 60);
 
   // No external URL or link-shaped resource anywhere in the help source.
   assert.equal(/https?:\/\//i.test(HELP_RAW), false, 'no http(s) URL in help source');
@@ -395,17 +395,17 @@ test('SW-525 truth — Project Health EN+AR covers listed-project picker, Unknow
 
 const SEARCH_TOP_HITS = [
   // Query, locale, expected total, expected article id, expected top section.
-  ['provenance', 'en', 3, 'release-provenance', 'what'],
-  ['release provenance', 'en', 9, 'release-provenance', 'what'],
-  ['context quality', 'en', 12, 'context-quality', 'what'],
-  ['project health', 'en', 15, 'project-health', 'what'],
+  ['provenance', 'en', 4, 'release-provenance', 'what'],
+  ['release provenance', 'en', 10, 'release-provenance', 'what'],
+  ['context quality', 'en', 14, 'context-quality', 'what'],
+  ['project health', 'en', 16, 'project-health', 'what'],
   ['provenance', 'ar', 3, 'release-provenance', 'what'],
   ['release provenance', 'ar', 6, 'release-provenance', 'what'],
-  ['context quality', 'ar', 4, 'context-quality', 'what'],
-  ['project health', 'ar', 7, 'project-health', 'what'],
-  ['جودة السياق', 'ar', 4, 'context-quality', 'what'],
-  ['صحة المشروع', 'ar', 17, 'project-health', 'what'],
-  ['مصدر الإصدار', 'ar', 23, 'release-provenance', 'statuses'],
+  ['context quality', 'ar', 5, 'context-quality', 'what'],
+  ['project health', 'ar', 8, 'project-health', 'what'],
+  ['جودة السياق', 'ar', 5, 'context-quality', 'what'],
+  ['صحة المشروع', 'ar', 18, 'project-health', 'what'],
+  ['مصدر الإصدار', 'ar', 24, 'release-provenance', 'statuses'],
 ];
 
 test('SW-525 search — searchHelp top hits name the right new article/section in EN and AR, with no locale fallback', () => {
@@ -437,10 +437,10 @@ test('SW-525 review — reviewed:false, 18 critical pending / 0 independent, cov
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
-  assert.equal(HELP_SOURCE.reviewQueue.pendingArticles.length, 28);
+  assert.equal(HELP_SOURCE.reviewQueue.pendingArticles.length, 30);
   assert.equal(HELP_SOURCE.reviewQueue.pendingCriticalArticles.length, 18);
-  assert.deepEqual(HELP_SOURCE.reviewQueue.pendingCounts, { articles: 28, criticalArticles: 18 });
-  assert.equal(new Set(HELP_SOURCE.reviewQueue.pendingArticles).size, 28);
+  assert.deepEqual(HELP_SOURCE.reviewQueue.pendingCounts, { articles: 30, criticalArticles: 18 });
+  assert.equal(new Set(HELP_SOURCE.reviewQueue.pendingArticles).size, 30);
   assert.equal(new Set(HELP_SOURCE.reviewQueue.pendingCriticalArticles).size, 18);
 
   const articleIds = new Set(HELP_SOURCE.articles.map((article) => article.id));
@@ -473,14 +473,14 @@ test('SW-525 review — reviewed:false, 18 critical pending / 0 independent, cov
   assert.equal(coverage.failures.length, 18, '18 missing-critical-verification failures');
   assert.deepEqual([...new Set(coverage.failures.map((failure) => failure.code))], ['missing-critical-verification']);
   assert.ok(coverage.failures.every((failure) => criticalIds.includes(failure.articleId)));
-  assert.deepEqual(coverage.summary.articles, { total: 28, critical: 18, fullyLocalized: 28 });
+  assert.deepEqual(coverage.summary.articles, { total: 30, critical: 18, fullyLocalized: 30 });
   assert.equal(coverage.summary.screens.total, 27);
   assert.equal(coverage.summary.screens.mapped, 27);
   assert.equal(coverage.summary.screens.missing, 0);
   assert.equal(coverage.summary.actions.total, 80);
   assert.equal(coverage.summary.actions.mapped, 80);
   assert.equal(coverage.summary.actions.missing, 0);
-  assert.equal(coverage.summary.errorCodes.total, 60);
+  assert.equal(coverage.summary.errorCodes.total, 72);
   assert.equal(coverage.summary.flags.total, 20);
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
 
@@ -493,9 +493,9 @@ test('SW-525 review — reviewed:false, 18 critical pending / 0 independent, cov
     'critical-review-missing': 18,
     'benchmark-unreviewed': 1,
   });
-  assert.equal(quality.summary.articles.total, 28);
+  assert.equal(quality.summary.articles.total, 30);
   assert.equal(quality.summary.articles.critical, 18);
-  assert.equal(quality.summary.articles.fullyLocalized, 28);
+  assert.equal(quality.summary.articles.fullyLocalized, 30);
   assert.equal(quality.summary.articles.criticalWithIndependentReview, 0);
   assert.equal(quality.summary.missingTranslations, 0);
   assert.equal(quality.summary.benchmark.ok, false);
@@ -537,12 +537,12 @@ test('SW-525 w516 evidence — content counts, names, live search rows and gate 
   assert.equal(evidence.source.reviewed, false);
 
   const counts = evidence.content.counts;
-  assert.equal(counts.articles, 28);
+  assert.equal(counts.articles, 30);
   assert.equal(counts.criticalSafety, 18);
   assert.equal(counts.articlesWithVerifiedAt, 0);
   assert.equal(counts.enSections, sectionCount('en'));
   assert.equal(counts.arSections, sectionCount('ar'));
-  assert.equal(counts.examples, 56);
+  assert.equal(counts.examples, 60);
   assert.equal(counts.errorCodes, HELP_SOURCE.errorCodes.length);
   assert.equal(counts.flags, HELP_SOURCE.flags.length);
   assert.equal(counts.interactiveEntries, HELP_SOURCE.interactiveEntries.length);
@@ -550,9 +550,9 @@ test('SW-525 w516 evidence — content counts, names, live search rows and gate 
   assert.equal(counts.inventoryScreens, HELP_SOURCE.inventory.screens.length);
   assert.equal(counts.inventoryActions, HELP_SOURCE.inventory.actions.length);
   assert.equal(evidence.content.externalUrlsInHelpSource, 0);
-  assert.equal(evidence.content.reviewQueue.pendingArticles, 28);
+  assert.equal(evidence.content.reviewQueue.pendingArticles, 30);
   assert.equal(evidence.content.reviewQueue.pendingCriticalArticles, 18);
-  assert.deepEqual(evidence.content.reviewQueue.pendingCounts, { articles: 28, criticalArticles: 18 });
+  assert.deepEqual(evidence.content.reviewQueue.pendingCounts, { articles: 30, criticalArticles: 18 });
 
   for (const claimed of evidence.content.newArticles) {
     const article = articleById(claimed.id);
@@ -593,7 +593,7 @@ test('SW-525 w516 evidence — content counts, names, live search rows and gate 
   assert.equal(review.reviewed, false);
   assert.equal(review.sourceStatus, HELP_SOURCE.sourceStatus);
   assert.equal(review.pendingCriticalArticles, 18);
-  assert.equal(review.pendingArticles, 28);
+  assert.equal(review.pendingArticles, 30);
   assert.equal(review.criticalSafetyArticles, 18);
   assert.equal(review.criticalVerified, 0);
   assert.equal(review.criticalWithIndependentReview, quality.summary.articles.criticalWithIndependentReview);
@@ -645,14 +645,14 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     );
     const built = JSON.parse(build.stdout);
     assert.equal(built.ok, true);
-    assert.equal(built.source.version, '1.4.2');
+    assert.equal(built.source.version, '1.4.4');
     assert.equal(built.source.sha256, HELP_SHA256);
     assert.equal(built.source.sourceHash, helpSourceHash(HELP_SOURCE));
     assert.equal(built.bundle.schema, 'shall.help.bundle.v1');
     assert.equal(built.bundle.version, '1.0.0');
-    assert.equal(built.bundle.bytes, 1994905);
-    assert.equal(built.bundle.sha256, '704a58ed30b409c2dbafd90b7c540f6054ec27257b7605734c6fafc26b2d1353');
-    assert.equal(built.bundle.exportDigest, '68228007a496759c2955b3879cd4262ef60a024ed67fe165aa43accf5da1f31a');
+    assert.equal(built.bundle.bytes, 2305624);
+    assert.equal(built.bundle.sha256, '52e4ca93b9ba4cd44c88b1bf13dda5a123ed7c474e35445bef765494744f5ffc');
+    assert.equal(built.bundle.exportDigest, 'fa3f00eceb9c829bb84f044a01be48467dcb8e2d3d64bbc527bd4effc7298ebe');
 
     assert.equal(built.validation.ok, true);
     assert.equal(built.validation.failures, 0);
@@ -668,7 +668,7 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     assert.equal(built.validation.releaseReady, false);
     assert.equal(built.review.reviewed, false);
     assert.equal(built.review.pendingReview, 18);
-    assert.equal(built.review.pendingReviewArticles, 28);
+    assert.equal(built.review.pendingReviewArticles, 30);
     assert.equal(built.review.selfCertified, false);
     assert.equal(built.review.qualifies, false);
     assert.equal(built.review.status, 'unreviewed');
@@ -682,13 +682,13 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
 
     assert.deepEqual(built.counts, {
       locales: 2,
-      articlesPerLocale: { ar: 28, en: 28 },
-      sectionsPerLocale: { ar: 141, en: 141 },
-      articleCount: 28,
-      localizedArticles: 56,
-      errorCodes: 60,
+      articlesPerLocale: { ar: 30, en: 30 },
+      sectionsPerLocale: { ar: 160, en: 160 },
+      articleCount: 30,
+      localizedArticles: 60,
+      errorCodes: 72,
       flags: 20,
-      searchDocuments: 56,
+      searchDocuments: 60,
       assets: 0,
       screens: 27,
       actions: 80,
@@ -696,7 +696,7 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
       staticFiles: 3,
     });
     assert.equal(built.static.locales.length, 2);
-    assert.equal(built.static.manifestSha256, '4b6b2418ce4262db0de991007da0412834962636b8389a3a6e79bc32b32565ae');
+    assert.equal(built.static.manifestSha256, '307b7af690d72bf83de49b75007322e3a05161ebaaee64daf79f0dba1b90dfda');
     assert.deepEqual(
       built.static.pages.map((page) => page.path).sort(),
       ['help/static/ar/index.html', 'help/static/en/index.html'],
@@ -718,28 +718,28 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     // Emitted artifacts must be byte-for-byte the w516-temp-build artifacts.
     const expectedArtifacts = {
       'help/help-bundle.json': {
-        bytes: 1994905,
-        sha256: '704a58ed30b409c2dbafd90b7c540f6054ec27257b7605734c6fafc26b2d1353',
+        bytes: 2305624,
+        sha256: '52e4ca93b9ba4cd44c88b1bf13dda5a123ed7c474e35445bef765494744f5ffc',
       },
       'help/help-package.json': {
         bytes: 5386,
-        sha256: 'cd73d20b026d6d92388e93861dfa9ca4fbdfe05b640da9399870e3a864460c3f',
+        sha256: '5a40af94bf9a5b69c24a05c669a564cef97c77a51af5628fc6abf9894b61631a',
       },
       'help/static/manifest.json': {
         bytes: null,
-        sha256: '4b6b2418ce4262db0de991007da0412834962636b8389a3a6e79bc32b32565ae',
+        sha256: '307b7af690d72bf83de49b75007322e3a05161ebaaee64daf79f0dba1b90dfda',
       },
       'help/static/en/index.html': {
-        bytes: 401455,
-        sha256: '2c0df8bee563979b6281270ca00597c5274d6f4552834cd54cb8b03cf86a3cc1',
+        bytes: 473686,
+        sha256: '199fc3fc447fbc147ab213860ebae3fe58713323de5ea8e17ad4bb66f35341a1',
       },
       'help/static/ar/index.html': {
-        bytes: 501299,
-        sha256: '2cfc85b06f104546dd54e89925a24b360311cab3e2109f044b6f286ea455ff95',
+        bytes: 590353,
+        sha256: 'cd5c16cb6c7c177110946f63828c81a215f54d9d792fa410c064791411289169',
       },
       'docs/help/shall-help.v1.json': {
-        bytes: 510770,
-        sha256: 'b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4',
+        bytes: 601828,
+        sha256: 'c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181',
       },
     };
     for (const [relativePath, expected] of Object.entries(expectedArtifacts)) {
@@ -771,17 +771,17 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
 });
 
 // ---------------------------------------------------------------------------
-// 8. H08 rendered controls after the SW-596 v1.4.2 trigger wiring: 975 / 937 / 38
+// 8. H08 rendered controls after the SW-627 PWR hook wiring: 1039 / 997 / 42
 
-test('SW-596 H08 — the committed H08 inventory matches the refreshed w596 snapshot and recomputes 975 / 937 / 38 (96.10%, RED)', () => {
-  assert.equal(H08_INVENTORY_SHA256, 'c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129');
+test('SW-627 H08 — the committed H08 inventory matches the refreshed SW-627 snapshot and recomputes 1039 / 997 / 42 (95.96%, RED)', () => {
+  assert.equal(H08_INVENTORY_SHA256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(W500_EVIDENCE.pinnedInputs.h08InventorySha256, H08_INVENTORY_SHA256);
   assert.equal(H08_INVENTORY.ok, true);
 
   const items = H08_INVENTORY.inventory.items;
-  assert.equal(H08_INVENTORY.inventory.controlCount, 975);
-  assert.equal(H08_INVENTORY.inventory.surfaceCount, 74);
-  assert.equal(items.length, 975);
+  assert.equal(H08_INVENTORY.inventory.controlCount, 1039);
+  assert.equal(H08_INVENTORY.inventory.surfaceCount, 79);
+  assert.equal(items.length, 1039);
 
   let withHelpHook = 0;
   let missing = 0;
@@ -792,22 +792,22 @@ test('SW-596 H08 — the committed H08 inventory matches the refreshed w596 snap
     if (derivedKind) withHelpHook += 1;
     else missing += 1;
   }
-  assert.equal(withHelpHook, 937);
-  assert.equal(missing, 38);
-  assert.equal(Number(((withHelpHook / items.length) * 100).toFixed(2)), 96.1);
+  assert.equal(withHelpHook, 997);
+  assert.equal(missing, 42);
+  assert.equal(Number(((withHelpHook / items.length) * 100).toFixed(2)), 95.96);
 
   const counts = H08_INVENTORY.counts;
-  assert.equal(counts.totalControls, 975);
-  assert.equal(counts.withHelpHook, 937);
-  assert.equal(counts.missingHelpHooks, 38);
-  assert.equal(counts.helpHookCoveragePercent, 96.1);
+  assert.equal(counts.totalControls, 1039);
+  assert.equal(counts.withHelpHook, 997);
+  assert.equal(counts.missingHelpHooks, 42);
+  assert.equal(counts.helpHookCoveragePercent, 95.96);
   assert.equal(counts.status, 'RED');
   assert.equal(counts.ok, false);
-  assert.equal(counts.helpHookKinds.dataHelpId, 937);
+  assert.equal(counts.helpHookKinds.dataHelpId, 997);
   assert.equal(counts.helpHookKinds.ariaDescribedByToHelp, 0);
-  assert.equal(H08_INVENTORY.helpUi.dataHelpIdControls, 937);
+  assert.equal(H08_INVENTORY.helpUi.dataHelpIdControls, 997);
   assert.equal(H08_INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
-  assert.equal(H08_INVENTORY.checks.questionMarkHelpTriggerCount, 119);
+  assert.equal(H08_INVENTORY.checks.questionMarkHelpTriggerCount, 164);
 
   // w516's content-only snapshot is historical: it predates w527's hooks/triggers.
   const historical = W516_EVIDENCE.h08InventoryUnchanged;

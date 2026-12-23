@@ -43,11 +43,11 @@ const REQUIRED_ARTICLE_IDS = [
   'agents-and-artifacts', 'automations-and-schedules', 'plugin-update-rollback',
   'workspace-create', 'model-discovery', 'goal-create-verify',
   'release-provenance', 'context-quality', 'project-health',
-  'workspace-tree', 'rich-responses',
+  'workspace-tree', 'rich-responses', 'account-security', 'power-recovery',
 ];
 
-// Every article/section pair is visited through this enumeration: 26 articles x
-// 2 required locales = 254 localized sections (127 en + 127 ar).
+// Every article/section pair is visited through this enumeration: 30 articles x
+// 2 required locales = 320 localized sections (160 en + 160 ar).
 const LOCALIZED_SECTIONS = [];
 for (const article of HELP.articles) {
   for (const locale of ['en', 'ar']) {
@@ -127,20 +127,20 @@ function viewMetaKeys(source) {
 // 1. Corpus + exact en/ar parity + translation scan
 // ---------------------------------------------------------------------------
 
-test('re-audit corpus: v1.4.2 has 28 articles, 18 critical, 141 en + 141 ar sections, 60 errorCodes and 262 queries', () => {
+test('re-audit corpus: v1.4.4 has 30 articles, 18 critical, 160 en + 160 ar sections, 72 errorCodes and 262 queries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.2');
+  assert.equal(HELP.version, '1.4.4');
   assert.deepEqual(HELP.locales, ['en', 'ar']);
   assert.deepEqual(HELP.requiredLocales, ['en', 'ar']);
-  assert.equal(HELP.articles.length, 28);
+  assert.equal(HELP.articles.length, 30);
   assert.deepEqual(HELP.articles.map((article) => article.id).sort(), [...REQUIRED_ARTICLE_IDS].sort());
-  assert.equal(new Set(HELP.articles.map((article) => article.id)).size, 28);
+  assert.equal(new Set(HELP.articles.map((article) => article.id)).size, 30);
   assert.equal(HELP.articles.filter((article) => article.criticalSafety === true).length, 18);
-  assert.equal(LOCALIZED_SECTIONS.filter((row) => row.locale === 'en').length, 141);
-  assert.equal(LOCALIZED_SECTIONS.filter((row) => row.locale === 'ar').length, 141);
-  assert.equal(LOCALIZED_SECTIONS.length, 282);
-  assert.equal(new Set(LOCALIZED_SECTIONS.map((row) => `${row.article.id}:${row.locale}:${row.section.id}`)).size, 282);
-  assert.equal(HELP.errorCodes.length, 60);
+  assert.equal(LOCALIZED_SECTIONS.filter((row) => row.locale === 'en').length, 160);
+  assert.equal(LOCALIZED_SECTIONS.filter((row) => row.locale === 'ar').length, 160);
+  assert.equal(LOCALIZED_SECTIONS.length, 320);
+  assert.equal(new Set(LOCALIZED_SECTIONS.map((row) => `${row.article.id}:${row.locale}:${row.section.id}`)).size, 320);
+  assert.equal(HELP.errorCodes.length, 72);
   assert.equal(HELP.flags.length, 20);
   assert.equal(HELP.inventory.screens.length, 27);
   assert.equal(HELP.inventory.actions.length, 80);
@@ -148,12 +148,12 @@ test('re-audit corpus: v1.4.2 has 28 articles, 18 critical, 141 en + 141 ar sect
   assert.equal(HELP.benchmark.queries.filter((query) => query.locale === 'en').length, 130);
   assert.equal(HELP.benchmark.queries.filter((query) => query.locale === 'ar').length, 132);
   assert.equal(HELP.benchmark.queries.filter((query) => query.critical === true).length, 30);
-  assert.equal(HELP.interactiveEntries.length, 55);
-  assert.equal(HELP.articles.reduce((total, article) => total + (article.examples?.length ?? 0), 0), 56);
+  assert.equal(HELP.interactiveEntries.length, 101);
+  assert.equal(HELP.articles.reduce((total, article) => total + (article.examples?.length ?? 0), 0), 60);
   assert.ok(HELP.articles.every((article) => article.examples?.length === 2));
 });
 
-test('all 282 localized sections are translated and exact en/ar parity holds (locale set, titles, headings, anchors, ids)', () => {
+test('all 320 localized sections are translated and exact en/ar parity holds (locale set, titles, headings, anchors, ids)', () => {
   for (const article of HELP.articles) {
     assert.deepEqual(Object.keys(article.locales).sort(), ['ar', 'en'], `${article.id} locale keys`);
     const en = article.locales.en;
@@ -248,10 +248,10 @@ test('all 282 localized sections are translated and exact en/ar parity holds (lo
 });
 
 // ---------------------------------------------------------------------------
-// 2. Secrets, placeholders, real data across all 254 sections
+// 2. Secrets, placeholders, real data across all 320 sections
 // ---------------------------------------------------------------------------
 
-test('all 282 sections and the whole help source are free of secrets, personal paths, URLs, emails and Kiorly/patient content', () => {
+test('all 320 sections and the whole help source are free of secrets, personal paths, URLs, emails and Kiorly/patient content', () => {
   const rules = [
     ['private-key', /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/],
     ['aws-access-key', /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/],
@@ -266,14 +266,14 @@ test('all 282 sections and the whole help source are free of secrets, personal p
     ['windows-path', /[A-Za-z]:\\/],
     ['long-hex', /[A-Fa-f0-9]{40,}/],
   ];
-  assert.equal(LOCALIZED_SECTIONS.length, 282);
+  assert.equal(LOCALIZED_SECTIONS.length, 320);
   for (const [name, regex] of rules) assert.equal(regex.test(HELP_TEXT), false, `secret/content rule ${name} matched help source`);
   for (const term of ['Kiorly', 'patient', 'Clinic', 'Ahmed', 'Aesthetics', 'iCloud']) {
     assert.equal(new RegExp(term, 'i').test(HELP_TEXT), false, `real-content term ${term} found in help source`);
   }
   // Only loopback addresses are allowed in the help source (127.0.0.1).
   assert.deepEqual([...new Set(HELP_TEXT.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || [])], ['127.0.0.1']);
-  // Scan every visited section separately too, so the 254-section traversal is real.
+  // Scan every visited section separately too, so the 320-section traversal is real.
   for (const { article, locale, section } of LOCALIZED_SECTIONS) {
     const text = `${section.heading}\n${section.text}`;
     for (const [name, regex] of rules) assert.equal(regex.test(text), false, `${article.id}/${locale}/${section.id} matched ${name}`);
@@ -283,7 +283,7 @@ test('all 282 sections and the whole help source are free of secrets, personal p
   }
 });
 
-test('no placeholder, TODO, TBD, N/A or replacement-character text in any of the 282 sections', () => {
+test('no placeholder, TODO, TBD, N/A or replacement-character text in any of the 320 sections', () => {
   const placeholder = /\b(?:TODO|TBD|FIXME|lorem ipsum|placeholder|coming soon|TBA)\b/i;
   for (const { article, locale, section } of LOCALIZED_SECTIONS) {
     const text = `${section.heading}\n${section.text}`;
@@ -302,7 +302,7 @@ test('no self-certification: 18 critical articles stay pending review and benchm
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(HELP.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP.reviewQueue.reviewed, false);
-  assert.equal(HELP.reviewQueue.pendingArticles.length, 28);
+  assert.equal(HELP.reviewQueue.pendingArticles.length, 30);
   assert.equal(HELP.reviewQueue.pendingCriticalArticles.length, 18);
   assert.equal(HELP.benchmark.reviewed, false);
   assert.equal(HELP.benchmark.reviewedBy, null);
@@ -321,16 +321,16 @@ test('no self-certification: 18 critical articles stay pending review and benchm
 test('coverage gate stays RED only for the 18 critical articles; screens 27/27 and actions 80/80 stay mapped', () => {
   const report = checkHelpCoverage(HELP, { now: NOW });
   assert.equal(report.ok, false, 'coverage gate must stay RED; critical articles are not independently reviewed');
-  assert.equal(report.summary.articles.total, 28);
+  assert.equal(report.summary.articles.total, 30);
   assert.equal(report.summary.articles.critical, 18);
-  assert.equal(report.summary.articles.fullyLocalized, 28);
+  assert.equal(report.summary.articles.fullyLocalized, 30);
   assert.equal(report.summary.screens.total, 27);
   assert.equal(report.summary.screens.mapped, 27);
   assert.equal(report.summary.screens.missing, 0);
   assert.equal(report.summary.actions.total, 80);
   assert.equal(report.summary.actions.mapped, 80);
   assert.equal(report.summary.actions.missing, 0);
-  assert.equal(report.summary.errorCodes.total, 60);
+  assert.equal(report.summary.errorCodes.total, 72);
   assert.equal(report.summary.flags.total, 20);
   assert.equal(report.summary.failures, 18);
   assert.deepEqual(report.summary.byCode, { 'missing-critical-verification': 18 });
@@ -355,12 +355,12 @@ test('helpQuality audit after remediation: only review/benchmark findings remain
   });
   assert.equal(audit.summary.byDimension.review, 36);
   assert.equal(audit.summary.byDimension.benchmark, 1);
-  assert.equal(audit.summary.articles.total, 28);
+  assert.equal(audit.summary.articles.total, 30);
   assert.equal(audit.summary.articles.critical, 18);
-  assert.equal(audit.summary.articles.fullyLocalized, 28);
+  assert.equal(audit.summary.articles.fullyLocalized, 30);
   assert.equal(audit.summary.articles.criticalWithIndependentReview, 0);
   assert.equal(audit.summary.missingTranslations, 0);
-  assert.deepEqual(audit.summary.interactiveEntries, { source: 55, rendered: 0 });
+  assert.deepEqual(audit.summary.interactiveEntries, { source: 101, rendered: 0 });
   assert.equal(audit.summary.benchmark.total, 262);
   assert.equal(audit.summary.benchmark.top1Rate, 1);
   assert.equal(audit.summary.benchmark.top3Rate, 1);
@@ -630,7 +630,7 @@ test('F-004 re-audit: all seven previously unmapped error codes now resolve via 
     assert.ok(helpForError(index, row.code, 'ar'), `helpForError(${row.code}, ar) returned null`);
   }
 
-  // Any code-like token in the 254 sections must now have a lookup row.
+  // Any code-like token in the 320 sections must now have a lookup row.
   const codeSet = new Set(HELP.errorCodes.map((row) => row.code));
   const used = new Set();
   for (const { section } of LOCALIZED_SECTIONS) {
@@ -639,7 +639,7 @@ test('F-004 re-audit: all seven previously unmapped error codes now resolve via 
   }
   const codeLike = [...used].filter((token) => !PROSE_SLASH_TOKENS.has(token) && !codeSet.has(token));
   assert.deepEqual(codeLike.sort(), [], 'code-like tokens in help prose that still have no help.errorCodes lookup row');
-  assert.equal(codeSet.size, 60);
+  assert.equal(codeSet.size, 72);
 });
 
 // ---------------------------------------------------------------------------
@@ -750,7 +750,7 @@ test('availability spot checks: Steer is shipped for queued/waiting prompts and 
       }
     }
   }
-  assert.equal(paths.size, 19, 'help API path inventory changed after adding the owner-only Steer route; re-audit');
+  assert.equal(paths.size, 22, 'help API path inventory after v1.4.3 (Steer + remote pairing + restore readiness + account security); re-audit');
   const missing = [...paths].filter((route) => !RUNTIME_SOURCE.includes(route));
   assert.deepEqual(missing, [], `help API paths missing from runtime source: ${missing.join(', ')}`);
   assert.ok(paths.has('/api/v1/prompts/:id/steer'));
@@ -806,7 +806,7 @@ test('benchmark after remediation: 262/262 top-1 and top-3, 30/30 critical first
 // 11. Still-open w309 findings (recorded, non-blocking at their own severity)
 // ---------------------------------------------------------------------------
 
-test('F-006 / F-009 / F-010 remain open at their original severities: inventory-relative coverage, legacy pairing limits, coverage gaps', (t) => {
+test('F-006 / F-010 remain open at their original severities; F-009 is fixed in v1.4.3', (t) => {
   // F-006 (medium): the 27-row screen inventory is still partial relative to VIEW_META.
   const keys = viewMetaKeys(read('apps/local-runtime/src/v3-client.js'));
   assert.equal(keys.length, 47);
@@ -818,15 +818,22 @@ test('F-006 / F-009 / F-010 remain open at their original severities: inventory-
   assert.equal(HELP.inventory.screens.find((row) => row.id === 'backup-recovery').labels.en, 'Backup & recovery');
   t.diagnostic(`OPEN F-006 medium: ${unmapped.length} VIEW_META views still have no inventory row`);
 
-  // F-009 (low): the article still describes only the legacy 8-char/15-minute flow
-  // and still says there is no rate limiter at all.
+  // F-009 (low) is FIXED in v1.4.3: the article now documents the V7 pairing
+  // challenges (TTL, manual lockout, rate limits, Settings UI) and no longer
+  // says there is no rate limiter.
   const pairing = sectionText('remote-device-loss', 'en', 'pairing');
+  const challenges = sectionText('remote-device-loss', 'en', 'pairing-challenges');
   const limits = sectionText('remote-device-loss', 'en', 'limits');
   assert.ok(pairing.includes('8-character'));
   assert.ok(pairing.includes('15 minutes'));
-  assert.match(limits, /no .*rate limiter yet/i);
-  assert.equal(HELP_TEXT.includes('/api/v1/remote-control/pairings'), false, 'F-009 changed; re-audit');
-  t.diagnostic('OPEN F-009 low: legacy pairing flow only; "no rate limiter yet" remains unscoped');
+  assert.equal(/no .*rate limiter yet/i.test(limits), false, 'F-009 fixed: stale no-rate-limiter claim is gone');
+  assert.ok(challenges.includes('5 minutes'));
+  assert.ok(challenges.includes('Five failed manual-code attempts'));
+  assert.ok(challenges.includes('20 per 10 minutes'));
+  assert.ok(challenges.includes('60 per minute per device'));
+  assert.ok(challenges.includes('10 per minute per device'));
+  assert.ok(HELP_TEXT.includes('/api/v1/remote-control/pairings'));
+  t.diagnostic('FIXED F-009 low: V7 pairing challenges + TTL/lockout/rate limits documented; stale claim removed');
 
   // F-010 (warning): the named capability families are still absent from help.
   for (const term of ['Agent Studio', 'V9', 'Widget', 'WhatsApp', 'Add Device', 'device enrollment', 'Night Shift', 'Auto Team']) {
@@ -835,12 +842,15 @@ test('F-006 / F-009 / F-010 remain open at their original severities: inventory-
   t.diagnostic('OPEN F-010 warning: capability-family help coverage gaps remain (absent, never falsely claimed)');
 });
 
-test('new low observations from the re-audit are recorded but do not block: internal w232 token, ambiguous in-place flag label', (t) => {
-  // New observation R-001 (low, content quality not availability): the reader-facing
-  // article cites an internal workstream token, w232, in both locales.
+test('re-audit low observations: w232 token fixed in v1.4.3, ambiguous in-place flag label remains', (t) => {
+  // R-001 (low) is FIXED in v1.4.3: the reader-facing article no longer cites
+  // the internal workstream token w232 in either locale.
   const scheduleEn = sectionText('automations-and-schedules', 'en', 'schedules');
-  assert.ok(scheduleEn.includes('(w232)'), 'expected the w232 token in the schedules section (record R-001)');
-  t.diagnostic('NEW LOW R-001: user-facing help cites internal workstream token w232');
+  const scheduleAr = sectionText('automations-and-schedules', 'ar', 'schedules');
+  assert.equal(HELP_TEXT.includes('w232'), false, 'the internal w232 token must be gone from both locales');
+  assert.equal(scheduleEn.includes('w232') || scheduleAr.includes('w232'), false);
+  assert.ok(scheduleEn.includes('A schedule executor exists but is opt-in and off by default'));
+  t.diagnostic('FIXED R-001: internal w232 token removed from the schedules section');
 
   // New observation R-002 (low, wording ambiguity): the disabled flag label
   // "In-place restore and rollback" sits beside the new live-profile apply text.

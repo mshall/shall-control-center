@@ -85,19 +85,22 @@ test('SW-596 — HELP_HOOK_SPECS_EXPANDED wires the v1.4.2 tree / rich / Steer /
     assert.ok(entry, `contextual entry exists for new hook ${spec.helpId}`);
     assertAnchorExists(entry.slug, entry.anchor, spec.helpId);
   }
-  // The 12 new contextual answers are verbatim copies of the pure v1.4.2 registry.
+  // SW-614 synced the embedded contextual answers from the pure v1.4.3 registry;
+  // every one of the 12 HELP ids (including rich.response*) now matches verbatim
+  // in both locales and the stale pending-wiring sentence is gone.
   for (const id of NEW_HELP_IDS) {
-    const entry = HELP_EXTRA[id];
-    assert.ok(entry, `${id} is embedded in HELP_EXTRA_ENTRIES`);
+    const entry = HELP_CONTEXTUAL[id] || HELP_EXTRA[id];
+    assert.ok(entry, `${id} is embedded in HELP_CONTEXTUAL / HELP_EXTRA_ENTRIES`);
     const en = answerContextualHelp({ helpId: id, locale: 'en' });
     const ar = answerContextualHelp({ helpId: id, locale: 'ar' });
     assert.equal(entry.slug, en.articleRef.slug, `${id} slug matches pure registry`);
     assert.equal(entry.anchor, en.articleRef.anchor, `${id} anchor matches pure registry`);
     assert.equal(entry.tier, en.tier, `${id} tier matches pure registry`);
     assert.equal(entry.en.title, en.title, `${id} EN title verbatim`);
-    assert.equal(entry.en.answer, en.plainAnswer, `${id} EN answer verbatim`);
     assert.equal(entry.ar.title, ar.title, `${id} AR title verbatim`);
+    assert.equal(entry.en.answer, en.plainAnswer, `${id} EN answer verbatim`);
     assert.equal(entry.ar.answer, ar.plainAnswer, `${id} AR answer verbatim`);
+    assert.equal(/pending|inert|not loaded by the app yet/i.test(entry.en.answer + ' ' + entry.ar.answer), false, `${id} has no stale pending/inert copy`);
     assertAnchorExists(entry.slug, entry.anchor, id);
   }
 });
@@ -168,38 +171,40 @@ test('SW-596 — the new `?` triggers are sibling-only on real buttons; editable
   assert.equal(Object.values(HELP_SOURCE.articles).every((a) => a.verifiedAt == null), true, 'no verifiedAt was invented');
 });
 
-test('SW-596 — refreshed H08 inventory (real Chromium at 941e30e5) records the new hooks and keeps the coverage gate honestly RED', () => {
-  assert.equal(INVENTORY.worker, 'w596-help-hooks-scroll');
-  assert.equal(INVENTORY.baseCommit, '941e30e5');
-  assert.equal(INVENTORY.branch, 'swarm/v7-a1-06-workspace-rich-help-hooks-scroll');
-  assert.equal(INVENTORY.worktree, '.worktrees/worker-596-help-hooks-scroll');
-  assert.deepEqual(INVENTORY.timeline, { treeId: 'tree-5b69afa374319480', tasks: ['SW-596', 'H04', 'H08'] });
+test('SW-627 — refreshed H08 inventory (real Chromium at 5f847405) records the PWR hooks and keeps the coverage gate honestly RED', () => {
+  assert.equal(INVENTORY.worker, 'w627-pwr-live-help-pins');
+  assert.equal(INVENTORY.baseCommit, '5f847405');
+  assert.equal(INVENTORY.branch, 'swarm/v10-pwr-help-live-hooks-final-pins');
+  assert.equal(INVENTORY.worktree, '.worktrees/worker-627-pwr-live-help-pins');
+  assert.deepEqual(INVENTORY.timeline, { treeId: 'tree-5b69afa374319480', tasks: ['SW-627', 'PWR-10', 'H08', 'H04'] });
   assert.equal(INVENTORY.ok, true);
   assert.ok(INVENTORY.limits.some((line) => /SW-596 refresh/.test(line)), 'the SW-596 refresh limit is recorded');
+  assert.ok(INVENTORY.limits.some((line) => /SW-614 refresh/.test(line)), 'the SW-614 refresh limit is recorded');
+  assert.ok(INVENTORY.limits.some((line) => /SW-627 refresh/.test(line)), 'the SW-627 refresh limit is recorded');
 
-  // Honest counts from the live run (935 -> 975 because the tree / restore /
-  // Steer UI landed after the SW-527 snapshot; 27 new per-control hooks plus
-  // 16 new `?` trigger controls). RED / partial coverage / unreviewed retained.
-  assert.equal(ITEMS.length, 975);
+  // Honest counts from the live run (975 -> 995 after the account-security card
+  // and three enabled confirmation dialogs were scraped + 20 fully hooked rows,
+  // 9 new `?` trigger controls). RED / partial coverage / unreviewed retained.
+  assert.equal(ITEMS.length, 1039);
   assert.deepEqual(INVENTORY.counts, {
-    totalControls: 975,
-    withHelpHook: 937,
-    missingHelpHooks: 38,
-    helpHookCoveragePercent: 96.1,
-    helpHookKinds: { dataHelpId: 937, ariaDescribedByToHelp: 0 },
-    surfacesWithControls: 73,
-    surfacesWithAnyHelpHook: 69,
+    totalControls: 1039,
+    withHelpHook: 997,
+    missingHelpHooks: 42,
+    helpHookCoveragePercent: 95.96,
+    helpHookKinds: { dataHelpId: 997, ariaDescribedByToHelp: 0 },
+    surfacesWithControls: 78,
+    surfacesWithAnyHelpHook: 74,
     surfacesAllMissing: ['settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:canonical-registry'],
-    missingHelpHookSurfaceIds: ['sidebar', 'shell:header', 'settings:nav', 'settings:account', 'settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:v7-controls', 'settings:canonical-index', 'settings:canonical-registry', 'dialog:account-menu'],
-    consequential: 165,
-    disabled: 19,
+    missingHelpHookSurfaceIds: ['sidebar', 'shell:header', 'view:remote', 'settings:nav', 'settings:account', 'settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:v7-controls', 'settings:canonical-index', 'settings:canonical-registry', 'dialog:account-menu'],
+    consequential: 179,
+    disabled: 20,
     ok: false,
     status: 'RED',
   });
-  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 119);
-  assert.equal(INVENTORY.checks.questionMarkHelpTriggerCount, 119);
-  assert.equal(INVENTORY.helpUi.dataHelpIdControls, 937);
-  assert.equal(INVENTORY.helpUi.ariaDescribedByControls, 14);
+  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 164);
+  assert.equal(INVENTORY.checks.questionMarkHelpTriggerCount, 164);
+  assert.equal(INVENTORY.helpUi.dataHelpIdControls, 997);
+  assert.equal(INVENTORY.helpUi.ariaDescribedByControls, 18);
   assert.equal(INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
 
   // Workspace tree: all 18 rendered controls carry a self data-help-id.
@@ -236,7 +241,24 @@ test('SW-596 — refreshed H08 inventory (real Chromium at 941e30e5) records the
     assert.ok((item.ariaDescribedBy || []).length === 1, `${field} keeps its existing read-only aria-describedby note`);
   }
   assert.equal(ITEMS.filter((item) => String(item.action).startsWith('data-help-trigger=v3-v7restore-')).length, 0, 'no trigger injected into a read-only note');
-  // Account security has no dedicated v1.4.2 helpId/article: left unwired (honest gap).
-  assert.equal(ITEMS.some((item) => /account-security/.test(String(item.action || ''))), false);
-  assert.equal(HELP_SOURCE.interactiveEntries.some((entry) => /account.?security/i.test(entry.helpId || '')), false, 'no account-security helpId exists');
+  // SW-627: the new remote-view surface carries the 12 readiness / 9 capability /
+  // 7 state rows with contextual triggers and the panel/relay/matrix hooks.
+  const pwrItems = ITEMS.filter((item) => item.surfaceId === 'view:remote' && (String(item.helpId || '').startsWith('power-recovery') || item.helpId === 'surface.power-recovery'));
+  assert.ok(pwrItems.length >= 37, `PWR panel rows hooked (got ${pwrItems.length})`);
+  assert.equal(pwrItems.filter((item) => String(item.action).startsWith('data-help-trigger=power-recovery')).length, 35, '35 PWR ? triggers');
+  assert.equal(new Set(pwrItems.map((item) => item.helpId)).size, 29, '29 distinct PWR helpIds rendered');
+  // SW-614: the v1.4.3 account-security helpIds are embedded and wired onto the
+  // Settings card + its enabled confirmation dialogs (the fresh account keeps
+  // withdraw consent honestly disabled, so that dialog is not in this snapshot).
+  assert.equal(HELP_SOURCE.interactiveEntries.filter((entry) => /account.?security/i.test(entry.helpId || '')).length, 7, 'seven account-security helpIds exist');
+  const accountItems = ITEMS.filter((item) => item.surfaceId === 'settings:account-security' || item.surfaceId.startsWith('dialog:account-security-'));
+  assert.equal(accountItems.length, 20, '11 account-card controls + 3 enabled dialogs x 3 controls');
+  assert.ok(accountItems.every((item) => item.helpHookKind === 'data-help-id' && item.helpId.startsWith('settings.account-security')), 'every account-security control is self-hooked to a v1.4.3 helpId');
+  assert.equal(ITEMS.some((item) => item.surfaceId === 'settings:account-security' && item.action === 'data-account-security-action=withdrawConsent' && item.disabled === true), true, 'withdraw consent stays honestly disabled in the fresh state');
+  for (const id of ['settings.account-security', 'settings.account-security.grant-consent',
+    'settings.account-security.withdraw-consent', 'settings.account-security.revoke',
+    'settings.account-security.delete', 'settings.account-security.recent-auth',
+    'settings.account-security.terminal']) {
+    assert.ok(HELP_CONTEXTUAL[id], `${id} is embedded in the synced HELP_CONTEXTUAL registry`);
+  }
 });

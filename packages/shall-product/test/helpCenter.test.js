@@ -37,6 +37,11 @@ const SOURCE = JSON.parse(SOURCE_TEXT);
 const MODULE_TEXT = readFileSync(MODULE_PATH, 'utf8');
 const NOW = '2026-12-23T00:00:00Z';
 
+// The account-security article is metadata-only in v1.4.3: its controls are
+// documented by contextual helpIds, and the curated help source inventory
+// explicitly does not enumerate every shipped control.
+const ACTIONLESS_METADATA_ARTICLE_IDS = new Set(['account-security', 'power-recovery']);
+
 const REQUIRED_ARTICLE_IDS = [
   'launch-close-quit',
   'emergency-stop',
@@ -66,6 +71,8 @@ const REQUIRED_ARTICLE_IDS = [
   'project-health',
   'workspace-tree',
   'rich-responses',
+  'account-security',
+  'power-recovery',
 ];
 
 function indexOfSource(source = SOURCE) {
@@ -117,7 +124,7 @@ test('source: versioned bilingual schema covers every required article field', (
   assert.deepEqual(SOURCE.requiredLocales, ['en', 'ar']);
   assert.equal(SOURCE.defaultLocale, 'en');
   assert.equal(SOURCE.fallbackLocale, 'en');
-  assert.equal(SOURCE.articles.length, 28);
+  assert.equal(SOURCE.articles.length, 30);
   assert.deepEqual(SOURCE.articles.map((article) => article.id).sort(), [...REQUIRED_ARTICLE_IDS].sort());
   for (const label of ['available', 'disabled', 'simulated', 'experimental', 'unavailable']) {
     assert.ok(label in SOURCE.statusLabels, `statusLabels must define ${label}`);
@@ -136,7 +143,7 @@ test('source: versioned bilingual schema covers every required article field', (
     for (const label of article.labels) assert.ok(HELP_STATUS_LABELS.includes(label), `${article.id} label ${label}`);
     assert.ok(Array.isArray(article.errorCodes));
     assert.ok(Array.isArray(article.screens) && article.screens.length > 0);
-    assert.ok(Array.isArray(article.actions) && article.actions.length > 0);
+    assert.ok(Array.isArray(article.actions) && (article.actions.length > 0 || ACTIONLESS_METADATA_ARTICLE_IDS.has(article.id)), `${article.id} action mapping`);
     assert.ok(Array.isArray(article.anchors) && article.anchors.length > 0);
     for (const locale of SOURCE.requiredLocales) {
       assert.ok(Array.isArray(article.aliases?.[locale]) && article.aliases[locale].length > 0, `${article.id} ${locale} aliases`);
@@ -580,7 +587,7 @@ test('coverage: baseline report is honest, deterministic and CI-friendly', () =>
   assert.equal(report.schema, HELP_COVERAGE_SCHEMA);
   assert.equal(report.ok, false);
   assert.equal(report.asOf, NOW);
-  assert.deepEqual(report.summary.articles, { total: 28, critical: 18, fullyLocalized: 28 });
+  assert.deepEqual(report.summary.articles, { total: 30, critical: 18, fullyLocalized: 30 });
   assert.deepEqual(report.summary.screens, { total: 27, mapped: 27, missing: 0 });
   assert.deepEqual(report.summary.actions, { total: 80, mapped: 80, missing: 0 });
   assert.deepEqual(report.summary.byCode, { 'missing-critical-verification': 18 });
@@ -606,7 +613,7 @@ test('coverage: an all-mapped, freshly verified fixture passes', () => {
   assert.equal(report.failures.length, 0);
   assert.equal(report.summary.screens.missing, 0);
   assert.equal(report.summary.actions.missing, 0);
-  assert.equal(report.summary.articles.fullyLocalized, 28);
+  assert.equal(report.summary.articles.fullyLocalized, 30);
 });
 
 test('coverage: fails CI on missing mappings, broken anchors, missing locales, stale and unverified critical instructions', () => {

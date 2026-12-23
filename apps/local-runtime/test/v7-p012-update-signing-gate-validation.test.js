@@ -9,7 +9,7 @@
 // cross-check) and the real runtime/engine entry points under test.
 //
 // What is proven independently:
-//   - static contract: apps/local-runtime/src/app.js is exactly 16276 lines,
+//   - static contract: apps/local-runtime/src/app.js is exactly 16284 lines,
 //     the gate is wired before the engine in check/preview/apply only, status
 //     and rollback/channel blocks never call it, the gate imports only
 //     read-only FS/crypto helpers and no key material is bundled;
@@ -428,7 +428,7 @@ const snapshot = (root) => JSON.stringify(inventoryTree(root));
 // 1. Static contract: line count, wiring order, read-only imports, no key, limits
 // ---------------------------------------------------------------------------
 
-test('SW-495 static contract: app.js 16276 lines, gate-before-engine wiring only on check/preview/apply, read-only imports, no bundled key', () => {
+test('SW-495 static contract: app.js 16284 lines, gate-before-engine wiring only on check/preview/apply, read-only imports, no bundled key', () => {
   const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
   const app = read('../src/app.js');
   const gate = read('../src/updateSigningGate.js');
@@ -437,7 +437,7 @@ test('SW-495 static contract: app.js 16276 lines, gate-before-engine wiring only
   const releaseProvenance = read('../../../packages/shall-product/src/releaseProvenance.js');
 
   const appLineCount = app.endsWith('\n') ? app.slice(0, -1).split('\n').length : app.split('\n').length;
-  assert.equal(appLineCount, 16276, 'apps/local-runtime/src/app.js must stay at exactly 16276 lines');
+  assert.equal(appLineCount, 16284, 'apps/local-runtime/src/app.js must stay at exactly 16284 lines');
 
   // One gate construction (plus its import), four updateSigningDenied references
   // (the definition and its three route uses), exactly three verify calls.

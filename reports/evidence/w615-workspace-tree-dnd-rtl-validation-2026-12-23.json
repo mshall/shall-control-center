@@ -1,0 +1,267 @@
+{
+  "task": "SW-615 / V7-A1-06 / WORKSPACE-RICH",
+  "worker": "w615-dnd-rtl-audit",
+  "kind": "independent validation (no source edits)",
+  "branch": "swarm/v7-a1-06-workspace-tree-dnd-rtl-validation",
+  "base": "3d6c355d1183d3ea36cbcb5af5c64b2fdc47d83b",
+  "validatedHead": "3d6c355d1183d3ea36cbcb5af5c64b2fdc47d83b (w610 merge)",
+  "worktree": ".worktrees/worker-615-dnd-rtl-audit",
+  "asOf": "2026-12-23",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "macOS arm64",
+    "chromium": "161.0.8219.4 headless (playwright-core 1.66.1 from /tmp/w47-pw)",
+    "viewports": [
+      "1440x1200",
+      "390x844"
+    ],
+    "db": "in-memory SQLite via createApp({dbPath:':memory:'})",
+    "authMode": "legacy local owner (auth unconfigured)",
+    "keychain": "not imported or run"
+  },
+  "status": [
+    "INDEPENDENT_VALIDATION",
+    "VERIFIED_TEST",
+    "FINDINGS_OPEN",
+    "NO_SOURCE_EDITS",
+    "NOT_MERGED",
+    "NOT_PUSHED"
+  ],
+  "verdict": "PASS WITH FINDINGS — every requested journey claim except the before/after order claim and repo reparent semantics was independently verified in real Chromium; W615-F1 (medium, blocking for full pointer DnD acceptance), W615-F2 (medium), W615-F3 (low, pre-existing).",
+  "newFiles": [
+    "apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl-validation.test.js",
+    "docs/implementation/workstreams/v7-a1-06-workspace-tree-dnd-rtl-validation.md",
+    "reports/evidence/w615-workspace-tree-dnd-rtl-validation-2026-12-23.json"
+  ],
+  "notTouched": [
+    "apps/local-runtime/src/* (all product source)",
+    "all existing tests",
+    "w610 docs/evidence/screenshots",
+    "manifests, lockfiles, migrations, main checkout"
+  ],
+  "tests": {
+    "newValidationDefault": {
+      "command": "node --test apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl-validation.test.js",
+      "pass": 3,
+      "fail": 0,
+      "skipped": 4
+    },
+    "newValidationWithLiveChromium": {
+      "command": "SHALL_W615_WORKSPACE_TREE_DND_RTL=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl-validation.test.js",
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 15075,
+      "tests": [
+        "SW-615 static: 9 w610 screenshots match committed SHA-256 + PNG dimensions; evidence/doc manifest and DnD/RTL source gates line up",
+        "SW-615 pure: independent planTreeDrop refuses self/cycle/archived/invalid-kind/duplicate/workspace/repo-cross-scope and agrees with planTreeMove for inside + unique-position before/after",
+        "SW-615 finding W615-F1 (pure reproducer): equal-position repo/chat siblings make planTreeDrop before land after the target in planTreeMove",
+        "SW-615 live Chromium: pointer DnD preview -> inside, project + repo reorder, cycle/duplicate/archived refusals, 409 optimistic rollback (focus+aria-live), cross-scope preview needs keep",
+        "SW-615 live Chromium: pin drag reorder + unpin persist across reload; keyboard Shift+F10 -> Move to -> dialog -> impact preview moves without pointer",
+        "SW-615 live Chromium Arabic/RTL: no reload switch, every tree chrome label Arabic (text + aria), menu/move/impact/text/appearance dialogs fit 1440 and 390, no overflow, mirrored drawer, RTL project + mirrored pin drag",
+        "SW-615 live Chromium finding reproducers: W615-F1 equal-position before-drop lands after the target; W615-F2 repo reparent shows under one project but opens the canonical other project"
+      ],
+      "diagnostics": [
+        "w615 DnD: 409 conflict responses=1; move POSTs=5",
+        "W615-F1: indicator before chat:c1; resulting project children = chat:c1, repo:r2, repo:r1, chat:c2",
+        "W615-F2: repo:r1 rendered under project:pOther but projectId=pMix; click navigated to projectId=pMix",
+        "W615-F3 observation (pre-existing w580 flow): tree menu DOM still present after Escape-closing a dialog = 1"
+      ]
+    },
+    "existingW610Static": {
+      "command": "node --test apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl.test.js",
+      "pass": 9,
+      "fail": 0
+    },
+    "existingW578W580Targeted": {
+      "command": "node --test v7-a1-06-workspace-tree-{model,store,wiring,ui}.test.js",
+      "pass": 31,
+      "fail": 0
+    },
+    "existingW591ValidationWithLive": {
+      "command": "SHALL_W591_WORKSPACE_TREE_UI=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v7-a1-06-workspace-tree-runtime-ui-validation.test.js",
+      "pass": 4,
+      "fail": 0
+    },
+    "existingW610LiveE2E": {
+      "command": "SHALL_W610_WORKSPACE_TREE_DND_RTL=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl-live-e2e.test.js",
+      "pass": 2,
+      "fail": 0,
+      "note": "re-run at the start of this validation, before the new test file was added"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "PASS",
+      "findings": 0,
+      "trackedTextFiles": 2243,
+      "note": "node scripts/secret-scan.mjs after the three new files were present: 2243 tracked text files, 0 findings"
+    }
+  },
+  "screenshotValidation": {
+    "result": "9/9 SHA-256 + IHDR dimensions match; evidence.screenshots list equals the 9 committed files; doc references all 9",
+    "files": {
+      "w610-desktop-1440-ar-menu.png": {
+        "sha256": "383c336d7c8210036c6c03d6bb6c85e13773ad4dee10854ea5f0351d71938c52",
+        "width": 1440,
+        "height": 1200
+      },
+      "w610-desktop-1440-ar.png": {
+        "sha256": "09fec7471c0bf3e4dfceaa5103c6ba04a8baf30487f49b1f955fbb7259e09704",
+        "width": 1440,
+        "height": 1200
+      },
+      "w610-desktop-1440-cross-scope-impact-preview.png": {
+        "sha256": "5b06933c6ddaff90e4a892a0c2d56ffd2098815aa686e323495ba0175552ac05",
+        "width": 1440,
+        "height": 1200
+      },
+      "w610-desktop-1440-drop-before.png": {
+        "sha256": "31d440b044d8b4295532b1c805634e5eec490e61ab364e9bb2baf71e9fb3d292",
+        "width": 1440,
+        "height": 1200
+      },
+      "w610-desktop-1440-drop-inside-preview.png": {
+        "sha256": "e7edb2455ddab6e65fc03d2cca24a813d09e86296ca6ce587341b4b6f1479c15",
+        "width": 1440,
+        "height": 1200
+      },
+      "w610-desktop-1440-final.png": {
+        "sha256": "fac3c6023a232634c01616f295c12f22d4743553ccdc37e53601d8cbf7e56242",
+        "width": 1440,
+        "height": 1200
+      },
+      "w610-drawer-390-ar-move-dialog.png": {
+        "sha256": "783c8f880cad18aa30cb7b2c25ccce46bdd78af6fecce5d8e5212599cf59d2a6",
+        "width": 390,
+        "height": 844
+      },
+      "w610-drawer-390-ar.png": {
+        "sha256": "684e2bc0f875cf0dbe9ef9e5c074a4f9e0d2c921cca365027d0ce1e8f7acedd6",
+        "width": 390,
+        "height": 844
+      },
+      "w610-pin-reorder-indicator.png": {
+        "sha256": "d41ac14c42ba8a84072c31a4e76ae1003949822bee7d1d618c2f90d83df86ea1",
+        "width": 1440,
+        "height": 1200
+      }
+    },
+    "visualSpotCheck": [
+      "desktop-1440-drop-inside-preview: dashed accent inside outline on Inbox, preview-expanded child visible, dragged chat dimmed",
+      "desktop-1440-ar-menu: Arabic menu inside 1440 with Arabic menu labels",
+      "drawer-390-ar: mirrored right-hand drawer at 390, Arabic tree chrome",
+      "drawer-390-ar-move-dialog: Arabic move dialog inside 390 with move targets"
+    ]
+  },
+  "verified": {
+    "dragSources": {
+      "result": "PASS",
+      "detail": "expanded project/repo/folder/chat rows data-tree-draggable=true; workspace root, archived project, archived folder null; archived source drag never starts"
+    },
+    "hoverExpandPreview": {
+      "result": "PASS",
+      "detail": "after 600 ms inside hover: data-tree-dragover=1, child rendered from index, persisted expandedIds unchanged, revision unchanged, no window-state request; inside drop then persists expansion and moves chat"
+    },
+    "dropIndicators": {
+      "result": "PASS",
+      "detail": "before/after pseudo-element line (content != none, block-size >0, accent background), inside dashed outline, invalid outline; all cleared after pointerup; CSS logical-side + theme tokens"
+    },
+    "refusals": {
+      "result": "PASS",
+      "detail": "cycle, duplicate sibling and archived target each set data-tree-drop-invalid=true, zero POST /move, revision unchanged, aria-live reason, focus restored"
+    },
+    "optimisticAnd409": {
+      "result": "PASS",
+      "detail": "held /move via page.route; optimistic DOM before response; out-of-band create-folder bump; 409; fresh snapshot; pre-existing root order exact; DOM pre-order deep-equals fresh model visibleOrder; error === aria-live; focus on dragged row"
+    },
+    "crossScope": {
+      "result": "PASS",
+      "detail": "drop onto second workspace root opens move impact dialog, no move until confirm, confirm disabled until #wt-impact-keep, after keep+confirm workspaceId=ws2 and prompt_runs.status stays running"
+    },
+    "keyboardMoveTo": {
+      "result": "PASS",
+      "detail": "Shift+F10 -> ArrowDown to move -> Enter -> arrow-select folder -> Enter -> impact preview -> keyboard confirm; server parentId folder; no pointer on tree in this step"
+    },
+    "pinReorderUnpin": {
+      "result": "PASS",
+      "detail": "pointer drag changes DOM pin order, localStorage pinOrder and notice; survives reload; explicit unpin sets server pinned=false, removes chip and local key; survives reload"
+    },
+    "arabicRtl": {
+      "result": "PASS",
+      "detail": "no-reload locale switch re-renders tree; 8 Arabic smart views exact; pane/aria/destination/scope/modes/status/pins Arabic; zero Latin chrome leftovers in text or aria labels after removing user data; menu/move/impact/text/appearance dialogs fit 1440; menu+move+impact+rename fit 390; no page/host horizontal overflow; mirrored right drawer at 390 (left=98 right=390 width=292); RTL project drag persisted; RTL right-half pin drop -> before -> reordered"
+    }
+  },
+  "findings": [
+    {
+      "id": "W615-F1",
+      "severity": "medium",
+      "blocking": true,
+      "title": "before/after pointer drop misplaces item when sibling positions tie (repo vs chat default positions)",
+      "status": "open",
+      "component": "apps/local-runtime/src/workspaceTreeUi.js planTreeDrop + apps/local-runtime/src/workspaceTree.js planTreeMove",
+      "cause": "planTreeDrop computes targetIndex with compareNodeOrder (position,label,key), createWorkspaceTreeModel sorts by compareItems (position,label,key), but planTreeMove sorts targetSiblings byPosition (position,key). Default canonical repos and chats both start at positions 0..n-1 per kind.",
+      "reproducer": "Project with repo:r1 alpha-api(pos0), chat:c1 zeta chat(pos0), chat:c2 beta chat(pos1), repo:r2 gamma-api(pos1): UI order [r1,c1,c2,r2]. Drag repo:r2 onto chat:c1 at ratio 0.1 -> indicator before, planTreeDrop targetIndex=1 -> planTreeMove result [chat:c1, repo:r2, repo:r1, chat:c2] (server + DOM). Expected [repo:r1, repo:r2, chat:c1, chat:c2].",
+      "tests": [
+        "SW-615 finding W615-F1 (pure reproducer)",
+        "SW-615 live Chromium finding reproducers (live, own cheap fixture with deterministic conversation created_at)"
+      ],
+      "suggestedFix": "single-source the tie-break (align planTreeMove byPosition with UI position,label,key, or compute planTreeDrop targetIndex in plan-key order); add a mixed repo+chat default-position regression asserting the resulting order matches the indicator side."
+    },
+    {
+      "id": "W615-F2",
+      "severity": "medium",
+      "blocking": false,
+      "title": "repo reparent to another project shows under new project but keeps canonical project ownership and opens original project",
+      "status": "open",
+      "component": "TREE_ALLOWED_PARENT_KINDS.repo=['project'] + WorkspaceTreeStore.move placement-only + v3-client repo open uses raw.projectId",
+      "cause": "move updates only the overlay placement; #buildItems repo uses placement.parentId but projectId:repo.project_id; repository canonical row unchanged; UI workspaceTreeOpen(repo) selects raw.projectId.",
+      "reproducer": "Live drag repo:r1 (alpha-api) inside project:pOther -> snapshot {parentId:project:pOther, projectId:project:pMix}; repositories.project_id still pMix; row nested under pOther; click navigates URL projectId=pMix.",
+      "tests": [
+        "SW-615 live Chromium finding reproducers"
+      ],
+      "suggestedFix": "restrict repo drop targets to its canonical projectId with a clear refusal, or implement a real transactional repositories.project_id reparent with revision/token semantics and tests; do not leave display and canonical ownership divergent."
+    },
+    {
+      "id": "W615-F3",
+      "severity": "low",
+      "preexisting": true,
+      "blocking": false,
+      "title": "tree action-menu DOM survives Escape-closing a dialog and closes focus return to its old menu item",
+      "status": "open — pre-existing w580 flow, not introduced by w610",
+      "detail": "After more -> Move… -> Escape the old [data-tree-menu] is still present (count=1). workspaceTreeMenuAction clears wt.menuKey and opens the modal without re-rendering; closeModal returns focus to the still-present menu item. We observed pointerdown on wt-menu-item while trying to drag a pin; defensively re-open+Escape the menu in the RTL test to force a render.",
+      "tests": [
+        "SW-615 live Chromium Arabic/RTL diagnostic"
+      ]
+    }
+  ],
+  "preFixSensitivity": {
+    "parentCommit": "fa85734ea73079b157c411ad7218c5bc2a3700ec",
+    "method": "git archive parent into /tmp/w615-prefix + symlink existing node_modules + copy w610 docs/evidence/screenshots and this validation file; worktree untouched",
+    "defaultRun": {
+      "pass": 0,
+      "fail": 3,
+      "skipped": 4,
+      "detail": "static source gates fail; pure and F1 pure fail with TypeError: planTreeDrop is not a function"
+    },
+    "liveDnDRun": {
+      "pass": 0,
+      "fail": 1,
+      "detail": "pointer DnD test fails at data-tree-draggable null !== 'true' after page load"
+    }
+  },
+  "limitations": [
+    "No npm test; no Keychain / SecureStore / credential test (explicit stop rule).",
+    "Live Chromium in legacy local-owner mode (auth unconfigured), in-memory SQLite; owner-only auth isolation not revalidated here (w591 suite re-run 4/4).",
+    "No real screen-reader/VoiceOver or axe pass; no Firefox/Safari; no touch drag (w610 says touch keeps long-press menu).",
+    "Did not re-probe all w591 slices independently (send guard/restart/trash were not new probes).",
+    "Pin order is device-local by design per w610; cross-device persistence out of scope.",
+    "No production/packaged claim; no merge/push; no source fixes (out of scope).",
+    "Screenshots were reused and hash/dimension checked + spot-viewed 4/9; no new screenshot directory was committed."
+  ],
+  "resumable": {
+    "branch": "swarm/v7-a1-06-workspace-tree-dnd-rtl-validation",
+    "parent": "3d6c355d",
+    "next": "lead triages W615-F1 (order tie-break) and W615-F2 (repo canonical ownership) before calling the pointer DnD slice clean; decide whether W615-F3 needs follow-up",
+    "rerun": "SHALL_W615_WORKSPACE_TREE_DND_RTL=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v7-a1-06-workspace-tree-dnd-rtl-validation.test.js"
+  }
+}
