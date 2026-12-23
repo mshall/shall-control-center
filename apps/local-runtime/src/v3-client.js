@@ -279,6 +279,9 @@ Object.defineProperties(state, {
 });
 if (!MODE_VISIBLE[state.mode]) state.mode = 'simple';
 let modalReturnFocus = null;
+// Stable identity of the opener for closeModal: a 1.8 s queue poll replaces the
+// queue-row delete button node, so a bare node reference would be detached.
+let modalReturnFocusKey = null;
 let paletteReturnFocus = null;
 
 function toast(message) {
@@ -989,7 +992,10 @@ function syncSidebarChrome(model) {
   // link out of the tab order too so focus cannot leave the drawer for it.
   const skipLink = document.querySelector('.skip-link');
   if (skipLink) {
-    if (model.drawer.open) skipLink.setAttribute('inert', '');
+    // A Help-open modal marks the skip link inert with data-help-bg-inert.
+    // Every 1.8 s queue poll re-runs this sidebar chrome sync; never remove
+    // the Help inert while the dialog is still open.
+    if (helpSkipLinkShouldBeInert(skipLink, model.drawer.open)) skipLink.setAttribute('inert', '');
     else skipLink.removeAttribute('inert');
   }
   const collapse = $('#v3-collapse');
@@ -12922,6 +12928,63 @@ const settingsV7Ui = {
   form: { scope: 'workspace', scopeId: '', metric: 'amount', window: 'daily', value: '', currency: '', label: '' },
 };
 
+// ===========================================================================
+// V7.1 P0-09 — owner-only Stop Control UI (SW-368 / H04 / H05).
+//
+// Real owner routes only: GET /api/v1/v7/stop-control/status and POST
+// request / ack / outcome / effect / reconcile / sweep / preview-resume /
+// resume. Every label shown here is the server's derived view verbatim: this
+// page never computes a display label, never marks Stopped optimistically,
+// never invents a reauthorization id/grantedAt/expiresAt/digest and never
+// claims an OS process was killed (the runtime is cooperative only:
+// scheduler.cancel + explicit worker acknowledgement).
+// ===========================================================================
+const V7_STOP_CONTROL = Object.freeze({
+  statusPath: '/api/v1/v7/stop-control/status',
+  requestPath: '/api/v1/v7/stop-control/request',
+  ackPath: '/api/v1/v7/stop-control/ack',
+  outcomePath: '/api/v1/v7/stop-control/outcome',
+  effectPath: '/api/v1/v7/stop-control/effect',
+  reconcilePath: '/api/v1/v7/stop-control/reconcile',
+  sweepPath: '/api/v1/v7/stop-control/sweep',
+  previewResumePath: '/api/v1/v7/stop-control/preview-resume',
+  resumePath: '/api/v1/v7/stop-control/resume',
+});
+const V7_STOP_VIEW_SCHEMA = 'shall.stopControl.view.v1';
+const V7_STOP_PREVIEW_SCHEMA = 'shall.stopControl.resumePreview.v1';
+const V7_STOP_KINDS = Object.freeze(['pause', 'drain', 'cancel', 'emergency']);
+const V7_STOP_SCOPE_TYPES = Object.freeze(['global', 'account', 'workspace', 'project', 'agent', 'task']);
+const V7_STOP_ACK_STATES = Object.freeze(['acknowledged', 'unsupported', 'still_running', 'unknown']);
+const V7_STOP_OUTCOMES = Object.freeze(['completed', 'failed', 'cancelled']);
+const V7_STOP_EFFECT_CLASSIFICATIONS = Object.freeze(['none', 'completed', 'pending', 'unknown']);
+const V7_STOP_RECONCILE_OUTCOMES = Object.freeze(['applied', 'not_applied', 'compensated']);
+
+function v7StopFreshFields() {
+  return {
+    kind: 'pause', scopeType: 'global', scopeId: '', reason: '', deadlineMs: '',
+    taskId: '', ackState: 'acknowledged', ackNote: '', outcome: 'completed',
+    effectId: '', classification: 'pending', effectLabel: '',
+    reconcileOutcome: 'applied', evidence: '',
+    reauthId: '', reauthGrantedAt: '', reauthExpiresAt: '', reauthDigest: '',
+    resumeReason: '', resumeConfirm: false,
+  };
+}
+
+// On-demand state: loading is its own request, never part of the pinned
+// four-route V7 Controls load/poll contract.
+const settingsV7StopUi = {
+  loaded: false, loading: false, loadedAt: null, seq: 0,
+  status: null, error: null, meta: null,
+  busy: null, actionError: null, actionNotice: null, actionWarning: null,
+  lastResult: null,
+  preview: null, previewError: null, previewLoading: false, previewSeq: 0,
+  previewBarrierId: null, previewNotice: null,
+  confirm: null,
+  fields: v7StopFreshFields(),
+};
+let v7StopStaticBound = false;
+
+
 function v7IsRecord(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
 function v7FmtInt(value) {
   if (value === null || value === undefined || value === '') return 'not reported';
@@ -13486,13 +13549,14 @@ function settingsV7ControlsBodyHtml() {
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
   const readinessSection = v7ReadinessSectionHtml();
   const qualificationSection = v7QualificationSectionHtml();
+  const stopControlSection = v7StopSectionHtml();
   const overview = v7SectionShell('status', 'Runtime overview', 'GET /api/v1/v7/status — consolidated wiring counts only; no host probe is run by this route.', v7SectionContentHtml('status', 'runtime overview', v7StatusOverviewHtml));
   const budget = v7SectionShell('budget', 'Budget & hard limits', 'GET /api/v1/v7/budget — ledger snapshot, limits, warnings and outstanding reservations. POST /api/v1/v7/budget/limits sets a cap for a real scope.', v7SectionContentHtml('budget', 'budget ledger', v7BudgetHtml));
   const hardware = v7SectionShell('hardware', 'Hardware intelligence', 'GET /api/v1/v7/hardware — posted profile, effective cap, real host metrics and throttle explanations. POST /api/v1/v7/hardware/profile changes the profile and re-evaluates immediately.', v7SectionContentHtml('hardware', 'hardware intelligence', v7HardwareHtml));
   const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
   const enforcement = v7EnforcementHtml();
   const enforcementSection = enforcement ? v7SectionShell('enforcement', 'Enforcement status', 'Only explicit runtime fields are shown; absent fields remain “not reported”.', enforcement) : '';
-  return `${toolbar}${action}${readinessSection}${qualificationSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
+  return `${toolbar}${action}${readinessSection}${qualificationSection}${stopControlSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
 }
 function settingsV7ControlsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-controls" data-settings-card="v7-controls"${settingsPanelHiddenAttr('v7-controls', filter)} aria-labelledby="v3-settings-v7-title">
@@ -13508,7 +13572,11 @@ function paintSettingsV7ControlsPanel() {
   const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
   const activeId = active && active.id ? active.id : null;
   const activeValue = active && typeof active.value === 'string' ? active.value : null;
+  const scroller = typeof document.getElementById === 'function' ? document.getElementById('v3-view') : null;
+  const scrollerTop = scroller && typeof scroller.scrollTop === 'number' ? scroller.scrollTop : null;
   body.innerHTML = settingsV7ControlsBodyHtml();
+  // A 15 s poll repaint must not move the owner's reading position.
+  if (scroller && scrollerTop !== null && typeof scroller.scrollTop === 'number') scroller.scrollTop = scrollerTop;
   if (activeId) {
     let el = null;
     try { el = document.getElementById(activeId); } catch { el = null; }
@@ -14552,6 +14620,1083 @@ function handleSettingsV7QualificationClick(t) {
 }
 
 
+function v7StopKindMeta(kind) {
+  if (kind === 'pause') return { label: 'Pause', text: 'Admission hold only — new claims and retries in this scope are blocked. Active work keeps running untouched and no cancel signal is sent. Pause never displays Stopped.' };
+  if (kind === 'drain') return { label: 'Drain', text: 'Admission hold and wait — no cancel signal is sent. Active tasks in scope keep running; the view becomes Stopped only when active tasks are 0 and no unresolved effects remain.' };
+  if (kind === 'cancel') return { label: 'Cancel', text: 'Admission blocked in this scope and one cooperative cancel request per active task in scope. Stopped only after task outcomes and unresolved effects are reconciled.' };
+  if (kind === 'emergency') return { label: 'Emergency', text: 'Always global — supersedes every active barrier, blocks every scope, sends cooperative cancel to every active task and links one existing emergency stop. Stopped only after tasks are 0 and unresolved effects are reconciled.' };
+  return { label: String(kind || 'unknown'), text: 'Unrecognised barrier kind reported by the runtime; no meaning is inferred.' };
+}
+function v7StopKindLabel(kind) { return v7StopKindMeta(kind).label; }
+function v7StopScopeText(scope) {
+  if (!v7IsRecord(scope)) return 'scope not reported';
+  if (scope.type === 'global') return 'global — every scope';
+  if (typeof scope.type === 'string' && scope.type) return `${scope.type}: ${scope.id === undefined || scope.id === null || scope.id === '' ? 'id not reported' : String(scope.id)}`;
+  return 'scope not reported';
+}
+function v7StopFmtEpochMs(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 'not reported';
+  try { return `${new Date(n).toISOString()} (${v7FmtWhen(n)})`; } catch { return String(value); }
+}
+function v7StopCountRow(key, label, value) {
+  return `<div class="v7stop-count" data-v7stop-count="${esc(key)}"><span class="muted small">${esc(label)}</span><strong>${esc(v7FmtInt(value))}</strong></div>`;
+}
+function v7StopOptionsHtml(options, current) {
+  return options.map((item) => {
+    const value = typeof item === 'string' ? item : item.value;
+    const label = typeof item === 'string' ? item : item.label;
+    return `<option value="${esc(value)}"${String(current) === String(value) ? ' selected' : ''}>${esc(label)}</option>`;
+  }).join('');
+}
+function v7StopIdListText(value) {
+  return Array.isArray(value) && value.length ? value.map((id) => String(id)).join(', ') : 'none';
+}
+
+function v7StopDetailsText(details) {
+  if (!v7IsRecord(details)) return '';
+  const out = [];
+  if (Array.isArray(details.blockers)) {
+    for (const blocker of details.blockers) {
+      if (!v7IsRecord(blocker)) continue;
+      const ids = [];
+      if (Array.isArray(blocker.taskIds)) ids.push(...blocker.taskIds.map(String));
+      if (Array.isArray(blocker.effectIds)) ids.push(...blocker.effectIds.map(String));
+      out.push(`${String(blocker.code || 'blocker')}${ids.length ? `: ${ids.join(', ')}` : ''}`);
+    }
+  }
+  for (const key of ['unresolvedTaskIds', 'unresolvedEffectIds', 'blockingTaskIds', 'blockingEffectIds']) {
+    if (Array.isArray(details[key]) && details[key].length) out.push(`${key}: ${details[key].map(String).join(', ')}`);
+  }
+  if (typeof details.expected === 'string' && details.expected) out.push(`expected digest: ${details.expected}`);
+  if (details.expiresAt !== undefined) out.push(`expiresAt: ${String(details.expiresAt)}`);
+  if (details.now !== undefined) out.push(`now: ${String(details.now)}`);
+  return out.join(' · ');
+}
+
+function v7StopErrorInfo(error, label = 'Stop control') {
+  const status = Number(error?.status) || 0;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const code = String(error?.code || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : (typeof error?.message === 'string' ? error.message : '');
+  const details = v7IsRecord(data.details) ? data.details : null;
+  const base = { status, code, detailsText: v7StopDetailsText(details) };
+  if (code === 'stop_control/state_corrupt' || data.corrupt === true) {
+    return { ...base, kind: 'corrupt', corrupt: true, message: `The stop-control ledger failed its integrity check (${code || 'stop_control/state_corrupt'}) and every stop-control route is failing closed (503). No state is shown and no action was applied.${serverMessage ? ` Runtime: ${serverMessage}` : ''}` };
+  }
+  if (status === 401) return { ...base, kind: 'owner', message: 'Owner-only: sign in with the instance owner account to read or change stop control. No state is shown and no request was sent.' };
+  if (status === 403) return { ...base, kind: 'owner', message: 'Owner-only: this signed-in account is not the instance owner. Stop control is hidden and no request was sent.' };
+  if (status === 503) return { ...base, kind: 'unavailable', message: `Stop control is unavailable (503${code ? ` · ${code}` : ''}). ${serverMessage || 'The runtime state could not be read.'}` };
+  if (code === 'stop/reauthorization-stale') return { ...base, kind: 'conflict', message: `The resume digest is stale: the stop-control state changed after this preview. Take a new preview; nothing was resumed.${serverMessage ? ` Runtime: ${serverMessage}` : ''}` };
+  if (code === 'stop/reauthorization-expired') return { ...base, kind: 'conflict', message: 'The reauthorization expiry you entered has passed. Enter a fresh record (and take a fresh preview) before trying again; nothing was resumed.' };
+  if (code === 'stop/reauthorization-not-fresh') return { ...base, kind: 'conflict', message: 'The reauthorization grantedAt is before the latest stop request. A fresh reauthorization is required; nothing was resumed.' };
+  if (code === 'stop/resume-blocked') return { ...base, kind: 'conflict', message: 'Resume is blocked. Finish or reconcile the remaining tasks and effects, then take a new preview. Nothing was resumed.' };
+  if (code === 'stop/reauthorization-required') return { ...base, kind: 'invalid', message: 'A reauthorization record (id, grantedAt, expiresAt and the current preview digest) is required. Nothing was resumed.' };
+  if (code === 'stop/confirmation-required') return { ...base, kind: 'invalid', message: 'Explicit confirmation (confirm:true) is required. Nothing was resumed.' };
+  if (status === 409) return { ...base, kind: 'conflict', message: `${label} was refused by the runtime (409${code ? ` · ${code}` : ''}). ${serverMessage || 'The change was not applied.'}` };
+  if (status === 400) return { ...base, kind: 'invalid', message: `${label} was rejected as invalid input (400${code ? ` · ${code}` : ''}). ${serverMessage || 'The request was not applied.'}` };
+  if (status >= 500) return { ...base, kind: 'error', message: `${label} failed on the runtime (${status}${code ? ` · ${code}` : ''}). ${serverMessage || 'No detail was returned.'}` };
+  if (status) return { ...base, kind: 'error', message: `${label} failed (${status}${code ? ` · ${code}` : ''}). ${serverMessage || 'No detail was returned.'}` };
+  return { ...base, kind: 'network', message: `${label} could not reach the local runtime. ${serverMessage || 'Check that it is running, then retry.'}` };
+}
+
+function v7StopErrorBoxHtml(error, key) {
+  const kind = error?.kind || 'error';
+  const title = kind === 'owner' ? 'Owner-only'
+    : kind === 'corrupt' ? 'Stop-control state failed its integrity check'
+      : kind === 'conflict' ? 'The runtime refused the change'
+        : kind === 'invalid' ? 'Stop-control input rejected'
+          : kind === 'unavailable' ? 'Stop control unavailable'
+            : kind === 'invalid-response' ? 'Unexpected runtime response'
+              : kind === 'network' ? 'Local runtime unreachable'
+                : 'Stop-control request failed';
+  return `<div class="v7-alert" role="alert" data-v7stop-error="${esc(key)}" data-v7stop-error-kind="${esc(kind)}"${error?.status ? ` data-v7stop-error-status="${esc(String(error.status))}"` : ''}${error?.code ? ` data-v7stop-error-code="${esc(error.code)}"` : ''}><strong>${esc(title)}.</strong> ${esc(error?.message || 'The request failed.')}${error?.detailsText ? `<div class="muted small" data-v7stop-error-details="1">${esc(error.detailsText)}</div>` : ''}</div>`;
+}
+
+// Only the real runtime shapes are painted as live state. Anything else is
+// treated as unavailable: the page never guesses a display label.
+function v7StopCheckedView(raw) {
+  if (!v7IsRecord(raw) || !v7IsRecord(raw.view)) return null;
+  const view = raw.view;
+  if (view.schema !== V7_STOP_VIEW_SCHEMA) return null;
+  if (typeof view.display !== 'string' || typeof view.label !== 'string' || typeof view.stopped !== 'boolean') return null;
+  if (typeof view.revision !== 'number' || !Number.isFinite(view.revision)) return null;
+  if (!Array.isArray(view.activeBarriers) || !Array.isArray(view.resumeBlockers)) return null;
+  if (!Array.isArray(view.activeBarrierIds) || !Array.isArray(view.unresolvedTaskIds)) return null;
+  if (!Array.isArray(view.unresolvedEffectIds) || !v7IsRecord(view.tasks) || !v7IsRecord(view.acknowledgments) || !v7IsRecord(view.effects)) return null;
+  return view;
+}
+function v7StopCheckedPreview(raw) {
+  if (!v7IsRecord(raw)) return null;
+  if (raw.schema !== V7_STOP_PREVIEW_SCHEMA) return null;
+  if (typeof raw.allowed !== 'boolean' || !Array.isArray(raw.blockers)) return null;
+  if (!Array.isArray(raw.activeBarrierIds) || typeof raw.stateRevision !== 'number') return null;
+  return raw;
+}
+
+function v7StopBarrierDeadlineHtml(barrier) {
+  const signalIds = Array.isArray(barrier?.signalIds) ? barrier.signalIds : [];
+  if (signalIds.length === 0) return 'No cancel signals, so no acknowledgement deadline (pause or drain).';
+  const s = settingsV7StopUi;
+  const lr = s.lastResult;
+  if (lr && lr.kind === 'request' && lr.barrierId === barrier.id && Array.isArray(lr.signals) && lr.signals.length) {
+    const deadlines = lr.signals.map((sig) => Number(sig.deadlineAtMs)).filter((n) => Number.isFinite(n));
+    if (deadlines.length) return `acknowledgement deadline ${esc(v7StopFmtEpochMs(Math.max(...deadlines)))} from the last request response (${esc(String(lr.signals.length))} signal(s))`;
+  }
+  return 'Not exposed by GET status — the runtime sets a per-signal acknowledgement deadline in the POST request response.';
+}
+
+function v7StopFlowHtml(view) {
+  const barriers = Array.isArray(view.activeBarriers) ? view.activeBarriers : [];
+  const kindMeta = v7StopKindMeta;
+  const rows = barriers.map((barrier) => {
+    const kind = String(barrier.kind || '');
+    const meta = kindMeta(kind);
+    const scopeText = v7StopScopeText(barrier.scope);
+    const reason = typeof barrier.reason === 'string' && barrier.reason ? barrier.reason : '';
+    const signalIds = Array.isArray(barrier.signalIds) ? barrier.signalIds : [];
+    return `<div class="v7-row v7stop-barrier" data-v7stop-barrier="${esc(String(barrier.id || ''))}" data-v7stop-barrier-kind="${esc(kind)}">
+      <div class="v7-row-head"><strong>${esc(meta.label)} barrier</strong><span class="badge neutral">${esc(kind)}</span><code>${esc(String(barrier.id || ''))}</code></div>
+      <p class="muted small" data-v7stop-kind-meaning="${esc(kind)}">${esc(meta.text)}</p>
+      <dl class="v7-dl">
+        <dt>Scope</dt><dd data-v7stop-barrier-scope="1"><code>${esc(scopeText)}</code></dd>
+        <dt>Reason</dt><dd data-v7stop-barrier-reason="1">${reason ? esc(reason) : '<span class="muted">No reason recorded.</span>'}</dd>
+        <dt>Requested</dt><dd><code dir="ltr">${esc(String(barrier.requestedAt || 'not reported'))}</code></dd>
+        <dt>Signalled</dt><dd>${barrier.signaledAt ? `<code dir="ltr">${esc(String(barrier.signaledAt))}</code>` : 'not yet signalled'}</dd>
+        <dt>Signals</dt><dd><code>${esc(String(signalIds.length))}</code>${signalIds.length ? ` — ${signalIds.map((id) => `<code>${esc(String(id))}</code>`).join(', ')}` : ''}</dd>
+        <dt>Ack deadline</dt><dd data-v7stop-barrier-deadline="1">${v7StopBarrierDeadlineHtml(barrier)}</dd>
+      </dl>
+      <div class="v7-toolbar"><button type="button" class="btn small" data-v7stop-preview="${esc(String(barrier.id || ''))}"${settingsV7StopUi.busy || settingsV7StopUi.previewLoading ? ' disabled' : ''}>Preview resume for this barrier…</button></div>
+    </div>`;
+  }).join('');
+  return `<div class="v7stop-flow" data-v7stop-barriers="1">
+    <div class="v7-subhead">Active barriers (${barriers.length})</div>
+    ${rows || '<div class="v7-idle muted small" data-v7stop-no-barriers="1">No active stop barrier. The stop-control ledger is not blocking admission.</div>'}
+  </div>`;
+}
+
+function v7StopCountsHtml(view) {
+  const tasks = v7IsRecord(view.tasks) ? view.tasks : {};
+  const acks = v7IsRecord(view.acknowledgments) ? view.acknowledgments : {};
+  const effects = v7IsRecord(view.effects) ? view.effects : {};
+  const taskIds = Array.isArray(view.unresolvedTaskIds) ? view.unresolvedTaskIds : [];
+  const ackTaskIds = Array.isArray(view.unresolvedAckTaskIds) ? view.unresolvedAckTaskIds : [];
+  const workerIds = Array.isArray(view.unresolvedWorkerIds) ? view.unresolvedWorkerIds : [];
+  const effectIds = Array.isArray(view.unresolvedEffectIds) ? view.unresolvedEffectIds : [];
+  const taskList = taskIds.length
+    ? `<div class="v7-subhead">Unresolved active task ids (${taskIds.length})</div><ul class="v7-compact-list" data-v7stop-unresolved-task-ids="1">${taskIds.map((id) => `<li><code>${esc(String(id))}</code> <button type="button" class="btn small ghost" data-v7stop-pick-task="${esc(String(id))}">Use this task id</button></li>`).join('')}</ul>`
+    : '<div class="muted small">No active task is unresolved in the covered scope.</div>';
+  const ackList = ackTaskIds.length
+    ? `<div class="v7-subhead">Tasks whose latest acknowledgement is not acknowledged (${ackTaskIds.length})</div><ul class="v7-compact-list" data-v7stop-unresolved-ack-task-ids="1">${ackTaskIds.map((id) => `<li><code>${esc(String(id))}</code></li>`).join('')}</ul>`
+    : '';
+  const workerList = workerIds.length
+    ? `<div class="muted small" data-v7stop-unresolved-worker-ids="1">Unresolved worker ids: ${workerIds.map((id) => `<code>${esc(String(id))}</code>`).join(', ')}</div>`
+    : '';
+  const effectList = effectIds.length
+    ? `<div class="v7-subhead">Unresolved effect ids (${effectIds.length})</div><ul class="v7-compact-list" data-v7stop-unresolved-effect-ids="1">${effectIds.map((id) => `<li><code>${esc(String(id))}</code> <button type="button" class="btn small ghost" data-v7stop-pick-effect="${esc(String(id))}">Use this effect id</button></li>`).join('')}</ul>`
+    : '<div class="muted small">No unresolved effect (pending or unknown without reconciliation) in the covered scope.</div>';
+  return `<div class="v7-grid v7stop-counts-grid">
+    <div class="v7-metric" data-v7stop-tasks="1">
+      <div class="v7-metric-head"><strong>Tasks in scope</strong></div>
+      <div class="v7stop-counts">
+        ${v7StopCountRow('tasks.total', 'Total', tasks.total)}
+        ${v7StopCountRow('tasks.active', 'Active', tasks.active)}
+        ${v7StopCountRow('tasks.terminal', 'Terminal', tasks.terminal)}
+        ${v7StopCountRow('tasks.completed', 'Completed', tasks.completed)}
+        ${v7StopCountRow('tasks.failed', 'Failed', tasks.failed)}
+        ${v7StopCountRow('tasks.cancelled', 'Cancelled', tasks.cancelled)}
+      </div>
+      ${taskList}
+    </div>
+    <div class="v7-metric" data-v7stop-acks="1">
+      <div class="v7-metric-head"><strong>Acknowledgements</strong></div>
+      <div class="v7stop-counts">
+        ${v7StopCountRow('acks.pending', 'Pending', acks.pending)}
+        ${v7StopCountRow('acks.acknowledged', 'Acknowledged', acks.acknowledged)}
+        ${v7StopCountRow('acks.unsupported', 'Unsupported', acks.unsupported)}
+        ${v7StopCountRow('acks.stillRunning', 'Still running', acks.stillRunning)}
+        ${v7StopCountRow('acks.unknown', 'Unknown (incl. timed_out)', acks.unknown)}
+        ${v7StopCountRow('acks.total', 'Total signalled tasks', acks.total)}
+      </div>
+      <p class="muted small">An acknowledgement never marks a task terminal on its own. timed_out is classified as unknown; pending, unsupported, still_running and unknown keep the task unresolved and are never shown as Stopped.</p>
+      ${ackList}${workerList}
+    </div>
+    <div class="v7-metric" data-v7stop-effects="1">
+      <div class="v7-metric-head"><strong>Effects</strong></div>
+      <div class="v7stop-counts">
+        ${v7StopCountRow('effects.total', 'Total', effects.total)}
+        ${v7StopCountRow('effects.unresolved', 'Unresolved', effects.unresolved)}
+        ${v7StopCountRow('effects.pending', 'Pending', effects.pending)}
+        ${v7StopCountRow('effects.unknown', 'Unknown', effects.unknown)}
+        ${v7StopCountRow('effects.completed', 'Completed (irreversible)', effects.completed)}
+        ${v7StopCountRow('effects.none', 'None', effects.none)}
+        ${v7StopCountRow('effects.reconciled', 'Reconciled', effects.reconciled)}
+      </div>
+      <p class="muted small">Effects are caller-declared. none and completed are resolved; completed is irreversible and is never reversed. pending/unknown block Stopped and resume until reconciled with explicit evidence.</p>
+      ${effectList}
+    </div>
+  </div>`;
+}
+
+function v7StopBlockersHtml(view) {
+  const barriers = Array.isArray(view.activeBarrierIds) ? view.activeBarrierIds : [];
+  if (barriers.length === 0) return '';
+  const blockers = Array.isArray(view.resumeBlockers) ? view.resumeBlockers : [];
+  if (view.canResume === true && blockers.length === 0) {
+    return `<div class="v7-notice" role="status" data-v7stop-can-resume="true">The runtime reports no resume blockers for the active barrier(s). Take a preview to obtain the current resume digest; the digest is bound to revision ${esc(String(view.revision))}.</div>`;
+  }
+  return `<div class="v7-alert" role="status" data-v7stop-can-resume="false" data-v7stop-blockers="1"><strong>Resume is blocked by the runtime.</strong><ul class="v7-compact-list">${blockers.map((blocker) => {
+    const ids = [];
+    if (Array.isArray(blocker?.taskIds)) ids.push(...blocker.taskIds.map(String));
+    if (Array.isArray(blocker?.effectIds)) ids.push(...blocker.effectIds.map(String));
+    return `<li><code>${esc(String(blocker?.code || 'blocker'))}</code> — ${esc(String(blocker?.message || ''))}${ids.length ? ` <code>${esc(ids.join(', '))}</code>` : ''}</li>`;
+  }).join('')}</ul></div>`;
+}
+
+function v7StopRequestFormHtml() {
+  const s = settingsV7StopUi;
+  const f = s.fields;
+  const busy = Boolean(s.busy || s.loading);
+  const kind = V7_STOP_KINDS.includes(String(f.kind)) ? String(f.kind) : 'pause';
+  const emergency = kind === 'emergency';
+  const scopeType = emergency ? 'global' : (V7_STOP_SCOPE_TYPES.includes(String(f.scopeType)) ? String(f.scopeType) : 'global');
+  const scopeDisabled = emergency || scopeType === 'global';
+  const label = v7StopKindLabel(kind);
+  const buttonText = kind === 'cancel' || kind === 'emergency' ? `Review ${label.toLowerCase()} request…` : `Request ${label.toLowerCase()}`;
+  const scopeNote = emergency
+    ? 'Emergency is always global: the runtime ignores any other scope and supersedes every active barrier.'
+    : scopeType === 'global'
+      ? 'Global covers every scope and every task.'
+      : `Only tasks whose recorded scope carries this exact ${scopeType} id are covered (exact match; no hierarchy inference).`;
+  return `<section class="v7stop-form" data-v7stop-request-form="1" aria-labelledby="v7stop-request-title">
+    <div class="v7-subhead" id="v7stop-request-title">Request a stop barrier</div>
+    <div class="v7stop-kind-grid" data-v7stop-kind-legend="1">
+      ${V7_STOP_KINDS.map((k) => { const meta = v7StopKindMeta(k); return `<div class="v7stop-kind${k === kind ? ' is-selected' : ''}" data-v7stop-kind-card="${esc(k)}"><strong>${esc(meta.label)}</strong><span class="muted small">${esc(meta.text)}</span></div>`; }).join('')}
+    </div>
+    <div class="v7-limit-form v7stop-form-grid">
+      <label class="v7-field" for="v7stop-kind">Kind
+        <select id="v7stop-kind" class="select" data-v7stop-field="kind"${busy ? ' disabled' : ''}>${v7StopOptionsHtml(V7_STOP_KINDS.map((k) => ({ value: k, label: v7StopKindLabel(k) })), kind)}</select>
+      </label>
+      <label class="v7-field" for="v7stop-scope-type">Scope type
+        <select id="v7stop-scope-type" class="select" data-v7stop-field="scopeType"${busy || emergency ? ' disabled' : ''}>${v7StopOptionsHtml(V7_STOP_SCOPE_TYPES, scopeType)}</select>
+      </label>
+      <label class="v7-field" for="v7stop-scope-id">Scope id
+        <input id="v7stop-scope-id" class="input" data-v7stop-field="scopeId" autocomplete="off" value="${esc(String(f.scopeId || ''))}" placeholder="exact workspace / project / agent / task id"${scopeDisabled ? ' disabled' : ''} />
+      </label>
+      <label class="v7-field" for="v7stop-reason">Reason (optional)
+        <input id="v7stop-reason" class="input" data-v7stop-field="reason" maxlength="2000" autocomplete="off" value="${esc(String(f.reason || ''))}" />
+      </label>
+      <label class="v7-field" for="v7stop-deadline">Ack deadline in ms (optional)
+        <input id="v7stop-deadline" class="input" type="number" min="1" step="1" data-v7stop-field="deadlineMs" value="${esc(String(f.deadlineMs || ''))}" placeholder="runtime default (30000)" />
+      </label>
+    </div>
+    <p class="muted small" data-v7stop-scope-note="1">${esc(scopeNote)}</p>
+    <div class="v7-form-actions">
+      <button type="button" class="btn danger" id="v7stop-request-btn" data-v7stop-request${busy ? ' disabled' : ''}>${esc(buttonText)}</button>
+      <span class="muted small">Cancel and emergency always open a step-up confirmation before any request is sent. Pause and drain send the request directly. Nothing is sent by reading this page or opening help.</span>
+    </div>
+  </section>`;
+}
+
+function v7StopTaskFormsHtml() {
+  const s = settingsV7StopUi;
+  const f = s.fields;
+  const busy = Boolean(s.busy || s.loading);
+  return `<section class="v7stop-form" data-v7stop-task-forms="1" aria-labelledby="v7stop-task-forms-title">
+    <div class="v7-subhead" id="v7stop-task-forms-title">Task acknowledgement &amp; outcome</div>
+    <label class="v7-field" for="v7stop-task-id">Task id (use the buttons above or paste the exact id)
+      <input id="v7stop-task-id" class="input" data-v7stop-field="taskId" autocomplete="off" dir="ltr" value="${esc(String(f.taskId || ''))}" placeholder="prompt:&lt;promptRunId&gt;:&lt;attempt&gt;" />
+    </label>
+    <div class="v7-limit-form v7stop-form-grid">
+      <label class="v7-field" for="v7stop-ack-state">Acknowledgement state
+        <select id="v7stop-ack-state" class="select" data-v7stop-field="ackState">${v7StopOptionsHtml(V7_STOP_ACK_STATES, f.ackState)}</select>
+      </label>
+      <label class="v7-field" for="v7stop-ack-note">Note (optional)
+        <input id="v7stop-ack-note" class="input" data-v7stop-field="ackNote" maxlength="2000" autocomplete="off" value="${esc(String(f.ackNote || ''))}" />
+      </label>
+      <div class="v7-form-actions">
+        <button type="button" class="btn" id="v7stop-ack-btn" data-v7stop-ack${busy ? ' disabled' : ''}>Record acknowledgement</button>
+      </div>
+    </div>
+    <p class="muted small">Acknowledged means the worker accepted the cooperative cancel request — it does not by itself mean the task stopped. Choose unsupported / still_running / unknown honestly; a pending or unknown acknowledgement never shows Stopped.</p>
+    <div class="v7-limit-form v7stop-form-grid">
+      <label class="v7-field" for="v7stop-outcome">Terminal outcome
+        <select id="v7stop-outcome" class="select" data-v7stop-field="outcome">${v7StopOptionsHtml(V7_STOP_OUTCOMES, f.outcome)}</select>
+      </label>
+      <div class="v7-form-actions">
+        <button type="button" class="btn" id="v7stop-outcome-btn" data-v7stop-outcome${busy ? ' disabled' : ''}>Record outcome for the task id above</button>
+      </div>
+    </div>
+    <p class="muted small">An outcome is your explicit report of what actually happened to the task. It is not inferred from an acknowledgement, and the runtime stays honest until you report it.</p>
+  </section>`;
+}
+
+function v7StopEffectFormsHtml() {
+  const s = settingsV7StopUi;
+  const f = s.fields;
+  const busy = Boolean(s.busy || s.loading);
+  return `<section class="v7stop-form" data-v7stop-effect-forms="1" aria-labelledby="v7stop-effect-forms-title">
+    <div class="v7-subhead" id="v7stop-effect-forms-title">Declared effects &amp; reconciliation</div>
+    <label class="v7-field" for="v7stop-effect-id">Effect id (use the buttons above or paste the exact id)
+      <input id="v7stop-effect-id" class="input" data-v7stop-field="effectId" autocomplete="off" dir="ltr" value="${esc(String(f.effectId || ''))}" />
+    </label>
+    <div class="v7-limit-form v7stop-form-grid">
+      <label class="v7-field" for="v7stop-classification">Classification
+        <select id="v7stop-classification" class="select" data-v7stop-field="classification">${v7StopOptionsHtml(V7_STOP_EFFECT_CLASSIFICATIONS, f.classification)}</select>
+      </label>
+      <label class="v7-field" for="v7stop-effect-label">Label (optional)
+        <input id="v7stop-effect-label" class="input" data-v7stop-field="effectLabel" maxlength="2000" autocomplete="off" value="${esc(String(f.effectLabel || ''))}" />
+      </label>
+      <div class="v7-form-actions">
+        <button type="button" class="btn" id="v7stop-effect-btn" data-v7stop-effect${busy ? ' disabled' : ''}>Record declared effect for the task id above</button>
+      </div>
+    </div>
+    <p class="muted small">Effects are caller-declared; the runtime never discovers a provider write. none and completed resolve (completed is irreversible and is never reversed); pending and unknown block Stopped and resume until reconciled.</p>
+    <div class="v7-limit-form v7stop-form-grid">
+      <label class="v7-field" for="v7stop-reconcile-outcome">Reconciliation outcome
+        <select id="v7stop-reconcile-outcome" class="select" data-v7stop-field="reconcileOutcome">${v7StopOptionsHtml(V7_STOP_RECONCILE_OUTCOMES, f.reconcileOutcome)}</select>
+      </label>
+      <label class="v7-field v7stop-field-wide" for="v7stop-evidence">Evidence (required — what you observed and where)
+        <textarea id="v7stop-evidence" class="input" data-v7stop-field="evidence" rows="2" maxlength="2000" autocomplete="off">${esc(String(f.evidence || ''))}</textarea>
+      </label>
+      <div class="v7-form-actions">
+        <button type="button" class="btn" id="v7stop-reconcile-btn" data-v7stop-reconcile${busy ? ' disabled' : ''}>Reconcile this effect with the evidence</button>
+      </div>
+    </div>
+    <p class="muted small">The runtime records the evidence you enter; it does not verify the provider write. Only pending or unknown effects can be reconciled. completed effects are irreversible.</p>
+  </section>`;
+}
+
+function v7StopPreviewHtml() {
+  const s = settingsV7StopUi;
+  const p = s.preview;
+  let html = '';
+  if (s.previewLoading) html += '<div class="v7-loading" role="status" data-v7stop-preview-loading="1">Requesting a non-mutating resume preview…</div>';
+  if (s.previewError) html += v7StopErrorBoxHtml(s.previewError, 'preview');
+  if (s.previewNotice) html += `<div class="v7-alert" role="status" data-v7stop-preview-notice="1">${esc(s.previewNotice)}</div>`;
+  if (!p) return html;
+  const blockers = Array.isArray(p.blockers) ? p.blockers : [];
+  const current = !s.status || p.stateRevision === s.status.revision;
+  const blockerRows = blockers.map((blocker) => {
+    const ids = [];
+    if (Array.isArray(blocker?.taskIds)) ids.push(...blocker.taskIds.map(String));
+    if (Array.isArray(blocker?.effectIds)) ids.push(...blocker.effectIds.map(String));
+    return `<li><code>${esc(String(blocker?.code || 'blocker'))}</code> — ${esc(String(blocker?.message || ''))}${ids.length ? ` <code>${esc(ids.join(', '))}</code>` : ''}</li>`;
+  }).join('');
+  const reqs = Array.isArray(p.requirements) ? p.requirements : [];
+  html += `<div class="v7stop-preview" data-v7stop-preview="1" data-v7stop-preview-allowed="${p.allowed === true ? 'true' : 'false'}" data-v7stop-preview-current="${current ? 'true' : 'false'}">
+    <div class="v7-row">
+      <div class="v7-row-head"><strong>Resume preview</strong><span class="badge ${p.allowed === true ? 'green' : 'red'}">${p.allowed === true ? 'allowed' : 'blocked'}</span><span class="muted small">state revision ${esc(String(p.stateRevision))} · preview at ${esc(String(p.at || 'not reported'))}</span></div>
+      <dl class="v7-dl">
+        <dt>Allowed</dt><dd data-v7stop-preview-allowed-text="1">${p.allowed === true ? 'true' : 'false'}</dd>
+        <dt>Barriers</dt><dd>${esc(v7StopIdListText(p.activeBarrierIds))}</dd>
+        <dt>Kinds</dt><dd>${esc(v7StopIdListText(p.barrierKinds))}</dd>
+        <dt>Resume digest</dt><dd><code data-v7stop-digest="1" dir="ltr">${esc(String(p.resumeToken || 'none'))}</code></dd>
+        <dt>Blockers</dt><dd data-v7stop-preview-blockers="1">${blockers.length ? `<ul class="v7-compact-list">${blockerRows}</ul>` : 'none'}</dd>
+        <dt>Blocking task ids</dt><dd>${esc(v7StopIdListText(p.blockingTaskIds))}</dd>
+        <dt>Blocking effect ids</dt><dd>${esc(v7StopIdListText(p.blockingEffectIds))}</dd>
+        <dt>Unresolved task ids</dt><dd>${esc(v7StopIdListText(p.unresolvedTaskIds))}</dd>
+        <dt>Unresolved effect ids</dt><dd>${esc(v7StopIdListText(p.unresolvedEffectIds))}</dd>
+        <dt>Irreversible effect ids</dt><dd>${esc(v7StopIdListText(p.irreversibleEffectIds))}</dd>
+        <dt>Reverses completed effects</dt><dd>${p.reversesCompletedEffects === true ? 'true' : 'false'}</dd>
+        <dt>Restarts cancelled work</dt><dd>${p.restartsCancelledWork === true ? 'true' : 'false'}</dd>
+        <dt>Requirements</dt><dd>${esc(reqs.map((r) => String(r?.code || '')).filter(Boolean).join(', ') || 'not reported')}</dd>
+      </dl>
+    </div>
+  </div>`;
+  if (p.allowed !== true) {
+    html += '<p class="muted small" data-v7stop-resume-unavailable="1">Resume stays unavailable while the preview reports allowed=false. Finish or reconcile the blockers shown, then take a new preview.</p>';
+  } else if (!current) {
+    html += '<p class="muted small" data-v7stop-resume-unavailable="1">This preview belongs to another state revision. Take a fresh preview before resuming.</p>';
+  } else {
+    html += v7StopResumeFormHtml();
+  }
+  return html;
+}
+
+function v7StopResumeFormHtml() {
+  const s = settingsV7StopUi;
+  const f = s.fields;
+  const busy = Boolean(s.busy || s.loading);
+  const revision = s.preview && typeof s.preview.stateRevision === 'number' ? s.preview.stateRevision : '';
+  return `<fieldset class="v7stop-form v7stop-fieldset" data-v7stop-resume-form="1">
+    <legend class="v7-subhead">Resume — confirm and fresh reauthorization</legend>
+    <p class="muted small">Resume only lifts the released barrier(s). It never restarts cancelled work and never reverses completed effects. Enter a FRESH reauthorization record yourself — this page never fills the id, the times or the digest for you, and never generates one.</p>
+    <div class="v7-limit-form v7stop-form-grid">
+      <label class="v7-field" for="v7stop-reauth-id">Reauthorization id (required)
+        <input id="v7stop-reauth-id" class="input" data-v7stop-field="reauthId" autocomplete="off" maxlength="240" value="${esc(String(f.reauthId || ''))}" />
+      </label>
+      <label class="v7-field" for="v7stop-reauth-granted">Granted at — local time (required)
+        <input id="v7stop-reauth-granted" class="input" type="datetime-local" data-v7stop-field="reauthGrantedAt" value="${esc(String(f.reauthGrantedAt || ''))}" />
+      </label>
+      <label class="v7-field" for="v7stop-reauth-expires">Expires at — local time (required)
+        <input id="v7stop-reauth-expires" class="input" type="datetime-local" data-v7stop-field="reauthExpiresAt" value="${esc(String(f.reauthExpiresAt || ''))}" />
+      </label>
+      <label class="v7-field v7stop-field-wide" for="v7stop-reauth-digest">Current preview digest (required)
+        <input id="v7stop-reauth-digest" class="input" data-v7stop-field="reauthDigest" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(String(f.reauthDigest || ''))}" placeholder="paste the resume digest shown by the preview above" />
+      </label>
+      <label class="v7-field v7stop-field-wide" for="v7stop-resume-reason">Reason (optional)
+        <input id="v7stop-resume-reason" class="input" data-v7stop-field="resumeReason" maxlength="2000" autocomplete="off" value="${esc(String(f.resumeReason || ''))}" />
+      </label>
+      <label class="v7stop-check v7-field-wide" for="v7stop-resume-confirm"><input type="checkbox" id="v7stop-resume-confirm" data-v7stop-field="resumeConfirm"${f.resumeConfirm === true ? ' checked' : ''} /> <span>I explicitly confirm this resume of the previewed barrier(s) at state revision ${esc(String(revision))}.</span></label>
+      <div class="v7-form-actions">
+        <button type="button" class="btn danger" id="v7stop-resume-btn" data-v7stop-resume${busy ? ' disabled' : ''}>Review resume and confirm…</button>
+      </div>
+    </div>
+  </fieldset>`;
+}
+
+function v7StopCapabilitiesHtml(view) {
+  const caps = v7IsRecord(view.capabilities) ? view.capabilities : {};
+  const total = v7IsRecord(view.totals) ? view.totals : {};
+  return `<details class="v7-details" data-v7stop-meta="1"><summary>Runtime metadata, capabilities and totals</summary>
+    <dl class="v7-dl">
+      <dt>Worker / runtime</dt><dd><code>${esc(String(settingsV7StopUi.meta?.workerId || 'not reported'))}</code> (workerId reported by the runtime)</dd>
+      <dt>Kills OS processes</dt><dd>${caps.killsProcesses === true ? 'true' : 'false'}</dd>
+      <dt>Signals OS processes</dt><dd>${caps.signalsOsProcesses === true ? 'true' : 'false'}</dd>
+      <dt>Sends worker signals</dt><dd>${caps.sendsWorkerSignals === true ? 'true' : 'false'}</dd>
+      <dt>Requires worker ack</dt><dd>${caps.requiresWorkerAck === true ? 'true' : 'false'}</dd>
+      <dt>Persist before signals</dt><dd>${caps.requiresPersistBeforeSignals === true ? 'true' : 'false'}</dd>
+      <dt>Reverses completed effects</dt><dd>${caps.reversesCompletedEffects === true ? 'true' : 'false'}</dd>
+      <dt>Restarts cancelled work</dt><dd>${caps.restartsCancelledWork === true ? 'true' : 'false'}</dd>
+      <dt>State key / schema</dt><dd><code>${esc(String(settingsV7StopUi.meta?.stateKey || 'not reported'))}</code> · <code>${esc(String(settingsV7StopUi.meta?.stateSchema || 'not reported'))}</code></dd>
+      <dt>Ledger totals</dt><dd>tasks ${esc(v7FmtInt(total.tasks))} · active ${esc(v7FmtInt(total.activeTasks))} · unresolved effects ${esc(v7FmtInt(total.unresolvedEffects))} · barriers ${esc(v7FmtInt(total.barriers))} · signals ${esc(v7FmtInt(total.signals))}</dd>
+      <dt>Integrity</dt><dd>${esc(String(settingsV7StopUi.meta?.integrity || 'not reported'))}</dd>
+      <dt>Transport</dt><dd>${esc(String(settingsV7StopUi.meta?.transport || 'not reported'))}</dd>
+    </dl>
+  </details>`;
+}
+
+function v7StopStatusViewHtml(view) {
+  const s = settingsV7StopUi;
+  const display = String(view.display || 'unknown');
+  const stopped = view.stopped === true;
+  const label = typeof view.label === 'string' && view.label ? view.label : display;
+  const stateNotes = {
+    active: 'No active stop barrier is recorded. Work admission is not blocked by this stop-control ledger.',
+    paused: 'Admission hold in the covered scope; active work keeps running untouched. Pause never shows Stopped.',
+    draining: 'No new work is admitted and no cancel signal is sent; waiting for active tasks in scope to finish and effects to be resolved.',
+    stopping: 'A cancel/emergency barrier is active and at least one task is still active (or its acknowledgement is pending/unknown). The runtime does not report Stopped.',
+    reconciling: 'No active tasks remain, but unresolved effects must be reconciled before the runtime can report Stopped.',
+    stopped: 'The runtime reports zero active tasks and zero unresolved effects for the covered scope.',
+  };
+  const stateNote = stateNotes[display] || 'Unrecognised display value reported by the runtime; no interpretation is added.';
+  const barriers = Array.isArray(view.activeBarrierIds) ? view.activeBarrierIds : [];
+  const previewDisabled = Boolean(s.busy || s.previewLoading);
+  const sweepDisabled = Boolean(s.busy);
+  return `<div class="v7stop-status" data-v7stop-view="1" data-v7stop-display="${esc(display)}" data-v7stop-stopped="${stopped ? 'true' : 'false'}">
+    <div class="v7-kpi-grid v7stop-kpis">
+      <div class="v7-kpi v7stop-display-kpi" data-v7stop-display-kpi="1">
+        <span class="muted small">Runtime display (server-derived)</span>
+        <strong data-v7stop-label="1">${esc(label)}</strong>
+        <span class="muted small">display <code>${esc(display)}</code> · stopped <code data-v7stop-stopped-text="1">${stopped ? 'true' : 'false'}</code></span>
+      </div>
+      <div class="v7-kpi"><span class="muted small">Ledger revision</span><strong>${esc(String(view.revision))}</strong><span class="muted small">at ${esc(String(view.at || 'not reported'))}</span></div>
+      <div class="v7-kpi"><span class="muted small">Active barriers</span><strong>${esc(String(barriers.length))}</strong><span class="muted small">${esc(Array.isArray(view.barrierKinds) && view.barrierKinds.length ? view.barrierKinds.join(', ') : 'none')}</span></div>
+      <div class="v7-kpi"><span class="muted small">Active tasks / unresolved effects</span><strong>${esc(v7FmtInt(view.tasks?.active))} / ${esc(v7FmtInt(view.effects?.unresolved))}</strong><span class="muted small">canResume ${view.canResume === true ? 'true' : 'false'}</span></div>
+    </div>
+    <p class="small v7stop-state-note" data-v7stop-state-note="1"><strong>${display === 'stopped' ? 'Stopped' : 'Not Stopped'}.</strong> ${esc(stateNote)}</p>
+    <p class="muted small" data-v7stop-honesty="1">The label above is the runtime view verbatim. This page never synthesises Stopped: pending or unknown acknowledgements, active tasks and unresolved (pending/unknown) effects keep the runtime label honest. Transport is cooperative only — no OS process is killed and no pid is signalled.</p>
+    ${v7StopFlowHtml(view)}
+    ${v7StopCountsHtml(view)}
+    ${v7StopBlockersHtml(view)}
+    <div class="v7-toolbar" data-v7stop-preview-toolbar="1">
+      ${barriers.length ? `<button type="button" class="btn" id="v7stop-preview-btn" data-v7stop-preview="all"${previewDisabled ? ' disabled' : ''}>Preview safe resume for all active barriers…</button>` : ''}
+      <button type="button" class="btn" id="v7stop-sweep-btn" data-v7stop-sweep${sweepDisabled ? ' disabled' : ''}>Sweep overdue signals</button>
+      <span class="muted small">Sweep promotes overdue pending signals to timed_out (view class unknown) and retries undelivered signals. It never marks a task terminal.</span>
+    </div>
+    ${v7StopPreviewHtml()}
+    ${v7StopRequestFormHtml()}
+    ${v7StopTaskFormsHtml()}
+    ${v7StopEffectFormsHtml()}
+    ${v7StopCapabilitiesHtml(view)}
+  </div>`;
+}
+
+function v7StopSectionHtml() {
+  const s = settingsV7StopUi;
+  const toolbar = `<div class="v7-toolbar" data-v7stop-toolbar="1">
+    <button type="button" class="btn" id="v7stop-refresh-btn" data-v7stop-refresh${s.loading ? ' disabled' : ''}>${s.loading ? 'Checking…' : s.loaded ? 'Refresh stop-control status' : 'Check stop control status'}</button>
+    <span class="muted small" data-v7stop-loaded-at="1">Last read by this page: ${esc(s.loadedAt ? v7FmtWhen(s.loadedAt) : 'never')}${s.loading ? ' · reading…' : ''}</span>
+  </div>`;
+  const errorHtml = s.error ? v7StopErrorBoxHtml(s.error, 'status') : '';
+  const actionHtml = `${s.actionError ? v7StopErrorBoxHtml(s.actionError, 'action') : ''}${s.actionWarning ? `<div class="v7-alert" role="alert" data-v7stop-action-warning="1"><strong>Partial result.</strong> ${esc(s.actionWarning)}</div>` : ''}${s.actionNotice ? `<div class="v7-notice" role="status" data-v7stop-action-notice="1">${esc(s.actionNotice)}</div>` : ''}`;
+  const lastSignals = s.lastResult && Array.isArray(s.lastResult.signals) && s.lastResult.signals.length
+    ? `<div class="v7-row" data-v7stop-last-signals="1"><div class="v7-row-head"><strong>Last request signals</strong><span class="muted small">${esc(String(s.lastResult.signals.length))} signal(s)</span></div><ul class="v7-compact-list">${s.lastResult.signals.map((sig) => `<li><code>${esc(String(sig.taskId || ''))}</code> · worker <code>${esc(String(sig.workerId || ''))}</code> · ack <code>${esc(String(sig.ackState || 'pending'))}</code> · deadline ${esc(v7StopFmtEpochMs(sig.deadlineAtMs))}${sig.id ? ` · <code>${esc(String(sig.id))}</code>` : ''}</li>`).join('')}</ul><p class="muted small">This is the request response, not a re-read of the ledger. Refresh status to re-read the authoritative view.</p></div>`
+    : '';
+  let content;
+  if (s.status) content = v7StopStatusViewHtml(s.status);
+  else if (s.loading) content = '<div class="v7-loading" role="status" data-v7stop-loading="1">Reading the stop-control ledger from the live runtime…</div>';
+  else if (s.loaded === false && !s.error) content = '<div class="v7-idle muted small" data-v7-empty="stop-control">Not read yet. Choose “Check stop control status” to read the real stop-control ledger. Reading triggers no stop and no other action.</div>';
+  else content = '';
+  return v7SectionShell('stop-control', 'Stop control — pause, drain, cancel, emergency', 'Owner-only stop/pause/drain/cancel/emergency ledger. GET /api/v1/v7/stop-control/status + POST request, ack, outcome, effect, reconcile, sweep, preview-resume, resume. Cooperative only — no OS process is killed, no pid is signalled; Stopped is shown only when the runtime view says stopped=true.', `${toolbar}${actionHtml}${errorHtml}${content}${lastSignals}`);
+}
+
+function v7StopMetaFromStatus(raw) {
+  if (!v7IsRecord(raw)) return null;
+  const integrity = v7IsRecord(raw.integrity) ? raw.integrity : {};
+  const transport = v7IsRecord(raw.transport) ? raw.transport : {};
+  return {
+    workerId: typeof raw.workerId === 'string' ? raw.workerId : '',
+    stateKey: typeof raw.stateKey === 'string' ? raw.stateKey : '',
+    stateSchema: typeof raw.stateSchema === 'string' ? raw.stateSchema : '',
+    statusSchema: typeof raw.statusSchema === 'string' ? raw.statusSchema : '',
+    integrity: integrity.algorithm ? `${String(integrity.algorithm)}${integrity.tamperEvident ? ' tamper-evident (unkeyed)' : ''}` : '',
+    transport: transport.kind ? `${String(transport.kind)}${transport.killsProcesses === false ? ' — cooperative only (killsProcesses:false)' : ''}${transport.signalsOsProcesses === false ? ', signalsOsProcesses:false' : ''}` : '',
+  };
+}
+
+function v7StopClearState(clearDraft = false) {
+  const s = settingsV7StopUi;
+  s.loaded = false; s.loading = false; s.loadedAt = null;
+  s.status = null; s.error = null; s.meta = null;
+  s.busy = null; s.actionError = null; s.actionNotice = null; s.actionWarning = null;
+  s.lastResult = null;
+  s.preview = null; s.previewError = null; s.previewLoading = false; s.previewBarrierId = null; s.previewNotice = null;
+  s.confirm = null;
+  s.seq += 1; s.previewSeq += 1;
+  if (clearDraft) s.fields = v7StopFreshFields();
+}
+
+// Any 401/403 from a stop-control route fails closed for the whole owner-only
+// V7 Controls card: live state is cleared, polling stops and only the
+// owner-only alert is painted. Nothing stale stays readable.
+function v7StopFailClosedOwner(message) {
+  const ui = settingsV7Ui;
+  v7StopClearState();
+  stopSettingsV7Polling();
+  ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+  ui.blocked = true; ui.blockedKind = 'owner';
+  ui.blockedMessage = message || 'Owner-only: this account cannot read or change V7 controls.';
+  ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
+  ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
+  v7QualificationClearState();
+  paintSettingsV7ControlsPanel();
+}
+
+// The displayed status and the freshly-issued preview belong to one ledger
+// revision. A state change drops the old preview so a stale digest can never
+// be resubmitted by accident (the server would also refuse it).
+function v7StopApplyView(view) {
+  const s = settingsV7StopUi;
+  s.status = view; s.loaded = true; s.loadedAt = Date.now(); s.error = null;
+  if (s.preview) {
+    const pRev = s.preview.stateRevision;
+    if (typeof pRev === 'number' && pRev !== view.revision) {
+      s.preview = null; s.previewBarrierId = null; s.previewError = null;
+      s.previewNotice = `The state changed (revision ${pRev} → ${view.revision}) after the previous preview. Take a new preview for a fresh digest.`;
+    }
+  }
+  return true;
+}
+
+async function loadSettingsV7Stop(options = {}) {
+  const s = settingsV7StopUi;
+  if (!ownerOnlyUiAllowed()) { v7StopClearState(); paintSettingsV7ControlsPanel(); return false; }
+  if (s.loading) return false;
+  const seq = ++s.seq;
+  s.loading = true;
+  if (!options.silent) { s.error = null; s.actionError = null; s.actionNotice = null; s.actionWarning = null; }
+  paintSettingsV7ControlsPanel();
+  let raw = null; let failure = null;
+  try { raw = await api(V7_STOP_CONTROL.statusPath); } catch (error) { failure = error; }
+  if (seq !== s.seq) return false;
+  s.loading = false;
+  if (failure) {
+    const info = v7StopErrorInfo(failure, 'Stop-control status');
+    if (info.kind === 'owner') { v7StopFailClosedOwner(info.message); return false; }
+    s.error = info; s.status = null; s.loaded = false; s.loadedAt = null; s.meta = null;
+    s.preview = null; s.previewError = null; s.previewLoading = false; s.previewBarrierId = null; s.previewNotice = null;
+    s.lastResult = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const view = v7StopCheckedView(raw);
+  if (!view) {
+    s.error = { kind: 'invalid-response', status: 200, code: 'ui/unexpected-shape', message: 'Stop-control status returned an unexpected payload; it is treated as unavailable and no state is shown.' };
+    s.status = null; s.loaded = false; s.loadedAt = null; s.meta = null;
+    s.preview = null; s.previewError = null; s.previewBarrierId = null; s.previewNotice = null; s.lastResult = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  s.error = null;
+  s.meta = v7StopMetaFromStatus(raw);
+  s.lastResult = null;
+  v7StopApplyView(view);
+  if (options.silent !== true) { s.actionError = null; s.actionNotice = null; s.actionWarning = null; }
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+function refreshSettingsV7Stop() { return loadSettingsV7Stop({ reason: 'manual-refresh' }); }
+
+function v7StopActionGate() {
+  const s = settingsV7StopUi;
+  if (!ownerOnlyUiAllowed() || !authContentAllowed()) {
+    s.actionError = { kind: 'owner', status: 0, code: 'ui/owner-only', message: 'Owner-only: sign in as the instance owner before using stop control. No request was sent.' };
+    s.actionNotice = null; s.actionWarning = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  if (!s.loaded || !s.status) {
+    s.actionError = { kind: 'invalid', status: 0, code: 'ui/status-required', message: 'Read the stop-control status first. No request was sent.' };
+    s.actionNotice = null; s.actionWarning = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  return true;
+}
+
+function v7StopValidation(message) {
+  const s = settingsV7StopUi;
+  s.actionError = { kind: 'invalid', status: 0, code: 'ui/invalid-input', message };
+  s.actionNotice = null; s.actionWarning = null;
+  paintSettingsV7ControlsPanel();
+  return false;
+}
+
+function v7StopRecordFailure(error, label) {
+  const info = v7StopErrorInfo(error, label);
+  const s = settingsV7StopUi;
+  if (info.kind === 'owner') { v7StopFailClosedOwner(info.message); return info; }
+  s.actionError = info; s.actionNotice = null; s.actionWarning = null;
+  if (info.corrupt || info.kind === 'unavailable') {
+    // The ledger is unreadable: clear every previously painted view, digest
+    // and signal detail instead of showing stale "live" state.
+    s.status = null; s.loaded = false; s.loadedAt = null; s.meta = null; s.error = info;
+    s.preview = null; s.previewError = null; s.previewLoading = false; s.previewBarrierId = null; s.previewNotice = null;
+    s.lastResult = null;
+  }
+  return info;
+}
+
+async function v7StopPostAction(options) {
+  const s = settingsV7StopUi;
+  if (s.busy) return false;
+  if (!v7StopActionGate()) return false;
+  s.busy = options.label; s.actionError = null; s.actionNotice = null; s.actionWarning = null;
+  paintSettingsV7ControlsPanel();
+  let raw = null; let failure = null;
+  try { raw = await post(options.path, options.body); } catch (error) { failure = error; }
+  s.busy = null;
+  if (failure) { v7StopRecordFailure(failure, options.label); paintSettingsV7ControlsPanel(); return false; }
+  const view = v7StopCheckedView(raw);
+  if (!view) {
+    s.actionError = { kind: 'invalid-response', status: 200, code: 'ui/unexpected-shape', message: `${options.label} returned an unexpected payload; the view was not changed. Refresh the status to re-read the authoritative state.` };
+    s.actionNotice = null; s.actionWarning = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  s.actionError = null;
+  v7StopApplyView(view);
+  try { if (typeof options.onSuccess === 'function') options.onSuccess(raw, view); } catch { /* cosmetic only */ }
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+
+function v7StopBuildRequestBody() {
+  const f = settingsV7StopUi.fields;
+  const kind = String(f.kind || '');
+  if (!V7_STOP_KINDS.includes(kind)) return { error: 'Choose one of pause, drain, cancel or emergency.' };
+  const body = { kind };
+  if (kind !== 'emergency') {
+    const scopeType = String(f.scopeType || 'global');
+    if (!V7_STOP_SCOPE_TYPES.includes(scopeType)) return { error: 'Choose a valid scope type.' };
+    if (scopeType === 'global') body.scope = { type: 'global' };
+    else {
+      const id = String(f.scopeId || '').trim();
+      if (!id) return { error: `Enter the exact ${scopeType} id for this scope.` };
+      body.scope = { type: scopeType, id };
+    }
+  }
+  const reason = String(f.reason || '').trim();
+  if (reason) body.reason = reason;
+  const deadlineRaw = String(f.deadlineMs || '').trim();
+  if (deadlineRaw) {
+    const n = Number(deadlineRaw);
+    if (!Number.isSafeInteger(n) || n < 1) return { error: 'Ack deadline must be a positive whole number of milliseconds.' };
+    body.deadlineMs = n;
+  }
+  return { body };
+}
+
+async function submitV7StopRequest(body) {
+  const s = settingsV7StopUi;
+  if (s.busy) return false;
+  return v7StopPostAction({
+    path: V7_STOP_CONTROL.requestPath, body, label: `${v7StopKindLabel(body.kind)} stop request`,
+    onSuccess(raw, view) {
+      const signals = Array.isArray(raw.signals) ? raw.signals : [];
+      const acknowledged = Array.isArray(raw.acknowledged) ? raw.acknowledged : [];
+      const legacy = v7IsRecord(raw.legacyEmergency) ? raw.legacyEmergency : null;
+      s.lastResult = {
+        kind: body.kind, changed: raw.changed === true, idempotent: raw.idempotent === true,
+        barrierId: typeof raw.barrierId === 'string' ? raw.barrierId : null,
+        signals: signals.map((sig) => ({
+          id: sig.id, taskId: sig.taskId, workerId: sig.workerId, ackState: sig.ackState,
+          deadlineAtMs: sig.deadlineAtMs, emittedAt: sig.emittedAt,
+        })),
+        acknowledged: acknowledged.length,
+        legacyEmergency: legacy,
+        at: raw.at,
+      };
+      const scopeText = body.kind === 'emergency' ? 'global' : v7StopScopeText(body.scope);
+      let notice = raw.changed === true
+        ? `Request accepted by the runtime: ${v7StopKindLabel(body.kind)} barrier ${String(raw.barrierId || '')} is active for ${scopeText}.`
+        : `No new barrier: the runtime returned idempotent (${String(raw.barrierId || '')}) because an equal or stronger barrier already covers ${scopeText}.`;
+      if (signals.length) notice += ` ${signals.length} cooperative cancel signal(s) recorded; acknowledgement is separate from the task being stopped.`;
+      if (acknowledged.length) notice += ` ${acknowledged.length} signal(s) auto-acknowledged by the live scheduler.`;
+      if (legacy && typeof legacy.stopId === 'string') notice += ` One linked existing emergency stop ${legacy.stopId} is ${String(legacy.status || 'recorded')}.`;
+      s.actionNotice = notice;
+      s.actionWarning = legacy && legacy.error
+        ? `The linked existing emergency stop could not be requested: ${String(legacy.error)}${legacy.code ? ` (${legacy.code})` : ''}. The stop-control ledger barrier is active and still blocks this scope.`
+        : null;
+      closeV7StopDialog();
+    },
+  });
+}
+
+async function requestV7StopFromForm() {
+  const s = settingsV7StopUi;
+  if (s.busy) return false;
+  if (!v7StopActionGate()) return false;
+  const built = v7StopBuildRequestBody();
+  if (built.error) return v7StopValidation(`${built.error} No request was sent.`);
+  const kind = built.body.kind;
+  if (kind === 'cancel' || kind === 'emergency') {
+    s.actionError = null; s.actionNotice = null; s.actionWarning = null;
+    const opened = openV7StopRequestDialog(built.body);
+    if (!opened) return v7StopValidation('Could not open the confirmation dialog; no request was sent.');
+    return true;
+  }
+  return submitV7StopRequest(built.body);
+}
+
+async function submitV7StopAck() {
+  const s = settingsV7StopUi; const f = s.fields;
+  if (s.busy) return false;
+  if (!v7StopActionGate()) return false;
+  const taskId = String(f.taskId || '').trim();
+  if (!taskId) return v7StopValidation('Enter the exact task id to acknowledge. No request was sent.');
+  const state = String(f.ackState || '');
+  if (!V7_STOP_ACK_STATES.includes(state)) return v7StopValidation('Choose a valid acknowledgement state. No request was sent.');
+  const body = { taskId, state };
+  const note = String(f.ackNote || '').trim();
+  if (note) body.note = note;
+  return v7StopPostAction({
+    path: V7_STOP_CONTROL.ackPath, body, label: 'Task acknowledgement',
+    onSuccess(raw, view) {
+      s.actionNotice = `Acknowledgement recorded for ${taskId} as ${state}${raw && raw.late === true ? ' (late — accepted after the timeout)' : ''}. This records what the worker reported; it does not by itself mark the task terminal. The runtime view is ${view.label}.`;
+    },
+  });
+}
+
+async function submitV7StopOutcome() {
+  const s = settingsV7StopUi; const f = s.fields;
+  if (s.busy) return false;
+  if (!v7StopActionGate()) return false;
+  const taskId = String(f.taskId || '').trim();
+  if (!taskId) return v7StopValidation('Enter the exact task id for the outcome. No request was sent.');
+  const outcome = String(f.outcome || '');
+  if (!V7_STOP_OUTCOMES.includes(outcome)) return v7StopValidation('Choose a valid terminal outcome. No request was sent.');
+  return v7StopPostAction({
+    path: V7_STOP_CONTROL.outcomePath, body: { taskId, outcome }, label: 'Task outcome',
+    onSuccess(raw, view) {
+      s.actionNotice = `Outcome ${outcome} recorded for ${taskId}. The runtime view is ${view.label}.`;
+    },
+  });
+}
+
+async function submitV7StopEffect() {
+  const s = settingsV7StopUi; const f = s.fields;
+  if (s.busy) return false;
+  if (!v7StopActionGate()) return false;
+  const effectId = String(f.effectId || '').trim();
+  if (!effectId) return v7StopValidation('Enter the exact effect id to declare. No request was sent.');
+  const taskId = String(f.taskId || '').trim();
+  if (!taskId) return v7StopValidation('Enter the exact task id the effect belongs to. No request was sent.');
+  const classification = String(f.classification || '');
+  if (!V7_STOP_EFFECT_CLASSIFICATIONS.includes(classification)) return v7StopValidation('Choose a valid effect classification. No request was sent.');
+  const body = { effectId, taskId, classification };
+  const label = String(f.effectLabel || '').trim();
+  if (label) body.label = label;
+  return v7StopPostAction({
+    path: V7_STOP_CONTROL.effectPath, body, label: 'Declared effect',
+    onSuccess(raw, view) {
+      const note = classification === 'completed'
+        ? ' completed is irreversible and is never reversed.'
+        : (classification === 'pending' || classification === 'unknown')
+          ? ' This unresolved effect blocks Stopped and resume until reconciled with evidence.'
+          : '';
+      s.actionNotice = `Effect ${effectId} on ${taskId} recorded as ${classification}.${note} The runtime view is ${view.label}.`;
+    },
+  });
+}
+
+async function submitV7StopReconcile() {
+  const s = settingsV7StopUi; const f = s.fields;
+  if (s.busy) return false;
+  if (!v7StopActionGate()) return false;
+  const effectId = String(f.effectId || '').trim();
+  if (!effectId) return v7StopValidation('Enter the exact effect id to reconcile. No request was sent.');
+  const outcome = String(f.reconcileOutcome || '');
+  if (!V7_STOP_RECONCILE_OUTCOMES.includes(outcome)) return v7StopValidation('Choose applied, not_applied or compensated. No request was sent.');
+  const evidence = String(f.evidence || '').trim();
+  if (!evidence) return v7StopValidation('Evidence is required to reconcile an effect. Enter what you observed; no request was sent.');
+  return v7StopPostAction({
+    path: V7_STOP_CONTROL.reconcilePath, body: { effectId, outcome, evidence }, label: 'Effect reconciliation',
+    onSuccess(raw, view) {
+      s.actionNotice = `Effect ${effectId} reconciled as ${outcome} with the evidence you entered. The runtime does not verify the provider write; the evidence string is stored as owner-attested. The runtime view is ${view.label}.`;
+      s.fields.evidence = '';
+    },
+  });
+}
+
+async function sweepV7StopTimeouts() {
+  const s = settingsV7StopUi;
+  if (s.busy) return false;
+  if (!v7StopActionGate()) return false;
+  return v7StopPostAction({
+    path: V7_STOP_CONTROL.sweepPath, body: {}, label: 'Timeout sweep',
+    onSuccess(raw, view) {
+      const timedOut = Array.isArray(raw.timedOutSignalIds) ? raw.timedOutSignalIds.length : 0;
+      const delivered = Array.isArray(raw.deliveredSignals) ? raw.deliveredSignals.length : 0;
+      const ack = Array.isArray(raw.acknowledged) ? raw.acknowledged.length : 0;
+      s.actionNotice = `Sweep complete: ${timedOut} overdue signal(s) moved to timed_out — the view classifies them as unknown, not stopped — and ${delivered} pending signal(s) were retried${ack ? ` (${ack} auto-acknowledged)` : ''}. The runtime view is ${view.label}.`;
+    },
+  });
+}
+
+async function previewV7StopResume(barrierId = null) {
+  const s = settingsV7StopUi;
+  if (s.previewLoading || s.busy) return false;
+  if (!v7StopActionGate()) return false;
+  const selected = barrierId === undefined || barrierId === null || barrierId === '' || barrierId === 'all' ? null : String(barrierId);
+  const seq = ++s.previewSeq;
+  s.previewLoading = true; s.previewError = null; s.previewNotice = null;
+  paintSettingsV7ControlsPanel();
+  let raw = null; let failure = null;
+  try { raw = await post(V7_STOP_CONTROL.previewResumePath, selected ? { barrierId: selected } : {}); } catch (error) { failure = error; }
+  if (seq !== s.previewSeq) return false;
+  s.previewLoading = false;
+  if (failure) {
+    const info = v7StopErrorInfo(failure, 'Resume preview');
+    if (info.kind === 'owner') { v7StopFailClosedOwner(info.message); return false; }
+    s.previewError = info; s.preview = null; s.previewBarrierId = null;
+    if (info.corrupt) { s.status = null; s.loaded = false; s.loadedAt = null; s.meta = null; s.error = info; s.lastResult = null; }
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const preview = v7StopCheckedPreview(raw);
+  if (!preview) {
+    s.preview = null; s.previewBarrierId = null;
+    s.previewError = { kind: 'invalid-response', status: 200, code: 'ui/unexpected-shape', message: 'Resume preview returned an unexpected payload; no digest is shown and resume stays unavailable.' };
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  s.preview = preview; s.previewError = null; s.previewBarrierId = selected;
+  if (s.status && preview.stateRevision !== s.status.revision) {
+    s.previewNotice = `The preview is for state revision ${preview.stateRevision}; the displayed status is revision ${s.status.revision}. Take a fresh preview before resuming.`;
+  } else {
+    s.previewNotice = null;
+  }
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+
+function openV7StopRequestDialog(body) {
+  const meta = v7StopKindMeta(body.kind);
+  const scopeText = body.kind === 'emergency' ? 'global — every scope' : v7StopScopeText(body.scope);
+  const deadlineText = body.deadlineMs !== undefined ? `${String(body.deadlineMs)} ms` : 'runtime default acknowledgement timeout (30000 ms unless configured)';
+  const kindImpact = body.kind === 'emergency'
+    ? 'This is an emergency barrier: it is global, supersedes every active barrier, blocks every scope, sends one cooperative cancel request to every active task and links one existing emergency stop. It never kills an OS process and never signals a pid. If the linked legacy stop fails, the ledger barrier still blocks.'
+    : 'This is a cancel barrier in the chosen scope: admission is blocked and one cooperative cancel request is sent per active task. An acknowledgement or timeout is not a stopped task: Stopped appears only when the runtime reports zero active tasks and zero unresolved effects. No OS process is killed.';
+  const scopeMissing = body.kind === 'cancel' && body.scope && body.scope.type === 'global' ? ' This cancel covers EVERY scope.' : '';
+  return openV7StopDialog(
+    'request',
+    { type: 'request', body },
+    `<div data-v7stop-dialog-kind="${esc(body.kind)}" hidden></div>
+    <h2 id="v3-modal-title">Confirm ${esc(meta.label.toLowerCase())} stop request</h2>
+    <p data-v7stop-dialog-lead="1">No request has been sent yet. Review the exact body that will be posted to <code>POST ${esc(V7_STOP_CONTROL.requestPath)}</code>.</p>
+    <dl class="v7-dl">
+      <dt>Kind</dt><dd><code>${esc(String(body.kind))}</code> — ${esc(meta.label)}</dd>
+      <dt>Scope</dt><dd><code>${esc(scopeText)}</code>${scopeMissing}</dd>
+      <dt>Reason</dt><dd>${body.reason ? esc(String(body.reason)) : '<span class="muted">none supplied</span>'}</dd>
+      <dt>Ack deadline</dt><dd>${esc(deadlineText)}</dd>
+    </dl>
+    <div class="v7-alert" role="note" data-v7stop-dialog-impact="1">${esc(kindImpact)}</div>
+    <div class="form-actions">
+      <button type="button" class="btn" id="v7stop-dialog-cancel" data-v7stop-modal-action="cancel">Cancel — send nothing</button>
+      <button type="button" class="btn danger" id="v7stop-dialog-confirm" data-v7stop-modal-action="confirm">Confirm ${esc(meta.label.toLowerCase())} request</button>
+    </div>`
+  );
+}
+
+function openV7StopResumeDialog(payload) {
+  const auth = payload.reauthorization || {};
+  const granted = Number(auth.grantedAt);
+  const expires = Number(auth.expiresAt);
+  let grantedText = String(auth.grantedAt); let expiresText = String(auth.expiresAt);
+  try { if (Number.isFinite(granted)) grantedText = new Date(granted).toString(); } catch { /* keep numeric */ }
+  try { if (Number.isFinite(expires)) expiresText = new Date(expires).toString(); } catch { /* keep numeric */ }
+  return openV7StopDialog(
+    'resume',
+    { type: 'resume', payload },
+    `<h2 id="v3-modal-title">Confirm resume of the stop barrier</h2>
+    <p data-v7stop-dialog-lead="1">No resume has been sent yet. This posts exactly the reauthorization record you entered to <code>POST ${esc(V7_STOP_CONTROL.resumePath)}</code>.</p>
+    <dl class="v7-dl">
+      <dt>Barriers</dt><dd>${esc(payload.barrierId ? String(payload.barrierId) : 'all active barriers in the preview')}</dd>
+      <dt>Reauthorization id</dt><dd><code>${esc(String(auth.id || ''))}</code></dd>
+      <dt>Granted at (entered)</dt><dd><code dir="ltr">${esc(grantedText)}</code> · epoch ms ${esc(String(auth.grantedAt))}</dd>
+      <dt>Expires at (entered)</dt><dd><code dir="ltr">${esc(expiresText)}</code> · epoch ms ${esc(String(auth.expiresAt))}</dd>
+      <dt>Preview digest (entered)</dt><dd><code dir="ltr" data-v7stop-dialog-digest="1">${esc(String(auth.digest || ''))}</code></dd>
+      <dt>Reason</dt><dd>${payload.reason ? esc(String(payload.reason)) : '<span class="muted">none supplied</span>'}</dd>
+    </dl>
+    <div class="v7-alert" role="note" data-v7stop-dialog-impact="1">Resume only lifts the released barrier(s). It never restarts cancelled work and never reverses completed effects. The runtime refuses a stale digest, a non-fresh grant or an expired record. Continue only if you entered this record yourself for the current preview.</div>
+    <div class="form-actions">
+      <button type="button" class="btn" id="v7stop-dialog-cancel" data-v7stop-modal-action="cancel">Cancel — send nothing</button>
+      <button type="button" class="btn danger" id="v7stop-dialog-confirm" data-v7stop-modal-action="confirm">Confirm resume</button>
+    </div>`
+  );
+}
+
+function openV7StopDialog(kind, draft, html) {
+  if (typeof document === 'undefined') return false;
+  const modal = typeof document.getElementById === 'function' ? document.getElementById('v3-modal') : null;
+  if (!modal) return false;
+  settingsV7StopUi.confirm = draft;
+  openModal(`<div class="v7stop-dialog" data-v7stop-dialog="${esc(kind)}">${html}</div>`, { wide: true });
+  state.modalCleanup = () => { settingsV7StopUi.confirm = null; };
+  // Safe default focus: the cancel button, never the destructive confirm.
+  try {
+    const cancel = typeof document.getElementById === 'function' ? document.getElementById('v7stop-dialog-cancel') : null;
+    if (cancel && typeof cancel.focus === 'function') cancel.focus({ preventScroll: true });
+  } catch { /* focus is best effort */ }
+  return true;
+}
+
+function closeV7StopDialog() {
+  const s = settingsV7StopUi;
+  if (!s.confirm) return false;
+  s.confirm = null;
+  try { closeModal(); } catch { /* best effort */ }
+  return true;
+}
+
+function beginV7StopResume() {
+  const s = settingsV7StopUi; const f = s.fields;
+  if (s.busy || s.previewLoading) return false;
+  if (!v7StopActionGate()) return false;
+  const preview = s.preview;
+  if (!preview) return v7StopValidation('Take a fresh resume preview first — no digest is invented by this page. No request was sent.');
+  if (preview.allowed !== true) return v7StopValidation('Resume is blocked by the current preview. Finish or reconcile the blockers first; no request was sent.');
+  if (!s.status || preview.stateRevision !== s.status.revision) return v7StopValidation('The preview is stale: the stop-control state changed. Take a fresh preview before resuming; no request was sent.');
+  if (f.resumeConfirm !== true) return v7StopValidation('Tick the explicit confirmation checkbox before reviewing resume. No request was sent.');
+  const id = String(f.reauthId || '').trim();
+  if (!id) return v7StopValidation('Enter the reauthorization id explicitly. No request was sent.');
+  const digest = String(f.reauthDigest || '').trim();
+  if (!digest) return v7StopValidation('Enter the current preview digest explicitly (paste the digest from the preview above). No request was sent.');
+  const grantedRaw = String(f.reauthGrantedAt || '').trim();
+  const grantedMs = grantedRaw ? Date.parse(grantedRaw) : NaN;
+  if (!Number.isFinite(grantedMs)) return v7StopValidation('Enter the reauthorization granted time explicitly (local datetime). No request was sent.');
+  const expiresRaw = String(f.reauthExpiresAt || '').trim();
+  const expiresMs = expiresRaw ? Date.parse(expiresRaw) : NaN;
+  if (!Number.isFinite(expiresMs)) return v7StopValidation('Enter the reauthorization expiry explicitly (local datetime). No request was sent.');
+  if (expiresMs <= grantedMs) return v7StopValidation('The expiry you entered must be after the granted time. No request was sent.');
+  const payload = { confirm: true, reauthorization: { id, grantedAt: grantedMs, expiresAt: expiresMs, digest } };
+  if (s.previewBarrierId) payload.barrierId = s.previewBarrierId;
+  const reason = String(f.resumeReason || '').trim();
+  if (reason) payload.reason = reason;
+  s.actionError = null; s.actionNotice = null; s.actionWarning = null;
+  const opened = openV7StopResumeDialog(payload);
+  if (!opened) return v7StopValidation('Could not open the confirmation dialog; no resume request was sent.');
+  return true;
+}
+
+async function submitV7StopResume(payload) {
+  const s = settingsV7StopUi;
+  if (s.busy) return false;
+  return v7StopPostAction({
+    path: V7_STOP_CONTROL.resumePath, body: payload, label: 'Resume',
+    onSuccess(raw, view) {
+      const released = Array.isArray(raw.releasedBarrierIds) ? raw.releasedBarrierIds : [];
+      const legacy = v7IsRecord(raw.legacyEmergency) ? raw.legacyEmergency : null;
+      let notice = `Resume accepted: released ${released.length} barrier(s)${released.length ? ` (${released.map(String).join(', ')})` : ''}. The runtime now reports “${view.label}”. Resume does not restart cancelled work and never reverses completed effects.`;
+      if (legacy && Array.isArray(legacy.resumed) && legacy.resumed.length) notice += ` Linked existing emergency stop(s) released: ${legacy.resumed.map(String).join(', ')}.`;
+      s.actionNotice = notice;
+      const warnings = legacy && Array.isArray(legacy.warnings) ? legacy.warnings : [];
+      s.actionWarning = warnings.length
+        ? `Legacy emergency release warnings: ${warnings.map((w) => `${String(w?.code || 'warning')}${w?.stopId ? ` (${String(w.stopId)})` : ''}: ${String(w?.message || '')}`).join(' · ')}`
+        : null;
+      // Burn the one-shot reauthorization draft so the same attestation is
+      // never silently resubmitted; the owner must re-enter a fresh record.
+      s.fields.reauthId = ''; s.fields.reauthGrantedAt = ''; s.fields.reauthExpiresAt = '';
+      s.fields.reauthDigest = ''; s.fields.resumeConfirm = false; s.fields.resumeReason = '';
+      s.preview = null; s.previewBarrierId = null; s.previewNotice = null;
+      closeV7StopDialog();
+    },
+  });
+}
+
+async function confirmV7StopDialog() {
+  const s = settingsV7StopUi;
+  const draft = s.confirm;
+  if (!draft || s.busy) return false;
+  if (!ownerOnlyUiAllowed() || !authContentAllowed()) { closeV7StopDialog(); return false; }
+  if (draft.type === 'request') return submitV7StopRequest(draft.body);
+  if (draft.type === 'resume') return submitV7StopResume(draft.payload);
+  return false;
+}
+
+function handleSettingsV7StopInput(target) {
+  const field = target && target.dataset ? target.dataset.v7stopField : '';
+  if (!field || !Object.prototype.hasOwnProperty.call(settingsV7StopUi.fields, field)) return false;
+  if (field === 'resumeConfirm') settingsV7StopUi.fields[field] = Boolean(target.checked);
+  else settingsV7StopUi.fields[field] = String(target.value ?? '');
+  return true;
+}
+
+function handleSettingsV7StopChange(target) {
+  const field = target && target.dataset ? target.dataset.v7stopField : '';
+  if (!handleSettingsV7StopInput(target)) return false;
+  // Changing kind/scope type/confirmation changes the visible control labels,
+  // scope note and disabled inputs; repaint from the preserved draft.
+  if (field === 'kind' || field === 'scopeType' || field === 'resumeConfirm') paintSettingsV7ControlsPanel();
+  return true;
+}
+
+function handleSettingsV7StopClick(t) {
+  if (!t || !t.dataset) return false;
+  const d = t.dataset;
+  if (d.helpTrigger !== undefined) return false; // help `?` never triggers a stop action
+  if (d.v7stopRefresh !== undefined) { refreshSettingsV7Stop().catch(() => {}); return true; }
+  if (d.v7stopSweep !== undefined) { sweepV7StopTimeouts().catch(() => {}); return true; }
+  if (d.v7stopPreview !== undefined) { previewV7StopResume(d.v7stopPreview === 'all' ? null : d.v7stopPreview).catch(() => {}); return true; }
+  if (d.v7stopPickTask) { settingsV7StopUi.fields.taskId = String(d.v7stopPickTask); paintSettingsV7ControlsPanel(); return true; }
+  if (d.v7stopPickEffect) { settingsV7StopUi.fields.effectId = String(d.v7stopPickEffect); paintSettingsV7ControlsPanel(); return true; }
+  if (d.v7stopRequest !== undefined) { requestV7StopFromForm().catch(() => {}); return true; }
+  if (d.v7stopAck !== undefined) { submitV7StopAck().catch(() => {}); return true; }
+  if (d.v7stopOutcome !== undefined) { submitV7StopOutcome().catch(() => {}); return true; }
+  if (d.v7stopEffect !== undefined) { submitV7StopEffect().catch(() => {}); return true; }
+  if (d.v7stopReconcile !== undefined) { submitV7StopReconcile().catch(() => {}); return true; }
+  if (d.v7stopResume !== undefined) { beginV7StopResume(); return true; }
+  return false;
+}
+
+function handleV7StopDocumentClick(event) {
+  const target = event && event.target;
+  if (!target || typeof target.closest !== 'function') return;
+  // A contextual help `?` opens help only — it must never reach any stop action.
+  if (target.closest('[data-help-trigger], #v3-help-center')) return;
+  if (!settingsV7StopUi.confirm) return;
+  const el = target.closest('[data-v7stop-modal-action]');
+  if (!el) return;
+  if (event.preventDefault) event.preventDefault();
+  const action = el.dataset.v7stopModalAction;
+  if (action === 'cancel') { closeV7StopDialog(); return; }
+  if (action === 'confirm') { confirmV7StopDialog().catch(() => {}); }
+}
+
+
 async function loadSettingsV7(options = {}) {
   const ui = settingsV7Ui;
   if (!ownerOnlyUiAllowed()) {
@@ -14561,6 +15706,7 @@ async function loadSettingsV7(options = {}) {
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
     v7QualificationClearState();
+    v7StopClearState();
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -14590,6 +15736,7 @@ async function loadSettingsV7(options = {}) {
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
     v7QualificationClearState();
+    v7StopClearState();
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -22747,6 +23894,7 @@ function lockScreenTabTrap(event) {
 function removeLockScreen() {
   const el = $('#v3-lock-screen'); if (el) { try { el.remove(); } catch { /* ignore */ } }
   const app = $('#v3-app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
+  try { helpReassertBackgroundInert(); } catch { /* best effort */ }
 }
 function renderLockScreen() {
   const a = state.auth; if (!a.locked) return;
@@ -23213,8 +24361,41 @@ function openAccountMigrationRollbackModal(claimId) {
 // ---------------------------------------------------------------------------
 // Modals / palette / conversation menu
 // ---------------------------------------------------------------------------
+// Stable opener identity for modal focus return. The queue tray is replaced
+// by renderQueueUi() every 1.8 s; a node-only reference is detached and focus
+// would fall to <body> on close. Capture the id, the queue delete identity
+// (data-queue-delete, scoped to its data-queue-row) and the Help opener key.
+function modalReturnFocusKeyOf(el) {
+  if (!el || typeof el.getAttribute !== 'function') return null;
+  let queueRow = '';
+  try { const row = typeof el.closest === 'function' ? el.closest('[data-queue-row]') : null; queueRow = row ? (row.getAttribute('data-queue-row') || '') : ''; } catch { /* best effort */ }
+  let helpKey = null;
+  try { helpKey = typeof helpOpenerKey === 'function' ? helpOpenerKey(el) : null; } catch { helpKey = null; }
+  return {
+    id: (el.id || el.getAttribute('id') || '') || null,
+    queueDelete: (el.getAttribute('data-queue-delete') || '') || null,
+    queueRow: queueRow || null,
+    help: helpKey,
+  };
+}
+function modalReturnFocusResolve(key) {
+  if (!key || typeof document === 'undefined') return null;
+  if (key.id && typeof document.getElementById === 'function') { const byId = document.getElementById(key.id); if (byId) return byId; }
+  if (key.queueDelete) {
+    const cssEsc = typeof helpCssAttr === 'function' ? helpCssAttr : (value) => String(value == null ? '' : value).replace(/"/g, '\\"');
+    const selectors = [
+      key.queueRow ? `[data-queue-row="${cssEsc(key.queueRow)}"] [data-queue-delete="${cssEsc(key.queueDelete)}"]` : null,
+      `[data-queue-delete="${cssEsc(key.queueDelete)}"]`,
+    ].filter(Boolean);
+    for (const selector of selectors) {
+      try { const el = document.querySelector(selector); if (el) return el; } catch { /* try next */ }
+    }
+  }
+  if (key.help) { const el = helpResolveOpener(key.help); if (el) return el; }
+  return null;
+}
 function openModal(html, { wide = false } = {}) {
-  modalReturnFocus = document.activeElement; state.modalCleanup = null;
+  modalReturnFocus = document.activeElement; modalReturnFocusKey = modalReturnFocusKeyOf(modalReturnFocus); state.modalCleanup = null;
   const overlay = $('#v3-modal'); const box = $('#v3-modal-box'); const app = $('#v3-app');
   box.style.width = wide ? 'min(920px, 96vw)' : '';
   box.innerHTML = html; overlay.hidden = false;
@@ -23227,8 +24408,14 @@ function closeModal() {
   $('#v3-modal').hidden = true; $('#v3-modal-box').innerHTML = '';
   if (cleanup) { try { cleanup(); } catch { /* modal cleanup must not block closing */ } }
   const app = $('#v3-app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
-  if (modalReturnFocus?.focus) { try { modalReturnFocus.focus({ preventScroll: true }); } catch { /* element gone */ } }
-  modalReturnFocus = null;
+  try { helpReassertBackgroundInert(); } catch { /* best effort */ }
+  const returnNode = modalReturnFocus; const returnKey = modalReturnFocusKey;
+  modalReturnFocus = null; modalReturnFocusKey = null;
+  let target = null;
+  try { if (returnNode && typeof document.contains === 'function' && document.contains(returnNode)) target = returnNode; } catch { target = null; }
+  if (!target && returnKey) { try { target = modalReturnFocusResolve(returnKey); } catch { target = null; } }
+  if (!target) target = returnNode;
+  if (target?.focus) { try { target.focus({ preventScroll: true }); } catch { /* element gone */ } }
 }
 async function forgetConversationRoute(id) {
   rememberConversation(null);
@@ -23293,6 +24480,7 @@ function openPalette() {
 function closePalette() {
   $('#v3-palette').hidden = true;
   const app = $('#v3-app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
+  try { helpReassertBackgroundInert(); } catch { /* best effort */ }
   if (paletteReturnFocus?.focus) { try { paletteReturnFocus.focus({ preventScroll: true }); } catch { /* element gone */ } }
   paletteReturnFocus = null;
 }
@@ -23804,6 +24992,7 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.shareRevoke) { beginRevokeShare(t.dataset.shareRevoke); return; }
     if (t.dataset && t.dataset.shareRevokeCancel !== undefined) { cancelRevokeShare(); return; }
     if (t.dataset && t.dataset.shareRevokeConfirm) { confirmRevokeShare(t.dataset.shareRevokeConfirm); return; }
+    if (t && handleSettingsV7StopClick(t)) return;
     if (t && handleSettingsV7QualificationClick(t)) return;
     if (t && handleSettingsV7RoutingClick(t)) return;
     if (t.id === 'v3-reload') { location.reload(); return; }
@@ -23817,6 +25006,7 @@ function handleViewChange(e) {
   if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;
   if (state.view === 'settings' && handleSettingsRemoteChange(t)) return;
   if (state.view === 'settings' && handleSettingsSchedulesChange(t)) return;
+  if (state.view === 'settings' && handleSettingsV7StopChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7QualificationChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7RoutingChange(t)) return;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
@@ -24073,8 +25263,9 @@ function renderOutboxModal() {
   const o = outboxUiState();
   if (!o.open) return;
   const returnFocus = modalReturnFocus;
+  const returnFocusKey = modalReturnFocusKey;
   openModal(outboxModalHtml(o), { wide: true });
-  if (returnFocus) modalReturnFocus = returnFocus;
+  if (returnFocus) { modalReturnFocus = returnFocus; modalReturnFocusKey = returnFocusKey; }
   state.modalCleanup = () => { o.open = false; };
   for (const el of $$('#v3-modal-box [data-outbox-act]')) {
     el.addEventListener('click', () => {
@@ -24262,6 +25453,7 @@ function bindLegacySidebarStatic() {
 }
 function bindStatic() {
   bindQueueUi();
+  if (!v7StopStaticBound) { v7StopStaticBound = true; document.addEventListener('click', handleV7StopDocumentClick); }
   if (!sidebarModelAvailable()) bindLegacySidebarStatic();
   $('#v3-palette-open').addEventListener('click', openPalette);
   $('#v3-collapse').addEventListener('click', () => {
@@ -24306,6 +25498,7 @@ function bindStatic() {
     if (state.view === 'settings' && handleSettingsV7MissionInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsSchedulesInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsRemoteInput(e.target)) return;
+    if (state.view === 'settings' && handleSettingsV7StopInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7QualificationInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7RoutingInput(e.target)) return;
     if (handlePluginHealthInput(e)) return;
@@ -25860,7 +27053,12 @@ function helpReassertFocus() {
   if (Date.now() > guard.until) { helpFocusAfterRender = null; return; }
   const active = (typeof document !== 'undefined') ? document.activeElement : null;
   const lost = !active || active === document.body || active === document.documentElement;
-  if (!lost) { helpFocusAfterRender = null; return; }
+  // Do NOT clear the guard on the first MutationObserver sync after close: it
+  // fires (~40 ms) while focus is still on the restored opener, and the later
+  // 1.8 s queue poll can replace that node and drop focus to <body>. The guard
+  // deliberately survives until its 6 s window expires or real pointer/key
+  // input clears it (see the pointerdown/keydown listeners).
+  if (!lost) return;
   const target = helpResolveOpener(guard.key);
   if (target && typeof target.focus === 'function') { try { target.focus({ preventScroll: true }); } catch { /* best effort */ } }
 }
@@ -25880,6 +27078,21 @@ function helpSetBackgroundInert(on) {
     if (on) { el.setAttribute('data-help-bg-inert', '1'); el.inert = true; }
     else if (el.getAttribute('data-help-bg-inert') === '1') { el.inert = false; el.removeAttribute('data-help-bg-inert'); }
   }
+}
+
+// The mobile drawer and an open Help dialog both make the page-level skip
+// link inert. The drawer state alone must never clear a Help-open inert that
+// syncSidebarChrome (1.8 s queue poll) did not set.
+function helpSkipLinkShouldBeInert(skipLink, drawerOpen) {
+  if (drawerOpen) return true;
+  return Boolean(skipLink && typeof skipLink.getAttribute === 'function' && skipLink.getAttribute('data-help-bg-inert') === '1');
+}
+
+// Re-apply the help-open inert after an unrelated re-render (modal/palette
+// close, sidebar chrome sync, mutation sweep). No-op when Help is closed.
+function helpReassertBackgroundInert() {
+  if (!HELP_UI_STATE.open) return;
+  helpSetBackgroundInert(true);
 }
 
 function openHelpContextual(helpId, opts = {}) {
@@ -25956,7 +27169,16 @@ function closeHelpCenter() {
     }
     if (!target) target = (document.getElementById('v3-help-open-header') || document.getElementById('v3-help-open-footer'));
     if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
-    if (target) helpFocusAfterRender = { key: openerKey || helpOpenerKey(target), until: Date.now() + 6000 };
+    if (target) {
+      helpFocusAfterRender = { key: openerKey || helpOpenerKey(target), until: Date.now() + 6000 };
+      // A poll can land between the lookup above and the 40 ms hook sweep
+      // (the re-rendered row has no injected `?` trigger for that instant).
+      // A few guarded re-resolves inside the 6 s window close that gap; the
+      // reassert only acts when focus is actually lost to <body>.
+      for (const delay of [30, 90, 180, 420]) {
+        try { setTimeout(() => { try { helpReassertFocus(); } catch { /* best effort */ } }, delay); } catch { /* best effort */ }
+      }
+    }
   } catch { /* best effort */ }
 }
 
@@ -26562,6 +27784,10 @@ function scheduleHelpDomSync() {
     helpHookSweepTimer = null;
     try { injectHelpOpeners(); } catch { /* best effort */ }
     try { syncHelpHooks(); } catch { /* best effort */ }
+    // A background re-render (queue/sidebar poll) may have run syncSidebarChrome
+    // or similar and cleared the help-open inert on body-level siblings
+    // (a.skip-link, #v3-toast). Re-assert it while the dialog is open.
+    try { helpReassertBackgroundInert(); } catch { /* best effort */ }
     try { helpReassertFocus(); } catch { /* best effort */ }
   }, 40);
 }
@@ -26585,7 +27811,15 @@ function ensureHelpCenterUi() {
   injectHelpOpeners();
   syncHelpHooks();
   if (typeof MutationObserver !== 'undefined' && document.body) {
-    helpHookObserver = new MutationObserver(scheduleHelpDomSync);
+    // The 1.8 s queue poll replaces opener nodes via innerHTML. Restore the
+    // Help focus guard / background inert in the SAME microtask checkpoint as
+    // that DOM mutation (not only after the 40 ms hook-sweep timer) so a poll
+    // landing just before a focus measurement cannot leave focus on <body>.
+    helpHookObserver = new MutationObserver(() => {
+      try { helpReassertBackgroundInert(); } catch { /* best effort */ }
+      try { helpReassertFocus(); } catch { /* best effort */ }
+      scheduleHelpDomSync();
+    });
     helpHookObserver.observe(document.body, { childList: true, subtree: true });
   }
 }
