@@ -1,0 +1,287 @@
+{
+  "schema": "shall.v7.p003RuntimePermissionMatrix.v1",
+  "kind": "v7-p003-runtime-permission-matrix-independent-validation",
+  "title": "V7.1 P0-03 runtime permission matrix independent validation (SW-374/P0-03/R04) — real routes, temp SQLite through 67 migrations, loopback IdP owner + non-owner, facade ON",
+  "task": "SW-374/P0-03/R04",
+  "generatedAt": "2026-12-23T01:43:48Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "branch": "swarm/v7-p003-runtime-permission-matrix",
+  "baseCommit": "15de6157c58b5d48b843097d40d5611c9aa89fd2",
+  "baseCommitShort": "15de615",
+  "worktree": ".worktrees/worker-374-permission-matrix",
+  "timeline": "tree-5b69afa374319480",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "verdict": "FAIL — independent FIXTURE_TESTED validation: 10 tests, 9 pass / 1 deliberate fail. One OPEN High defect W374-D1 (direct /api/v1/execute bypasses a global stop/pause barrier); Medium gaps W374-F2 and W374-O1; Low observations W374-O2/W374-O3. No source edits by this validation.",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — DEFECT_OPEN",
+  "sourceEditsByValidation": 0,
+  "scopeFilesAdded": [
+    "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+    "docs/implementation/workstreams/v7-p003-runtime-permission-matrix.md",
+    "reports/evidence/v7-p003-runtime-permission-matrix-2026-12-23.json"
+  ],
+  "harness": {
+    "sqlite": "temp SQLite FILE through all 67 migrations (schema_migrations.c=67 asserted); temp dataDir",
+    "app": "createApp per test; autoStartScheduler:false; v7Now fixed 2026-06-01T00:00:00.000Z; v7HostResourceFacts:()=>({}); v7EgressRegion:'test-region'; v7BoundaryFacade:true (activates execution policy + unified spending + egress enforcement); fixed prompt cost estimator (60 minor); owner budget via POST /api/v1/v7/spending/budgets",
+    "scheduler": "real DurablePromptScheduler start/stop per drain with the real prompt worker (no gated worker override); local model, fake local coding agent and counted provider runner only",
+    "identity": "gated loopback IdP startLoopbackTestIdentityProvider; verified owner (linkIdentity + signIn cookie) and verified second account/workspace (test_user=1); signed-out requests -> 401",
+    "routes": "real /api/v1/permission-proposals*, /api/v1/permissions/*, /api/v1/v7/policy/*, /api/v1/v7/egress/*, /api/v1/v7/stop-control/*, /api/v1/v7/spending/budgets, /api/v1/prompts*, /api/v1/execute/:workItemId, /api/v1/projects. Direct v7Boundary.attemptRemote(...) used only for the generic egress scope matrix (no HTTP route exists); its approvals/classifications/policy are created via real owner routes.",
+    "noRealCalls": "no network, no real model/provider, no owner data or secret, no OS process kill"
+  },
+  "criteria": [
+    {
+      "id": "C01",
+      "criterion": "temp runtime/temp SQLite (67 migrations)/temp dataDir/loopback IdP owner + second non-owner; signed-out 401 and non-owner 403/404 on the whole permission matrix; no state change",
+      "result": "PASS",
+      "test": "1",
+      "details": "13 signed-out route probes -> 401; 38 non-owner route probes -> 403 authz/route-not-wired|authz/forbidden or 404 authz/not-found; proposal still pending, 0 grants created, no policy/egress state row created, permission_events count unchanged (1 = the owner admission event)."
+    },
+    {
+      "id": "C02",
+      "criterion": "real permission proposals create/decide/approve-once/consume-once; reject cancels; decided replay idempotent; expired proposal never runs",
+      "result": "PASS",
+      "test": "2",
+      "details": "Manual execute prompt waiting+proposalId; owner list/get pending; decide approve_once -> approved/queued; drain -> completed, 1 fake coding-agent call, view consumed+consumedAt, audit created/approved/consumed; re-decide same approved proposal -> 200 idempotent consumed view, 0 extra calls; row reset replay -> waiting manual_approval_consumed, 0 extra calls; reject -> cancelled, re-approve 400, retry 409 queue/blocked manual_approval_rejected; expired (persisted expiry aged) -> state expired, approve 400, retry refused manual_approval_expired, 0 extra calls."
+    },
+    {
+      "id": "C03",
+      "criterion": "wrong/stale/expired/revoked/consumed approval digests have zero effect; a fresh exact approval runs exactly once",
+      "result": "PASS",
+      "test": "3",
+      "details": "requires_approval read rule: revoked -> blocked approval_revoked; expired after fixed clock +2s -> approval_expired; prompt text edited via real PATCH /api/v1/prompts/:id/queue -> stale digest blocked policy_requires_approval; explicit metadata.approvalId for another digest -> admission 403 approval_digest_mismatch with no prompt row; fresh approval revision 2 -> completed once, consumedAt set; replay reset -> approval_consumed, 1 total local call."
+    },
+    {
+      "id": "C04",
+      "criterion": "permission grants: required, scoped, expiring, revocable, revoke-all; revocation stops queued work",
+      "result": "PASS",
+      "test": "4",
+      "details": "no grant -> 400 grant-required; V6 grant alone -> 403 full_admin_grant_required (execution-policy full_admin grant distinct); both -> completed; queued prompt + revoke before claim -> blocked 'Full Admin Access grant is revoked' 0 extra calls; submission after revoke -> 400; aged expiry -> 400 and inactive; revoke-all -> revoked>=2, activeGrants [] and later submissions 400; audit grant_created/grant_revoked, no prompt text."
+    },
+    {
+      "id": "C05",
+      "criterion": "policy/egress approval scopes for external remote: localOnly, allowlist, policy approval only, both exact approvals, wrong digest/classification/destination/channel/expiry/revocation, confidential",
+      "result": "PASS",
+      "test": "5",
+      "details": "default localOnly ledger deny_local_only_policy; allowlist-only deny_approval_required; requires_approval execute rule waiting; policy approval consumed then egress deny 0 calls; exact egress approval (approvedBy server-derived, forged body ignored) + fresh policy approval -> 1 provider call (codex, cwd=real repo path), ledger allow_remote_with_basis channel retry with approval id; scope matrix each denied with 0 sink calls: digest/destination/classification/channel mismatch, expired, revoked, confidential, localOnly; ledger whitelist keys only."
+    },
+    {
+      "id": "C06",
+      "criterion": "direct /api/v1/execute boundary: confidential vs remote/localOnly vs allowlist+approval vs read/execute action rules before side effects",
+      "result": "PASS",
+      "test": "6",
+      "details": "confidential work item 403 classification_remote_prohibited, 0 provider calls, 0 execution contexts/checkpoints/audits and an egress ledger deny; internal default localOnly 403 deny_local_only_policy; allowlist -> 403 approval-required; exact egress approval -> 200 completed verified:false, 1 provider call; execute-deny rule -> 403 policy_denied while read prompt admission 201 action read allow; read-deny rule -> prompt 403 policy_denied while action execute direct route still 200 (2nd provider call)."
+    },
+    {
+      "id": "C07",
+      "criterion": "stop/pause barrier blocks prompt admission + retry + queued claim; fresh digest-bound resume restores; no bypass via sibling routes",
+      "result": "FAIL (W374-D1)",
+      "test": "7",
+      "details": "global pause 201; prompt create 409 stop/claim-revoked (no row), retry 409 stop/claim-revoked, queued prompt stays queued 0 local calls; fresh preview resume token -> resume 200 active -> queued prompt completes (1 local call); BUT direct POST /api/v1/execute returned 200 completed while paused, executionRunner calls 1->2, executionCounts contexts 3->4, checkpoints 1->2, audits 2->3. Baseline before pause and after resume both 200 (egress allowlist + exact egress approval configured) proving only the barrier was missing. DEFECT W374-D1."
+    },
+    {
+      "id": "C08",
+      "criterion": "audit content-free: no prompt text in permission audit/policy/egress/stop/spending state/ledger/audit_events; proposal payload exception",
+      "result": "PASS",
+      "test": "8",
+      "details": "unique synthetic prompt marker in manual and requires_approval prompts; absent from permission audit, policy status/approvals/grants/rules, egress ledger/approvals/policy, stop status; DB counts 0 in permission_events detail, policy state, egress state, spending state, audit_events; manual proposal payload DOES carry the prompt text by design (owner-reviewed proposal, documented exception)."
+    },
+    {
+      "id": "G01",
+      "criterion": "characterization: execute-deny rule also blocks V6 permission admin revoke/revoke-all/proposal decide (shared action=execute sink gate)",
+      "result": "OBSERVATION (W374-F2)",
+      "test": "9",
+      "details": "workspace deny execute rule: POST /permissions/grants/:id/revoke -> 403 policy_denied (revoked_at null), POST /permissions/revoke-all -> 403 policy_denied, POST /permission-proposals/:id/decide reject -> 403 policy_denied (state pending). After POST /v7/policy/revoke of the rule -> 200, the same revoke returns 200."
+    },
+    {
+      "id": "G02",
+      "criterion": "characterization: advancing injected v7Now does not expire V6 grants/manual proposals (PermissionService wall clock)",
+      "result": "OBSERVATION (W374-O3)",
+      "test": "10",
+      "details": "After fixed clock +3,601,000 ms: a 60s V6 grant still active and a 1h manual proposal still pending. Expiry paths in tests 2/4 had to age persisted expires_at to 2000-01-01. Policy/egress approvals do follow v7Now."
+    }
+  ],
+  "tests": [
+    {
+      "index": 1,
+      "name": "V7.1 P0-03 independent permission matrix: temp runtime + loopback IdP owner / non-owner; every matrix route is 401 signed-out and 403/404 for the non-owner with no state change",
+      "result": "PASS"
+    },
+    {
+      "index": 2,
+      "name": "V7.1 P0-03 independent permission matrix: manual proposal create/list/decide approve_once → one local execution; consumed once; reject cancels; expired proposals never execute",
+      "result": "PASS"
+    },
+    {
+      "index": 3,
+      "name": "V7.1 P0-03 independent permission matrix: policy approval is bound to the exact operation digest — stale, revoked, expired, consumed and wrong-digest approvals all have zero effect",
+      "result": "PASS"
+    },
+    {
+      "index": 4,
+      "name": "V7.1 P0-03 independent permission matrix: Full Admin grants are required, scoped, expiring, revocable, revoke-all works and revoked grants stop queued work with zero dispatch",
+      "result": "PASS"
+    },
+    {
+      "index": 5,
+      "name": "V7.1 P0-03 independent permission matrix: external remote dispatch needs BOTH an exact policy approval and an exact egress approval; wrong scope/expired/revoked/confidential/localOnly deny with zero provider calls",
+      "result": "PASS"
+    },
+    {
+      "index": 6,
+      "name": "V7.1 P0-03 independent permission matrix: direct /api/v1/execute boundary blocks confidential / localOnly / execute-deny before any provider side effect and allows one approved remote run",
+      "result": "PASS"
+    },
+    {
+      "index": 7,
+      "name": "V7.1 P0-03 independent permission matrix DEFECT W374-D1: global pause blocks prompt admission and retry; a fresh digest-bound resume releases; sibling direct /api/v1/execute cannot bypass the stop barrier",
+      "result": "FAIL (deliberately red contract test; open High defect W374-D1)"
+    },
+    {
+      "index": 8,
+      "name": "V7.1 P0-03 independent permission matrix: permission audit, policy/egress state, ledger and stop ledger stay content-free for prompt text markers",
+      "result": "PASS"
+    },
+    {
+      "index": 9,
+      "name": "V7.1 P0-03 independent permission matrix: GAP OBSERVATION — an execute deny rule also blocks V6 permission grant revoke / revoke-all and manual proposal decide (shared action=execute sink gate)",
+      "result": "PASS (observation; W374-F2 recorded)"
+    },
+    {
+      "index": 10,
+      "name": "V7.1 P0-03 independent permission matrix: GAP OBSERVATION — advancing the injected v7Now clock does not expire V6 permission grants / manual proposals (PermissionService uses its own wall clock)",
+      "result": "PASS (observation; W374-O3 recorded)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "W374-D1",
+      "severity": "High",
+      "status": "OPEN",
+      "type": "defect",
+      "title": "active global stop/pause barrier does not block direct POST /api/v1/execute/:workItemId",
+      "test": "V7.1 P0-03 independent permission matrix DEFECT W374-D1: global pause blocks prompt admission and retry; a fresh digest-bound resume releases; sibling direct /api/v1/execute cannot bypass the stop barrier (RED)",
+      "expected": "With an active global pause barrier, direct POST /api/v1/execute/:workItemId is refused before any provider dispatch, writes no context/checkpoint/dispatch audit and never reaches executionRunner.",
+      "observed": "Baseline before pause (egress allowlist + exact egress approval): 200 {status:'completed', verified:false}, runner calls 1. After POST /api/v1/v7/stop-control/request {kind:'pause',scope:{type:'global'}} -> 201 (prompt create 409, retry 409, queued prompt stayed queued): the SAME direct execute returned HTTP 200 {status:'completed'}, runner calls 2 (1 extra), executionCounts contexts 3->4, checkpoints 1->2, audits 2->3. After fresh digest-bound resume the queued prompt completed and the direct route returned 200 again.",
+      "rootCause": "app.js:10471 direct execute route creates an execution context and calls executor.dispatch (app.js:10543) with no stop-control admission check and no task registration. Stop-control enforcement only wraps prompt-queue create/retry (stopControlRuntime.wrapPromptQueueOperations, stopControlRuntime.js:747-791), prompt worker tasks (wrapPromptWorker, ~836) and SQLite triggers on prompt_runs INSERT / queued->running UPDATE. Direct execute creates execution_contexts/checkpoints, not a prompt_runs row, so none of the gates observe it. app.js has exactly two executor.dispatch call sites: app.js:6257 (prompt worker, guarded) and app.js:10543 (direct route, unguarded).",
+      "impact": "Global pause/emergency/drain/cancel barrier does not stop the direct work-item execution path; provider runs while the system reports paused. Owner-authenticated route and policy/egress still apply, so owner-authorised barrier bypass, not cross-principal escalation. Breaks P0-09 stop contract and the 'no bypass via sibling routes' criterion.",
+      "remedy": "Call the stop-control admit decision for the work item's project/workspace/account (and agent when present) before boundary evaluation and executor.dispatch; register a stop-control task and report the real outcome so cancel/emergency observe it; also consult emergencyDispatchBlockers. Add regression tests for global/project/workspace/agent pause, emergency and resume on the direct route. Not applied by this validation."
+    },
+    {
+      "id": "W374-F2",
+      "severity": "Medium",
+      "status": "OPEN_GAP_OBSERVED",
+      "type": "gap",
+      "title": "an execute-deny rule also blocks V6 permission administration (grant revoke, revoke-all, proposal reject) through the shared action=execute sink gate",
+      "test": "test 9 (GAP OBSERVATION, PASS as characterization)",
+      "expected": "Safety/admin revoke operations remain available under an execute-deny execution rule (or use a distinct admin action).",
+      "observed": "With facade ON + workspace deny action:'execute' rule: POST /api/v1/permissions/grants/:id/revoke -> 403 policy_denied (revoked_at NULL); POST /api/v1/permissions/revoke-all -> 403 policy_denied; POST /api/v1/permission-proposals/:id/decide {decision:'reject'} -> 403 policy_denied (state pending). Owner control: POST /api/v1/v7/policy/revoke {kind:'rule',id} -> 200, then the same grant revoke returns 200.",
+      "rootCause": "v7SinkGate wraps permission admin routes and boundarySinks.gate evaluates every kind with action:'execute' (authorizePromptSideEffect); the workspace execute-deny rule matches the admin sink.",
+      "impact": "Owner cannot revoke a Full Admin grant, revoke-all, or reject a pending manual proposal via permission routes while an execute-deny rule is active. Workaround: revoke the policy rule via /api/v1/v7/policy/revoke (not sink-gated). Fail-closed; availability/safety gap.",
+      "remedy": "Give permission-admin kinds their own action (or dedicated non-execute admin action), or exempt revoke/revoke-all/reject from the execute deny; keep approval for grant creation/execution direction."
+    },
+    {
+      "id": "W374-O1",
+      "severity": "Medium",
+      "status": "KNOWN_GAP_OBSERVED",
+      "type": "gap",
+      "title": "egress approvals are not consume-once (same exact approval allowed two identical attempts)",
+      "test": "test 5 egress scope-matrix segment",
+      "expected": "If execute-once is intended for a remote outbound approval, the same approval must not authorise a replay.",
+      "observed": "After one exact egress approval for an operationId/content/destination/channel, v7Boundary.attemptRemote(...) returned allowed twice with the same approvalId; counted sink reached 2 times; approvals have no consumed field. Matches documented pure-egress semantics (policy approval is consume-once; egress approval is not).",
+      "rootCause": "egressPolicy evaluateApprovals does not modify approvals; only expiresAt/revokedAt gate reuse.",
+      "impact": "An identical outbound payload can be replayed under one egress approval until expiry/revocation.",
+      "remedy": "Consume the egress approval by id+digest at allow time, or require the consume-once policy approval for the same sink so the approval pair is single-use. Observation only."
+    },
+    {
+      "id": "W374-O2",
+      "severity": "Low",
+      "status": "KNOWN_LIMIT_OBSERVED",
+      "type": "observation",
+      "title": "policy approval is consumed by the policy gate before the egress gate denies",
+      "test": "test 5 (policy-only approval flow)",
+      "expected": "Prefer one composite final decision consuming approvals only when all layers allow.",
+      "observed": "requires_approval execute prompt + policy approval only: policy approval consumed (approvals.consumed contains id); egress gate denies deny_approval_required/digest_mismatch; 0 provider calls. Adding egress approval then requires a FRESH policy approval for the next revision.",
+      "rootCause": "executionPolicyRuntime consumes at its side_effect gate before the egress final gate runs.",
+      "impact": "Approval spent on a denied attempt; owner must re-approve after fixing the egress chain. No unauthorised effect.",
+      "remedy": "Evaluate egress before consuming the policy approval, or make the final decision composite."
+    },
+    {
+      "id": "W374-O3",
+      "severity": "Low",
+      "status": "OPEN_GAP_OBSERVED",
+      "type": "gap",
+      "title": "PermissionService uses its own wall clock, not the injected v7Now clock",
+      "test": "test 10 (GAP OBSERVATION, PASS as characterization)",
+      "expected": "Permission layer expiry should follow the one injected runtime clock (and be deterministic in tests).",
+      "observed": "After advancing fixed v7Now by +3,601,000 ms: a 60s V6 grant is still active and a 1h manual proposal is still pending. Tests 2/4 had to age persisted expires_at to 2000-01-01 to exercise expiry. Policy/egress approvals do follow v7Now.",
+      "rootCause": "app.js:973 constructs new PermissionService(db) without the {now} option; PermissionService defaults to new Date().",
+      "impact": "V6 permission expiry is on a different clock than policy/egress; fixed-clock tests and boundary-time decisions diverge.",
+      "remedy": "Construct PermissionService with now: () => new Date(v7Now())."
+    }
+  ],
+  "verification": {
+    "focusedCommand": "node --test --test-reporter=spec apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+    "focusedResult": {
+      "tests": 10,
+      "pass": 9,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 1,
+      "durationMs": 50865,
+      "note": "the 1 fail is the deliberate DEFECT W374-D1 red test"
+    },
+    "defectRerun": {
+      "tests": 1,
+      "pass": 0,
+      "fail": 1,
+      "detail": "runner calls 1 extra (2 total), HTTP 200 completed; executionCounts before {contexts:3,checkpoints:1,audits:2} after {contexts:4,checkpoints:2,audits:3}"
+    },
+    "syntaxCheck": "node --check ... -> OK",
+    "fullSuite": {
+      "command": "TMPDIR=<fresh empty dir> npm test",
+      "exitCode": 1,
+      "workspaceSummaries": 26,
+      "tests": 3733,
+      "pass": 3672,
+      "fail": 2,
+      "skipped": 59,
+      "failures": [
+        "local-runtime: deliberate W374-D1 red test (1711 tests / 1653 pass / 1 fail / 57 skipped)",
+        "shall-product: pre-existing unrelated load-flaky 'Godot 4.8 headless runs legacy, external-query and world-override self-tests plus CLI query loading'; passed standalone 1/1 in 7.7s after the full run"
+      ],
+      "sideEffect": "unrelated reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten by the suite; restored with git checkout --; not part of the change"
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "result": "passed",
+      "findings": 0
+    },
+    "changedFiles": "exactly the three NEW scope files; no tracked file modified"
+  },
+  "limits": [
+    "FIXTURE_TESTED only (temp SQLite all 67 migrations, temp dataDir, loopback IdP, fixed clock, fake model/agent/runner, temp git repo); no network/real provider/owner data.",
+    "The one failing test is deliberate and asserts the required stop-barrier behaviour for the direct execute sibling; the test file exit code reflects the open W374-D1 finding.",
+    "V6 grant/proposal expiry was exercised by aging persisted expires_at to the past because PermissionService ignores the injected clock (W374-O3); policy/egress approval expiry does use v7Now.",
+    "v7Boundary.attemptRemote (shared final gate for generic remote channels) is called directly for the egress scope matrix; no public HTTP route exists for those channels.",
+    "v7BoundaryFacade:true is the strictest composition used in every test; facade-OFF flag-only flows are not duplicated here (covered by existing suites).",
+    "Not runtime-exercised: night-shift execute materialisation, schedule executor prompts, mobile command-inbox execute, autopilot executePlan, lifecycle prompts, shared-principal/permission-share paths, and the broad data/workflow route families. Inherited known gaps: runtime/ollama/load|unload unwrapped (W353-R1), models/discover direct fetch, model-evolution routes without v7SinkGate.",
+    "Single-process synchronous SQLite; no production/HA guarantee. No source/migration/UI change; all V7.1 flags remain default OFF."
+  ],
+  "coverageInventory": {
+    "appJsLines": 16273,
+    "mutatingRouteRegistrations": 474,
+    "getRouteRegistrations": 366,
+    "v7SinkGateCallSites": 64,
+    "executorDispatchCallSites": [
+      "app.js:6257 prompt worker (stop-worker guarded)",
+      "app.js:10543 direct /api/v1/execute route (unguarded - W374-D1)"
+    ],
+    "permissionServiceConstructedAt": "app.js:973 (no now option - W374-O3)"
+  },
+  "artifactSha256": {
+    "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js": "6b1625b9da5e2d87050e3fc4b6872c4ec40131bc3c6791ebd14a697b3c27286e",
+    "docs/implementation/workstreams/v7-p003-runtime-permission-matrix.md": "81227b1e5df81c2b33668005214fb23cf4f06645f50938641bcff376c79113f8"
+  }
+}
