@@ -22,11 +22,12 @@ import {
   SIDEBAR_PREFERENCES_KEY, resolveSidebarKey, sidebarDrawerReducer,
   createSidebarDrawerState, resolveSidebarDrawerFocus,
 } from './sidebarModel.js';
-import { createWorkspaceTreeModel } from './workspaceTree.js';
+import { createWorkspaceTreeModel, planTreeMove } from './workspaceTree.js';
 import {
   TREE_UI_VIEW_IDS, renderWorkspaceTreePaneHtml, renderWorkspaceTreeMenuHtml, renderWorkspaceTreeImpactDialogHtml,
   renderWorkspaceTreeMoveDialogHtml, renderWorkspaceTreeTextDialogHtml, renderWorkspaceTreeAppearanceDialogHtml,
   treeMenuItems, treeMoveTargets, treeVisibleKeys, treeRovingKey, workspaceTreeActiveKey,
+  planTreeDrop, orderTreePins, reorderTreePinKeys, TREE_DROP_REASON_KEYS,
 } from './workspaceTreeUi.js';
 // V7-A1-06 (SW-586): real rich renderer modules served at /v3/render/*.js plus
 // browser-safe wiring helpers served at /v3/richResponses.js.
@@ -347,6 +348,194 @@ const UI_TEXT_AR = {
   steerSuccessToast: 'سُجّل إرشاد التوجيه — لم يبدأ هذا الطلب ولم يتوقف ولم يُستأنف.',
   steerBlockedToast: 'سُجّل إرشاد التوجيه — ما زال الإيقاف يحجب الإرسال.',
   steerDismissQueueNotice: 'إخفاء تنبيه الطابور',
+  // SW-610 — unified workspace tree chrome, rows, smart views, statuses,
+  // menus, dialogs, notices and pointer drag/drop announcements. English is
+  // the fallback in workspaceTreeUi.js / v3-client.js.
+  wtPaneTitle: 'شجرة مساحة العمل',
+  wtPaneAria: 'شجرة مساحة العمل',
+  wtLoading: 'جارٍ تحميل شجرة مساحة العمل…',
+  wtRevWord: 'مراجعة',
+  wtRevTitle: 'مراجعة محتوى الشجرة',
+  wtRefresh: 'تحديث شجرة مساحة العمل',
+  wtDestinationKicker: 'الوجهة الحالية',
+  wtDestinationNote: 'الإرسال هنا يستخدم المشروع والمحادثة الحاليّين.',
+  wtDestinationNoWorkspace: 'لم تُختر مساحة عمل — اختر واحدة قبل الإرسال.',
+  wtDestinationNoProject: 'لم يُختر مشروع — لا يمكن إرسال الطلبات حتى تفتح مشروعاً.',
+  wtDestinationArchived: 'مؤرشف — استعد هذا العنصر قبل إرسال عمل جديد.',
+  wtNewChat: 'محادثة جديدة',
+  wtNoWorkspace: 'بلا مساحة عمل',
+  wtCrumbSep: ' ‹ ',
+  wtScopeLabel: 'نطاق الشجرة',
+  wtViewAll: 'كل مساحات العمل',
+  wtViewRecent: 'الأحدث',
+  wtViewRunning: 'قيد التشغيل الآن',
+  wtViewAttention: 'يحتاج انتباهي',
+  wtViewBlocked: 'محجوب',
+  wtViewFavorites: 'المفضلة',
+  wtViewScheduled: 'المجدولة',
+  wtViewArchived: 'المؤرشفة',
+  wtSmartViews: 'العروض الذكية',
+  wtSmartTitle: '{label}: {count} عنصراً',
+  wtSmartEmpty: '{label}: لا عناصر',
+  wtSmartUnavailable: 'العرض الذكي غير متاح',
+  wtEmptyTree: 'لا توجد مساحة عمل متاحة في نطاق الشجرة هذا بعد.',
+  wtKindWorkspace: 'مساحة عمل',
+  wtKindProject: 'مشروع',
+  wtKindRepo: 'مستودع',
+  wtKindFolder: 'مجلد',
+  wtKindChat: 'محادثة',
+  wtArchived: 'مؤرشف',
+  wtArchivedTitle: 'مؤرشف — استعده قبل عمل جديد',
+  wtArchivedSuffix: ' (مؤرشف)',
+  wtPinned: 'المثبّتة',
+  wtPinnedSuffix: ' · مثبّت',
+  wtPinnedAria: 'العناصر المثبّتة — تُحتسب مرة واحدة',
+  wtPinChipTitle: '{kind}: {label}',
+  wtOpenPinned: 'افتح {kind} المثبّت: {label}',
+  wtUnpinAria: 'إلغاء تثبيت {label}',
+  wtCollapse: 'طيّ {label}',
+  wtExpand: 'توسيع {label}',
+  wtMoreActionsFor: 'إجراءات أخرى لـ',
+  wtActionsFor: 'إجراءات {label}',
+  wtUnavailable: 'غير متاح',
+  wtModeChat: 'الدردشة',
+  wtModeCode: 'الكود',
+  wtModeGame: 'استوديو الألعاب',
+  wtPaneModeAria: 'وضع اللوحة',
+  wtModePaneTitle: 'وضع اللوحة: {mode}',
+  wtModeDisabledTitle: '{mode} معطّل في الإعدادات — تُبقي هذه اللوحة وضعها الحالي حتى تبدّله.',
+  wtModeWarning: 'وضع هذه اللوحة ({mode}) معطّل في الإعدادات. تبقى على ذلك الوضع؛ بدّل صراحةً إلى وضع مفعّل.',
+  wtStatusInProgress: 'قيد التقدّم',
+  wtStatusDone: 'منجز',
+  wtStatusBlocked: 'محجوب',
+  wtStatusPending: 'قيد الانتظار',
+  wtStatusActionNeeded: 'يتطلب إجراءً',
+  wtStatusPaused: 'متوقف مؤقتاً',
+  wtStatusResponsible: 'المسؤول',
+  wtYou: 'أنت',
+  wtMenuOpen: 'فتح',
+  wtMenuRestore: 'استعادة',
+  wtMenuPin: 'تثبيت',
+  wtMenuUnpin: 'إلغاء التثبيت',
+  wtMenuFavorite: 'إضافة إلى المفضلة',
+  wtMenuUnfavorite: 'إزالة من المفضلة',
+  wtMenuRename: 'إعادة تسمية…',
+  wtMenuAppearance: 'تغيير الأيقونة / اللون…',
+  wtMenuNewFolder: 'مجلد جديد هنا…',
+  wtMenuNewChat: 'محادثة جديدة هنا…',
+  wtMenuNewProjectChat: 'محادثة مشروع جديدة…',
+  wtMenuMove: 'نقل إلى…',
+  wtMenuArchive: 'أرشفة…',
+  wtMenuTrash: 'نقل إلى المهملات…',
+  wtMenuArchiveWorkspace: 'أرشفة مساحة العمل…',
+  wtMenuCopyLink: 'نسخ الرابط',
+  wtMoveDisabledArchived: 'استعد العنصر قبل نقله.',
+  wtMoveTitle: 'نقل «{label}» إلى…',
+  wtMoveDescription: 'اختر أباً صالحاً. تُستبعد العناصر المؤرشفة والعنصر نفسه وشجرته الفرعية. تُعرض معاينة أثر قبل نقل أي شيء.',
+  wtMoveDestination: 'وجهة النقل',
+  wtMoveNone: 'لا توجد وجهة صالحة.',
+  wtMoveHere: 'انقل إلى هنا',
+  wtCancel: 'إلغاء',
+  wtAnotherWorkspace: ' · مساحة عمل أخرى',
+  wtCurrentParent: ' · الحالي',
+  wtImpactVerbTrash: 'نقل إلى المهملات',
+  wtImpactVerbMove: 'نقل',
+  wtImpactVerbArchive: 'أرشفة',
+  wtImpactTitle: '{verb} «{label}»؟',
+  wtImpactDescription: 'هذه معاينة أثر حقيقية من الصفوف الحالية. لم يتغيّر شيء بعد. العدّادات: العمل النشط، السجل، الذاكرة، الأذونات، التبعيات.',
+  wtImpactActiveWork: 'العمل النشط',
+  wtImpactRunningRuns: 'تشغيلات قيد التشغيل',
+  wtImpactQueued: 'في الانتظار',
+  wtImpactActiveSchedules: 'جداول نشطة',
+  wtImpactHistory: 'السجل',
+  wtImpactPromptRuns: 'تشغيلات الطلبات',
+  wtImpactMemory: 'الذاكرة',
+  wtImpactMemoryEntries: 'مدخلات ذاكرة',
+  wtImpactPermissions: 'الأذونات',
+  wtImpactActiveGrants: 'منح نشطة',
+  wtImpactDependencies: 'التبعيات',
+  wtImpactDependencyLinks: 'روابط التبعيات',
+  wtImpactDecision: 'إبقاء العمل النشط الحالي قيد التشغيل',
+  wtImpactDecisionHelp: 'مؤكَّد: تستمر التشغيلات والجداول الحالية بلا تغيير. هذا لا يوقف أو يؤجّل أي شيء. الإيقاف/التأجيل غير موصول بعد، لذا «الإبقاء» هو القرار المتاح الوحيد.',
+  wtImpactNoActive: 'لا تشغيلات أو جداول نشطة محتسبة لهذا العنصر.',
+  wtNewName: 'اسم جديد',
+  wtNameLabel: 'الاسم',
+  wtSave: 'حفظ',
+  wtCreate: 'إنشاء',
+  wtRenameConfirm: 'إعادة التسمية',
+  wtRenameTitle: 'إعادة تسمية «{label}»',
+  wtNewFolderTitle: 'مجلد جديد هنا',
+  wtNewChatTitle: 'محادثة جديدة هنا',
+  wtNewProjectChatTitle: 'محادثة مشروع جديدة',
+  wtNewFolderHint: 'يُنشأ المجلد داخل العنصر المختار.',
+  wtNewChatHint: 'تعيش المحادثة العامة في جذر مساحة العمل (بلا مستودع). تُحفظ بياناتها الوصفية؛ ولم تُوصَل نصوص الرسائل بعد.',
+  wtNewProjectChatHint: 'تنتمي محادثة المشروع إلى هذا المشروع وتُستخدم وجهةً للمحادثة.',
+  wtAppearanceTitle: 'الأيقونة واللون — {label}',
+  wtAppearanceDesc: 'رمز أيقونة قصير بأحرف صغيرة ولون تمييز من اللوحة (أو #rrggbb). اتركه فارغاً للمسح.',
+  wtIconToken: 'رمز الأيقونة',
+  wtAccent: 'لون التمييز',
+  wtCustomAccent: 'لون تمييز مخصص (#rrggbb، اختياري)',
+  wtSaveAppearance: 'حفظ المظهر',
+  wtAccentDefault: 'افتراضي',
+  wtAccentBlue: 'أزرق',
+  wtAccentGreen: 'أخضر',
+  wtAccentAmber: 'كهرماني',
+  wtAccentRose: 'وردي',
+  wtAccentViolet: 'بنفسجي',
+  wtUndo: 'تراجع',
+  wtTrashedItem: 'نُقل «{label}» إلى المهملات.',
+  wtItemFallback: 'العنصر',
+  wtNoticeModeDisabled: '{mode} معطّل في الإعدادات — تُبقي هذه اللوحة وضعها الحالي.',
+  wtNoticeArchivedOpen: '«{label}» مؤرشف. استعده قبل فتحه.',
+  wtNoticeGeneralChatOpened: 'فُتحت «{label}» — تُخزَّن المحادثات العامة بياناتٍ وصفية فقط؛ ولم تُوصَل نصوص الرسائل بعد.',
+  wtNoticeProjectUnavailable: 'لم يعد هذا المشروع متاحاً في مساحة العمل هذه.',
+  wtNoticeLinkCopied: 'نُسخ الرابط.',
+  wtNoticeClipboardUnavailable: 'الحافظة غير متاحة — {link}',
+  wtLoadError: 'تعذّر تحميل شجرة مساحة العمل: {message}',
+  wtNoticeReloaded: 'تغيّرت شجرة مساحة العمل في مكان آخر — أُعيد التحميل مع إبقاء اختيارك وتوسيعك الأخيرين.',
+  wtNoticePreviewStale: 'كانت تلك المعاينة قديمة. أُعيد عرض أرقام الأثر المحدّثة.',
+  wtActionFailed: 'فشل إجراء شجرة مساحة العمل.',
+  wtNoticeTrashed: 'نُقل «{label}» إلى المهملات. تراجع خلال 10 ثوانٍ أو من مدخل المهملات.',
+  wtNoticeMoved: 'نُقل «{label}».',
+  wtNoticeArchived: 'أُرشف «{label}». أُبقي العمل الموجود كما اخترت؛ ولم يُوقف شيء.',
+  wtNoticeUndoTrash: 'أُعيد العنصر من المهملات.',
+  wtNoticeEnterName: 'أدخل اسماً.',
+  wtNoticeCreatedFolder: 'أُنشئ مجلد «{name}».',
+  wtNoticeCreatedChat: 'أُنشئت محادثة «{name}».',
+  wtNoticeRenamed: 'أُعيدت التسمية إلى «{name}».',
+  wtNoticeAppearance: 'حُدّثت الأيقونة واللون.',
+  wtNoticeRestored: 'استُعيد «{label}». لم يُستأنف أو يُفتح شيء تلقائياً.',
+  wtNoticeUnpinned: 'أُلغي تثبيت «{label}».',
+  wtNoticePinned: 'ثُبّت «{label}».',
+  wtNoticeUnfavorited: 'أُزيل «{label}» من المفضلة.',
+  wtNoticeFavorited: 'أُضيف «{label}» إلى المفضلة.',
+  wtNoticeSendArchived: 'هذه الوجهة مؤرشفة. استعدها قبل إرسال عمل جديد.',
+  wtDndMoved: 'نُقل «{label}» إلى {parent}.',
+  wtDndReordered: 'أُعيد ترتيب «{label}».',
+  wtDndRolledBack: 'تعذّر نقل «{label}»: {reason}. أُعيدت الشجرة — لم يتغيّر شيء.',
+  wtDndRolledBackRevision: 'تغيّرت شجرة مساحة العمل في مكان آخر — أُلغي نقل «{label}» وعُرضت أحدث شجرة.',
+  wtDndCancelled: 'أُلغي النقل.',
+  wtDndPickup: 'تسحب «{label}». للإفلات اختر وجهة صالحة؛ وللوحة المفاتيح استخدم «نقل إلى…» من قائمة الإجراءات.',
+  wtDndPreviewExpanded: 'وُسّع «{label}» للمعاينة مؤقتاً.',
+  wtDndInvalidTarget: 'لا يمكن الإفلات هنا',
+  wtDndCrossPreview: 'النقل إلى مساحة عمل أخرى يحتاج معاينة أثر — راجعها قبل التأكيد.',
+  wtDndReasonSelf: 'لا يمكن نقل العنصر إلى نفسه',
+  wtDndReasonCycle: 'لا يمكن نقل عنصر داخل شجرته الفرعية',
+  wtDndReasonArchived: 'لا يمكن للعناصر المؤرشفة أن تستقبل عملاً أو أن تُنقل',
+  wtDndReasonInvalidParent: 'هذا العنصر لا يصلح أباً لهذا النوع',
+  wtDndReasonDuplicate: 'يوجد هناك عنصر شقيق بالاسم نفسه',
+  wtDndReasonCrossUnsupported: 'هذا النوع لا يعبر حدود مساحة العمل',
+  wtDndReasonWorkspace: 'لا يمكن نقل مساحة العمل',
+  wtDndReasonGeneric: 'رفض الخادم النقل',
+  wtDndReasonStale: 'تغيّرت الشجرة منذ بدء السحب',
+  wtDndReasonActiveWork: 'العمل النشط يحتاج قرار إبقاء صريح',
+  wtPinReordered: 'نُقل التثبيت «{label}» إلى الموضع {position} من {total}.',
+  wtPinReorderHint: 'اسحب التثبيت لإعادة ترتيبه',
+  wtPreviewRefreshed: 'كانت تلك المعاينة لمراجعة أخرى — هذه هي الأرقام المحدّثة.',
+  wtDialogActionFailed: 'فشل الإجراء.',
+  wtPinReorderAria: 'اسحب {label} لإعادة ترتيب التثبيتات',
+  wtPinReorderLabel: 'ترتيب التثبيت',
+  wtDragHint: 'اسحب للنقل',
 };
 const NAV = [
   { id: 'home', label: 'Home', icon: '⌂' },
@@ -911,6 +1100,7 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
   }
   syncQuickControls();
   if (typeof refreshHelpOpenerLabels === 'function') refreshHelpOpenerLabels();
+  if (typeof workspaceTreeUiAvailable === 'function' && workspaceTreeUiAvailable()) renderWorkspaceTree();
 }
 // ---------------------------------------------------------------------------
 // V7-A1-06 — unified workspace tree pane (one tree: workspace → projects /
@@ -921,10 +1111,15 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
 // ---------------------------------------------------------------------------
 const WORKSPACE_TREE_WINDOW_KEY = 'shall.v3.workspaceTree.windowId';
 const WORKSPACE_TREE_SCROLL_KEY = 'shall.v3.workspaceTree.scroll';
+const WORKSPACE_TREE_PIN_ORDER_KEY = 'shall.v3.workspaceTree.pinOrder';
+const WORKSPACE_TREE_DRAG_THRESHOLD = 6;
+const WORKSPACE_TREE_HOVER_EXPAND_MS = 600;
 let workspaceTreeModuleReady = null;
 let workspaceTreeState = null;
 let workspaceTreeListenersBound = false;
 let workspaceTreePointer = null;
+let workspaceTreeDrag = null;
+let workspaceTreePinDrag = null;
 
 function workspaceTreeUiAvailable() {
   if (workspaceTreeModuleReady === null) {
@@ -944,6 +1139,7 @@ function workspaceTreeStoreState() {
       view: 'all_workspaces', focusKey: null, menuKey: null,
       notice: null, error: null, noticeTimer: null, undo: null, undoTimer: null,
       dialog: null, requestSeq: 0, typeahead: '', typeaheadAt: 0, suppressOpen: null,
+      live: null, suppressClick: false, pinOrder: null, optimistic: null, dnd: null,
     };
   }
   if (!workspaceTreeState.windowId) {
@@ -1014,7 +1210,7 @@ function workspaceTreeMenuMarkup() {
   if (!wt.menuKey || !model || !model.index) return '';
   const node = model.index[wt.menuKey];
   if (!node) return '';
-  return renderWorkspaceTreeMenuHtml(node, treeMenuItems(node, {}), {});
+  return renderWorkspaceTreeMenuHtml(node, treeMenuItems(node, { t: uiText }), { t: uiText });
 }
 
 function workspaceTreePositionMenu() {
@@ -1028,16 +1224,35 @@ function workspaceTreePositionMenu() {
   if (!row || typeof row.getBoundingClientRect !== 'function') return;
   const rect = row.getBoundingClientRect();
   const available = (typeof window !== 'undefined' && window.innerWidth) || 1024;
+  let width = 248;
+  try {
+    const measured = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
+    if (measured && Number.isFinite(measured.width) && measured.width > 0) width = measured.width;
+  } catch { /* measured width is best-effort */ }
+  const targetLeft = Math.max(8, Math.min(Math.round(rect.left), Math.max(8, available - width - 8)));
+  const targetTop = Math.round(rect.bottom + 4);
   menu.style.position = 'fixed';
-  menu.style.top = `${Math.round(rect.bottom + 4)}px`;
-  menu.style.left = `${Math.max(8, Math.min(Math.round(rect.left), available - 248))}px`;
+  menu.style.top = `${targetTop}px`;
+  menu.style.left = `${targetLeft}px`;
+  // A transformed ancestor (the mobile slide-in drawer) becomes the containing
+  // block for position:fixed. Measure where the menu actually landed and
+  // correct by the offset so it stays inside the viewport (RTL included).
+  try {
+    const placed = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
+    if (placed && placed.width > 0) {
+      const dx = targetLeft - placed.left;
+      const dy = targetTop - placed.top;
+      if (Math.abs(dx) > 0.5) menu.style.left = `${Math.round((Number.parseFloat(menu.style.left) || 0) + dx)}px`;
+      if (Math.abs(dy) > 0.5) menu.style.top = `${Math.round((Number.parseFloat(menu.style.top) || 0) + dy)}px`;
+    }
+  } catch { /* placement correction is best-effort */ }
 }
 
 function workspaceTreeFocusMenu() {
   const host = $('#v3-workspace-tree-host');
   if (!host || typeof host.querySelector !== 'function') return;
   const first = host.querySelector('[data-tree-menu] [data-tree-action]:not([disabled])');
-  if (first && typeof first.focus === 'function') { try { first.focus(); } catch { /* focus optional */ } }
+  if (first && typeof first.focus === 'function') { try { first.focus({ preventScroll: true }); } catch { /* focus optional */ } }
 }
 
 function workspaceTreeFocusRow(key) {
@@ -1045,7 +1260,7 @@ function workspaceTreeFocusRow(key) {
   if (!host || !key || typeof host.querySelector !== 'function') return false;
   const safe = String(key).replace(/["\\]/g, '\\$&');
   const el = host.querySelector(`[data-tree-row-target="${safe}"]`) || host.querySelector(`[data-tree-open="${safe}"]`);
-  if (el && typeof el.focus === 'function') { try { el.focus(); } catch { return false; } return true; }
+  if (el && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch { return false; } return true; }
   return false;
 }
 
@@ -1062,10 +1277,13 @@ function renderWorkspaceTree() {
     const openTarget = focused.closest('[data-tree-open]');
     const toggle = focused.closest('[data-tree-toggle]');
     const more = focused.closest('[data-tree-more]');
+    const unpin = focused.closest('[data-tree-unpin]');
     if (openTarget && openTarget.dataset) restoreKey = openTarget.dataset.treeOpen;
     else if (toggle && toggle.dataset) restoreKey = toggle.dataset.treeToggle;
     else if (more && more.dataset) restoreKey = more.dataset.treeMore;
+    else if (unpin && unpin.dataset) restoreKey = unpin.dataset.treeUnpin;
   }
+  const dnd = wt.dnd;
   const html = renderWorkspaceTreePaneHtml(model, {
     view: wt.view,
     route,
@@ -1075,13 +1293,21 @@ function renderWorkspaceTree() {
     menu: Boolean(wt.menuKey),
     menuHtml: workspaceTreeMenuMarkup(),
     notice: wt.notice, error: wt.error, undo: wt.undo, busy: wt.busy || wt.loading,
+    live: wt.live,
+    t: uiText,
+    previewExpanded: dnd && Array.isArray(dnd.previewExpanded) ? dnd.previewExpanded : [],
+    draggingKey: dnd && dnd.phase === 'dragging' ? dnd.key : null,
+    drop: workspaceTreeDropMarkup(dnd),
+    pinOrder: workspaceTreeLoadPinOrder(),
   });
   if (host.__wtHtml === html) return;
   host.__wtHtml = html;
+  const previousScroll = Number(host.scrollTop) || 0;
   host.innerHTML = html;
   workspaceTreeRestoreScroll(host);
+  if (previousScroll > 0 && typeof host.scrollTop === 'number') host.scrollTop = previousScroll;
   if (wt.menuKey) { workspaceTreePositionMenu(); workspaceTreeFocusMenu(); }
-  else if (restoreKey) workspaceTreeFocusRow(restoreKey);
+  else if (restoreKey && !(wt.dnd && wt.dnd.phase === 'dragging')) workspaceTreeFocusRow(restoreKey);
 }
 
 async function loadWorkspaceTree(options = {}) {
@@ -1098,7 +1324,7 @@ async function loadWorkspaceTree(options = {}) {
     workspaceTreeBuildModel();
     return wt.model;
   } catch (error) {
-    if (seq === wt.requestSeq) wt.error = 'Could not load the workspace tree: ' + ((error && error.message) || 'unknown error');
+    if (seq === wt.requestSeq) wt.error = uiTextFmt('wtLoadError', 'Could not load the workspace tree: {message}', { message: (error && error.message) || 'unknown error' });
     return null;
   } finally {
     if (seq === wt.requestSeq) { wt.loading = false; renderWorkspaceTree(); }
@@ -1125,12 +1351,12 @@ async function workspaceTreeCall(operation, body, options = {}) {
     wt.busy = false;
     const code = error && error.data ? error.data.code : null;
     if (code === 'workspace-tree/revision-conflict' || code === 'workspace-tree/window-revision-conflict') {
-      wt.notice = 'The workspace tree changed elsewhere — reloaded with your latest selection and expansion kept.';
+      wt.notice = uiText('wtNoticeReloaded', 'The workspace tree changed elsewhere — reloaded with your latest selection and expansion kept.');
       await loadWorkspaceTree({ silent: true });
     } else if (code === 'workspace-tree/impact-acknowledgement-required') {
-      wt.notice = 'That preview was out of date. The refreshed impact numbers are shown again.';
+      wt.notice = uiText('wtNoticePreviewStale', 'That preview was out of date. The refreshed impact numbers are shown again.');
     } else if (!options.silentError) {
-      wt.error = (error && error.message) || 'Workspace tree action failed.';
+      wt.error = (error && error.message) || uiText('wtActionFailed', 'Workspace tree action failed.');
       if (typeof toast === 'function') toast(wt.error);
     }
     return { __error: true, code, error };
@@ -1181,7 +1407,7 @@ function workspaceTreeSetMode(mode) {
   const wt = workspaceTreeStoreState();
   const model = wt.model; if (!model) return;
   if (!(model.enabledModes || []).includes(mode)) {
-    workspaceTreeSetNotice(`${mode} is disabled in Settings — this pane keeps its current mode.`);
+    workspaceTreeSetNotice(uiTextFmt('wtNoticeModeDisabled', '{mode} is disabled in Settings — this pane keeps its current mode.', { mode: workspaceTreeModeName(mode) }));
     return;
   }
   if (model.mode === mode) return;
@@ -1194,7 +1420,7 @@ async function workspaceTreeOpen(key) {
   const node = model && model.index ? model.index[key] : null;
   if (!node) return;
   wt.focusKey = key; wt.menuKey = null;
-  if (node.archived) { workspaceTreeSetNotice(`“${node.label}” is archived. Restore it before opening.`); return; }
+  if (node.archived) { workspaceTreeSetNotice(uiTextFmt('wtNoticeArchivedOpen', '“{label}” is archived. Restore it before opening.', { label: node.label })); return; }
   const raw = (wt.snapshot && Array.isArray(wt.snapshot.items) ? wt.snapshot.items : []).find((item) => item && item.key === key) || null;
   const reopened = await workspaceTreeCall('reopen', { key, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
   if (!reopened || reopened.__error) return;
@@ -1217,7 +1443,7 @@ async function workspaceTreeOpen(key) {
   }
   if (node.kind === 'chat') {
     if (!raw || raw.source === 'general_chat' || !raw.projectId) {
-      workspaceTreeSetNotice(`Opened “${node.label}” — general chats store metadata only; message bodies are not wired yet.`);
+      workspaceTreeSetNotice(uiTextFmt('wtNoticeGeneralChatOpened', 'Opened “{label}” — general chats store metadata only; message bodies are not wired yet.', { label: node.label }));
       return;
     }
     if (nav.route.workspaceId !== node.workspaceId) {
@@ -1226,7 +1452,7 @@ async function workspaceTreeOpen(key) {
     }
     if (nav.route.projectId !== raw.projectId) {
       await loadProjectsForWorkspace(node.workspaceId);
-      if (!(state.projects || []).some((project) => project.id === raw.projectId)) { workspaceTreeSetNotice('That project is no longer available in this workspace.'); return; }
+      if (!(state.projects || []).some((project) => project.id === raw.projectId)) { workspaceTreeSetNotice(uiText('wtNoticeProjectUnavailable', 'That project is no longer available in this workspace.')); return; }
       const selected = await navigateAction({ type: 'switchProject', projectId: raw.projectId, source: 'workspace-tree' });
       if (!selected) return;
     }
@@ -1291,10 +1517,10 @@ function workspaceTreeCopyLink(node) {
   const link = workspaceTreeLinkFor(node);
   const clip = typeof navigator !== 'undefined' ? navigator.clipboard : null;
   if (clip && typeof clip.writeText === 'function') {
-    try { clip.writeText(link).then(() => toast('Link copied.'), () => toast('Clipboard unavailable — ' + link)); return; }
+    try { clip.writeText(link).then(() => toast(uiText('wtNoticeLinkCopied', 'Link copied.')), () => toast(uiTextFmt('wtNoticeClipboardUnavailable', 'Clipboard unavailable — {link}', { link }))); return; }
     catch { /* fall through */ }
   }
-  toast('Clipboard unavailable — ' + link);
+  toast(uiTextFmt('wtNoticeClipboardUnavailable', 'Clipboard unavailable — {link}', { link }));
 }
 
 async function workspaceTreeBeginImpact(action, node, extra = {}) {
@@ -1325,7 +1551,7 @@ function workspaceTreeWireImpactDialog() {
     keep.onchange = () => {
       dialog.decision = Boolean(keep.checked);
       const box = $('#v3-modal-box');
-      if (box) box.innerHTML = renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error });
+      if (box) box.innerHTML = renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error, t: uiText });
       workspaceTreeWireImpactDialog();
       const nextKeep = $('#wt-impact-keep'); if (nextKeep && typeof nextKeep.focus === 'function') { try { nextKeep.focus(); } catch { /* focus optional */ } }
     };
@@ -1338,7 +1564,7 @@ function workspaceTreeRenderImpactDialog() {
   const wt = workspaceTreeStoreState();
   const dialog = wt.dialog;
   if (!dialog || dialog.type !== 'impact') return;
-  openModal(renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error }));
+  openModal(renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error, t: uiText }));
   state.modalCleanup = () => { if (workspaceTreeState && workspaceTreeState.dialog === dialog) workspaceTreeState.dialog = null; };
   workspaceTreeWireImpactDialog();
 }
@@ -1370,11 +1596,11 @@ async function workspaceTreeConfirmImpact() {
       });
       if (refreshed && refreshed.preview) {
         dialog.preview = refreshed.preview; dialog.decision = false;
-        dialog.error = 'That preview was for another revision — these are the refreshed numbers.';
+        dialog.error = uiText('wtPreviewRefreshed', 'That preview was for another revision — these are the refreshed numbers.');
         workspaceTreeRenderImpactDialog();
       }
     } else if (res) {
-      dialog.error = (res.error && res.error.message) || 'The action failed.';
+      dialog.error = (res.error && res.error.message) || uiText('wtDialogActionFailed', 'The action failed.');
       workspaceTreeRenderImpactDialog();
     }
     return;
@@ -1389,11 +1615,11 @@ async function workspaceTreeConfirmImpact() {
     current.undoTimer = setTimeout(() => {
       if (current.undo && current.undo.token === token) { current.undo = null; current.undoTimer = null; renderWorkspaceTree(); }
     }, 10000);
-    workspaceTreeSetNotice(`Trashed “${dialog.label}”. Undo within 10 seconds or from the trash entry.`);
+    workspaceTreeSetNotice(uiTextFmt('wtNoticeTrashed', 'Trashed “{label}”. Undo within 10 seconds or from the trash entry.', { label: dialog.label }));
     return;
   }
-  if (dialog.action === 'move') workspaceTreeSetNotice(`Moved “${dialog.label}”.`);
-  else workspaceTreeSetNotice(`Archived “${dialog.label}”. Existing work was kept as chosen; nothing was stopped.`);
+  if (dialog.action === 'move') workspaceTreeSetNotice(uiTextFmt('wtNoticeMoved', 'Moved “{label}”.', { label: dialog.label }));
+  else workspaceTreeSetNotice(uiTextFmt('wtNoticeArchived', 'Archived “{label}”. Existing work was kept as chosen; nothing was stopped.', { label: dialog.label }));
 }
 
 async function workspaceTreeUndoTrash() {
@@ -1402,7 +1628,7 @@ async function workspaceTreeUndoTrash() {
   const res = await workspaceTreeCall('undo-trash', { token: undo.token, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
   if (res && !res.__error) {
     wt.undo = null; if (wt.undoTimer) { clearTimeout(wt.undoTimer); wt.undoTimer = null; }
-    workspaceTreeSetNotice('Restored the trashed item.');
+    workspaceTreeSetNotice(uiText('wtNoticeUndoTrash', 'Restored the trashed item.'));
   }
 }
 
@@ -1415,13 +1641,17 @@ function workspaceTreeOpenTextDialog(dialogState, html) {
 }
 
 function workspaceTreeOpenCreateDialog(createKind, node) {
-  const titles = { folder: 'New folder here', chat: 'New chat here', projectChat: 'New project chat' };
+  const titles = {
+    folder: uiText('wtNewFolderTitle', 'New folder here'),
+    chat: uiText('wtNewChatTitle', 'New chat here'),
+    projectChat: uiText('wtNewProjectChatTitle', 'New project chat'),
+  };
   const hint = createKind === 'chat'
-    ? 'A general chat lives at the workspace root (no repository). Its metadata is persisted; message bodies are not wired yet.'
-    : createKind === 'projectChat' ? 'A project chat belongs to this project and is usable as a conversation destination.' : 'The folder is created inside the chosen item.';
+    ? uiText('wtNewChatHint', 'A general chat lives at the workspace root (no repository). Its metadata is persisted; message bodies are not wired yet.')
+    : createKind === 'projectChat' ? uiText('wtNewProjectChatHint', 'A project chat belongs to this project and is usable as a conversation destination.') : uiText('wtNewFolderHint', 'The folder is created inside the chosen item.');
   workspaceTreeOpenTextDialog(
     { type: 'create', createKind, nodeKey: node.key, workspaceId: node.workspaceId, projectId: createKind === 'projectChat' ? node.id : undefined },
-    renderWorkspaceTreeTextDialogHtml({ dialog: 'create', title: `${titles[createKind]} — ${node.label}`, fieldLabel: 'Name', value: '', hint, confirmLabel: 'Create' }),
+    renderWorkspaceTreeTextDialogHtml({ dialog: 'create', title: `${titles[createKind]} — ${node.label}`, fieldLabel: uiText('wtNameLabel', 'Name'), value: '', hint, confirmLabel: uiText('wtCreate', 'Create'), t: uiText }),
   );
   const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmCreate;
 }
@@ -1432,7 +1662,7 @@ async function workspaceTreeConfirmCreate() {
   if (!dialog || dialog.type !== 'create') return;
   const input = $('#wt-dialog-name');
   const name = input ? String(input.value || '').trim() : '';
-  if (!name) { toast('Enter a name.'); return; }
+  if (!name) { toast(uiText('wtNoticeEnterName', 'Enter a name.')); return; }
   const revision = wt.snapshot ? wt.snapshot.revision : 0;
   let res;
   if (dialog.createKind === 'folder') res = await workspaceTreeCall('create-folder', { workspaceId: dialog.workspaceId, name, parentId: dialog.nodeKey, expectedRevision: revision });
@@ -1445,12 +1675,12 @@ async function workspaceTreeConfirmCreate() {
   if (parent && parent.collapsible && !(after.model.expandedIds || []).includes(dialog.nodeKey)) {
     await workspaceTreeSaveWindow({ expandedIds: [...(after.model.expandedIds || []), dialog.nodeKey] });
   }
-  workspaceTreeSetNotice(dialog.createKind === 'folder' ? `Created folder “${name}”.` : `Created chat “${name}”.`);
+  workspaceTreeSetNotice(dialog.createKind === 'folder' ? uiTextFmt('wtNoticeCreatedFolder', 'Created folder “{name}”.', { name }) : uiTextFmt('wtNoticeCreatedChat', 'Created chat “{name}”.', { name }));
 }
 
 function workspaceTreeOpenRenameDialog(node) {
   workspaceTreeOpenTextDialog({ type: 'rename', key: node.key, workspaceId: node.workspaceId },
-    renderWorkspaceTreeTextDialogHtml({ dialog: 'rename', title: `Rename “${node.label}”`, fieldLabel: 'Name', value: node.label, confirmLabel: 'Rename' }));
+    renderWorkspaceTreeTextDialogHtml({ dialog: 'rename', title: uiTextFmt('wtRenameTitle', 'Rename “{label}”', { label: node.label }), fieldLabel: uiText('wtNameLabel', 'Name'), value: node.label, confirmLabel: uiText('wtRenameConfirm', 'Rename'), t: uiText }));
   const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmRename;
 }
 
@@ -1460,16 +1690,16 @@ async function workspaceTreeConfirmRename() {
   if (!dialog || dialog.type !== 'rename') return;
   const input = $('#wt-dialog-name');
   const name = input ? String(input.value || '').trim() : '';
-  if (!name) { toast('Enter a name.'); return; }
+  if (!name) { toast(uiText('wtNoticeEnterName', 'Enter a name.')); return; }
   const res = await workspaceTreeCall('rename', { workspaceId: dialog.workspaceId, key: dialog.key, name, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
   if (!res || res.__error) { if (res && res.error) toast(res.error.message); return; }
   closeModal();
-  workspaceTreeSetNotice(`Renamed to “${name}”.`);
+  workspaceTreeSetNotice(uiTextFmt('wtNoticeRenamed', 'Renamed to “{name}”.', { name }));
 }
 
 function workspaceTreeOpenAppearanceDialog(node) {
   workspaceTreeOpenTextDialog({ type: 'appearance', key: node.key, workspaceId: node.workspaceId },
-    renderWorkspaceTreeAppearanceDialogHtml(node));
+    renderWorkspaceTreeAppearanceDialogHtml(node, { t: uiText }));
   const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmAppearance;
 }
 
@@ -1484,7 +1714,7 @@ async function workspaceTreeConfirmAppearance() {
   const res = await workspaceTreeCall('appearance', { workspaceId: dialog.workspaceId, key: dialog.key, icon, accent, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
   if (!res || res.__error) { if (res && res.error) toast(res.error.message); return; }
   closeModal();
-  workspaceTreeSetNotice('Updated icon and colour.');
+  workspaceTreeSetNotice(uiText('wtNoticeAppearance', 'Updated icon and colour.'));
 }
 
 function workspaceTreeOpenMoveDialog(node) {
@@ -1492,7 +1722,7 @@ function workspaceTreeOpenMoveDialog(node) {
   const model = wt.model; if (!model || !model.index || !model.index[node.key]) return;
   const targets = treeMoveTargets(model, node.key);
   wt.dialog = { type: 'move', key: node.key, selectedTarget: null, targets };
-  openModal(renderWorkspaceTreeMoveDialogHtml(model, node.key, targets, { selectedTarget: null }));
+  openModal(renderWorkspaceTreeMoveDialogHtml(model, node.key, targets, { selectedTarget: null, t: uiText }));
   state.modalCleanup = () => { if (workspaceTreeState && workspaceTreeState.dialog === wt.dialog) workspaceTreeState.dialog = null; };
   workspaceTreeWireMoveDialog();
 }
@@ -1514,7 +1744,7 @@ function workspaceTreeChooseMoveTarget(targetKey) {
   if (!dialog.targets.some((target) => target.key === targetKey)) return;
   dialog.selectedTarget = targetKey;
   const box = $('#v3-modal-box');
-  if (box) box.innerHTML = renderWorkspaceTreeMoveDialogHtml(wt.model, dialog.key, dialog.targets, { selectedTarget: targetKey });
+  if (box) box.innerHTML = renderWorkspaceTreeMoveDialogHtml(wt.model, dialog.key, dialog.targets, { selectedTarget: targetKey, t: uiText });
   workspaceTreeWireMoveDialog();
   const confirm = $('#wt-move-confirm'); if (confirm && typeof confirm.focus === 'function') { try { confirm.focus(); } catch { /* focus optional */ } }
 }
@@ -1551,17 +1781,17 @@ async function workspaceTreeMenuAction(actionId) {
     case 'open': await workspaceTreeOpen(node.key); return;
     case 'restore': {
       const res = await workspaceTreeCall('restore', { ...base, expectedRevision: revision });
-      if (res && !res.__error) { workspaceTreeSetNotice(`Restored “${node.label}”. Nothing was resumed or auto-opened.`); workspaceTreeFocusRow(node.key); }
+      if (res && !res.__error) { workspaceTreeSetNotice(uiTextFmt('wtNoticeRestored', 'Restored “{label}”. Nothing was resumed or auto-opened.', { label: node.label })); workspaceTreeFocusRow(node.key); }
       return;
     }
     case 'pin': {
       const res = await workspaceTreeCall('pin', { ...base, pinned: !node.pinned, expectedRevision: revision });
-      if (res && !res.__error) { workspaceTreeSetNotice(node.pinned ? `Unpinned “${node.label}”.` : `Pinned “${node.label}”.`); workspaceTreeFocusRow(node.key); }
+      if (res && !res.__error) { workspaceTreeSetNotice(node.pinned ? uiTextFmt('wtNoticeUnpinned', 'Unpinned “{label}”.', { label: node.label }) : uiTextFmt('wtNoticePinned', 'Pinned “{label}”.', { label: node.label })); workspaceTreeTouchPinOrder(node.key, !node.pinned); workspaceTreeFocusRow(node.key); }
       return;
     }
     case 'favorite': {
       const res = await workspaceTreeCall('favorite', { ...base, favorite: !node.favorite, expectedRevision: revision });
-      if (res && !res.__error) { workspaceTreeSetNotice(node.favorite ? `Removed “${node.label}” from favorites.` : `Favorited “${node.label}”.`); workspaceTreeFocusRow(node.key); }
+      if (res && !res.__error) { workspaceTreeSetNotice(node.favorite ? uiTextFmt('wtNoticeUnfavorited', 'Removed “{label}” from favorites.', { label: node.label }) : uiTextFmt('wtNoticeFavorited', 'Favorited “{label}”.', { label: node.label })); workspaceTreeFocusRow(node.key); }
       return;
     }
     case 'rename': workspaceTreeOpenRenameDialog(node); return;
@@ -1579,7 +1809,15 @@ async function workspaceTreeMenuAction(actionId) {
 
 async function handleWorkspaceTreeClick(e) {
   if (!workspaceTreeUiAvailable() || !e || !e.target || typeof e.target.closest !== 'function') return;
+  const wtState = workspaceTreeStoreState();
+  if (wtState.suppressClick) { wtState.suppressClick = false; e.preventDefault?.(); e.stopPropagation?.(); return; }
   const target = e.target;
+  const unpinButton = target.closest('[data-tree-unpin]');
+  if (unpinButton && unpinButton.dataset && unpinButton.dataset.treeUnpin) {
+    e.preventDefault?.();
+    await workspaceTreeSetPinned(unpinButton.dataset.treeUnpin, false);
+    return;
+  }
   const actionButton = target.closest('[data-tree-action]');
   if (actionButton) {
     if (actionButton.disabled) return;
@@ -1625,9 +1863,14 @@ async function handleWorkspaceTreeChange(e) {
 function handleWorkspaceTreeContextMenu(e) {
   if (!workspaceTreeUiAvailable() || !e || !e.target || typeof e.target.closest !== 'function') return;
   const row = e.target.closest('[data-tree-row]');
-  if (!row || !row.dataset.treeRow) return; // rows only, never empty space
+  let key = row && row.dataset ? row.dataset.treeRow : null;
+  if (!key) {
+    const pin = e.target.closest('[data-tree-pin]');
+    if (pin && pin.dataset && pin.dataset.treePin) key = pin.dataset.treePin;
+  }
+  if (!key) return; // rows / pin chips only, never empty space
   e.preventDefault?.();
-  workspaceTreeOpenMenu(row.dataset.treeRow);
+  workspaceTreeOpenMenu(key);
 }
 
 function workspaceTreeTypeahead(key) {
@@ -1649,6 +1892,10 @@ function workspaceTreeTypeahead(key) {
 function handleWorkspaceTreeKeydown(e) {
   if (!workspaceTreeUiAvailable() || !e) return;
   const wt = workspaceTreeStoreState();
+  if (workspaceTreeDrag || workspaceTreePinDrag) {
+    if (e.key === 'Escape') { e.preventDefault?.(); e.stopPropagation?.(); workspaceTreeCancelDrag(); }
+    return;
+  }
   const model = wt.model; if (!model) return;
   if (wt.menuKey) {
     if (e.key === 'Escape') { e.preventDefault?.(); e.stopPropagation?.(); workspaceTreeCloseMenu(true); return; }
@@ -1693,6 +1940,421 @@ function handleWorkspaceTreeKeydown(e) {
   }
 }
 
+function workspaceTreeModeName(mode) {
+  if (mode === 'code') return uiText('wtModeCode', 'Code');
+  if (mode === 'game') return uiText('wtModeGame', 'Game Studio');
+  return uiText('wtModeChat', 'Chat');
+}
+
+function workspaceTreeLoadPinOrder() {
+  const wt = workspaceTreeStoreState();
+  if (Array.isArray(wt.pinOrder)) return wt.pinOrder;
+  let order = [];
+  try {
+    const raw = localStorage.getItem(WORKSPACE_TREE_PIN_ORDER_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(parsed)) order = parsed.filter((entry) => typeof entry === 'string');
+  } catch { order = []; }
+  wt.pinOrder = order;
+  return order;
+}
+
+function workspaceTreeStorePinOrder(order) {
+  const wt = workspaceTreeStoreState();
+  wt.pinOrder = Array.isArray(order) ? order.slice() : [];
+  try { localStorage.setItem(WORKSPACE_TREE_PIN_ORDER_KEY, JSON.stringify(wt.pinOrder)); } catch { /* device-local convenience only */ }
+}
+
+/** Keep the device-local pin order in step with the server pin flag. */
+function workspaceTreeTouchPinOrder(key, pinned) {
+  if (!key) return;
+  const without = workspaceTreeLoadPinOrder().filter((entry) => entry !== key);
+  workspaceTreeStorePinOrder(pinned ? [...without, key] : without);
+}
+
+function workspaceTreeDropMarkup(dnd) {
+  if (!dnd || dnd.phase !== 'dragging' || !dnd.overKey || !dnd.plan) return null;
+  if (dnd.plan.ok) return { key: dnd.overKey, position: dnd.plan.position, invalid: false };
+  if (dnd.plan.reason === 'self' || dnd.plan.reason === 'source-missing' || dnd.plan.reason === 'target-missing') return null;
+  return { key: dnd.overKey, position: '', invalid: true };
+}
+
+/** Polite live-region announcement (reuses the pane's role=status node). */
+function workspaceTreeAnnounce(text) {
+  const wt = workspaceTreeStoreState();
+  wt.live = text || null;
+  const host = $('#v3-workspace-tree-host');
+  if (host && typeof host.querySelector === 'function') {
+    const live = host.querySelector('[data-tree-live]');
+    if (live) { try { live.textContent = wt.live || ''; return; } catch { /* fall through to a render */ } }
+  }
+  renderWorkspaceTree();
+}
+
+const WORKSPACE_TREE_DROP_FALLBACKS = Object.freeze({
+  wtDndReasonSelf: 'an item cannot be moved into itself',
+  wtDndReasonCycle: 'an item cannot be moved inside its own subtree',
+  wtDndReasonArchived: 'archived items cannot receive work or be moved',
+  wtDndReasonInvalidParent: 'that item cannot be a parent for this kind',
+  wtDndReasonDuplicate: 'a sibling with this name already exists there',
+  wtDndReasonCrossUnsupported: 'this kind cannot cross a workspace boundary',
+  wtDndReasonWorkspace: 'a workspace cannot be moved',
+  wtDndReasonGeneric: 'the server refused the move',
+});
+
+function workspaceTreeDropReasonText(reason) {
+  const key = TREE_DROP_REASON_KEYS[reason];
+  if (!key) return uiText('wtDndReasonGeneric', 'the server refused the move');
+  return uiText(key, WORKSPACE_TREE_DROP_FALLBACKS[key] || 'the move was refused');
+}
+
+function workspaceTreeMoveErrorText(code) {
+  switch (code) {
+    case 'workspace-tree/duplicate-target': return workspaceTreeDropReasonText('duplicate-target');
+    case 'workspace-tree/move-cycle': return workspaceTreeDropReasonText('cycle');
+    case 'workspace-tree/move-into-self': return workspaceTreeDropReasonText('self');
+    case 'workspace-tree/invalid-parent-kind': return workspaceTreeDropReasonText('invalid-parent-kind');
+    case 'workspace-tree/archived-parent':
+    case 'workspace-tree/archived': return workspaceTreeDropReasonText('archived');
+    case 'workspace-tree/cross-scope-requires-preview':
+    case 'workspace-tree/impact-acknowledgement-required':
+    case 'workspace-tree/revision-conflict':
+    case 'workspace-tree/window-revision-conflict': return uiText('wtDndReasonStale', 'the tree changed since the drag started');
+    case 'workspace-tree/active-work-decision-required': return uiText('wtDndReasonActiveWork', 'active work needs an explicit keep decision');
+    case 'workspace-tree/cross-scope-unsupported': return workspaceTreeDropReasonText('cross-scope-unsupported');
+    default: return workspaceTreeDropReasonText('generic');
+  }
+}
+
+function workspaceTreeAnnounceMoveError(move, code, error) {
+  const wt = workspaceTreeStoreState();
+  const reason = workspaceTreeMoveErrorText(code) || (error && error.message) || workspaceTreeDropReasonText('generic');
+  const message = uiTextFmt('wtDndRolledBack', 'Could not move “{label}”: {reason}. The tree was restored — nothing changed.', { label: move.label, reason });
+  wt.error = message;
+  if (typeof toast === 'function') toast(message);
+  wt.focusKey = move.key;
+  renderWorkspaceTree(); workspaceTreeFocusRow(move.key);
+  workspaceTreeAnnounce(message);
+}
+
+/** Same-workspace pointer drop: optimistic local plan, then the real move. */
+async function workspaceTreeCommitMove(move) {
+  const wt = workspaceTreeStoreState();
+  const before = wt.snapshot;
+  if (!before || !Array.isArray(before.items)) return;
+  let planned;
+  try {
+    planned = planTreeMove(before.items, { key: move.key, targetParentId: move.targetParentId, targetIndex: move.targetIndex });
+  } catch (error) {
+    workspaceTreeAnnounceMoveError(move, error && error.code ? error.code : null, error);
+    return;
+  }
+  wt.optimistic = before;
+  wt.snapshot = { ...before, items: planned.items };
+  workspaceTreeBuildModel();
+  wt.focusKey = move.key;
+  renderWorkspaceTree();
+  const res = await workspaceTreeCall('move', {
+    workspaceId: move.workspaceId, key: move.key, targetParentId: move.targetParentId,
+    targetIndex: move.targetIndex, expectedRevision: move.revision,
+  });
+  if (res && res.__error) {
+    if (res.code === 'workspace-tree/revision-conflict' || res.code === 'workspace-tree/window-revision-conflict') {
+      wt.optimistic = null;
+      const message = uiTextFmt('wtDndRolledBackRevision', 'The workspace tree changed elsewhere — your move of “{label}” was rolled back and the latest tree is shown.', { label: move.label });
+      wt.error = message; wt.notice = null;
+      if (typeof toast === 'function') toast(message);
+      wt.focusKey = move.key;
+      renderWorkspaceTree(); workspaceTreeFocusRow(move.key);
+      workspaceTreeAnnounce(message);
+      return;
+    }
+    if (wt.optimistic) { wt.snapshot = wt.optimistic; wt.optimistic = null; workspaceTreeBuildModel(); }
+    const message = uiTextFmt('wtDndRolledBack', 'Could not move “{label}”: {reason}. The tree was restored — nothing changed.', { label: move.label, reason: workspaceTreeMoveErrorText(res.code) });
+    wt.error = message; wt.notice = null;
+    if (typeof toast === 'function') toast(message);
+    wt.focusKey = move.key;
+    renderWorkspaceTree(); workspaceTreeFocusRow(move.key);
+    workspaceTreeAnnounce(message);
+    return;
+  }
+  wt.optimistic = null;
+  const after = wt.model;
+  if (move.position === 'inside' && after && after.index) {
+    const parent = after.index[move.targetParentId];
+    if (parent && parent.kind !== 'workspace' && !(after.expandedIds || []).includes(parent.key)) {
+      await workspaceTreeSaveWindow({ expandedIds: [...(after.expandedIds || []), parent.key] });
+    }
+  }
+  const finalModel = wt.model;
+  const parent = finalModel && finalModel.index ? finalModel.index[move.targetParentId] : null;
+  const message = planned.previousParentId === move.targetParentId
+    ? uiTextFmt('wtDndReordered', 'Reordered “{label}”.', { label: move.label })
+    : uiTextFmt('wtDndMoved', 'Moved “{label}” to {parent}.', { label: move.label, parent: parent ? parent.label : move.targetParentId });
+  wt.error = null;
+  workspaceTreeSetNotice(message);
+  workspaceTreeAnnounce(message);
+  wt.focusKey = move.key;
+  renderWorkspaceTree();
+  workspaceTreeFocusRow(move.key);
+}
+
+function workspaceTreeClearDropHover(drag) {
+  if (drag && drag.hoverTimer) { clearTimeout(drag.hoverTimer); drag.hoverTimer = null; }
+  if (drag) drag.hoverKey = null;
+}
+
+function workspaceTreePaintDrop() {
+  const host = $('#v3-workspace-tree-host');
+  if (!host || typeof host.querySelectorAll !== 'function') return;
+  for (const el of [...host.querySelectorAll('[data-tree-drop], [data-tree-drop-invalid]')]) {
+    el.removeAttribute('data-tree-drop'); el.removeAttribute('data-tree-drop-invalid');
+  }
+  const drag = workspaceTreeDrag;
+  if (!drag || drag.phase !== 'dragging' || !drag.overKey || !drag.plan) return;
+  const safe = String(drag.overKey).replace(/["\\]/g, '\\$&');
+  const row = host.querySelector(`[data-tree-row="${safe}"]`);
+  if (!row) return;
+  if (drag.plan.ok) row.setAttribute('data-tree-drop', drag.plan.position);
+  else if (!['self', 'source-missing', 'target-missing'].includes(drag.plan.reason)) row.setAttribute('data-tree-drop-invalid', 'true');
+}
+
+function workspaceTreeScheduleHoverExpand(model, drag, targetKey, plan) {
+  if (!plan || !plan.ok || plan.position !== 'inside') { workspaceTreeClearDropHover(drag); return; }
+  const target = model.index ? model.index[targetKey] : null;
+  if (!target || target.expanded || !(target.childCount > 0)) { workspaceTreeClearDropHover(drag); return; }
+  if (drag.previewExpanded.includes(targetKey)) return;
+  if (drag.hoverKey === targetKey && drag.hoverTimer) return;
+  if (drag.hoverTimer) clearTimeout(drag.hoverTimer);
+  drag.hoverKey = targetKey;
+  drag.hoverTimer = setTimeout(() => {
+    drag.hoverTimer = null;
+    if (workspaceTreeDrag !== drag || drag.phase !== 'dragging' || drag.overKey !== targetKey) return;
+    if (drag.previewExpanded.includes(targetKey)) return;
+    drag.previewExpanded = [...drag.previewExpanded, targetKey];
+    workspaceTreeAnnounce(uiTextFmt('wtDndPreviewExpanded', 'Expanded “{label}” for preview.', { label: target.label || targetKey }));
+    renderWorkspaceTree();
+    workspaceTreePaintDrop();
+  }, WORKSPACE_TREE_HOVER_EXPAND_MS);
+}
+
+function workspaceTreePrunePreviewExpansion(model, drag, targetKey) {
+  if (!drag.previewExpanded.length) return;
+  const target = model.index ? model.index[targetKey] : null;
+  if (!target) return;
+  const keep = drag.previewExpanded.filter((key) => key === targetKey || (Array.isArray(target.path) && target.path.includes(key)));
+  if (keep.length === drag.previewExpanded.length) return;
+  drag.previewExpanded = keep;
+  if (drag.hoverKey && !keep.includes(drag.hoverKey)) { if (drag.hoverTimer) clearTimeout(drag.hoverTimer); drag.hoverKey = null; drag.hoverTimer = null; }
+  renderWorkspaceTree();
+  workspaceTreePaintDrop();
+}
+
+function workspaceTreeBeginDrag(e) {
+  const drag = workspaceTreeDrag;
+  if (!drag) return;
+  const wt = workspaceTreeStoreState();
+  drag.phase = 'dragging';
+  drag.edgeSince = 0;
+  drag.revision = wt.snapshot ? wt.snapshot.revision : 0;
+  const node = wt.model && wt.model.index ? wt.model.index[drag.key] : null;
+  drag.label = (node && node.label) || drag.label || drag.key;
+  if (workspaceTreePointer && workspaceTreePointer.timer) clearTimeout(workspaceTreePointer.timer);
+  workspaceTreePointer = null;
+  wt.suppressClick = true;
+  setTimeout(() => { if (workspaceTreeState && workspaceTreeState.suppressClick) workspaceTreeState.suppressClick = false; }, 400);
+  wt.menuKey = null;
+  wt.dnd = drag;
+  const host = $('#v3-workspace-tree-host');
+  if (host && typeof host.setPointerCapture === 'function' && e && e.pointerId !== undefined) { try { host.setPointerCapture(e.pointerId); } catch { /* optional */ } }
+  if (host && host.classList) host.classList.add('wt-dragging');
+  // Paint the drag source in place instead of replacing innerHTML: a full
+  // re-render at drag start can move rows under the pointer.
+  if (host && typeof host.querySelector === 'function') {
+    const safe = String(drag.key).replace(/["\\]/g, '\\$&');
+    const source = host.querySelector(`[data-tree-row="${safe}"]`);
+    if (source) source.setAttribute('data-tree-dragging', 'true');
+  }
+  workspaceTreeAnnounce(uiTextFmt('wtDndPickup', 'Dragging “{label}”. Drop on a valid target, or use the keyboard Move to… dialog instead.', { label: drag.label }));
+}
+
+function workspaceTreeUpdateDrag(e) {
+  const drag = workspaceTreeDrag;
+  const wt = workspaceTreeStoreState();
+  if (!drag || drag.phase !== 'dragging' || !wt.model) return;
+  const host = $('#v3-workspace-tree-host');
+  const x = Number(e.clientX) || 0;
+  const y = Number(e.clientY) || 0;
+  if (host && typeof host.getBoundingClientRect === 'function' && typeof host.scrollTop === 'number') {
+    const hb = host.getBoundingClientRect();
+    const nearEdge = y < hb.top + 28 || y > hb.bottom - 28;
+    if (!nearEdge) drag.edgeSince = 0;
+    else {
+      if (!drag.edgeSince) drag.edgeSince = Date.now();
+      // Only auto-scroll when the pointer dwells near an edge: a quick pass
+      // across the list must not shift the row under the pointer mid-drag.
+      if (Date.now() - drag.edgeSince > 250) {
+        if (y < hb.top + 28) host.scrollTop = Math.max(0, host.scrollTop - 14);
+        else host.scrollTop += 14;
+      }
+    }
+  }
+  const el = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(x, y) : null;
+  const row = el && el.closest ? el.closest('[data-tree-row]') : null;
+  const targetKey = row && row.dataset ? row.dataset.treeRow : null;
+  if (!targetKey) {
+    drag.overKey = null; drag.plan = null;
+    workspaceTreeClearDropHover(drag);
+    workspaceTreePaintDrop();
+    return;
+  }
+  const rect = typeof row.getBoundingClientRect === 'function' ? row.getBoundingClientRect() : null;
+  const ratio = rect && rect.height > 0 ? Math.max(0, Math.min(1, (y - rect.top) / rect.height)) : 0.5;
+  const plan = planTreeDrop(wt.model, drag.key, targetKey, ratio);
+  const changed = drag.overKey !== targetKey || drag.ratio !== ratio || !drag.plan
+    || drag.plan.ok !== plan.ok || drag.plan.position !== plan.position || drag.plan.reason !== plan.reason;
+  drag.overKey = targetKey; drag.ratio = ratio; drag.plan = plan;
+  if (!changed) return;
+  workspaceTreePaintDrop();
+  workspaceTreeScheduleHoverExpand(wt.model, drag, targetKey, plan);
+  workspaceTreePrunePreviewExpansion(wt.model, drag, targetKey);
+}
+
+function workspaceTreeClearDragVisuals(drag) {
+  if (drag && drag.hoverTimer) clearTimeout(drag.hoverTimer);
+  if (drag) { drag.hoverTimer = null; drag.hoverKey = null; }
+  const wt = workspaceTreeStoreState();
+  if (wt.dnd === drag) wt.dnd = null;
+  const host = $('#v3-workspace-tree-host');
+  if (host && host.classList) host.classList.remove('wt-dragging');
+  if (host && drag && drag.pointerId !== undefined && typeof host.releasePointerCapture === 'function') { try { host.releasePointerCapture(drag.pointerId); } catch { /* optional */ } }
+}
+
+async function workspaceTreeFinishDrop(drag) {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model;
+  const key = drag.key;
+  const node = model && model.index ? model.index[key] : null;
+  const plan = drag.plan;
+  renderWorkspaceTree();
+  if (!node) return;
+  if (!plan || !plan.ok) {
+    if (plan && plan.reason && plan.reason !== 'self') {
+      workspaceTreeAnnounce(workspaceTreeDropReasonText(plan.reason));
+      wt.focusKey = key;
+      renderWorkspaceTree(); workspaceTreeFocusRow(key);
+    }
+    return;
+  }
+  if (plan.needsPreview || plan.crossWorkspace) {
+    workspaceTreeAnnounce(uiText('wtDndCrossPreview', 'Moving to another workspace needs an impact preview — review it before confirming.'));
+    await workspaceTreeBeginImpact('move', node, {
+      targetParentId: plan.targetParentId, targetWorkspaceId: plan.targetWorkspaceId, targetIndex: plan.targetIndex,
+    });
+    return;
+  }
+  await workspaceTreeCommitMove({
+    key, workspaceId: node.workspaceId, label: node.label || key,
+    targetParentId: plan.targetParentId, targetIndex: plan.targetIndex,
+    position: plan.position, revision: drag.revision,
+  });
+}
+
+function workspaceTreeCancelDrag() {
+  const drag = workspaceTreeDrag;
+  workspaceTreeDrag = null;
+  if (drag) {
+    workspaceTreeClearDragVisuals(drag);
+    workspaceTreeAnnounce(uiText('wtDndCancelled', 'Move cancelled.'));
+    renderWorkspaceTree();
+  }
+  const pin = workspaceTreePinDrag;
+  workspaceTreePinDrag = null;
+  if (pin) {
+    const host = $('#v3-workspace-tree-host');
+    if (host && host.classList) host.classList.remove('wt-pin-dragging');
+    if (host && typeof host.querySelectorAll === 'function') for (const node of host.querySelectorAll('[data-tree-pin-drop]')) node.removeAttribute('data-tree-pin-drop');
+    if (host && pin.pointerId !== undefined && typeof host.releasePointerCapture === 'function') { try { host.releasePointerCapture(pin.pointerId); } catch { /* optional */ } }
+  }
+}
+
+function workspaceTreeBeginPinDrag(e) {
+  const drag = workspaceTreePinDrag;
+  if (!drag) return;
+  drag.phase = 'dragging';
+  const wt = workspaceTreeStoreState();
+  wt.suppressClick = true;
+  setTimeout(() => { if (workspaceTreeState && workspaceTreeState.suppressClick) workspaceTreeState.suppressClick = false; }, 400);
+  wt.menuKey = null;
+  const host = $('#v3-workspace-tree-host');
+  if (host && typeof host.setPointerCapture === 'function' && e && e.pointerId !== undefined) { try { host.setPointerCapture(e.pointerId); } catch { /* optional */ } }
+  if (host && host.classList) host.classList.add('wt-pin-dragging');
+  const pin = (wt.model && wt.model.pins ? wt.model.pins : []).find((entry) => entry.key === drag.key);
+  workspaceTreeAnnounce(uiTextFmt('wtPinReorderHint', 'Drag a pin to reorder it', { label: pin ? pin.label : drag.key }));
+}
+
+function workspaceTreeUpdatePinDrag(e) {
+  const drag = workspaceTreePinDrag;
+  if (!drag || drag.phase !== 'dragging') return;
+  const x = Number(e.clientX) || 0;
+  const y = Number(e.clientY) || 0;
+  const el = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(x, y) : null;
+  const chip = el && el.closest ? el.closest('[data-tree-pin]') : null;
+  const host = $('#v3-workspace-tree-host');
+  if (host && typeof host.querySelectorAll === 'function') {
+    for (const node of host.querySelectorAll('[data-tree-pin-drop]')) node.removeAttribute('data-tree-pin-drop');
+  }
+  if (!chip || !chip.dataset || !chip.dataset.treePin || chip.dataset.treePin === drag.key) { drag.overKey = null; drag.position = null; return; }
+  const rect = typeof chip.getBoundingClientRect === 'function' ? chip.getBoundingClientRect() : null;
+  let position = 'before';
+  if (rect && rect.width > 0) {
+    const rtl = typeof document !== 'undefined' && document.documentElement && document.documentElement.dir === 'rtl';
+    const before = rtl ? (x > rect.left + rect.width / 2) : (x < rect.left + rect.width / 2);
+    position = before ? 'before' : 'after';
+  }
+  drag.overKey = chip.dataset.treePin;
+  drag.position = position;
+  chip.setAttribute('data-tree-pin-drop', position);
+}
+
+function workspaceTreeFinishPinDrag(drag, e) {
+  const host = $('#v3-workspace-tree-host');
+  if (host && host.classList) host.classList.remove('wt-pin-dragging');
+  if (host && typeof host.querySelectorAll === 'function') for (const node of host.querySelectorAll('[data-tree-pin-drop]')) node.removeAttribute('data-tree-pin-drop');
+  if (host && drag.pointerId !== undefined && typeof host.releasePointerCapture === 'function') { try { host.releasePointerCapture(drag.pointerId); } catch { /* optional */ } }
+  if (!drag || drag.phase !== 'dragging') return;
+  if (e && e.type === 'pointercancel') return;
+  if (!drag.overKey || drag.overKey === drag.key) return;
+  const wt = workspaceTreeStoreState();
+  const model = wt.model;
+  if (!model) return;
+  const ordered = orderTreePins(model.pins || [], workspaceTreeLoadPinOrder()).map((pin) => pin.key);
+  const next = reorderTreePinKeys(ordered, drag.key, drag.overKey, drag.position || 'before');
+  if (!next) return;
+  workspaceTreeStorePinOrder(next);
+  const pin = (model.pins || []).find((entry) => entry.key === drag.key);
+  const label = pin ? pin.label : drag.key;
+  const index = next.indexOf(drag.key);
+  const message = uiTextFmt('wtPinReordered', 'Moved pin “{label}” to position {position} of {total}.', { label, position: index + 1, total: next.length });
+  wt.notice = message; wt.error = null;
+  if (wt.noticeTimer) clearTimeout(wt.noticeTimer);
+  wt.noticeTimer = setTimeout(() => { wt.notice = null; wt.noticeTimer = null; renderWorkspaceTree(); }, 6000);
+  renderWorkspaceTree();
+  workspaceTreeAnnounce(message);
+}
+
+async function workspaceTreeSetPinned(key, pinned) {
+  const wt = workspaceTreeStoreState();
+  const node = wt.model && wt.model.index ? wt.model.index[key] : null;
+  if (!node) return;
+  const res = await workspaceTreeCall('pin', { workspaceId: node.workspaceId, key, pinned, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
+  if (res && !res.__error) {
+    workspaceTreeTouchPinOrder(key, pinned);
+    workspaceTreeSetNotice(pinned ? uiTextFmt('wtNoticePinned', 'Pinned “{label}”.', { label: node.label }) : uiTextFmt('wtNoticeUnpinned', 'Unpinned “{label}”.', { label: node.label }));
+    workspaceTreeFocusRow(key);
+  }
+}
+
 function workspaceTreePointerCancel() {
   if (workspaceTreePointer && workspaceTreePointer.timer) clearTimeout(workspaceTreePointer.timer);
   workspaceTreePointer = null;
@@ -1701,6 +2363,19 @@ function workspaceTreePointerCancel() {
 function handleWorkspaceTreePointerDown(e) {
   if (!e || !e.target || typeof e.target.closest !== 'function') return;
   workspaceTreePointerCancel();
+  const wt = workspaceTreeStoreState();
+  wt.suppressClick = false;
+  const pinChip = e.target.closest('[data-tree-pin]');
+  if (pinChip && pinChip.dataset && pinChip.dataset.treePin) {
+    if (e.target.closest('[data-tree-unpin]')) return;
+    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
+    workspaceTreePinDrag = {
+      key: pinChip.dataset.treePin, x: Number(e.clientX) || 0, y: Number(e.clientY) || 0,
+      phase: 'pending', pointerId: e.pointerId, overKey: null, position: null,
+    };
+    return;
+  }
   const row = e.target.closest('[data-tree-row]');
   if (!row || !row.dataset.treeRow) return;
   if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
@@ -1709,24 +2384,86 @@ function handleWorkspaceTreePointerDown(e) {
   pointer.timer = setTimeout(() => {
     if (!workspaceTreePointer || workspaceTreePointer !== pointer) return;
     workspaceTreePointer = null;
-    const wt = workspaceTreeStoreState();
     wt.suppressOpen = { key, until: Date.now() + 900 };
+    // The pointerup/touchend after a long press synthesises a click that can
+    // land on the freshly opened menu; swallow it (pointerdown clears this).
+    wt.suppressClick = true;
+    setTimeout(() => { if (workspaceTreeState && workspaceTreeState.suppressClick) workspaceTreeState.suppressClick = false; }, 1200);
     workspaceTreeOpenMenu(key);
   }, 500);
   workspaceTreePointer = pointer;
+  // Pointer drag is mouse/pen only: touch keeps the 500ms long-press menu.
+  if (e.pointerType === 'touch') return;
+  if (e.target.closest('[data-tree-toggle], [data-tree-more], [data-tree-unpin]')) return;
+  const model = wt.model;
+  if (!model || !model.index) return;
+  if (wt.view !== 'all_workspaces' && wt.view !== 'tree') return;
+  const node = model.index[key];
+  if (!node || node.kind === 'workspace' || node.archived) return;
+  workspaceTreeDrag = {
+    phase: 'pending', type: 'tree', key,
+    label: node.label || key,
+    x: pointer.x, y: pointer.y,
+    pointerId: e.pointerId,
+    revision: wt.snapshot ? wt.snapshot.revision : 0,
+    overKey: null, ratio: 0.5, plan: null,
+    previewExpanded: [], hoverKey: null, hoverTimer: null,
+  };
 }
 
 function handleWorkspaceTreePointerMove(e) {
   const pointer = workspaceTreePointer;
-  if (!pointer || !e) return;
-  const dx = (Number(e.clientX) || 0) - pointer.x;
-  const dy = (Number(e.clientY) || 0) - pointer.y;
-  if ((dx * dx + dy * dy) > 64) workspaceTreePointerCancel();
+  if (pointer && e) {
+    const dx = (Number(e.clientX) || 0) - pointer.x;
+    const dy = (Number(e.clientY) || 0) - pointer.y;
+    if ((dx * dx + dy * dy) > 64) workspaceTreePointerCancel();
+  }
+  if (!e) return;
+  if (workspaceTreePinDrag) {
+    const pin = workspaceTreePinDrag;
+    if (pin.phase === 'pending') {
+      const dx = (Number(e.clientX) || 0) - pin.x;
+      const dy = (Number(e.clientY) || 0) - pin.y;
+      if ((dx * dx + dy * dy) < WORKSPACE_TREE_DRAG_THRESHOLD * WORKSPACE_TREE_DRAG_THRESHOLD) return;
+      workspaceTreeBeginPinDrag(e);
+    }
+    if (pin.phase === 'dragging') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      workspaceTreeUpdatePinDrag(e);
+    }
+    return;
+  }
+  const drag = workspaceTreeDrag;
+  if (!drag) return;
+  if (drag.phase === 'pending') {
+    const dx = (Number(e.clientX) || 0) - drag.x;
+    const dy = (Number(e.clientY) || 0) - drag.y;
+    if ((dx * dx + dy * dy) < WORKSPACE_TREE_DRAG_THRESHOLD * WORKSPACE_TREE_DRAG_THRESHOLD) return;
+    workspaceTreeBeginDrag(e);
+  }
+  if (drag.phase === 'dragging') {
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    workspaceTreeUpdateDrag(e);
+  }
 }
 
-function handleWorkspaceTreePointerUp() {
+function handleWorkspaceTreePointerUp(e) {
   if (workspaceTreePointer && workspaceTreePointer.timer) clearTimeout(workspaceTreePointer.timer);
   workspaceTreePointer = null;
+  const pinDrag = workspaceTreePinDrag;
+  workspaceTreePinDrag = null;
+  if (pinDrag) workspaceTreeFinishPinDrag(pinDrag, e);
+  const drag = workspaceTreeDrag;
+  if (!drag) return;
+  workspaceTreeDrag = null;
+  if (drag.phase !== 'dragging') return;
+  workspaceTreeClearDragVisuals(drag);
+  if (e && e.type === 'pointercancel') {
+    workspaceTreeAnnounce(uiText('wtDndCancelled', 'Move cancelled.'));
+    renderWorkspaceTree();
+    return;
+  }
+  workspaceTreeFinishDrop(drag);
 }
 
 function handleWorkspaceTreeModalKeydown(e) {
@@ -3773,7 +4510,7 @@ async function openConversation(id) {
 }
 async function sendPrompt() {
   if (!authContentAllowed()) return;
-  if (workspaceTreeRouteArchived()) { toast('This destination is archived. Restore it before sending new work.'); return; }
+  if (workspaceTreeRouteArchived()) { toast(uiText('wtNoticeSendArchived', 'This destination is archived. Restore it before sending new work.')); return; }
   const ta = $('#v3-input'); const text = ta.value.trim(); if (!text) return;
   if (text.startsWith('/')) { if (await handleSlash(text)) return; }
   if (state.view === 'game') { await createGameFromPrompt(text); return; }
