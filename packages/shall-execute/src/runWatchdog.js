@@ -932,6 +932,11 @@ export function applyWatchdogObservation(state, observation) {
         : 'backoff_scheduled';
       backoff = { attempt: run.retriesUsed, delayMs, nextRetryAt, remainingMs: delayMs };
     } else if (!applyReassignment('safe_reassignment')) {
+      // Retry is not allowed and reassignment is blocked: this is a terminal
+      // escalation for the current failure streak. A schedule still present
+      // here is already expired (the wait branch above kept future ones), so a
+      // terminal decision must not leave that stale retry state behind.
+      run.backoff = null;
       action = 'escalate';
       reason = reassign.blockedReasons[0] ?? 'retry_exhausted';
     }

@@ -2,6 +2,11 @@
 // W434-O1 (precedence escalations clear a prior pending retry schedule) and
 // W434-O2 (unsafe side-effect guidance includes reconciliation hints).
 //
+// SW-459 follow-up: the W456-F1 residual recorded in that validation report
+// (expired state.runs[*].backoff retained on the retry-exhausted
+// safe_reassignment-blocked escalation) is fixed; the "W456-F1 fixed by
+// SW-459" test below is its defect probe.
+//
 // VALIDATION ONLY: no product source was edited. These fixtures are authored
 // independently of the SW-448 regression file and drive only the pure
 // runWatchdog reducer plus the real failover classifier. All observations are
@@ -689,4 +694,46 @@ test('negative control: a deliberately broken caller that re-applies the prior b
   });
   assert.equal(brokenNext.state.runs[RUN_ID].retriesUsed, 1);
   assert.deepEqual(brokenNext.state.retryBudget, { limit: 2, used: 1, remaining: 1 });
+});
+
+test('W456-F1 fixed by SW-459: retry-exhausted safe_reassignment-blocked escalation clears the expired state backoff and preserves action, reason, retries and budget', () => {
+  const pending = pendingRetry(); // attempt 1, nextRetryAt T0+2200
+  const second = observe(pending, 3, T0 + 2_200, { failure: transientFailure });
+  assert.equal(second.decision.condition, 'repeated_failure');
+  assert.equal(second.decision.action, 'retry');
+  assert.equal(second.decision.reason, 'backoff_scheduled');
+  assert.deepEqual(second.decision.backoff, {
+    attempt: 2,
+    delayMs: 4_000,
+    nextRetryAt: T0 + 6_200,
+    remainingMs: 4_000,
+  });
+  assert.deepEqual(second.state.runs[RUN_ID].backoff, {
+    attempt: 2,
+    delayMs: 4_000,
+    scheduledAt: T0 + 2_200,
+    nextRetryAt: T0 + 6_200,
+  });
+  assert.equal(second.state.runs[RUN_ID].retriesUsed, 2);
+  assert.deepEqual(second.state.retryBudget, { limit: 2, used: 2, remaining: 0 });
+  assert.equal(second.state.runs[RUN_ID].backoff.nextRetryAt <= T0 + 7_000, true, 'fixture schedule is expired at the escalation');
+
+  const result = observe(second.state, 4, T0 + 7_000, { failure: transientFailure });
+
+  assert.equal(result.decision.condition, 'repeated_failure');
+  assert.equal(result.decision.action, 'escalate');
+  assert.equal(result.decision.reason, 'checkpoint_missing');
+  assert.equal(result.decision.backoff, null);
+  assert.equal(result.state.runs[RUN_ID].backoff, null);
+  assert.equal(result.decision.reassign.allowed, false);
+  assert.deepEqual(result.decision.reassign.blockedReasons, [
+    'checkpoint_missing',
+    'global_retry_budget_exhausted',
+    'alternate_provider_required',
+  ]);
+  assert.equal(result.state.runs[RUN_ID].retriesUsed, 2);
+  assert.deepEqual(result.state.retryBudget, { limit: 2, used: 2, remaining: 0 });
+  assert.equal(result.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+  assert.equal(result.events.some((event) => event.type === 'watchdog.reassign_requested'), false);
+  assert.deepEqual(precedenceHygieneViolations(second.state, result), []);
 });
