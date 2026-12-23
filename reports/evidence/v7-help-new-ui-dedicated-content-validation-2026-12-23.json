@@ -1,0 +1,756 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-help-new-ui-dedicated-content-validation-2026-12-23",
+  "kind": "v7-help-new-ui-dedicated-content-validation",
+  "title": "V7.1 H01–H08 — SW-525 independent validation of SW-516 dedicated EN+AR Help content for Release Provenance, Context Quality and Project Health",
+  "task": "SW-525 / H01-H08 / R05",
+  "worker": "w525-help-content-audit",
+  "branch": "swarm/v7-help-new-ui-dedicated-content-validation",
+  "worktree": ".worktrees/worker-525-help-content-audit",
+  "baseCommit": "cea42fb1",
+  "timeline": {
+    "tree": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-525",
+      "H01-H08",
+      "R05"
+    ]
+  },
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T08:30:46.242Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "VALIDATED (independent static/helper checks + temp bundle rebuild; no browser/E2E; content remains unreviewed)",
+  "ok": true,
+  "readOnlyValidation": true,
+  "sourceHelpEdited": false,
+  "productSourceEdited": false,
+  "selfReviewed": false,
+  "selfCertified": false,
+  "releaseReady": false,
+  "statusLine": "SW-516 EN+AR content independently re-derived and matched: 26 articles / 18 critical / 127+127 sections / 52 examples, 3 new articles complete in EN+AR, 11/11 new tests pass, 1463/1463 package tests pass, temp bundle/static rebuild hashes match; help stays unreviewed and coverage RED; SW-525-F1 Low wording finding; no help/source edits.",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-help-new-ui-content-validation.test.js",
+      "docs/implementation/workstreams/v7-help-new-ui-dedicated-content-validation.md",
+      "reports/evidence/v7-help-new-ui-dedicated-content-validation-2026-12-23.json"
+    ],
+    "notEdited": [
+      "docs/help/shall-help.v1.json",
+      "apps/local-runtime/src/v3-client.js",
+      "apps/local-runtime/src/app.js",
+      "packages/shall-product/src/*",
+      "apps/local-runtime/test/* existing tests/pins",
+      "reports/evidence/* existing evidence"
+    ],
+    "filesOnlyNew": true
+  },
+  "subject": {
+    "helpSource": "docs/help/shall-help.v1.json",
+    "version": "1.4.0",
+    "updatedAt": "2026-12-23",
+    "sha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
+    "bytes": 454661,
+    "semanticSourceHash": "e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370",
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewed": false,
+    "articles": 26,
+    "criticalSafety": 18,
+    "sections": {
+      "en": 127,
+      "ar": 127
+    },
+    "examples": 52,
+    "externalUrls": 0,
+    "w516EvidenceSha256": "e29e241336baae1dca516f74ba53b929552751e04675a0f45c11412eb189e5af",
+    "w516DocSha256": "0fc20072a7eadc59825c8077af3cd8da45208eec9a32b5236dbf3e19ab74b1ed"
+  },
+  "newArticles": [
+    {
+      "id": "release-provenance",
+      "slug": "release-provenance",
+      "category": "safety",
+      "criticalSafety": false,
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "labels": [
+        "available"
+      ],
+      "anchors": [
+        "what",
+        "read",
+        "statuses",
+        "checks",
+        "remedies",
+        "limits"
+      ],
+      "sections": {
+        "en": 6,
+        "ar": 6
+      },
+      "headingsAligned": {
+        "en": true,
+        "ar": true
+      },
+      "titles": {
+        "en": "Release Provenance: read the server verdict and never call a source checkout Verified",
+        "ar": "إثبات مصدر الإصدار (Release Provenance): اقرأ حكم السيرفر، وما تقولش Verified على نسخة source checkout"
+      },
+      "aliases": {
+        "enCount": 16,
+        "arCount": 16,
+        "includeCoreTerm": {
+          "en": true,
+          "ar": true
+        }
+      },
+      "examples": {
+        "en": 1,
+        "ar": 1,
+        "syntheticAll": true
+      },
+      "deepLinkChecks": 12,
+      "resolvesByIdAndSlugNoFallback": {
+        "en": true,
+        "ar": true
+      }
+    },
+    {
+      "id": "context-quality",
+      "slug": "context-quality",
+      "category": "data-and-recovery",
+      "criticalSafety": false,
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "labels": [
+        "available"
+      ],
+      "anchors": [
+        "what",
+        "read",
+        "report",
+        "current-requirements",
+        "corrections",
+        "limits"
+      ],
+      "sections": {
+        "en": 6,
+        "ar": 6
+      },
+      "headingsAligned": {
+        "en": true,
+        "ar": true
+      },
+      "titles": {
+        "en": "Context Quality: read persisted state, never auto-apply a correction",
+        "ar": "جودة السياق (Context Quality): اقرأ الحالة المحفوظة، وما تطبّقش أي تصحيح تلقائي"
+      },
+      "aliases": {
+        "enCount": 19,
+        "arCount": 18,
+        "includeCoreTerm": {
+          "en": true,
+          "ar": true
+        }
+      },
+      "examples": {
+        "en": 1,
+        "ar": 1,
+        "syntheticAll": true
+      },
+      "deepLinkChecks": 12,
+      "resolvesByIdAndSlugNoFallback": {
+        "en": true,
+        "ar": true
+      }
+    },
+    {
+      "id": "project-health",
+      "slug": "project-health",
+      "category": "queue-and-goals",
+      "criticalSafety": false,
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "labels": [
+        "available"
+      ],
+      "anchors": [
+        "what",
+        "read",
+        "report",
+        "dimensions",
+        "actions",
+        "limits"
+      ],
+      "sections": {
+        "en": 6,
+        "ar": 6
+      },
+      "headingsAligned": {
+        "en": true,
+        "ar": true
+      },
+      "titles": {
+        "en": "Project Health: read the server report for one project — Unknown is not healthy",
+        "ar": "صحة المشروع (Project Health): اقرأ تقرير السيرفر لمشروع واحد — Unknown مش معناها healthy"
+      },
+      "aliases": {
+        "enCount": 14,
+        "arCount": 14,
+        "includeCoreTerm": {
+          "en": true,
+          "ar": true
+        }
+      },
+      "examples": {
+        "en": 1,
+        "ar": 1,
+        "syntheticAll": true
+      },
+      "deepLinkChecks": 12,
+      "resolvesByIdAndSlugNoFallback": {
+        "en": true,
+        "ar": true
+      }
+    }
+  ],
+  "contentChecks": {
+    "releaseProvenance": {
+      "en": true,
+      "ar": true,
+      "unknownNeverVerified": true,
+      "sourceCheckoutUnknownVerifiedFalse": true,
+      "authoritativeStatuses": true,
+      "textOnlyRemediesNoActionControls": true
+    },
+    "contextQuality": {
+      "en": true,
+      "ar": true,
+      "persistedStateOnly": true,
+      "currentRequirementsNotObserved": true,
+      "autoApplyFalseRequiresOwnerAction": true,
+      "correctionHintsTextOnlyNoAutoApply": true
+    },
+    "projectHealth": {
+      "en": true,
+      "ar": true,
+      "listedProjectPickerPreselectedNoFreeText": true,
+      "unknownIsNotHealthy": true,
+      "allEightDimensionsNamed": true,
+      "readOnlyDescriptorsNoRepairs": true,
+      "missingEvidenceNotPersistedNotPass": true
+    },
+    "noExternalUrlsInNewArticles": true
+  },
+  "search": {
+    "implementation": "packages/shall-product/src/helpCenter.js buildHelpIndex/searchHelp (real helpers, in-process)",
+    "queries": [
+      {
+        "locale": "en",
+        "query": "provenance",
+        "total": 3,
+        "topArticleId": "release-provenance",
+        "topSection": "what",
+        "topDeepLink": "release-provenance#what",
+        "topScore": 233.7143,
+        "fallbackUsed": false,
+        "resultLocale": "en"
+      },
+      {
+        "locale": "en",
+        "query": "release provenance",
+        "total": 7,
+        "topArticleId": "release-provenance",
+        "topSection": "what",
+        "topDeepLink": "release-provenance#what",
+        "topScore": 345.515,
+        "fallbackUsed": false,
+        "resultLocale": "en"
+      },
+      {
+        "locale": "en",
+        "query": "context quality",
+        "total": 10,
+        "topArticleId": "context-quality",
+        "topSection": "what",
+        "topDeepLink": "context-quality#what",
+        "topScore": 370.9411,
+        "fallbackUsed": false,
+        "resultLocale": "en"
+      },
+      {
+        "locale": "en",
+        "query": "project health",
+        "total": 14,
+        "topArticleId": "project-health",
+        "topSection": "what",
+        "topDeepLink": "project-health#what",
+        "topScore": 312.7898,
+        "fallbackUsed": false,
+        "resultLocale": "en"
+      },
+      {
+        "locale": "ar",
+        "query": "provenance",
+        "total": 3,
+        "topArticleId": "release-provenance",
+        "topSection": "what",
+        "topDeepLink": "release-provenance#what",
+        "topScore": 233.7143,
+        "fallbackUsed": false,
+        "resultLocale": "ar"
+      },
+      {
+        "locale": "ar",
+        "query": "release provenance",
+        "total": 5,
+        "topArticleId": "release-provenance",
+        "topSection": "what",
+        "topDeepLink": "release-provenance#what",
+        "topScore": 361.6848,
+        "fallbackUsed": false,
+        "resultLocale": "ar"
+      },
+      {
+        "locale": "ar",
+        "query": "context quality",
+        "total": 3,
+        "topArticleId": "context-quality",
+        "topSection": "what",
+        "topDeepLink": "context-quality#what",
+        "topScore": 370.9411,
+        "fallbackUsed": false,
+        "resultLocale": "ar"
+      },
+      {
+        "locale": "ar",
+        "query": "project health",
+        "total": 6,
+        "topArticleId": "project-health",
+        "topSection": "what",
+        "topDeepLink": "project-health#what",
+        "topScore": 354.7712,
+        "fallbackUsed": false,
+        "resultLocale": "ar"
+      },
+      {
+        "locale": "ar",
+        "query": "جودة السياق",
+        "total": 4,
+        "topArticleId": "context-quality",
+        "topSection": "what",
+        "topDeepLink": "context-quality#what",
+        "topScore": 223.1853,
+        "fallbackUsed": false,
+        "resultLocale": "ar"
+      },
+      {
+        "locale": "ar",
+        "query": "صحة المشروع",
+        "total": 16,
+        "topArticleId": "project-health",
+        "topSection": "what",
+        "topDeepLink": "project-health#what",
+        "topScore": 199.4987,
+        "fallbackUsed": false,
+        "resultLocale": "ar"
+      },
+      {
+        "locale": "ar",
+        "query": "مصدر الإصدار",
+        "total": 21,
+        "topArticleId": "release-provenance",
+        "topSection": "statuses",
+        "topDeepLink": "release-provenance#statuses",
+        "topScore": 185.469,
+        "fallbackUsed": false,
+        "resultLocale": "ar"
+      }
+    ],
+    "allExpectedTopHits": true,
+    "allRequestedLocaleNoFallback": true,
+    "w516EvidenceSearchRowsReproduce": true
+  },
+  "reviewState": {
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewQueueStatus": "pending-independent-review",
+    "pendingArticles": 26,
+    "pendingCriticalArticles": 18,
+    "pendingCounts": {
+      "articles": 26,
+      "criticalArticles": 18
+    },
+    "criticalSafetyArticles": 18,
+    "criticalVerified": 0,
+    "articlesWithVerifiedAt": 0,
+    "verifiedBaselineNonNull": 0,
+    "criticalWithIndependentReview": 0,
+    "anyReviewStatusReviewed": false,
+    "anyIndependentReviewFlag": false,
+    "benchmarkReviewed": false,
+    "benchmarkReviewedBy": null,
+    "benchmarkReviewedAt": null,
+    "releaseReady": false,
+    "note": "No self-review. All 26 articles keep verifiedAt/verifiedBaseline null; no article is marked reviewed."
+  },
+  "coverageGate": {
+    "ok": false,
+    "failures": 18,
+    "byCode": {
+      "missing-critical-verification": 18
+    },
+    "summary": {
+      "articles": {
+        "total": 26,
+        "critical": 18,
+        "fullyLocalized": 26
+      },
+      "screens": {
+        "total": 27,
+        "mapped": 27,
+        "missing": 0
+      },
+      "actions": {
+        "total": 80,
+        "mapped": 80,
+        "missing": 0
+      },
+      "errorCodes": {
+        "total": 60
+      },
+      "flags": {
+        "total": 20
+      },
+      "failures": 18,
+      "byCode": {
+        "missing-critical-verification": 18
+      }
+    },
+    "quality": {
+      "ok": false,
+      "findings": 37,
+      "criticalFindings": 36,
+      "byCode": {
+        "missing-critical-verification": 18,
+        "critical-review-missing": 18,
+        "benchmark-unreviewed": 1
+      },
+      "criticalWithIndependentReview": 0
+    },
+    "benchmark": {
+      "reviewed": false,
+      "total": 262,
+      "top1Hit": 262,
+      "top3Hit": 262,
+      "top1Rate": 1,
+      "top3Rate": 1,
+      "criticalTotal": 30,
+      "criticalTop1Hit": 30,
+      "criticalAllTop1Hit": true
+    },
+    "strictCli": {
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z",
+      "exitCode": 1,
+      "result": "FAIL — release gate RED (structural blockers=0; review-gate findings=93 across checks; critical independent review=0/18; benchmark reviewed=false; bundle failures=38 warnings=20; static export PASS ar,en pages=2 files=3 failures=0 warnings=20)"
+    },
+    "structuralOnlyCli": {
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z --structural-only",
+      "exitCode": 0,
+      "result": "STRUCTURAL PASS (exit 0) — NOT RELEASE-READY; release gate remains RED"
+    }
+  },
+  "bundleRebuild": {
+    "builder": "scripts/build-help-bundle.mjs",
+    "command": "node scripts/build-help-bundle.mjs --output <temp dir> --now 2026-12-23T00:00:00Z",
+    "verifyCommand": "node scripts/build-help-bundle.mjs --verify <temp dir>",
+    "exitCode": 0,
+    "verifyExitCode": 0,
+    "verifyOk": true,
+    "verifyProblems": [],
+    "outputDir": "os.tmpdir() mkdtemp; removed after test (not committed)",
+    "committed": false,
+    "source": {
+      "version": "1.4.0",
+      "sha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
+      "bytes": 454661,
+      "sourceHash": "e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370",
+      "sourceStatus": "baseline-authored-unreviewed"
+    },
+    "bundle": {
+      "schema": "shall.help.bundle.v1",
+      "version": "1.0.0",
+      "bytes": 1720015,
+      "sha256": "bfaf9076ca7b290b81cb444a1f17c11ae2903c9d0e885900c1dec2aa3e230dde",
+      "exportDigest": "7a018fc4a2016fcd33990d2d60bd786834841800109ad751d1ce446f41e4bc7e"
+    },
+    "static": {
+      "locales": [
+        "ar",
+        "en"
+      ],
+      "pages": 2,
+      "files": 3,
+      "manifestSha256": "d27bdff6ccf13961d00b86ce43503a76cf9d6ee9a330ed114dd3d2a71cf78faa",
+      "enSha256": "3fd74e9cec1f06ca9456a88f7fb9a0274d0103f2c2c32e52ff45775dd146a2a6",
+      "arSha256": "455fee31d1b17496a9268845e3ef9df73549dbf3f097876a4b281ad83191c4fd"
+    },
+    "artifacts": {
+      "help/help-bundle.json": {
+        "bytes": 1720015,
+        "sha256": "bfaf9076ca7b290b81cb444a1f17c11ae2903c9d0e885900c1dec2aa3e230dde"
+      },
+      "help/help-package.json": {
+        "bytes": 5386,
+        "sha256": "bb006ca270b4ea550b9e6f47e43961c3e86c3f372f841e84acb526a62614bd21"
+      },
+      "help/static/manifest.json": {
+        "sha256": "d27bdff6ccf13961d00b86ce43503a76cf9d6ee9a330ed114dd3d2a71cf78faa"
+      },
+      "help/static/en/index.html": {
+        "bytes": 355577,
+        "sha256": "3fd74e9cec1f06ca9456a88f7fb9a0274d0103f2c2c32e52ff45775dd146a2a6"
+      },
+      "help/static/ar/index.html": {
+        "bytes": 441046,
+        "sha256": "455fee31d1b17496a9268845e3ef9df73549dbf3f097876a4b281ad83191c4fd"
+      },
+      "docs/help/shall-help.v1.json": {
+        "bytes": 454661,
+        "sha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a"
+      }
+    },
+    "counts": {
+      "locales": 2,
+      "articlesPerLocale": {
+        "en": 26,
+        "ar": 26
+      },
+      "sectionsPerLocale": {
+        "en": 127,
+        "ar": 127
+      },
+      "articleCount": 26,
+      "localizedArticles": 52,
+      "errorCodes": 60,
+      "flags": 20,
+      "searchDocuments": 52,
+      "screens": 27,
+      "actions": 80,
+      "staticPages": 2,
+      "staticFiles": 3
+    },
+    "validation": {
+      "ok": true,
+      "failures": 0,
+      "warnings": 20,
+      "warningsByCode": {
+        "source-unreviewed": 1,
+        "critical-unreviewed": 18,
+        "benchmark-unreviewed": 1
+      },
+      "criticalUnreviewed": 18,
+      "coverageOk": false,
+      "reviewReady": false,
+      "releaseReady": false
+    },
+    "review": {
+      "reviewed": false,
+      "pendingReview": 18,
+      "pendingReviewArticles": 26,
+      "selfCertified": false,
+      "qualifies": false,
+      "status": "unreviewed",
+      "coverageOk": false,
+      "coverageStatus": "red",
+      "releaseReady": false,
+      "criticalTotal": 18,
+      "criticalVerified": 0,
+      "criticalUnreviewed": 18,
+      "benchmarkReviewed": false
+    },
+    "parityWithW516Evidence": true
+  },
+  "h08Inventory": {
+    "evidencePath": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "sha256": "28d8e033443a0dc255cd0c6eb78bbd954b78127dfd37800d303b9138feaa1452",
+    "w500PinnedSha256": "28d8e033443a0dc255cd0c6eb78bbd954b78127dfd37800d303b9138feaa1452",
+    "matchesW500Pin": true,
+    "totalControls": 931,
+    "withHelpHookRecomputed": 893,
+    "missingHelpHooksRecomputed": 38,
+    "helpHookCoveragePercent": 95.92,
+    "status": "RED",
+    "ok": false,
+    "questionMarkHelpTriggerCount": 98,
+    "reportCounts": {
+      "totalControls": 931,
+      "withHelpHook": 893,
+      "missingHelpHooks": 38,
+      "helpHookCoveragePercent": 95.92,
+      "helpHookKinds": {
+        "dataHelpId": 893,
+        "ariaDescribedByToHelp": 0
+      },
+      "surfacesWithControls": 73,
+      "surfacesWithAnyHelpHook": 69,
+      "surfacesAllMissing": [
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:canonical-registry"
+      ],
+      "missingHelpHookSurfaceIds": [
+        "sidebar",
+        "shell:header",
+        "settings:nav",
+        "settings:account",
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:v7-controls",
+        "settings:canonical-index",
+        "settings:canonical-registry",
+        "dialog:account-menu"
+      ],
+      "consequential": 155,
+      "disabled": 19,
+      "ok": false,
+      "status": "RED"
+    },
+    "unchangedFromW516": true,
+    "rerunInThisSlice": false,
+    "note": "w516 edited no client/UI/help inventory file; the committed inventory hash equals the w500-pinned snapshot and raw rows recompute 931/893/38. H08 was not re-run."
+  },
+  "tests": [
+    {
+      "name": "SW-525 independent content validation (new file)",
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-help-new-ui-content-validation.test.js",
+      "files": 1,
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "name": "Focused help suite (all *help* local-runtime test files, includes the new file)",
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/*help*.test.js",
+      "files": 19,
+      "tests": 108,
+      "pass": 96,
+      "fail": 1,
+      "skipped": 11,
+      "exitCode": 1,
+      "note": "The only failure is pre-existing at base cea42fb1: v10-h08-help-ui-inventory-validation.test.js:901 expects pinned v3ClientSha256 6ca115a9... but current v3-client.js is fd841b17... after SW-504/W509 changed the client post-pin. It is not caused by SW-516 content or SW-525; the new SW-525 file passes 11/11. Likely parallel w522 help validation pin scope."
+    },
+    {
+      "name": "Focused help suite excluding the pre-existing pin-drift file",
+      "command": "node --test --test-reporter=spec <18 *help* files except v10-h08-help-ui-inventory-validation.test.js>",
+      "files": 18,
+      "tests": 98,
+      "pass": 88,
+      "fail": 0,
+      "skipped": 10,
+      "exitCode": 0
+    },
+    {
+      "name": "All shall-product package tests",
+      "command": "node --test --test-reporter=spec packages/shall-product/test/*.test.js",
+      "tests": 1463,
+      "pass": 1463,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "name": "Help coverage gate strict",
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z",
+      "exitCode": 1,
+      "expected": "RED (release gate)",
+      "result": "structural blockers=0; failures=18 missing-critical-verification; quality findings=37 critical=36; independent review=0/18; benchmark unreviewed"
+    },
+    {
+      "name": "Help coverage gate structural-only",
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z --structural-only",
+      "exitCode": 0,
+      "expected": "STRUCTURAL PASS / NON-RELEASE",
+      "result": "STRUCTURAL PASS; release gate remains RED"
+    },
+    {
+      "name": "Temp bundle/static build + verify",
+      "command": "node scripts/build-help-bundle.mjs --output <temp> --now 2026-12-23T00:00:00Z && node scripts/build-help-bundle.mjs --verify <temp>",
+      "exitCode": 0,
+      "verifyExitCode": 0,
+      "result": "ok:true, problems:[], artifact hashes match w516 evidence"
+    },
+    {
+      "name": "Secret scan",
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "result": "passed: 2021 tracked text files, 0 findings (current tree only)"
+    },
+    {
+      "name": "git diff --check",
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "clean"
+    }
+  ],
+  "findings": [
+    {
+      "id": "SW-525-F1",
+      "severity": "Low",
+      "state": "OPEN",
+      "type": "documentation-wording-drift",
+      "title": "Context Quality Help still says the requirements KPI \"stays at zero\" while the shipped KPI renders \"not observed\"",
+      "detail": "EN Help (docs/help/shall-help.v1.json:4611) says \"The KPI line labelled current prompt requirements observed stays at zero because none are observed\"; AR (line 4655) says the same via \"current prompt requirements observed بيفضل صفر\". The synthetic examples (lines 4679, 4685) also say the report \"shows 0 current prompt requirements observed\". The shipped v3-client.js:14772 (after SW-499 commit 1cec2c5e) renders the label \"Current requirements observed\", the value \"<strong>not observed</strong>\", and the reported count only in the sub-line (\"reported ${...}\"). So the Help wording is stale relative to the current UI.",
+      "impact": "Low: wording/UI-label accuracy only. The substantive truth point — currentRequirements is not observed, and a zero is not proof of no requirements — remains correct in both locales, and no gate/release claim changes. A content-owner follow-up should update the EN+AR text and both synthetic examples.",
+      "evidenceFiles": [
+        "docs/help/shall-help.v1.json",
+        "apps/local-runtime/src/v3-client.js",
+        "git commit 1cec2c5e (SW-499)"
+      ],
+      "remediedByThisValidation": false
+    },
+    {
+      "id": "SW-525-F2",
+      "severity": "Low",
+      "state": "OPEN_PRE_EXISTING_BASE",
+      "type": "validation-pin-drift",
+      "title": "Pre-existing focused help failure: H08 validation pins stale v3-client hash after SW-504/W509",
+      "detail": "v10-h08-help-ui-inventory-validation.test.js:901 asserts VALIDATION.pinnedInputs.v3ClientSha256 === current v3-client.js; pinned 6ca115a9e846420a050811e020f08a72b37bcdd7b3695c0f1e5bf46564cf75cf, actual on base cea42fb1 fd841b1791633aa24dfd7e93c5eacefd2c104192541becdbc1f50d889975de74. v3-client.js was changed after the SW-507 re-pin by SW-504 (14cd727a) and W509 (bd70f7da). Reproduces without the new SW-525 test file; SW-525 did not edit v3-client.js, the pin test or its evidence. The H08 inventory itself is byte-identical to the w500-pinned snapshot (931/893/38).",
+      "impact": "Low / test hygiene: focused help suite exit is 1 on this base for this pre-existing reason; it does not fail SW-516 content assertions. Likely parallel w522 help validation pin scope; not fixed here because existing tests/evidence are outside the SW-525 new-files-only scope.",
+      "evidenceFiles": [
+        "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js:901",
+        "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json"
+      ],
+      "remediedByThisValidation": false
+    }
+  ],
+  "unrelatedObservation": "SW-487-F2 (no contextual ? trigger / aria-describedby->help for the new controls) remains out of scope and unchanged; this validation does not claim it fixed.",
+  "limits": [
+    "Independent re-derivation only: not a named human independent content review and not a self-review. reviewed stays false, verifiedAt stays null, 18 critical pending / 0 independent; content gate remains RED; releaseReady false.",
+    "No live browser/WKWebView/Chromium rendering of the new articles, no screen-reader/mobile/dark/Arabic bidi UI audit. Search is the real in-process buildHelpIndex/searchHelp only; bundle build is a temp script run only.",
+    "Validation is against base cea42fb1 and the committed w516 content; parallel w519 (release), w521 (app.js), w522 (help validation pins) and w524 (PH test) were not merged/considered. No merges/rebases/pushes.",
+    "H08 inventory was not re-run; unchanged counts are verified by re-deriving the committed snapshot and its hash, not by a new browser inventory.",
+    "The focused help suite has one pre-existing pin failure (SW-525-F2) unrelated to the content; package tests and the new validation file pass. No wider R01/source-manifest evidence refresh is claimed.",
+    "Only the three new files in scope were added; no source/help edits."
+  ],
+  "nextActions": [
+    "Lead: keep the help gate RED / unreviewed; do not treat this validation as independent content review or release qualification.",
+    "Lead: route SW-525-F1 (Low Context Quality KPI wording drift) to the content owner for an EN+AR Help follow-up (body + synthetic examples); it was intentionally not edited here.",
+    "Lead: coordinate the pre-existing v3-client pin drift (SW-525-F2) with parallel w522 help validation pins before expecting the focused help suite to exit 0.",
+    "Lead: review and integrate the new SW-525 test/doc/evidence files if accepted; no further SW-525 scope remains."
+  ]
+}
