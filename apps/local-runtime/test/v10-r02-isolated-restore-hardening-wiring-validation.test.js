@@ -143,6 +143,8 @@ function captureThrow(fn) {
       code: error?.code ?? null,
       status: Number.isInteger(error?.status) ? error.status : null,
       message: String(error?.message ?? error),
+      extra: error?.extra ?? null,
+      details: error?.details ?? null,
     };
   }
 }
@@ -209,7 +211,7 @@ function createCoordinatorFixture(t, { ledgerState = 'granted' } = {}) {
 
 function backupCoordinatorFixture(fixture) {
   const outDir = join(fixture.root, 'archives');
-  mkdirSync(outDir, { mode: 0o700 });
+  mkdirSync(outDir, { recursive: true, mode: 0o700 });
   const created = createFullDatabaseBackup({
     dbPath: fixture.dbPath, dataDir: fixture.live, outDir,
     passphrase: PASSPHRASE, now: new Date(BACKUP_ISO),
@@ -1393,14 +1395,16 @@ test('W581 independent validation — interrupted migration (partial schema writ
 });
 
 // ---------------------------------------------------------------------------
-// TEST 6 — residual hardening-scope observations (documented limits, not
-//          blocking the declared w574/w575 claims; w582 expanded the policy to
-//          19 tables): tables outside the 19-table hardening policy are copied
-//          verbatim; the credential scan is column-name based, so a
-//          secret-shaped string in a JSON column survives
+// TEST 6 — W581-F3 fixed: content-aware credential value scan. The column-name
+//          scan is no longer the only gate. A credential-shaped value inside
+//          workforce_settings.value_json is detected by JSON path, preview
+//          reports the refusal without echoing the value, and no target DB is
+//          published. After removing the probe the remaining non-policy
+//          preview_sessions row is still copied verbatim and the 19-table
+//          hardening policy (w582) is unchanged.
 // ---------------------------------------------------------------------------
 
-test('W581 residual hardening scope observed — hardening transforms exactly the 19 policy tables (w582); a non-policy preview_sessions row stays active and a JSON-column secret-shaped value is not scanned', {
+test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by preview/restore with a redacted table/column/path report and never published; 19-table hardening and non-policy rows are otherwise unchanged', {
   timeout: 300_000,
 }, (t) => {
   const fixture = createCoordinatorFixture(t, { ledgerState: 'granted' });
@@ -1416,13 +1420,59 @@ test('W581 residual hardening scope observed — hardening transforms exactly th
   backupCoordinatorFixture(fixture);
   const liveBefore = logicalDbFingerprint(fixture.dbPath);
   const co = coordinatorFor(fixture);
+
+  // Preview must not present the archive as safe: it returns a structured 409
+  // naming the table/column/JSON path/kind, with no previewDigest, and never
+  // echoes the matched value.
+  const refusedPreview = captureThrow(() => co.preview(previewBody(fixture)));
+  assertWiringError(refusedPreview, 'restore/credential-shaped-value', 409, 'W581-F3 credential-shaped JSON preview');
+  assert.match(refusedPreview.message, /workforce_settings\.value_json/);
+  assert.match(refusedPreview.message, /\$\.api_key/);
+  assert.equal(refusedPreview.message.includes(SECRET_SHAPED_VALUE), false, 'preview refusal does not echo the secret value');
+  assert.equal(JSON.stringify(refusedPreview.extra ?? {}).includes(SECRET_SHAPED_VALUE), false,
+    'structured preview refusal does not echo the secret value');
+  assert.equal(refusedPreview.extra.credentialScan.findings.length, 1);
+  assert.equal(refusedPreview.extra.credentialScan.findings[0].table, 'workforce_settings');
+  assert.equal(refusedPreview.extra.credentialScan.findings[0].column, 'value_json');
+  assert.equal(refusedPreview.extra.credentialScan.findings[0].path, '$.api_key');
+  assert.equal(refusedPreview.extra.credentialScan.findings[0].kind, 'json-secret-key-value');
+  assert.equal(existsSync(fixture.targetDir), false, 'refused preview creates no target');
+
+  // The service also fails closed when called directly: no target directory or
+  // database is published and the live source is untouched.
+  const direct = captureThrow(() => restoreFullDatabaseBackup({
+    archivePath: fixture.archivePath, passphrase: PASSPHRASE, targetDir: fixture.targetDir,
+    liveDataDir: fixture.live, confirm: true, now: new Date(RESTORE_ISO),
+  }));
+  assert.equal(direct.threw, true);
+  assert.equal(direct.code, E.CREDENTIAL_VALUE_DETECTED);
+  assert.equal(direct.message.includes(SECRET_SHAPED_VALUE), false, 'service refusal does not echo the secret value');
+  assert.equal(JSON.stringify(direct.details ?? {}).includes(SECRET_SHAPED_VALUE), false,
+    'structured service refusal does not echo the secret value');
+  assert.equal(direct.details.credentialScan.ok, false);
+  assert.equal(direct.details.credentialScan.findingCount, 1);
+  assert.equal(direct.details.credentialScan.findings[0].column, 'value_json');
+  assert.equal(existsSync(fixture.targetDir), false, 'fail-closed restore publishes no target DB containing the secret');
+  assert.equal(logicalDbFingerprint(fixture.dbPath).sha256, liveBefore.sha256, 'live source rows unchanged after refusal');
+
+  // Remove only the credential-shaped probe. The clean archive must restore,
+  // the non-policy preview_sessions row stays active, and the 19-table w582
+  // hardening policy is unchanged.
+  mutateDb(fixture.dbPath, (db) => db.prepare('DELETE FROM workforce_settings WHERE key = ?').run('w581.json_secret_probe'));
+  const liveAfterProbeRemoved = logicalDbFingerprint(fixture.dbPath);
+  const firstArchivePath = fixture.archivePath;
+  backupCoordinatorFixture(fixture);
+  assert.notEqual(fixture.archivePath, firstArchivePath, 'a fresh archive was created after removing the probe');
   const preview = co.preview(previewBody(fixture));
+  assert.equal(preview.ok, true);
+  assert.equal(existsSync(fixture.targetDir), false, 'preview does not create the target');
   const applied = co.apply(applyBody(fixture, preview));
   assert.equal(applied.verdict, 'pass', JSON.stringify(applied.blockers));
   assert.equal(applied.restored, true);
-  assert.equal(logicalDbFingerprint(fixture.dbPath).sha256, liveBefore.sha256);
+  assert.equal(logicalDbFingerprint(fixture.dbPath).sha256, liveAfterProbeRemoved.sha256);
 
-  const report = JSON.parse(readFileSync(join(fixture.targetDir, 'restore-audit', 'recovery-report.json'), 'utf8'));
+  const reportRaw = readFileSync(join(fixture.targetDir, 'restore-audit', 'recovery-report.json'), 'utf8');
+  const report = JSON.parse(reportRaw);
   assert.equal(report.hardening.applied, true);
   assert.equal(report.hardening.totals.tablesInPolicy, 19);
   assert.deepEqual(report.hardening.transformations.map((entry) => entry.table).sort(), [
@@ -1432,14 +1482,33 @@ test('W581 residual hardening scope observed — hardening transforms exactly th
     'spending_authorizations', 'task_leases', 'watchdog_recovery_checkpoints', 'worktrees',
   ], 'exactly the nineteen w582 hardening-policy tables are reported');
   assert.equal(report.hardening.transformations.some((entry) => entry.table === 'preview_sessions'), false);
+  assert.equal(report.hardening.credentialScan.valueScan.ok, true);
+  assert.equal(report.hardening.credentialScan.valueScan.findingCount, 0);
+  assert.ok(report.hardening.credentialScan.valueScan.scanned.textValues > 0, 'the content scan really scanned text values');
+  assert.match(report.hardening.credentialScan.heuristic, /content-aware value scan/);
+  assert.equal(report.hardening.credentialScan.heuristic.includes('not credential-scanned'), false,
+    'the heuristic no longer claims values are not scanned');
+  assert.equal(report.hardening.totals.credentialValuesFound, 0);
+  assert.equal(report.hardening.totals.credentialValuesScanned, report.hardening.credentialScan.valueScan.scanned.textValues);
+  assert.equal(report.hardening.credentialScan.scrubbedColumns.includes('workforce_settings.value_json'), false);
+  assert.equal(report.runtimeManifest.restoredState.credentialScan.ok, true,
+    'the sealed runtime manifest records the completed zero-finding content scan');
+
+  const receiptRaw = readFileSync(join(fixture.targetDir, 'restore-audit', 'receipts.jsonl'), 'utf8');
+  const receiptLines = receiptRaw.trim().split('\n').map((line) => JSON.parse(line));
+  assert.equal(receiptLines[1].hardening.credentialScan.valueScan.ok, true);
+  assert.match(receiptLines[1].hardening.credentialScan.heuristic, /content-aware value scan/);
+  assert.equal(reportRaw.includes(SECRET_SHAPED_VALUE), false, 'the secret value is not in the recovery report');
+  assert.equal(receiptRaw.includes(SECRET_SHAPED_VALUE), false, 'the secret value is not in any receipt');
+  assert.equal(JSON.stringify(report.runtimeManifest).includes(SECRET_SHAPED_VALUE), false,
+    'the secret value is not in the sealed manifest');
+  assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
 
   const targetDb = new DatabaseSync(join(fixture.targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
     assert.equal(targetDb.prepare('SELECT status FROM preview_sessions WHERE id = ?').get('preview_w581_active').status, 'active',
       'non-policy preview session row is copied verbatim (not rewritten by the hardening policy)');
-    const setting = targetDb.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get('w581.json_secret_probe');
-    assert.ok(setting && setting.value_json.includes(SECRET_SHAPED_VALUE),
-      'a secret-shaped string in a JSON column survives (credential scan is column-name based, as documented)');
+    assert.equal(targetDb.prepare('SELECT COUNT(*) AS c FROM workforce_settings WHERE key = ?').get('w581.json_secret_probe').c, 0);
   } finally { targetDb.close(); }
-  assert.equal(report.hardening.credentialScan.scrubbedColumns.includes('workforce_settings.value_json'), false);
 });

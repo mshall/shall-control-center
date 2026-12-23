@@ -162,6 +162,9 @@ export const ISOLATED_RESTORE_ERROR_CODES = Object.freeze({
   RUNTIME_MANIFEST_TAMPERED: 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED',
   HARDENING_FAILED: 'ERR_RESTORE_HARDENING_FAILED',
   CREDENTIAL_COLUMN_UNHANDLED: 'ERR_RESTORE_CREDENTIAL_COLUMN_UNHANDLED',
+  CREDENTIAL_VALUE_DETECTED: 'ERR_RESTORE_CREDENTIAL_VALUE_DETECTED',
+  CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED: 'ERR_RESTORE_CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED',
+  CREDENTIAL_VALUE_SCAN_FAILED: 'ERR_RESTORE_CREDENTIAL_VALUE_SCAN_FAILED',
   ACCOUNT_SECURITY_SCOPE_REQUIRED: 'ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_REQUIRED',
   ACCOUNT_SECURITY_SCOPE_MISMATCH: 'ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_MISMATCH',
   ACCOUNT_SECURITY_LEDGER_MISSING: 'ERR_RESTORE_ACCOUNT_SECURITY_LEDGER_MISSING',
@@ -690,6 +693,7 @@ function buildRestoredRuntimeManifest({
   outbox,
   blockingControls,
   databaseFile,
+  credentialScan,
 }) {
   const runtimeCounts = runtimeCollectionCounts(runtimeCollections);
   const durableJobCounts = durableJobs.counts;
@@ -718,6 +722,15 @@ function buildRestoredRuntimeManifest({
       })),
       profileFilesDigest: sha256Hex(canonicalJson(profileFiles)),
       profileFiles,
+      credentialScan: credentialScan ? {
+        schema: credentialScan.valueScan.schema,
+        ok: credentialScan.valueScan.ok,
+        complete: credentialScan.valueScan.complete,
+        findingCount: credentialScan.valueScan.findingCount,
+        scanned: { ...credentialScan.valueScan.scanned },
+        limits: { ...credentialScan.valueScan.limits },
+        heuristic: credentialScan.valueScan.heuristic,
+      } : null,
     },
     runtime: {
       sealed: true,
@@ -1095,8 +1108,370 @@ function scanRestoreCredentialColumns(db) {
     scrubbedColumns: scrubbedColumns.sort(),
     allowedNonCredentialColumns: allowedNonCredentialColumns.sort(),
     excludedTableColumns: excludedTableColumns.sort(),
-    heuristic: 'column-name scan using the shall-backup isSecretLikeFieldName predicate; JSON column values are not credential-scanned',
+    heuristic: 'column-name scan using the shall-backup isSecretLikeFieldName predicate plus a content-aware value scan of every non-excluded text column: high-confidence credential shapes and a recursive JSON scan for secret-like keys with non-placeholder string values (matched values are never echoed)',
   };
+}
+
+// ---------------------------------------------------------------------------
+// W581-F3 content-aware credential value scan (restore gate)
+// ---------------------------------------------------------------------------
+//
+// The column-name scan above is necessary but not sufficient: a credential can
+// sit inside an ordinary text/JSON value (for example
+// workforce_settings.value_json api_key). Before ANY restored target is
+// published we scan the content itself:
+//
+//   1. high-confidence credential shapes in every non-excluded text value
+//      (GitHub/OpenAI/Anthropic/Stripe/Slack/GitLab/npm/Google/SendGrid tokens,
+//      PEM private-key blocks, Bearer tokens, AWS access-key ids with a nearby
+//      secret context);
+//   2. a recursive JSON scan: any non-placeholder string value held by a
+//      secret-like key (token/password/secret/credential/...), including
+//      values under a secret-like container, is a finding.
+//
+// Findings contain only the table/column/rowid/JSON path/kind — never the
+// matched value. Restore fails CLOSED: the archived DB is scanned before the
+// target directory is created and the post-migration restored DB is scanned
+// again inside the hardening transaction. A finding refuses the restore.
+//
+// The scan is deterministic and bounded. If a fixed cap is hit the restore
+// fails closed with ERR_RESTORE_CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED rather
+// than claiming a partial scan is safe.
+
+export const ISOLATED_RESTORE_CREDENTIAL_VALUE_SCAN_SCHEMA = 'shall.isolated-full-restore.credential-value-scan.v1';
+
+export const RESTORE_CREDENTIAL_VALUE_SCAN_LIMITS = Object.freeze({
+  maxTables: 1024,
+  maxColumnsPerTable: 512,
+  maxRowsPerTable: 200000,
+  maxFieldChars: 1048576,
+  maxTotalChars: 67108864,
+  maxFindings: 100,
+  maxJsonDepth: 32,
+});
+
+// Every column that the existing hardening policy already scrubs, and every
+// column explicitly allow-listed as non-credential evidence/provenance, is
+// excluded from the value scan so policy-approved data cannot become a false
+// positive. Excluded-table rows are emptied before restore and are skipped too.
+const CREDENTIAL_VALUE_SCAN_SKIP_COLUMNS = new Set([
+  ...HARDENING_SCRUB_COLUMNS,
+  ...HARDENING_NON_CREDENTIAL_SECRET_LIKE_COLUMNS,
+]);
+
+const CREDENTIAL_PLACEHOLDER_WORDS = new Set([
+  '', 'null', 'undefined', 'none', 'nil', 'n/a', 'na', 'not-applicable', 'not_applicable',
+  'not configured', 'not_configured', 'not-configured', 'not-set', 'not_set', 'unset',
+  'redacted', 'hidden', 'masked', 'removed', 'disabled', 'pending', 'placeholder', 'example',
+  'sample', 'dummy', 'fake', 'fake-secret', 'fake_secret', 'test', 'test-only', 'test_only',
+  'synthetic', 'changeme', 'change-me', 'change_me', 'todo', 'tbd', 'replace-me', 'replace_me',
+  'your-key-here', 'your_key_here', 'your-token-here', 'your_token_here',
+  'your-secret-here', 'your_secret_here', 'your-password-here', 'your_password_here',
+  'insert-key-here', 'insert_key_here',
+]);
+
+// A string under a secret-like JSON key is a placeholder (not credential
+// material) when it is one of the obvious synthetic labels above, a template
+// such as <token> / ${TOKEN} / {{token}}, a mask of only *x0 characters, a
+// reference such as env:NAME, or a value explicitly labelled example/test.
+function isPlaceholderCredentialValue(value) {
+  if (typeof value !== 'string') return true;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return true;
+  const lower = trimmed.toLowerCase();
+  if (CREDENTIAL_PLACEHOLDER_WORDS.has(lower)) return true;
+  if (/^(?:<[^<>]{1,120}>|\$\{[^{}]{1,120}\}|\{\{[^{}]{1,120}\}\}|%[^%]{1,120}%|\[[^\[\]]{1,120}\])$/.test(trimmed)) return true;
+  if (/^[*•·xX0?._\- ]{3,}$/.test(trimmed)) return true;
+  if (/^(?:env|keychain|vault|secret|op|ref):[^\s]+$/i.test(trimmed)) return true;
+  if (/^(?:example|sample|dummy|fake|test|synthetic|placeholder|redacted)[-_ ]/i.test(trimmed)) return true;
+  if (/[-_ ](?:example|sample|dummy|fake|test|synthetic|placeholder|redacted)$/i.test(trimmed)) return true;
+  if (/(?:placeholder|redacted|not[-_ ]?configured|not[-_ ]?set|change[-_ ]?me|replace[-_ ]?me)/i.test(trimmed)) return true;
+  return false;
+}
+
+// High-confidence token shapes are still skipped when the match itself is an
+// obvious synthetic label (for example ghp_example... or sk-fake-...). The
+// words are deliberately unambiguous; "test" is not matched as a substring so
+// a real random token that happens to contain those letters is not suppressed.
+function isObviousSyntheticCredentialToken(token) {
+  if (/(?:placeholder|redacted|example|sample|dummy|fake)/i.test(token)) return true;
+  if (/^(?:your|my)[-_]/i.test(token)) return true;
+  return false;
+}
+
+// JSON secret-key detection is word-position aware, unlike the deliberately
+// broad column-name predicate. A secret noun must be the final word of the
+// key (apiKey, access_token, client_secret, password, credentials...), or the
+// key must be a qualified "key" (apiKey, accessKey, privateKey...), or a
+// secret noun followed by a value/hash/pem suffix (secretValue, password_hash).
+// This keeps policy/enumeration keys such as `secretExposure: "prohibited"` and
+// usage counters such as `maxTokens: 1200` out of the finding set.
+const CREDENTIAL_JSON_SECRET_NOUNS = new Set([
+  'token', 'secret', 'secrets', 'password', 'passwords', 'passwd', 'passphrase', 'passphrases',
+  'credential', 'credentials', 'authorization', 'cookie', 'cookies', 'bearer', 'bearertoken',
+  'oauthtoken', 'refreshtoken', 'accesstoken', 'idtoken', 'sessiontoken', 'authtoken', 'csrftoken',
+  'apikey', 'accesskey', 'privatekey', 'secretkey', 'signingkey', 'encryptionkey', 'masterkey',
+  'recoverykey', 'backupkey', 'authkey', 'licensekey', 'sessionkey', 'clientsecret',
+  'connectionstring', 'webhooksecret', 'serviceaccountkey', 'sshkey', 'devicetoken', 'devicesecret',
+]);
+const CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS = new Set([
+  'api', 'access', 'private', 'secret', 'signing', 'encryption', 'master', 'recovery', 'backup',
+  'auth', 'license', 'client', 'session', 'device', 'bearer', 'oauth', 'service', 'account', 'ssh',
+]);
+const CREDENTIAL_JSON_SECRET_VALUE_SUFFIXES = new Set([
+  'value', 'values', 'text', 'string', 'data', 'hash', 'hashes', 'digest', 'pem', 'raw', 'json',
+]);
+
+function credentialKeyParts(name) {
+  return String(name)
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+function isCredentialJsonSecretKey(key) {
+  const parts = credentialKeyParts(key);
+  if (parts.length === 0) return false;
+  const last = parts[parts.length - 1];
+  const prefix = parts.slice(0, -1);
+  if (CREDENTIAL_JSON_SECRET_NOUNS.has(last)) return true;
+  // Plural token arrays only when they name an auth token collection
+  // (accessTokens/authTokens), never a numeric budget (maxTokens/promptTokens).
+  if (last === 'tokens' && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return true;
+  if (last === 'key' && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return true;
+  if (CREDENTIAL_JSON_SECRET_VALUE_SUFFIXES.has(last)) {
+    if (prefix.some((part) => CREDENTIAL_JSON_SECRET_NOUNS.has(part))) return true;
+    if (prefix.includes('key') && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return true;
+  }
+  return false;
+}
+
+// Deterministic high-confidence credential shapes. Global regex instances are
+// reused synchronously with lastIndex reset before every scan (single-threaded
+// and no reentrancy).
+const CREDENTIAL_SHAPE_MATCHERS = Object.freeze([
+  { kind: 'github-token', pattern: /(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})(?![A-Za-z0-9_])/g },
+  { kind: 'anthropic-api-key', pattern: /(?<![A-Za-z0-9_-])sk-ant-[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/g },
+  { kind: 'openai-api-key', pattern: /(?<![A-Za-z0-9_-])sk-(?!ant-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/g },
+  { kind: 'stripe-live-key', pattern: /(?<![A-Za-z0-9_])(?:sk|rk)_live_[A-Za-z0-9]{16,}(?![A-Za-z0-9_])/g },
+  { kind: 'stripe-webhook-secret', pattern: /(?<![A-Za-z0-9_])whsec_[A-Za-z0-9]{20,}(?![A-Za-z0-9_])/g },
+  { kind: 'slack-token', pattern: /(?<![A-Za-z0-9_])xox[abprs]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9_-])/g },
+  { kind: 'gitlab-token', pattern: /(?<![A-Za-z0-9_-])glpat-[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/g },
+  { kind: 'npm-token', pattern: /(?<![A-Za-z0-9_])npm_[A-Za-z0-9]{36}(?![A-Za-z0-9_])/g },
+  { kind: 'google-api-key', pattern: /(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-])/g },
+  { kind: 'sendgrid-api-key', pattern: /(?<![A-Za-z0-9_.-])SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g },
+  { kind: 'pem-private-key-block', pattern: /-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----/g },
+  { kind: 'bearer-token', pattern: /\bBearer[ \t]+[A-Za-z0-9._~+/=-]{20,}/gi },
+]);
+const AWS_ACCESS_KEY_ID_PATTERN = /(?<![A-Z0-9])(?:AKIA|ASIA)[0-9A-Z]{16}(?![A-Z0-9])/g;
+
+function scanCredentialShapes(text) {
+  const matches = [];
+  for (const matcher of CREDENTIAL_SHAPE_MATCHERS) {
+    matcher.pattern.lastIndex = 0;
+    let match;
+    while ((match = matcher.pattern.exec(text)) !== null) {
+      if (!isObviousSyntheticCredentialToken(match[0])) {
+        matches.push({ kind: matcher.kind, matchLength: match[0].length });
+      }
+      if (match[0].length === 0) matcher.pattern.lastIndex += 1;
+    }
+  }
+  // AWS access-key ids are identifiers, not secrets by themselves. Flag them
+  // only when a nearby secret context exists (an aws_secret_access_key key or
+  // explicit secret pair in the same text field).
+  const aws = AWS_ACCESS_KEY_ID_PATTERN;
+  aws.lastIndex = 0;
+  let awsMatch;
+  while ((awsMatch = aws.exec(text)) !== null) {
+    const windowStart = Math.max(0, awsMatch.index - 256);
+    const windowEnd = Math.min(text.length, awsMatch.index + awsMatch[0].length + 256);
+    const window = text.slice(windowStart, windowEnd);
+    if (/secret/i.test(window) && !isObviousSyntheticCredentialToken(awsMatch[0])) {
+      matches.push({ kind: 'aws-access-key-id-with-secret-context', matchLength: awsMatch[0].length });
+    }
+  }
+  return matches;
+}
+
+function tryParseJsonContainer(value) {
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > RESTORE_CREDENTIAL_VALUE_SCAN_LIMITS.maxFieldChars) return undefined;
+  const first = trimmed[0];
+  if (first !== '{' && first !== '[') return undefined;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed !== null && typeof parsed === 'object') return parsed;
+  } catch { /* not valid JSON; the raw text shape scan still runs */ }
+  return undefined;
+}
+
+function formatCredentialJsonPathKey(key) {
+  const name = String(key);
+  if (name.length > 80
+    || /(?:gh[pousr]_|github_pat_|sk-ant-|sk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}|(?:sk|rk)_live_|whsec_|xox[abprs]-|glpat-|npm_[A-Za-z0-9]{36}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16})/.test(name)) {
+    return '[<redacted-key>]';
+  }
+  return /^[A-Za-z_$][A-Za-z0-9_$-]*$/.test(name) ? `.${name}` : `[${JSON.stringify(name)}]`;
+}
+
+function walkCredentialJsonValue(value, path, inheritedSecretKey, depth, sink) {
+  if (depth > RESTORE_CREDENTIAL_VALUE_SCAN_LIMITS.maxJsonDepth) {
+    throw new IsolatedRestoreError(
+      E.CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED,
+      `credential value scan JSON depth limit exceeded at ${sink.location.table}.${sink.location.column}${path}`,
+      { limit: 'maxJsonDepth', ...sink.location, path },
+    );
+  }
+  if (typeof value === 'string') {
+    if (inheritedSecretKey && !isPlaceholderCredentialValue(value)) {
+      sink.add('json-secret-key-value', path, value.length);
+    }
+    const nested = tryParseJsonContainer(value);
+    if (nested !== undefined) {
+      walkCredentialJsonValue(nested, path, inheritedSecretKey, depth + 1, sink);
+      return;
+    }
+    for (const hit of scanCredentialShapes(value)) sink.add(hit.kind, path, hit.matchLength);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      walkCredentialJsonValue(value[index], `${path}[${index}]`, inheritedSecretKey, depth + 1, sink);
+    }
+    return;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const key of Object.keys(value).sort()) {
+      const childPath = `${path}${formatCredentialJsonPathKey(key)}`;
+      const childInherited = inheritedSecretKey || isCredentialJsonSecretKey(key);
+      walkCredentialJsonValue(value[key], childPath, childInherited, depth + 1, sink);
+    }
+  }
+}
+
+/**
+ * Deterministic, bounded content-aware credential scan of a SQLite database.
+ * Reads every non-excluded text value; never writes and never records the
+ * matched value (only table/column/rowid/JSON path/kind).
+ */
+export function scanRestoreCredentialValues(db) {
+  const limits = RESTORE_CREDENTIAL_VALUE_SCAN_LIMITS;
+  const findings = [];
+  const seenFindings = new Set();
+  const scanned = { tables: 0, columns: 0, rows: 0, textValues: 0, jsonDocuments: 0, chars: 0 };
+  let findingCount = 0;
+  const limitError = (limit, details, message) => new IsolatedRestoreError(
+    E.CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED,
+    `credential value scan limit exceeded (${limit}): ${message}; refusing to restore without a complete scan`,
+    { limit, ...details },
+  );
+  const addFinding = (location, kind, path, matchLength) => {
+    const findingKey = `${location.table}\u0000${location.column}\u0000${String(location.rowRef)}\u0000${path ?? ''}\u0000${kind}`;
+    if (findings.length < limits.maxFindings) {
+      if (seenFindings.has(findingKey)) return;
+      seenFindings.add(findingKey);
+    }
+    findingCount += 1;
+    if (findings.length < limits.maxFindings) {
+      findings.push({
+        table: location.table,
+        column: location.column,
+        rowRef: location.rowRef,
+        path: path ?? null,
+        kind,
+        ...(Number.isFinite(matchLength) ? { matchLength } : {}),
+      });
+    }
+  };
+  const tables = databaseTableNames(db);
+  if (tables.length > limits.maxTables) {
+    throw limitError('maxTables', { tables: tables.length }, `${tables.length} tables > ${limits.maxTables}`);
+  }
+  const excludedTables = new Set(EXCLUDED_TABLE_ROWS);
+  for (const table of tables) {
+    if (excludedTables.has(table)) continue;
+    const columns = db.prepare(`PRAGMA table_info(${quoteIdent(table)})`).all();
+    if (columns.length > limits.maxColumnsPerTable) {
+      throw limitError('maxColumnsPerTable', { table, columns: columns.length },
+        `${table} has ${columns.length} columns > ${limits.maxColumnsPerTable}`);
+    }
+    const scanColumns = columns.map((column) => column.name)
+      .filter((name) => !CREDENTIAL_VALUE_SCAN_SKIP_COLUMNS.has(`${table}.${name}`));
+    if (scanColumns.length === 0) continue;
+    scanned.tables += 1;
+    scanned.columns += scanColumns.length;
+    let rowidAlias = '__credential_scan_rowid';
+    while (scanColumns.includes(rowidAlias)) rowidAlias = `${rowidAlias}_`;
+    const selectList = [`rowid AS ${quoteIdent(rowidAlias)}`, ...scanColumns.map(quoteIdent)].join(', ');
+    let statement;
+    try {
+      statement = db.prepare(`SELECT ${selectList} FROM ${quoteIdent(table)} ORDER BY rowid LIMIT ?`);
+    } catch (error) {
+      throw new IsolatedRestoreError(
+        E.CREDENTIAL_VALUE_SCAN_FAILED,
+        `credential value scan could not read table ${table}; refusing to restore without a complete scan`,
+        { table, causeCode: error?.code ?? null },
+      );
+    }
+    let tableRows = 0;
+    for (const row of statement.iterate(limits.maxRowsPerTable + 1)) {
+      tableRows += 1;
+      if (tableRows > limits.maxRowsPerTable) {
+        throw limitError('maxRowsPerTable', { table }, `${table} has more than ${limits.maxRowsPerTable} rows`);
+      }
+      scanned.rows += 1;
+      const rawRowRef = row[rowidAlias];
+      const rowRef = typeof rawRowRef === 'bigint' ? rawRowRef.toString() : rawRowRef;
+      for (const column of scanColumns) {
+        const value = row[column];
+        if (typeof value !== 'string' || value.length === 0) continue;
+        if (value.length > limits.maxFieldChars) {
+          throw limitError('maxFieldChars', { table, column, valueLength: value.length },
+            `${table}.${column} text length ${value.length} > ${limits.maxFieldChars}`);
+        }
+        scanned.chars += value.length;
+        if (scanned.chars > limits.maxTotalChars) {
+          throw limitError('maxTotalChars', { table, column, scannedChars: scanned.chars },
+            `total scanned text ${scanned.chars} > ${limits.maxTotalChars}`);
+        }
+        scanned.textValues += 1;
+        const location = { table, column, rowRef };
+        const locatedSink = { location, add: (kind, path, matchLength) => addFinding(location, kind, path, matchLength) };
+        const parsedJson = tryParseJsonContainer(value);
+        if (parsedJson !== undefined) {
+          scanned.jsonDocuments += 1;
+          walkCredentialJsonValue(parsedJson, '$', false, 0, locatedSink);
+        } else {
+          for (const hit of scanCredentialShapes(value)) locatedSink.add(hit.kind, null, hit.matchLength);
+        }
+      }
+    }
+  }
+  return {
+    schema: ISOLATED_RESTORE_CREDENTIAL_VALUE_SCAN_SCHEMA,
+    ok: findingCount === 0,
+    complete: true,
+    scanned,
+    limits: { ...limits },
+    findingCount,
+    findings,
+    findingsTruncated: findingCount > findings.length,
+    heuristic: 'content-aware value scan of every non-excluded text column: high-confidence credential-token/PEM/Bearer shapes and recursive JSON secret-like-key scan (including secret-like containers) for non-placeholder string values; matched values are never recorded',
+  };
+}
+
+function credentialValueScanError(scan) {
+  const count = Number.isFinite(scan?.findingCount) ? scan.findingCount : (scan?.findings?.length ?? 0);
+  const located = (scan?.findings ?? []).slice(0, 5).map((finding) =>
+    `${finding.table}.${finding.column}${finding.path ? ` ${finding.path}` : ''} [${finding.kind}]`);
+  const remaining = count - located.length;
+  return new IsolatedRestoreError(
+    E.CREDENTIAL_VALUE_DETECTED,
+    `restored data contains ${count} credential-shaped value(s) at ${located.join(', ') || 'unknown location'}${remaining > 0 ? ` and ${remaining} more` : ''}; refusing to restore credential material (matched values are not echoed)`,
+    { credentialScan: scan },
+  );
 }
 
 /**
@@ -1116,6 +1491,8 @@ function applyRestoreHardening(db, { at } = {}) {
   db.exec('BEGIN IMMEDIATE');
   try {
     credentialScan = scanRestoreCredentialColumns(db);
+    credentialScan.valueScan = scanRestoreCredentialValues(db);
+    if (credentialScan.valueScan.ok !== true) throw credentialValueScanError(credentialScan.valueScan);
     for (const rule of HARDENING_RULES) {
       if (!existing.has(rule.table)) {
         transformations.push({
@@ -1174,6 +1551,15 @@ function applyRestoreHardening(db, { at } = {}) {
       });
       rowsChanged += changedRows.length;
     }
+    // The gate scan above ran before any hardening mutation. Record a
+    // post-hardening scan as the report/manifest evidence so its scanned
+    // counts describe the exact state that is sealed; the gate scan remains
+    // authoritative for refusing credential material.
+    if (rowsChanged > 0) {
+      const postHardeningValueScan = scanRestoreCredentialValues(db);
+      if (postHardeningValueScan.ok !== true) throw credentialValueScanError(postHardeningValueScan);
+      credentialScan.valueScan = postHardeningValueScan;
+    }
     db.exec('COMMIT');
   } catch (error) {
     try { db.exec('ROLLBACK'); } catch { /* no active transaction */ }
@@ -1197,6 +1583,8 @@ function applyRestoreHardening(db, { at } = {}) {
       rowsChanged,
       invariantsChecked,
       credentialColumnsScrubbed: credentialScan.scrubbedColumns.length,
+      credentialValuesScanned: credentialScan.valueScan.scanned.textValues,
+      credentialValuesFound: credentialScan.valueScan.findingCount,
     },
     credentialScan,
   };
@@ -1763,7 +2151,7 @@ export function createFullDatabaseBackup({
     // archive; the caller's directory and live dataDir are untouched.
     let verified;
     try {
-      verified = verifyArchiveInternal({ archivePath, passphrase });
+      verified = verifyArchiveInternal({ archivePath, passphrase, scanCredentials: false });
     } catch (error) {
       try { rmSync(archivePath, { force: true }); } catch { /* best effort */ }
       throw error;
@@ -1858,7 +2246,7 @@ function readAccountSecurityFromDbFile(dbPath) {
   }
 }
 
-function inspectArchiveDatabase(dbBytes, meta) {
+function inspectArchiveDatabase(dbBytes, meta, { scanCredentials = true } = {}) {
   const dbDir = mkdtempSync(join(tmpdir(), 'shall-r02-c4-verify-'));
   chmodSync(dbDir, 0o700);
   const dbFile = join(dbDir, 'archived.sqlite');
@@ -1889,7 +2277,8 @@ function inspectArchiveDatabase(dbBytes, meta) {
       if (canonicalJson(summary) !== canonicalJson(meta.db.snapshot)) {
         throw new IsolatedRestoreError(E.DB_INTEGRITY_MISMATCH, 'archived DB row summary does not match the encrypted meta manifest');
       }
-      return { schema, summary, accountSecurity: readAccountSecurityFromOpenDb(db) };
+      const credentialScan = scanCredentials ? scanRestoreCredentialValues(db) : null;
+      return { schema, summary, accountSecurity: readAccountSecurityFromOpenDb(db), credentialScan };
     } finally {
       try { db?.close(); } catch { /* already closed */ }
     }
@@ -1898,7 +2287,7 @@ function inspectArchiveDatabase(dbBytes, meta) {
   }
 }
 
-function verifyArchiveInternal({ archivePath, passphrase }) {
+function verifyArchiveInternal({ archivePath, passphrase, scanCredentials = true }) {
   assertBackupKey(passphrase);
   const archive = readArchiveMetadata(archivePath);
   let decrypted;
@@ -1967,7 +2356,7 @@ function verifyArchiveInternal({ archivePath, passphrase }) {
     }
   }
 
-  const dbInspect = inspectArchiveDatabase(dbEntry.bytes, meta);
+  const dbInspect = inspectArchiveDatabase(dbEntry.bytes, meta, { scanCredentials });
   const archiveSha256 = sha256Hex(archive);
   const excludedRowCount = meta.db.excludedTables.reduce((sum, table) => sum + table.rowsRemoved, 0);
   const excludedByteCount = meta.db.excludedTables.reduce((sum, table) => sum + table.bytesRemoved, 0);
@@ -1983,6 +2372,7 @@ function verifyArchiveInternal({ archivePath, passphrase }) {
     schema: decrypted.schema ?? decrypted.manifest?.schema,
     meta,
     accountSecurity: dbInspect.accountSecurity,
+    credentialScan: dbInspect.credentialScan,
     dbBytes: dbEntry.bytes,
     profileFiles: profileEntries,
     summary: {
@@ -2019,6 +2409,7 @@ export function verifyFullDatabaseBackup({ archivePath, passphrase } = {}) {
     security: internal.security,
     schema: internal.schema,
     summary: internal.summary,
+    credentialScan: internal.credentialScan,
   };
 }
 
@@ -2218,6 +2609,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
   let actualOutbox;
   let actualBlockingControls;
   let actualActiveInvariantViolations;
+  let actualCredentialScan;
   try {
     db = new DatabaseSync(`${pathToFileURL(dbPath).href}?immutable=1`, { readOnly: true });
     actualSchema = schemaInfo(db);
@@ -2229,6 +2621,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     actualDurableJobs = sealRestoredDurableJobCollections(db);
     actualOutbox = readRestoredOutboxFacts(db);
     actualBlockingControls = readRestoredBlockingControlFacts(db);
+    actualCredentialScan = scanRestoreCredentialValues(db);
     actualActiveInvariantViolations = [];
     {
       const existing = new Set(databaseTableNames(db));
@@ -2259,6 +2652,20 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     || restoredState.tablesDigest !== actualSummary.digest
     || canonicalJson(restoredState.tables) !== canonicalJson(actualSummary.tables)) {
     tampered('sealed runtime manifest table list/counts/digests do not match the restored DB');
+  }
+  const declaredCredentialScan = restoredState.credentialScan;
+  if (!isPlainObject(declaredCredentialScan)
+    || declaredCredentialScan.schema !== ISOLATED_RESTORE_CREDENTIAL_VALUE_SCAN_SCHEMA
+    || declaredCredentialScan.ok !== true
+    || declaredCredentialScan.complete !== true
+    || declaredCredentialScan.findingCount !== 0
+    || !isPlainObject(declaredCredentialScan.scanned)
+    || typeof declaredCredentialScan.heuristic !== 'string') {
+    tampered('sealed runtime manifest does not declare a completed zero-finding credential value scan');
+  }
+  if (!actualCredentialScan || actualCredentialScan.ok !== true || actualCredentialScan.findingCount !== 0
+    || canonicalJson(declaredCredentialScan.scanned) !== canonicalJson(actualCredentialScan.scanned)) {
+    tampered('sealed runtime manifest credential value scan no longer matches the restored DB');
   }
   if (sha256Hex(canonicalJson(restoredState.profileFiles)) !== restoredState.profileFilesDigest) {
     tampered('sealed runtime manifest profile file digest does not match its file list');
@@ -2759,7 +3166,10 @@ export function restoreFullDatabaseBackup({
   };
   const internal = verifyArchiveInternal({ archivePath, passphrase });
   recordStep('decrypt', 'ok', 'authenticated decrypt inside verifyArchiveInternal');
-  recordStep('verify_archive', 'ok', 'archive/meta/manifest checks and archived DB integrity inside verifyArchiveInternal');
+  recordStep('verify_archive', 'ok', 'archive/meta/manifest checks, archived DB integrity and the content-aware credential value scan inside verifyArchiveInternal');
+  if (internal.credentialScan && internal.credentialScan.ok !== true) {
+    throw credentialValueScanError(internal.credentialScan);
+  }
 
   let currentEpochs = null;
   let currentSecuritySnapshot = null;
@@ -2873,7 +3283,7 @@ export function restoreFullDatabaseBackup({
     recordStep(
       'harden_restored_runtime',
       'ok',
-      `${hardeningResult.totals.rowsChanged} row(s) physically neutralised in ${hardeningResult.totals.tablesChanged} table(s); hostile runtime state cannot restart`,
+      `${hardeningResult.totals.rowsChanged} row(s) physically neutralised in ${hardeningResult.totals.tablesChanged} table(s); hostile runtime state cannot restart; post-migration credential value scan passed (${hardeningResult.totals.credentialValuesScanned} text value(s), 0 findings)`,
     );
     vacuumAndClose(db);
     db = null;
@@ -3152,6 +3562,7 @@ export function restoreFullDatabaseBackup({
         outbox,
         blockingControls,
         databaseFile: internal.meta.db.targetName,
+        credentialScan: hardeningResult.credentialScan,
       });
       runtimeManifest = built.manifest;
       runtimeManifestDigest = built.digest;
@@ -3300,6 +3711,21 @@ export function restoreFullDatabaseBackup({
         transactional: hardening.transactional,
         at: hardening.at,
         totals: hardening.totals,
+        credentialScan: {
+          heuristic: hardening.credentialScan.heuristic,
+          scrubbedColumns: hardening.credentialScan.scrubbedColumns.slice(),
+          allowedNonCredentialColumns: hardening.credentialScan.allowedNonCredentialColumns.slice(),
+          valueScan: {
+            schema: hardening.credentialScan.valueScan.schema,
+            ok: hardening.credentialScan.valueScan.ok,
+            complete: hardening.credentialScan.valueScan.complete,
+            scanned: { ...hardening.credentialScan.valueScan.scanned },
+            limits: { ...hardening.credentialScan.valueScan.limits },
+            findingCount: hardening.credentialScan.valueScan.findingCount,
+            findingsTruncated: hardening.credentialScan.valueScan.findingsTruncated,
+            heuristic: hardening.credentialScan.valueScan.heuristic,
+          },
+        },
         transformations: hardening.transformations.map((entry) => ({
           table: entry.table,
           present: entry.present,

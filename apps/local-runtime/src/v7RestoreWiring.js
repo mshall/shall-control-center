@@ -85,6 +85,7 @@ export const V7_RESTORE_ERROR_CODES = Object.freeze({
   previewRequired: 'restore/preview-required',
   previewStale: 'restore/preview-stale',
   previewMismatch: 'restore/preview-mismatch',
+  credentialShapedValue: 'restore/credential-shaped-value',
   internalError: 'restore/internal-error',
 });
 
@@ -157,6 +158,9 @@ const SAFE_SERVICE_MESSAGES = Object.freeze({
   [E.PROFILE_MISMATCH]: 'the restored profile files do not match the archive',
   [E.AUDIT_TAMPERED]: 'the restore audit receipt chain failed verification',
   [E.RUNTIME_MANIFEST_TAMPERED]: 'the restored runtime manifest failed verification',
+  [E.CREDENTIAL_VALUE_DETECTED]: 'the archive contains credential-shaped values that must not be restored',
+  [E.CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED]: 'the credential value scan exceeded its bounded limit; refusing to restore without a complete scan',
+  [E.CREDENTIAL_VALUE_SCAN_FAILED]: 'the credential value scan could not complete; refusing to restore',
   [E.ACCOUNT_EVIDENCE_TAMPERED]: 'the product-db account evidence failed verification',
   [E.ACCOUNT_SECURITY_SCOPE_REQUIRED]: 'the archive holds more than one account; an explicit accountId is required',
   [E.ACCOUNT_SECURITY_SCOPE_MISMATCH]: 'the accountId is not part of the archive/source account security scope',
@@ -183,6 +187,7 @@ function statusForServiceCode(code) {
   if (code === E.CONFIRM_REQUIRED || code === E.TARGET_EXISTS) return 409;
   if (code === E.TARGET_NOT_ISOLATED || code === E.TARGET_PARENT_INVALID) return 400;
   if (code === E.SOURCE_NOT_AT_REST) return 409;
+  if (code === E.CREDENTIAL_VALUE_DETECTED) return 409;
   if (typeof code === 'string' && code.startsWith('ERR_RESTORE_ACCOUNT_SECURITY')) return 409;
   if (code === E.SECURITY_EPOCH_STALE) return 409;
   if (typeof code === 'string' && (code.startsWith('ERR_RESTORE_') || code.startsWith('ERR_BACKUP_'))) return 400;
@@ -200,6 +205,43 @@ function serviceError(error) {
 
 function wiringError(code, message, status) {
   return new V7RestoreWiringError(code, message, status);
+}
+
+// Preview/apply must not present a credential-bearing archive as safe to
+// restore. The service's content scan names only table/column/JSON path/kind;
+// this forwards that redacted summary (never a matched value) as a structured
+// refusal with no previewDigest, so apply cannot proceed.
+function assertCredentialScanSafe(verified) {
+  const scan = isRecord(verified) && isRecord(verified.credentialScan) ? verified.credentialScan : null;
+  if (scan === null || scan.ok === true) return;
+  const findings = Array.isArray(scan.findings) ? scan.findings : [];
+  const count = Number.isFinite(scan.findingCount) ? scan.findingCount : findings.length;
+  const locations = findings.slice(0, 5).map((finding) => {
+    const table = isRecord(finding) && typeof finding.table === 'string' ? finding.table : 'unknown-table';
+    const column = isRecord(finding) && typeof finding.column === 'string' ? finding.column : 'unknown-column';
+    const path = isRecord(finding) && typeof finding.path === 'string' && finding.path.length > 0 ? ` ${finding.path}` : '';
+    const kind = isRecord(finding) && typeof finding.kind === 'string' ? finding.kind : 'credential-shape';
+    return `${table}.${column}${path} [${kind}]`;
+  });
+  const message = `the archive contains ${count} credential-shaped value(s) at ${locations.join(', ') || 'restored data'}; refusing to preview or restore credential material (matched values are not echoed)`;
+  throw new V7RestoreWiringError(R.credentialShapedValue, message, 409, {
+    blockers: [{ code: R.credentialShapedValue, message }],
+    credentialScan: {
+      schema: typeof scan.schema === 'string' ? scan.schema : null,
+      ok: false,
+      complete: scan.complete === true,
+      findingCount: count,
+      findings: findings.slice(0, 12).map((finding) => ({
+        table: isRecord(finding) && typeof finding.table === 'string' ? finding.table : null,
+        column: isRecord(finding) && typeof finding.column === 'string' ? finding.column : null,
+        rowRef: isRecord(finding) && (typeof finding.rowRef === 'number' || typeof finding.rowRef === 'string') ? finding.rowRef : null,
+        path: isRecord(finding) && typeof finding.path === 'string' ? finding.path : null,
+        kind: isRecord(finding) && typeof finding.kind === 'string' ? finding.kind : null,
+      })),
+      findingsTruncated: scan.findingsTruncated === true || count > Math.min(findings.length, 12),
+      heuristic: typeof scan.heuristic === 'string' ? scan.heuristic : null,
+    },
+  });
 }
 
 function normalizeAccountId(value) {
@@ -585,6 +627,7 @@ export function createV7RestoreCoordinator({
       verified = svc.verifyFullDatabaseBackup({ archivePath, passphrase });
       preflight = svc.preflightIsolatedRestoreTarget({ targetDir, liveDataDir });
     } catch (error) { throw serviceError(error); }
+    assertCredentialScanSafe(verified);
     const archive = summarizeArchive({ ...verified, schemaVersion: verified.schema?.version ?? null });
     if (archive.archiveSha256 === null || archive.backupId === null) {
       throw wiringError(R.internalError, 'the restore service returned an invalid archive verification result', 500);
@@ -707,6 +750,7 @@ export function createV7RestoreCoordinator({
       verified = svc.verifyFullDatabaseBackup({ archivePath, passphrase });
       preflight = svc.preflightIsolatedRestoreTarget({ targetDir, liveDataDir });
     } catch (error) { throw serviceError(error); }
+    assertCredentialScanSafe(verified);
     if (verified.archiveSha256 !== record.archiveSha256 || verified.backupId !== record.backupId
       || preflight.targetDir !== record.targetDir) {
       throw wiringError(R.previewMismatch, 'the archive or target changed since the preview; preview again before apply', 409);
