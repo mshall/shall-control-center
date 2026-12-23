@@ -16101,7 +16101,8 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
   // plus all four counts must agree with the evidence observations the report
   // itself shows. This mirrors finalizeFreshness in the evaluator: CI
   // registers only the current run, checks/dependencies register every row,
-  // and coverage/security contribute one observation in their reported state.
+  // coverage/security contribute one observation in their reported state, and
+  // delivery registers an undated or future observation (never fresh/stale).
   if (freshness.staleCount !== freshness.staleEvidence.length
     || freshness.undatedCount !== freshness.undatedEvidence.length
     || freshness.futureCount !== freshness.futureEvidence.length) return bad();
@@ -16112,13 +16113,67 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
   if (freshness.state === 'fresh' && (freshness.undatedCount > 0 || freshness.freshEvidenceCount === 0)) return bad();
   if (freshness.state === 'unknown' && freshness.undatedCount === 0 && freshness.freshEvidenceCount > 0) return bad();
   if (!Array.isArray(dims.ci.runs) || !Array.isArray(dims.checks.checks)
-    || !Array.isArray(dims.dependencies.dependencies)) return bad();
+    || !Array.isArray(dims.dependencies.dependencies) || !Array.isArray(dims.delivery.deliveries)) return bad();
   const observedFreshness = { fresh: 0, stale: 0, undated: 0, future: 0 };
+  // Mirror evaluateCi's selection: group runs by workflow and make the latest
+  // observation current (null observedAt sorts below any date; equal timestamps
+  // break by the lexicographically greater run id). Exactly one run per
+  // workflow must be current, and it must be that latest run. A stale latest
+  // run therefore cannot be relabelled current:false and dropped from the
+  // freshness tally with the counters rebalanced, and a workflow cannot claim
+  // zero or several current runs. The CI counts must describe that same
+  // selection (runs / workflows / currentRuns / superseded and the stale,
+  // undated and future current-run counts).
+  const ciCounts = dims.ci.counts;
+  if (!v7IsRecord(ciCounts)) return bad();
+  for (const key of ['runs', 'workflows', 'currentRuns', 'superseded', 'stale', 'undated', 'future']) {
+    if (!v7PhIsCount(ciCounts[key])) return bad();
+  }
+  const ciGroups = new Map();
+  const ciFreshness = { fresh: 0, stale: 0, undated: 0, future: 0 };
   for (const run of dims.ci.runs) {
     if (!v7IsRecord(run) || typeof run.current !== 'boolean'
+      || typeof run.id !== 'string' || !run.id
+      || typeof run.workflow !== 'string' || !run.workflow
       || !Object.prototype.hasOwnProperty.call(observedFreshness, run.freshness)) return bad();
-    if (run.current) observedFreshness[run.freshness] += 1;
+    if (run.freshness === 'undated') {
+      if (run.observedAt !== null || run.ageHours !== null) return bad();
+    } else if (run.freshness === 'future') {
+      if (!v7PhIsIso(run.observedAt) || run.ageHours !== null) return bad();
+    } else if (!v7PhIsIso(run.observedAt)
+      || typeof run.ageHours !== 'number' || !Number.isFinite(run.ageHours) || run.ageHours < 0) return bad();
+    const ms = run.observedAt === null ? -Infinity : Date.parse(run.observedAt);
+    let group = ciGroups.get(run.workflow);
+    if (!group) {
+      group = { latestMs: -Infinity, latestId: '', current: 0, latestCurrent: 0 };
+      ciGroups.set(run.workflow, group);
+    }
+    if (ms > group.latestMs || (ms === group.latestMs && run.id > group.latestId)) {
+      group.latestMs = ms;
+      group.latestId = run.id;
+      group.latestCurrent = run.current ? 1 : 0;
+    } else if (ms === group.latestMs && run.id === group.latestId && run.current) {
+      group.latestCurrent += 1;
+    }
+    if (run.current) {
+      group.current += 1;
+      ciFreshness[run.freshness] += 1;
+      observedFreshness[run.freshness] += 1;
+    }
   }
+  let ciCurrentRuns = 0;
+  for (const group of ciGroups.values()) {
+    if (group.current !== 1 || group.latestCurrent !== 1) return bad();
+    ciCurrentRuns += group.current;
+  }
+  if (ciCounts.runs !== dims.ci.runs.length || ciCounts.workflows !== ciGroups.size
+    || ciCounts.currentRuns !== ciCurrentRuns
+    || ciCounts.superseded !== dims.ci.runs.length - ciCurrentRuns
+    || ciCounts.stale !== ciFreshness.stale || ciCounts.undated !== ciFreshness.undated
+    || ciCounts.future !== ciFreshness.future) return bad();
+  // evaluateCi adds ci_evidence_missing exactly when runs is empty (missing
+  // section or an empty list); a non-empty run set always has a current run.
+  if ((dims.ci.runs.length === 0) !== dims.ci.reasonCodes.includes('ci_evidence_missing')) return bad();
   for (const check of dims.checks.checks) {
     if (!v7IsRecord(check) || !Object.prototype.hasOwnProperty.call(observedFreshness, check.freshness)) return bad();
     observedFreshness[check.freshness] += 1;
@@ -16158,6 +16213,27 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
     } else if (!v7PhIsIso(dim.observedAt) || dim.ageHours !== null) return bad();
     observedFreshness[dim.freshness] += 1;
   }
+  // evaluateDelivery never registers a fresh/stale observation, but its
+  // undated and future rows do enter the audit arrays/counters: a null
+  // observedAt is undated and an observedAt later than evaluatedAt is future.
+  // Tally those rows here so a real evaluator report with an undated/future
+  // delivery is accepted and a cleared delivery audit row cannot be hidden
+  // from the tally. The delivery detail counters must match the same rows.
+  let deliveryUndated = 0;
+  let deliveryFuture = 0;
+  for (const delivery of dims.delivery.deliveries) {
+    if (!v7IsRecord(delivery) || !(delivery.observedAt === null || v7PhIsIso(delivery.observedAt))) return bad();
+    if (delivery.observedAt === null) {
+      deliveryUndated += 1;
+      observedFreshness.undated += 1;
+    } else if (Date.parse(delivery.observedAt) > Date.parse(report.evaluatedAt)) {
+      deliveryFuture += 1;
+      observedFreshness.future += 1;
+    }
+  }
+  if (!v7IsRecord(dims.delivery.counts)
+    || dims.delivery.counts.undated !== deliveryUndated
+    || dims.delivery.counts.future !== deliveryFuture) return bad();
   if (freshness.freshEvidenceCount !== observedFreshness.fresh
     || freshness.staleCount !== observedFreshness.stale
     || freshness.undatedCount !== observedFreshness.undated
