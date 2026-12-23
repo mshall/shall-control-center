@@ -1,0 +1,401 @@
+{
+  "schema": "shall.v10.qa01FaultLabWiringIndependentAudit.v1",
+  "id": "v10-qa01-faultlab-wiring-independent-audit-2026-12-24",
+  "kind": "independent-audit",
+  "title": "V10 QA-01 / SW-357-F2 - w653 independent audit of the w652 faultLab wiring (v7.qualification.faultLab.v1)",
+  "task": "QA01-FAULTLAB-INDEPENDENT-AUDIT",
+  "worker": "w653-faultlab-audit",
+  "branch": "swarm/v10-qa01-faultlab-audit",
+  "worktree": ".worktrees/worker-653-faultlab-audit",
+  "baseCommit": "a561b246edabc8b4bef5f6b77b20e023ef999f31",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "QA01-FAULTLAB-INDEPENDENT-AUDIT"
+  },
+  "generatedAt": "2026-12-23T23:55:09Z",
+  "asOfLocal": "2026-12-24 03:55 GST",
+  "evidenceLabel": "INDEPENDENT_VALIDATED · FIXTURE_TESTED",
+  "verdict": "pass",
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "sourceEditsByValidation": [],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-qa01-faultlab-wiring-independent-audit.test.js",
+      "docs/implementation/workstreams/v10-qa01-faultlab-wiring-independent-audit.md",
+      "reports/evidence/v10-qa01-faultlab-wiring-independent-audit-2026-12-24.json"
+    ],
+    "productionFilesEdited": [],
+    "underTestFilesEdited": [],
+    "existingTestFilesEdited": [],
+    "ledgerOrR01Edited": false,
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false,
+    "credentialsOrSecureStoreTestsRun": false,
+    "externalNetworkActions": 0,
+    "loopbackTestIdpOnly": true,
+    "localOnly": true,
+    "pushPrMergeRemoteKiorly": false,
+    "injectedFaultsOrScenarioRuns": 0,
+    "underTestCommit": "a561b246edabc8b4bef5f6b77b20e023ef999f31"
+  },
+  "underTest": {
+    "task": "QA01-FAULTLAB-WIRING (w652)",
+    "docStatus": "5 of 5 pure cores wired (faultLab fifth, read-only); overall pass unreachable via persisted ownerReadinessReport NO-GO; no live evidence; 0 real qualification days; no GO",
+    "files": [
+      {
+        "path": "apps/local-runtime/src/v7QualificationWiring.js",
+        "bytes": 121004,
+        "lines": 2564,
+        "sha256": "2df693fbc60ae40de6b25cf407b425257b88b96cc8e1d5479c470cd6bbd26ab4",
+        "unchangedByAudit": true,
+        "note": "faultLab read wiring, coverage gate, sanitized summary, five-core aggregate, limitations/gaps/provenance"
+      },
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "bytes": 1003917,
+        "lines": 16284,
+        "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+        "unchangedByAudit": true,
+        "note": "pre-existing route registration; unchanged; no faultLab state key"
+      },
+      {
+        "path": "packages/shall-product/src/faultLab.js",
+        "bytes": 53184,
+        "lines": 1386,
+        "sha256": "e1eb4ddaa0addd4579de0954ae8a89979971ea5907f93e1bdc2c735e2c5d37fe",
+        "unchangedByAudit": true,
+        "note": "pure core unchanged (9 scenarios / 9 invariants / 31 all-critical criteria)"
+      },
+      {
+        "path": "apps/local-runtime/src/v3-client.js",
+        "bytes": 2831781,
+        "lines": 33241,
+        "sha256": "742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20",
+        "unchangedByAudit": true,
+        "note": "W652 five-core copy and current pin"
+      },
+      {
+        "path": "apps/local-runtime/test/v10-qa01-faultlab-wiring.test.js",
+        "bytes": 44590,
+        "lines": 1063,
+        "sha256": "0e6961106fd03645a08cdcac05701ff70db4b7b4556ae297a4e3e3180f201246",
+        "unchangedByAudit": true,
+        "note": "w652 14-test suite; all pass"
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-qa01-faultlab-wiring.md",
+        "bytes": 17464,
+        "lines": 185,
+        "sha256": "74e4b7a40564bae4c07dde5c227f575373802031bc34870a75de041af1b7dd58",
+        "unchangedByAudit": true
+      },
+      {
+        "path": "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json",
+        "bytes": 108044,
+        "lines": 2233,
+        "sha256": "e1eb1f194a9c282abc7bd8379297c7f9871bfdfac6a90e87e35558a0d4fca8c1",
+        "unchangedByAudit": true,
+        "note": "pinRefreshW652 + historical pinRefreshW649 retained"
+      }
+    ],
+    "auditTest": {
+      "path": "apps/local-runtime/test/v10-qa01-faultlab-wiring-independent-audit.test.js",
+      "bytes": 127090,
+      "lines": 2561,
+      "sha256": "92f64ecb0fb6ac863288561431a8c3b1f984feb59cf8c6f5888ffec6f9079644",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    "independentClock": "2026-12-24T07:15:00.000Z",
+    "planTime": "2026-12-24T07:00:00.000Z",
+    "sentinelPrefix": "W653-",
+    "ownIndependentDigest": true,
+    "ownInvariantChecker": true
+  },
+  "checks": [
+    {
+      "id": "V1",
+      "name": "persisted key/schema/digest/plan/observations/negativeControls contract",
+      "result": "pass",
+      "tests": [
+        "T1",
+        "T2",
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "id": "V2",
+      "name": "absent/corrupt/lookalike keys",
+      "result": "pass",
+      "tests": [
+        "T2",
+        "T3"
+      ]
+    },
+    {
+      "id": "V3",
+      "name": "digest recompute with malformed plan; tamper",
+      "result": "pass",
+      "tests": [
+        "T4",
+        "T10"
+      ]
+    },
+    {
+      "id": "V4",
+      "name": "pure evaluation; report verify/replay; status/count invariants; full-catalog coverage",
+      "result": "pass",
+      "tests": [
+        "T5",
+        "T7",
+        "T8"
+      ]
+    },
+    {
+      "id": "V5",
+      "name": "duplicate-member scanner reuse",
+      "result": "pass",
+      "tests": [
+        "T1",
+        "T11"
+      ]
+    },
+    {
+      "id": "V6",
+      "name": "extra keys / prototype pollution / malformed JSON",
+      "result": "pass",
+      "tests": [
+        "T3",
+        "T11"
+      ]
+    },
+    {
+      "id": "V7",
+      "name": "sanitized summary; no sentinel/title/description/evidence ref/fixture id/planId/prose leak",
+      "result": "pass",
+      "tests": [
+        "T5",
+        "T3",
+        "T7"
+      ]
+    },
+    {
+      "id": "V8",
+      "name": "invented pass with fail/pending-absent/inconsistent/partial coverage/duplicate criteria",
+      "result": "pass",
+      "tests": [
+        "T7",
+        "T8",
+        "T9"
+      ]
+    },
+    {
+      "id": "V9",
+      "name": "clock replay determinism; report digest",
+      "result": "pass",
+      "tests": [
+        "T4",
+        "T5"
+      ]
+    },
+    {
+      "id": "V10",
+      "name": "mixed bundle swaps",
+      "result": "pass",
+      "tests": [
+        "T6",
+        "T12"
+      ]
+    },
+    {
+      "id": "V11",
+      "name": "overall pass requires all FIVE evaluated and pass with coverage complete",
+      "result": "pass",
+      "tests": [
+        "T9",
+        "T14"
+      ],
+      "note": "overall pass remains unreachable via current persisted wiring (ownerReadinessReport NO-GO)"
+    },
+    {
+      "id": "V12",
+      "name": "owner-only GET / no request inputs / spoof",
+      "result": "pass",
+      "tests": [
+        "T13",
+        "T14"
+      ]
+    },
+    {
+      "id": "V13",
+      "name": "read-only; no injected faults; writes only existing auth session touch",
+      "result": "pass",
+      "tests": [
+        "T5",
+        "T14",
+        "T1"
+      ]
+    },
+    {
+      "id": "V14",
+      "name": "sizes/limitations/provenance/gaps honest; no unwired core claimed",
+      "result": "pass",
+      "tests": [
+        "T1",
+        "T5",
+        "T8"
+      ],
+      "note": "one non-defect hardening observation W653-O1"
+    },
+    {
+      "id": "V15",
+      "name": "v3-client five-core copy / pins 742697b4...",
+      "result": "pass",
+      "tests": [
+        "T1"
+      ]
+    },
+    {
+      "id": "V16",
+      "name": "targeted regressions",
+      "result": "pass",
+      "tests": [
+        "T1..T14",
+        "see verification"
+      ]
+    }
+  ],
+  "findings": [],
+  "observations": [
+    {
+      "id": "W653-O1",
+      "severity": "info",
+      "blocking": false,
+      "kind": "non-defect hardening observation",
+      "title": "pure aggregate helper trusts status/summary and does not itself require wired===true",
+      "where": [
+        "apps/local-runtime/src/v7QualificationWiring.js:1845-1855 (evaluated() checks status!=='not_run', not wired)",
+        "apps/local-runtime/src/v7QualificationWiring.js:1863-1871 (pass branch uses status/coverage, not wired)"
+      ],
+      "actual": "Probe only with a hand-built object: aggregateQualificationStatus({lifecycle:pass,owner:pass,dossier:pass,rehearsal:pass with full report,faultLab:{wired:false,status:'pass',statusReasons:[],report:<full 9/9/31 coverage summary>}}) returns {status:'pass',statusReasons:[]}.",
+      "expected": "Per prose all five wired cores evaluated and pass; recommendation only: require wired===true in the helper pass branch.",
+      "whyNotDefect": "The helper is consumed only by createV7QualificationEvidenceReader with sections from the evaluate*Wired functions, which set wired:true on every status-pass return (evaluateFaultLabWired at :1756-1776); no persisted bundle or reader path emits wired:false with status:'pass'. No code changed by the audit."
+    }
+  ],
+  "notDefects": [
+    "Unkeyed SHA-256 bundle and report digests; a local writer who rewrites the row and recomputes the digest is not detected (documented limitation; verified). A resealed, well-formed plan identity + passing observations is a valid new sealed plan/evaluation under this boundary.",
+    "faultLab verdict enum is only pass/fail (asserted); missing observations map to pure verdict fail -> blocked fault_lab_failed, not pending. Only the derived pure report exists and is replayed byte-identically before being summarized.",
+    "A pass means persisted observations and negative controls satisfy the pure event-fact matrix at the injected clock; the route injects no fault, runs no scenario, records no observation and executes no negative control (0 fetch calls during owner GET; static no runner/predeclare/record calls; only node:crypto import).",
+    "No producer: v7.qualification.faultLab.v1 appears only in the read wiring and v3-client copy across product source; no write route/UI/scheduler/CLI seed exists.",
+    "w652 claims verified: 5/5 cores read-only wired, faultLab in the five-core aggregate gate, full 9-scenario/9-invariant/31-critical-criteria coverage required for pass, R01/ledger/README untouched, v3-client pin correct."
+  ],
+  "verification": {
+    "audit": {
+      "command": "node --test apps/local-runtime/test/v10-qa01-faultlab-wiring-independent-audit.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    "w652": {
+      "command": "node --test apps/local-runtime/test/v10-qa01-faultlab-wiring.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    "w649_w650_w651": {
+      "command": "node --test test/v10-qa01-permission-rehearsal-wiring.test.js test/v10-qa01-permission-rehearsal-wiring-independent-audit.test.js test/v10-qa01-rehearsal-coverage-fix.test.js",
+      "tests": 24,
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0,
+      "detail": "w649 8 + w650 11 + w651 5"
+    },
+    "w645_w648": {
+      "command": "node --test test/v10-qa01-verification-dossier-wiring.test.js test/v10-qa01-verification-dossier-wiring-independent-audit.test.js test/v10-qa01-dossier-o1-fix.test.js test/v7-p012-qualification-ui.test.js",
+      "tests": 31,
+      "pass": 31,
+      "fail": 0,
+      "skipped": 0,
+      "detail": "w645 7 + w646 13 + w647 5 + w648 6"
+    },
+    "w564_w625": {
+      "command": "node --test test/v10-qa01-qualification-evidence-wiring.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    "qualification_runtime_group": {
+      "command": "node --test test/v7-p012-qualification-runtime.test.js test/v7-p012-qualification-fixes.test.js test/v7-p012-qualification-runtime-independent.test.js",
+      "tests": 31,
+      "pass": 31,
+      "fail": 0,
+      "skipped": 0,
+      "detail": "9 + 5 + 17"
+    },
+    "pure_cores": {
+      "command": "node --test packages/shall-product/test/faultLab.test.js packages/shall-product/test/verificationDossier.test.js packages/shall-product/test/permissionRehearsal.test.js",
+      "tests": 52,
+      "pass": 52,
+      "fail": 0,
+      "skipped": 0,
+      "detail": "17 + 16 + 19"
+    },
+    "ledger": {
+      "command": "node --test test/v10-high-findings-ledger.test.js test/v10-high-findings-ledger-validation.test.js",
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0,
+      "detail": "7 + 10"
+    },
+    "help_pins": {
+      "command": "node --test test/v10-help-new-ui-triggers.test.js test/v10-h08-help-ui-inventory-validation.test.js test/v7-help-pwr-v144.test.js test/v10-help-pwr-v145-independent.test.js test/v10-help-new-ui-content-validation.test.js",
+      "tests": 53,
+      "pass": 52,
+      "fail": 0,
+      "skipped": 1,
+      "skipNote": "pre-existing opt-in live Chromium H08 rerun"
+    },
+    "totalDeduplicated": {
+      "tests": 250,
+      "pass": 249,
+      "fail": 0,
+      "skipped": 1
+    },
+    "gitDiffCheck": "clean",
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "targetedKeychainFreeOnly": true,
+    "fullNpmTestRun": false
+  },
+  "v3ClientPin": {
+    "sha256": "742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20",
+    "bytes": 2831781,
+    "lines": 33241,
+    "beforeSha256": "0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16",
+    "beforeBytes": 2831267,
+    "beforeLines": 33240,
+    "pinnedInputsMatches": true,
+    "pinRefreshW652Matches": true,
+    "historicalPinRefreshW649Retained": true,
+    "fiveCoreCopy": true
+  },
+  "remainingLimits": [
+    "5/5 static/read wired (evidenceGate, ownerReadinessReport, verificationDossier, permissionRehearsal, faultLab); no pure qualification core is left unwired.",
+    "No producer route/UI/CLI/scheduler seeds the persisted faultLab bundle (or the other persisted bundles); the reader only reads an existing row.",
+    "Fault lab pass evaluates persisted claims only: no fault injected, no scenario run, no observation recorded, no negative control executed.",
+    "No live fault evidence; 0 real qualification days.",
+    "Bundle/report digests are unkeyed SHA-256 canonical JSON; report integrity is pure verifier + deterministic replay + count/verdict invariants, not a signature/authorship proof.",
+    "Overall pass unreachable via current persisted wiring: ownerReadinessReport NO-GO because build/provenance/tests/help/performance/scope facts are not persisted (verified with a real persisted v7.1 qualification plan).",
+    "No QA-01/R02/C4/R04/R05/R07 acceptance; no GO; not a release qualification.",
+    "Targeted keychain-free tests only; no full npm test; no Keychain/SecureStore; no live browser; gated loopback test identity provider + synthetic in-memory SQLite fixtures only.",
+    "R01/ledger/CP/README/Help/H08 were not edited; SW-357-F2 ledger row still describes historical state; ledger tests 7+10 pass."
+  ]
+}
