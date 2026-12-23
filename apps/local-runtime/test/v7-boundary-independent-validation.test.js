@@ -28,11 +28,12 @@
 // write/delete family was unwrapped). SW-355 (w355, merged in 87cc548) fixed
 // both; round 3 SW-365 flips S8/S9 to assert the fixed deny/approval/allow
 // behaviour and adds S10 (fresh-DB bootstrap + reopen normal scope, SW-357 F1).
-// A green run still does NOT mean P0-03/P0-11 is complete: the remaining
-// unwrapped inventory (models/runtime load|unload, models/discover, other
-// families) is listed honestly in the report; see
-// docs/implementation/workstreams/v7-boundary-independent-validation.md and
-// reports/evidence/v7-boundary-independent-validation-2026-12-23.json.
+// Round 4 SW-375 fixes W353-R1: runtime/ollama/load|unload are now gated as
+// model_load/model_unload and S11 asserts the fixed deny behaviour (adjacent
+// model_remove + settings sync negative controls retained); models/discover and
+// the model-evolution write family are gated in the w375 test file. Broader
+// unwrapped families are still inventoried in the w365 report, which predates
+// this fix; see docs/implementation/workstreams/v7-model-runtime-boundary.md.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -2731,14 +2732,16 @@ test('V7.1 sink boundary validation (SW-353/SW-355): fresh-DB bootstrap and reop
 });
 
 // ===========================================================================
-// S11. REMAINING unwrapped model-runtime siblings after SW-355 (finding, not
-//      fixed here): POST /api/v1/runtime/ollama/load and /unload still have
-//      no v7SinkGate. With SHALL_V7_BOUNDARY_FACADE=1 and an active execute
-//      deny rule they reach the injected Ollama runtime and write NO boundary
-//      audit row, while the sibling POST /runtime/ollama/remove is gated
-//      (kind model_remove) and is blocked by the same deny rule.
+// S11. W353-R1 FIXED (SW-375): POST /api/v1/runtime/ollama/load and /unload
+//      are now v7SinkGate-gated as model_load / model_unload (internal,
+//      local:model-runtime) BEFORE the injected runtime call. With
+//      SHALL_V7_BOUNDARY_FACADE=1 and an active execute deny rule both are
+//      403 policy_denied and write one deny audit row each; zero stub calls.
+//      Negative controls retained: the sibling POST /runtime/ollama/remove
+//      (model_remove) and the w355 settings model sync (model_sync_local) are
+//      blocked by the same deny rule and also never reach the runtime.
 // ===========================================================================
-test('V7.1 sink boundary validation (SW-365): REMAINING unwrapped runtime/ollama/load and unload reach the runtime under an execute deny rule while remove is gated', async () => {
+test('V7.1 sink boundary validation (SW-365/SW-375): FIXED W353-R1 — runtime/ollama/load and unload are gated before the runtime while remove and settings sync stay gated', async () => {
   const calls = [];
   const ollamaRuntime = {
     endpoint: 'http://127.0.0.1:11434',
@@ -2756,29 +2759,24 @@ test('V7.1 sink boundary validation (SW-365): REMAINING unwrapped runtime/ollama
     const auditBefore = h.auditRows().length;
 
     const load = await h.post('/api/v1/runtime/ollama/load', { name: 'w365/runtime-sibling' });
-    assert.equal(load.status, 200, `runtime/ollama/load is ungated after w355: ${JSON.stringify(load.body)}`);
-    assert.equal(load.body.loaded, 'w365/runtime-sibling');
+    assertSinkBlocked(load, { kind: 'model_load', code: 'policy_denied', classification: 'internal', destinationId: 'local:model-runtime' });
     const unload = await h.post('/api/v1/runtime/ollama/unload', { name: 'w365/runtime-sibling' });
-    assert.equal(unload.status, 200, `runtime/ollama/unload is ungated after w355: ${JSON.stringify(unload.body)}`);
-    assert.equal(unload.body.unloaded, 'w365/runtime-sibling');
-    assert.deepEqual(calls.map((entry) => entry.op), ['load', 'unload'],
-      'both ungated sibling routes reached the injected runtime while the execute deny rule was active');
+    assertSinkBlocked(unload, { kind: 'model_unload', code: 'policy_denied', classification: 'internal', destinationId: 'local:model-runtime' });
+    assert.equal(calls.length, 0, 'the denied load/unload never reached the injected runtime');
 
-    // Negative control: the adjacent model-remove route IS gated and blocked.
+    // Negative controls retained: the adjacent model-remove route and the
+    // w355-gated settings model sync are still gated and blocked by the same deny rule.
     const remove = await h.post('/api/v1/runtime/ollama/remove', { name: 'w365/runtime-sibling', confirm: true });
-    assertSinkBlocked(remove, { kind: 'model_remove', code: 'policy_denied', classification: 'internal' });
-    assert.deepEqual(calls.map((entry) => entry.op), ['load', 'unload'], 'the denied remove never reached the runtime');
+    assertSinkBlocked(remove, { kind: 'model_remove', code: 'policy_denied', classification: 'internal', destinationId: 'local:model-runtime' });
+    const sync = await h.post('/api/v1/settings/models/sync', {});
+    assertSinkBlocked(sync, { kind: 'model_sync_local', code: 'policy_denied', classification: 'internal', destinationId: 'local:model-runtime' });
+    assert.equal(calls.length, 0, 'no denied model-runtime route reached the runtime');
 
     const newRows = h.auditRows().slice(auditBefore);
-    assert.equal(newRows.length, 1, 'the only boundary audit row is the denied model_remove; load/unload write none');
-    assert.equal(newRows[0].payload.kind, 'model_remove');
-    assert.equal(newRows[0].payload.allowed, false);
-    assert.equal(newRows.some((row) => ['load', 'unload', 'model_load', 'model_unload'].includes(row.payload.kind)), false,
-      'no boundary audit row exists for runtime/ollama/load or unload');
-
-    // Tighten an already-configured gate for contrast: the settings model sync
-    // sibling is blocked by the same deny rule (w355's curated settings gate).
-    const sync = await h.post('/api/v1/settings/models/sync', {});
-    assertSinkBlocked(sync, { kind: 'model_sync_local', code: 'policy_denied', classification: 'internal' });
+    assert.equal(newRows.length, 4, 'one boundary audit row per denied route: load, unload, remove, sync');
+    assert.deepEqual(newRows.map((row) => row.payload.kind).sort(), ['model_load', 'model_remove', 'model_sync_local', 'model_unload']);
+    assert.ok(newRows.every((row) => row.payload.allowed === false && row.payload.code === 'policy_denied'));
+    assert.equal(newRows.some((row) => JSON.stringify(row.payload).includes('w365/runtime-sibling')), false,
+      'boundary audit payloads are content-free');
   });
 });
