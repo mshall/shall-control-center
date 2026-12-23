@@ -1,5 +1,12 @@
 # V10 R02 — SW-563 disposable isolated-restore rehearsal (post-0069 reconciliation)
 
+> **SUPERSEDED (partial) by SW-574:** the "still true" W563-G1/G4/G5 observations and the clean
+> part of W563-G6 below describe the pre-w574 base. `w574` now physically hardens the restored
+> target rows in a transaction before sealing, scrubs credentials/revokes grants, adds sealed
+> `runtime.durableJobs` collections, and rejects migration-added tables not recorded in
+> `schema_migrations`. See `v10-r02-isolated-restore-hardening.md`. This page remains the
+> historical w563 rehearsal record (remaining wiring/account-model gaps unchanged).
+
 > **Status:** `VALIDATION_ONLY` · `FIXTURE_TESTED` — independent synthetic rehearsal of the existing additive restore service/adapter, **reconciled after w562 merged** (migration `0069_v10_account_security`). **No source edits.** Clean restore with a **genuine granted account-security ledger passes `restoreDrill` with 0 blockers** (`provenance product-db/present`, account `{accountId:'acc_u1', consentEpoch:1, revocationEpoch:0, revoked:[]}`). A separate **no-ledger fixture remains blocked with exactly 2 `account_manifest_missing`** blockers (no inference, no zero-fill). The service/adapter remain **not runtime-wired**. Not a release qualification.
 
 **Task:** `SW-563/R02/P0`

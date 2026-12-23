@@ -560,9 +560,9 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     const deviceById = new Map(collections.devices.map((record) => [record.id, record]));
     assert.equal(deviceById.get('d1').state, 'revoked', 'ledger-revoked device stays revoked');
     assert.equal(deviceById.get('d3').state, 'revoked', 'DB-row revoked_at device stays revoked');
-    assert.equal(deviceById.get('d2').state, 'pending_reconciliation');
+    assert.equal(deviceById.get('d2').state, 'revoked');
     assert.equal(deviceById.get('d3').revokedAt, AT);
-    assert.equal(deviceById.get('d1').revokedAt, undefined);
+    assert.equal(deviceById.get('d1').revokedAt, RESTORE_ISO);
     for (const record of collections.approvals) {
       assert.equal(record.state, 'pending_reconciliation');
       assert.equal(record.effective, false);

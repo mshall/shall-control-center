@@ -9,9 +9,9 @@
 //   wrong key / tamper / truncated / partial / corrupt archives;
 //   an injected partial migration through the service's `migrations` seam;
 //   rollback/cleanup after failures and a clean retry into the same target;
-//   revoked account/session/share rows never restored + retained revoked
-//   grant rows; restored runtime rows are compared with the sealed manifest
-//   (evidence only) and no process is started by the service;
+//   revoked account/session/share rows never restored; grants revoked and
+//   worker credentials scrubbed; restored runtime rows are physically
+//   neutralised and compared with the sealed manifest (w574);
 //   measured recovery time, row/byte counts and unintended data loss;
 //   post-0069 genuine product-db account ledger (clean restore passes 0
 //   blockers) and no-ledger legacy path (still blocked 2) separately;
@@ -163,7 +163,8 @@ const evidence = {
     {
       id: 'W563-G1',
       severity: 'high',
-      finding: 'Runtime sealing is evidence-only: the restored DB still has schedules.state=active, schedule_runs.status=queued and original device states; the sealed runtime manifest marks copies inactive but no restored runtime row is rewritten. No scheduler/process is started by the service (and no runtime wiring exists at this base).',
+      status: 'ADDRESSED by w574',
+      finding: 'ADDRESSED by w574: the restored target DB is rewritten inside one transaction before sealing (schedules paused, queued/running runs and occurrences cancelled, devices revoked, approvals invalidated); manifest copies stay inactive pending reconciliation and no process starts.',
     },
     {
       id: 'W563-G2',
@@ -179,22 +180,25 @@ const evidence = {
     {
       id: 'W563-G4',
       severity: 'medium',
-      finding: 'Credential/revocation scope is not universal: the 14 explicit account/session/share tables are emptied, but compute_nodes.worker_token_hash is restored and retained permission_grants / spending_authorizations rows (active and revoked) are restored. Revoked_at flags survive, but there is no general credential scrub or current-revocation filtering for these retained tables.',
+      status: 'ADDRESSED by w574',
+      finding: 'ADDRESSED by w574: compute_nodes.worker_token_hash/worker_token_issued_at are scrubbed to NULL, all permission_grants/spending_authorizations are revoked (prior revocations/reasons preserved), and any unhandled secret-like column fails closed (ERR_RESTORE_CREDENTIAL_COLUMN_UNHANDLED).',
     },
     {
       id: 'W563-G5',
       severity: 'medium',
-      finding: 'Durable job rows are not sealed or represented: schedule_runs (queued) and schedule_occurrences (queued) are restored unchanged, while the runtime manifest only contains schedules/devices/approvals and inFlightWrites is []. A future executor must reconcile/ignore these rows before any runtime start.',
+      status: 'ADDRESSED by w574',
+      finding: 'ADDRESSED by w574: schedule_runs/schedule_occurrences rows are cancelled in the target and represented in the sealed manifest runtime.durableJobs collections/counts; all records are pending_reconciliation/active=false/inFlight=false/replayable=false.',
     },
     {
       id: 'W563-G6',
       severity: 'low',
-      finding: 'The injected migrations callback seam is synchronous and trusted: a callback that adds a table but records no schema_migrations row is accepted (schema_migrations is unchanged and added tables are allowed). An integrator must pass the canonical shall-store migrate runner (or record every applied migration); otherwise an unregistered schema change can be accepted.',
+      status: 'ADDRESSED (partial) by w574',
+      finding: 'ADDRESSED (partial) by w574: a migrations callback that adds tables without recording any schema_migrations row is now rejected with ERR_RESTORE_SCHEMA_MISMATCH. Residual: a callback that records a migration AND adds an additional unrecorded table is still not attributable; use the canonical migrate runner.',
     },
     {
       id: 'W563-G7',
       severity: 'medium',
-      finding: 'Remaining w562 account-model limits: the genuine account ledger closes the 2 restoreDrill blockers only for a granted ledger; multi-account restore requires explicit accountId scope; grant/withdraw/revoke transitions are API-only with a caller-supplied actor and no owner UI/authenticated route wiring; consent semantics are minimal backup/restore processing (owner copy pending w567); suspension/reinstatement have no audit transitions; the evaluator is unchanged and the seals are unkeyed SHA-256 consistency checks.',
+      finding: 'Remaining w562 account-model limits: the genuine account ledger closes the 2 restoreDrill blockers only for a granted ledger; multi-account restore requires explicit accountId scope; grant/withdraw/revoke transitions are API-only with a caller-supplied actor and no owner UI/authenticated route wiring; consent semantics are minimal backup/restore processing (owner copy pending w567); suspension/reinstatement have no audit transitions; the seals are unkeyed SHA-256 consistency checks (w574 adds digest-bound sanctioned hardening but no keyed signature).',
     },
   ],
 };
@@ -717,25 +721,56 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
 
     const grants = db.prepare('SELECT id, revoked_at, revoked_reason FROM permission_grants ORDER BY id').all();
     assert.deepEqual(grants.map((row) => ({ id: row.id, revokedAt: row.revoked_at })), [
-      { id: 'pg_active', revokedAt: null },
+      { id: 'pg_active', revokedAt: RESTORE_ISO },
       { id: 'pg_revoked', revokedAt: AT },
     ]);
     assert.equal(grants.find((row) => row.id === 'pg_revoked').revoked_reason, 'W563_REVOKED_GRANT_REASON');
+    assert.equal(
+      grants.find((row) => row.id === 'pg_active').revoked_reason,
+      'isolated restore: pending owner reconciliation',
+    );
     const spending = db.prepare('SELECT id, revoked_at FROM spending_authorizations ORDER BY id').all()
       .map((row) => ({ id: row.id, revoked_at: row.revoked_at }));
     assert.deepEqual(spending, [{ id: 'sp_revoked', revoked_at: AT }]);
     const node = db.prepare('SELECT id, status, worker_token_hash FROM compute_nodes WHERE id = ?').get('cn1');
     assert.equal(node.status, 'revoked');
-    assert.equal(node.worker_token_hash, WORKER_TOKEN_MARKER);
+    assert.equal(node.worker_token_hash, null);
+    assert.equal(db.prepare('SELECT worker_token_issued_at FROM compute_nodes WHERE id = ?').get('cn1').worker_token_issued_at, null);
 
     const devices = Object.fromEntries(
       db.prepare('SELECT id, state FROM devices ORDER BY id').all().map((row) => [row.id, row.state]),
     );
-    assert.deepEqual(devices, { d1: 'online', d2: 'pending_enrollment', drev: 'revoked' });
-    assert.equal(db.prepare('SELECT state FROM schedules WHERE id = ?').get('sch1').state, 'active');
-    assert.equal(db.prepare('SELECT status FROM schedule_runs WHERE id = ?').get('run1').status, 'queued');
-    assert.equal(db.prepare('SELECT status FROM schedule_occurrences WHERE id = ?').get('occ1').status, 'queued');
-    assert.equal(db.prepare('SELECT status FROM approvals WHERE id = ?').get('ap1').status, 'pending');
+    assert.deepEqual(devices, { d1: 'revoked', d2: 'revoked', drev: 'revoked' });
+    assert.deepEqual(
+      db.prepare('SELECT id, revoked_at FROM devices ORDER BY id').all().map((row) => [row.id, row.revoked_at]),
+      [['d1', RESTORE_ISO], ['d2', RESTORE_ISO], ['drev', AT]],
+    );
+    const hardenedSchedule = db.prepare('SELECT state, paused_at, pause_reason FROM schedules WHERE id = ?').get('sch1');
+    assert.equal(hardenedSchedule.state, 'paused');
+    assert.equal(hardenedSchedule.paused_at, RESTORE_ISO);
+    assert.equal(hardenedSchedule.pause_reason, 'isolated restore: pending owner reconciliation');
+    const hardenedRun = db.prepare('SELECT status, finished_at FROM schedule_runs WHERE id = ?').get('run1');
+    assert.equal(hardenedRun.status, 'cancelled');
+    assert.equal(hardenedRun.finished_at, RESTORE_ISO);
+    const hardenedOccurrence = db.prepare('SELECT status, completed_at FROM schedule_occurrences WHERE id = ?').get('occ1');
+    assert.equal(hardenedOccurrence.status, 'cancelled');
+    assert.equal(hardenedOccurrence.completed_at, RESTORE_ISO);
+    assert.equal(db.prepare('SELECT status FROM approvals WHERE id = ?').get('ap1').status, 'invalidated');
+
+    // The actual target rows (not only the manifest copy) are hardened.
+    assert.equal(report.hardening.schema, 'shall.isolated-full-restore.hardening.v1');
+    assert.equal(report.hardening.applied, true);
+    assert.equal(report.hardening.transactional, true);
+    assert.equal(report.hardening.totals.rowsChanged, 8);
+    assert.deepEqual(
+      report.hardening.transformations.filter((entry) => entry.changedCount > 0)
+        .map((entry) => [entry.table, entry.changedCount]),
+      [['schedules', 1], ['schedule_runs', 1], ['schedule_occurrences', 1], ['devices', 2],
+        ['approvals', 1], ['permission_grants', 1], ['compute_nodes', 1]],
+    );
+    const receiptLinesAfterHardening = readReceipts(targetDir);
+    assert.equal(receiptLinesAfterHardening[1].hardening.totals.rowsChanged, 8);
+    assert.equal(receiptLinesAfterHardening[1].hardening.applied, true);
 
     const accountFacts = schemaAccountModelFacts(db);
     assert.equal(accountFacts.migrationCount, EXPECTED_SCHEMA_VERSION);
@@ -763,11 +798,26 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
     assert.equal(manifestD1.active, false);
     assert.equal(manifestD1.trusted, false);
     const manifestD2 = manifest.runtime.collections.devices.find((row) => row.id === 'd2');
-    assert.equal(manifestD2.state, 'pending_reconciliation');
+    assert.equal(manifestD2.state, 'revoked');
     assert.equal(manifestD2.active, false);
     assert.equal(manifestD2.trusted, false);
     const manifestDev = manifest.runtime.collections.devices.find((row) => row.id === 'drev');
     assert.equal(manifestDev.state, 'revoked');
+    const manifestD1Hardened = manifest.runtime.collections.devices.find((row) => row.id === 'd1');
+    assert.equal(manifestD1Hardened.revokedAt, RESTORE_ISO);
+    const durableJobs = manifest.runtime.durableJobs;
+    assert.equal(durableJobs.sealed, true);
+    assert.deepEqual(durableJobs.counts, { schedule_runs: 1, schedule_occurrences: 1 });
+    assert.deepEqual(durableJobs.collections.schedule_runs.map((record) => record.id), ['run1']);
+    assert.deepEqual(durableJobs.collections.schedule_occurrences.map((record) => record.id), ['occ1']);
+    for (const record of [...durableJobs.collections.schedule_runs, ...durableJobs.collections.schedule_occurrences]) {
+      assert.equal(record.state, 'pending_reconciliation');
+      assert.equal(record.active, false);
+      assert.equal(record.pendingReconciliation, true);
+      assert.equal(record.inFlight, false);
+      assert.equal(record.replayable, false);
+      assert.equal(record.status, 'cancelled');
+    }
 
     // Independent evidence mapping / evaluator verdict.
     const sourceAfter = manifestFor({ fixture, profilePaths, profileId: 'w563-source' });
@@ -857,19 +907,21 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
       exclusions: {
         allExcludedTableCountsAfterRestore: Object.fromEntries(EXCLUDED_TABLE_ROWS.map((name) => [name, 0])),
         retainedRevokedPermissionGrant: { id: 'pg_revoked', revokedAt: AT },
-        retainedActivePermissionGrant: { id: 'pg_active', revokedAt: null },
+        revokedByRestorePermissionGrant: { id: 'pg_active', revokedAt: RESTORE_ISO },
         retainedRevokedSpendingAuthorization: { id: 'sp_revoked', revokedAt: AT },
-        retainedWorkerTokenHash: { table: 'compute_nodes', id: 'cn1', restored: true },
+        scrubbedWorkerTokenHash: { table: 'compute_nodes', id: 'cn1', restored: false },
       },
       runtimeAfterRestore: {
         sealedManifestCollections: manifest.runtime.collections,
         sealedManifestCounts: manifest.runtime.counts,
-        dbSchedules: { sch1: 'active' },
-        dbScheduleRuns: { run1: 'queued' },
-        dbScheduleOccurrences: { occ1: 'queued' },
+        durableJobCounts: manifest.runtime.durableJobs.counts,
+        dbSchedules: { sch1: 'paused' },
+        dbScheduleRuns: { run1: 'cancelled' },
+        dbScheduleOccurrences: { occ1: 'cancelled' },
         dbDevices: devices,
-        dbApprovals: { ap1: 'pending' },
-        runtimeRowsRewritten: false,
+        dbApprovals: { ap1: 'invalidated' },
+        runtimeRowsRewritten: true,
+        hardeningTotals: restored.hardening.totals,
         schedulerProcessStartedByService: false,
         activeResourceTypesBefore: resourcesBefore,
         activeResourceTypesAfter: resourcesAfter,

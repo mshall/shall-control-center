@@ -46,6 +46,7 @@ import {
   decryptEncryptedBackup,
   evaluateRestoreSecurityGate,
   isDefaultSecretPath,
+  isSecretLikeFieldName,
   normalizeSecurityMetadata,
   planRuntimeRestore,
   REVOCATION_EPOCH_DOMAINS,
@@ -73,6 +74,8 @@ export const ISOLATED_RESTORE_RECEIPTS_PATH = 'restore-audit/receipts.jsonl';
 export const ISOLATED_RESTORE_REPORT_PATH = 'restore-audit/recovery-report.json';
 export const ISOLATED_RESTORE_META_PATH = 'restore-meta/manifest.json';
 export const ISOLATED_RESTORE_ARCHIVED_DB_PATH = 'restore-meta/database.sqlite';
+export const ISOLATED_RESTORE_HARDENING_SCHEMA = 'shall.isolated-full-restore.hardening.v1';
+export const ISOLATED_RESTORE_HARDENING_POLICY = 'shall.isolated-full-restore.hardening-policy.v1';
 
 /**
  * Rows in these tables are never included in an archive. The schema stays so
@@ -157,6 +160,8 @@ export const ISOLATED_RESTORE_ERROR_CODES = Object.freeze({
   PROFILE_MISMATCH: 'ERR_RESTORE_PROFILE_MISMATCH',
   AUDIT_TAMPERED: 'ERR_RESTORE_AUDIT_TAMPERED',
   RUNTIME_MANIFEST_TAMPERED: 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED',
+  HARDENING_FAILED: 'ERR_RESTORE_HARDENING_FAILED',
+  CREDENTIAL_COLUMN_UNHANDLED: 'ERR_RESTORE_CREDENTIAL_COLUMN_UNHANDLED',
   ACCOUNT_SECURITY_SCOPE_REQUIRED: 'ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_REQUIRED',
   ACCOUNT_SECURITY_SCOPE_MISMATCH: 'ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_MISMATCH',
   ACCOUNT_SECURITY_LEDGER_MISSING: 'ERR_RESTORE_ACCOUNT_SECURITY_LEDGER_MISSING',
@@ -306,6 +311,11 @@ const RUNTIME_RECORD_TABLES = Object.freeze({
   approvals: 'approvals',
 });
 const RUNTIME_COLLECTION_NAMES = Object.freeze(['schedules', 'devices', 'approvals', 'inFlightWrites']);
+const RUNTIME_DURABLE_JOB_TABLES = Object.freeze({
+  schedule_runs: 'schedule_runs',
+  schedule_occurrences: 'schedule_occurrences',
+});
+const RUNTIME_DURABLE_JOB_COLLECTION_NAMES = Object.freeze(['schedule_runs', 'schedule_occurrences']);
 
 /**
  * Read the minimal reconciliation-relevant fields of the actual restored
@@ -349,6 +359,59 @@ function sealRestoredRuntimeCollections(db, { backupSecurity, currentSecurity } 
     currentSecurity,
   });
   return planned.runtime;
+}
+
+/**
+ * Durable schedule job rows (runs + occurrences) are not covered by the
+ * legacy four-collection runtime contract. They are read from the actual
+ * restored tables (after the physical hardening pass) and sealed inactive
+ * pending reconciliation under `runtime.durableJobs`, with their own
+ * collections/counts. Only reconciliation-relevant fields are copied.
+ */
+function readRestoredDurableJobInputs(db) {
+  const existing = new Set(databaseTableNames(db));
+  const out = {};
+  for (const collection of RUNTIME_DURABLE_JOB_COLLECTION_NAMES) {
+    const table = RUNTIME_DURABLE_JOB_TABLES[collection];
+    if (!existing.has(table)) { out[collection] = []; continue; }
+    const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)} ORDER BY id`).all();
+    if (collection === 'schedule_runs') {
+      out[collection] = rows.map((row) => ({
+        id: String(row.id),
+        scheduleId: String(row.schedule_id),
+        occurrenceId: String(row.occurrence_id),
+        attempt: row.attempt,
+        status: row.status,
+        requiresApproval: Boolean(row.requires_approval),
+      }));
+    } else {
+      out[collection] = rows.map((row) => ({
+        id: String(row.id),
+        scheduleId: String(row.schedule_id),
+        status: row.status,
+        nominalAt: row.nominal_at,
+      }));
+    }
+  }
+  return out;
+}
+
+function sealRestoredDurableJobCollections(db) {
+  const inputs = readRestoredDurableJobInputs(db);
+  const collections = {};
+  const counts = {};
+  for (const collection of RUNTIME_DURABLE_JOB_COLLECTION_NAMES) {
+    collections[collection] = (inputs[collection] ?? []).map((row) => ({
+      ...row,
+      state: 'pending_reconciliation',
+      active: false,
+      pendingReconciliation: true,
+      inFlight: false,
+      replayable: false,
+    }));
+    counts[collection] = collections[collection].length;
+  }
+  return { collections, counts };
 }
 
 function runtimeCollectionCounts(collections) {
@@ -401,9 +464,11 @@ function buildRestoredRuntimeManifest({
   restoredSummary,
   profileFiles,
   runtimeCollections,
+  durableJobs,
   databaseFile,
 }) {
   const runtimeCounts = runtimeCollectionCounts(runtimeCollections);
+  const durableJobCounts = durableJobs.counts;
   const payload = {
     schema: ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
     version: 1,
@@ -435,11 +500,18 @@ function buildRestoredRuntimeManifest({
       pendingReconciliation: true,
       collections: runtimeCollections,
       counts: runtimeCounts,
+      durableJobs: {
+        sealed: true,
+        pendingReconciliation: true,
+        collections: durableJobs.collections,
+        counts: durableJobCounts,
+      },
       derivation: {
         schedules: 'actual restored schedules table rows, sealed inactive pending reconciliation',
         devices: 'actual restored devices table rows, sealed inactive pending reconciliation',
         approvals: 'actual restored approvals table rows, sealed inactive pending reconciliation',
         inFlightWrites: 'the restored product schema has no persisted in-flight-write table; zero rows',
+        durableJobs: 'actual restored schedule_runs/schedule_occurrences rows; each sealed pending reconciliation with active=false, inFlight=false, replayable=false',
         sealRule: 'planRuntimeRestore forces every restored record inactive pending reconciliation; revoked subjects stay revoked',
       },
     },
@@ -456,6 +528,7 @@ function buildRestoredRuntimeManifest({
     },
     digest,
     counts: runtimeCounts,
+    durableJobCounts,
   };
 }
 
@@ -486,6 +559,301 @@ function applyExcludedTablePolicy(db) {
     );
   }
   return removed;
+}
+
+// ---------------------------------------------------------------------------
+// Restored-target hardening: physical neutralisation, before sealing/returning
+// ---------------------------------------------------------------------------
+//
+// The sealed runtime manifest is evidence only. A future runtime that reads the
+// restored DB directly must not see active schedules, runnable run rows, active
+// devices/approvals, live permission grants, or a usable worker credential
+// unless an owner explicitly reconciles/re-grants after the restore. This pass
+// therefore rewrites the restored target rows inside one SQLite transaction
+// (after migrations + exclusions, before the post-restore data comparison and
+// manifest/receipt sealing). Every changed row id is recorded and reported.
+
+export const ISOLATED_RESTORE_HARDENING_TABLES = Object.freeze([
+  'schedules',
+  'schedule_runs',
+  'schedule_occurrences',
+  'devices',
+  'approvals',
+  'permission_grants',
+  'spending_authorizations',
+  'compute_nodes',
+]);
+
+const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
+
+// The only credential-named columns left after EXCLUDED_TABLE_ROWS are
+// emptied. The scan below fails closed for any other secret-like column so a
+// future schema addition cannot be silently restored with credentials.
+const HARDENING_SCRUB_COLUMNS = Object.freeze([
+  'compute_nodes.worker_token_hash',
+  'compute_nodes.worker_token_issued_at',
+]);
+
+// isSecretLikeFieldName is deliberately broad (it also catches ids, counters
+// and token *counts*). These exact columns are evidence/provenance references,
+// not credential material; they are kept and named in the report.
+const HARDENING_NON_CREDENTIAL_SECRET_LIKE_COLUMNS = Object.freeze([
+  'design_tokens.token_type',
+  'execution_contexts.session_id',
+  'fencing_counters.next_token',
+  'preview_actions.session_id',
+  'preview_annotations.session_id',
+  'preview_captures.session_id',
+  'preview_events.session_id',
+  'preview_script_runs.session_id',
+  'resource_usage.tokens_input',
+  'resource_usage.tokens_output',
+  'task_leases.fencing_token',
+]);
+
+const HARDENING_RULES = Object.freeze([
+  {
+    table: 'schedules',
+    columns: ['state', 'paused_at', 'paused_by', 'pause_reason', 'revision', 'updated_at'],
+    description: 'active schedules are paused pending reconciliation; the sealed manifest also sets enabled=false and nextRunAt=null (the table has no such columns)',
+    sql: "UPDATE schedules SET state = 'paused', paused_at = ?, paused_by = NULL, pause_reason = ?, revision = revision + 1, updated_at = ? WHERE state = 'active'",
+    params: (at) => [at, HARDENING_REASON, at],
+    invariant: "SELECT COUNT(*) AS c FROM schedules WHERE state = 'active'",
+  },
+  {
+    table: 'schedule_runs',
+    columns: ['status', 'finished_at', 'error'],
+    description: 'queued/running schedule runs are cancelled with finished_at set; the sealed manifest state is pending_reconciliation',
+    sql: "UPDATE schedule_runs SET status = 'cancelled', finished_at = COALESCE(finished_at, ?), error = COALESCE(error, ?) WHERE status IN ('queued', 'running')",
+    params: (at) => [at, HARDENING_REASON],
+    invariant: "SELECT COUNT(*) AS c FROM schedule_runs WHERE status IN ('queued', 'running')",
+  },
+  {
+    table: 'schedule_occurrences',
+    columns: ['status', 'completed_at', 'updated_at'],
+    description: 'queued/running schedule occurrences are cancelled with completed_at set; pending (never queued) occurrences stay for owner reconciliation',
+    sql: "UPDATE schedule_occurrences SET status = 'cancelled', completed_at = ?, updated_at = ? WHERE status IN ('queued', 'running')",
+    params: (at) => [at, at],
+    invariant: "SELECT COUNT(*) AS c FROM schedule_occurrences WHERE status IN ('queued', 'running')",
+  },
+  {
+    table: 'devices',
+    columns: ['state', 'revoked_at'],
+    description: 'every restored device is revoked (the allowed enum has no pending_reconciliation value); original revoked_at is preserved',
+    sql: "UPDATE devices SET state = 'revoked', revoked_at = COALESCE(revoked_at, ?) WHERE state <> 'revoked' OR revoked_at IS NULL",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM devices WHERE state <> 'revoked' OR revoked_at IS NULL",
+  },
+  {
+    table: 'approvals',
+    columns: ['status'],
+    description: 'pending/approved approvals are invalidated; rejected/expired/invalidated rows stay inert',
+    sql: "UPDATE approvals SET status = 'invalidated' WHERE status IN ('pending', 'approved')",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM approvals WHERE status IN ('pending', 'approved')",
+  },
+  {
+    table: 'permission_grants',
+    columns: ['revoked_at', 'revoked_reason'],
+    description: 'all permission grants are revoked (existing revocations and reasons preserved); an owner must re-grant explicitly',
+    sql: 'UPDATE permission_grants SET revoked_at = ?, revoked_reason = ? WHERE revoked_at IS NULL',
+    params: (at) => [at, HARDENING_REASON],
+    invariant: 'SELECT COUNT(*) AS c FROM permission_grants WHERE revoked_at IS NULL',
+  },
+  {
+    table: 'spending_authorizations',
+    columns: ['revoked_at'],
+    description: 'all spending authorizations are revoked (existing revocations preserved); an owner must re-authorise explicitly',
+    sql: 'UPDATE spending_authorizations SET revoked_at = ? WHERE revoked_at IS NULL',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM spending_authorizations WHERE revoked_at IS NULL',
+  },
+  {
+    table: 'compute_nodes',
+    columns: ['worker_token_hash', 'worker_token_issued_at'],
+    description: 'worker credential hash/issued-at are scrubbed so no restored compute node can authenticate; node status is preserved',
+    sql: 'UPDATE compute_nodes SET worker_token_hash = NULL, worker_token_issued_at = NULL WHERE worker_token_hash IS NOT NULL OR worker_token_issued_at IS NOT NULL',
+    params: () => [],
+    invariant: 'SELECT COUNT(*) AS c FROM compute_nodes WHERE worker_token_hash IS NOT NULL OR worker_token_issued_at IS NOT NULL',
+  },
+]);
+
+function tableRowDigestMap(db, table) {
+  const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)} ORDER BY id`).all();
+  const map = new Map();
+  for (const row of rows) {
+    const json = JSON.stringify({ ...row });
+    map.set(String(row.id), { sha256: sha256Hex(json), bytes: Buffer.byteLength(json, 'utf8') });
+  }
+  return map;
+}
+
+function scanRestoreCredentialColumns(db) {
+  const excluded = new Set(EXCLUDED_TABLE_ROWS);
+  const scrub = new Set(HARDENING_SCRUB_COLUMNS);
+  const allowed = new Set(HARDENING_NON_CREDENTIAL_SECRET_LIKE_COLUMNS);
+  const secretLikeColumns = [];
+  const scrubbedColumns = [];
+  const allowedNonCredentialColumns = [];
+  const excludedTableColumns = [];
+  for (const table of databaseTableNames(db)) {
+    const columns = db.prepare(`PRAGMA table_info(${quoteIdent(table)})`).all();
+    for (const column of columns) {
+      if (!isSecretLikeFieldName(column.name)) continue;
+      const ref = `${table}.${column.name}`;
+      secretLikeColumns.push(ref);
+      if (excluded.has(table)) { excludedTableColumns.push(ref); continue; }
+      if (scrub.has(ref)) { scrubbedColumns.push(ref); continue; }
+      if (allowed.has(ref)) { allowedNonCredentialColumns.push(ref); continue; }
+      throw new IsolatedRestoreError(
+        E.CREDENTIAL_COLUMN_UNHANDLED,
+        `restored DB has an unhandled secret-like column ${ref}; refusing to restore credential material`,
+        { column: ref },
+      );
+    }
+  }
+  return {
+    secretLikeColumns: secretLikeColumns.sort(),
+    scrubbedColumns: scrubbedColumns.sort(),
+    allowedNonCredentialColumns: allowedNonCredentialColumns.sort(),
+    excludedTableColumns: excludedTableColumns.sort(),
+    heuristic: 'column-name scan using the shall-backup isSecretLikeFieldName predicate; JSON column values are not credential-scanned',
+  };
+}
+
+/**
+ * Apply the physical target hardening inside a single BEGIN IMMEDIATE
+ * transaction. Idempotent: already-hardened rows match no rule, so a second
+ * run reports zero changed rows and leaves every row and invariant intact.
+ */
+function applyRestoreHardening(db, { at } = {}) {
+  const timestamp = typeof at === 'string' && at.length > 0 ? at : new Date().toISOString();
+  const existing = new Set(databaseTableNames(db));
+  const transformations = [];
+  let rowsChanged = 0;
+  let invariantsChecked = 0;
+  let credentialScan;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    credentialScan = scanRestoreCredentialColumns(db);
+    for (const rule of HARDENING_RULES) {
+      if (!existing.has(rule.table)) {
+        transformations.push({
+          table: rule.table,
+          present: false,
+          changedRows: [],
+          changedRowDigests: [],
+          changedCount: 0,
+          columns: [...rule.columns],
+          rule: rule.description,
+        });
+        continue;
+      }
+      const before = tableRowDigestMap(db, rule.table);
+      const result = db.prepare(rule.sql).run(...rule.params(timestamp));
+      const after = tableRowDigestMap(db, rule.table);
+      if (before.size !== after.size) {
+        throw new Error(`hardening ${rule.table} changed the row count (${before.size} -> ${after.size})`);
+      }
+      const changedRows = [];
+      for (const [id, digest] of after) {
+        const previous = before.get(id);
+        if (!previous || previous.sha256 !== digest.sha256 || previous.bytes !== digest.bytes) changedRows.push(id);
+      }
+      for (const id of before.keys()) {
+        if (!after.has(id)) throw new Error(`hardening ${rule.table} removed row ${id}`);
+      }
+      const reported = Number(result.changes ?? 0);
+      if (changedRows.length !== reported) {
+        throw new Error(`hardening ${rule.table} changed ${changedRows.length} row(s) but SQLite reported ${reported}`);
+      }
+      const remaining = Number(db.prepare(rule.invariant).get().c ?? 0);
+      if (remaining !== 0) {
+        throw new Error(`hardening ${rule.table} left ${remaining} active/unsafe row(s)`);
+      }
+      invariantsChecked += 1;
+      const changedRowDigests = changedRows
+        .map((id) => ({
+          id,
+          beforeSha256: before.get(id).sha256,
+          afterSha256: after.get(id).sha256,
+          beforeBytes: before.get(id).bytes,
+          afterBytes: after.get(id).bytes,
+        }))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      changedRows.sort();
+      transformations.push({
+        table: rule.table,
+        present: true,
+        changedRows,
+        changedRowDigests,
+        changedCount: changedRows.length,
+        columns: [...rule.columns],
+        rule: rule.description,
+      });
+      rowsChanged += changedRows.length;
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    try { db.exec('ROLLBACK'); } catch { /* no active transaction */ }
+    if (error instanceof IsolatedRestoreError) throw error;
+    throw new IsolatedRestoreError(
+      E.HARDENING_FAILED,
+      `restored target hardening failed and was rolled back: ${error.message}`,
+      { causeCode: error?.code ?? null },
+    );
+  }
+  return {
+    schema: ISOLATED_RESTORE_HARDENING_SCHEMA,
+    policy: ISOLATED_RESTORE_HARDENING_POLICY,
+    applied: true,
+    transactional: true,
+    at: timestamp,
+    transformations,
+    totals: {
+      tablesInPolicy: HARDENING_RULES.length,
+      tablesChanged: transformations.filter((entry) => entry.changedCount > 0).length,
+      rowsChanged,
+      invariantsChecked,
+      credentialColumnsScrubbed: credentialScan.scrubbedColumns.length,
+    },
+    credentialScan,
+  };
+}
+
+function verifyRestoreHardeningOutcome({ before, after, hardening }) {
+  const beforeTables = tableMap(before);
+  const afterTables = tableMap(after);
+  const problems = [];
+  if (beforeTables.size !== afterTables.size) problems.push('table-set-changed');
+  const changedTables = new Set(
+    (hardening?.transformations ?? []).filter((entry) => entry.changedCount > 0).map((entry) => entry.table),
+  );
+  for (const [name, beforeTable] of beforeTables) {
+    const afterTable = afterTables.get(name);
+    if (!afterTable) { problems.push(`table-missing:${name}`); continue; }
+    if (beforeTable.rows !== afterTable.rows) {
+      problems.push(`row-count-changed:${name}`);
+      continue;
+    }
+    if (changedTables.has(name)) {
+      // Row count is unchanged and the hardening report records the changed ids.
+      if (beforeTable.sha256 === afterTable.sha256) problems.push(`hardening-claimed-no-change:${name}`);
+    } else if (beforeTable.sha256 !== afterTable.sha256 || beforeTable.bytes !== afterTable.bytes) {
+      problems.push(`unexpected-change:${name}`);
+    }
+  }
+  for (const name of afterTables.keys()) {
+    if (!beforeTables.has(name)) problems.push(`table-added:${name}`);
+  }
+  if (problems.length > 0) {
+    throw new IsolatedRestoreError(
+      E.DATA_MISMATCH,
+      `restored DB differs from the pre-hardening verified snapshot outside sanctioned hardening: ${problems.join(', ')}`,
+      { problems },
+    );
+  }
+  return true;
 }
 
 /** VACUUM after exclusions rewrites the file so deleted row bytes are not left in free pages. */
@@ -1465,6 +1833,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
   let actualSchema;
   let actualSummary;
   let actualRuntimeCollections;
+  let actualDurableJobs;
   try {
     db = new DatabaseSync(`${pathToFileURL(dbPath).href}?immutable=1`, { readOnly: true });
     actualSchema = schemaInfo(db);
@@ -1473,6 +1842,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
       backupSecurity: report.securitySnapshot?.backup ?? {},
       currentSecurity: report.securitySnapshot?.current ?? {},
     });
+    actualDurableJobs = sealRestoredDurableJobCollections(db);
   } catch (error) {
     if (error instanceof IsolatedRestoreError) throw error;
     tampered(`sealed runtime manifest could not re-read the restored DB: ${error.message}`);
@@ -1590,6 +1960,16 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     || canonicalJson(runtime.counts) !== canonicalJson(actualCounts)) {
     tampered('sealed runtime manifest runtime collections do not match the restored runtime tables');
   }
+  const durableJobs = runtime.durableJobs;
+  if (!isPlainObject(durableJobs) || durableJobs.sealed !== true
+    || durableJobs.pendingReconciliation !== true
+    || !isPlainObject(durableJobs.collections) || !isPlainObject(durableJobs.counts)) {
+    tampered('sealed runtime manifest durable job collections are missing or not sealed');
+  }
+  if (canonicalJson(durableJobs.collections) !== canonicalJson(actualDurableJobs.collections)
+    || canonicalJson(durableJobs.counts) !== canonicalJson(actualDurableJobs.counts)) {
+    tampered('sealed runtime manifest durable job collections do not match the restored runtime tables');
+  }
   return {
     ok: true,
     schema: manifest.schema,
@@ -1608,6 +1988,8 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     profileFiles: restoredState.profileFiles,
     databaseFile: restoredState.databaseFile,
     runtimeCounts: actualCounts,
+    durableJobCounts: actualDurableJobs.counts,
+    durableJobCollections: actualDurableJobs.collections,
   };
 }
 
@@ -2038,6 +2420,29 @@ export function restoreFullDatabaseBackup({
     } else {
       recordStep('migrate', 'skipped', 'migrateOnRestore=false: schema left pending and not claimed as migrated');
     }
+    // Snapshot the post-migration/pre-hardening state. The archived snapshot
+    // must match this exactly (plus migration-added tables); the hardening
+    // pass that follows is only allowed to change the rows it reports.
+    const preHardeningSummary = databaseSummary(db);
+    if (migrateOnRestore && applied.length === 0) {
+      const addedWithoutMigration = preHardeningSummary.tables
+        .filter((table) => !internal.meta.db.snapshot.tables.some((baseline) => baseline.name === table.name))
+        .map((table) => table.name);
+      if (addedWithoutMigration.length > 0) {
+        throw new IsolatedRestoreError(
+          E.SCHEMA_MISMATCH,
+          'migration callback added tables without recording any schema_migrations row',
+          { addedTables: addedWithoutMigration },
+        );
+      }
+    }
+    const hardeningAt = startedDate.toISOString();
+    const hardeningResult = applyRestoreHardening(db, { at: hardeningAt });
+    recordStep(
+      'harden_restored_runtime',
+      'ok',
+      `${hardeningResult.totals.rowsChanged} row(s) physically neutralised in ${hardeningResult.totals.tablesChanged} table(s); hostile runtime state cannot restart`,
+    );
     vacuumAndClose(db);
     db = null;
     removeEmptySidecars(tempDbPath);
@@ -2058,7 +2463,7 @@ export function restoreFullDatabaseBackup({
     const restoredSummary = databaseSummary(db);
     db.close();
     db = null;
-    const comparison = compareSummaryToRestored(internal.meta.db.snapshot, restoredSummary, {
+    const comparison = compareSummaryToRestored(internal.meta.db.snapshot, preHardeningSummary, {
       allowAddedTables: migrateOnRestore,
     });
     if (!comparison.ok) {
@@ -2068,6 +2473,7 @@ export function restoreFullDatabaseBackup({
         comparison,
       );
     }
+    verifyRestoreHardeningOutcome({ before: preHardeningSummary, after: restoredSummary, hardening: hardeningResult });
     if (migrateOnRestore) {
       const expected = [...schemaBefore.migrations, ...applied];
       if (canonicalJson(schemaAfter.migrations) !== canonicalJson(expected)) {
@@ -2095,11 +2501,11 @@ export function restoreFullDatabaseBackup({
     const excludedTables = internal.meta.db.excludedTables.filter((table) => table.existed);
     const intentionalRows = excludedTables.reduce((sum, table) => sum + table.rowsRemoved, 0);
     const intentionalBytes = excludedTables.reduce((sum, table) => sum + table.bytesRemoved, 0);
-    const commonRestoredRows = restoredSummary.tables
+    const commonRestoredRows = preHardeningSummary.tables
       .filter((table) => internal.meta.db.snapshot.tables.some((baseline) => baseline.name === table.name))
       .reduce((sum, table) => sum + table.rows, 0);
     const unintendedRows = Math.max(0, internal.meta.db.snapshot.rowCount - commonRestoredRows);
-    const unintendedBytes = Math.max(0, internal.meta.db.snapshot.byteCount - restoredSummary.tables
+    const unintendedBytes = Math.max(0, internal.meta.db.snapshot.byteCount - preHardeningSummary.tables
       .filter((table) => internal.meta.db.snapshot.tables.some((baseline) => baseline.name === table.name))
       .reduce((sum, table) => sum + table.bytes, 0));
     if (unintendedRows !== 0 || unintendedBytes !== 0 || comparison.digestMismatch.length) {
@@ -2130,6 +2536,29 @@ export function restoreFullDatabaseBackup({
       unintendedBytes,
       includesIntentionalPolicyExclusions: true,
     };
+    const preHardeningTableMap = tableMap(preHardeningSummary);
+    const restoredTableMap = tableMap(restoredSummary);
+    const hardening = {
+      ...hardeningResult,
+      transformations: hardeningResult.transformations.map((entry) => {
+        const before = preHardeningTableMap.get(entry.table);
+        const after = restoredTableMap.get(entry.table);
+        return {
+          ...entry,
+          before: before ? { rows: before.rows, bytes: before.bytes, sha256: before.sha256 } : null,
+          after: after ? { rows: after.rows, bytes: after.bytes, sha256: after.sha256 } : null,
+        };
+      }),
+      bytesBefore: preHardeningSummary.byteCount,
+      bytesAfter: restoredSummary.byteCount,
+      byteDelta: restoredSummary.byteCount - preHardeningSummary.byteCount,
+      schemaNotes: {
+        schedules: 'no enabled/next_run_at columns exist at this schema; the sealed manifest sets enabled=false and nextRunAt=null',
+        devices: 'no active/trusted columns exist; state=revoked + revoked_at is the physical inactive form',
+        scheduleJobs: 'schedule_runs/schedule_occurrences have no pending_reconciliation enum value; physical status is cancelled and the sealed manifest state is pending_reconciliation',
+        inFlightWrites: 'no persisted in-flight-write table exists in this schema; the sealed inFlightWrites collection remains []',
+      },
+    };
     const dataComparison = {
       status: 'measured',
       source: {
@@ -2156,6 +2585,16 @@ export function restoreFullDatabaseBackup({
       dataLoss,
       tablesAddedByMigration: migrateOnRestore ? addedTables : [],
       commonTablesDigestMatched: true,
+      hardening: {
+        schema: hardening.schema,
+        policy: hardening.policy,
+        tablesChanged: hardening.totals.tablesChanged,
+        rowsChanged: hardening.totals.rowsChanged,
+        bytesBefore: hardening.bytesBefore,
+        bytesAfter: hardening.bytesAfter,
+        byteDelta: hardening.byteDelta,
+        note: 'restored digest is after sanctioned hardening; commonTablesDigestMatched refers to the verified pre-hardening snapshot',
+      },
       schemaMigrationsCountedAsSchemaNotData: true,
     };
     const dataExclusions = {
@@ -2242,14 +2681,17 @@ export function restoreFullDatabaseBackup({
     let runtimeManifest = null;
     let runtimeManifestDigest = null;
     let runtimeCounts = null;
+    let durableJobCounts = null;
     if (schemaVerified) {
       const runtimeDb = new DatabaseSync(`${pathToFileURL(finalDbPath).href}?immutable=1`, { readOnly: true });
       let runtimeCollections;
+      let durableJobs;
       try {
         runtimeCollections = sealRestoredRuntimeCollections(runtimeDb, {
           backupSecurity: internal.security,
           currentSecurity: currentSecuritySnapshot ?? {},
         });
+        durableJobs = sealRestoredDurableJobCollections(runtimeDb);
       } finally {
         runtimeDb.close();
       }
@@ -2259,11 +2701,13 @@ export function restoreFullDatabaseBackup({
         restoredSummary,
         profileFiles: readRestoredProfileFileFacts(target, internal.meta.profile.files),
         runtimeCollections,
+        durableJobs,
         databaseFile: internal.meta.db.targetName,
       });
       runtimeManifest = built.manifest;
       runtimeManifestDigest = built.digest;
       runtimeCounts = built.counts;
+      durableJobCounts = built.durableJobCounts;
     }
     const runtimeSnapshot = runtimeManifest !== null
       ? {
@@ -2271,6 +2715,7 @@ export function restoreFullDatabaseBackup({
         manifestSchema: runtimeManifest.schema,
         sealDigest: runtimeManifestDigest,
         restoredTableRows: runtimeCounts,
+        durableJobCounts,
       }
       : {
         sealed: false,
@@ -2280,6 +2725,10 @@ export function restoreFullDatabaseBackup({
           devices: restoredTableRows('devices'),
           approvals: restoredTableRows('approvals'),
           inFlightWrites: null,
+        },
+        durableJobCounts: {
+          schedule_runs: restoredTableRows('schedule_runs'),
+          schedule_occurrences: restoredTableRows('schedule_occurrences'),
         },
       };
     const reportBase = {
@@ -2321,6 +2770,7 @@ export function restoreFullDatabaseBackup({
       space: spaceObservation,
       securitySnapshot,
       accountEvidence,
+      hardening,
       runtimeSnapshot,
       runtimeManifest,
       profileFiles: {
@@ -2389,6 +2839,28 @@ export function restoreFullDatabaseBackup({
       },
       timing: { status: 'measured', startedAt, finishedAt, elapsedMs },
       dataLoss,
+      hardening: {
+        schema: hardening.schema,
+        policy: hardening.policy,
+        applied: hardening.applied,
+        transactional: hardening.transactional,
+        at: hardening.at,
+        totals: hardening.totals,
+        transformations: hardening.transformations.map((entry) => ({
+          table: entry.table,
+          present: entry.present,
+          changedCount: entry.changedCount,
+          changedRows: entry.changedRows.slice(),
+        })),
+        bytesBefore: hardening.bytesBefore,
+        bytesAfter: hardening.bytesAfter,
+        byteDelta: hardening.byteDelta,
+      },
+      runtime: {
+        manifestSealDigest: runtimeManifestDigest,
+        counts: runtimeCounts,
+        durableJobCounts,
+      },
       profileFiles: {
         restored: internal.meta.profile.files.length,
         bytes: profileBytes,
@@ -2428,6 +2900,7 @@ export function restoreFullDatabaseBackup({
       space: spaceObservation,
       securitySnapshot,
       accountEvidence,
+      hardening,
       runtimeSnapshot,
       runtimeManifest,
       profileFiles: reportBase.profileFiles,

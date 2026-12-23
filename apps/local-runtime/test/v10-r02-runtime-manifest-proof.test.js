@@ -115,7 +115,7 @@ function seedDatabase(db) {
     insert('INSERT INTO org_members(org_id,user_id,org_role) VALUES (?,?,?)', 'o1', 'u1', 'org_owner');
     insert('INSERT INTO projects(id,workspace_id,name,kind,status) VALUES (?,?,?,?,?)', 'p1', 'w1', 'Synthetic Project', 'existing', 'active');
     // Two actual runtime devices: d1 is revoked by the backup security ledger,
-    // d2 stays in honest pending reconciliation after the sealed restore.
+    // d2 is physically revoked by the restore hardening pass.
     insert('INSERT INTO devices(id,user_id,name) VALUES (?,?,?)', 'd1', 'u1', 'Synthetic Device');
     insert('INSERT INTO devices(id,user_id,name,state) VALUES (?,?,?,?)', 'd2', 'u1', 'Synthetic Device Two', 'pending_enrollment');
     insert('INSERT INTO schedules(id,owner_user_id,tenant_id,workspace_id,title,timezone,recurrence_json,starts_at,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
@@ -306,7 +306,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     assert.equal(file.mode, PROFILE.find((entry) => entry.path === file.path).mode);
   }
 
-  // Device d1 is revoked by the security ledger; d2 is pending reconciliation.
+  // Both restored device rows are physically revoked by the hardening pass.
   assert.equal(manifest.runtime.sealed, true);
   assert.equal(manifest.runtime.pendingReconciliation, true);
   assert.deepEqual(manifest.runtime.counts, { schedules: 1, devices: 2, approvals: 1, inFlightWrites: 0 });
@@ -331,7 +331,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
   }
   assert.equal(manifest.runtime.collections.devices.find((device) => device.id === 'd1').state, 'revoked');
   assert.equal(manifest.runtime.collections.devices.find((device) => device.id === 'd1').trusted, false);
-  assert.equal(manifest.runtime.collections.devices.find((device) => device.id === 'd2').state, 'pending_reconciliation');
+  assert.equal(manifest.runtime.collections.devices.find((device) => device.id === 'd2').state, 'revoked');
   assert.equal(manifest.runtime.collections.devices.find((device) => device.id === 'd2').trusted, false);
   assert.equal(manifest.runtime.collections.devices.find((device) => device.id === 'd2').enabled, false);
 

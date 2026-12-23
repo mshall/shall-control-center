@@ -380,7 +380,7 @@ test('SW-411/R02 account manifest contract: fixture without security-state rows 
       assert.equal(tableColumns(restoredDb, 'devices').some((column) => /consent|epoch/i.test(column)), false);
       const d1 = restoredDb.prepare('SELECT state, revoked_at FROM devices WHERE id = ?').get('d1');
       assert.deepEqual({ ...d1 }, { state: 'revoked', revoked_at: AT });
-      assert.equal(restoredDb.prepare('SELECT state FROM devices WHERE id = ?').get('d2').state, 'pending_enrollment');
+      assert.equal(restoredDb.prepare('SELECT state FROM devices WHERE id = ?').get('d2').state, 'revoked');
 
       // The service report is honest about the absent fields.
       const securitySnapshot = report.securitySnapshot;

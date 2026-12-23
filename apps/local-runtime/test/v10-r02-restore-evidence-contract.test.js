@@ -294,7 +294,12 @@ test('SW-372/R02 real isolated restore evidence maps into restoreDrill: 27 -> 3 
   assert.ok(stepNames.indexOf('migrate') < stepNames.indexOf('write'));
   assert.ok(stepNames.indexOf('write') < stepNames.indexOf('verify_restored'));
   for (const step of reportOnDisk.steps) assert.equal(step.outcome, 'ok', `step ${step.name} actually completed ok`);
-  assert.equal(reportOnDisk.steps.length, RESTORE_DRILL_REQUIRED_STEPS.length);
+  // One extra, real step: the transactional restored-target hardening pass
+  // runs after migration/exclusions and before the final write/verification.
+  assert.equal(reportOnDisk.steps.length, RESTORE_DRILL_REQUIRED_STEPS.length + 1);
+  assert.equal(stepNames.includes('harden_restored_runtime'), true);
+  assert.ok(stepNames.indexOf('migrate') < stepNames.indexOf('harden_restored_runtime'));
+  assert.ok(stepNames.indexOf('harden_restored_runtime') < stepNames.indexOf('write'));
 
   assert.equal(reportOnDisk.space.status, 'sufficient');
   assert.ok(Number.isSafeInteger(reportOnDisk.space.availableBytes) && reportOnDisk.space.availableBytes >= 0);
