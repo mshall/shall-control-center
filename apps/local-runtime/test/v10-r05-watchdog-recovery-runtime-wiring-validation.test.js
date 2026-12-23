@@ -786,7 +786,7 @@ test('W572 C6: settlement maps completed to completed, failed/blocked/cancelled/
 // open checkpoint reports that checkpoint lost (reason from the blocked gate);
 // it is a no-op when no checkpoint is open and never alters a completed one.
 // ---------------------------------------------------------------------------
-test('W572 C7: abandon reports an earlier open checkpoint lost on a terminal admission block; no-op without an open checkpoint or after completion', () => withTempDb(async ({ dbPath }) => {
+test('W572 C7: ownership-guarded abandon reports its own open checkpoint lost on a terminal admission block; no-op without an open checkpoint or after completion', () => withTempDb(async ({ dbPath }) => {
   const clock = { value: BASE };
   const db = openDb(dbPath);
   try {
@@ -796,15 +796,16 @@ test('W572 C7: abandon reports an earlier open checkpoint lost on a terminal adm
       admitPromptClaim: () => ({ linked: true, allowed: false, code: 'lifecycle/lease-stale', reason: 'lease mismatch' }),
     };
 
-    // (a) earlier open checkpoint -> later terminal admission block -> lost.
+    // (a) own open checkpoint (same attempt + owner) -> terminal admission
+    // block -> lost. W572-O1 made this guard mandatory: another owner's
+    // checkpoint is never closed by a blocked attempt.
     const abandonId = 'pr_w572_abandon';
-    insertRun(db, abandonId, { attempts: 1 });
+    insertRun(db, abandonId, { attempts: 2 });
     const opened = runtime.watchdogRecovery.beginPromptDispatch(
-      { id: abandonId, attempts: 1, mode: 'execute', project_id: 'project_w572' },
-      { workerId: 'earlier_w572' },
+      { id: abandonId, attempts: 2, mode: 'execute', project_id: 'project_w572' },
+      { workerId: 'blocked_w572#2' },
     );
     assert.equal(opened.fence.epoch, 1);
-    db.prepare('UPDATE prompt_runs SET attempts = ? WHERE id = ?').run(2, abandonId);
     const harness = makeHarness({
       db, clock, runtimeRef: { runtime }, lifecycle, attachments: [{ goal_id: 'goal_w572_abandon' }],
     });
@@ -1238,8 +1239,10 @@ test('W572 C11: negative controls — unwired runtime has no checkpoint/table/st
     assert.ok(beginAt > 0 && goalLoopAt > beginAt, 'beginPromptDispatch precedes the Goal claim loop in source');
     assert.ok(admissionAt > goalLoopAt && innerAt > admissionAt, 'admission receipt precedes await innerWorker');
     assert.ok(settleAt > innerAt, 'settlement happens after innerWorker');
-    assert.ok(goalWorker.includes('apply: () => goals.claimDispatch(claimInput)'),
+    assert.ok(goalWorker.includes('try { return goals.claimDispatch(claimInput); }'),
       'the Goal claim is the fenced receipt apply callback');
+    assert.ok(goalWorker.includes('goalDispatchBlockedError(result)'),
+      'a GoalService dispatch block is rethrown from its committed receipt sentinel (SW-608 W572-O2)');
     assert.ok(v7Runtime.includes('createWatchdogRecoveryRuntime(db, { now: clock })'),
       'v7Runtime builds the adapter over its own db + injected clock');
     assert.ok(/return \{[\s\S]*\bwatchdogRecovery,/.test(v7Runtime), 'v7Runtime exposes watchdogRecovery');
@@ -1253,19 +1256,14 @@ test('W572 C11: negative controls — unwired runtime has no checkpoint/table/st
 }));
 
 // ---------------------------------------------------------------------------
-// W572-O1 (LOW observation, asserted so it stays reproducible) — the abandon
-// reaper is deliberately unfenced: abandonPromptRecovery() takes only a run id
-// and a reason and closes the current open checkpoint with the *persisted*
-// epoch and workerId:null. It does not compare the open checkpoint's attempt
-// with the blocked attempt. Therefore a later admission-blocked attempt can
-// close a still-live earlier attempt's open checkpoint (state.attempt 2 is
-// "earlier" but its worker is still running inside innerWorker); that worker's
-// real completion is then refused with checkpoint-closed.
-//
-// This is a concurrency/ownership gap in the abandon path only (the fenced
-// effect/terminal paths are correct). No source was edited by this validation.
+// W572-O1 regression (fixed by SW-608): abandonPromptRecovery() now requires
+// an ownership + fence guard (expectedAttempt / expectedWorkerId /
+// expectedCheckpointId / expectedEpoch) and refuses to close a checkpoint
+// owned by another attempt. A later admission-blocked attempt can no longer
+// close a still-live attempt's open checkpoint (state.attempt 2, owner
+// owner_live_b#2); the live worker's real completion is recorded.
 // ---------------------------------------------------------------------------
-test('W572 O1 (LOW): unfenced abandonPromptRecovery can close a still-live attempt checkpoint when a later attempt is admission-blocked', () => withTempDb(async ({ dbPath }) => {
+test('W572 O1 regression: guarded abandon cannot close a still-live attempt checkpoint when a later attempt is admission-blocked; the live attempt completes', () => withTempDb(async ({ dbPath }) => {
   const clock = { value: BASE };
   const db = openDb(dbPath);
   try {
@@ -1311,21 +1309,26 @@ test('W572 O1 (LOW): unfenced abandonPromptRecovery can close a still-live attem
     assert.equal(blocked.status, 'blocked');
     assert.equal(innerCalls, 0);
     const afterAbandon = checkpointRow(db, fences[0].runId);
-    assert.equal(afterAbandon.fence_epoch, 1, 'abandon does not advance the fencing epoch');
+    assert.equal(afterAbandon.fence_epoch, 1, 'the refused abandon does not advance the fencing epoch');
     assert.equal(afterAbandon.owner_worker, 'owner_live_b#2', 'the live owner is still recorded');
-    assert.equal(afterAbandon.status, 'lost', 'OBSERVATION: the blocked non-owner closed the live checkpoint');
-    assert.deepEqual(JSON.parse(afterAbandon.result_json), { reason: 'lifecycle admission blocked: lifecycle/lease-stale' });
+    assert.equal(afterAbandon.status, 'open', 'FIXED: the blocked non-owner did not close the live checkpoint');
+    assert.equal(afterAbandon.result_json, null, 'no loss result was written by the mismatched abandon');
+    assert.equal(afterAbandon.completed_at, null);
+    assert.equal(JSON.parse(afterAbandon.state_json).attempt, 2);
+    assert.equal(checkpointRows(db, runId).length, 1, 'no new generation is opened by a refused admission');
 
-    // The live worker's genuine success can no longer be recorded.
+    // The live worker's genuine success is still recorded on its own fence.
     releaseB();
     const lateOutcome = await pendingB;
     assert.equal(lateOutcome.status, 'completed');
     const finalRow = checkpointRow(db, fences[0].runId);
-    assert.equal(finalRow.status, 'lost', 'OBSERVATION: the live worker completion was refused with checkpoint-closed');
+    assert.equal(finalRow.status, 'completed', 'FIXED: the live worker completion was accepted');
+    assert.equal(finalRow.fence_epoch, 1);
+    assert.equal(finalRow.owner_worker, 'owner_live_b#2');
+    assert.ok(finalRow.completed_at !== null);
     const steps = readSteps(db, runId);
-    assert.ok(steps.some((step) => step.label === 'Watchdog recovery'
-      && step.detail.includes('terminal outcome not recorded')
-      && step.detail.includes('checkpoint-closed')));
+    assert.equal(steps.some((step) => step.detail.includes('terminal outcome not recorded')), false,
+      'no checkpoint-closed refusal is logged for the live worker');
     assert.equal(harnessB.counters.claims, 1);
   } finally {
     try { db.close(); } catch { /* ignore */ }
@@ -1453,17 +1456,16 @@ test('W572 C12: real GoalService claim is atomic with its fenced receipt — rec
 }));
 
 // ---------------------------------------------------------------------------
-// W572-O2 (LOW observation, asserted with the REAL GoalService + real
-// migrations) — GoalService.claimDispatch writes a durable `dispatch_blocked`
-// goal/audit event BEFORE it throws GoalError. Inside the new fenced receipt
-// transaction that throw rolls the whole transaction back, so the goal's
-// dispatch_blocked audit event disappears (the worker's own `Goal gate` step
-// still records the block). Called directly (pre-wiring behavior / outside an
-// outer transaction) the same call leaves exactly one dispatch_blocked event.
-//
-// No source was edited by this validation.
+// W572-O2 low-level control (fixed at the worker seam by SW-608) — this direct
+// commitPromptEffect call still proves the receipt primitive's atomicity: an
+// apply callback that THROWS rolls the whole transaction back, including the
+// GoalService `dispatch_blocked` event written before GoalError. The worker no
+// longer lets a `goals/dispatch-blocked` throw escape its apply callback: it
+// returns a serializable blocked sentinel so the event + an idempotent receipt
+// commit together (see the SW-608 O2 regression). Called directly (pre-wiring
+// behavior / outside an outer transaction) the same claim leaves one event.
 // ---------------------------------------------------------------------------
-test('W572 O2 (LOW): fenced receipt rollback drops GoalService dispatch_blocked audit events (real GoalService, real migrations); direct pre-wiring claim keeps the event', () => withTempDb(async ({ dir }) => {
+test('W572 O2 control: a throwing receipt apply still rolls back the GoalService dispatch_blocked event (receipt atomicity preserved); direct claim keeps the event — worker sentinel covered by SW-608 O2', () => withTempDb(async ({ dir }) => {
   const { db, goals } = openRealGoalFixture(dir, 'w572-goals-full.db');
   try {
     const goalId = createValidationGoal(goals, {

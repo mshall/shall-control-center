@@ -532,15 +532,16 @@ test('SW-568 a late old worker after a newer owner resumed: outcome still return
   }
 }));
 
-test('SW-568 worker admission block after an earlier open checkpoint calls reportLost (abandon), not leaving it silently open', () => withTempDb(async ({ dbPath }) => {
+test('SW-568/W572-O1 worker admission block abandons only an ownership-matching open checkpoint (reportLost), never a live other-owner checkpoint', () => withTempDb(async ({ dbPath }) => {
   const clock = { value: BASE };
   const db = openDb(dbPath);
   try {
     const runId = 'pr_w568_worker_abandon';
-    insertRun(db, runId, { attempts: 1 });
+    insertRun(db, runId, { attempts: 2 });
     const runtime = createV7Runtime({ db, now: () => clock.value });
-    // An earlier attempt left an OPEN checkpoint behind.
-    const opened = runtime.watchdogRecovery.beginPromptDispatch({ id: runId, attempts: 1, mode: 'execute', project_id: 'project_w568' }, { workerId: 'earlier-worker' });
+    // This attempt owns an OPEN checkpoint (same attempt + worker id as the
+    // blocked invocation below), so the ownership-guarded abandon may close it.
+    const opened = runtime.watchdogRecovery.beginPromptDispatch({ id: runId, attempts: 2, mode: 'execute', project_id: 'project_w568' }, { workerId: 'owner_abandon#2' });
     assert.equal(opened.fence.epoch, 1);
 
     const harness = makeHarness({
