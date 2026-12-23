@@ -1,18 +1,22 @@
 {
   "schema": "shall.v10.r04ScenarioEvidenceTraceability.v1",
   "kind": "v10-r04-scenario-evidence-traceability",
-  "title": "V10 R04 (P0-03) — per-scenario evidence traceability audit of the 68 permission-rehearsal scenarios",
-  "task": "SW-385/R04",
+  "title": "V10 R04 (P0-03) — per-scenario evidence traceability audit of the 68 permission-rehearsal scenarios (refreshed at 3f8665b)",
+  "task": "SW-390/R04",
   "auditOnly": true,
   "sourceEdits": 0,
   "liveTestAuthorized": false,
   "asOf": "2026-12-23",
   "base": {
-    "branch": "swarm/v10-r04-scenario-evidence-traceability",
-    "commit": "945f81d3729e34020c7fa163b8f832517f2af7a5",
-    "commitShort": "945f81d",
-    "mainTipObserved": "3c1b20ae7e9f1f24330c7bfdcaddb2c599c37e08",
-    "mainAheadBy": 6
+    "branch": "swarm/v10-r04-traceability-refresh",
+    "commit": "3f8665bff4e13925f3508bb6cd037574b127a5c4",
+    "commitShort": "3f8665b",
+    "mainTipObserved": "53f860b19d0ff3cbaef052a324594d66c1c0cec8",
+    "mainAheadBy": 6,
+    "assignedBase": "3f8665bff4e13925f3508bb6cd037574b127a5c4",
+    "previousAuditBase": "945f81d3729e34020c7fa163b8f832517f2af7a5",
+    "previousAuditBaseShort": "945f81d",
+    "previousMainAheadBy": 6
   },
   "catalog": {
     "file": "packages/shall-product/src/permissionRehearsal.js",
@@ -493,6 +497,166 @@
       "testName": "V7 mobile transport live E2E — 390×844 phone page: claim → desktop confirm → paired session → prompt receipt → offline queue → emergency stop → revoke",
       "optIn": true,
       "note": "OPT-IN real Chromium 390x844 phone page E2E over a temp runtime: NOT run by this audit and NOT a scoped R04 live observation."
+    },
+    {
+      "id": "EV-W374-PROPOSAL",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "testName": "V7.1 P0-03 independent permission matrix: manual proposal create/list/decide approve_once → one local execution; consumed once; reject cancels; expired proposals never execute",
+      "note": "w374 test 2 runtime fixture: manual permission proposal approve_once -> one local execution; consume-once blocks replay; reject cancels; expired proposal never runs; zero extra calls."
+    },
+    {
+      "id": "EV-W374-APPROVAL",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "testName": "V7.1 P0-03 independent permission matrix: policy approval is bound to the exact operation digest — stale, revoked, expired, consumed and wrong-digest approvals all have zero effect",
+      "note": "w374 test 3 runtime fixture: policy approval bound to the exact operation digest; stale (queue edit), wrong-digest, revoked, expired and consumed approvals have zero effect; a fresh exact approval runs once."
+    },
+    {
+      "id": "EV-W374-GRANTS",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "testName": "V7.1 P0-03 independent permission matrix: Full Admin grants are required, scoped, expiring, revocable, revoke-all works and revoked grants stop queued work with zero dispatch",
+      "note": "w374 test 4 runtime fixture: Full Admin grants required/scoped/expiring/revocable; revoke stops queued work with zero dispatch; revoke-all; audit."
+    },
+    {
+      "id": "EV-W374-REMOTE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "testName": "V7.1 P0-03 independent permission matrix: external remote dispatch needs BOTH an exact policy approval and an exact egress approval; wrong scope/expired/revoked/confidential/localOnly deny with zero provider calls",
+      "note": "w374 test 5 runtime fixture: external remote requires exact policy + egress approvals; wrong digest/destination/classification/channel, expired, revoked, confidential and localOnly deny with zero provider calls; exact pair allows one call; content-free ledger."
+    },
+    {
+      "id": "EV-W374-DIRECT",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "testName": "V7.1 P0-03 independent permission matrix: direct /api/v1/execute boundary blocks confidential / localOnly / execute-deny before any provider side effect and allows one approved remote run",
+      "note": "w374 test 6 runtime fixture: direct /api/v1/execute denies confidential/localOnly/execute-deny before provider effects; exact egress approval allows one run; read prompt allowed under execute-deny; read-deny does not block execute."
+    },
+    {
+      "id": "EV-W374-STOP",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "testName": "V7.1 P0-03 independent permission matrix DEFECT W374-D1: global pause blocks prompt admission and retry; a fresh digest-bound resume releases; sibling direct /api/v1/execute cannot bypass the stop barrier",
+      "note": "w374 test 7 runtime fixture (historic W374-D1 name, now PASS after w377): global pause blocks prompt admission/retry/queued claim; direct execute returns 409 stop/claim-revoked with zero provider calls and zero context/checkpoint/dispatch audit; fresh digest resume restores."
+    },
+    {
+      "id": "EV-W374-CONTENTFREE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "testName": "V7.1 P0-03 independent permission matrix: permission audit, policy/egress state, ledger and stop ledger stay content-free for prompt text markers",
+      "note": "w374 test 8 runtime fixture: permission audit, policy/egress/stop state and ledgers stay content-free for a unique prompt marker (manual proposal payload is the documented owner-reviewed exception)."
+    },
+    {
+      "id": "EV-W377-CAP",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute: with unified spending ON a 1-minor cap denies before the runner with zero effects and a content-free spending audit row",
+      "note": "w377 test 1 runtime fixture: unified spending ON, 1-minor cap denies direct execute 403 budget_exceeded before the runner; zero runner calls, zero execution/context/checkpoint rows, content-free v7.admission_blocked audit; budget untouched."
+    },
+    {
+      "id": "EV-W377-SETTLE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute: reserves before the runner, settles once at the measured actual (released hold unused) and a settled execution-id replay never runs or charges again",
+      "note": "w377 test 2 runtime fixture: reserves once, settles measured 25 vs 60 estimate with unused hold released; settled execution-id replay refused spending_already_settled with zero extra runner calls or charge."
+    },
+    {
+      "id": "EV-W377-RELEASE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute: a failed runner releases the whole reservation without inventing usage, and replaying that identity is refused with zero runner calls",
+      "note": "w377 test 3 runtime fixture: failed runner releases the whole reservation without inventing usage; replay refused with zero runner calls."
+    },
+    {
+      "id": "EV-W377-INFLIGHT",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute: a concurrent dispatch of the same execution context is refused in flight; exactly one runner call and one estimated settlement",
+      "note": "w377 test 4 runtime fixture: concurrent same-context dispatch blocked spending_already_in_flight; exactly one runner call and one estimated settlement; late replay refused."
+    },
+    {
+      "id": "EV-W377-FACADE-CAP",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute (facade ON): the boundary reserve denies a 1-minor cap before executor.dispatch with zero effects",
+      "note": "w377 test 5 runtime fixture (facade ON): boundary reserve denies 1-minor cap before executor.dispatch, 403 budget_exceeded, zero execution effects, zero authority calls, content-free denial audit."
+    },
+    {
+      "id": "EV-W377-FACADE-SETTLE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute (facade ON): authorizeDirectExecute reserves once, the executor reuses it and settles measured once, and a settled facade replay is refused",
+      "note": "w377 test 6 runtime fixture (facade ON): after the exact egress approval the authority reserves once, the executor reuses it and settles measured 25 once; settled facade replay refused."
+    },
+    {
+      "id": "EV-W377-NOESTIMATE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute: with unified spending ON and no bounded server-side estimate the dispatch fails closed as unpriced_charge_blocked with zero runner calls",
+      "note": "w377 test 7 runtime fixture: no bounded server-side estimate fails closed 403 unpriced_charge_blocked with zero runner/context/checkpoint effects and audited."
+    },
+    {
+      "id": "EV-W377-QUARANTINE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute: an outstanding reservation expires, quarantines to unknown (null, never zero), blocks a new direct execution until owner resolve, and the quarantined identity is refused",
+      "note": "w377 test 8 runtime fixture: outstanding direct reservation expires; quarantine -> unknown (amount null, never zero); new direct execute blocked unresolved_unknown_cost until owner resolve; quarantined identity refused."
+    },
+    {
+      "id": "EV-W377-LEGACY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute: a pre-existing legacy budget limit fails closed with legacy_budget_limit_unmigrated when unified turns ON, and removal allows one guarded dispatch",
+      "note": "w377 test 9 runtime fixture: pre-existing legacy budget limit fails closed legacy_budget_limit_unmigrated when unified turns ON; removing it allows one guarded dispatch and estimated usage."
+    },
+    {
+      "id": "EV-W377-OFF",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "SW-377 direct execute: with unified spending OFF the legacy path still dispatches once and creates no unified state row, reservation or spending audit",
+      "note": "w377 test 10 runtime fixture: with unified spending OFF the legacy path dispatches once; no unified state row, reservation or spending audit (default OFF unchanged)."
+    },
+    {
+      "id": "EV-W377-STOP-PROJECT",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "W374-D1 direct execute: a project-scoped pause blocks admission with stop/claim-revoked before any effect (another project is unaffected) and a fresh-digest resume restores execution",
+      "note": "w377 test 11 runtime fixture: project-scoped pause denies direct execute 409 stop/claim-revoked before any effect (runner 0; zero execution_contexts/checkpoints/dispatch audits); another project unaffected; resume restores."
+    },
+    {
+      "id": "EV-W377-STOP-SCOPES",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "W374-D1 direct execute: drain/workspace, pause/account and agent scopes all block admission (claim scope from the work item and execution context) until resume",
+      "note": "w377 test 12 runtime fixture: drain/workspace, pause/account and pause/agent barriers deny direct execute 409 stop/claim-revoked; claim scope is project+workspace+account+agent; after each resume one run."
+    },
+    {
+      "id": "EV-W377-STOP-EMERGENCY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+      "testName": "W374-D1 direct execute: emergency cancels an in-flight direct execution cooperatively (registered task, acknowledged signal, cancelled outcome) and resume permits a later run",
+      "note": "w377 test 13 runtime fixture: emergency cancels an in-flight direct execution cooperatively (registered execution:<id> task, acknowledged AbortSignal, 409 cancelled outcome); new execute blocked until resume."
     }
   ],
   "scenarios": [
@@ -510,12 +674,13 @@
       "liveRequired": true,
       "livePassed": false,
       "liveStatus": "not_run_not_authorized",
-      "coverage": "pure_unit_only",
+      "coverage": "runtime_fixture",
       "matchStrength": "direct",
       "evidenceRefs": [
-        "EV-ROLE-MATRIX"
+        "EV-ROLE-MATRIX",
+        "EV-W374-DIRECT"
       ],
-      "note": "Pure role-matrix unit test: owner read allowed. No runtime role-capability route test."
+      "note": "Runtime fixture: w374 test 6 admits a read prompt as the real bootstrap owner (org_owner -> executionPolicy owner role) with decision allow (action read) under an execute-deny rule. Pure role-matrix test still asserts owner read allowed. Fixture only, not live."
     },
     {
       "scenarioId": "role.owner.author.allow",
@@ -554,12 +719,13 @@
       "liveRequired": true,
       "livePassed": false,
       "liveStatus": "not_run_not_authorized",
-      "coverage": "pure_unit_only",
+      "coverage": "runtime_fixture",
       "matchStrength": "direct",
       "evidenceRefs": [
-        "EV-ROLE-MATRIX"
+        "EV-ROLE-MATRIX",
+        "EV-W374-DIRECT"
       ],
-      "note": "Pure role-matrix unit test: owner execute allowed. No runtime role-capability route test."
+      "note": "Runtime fixture: w374 test 6 allows an approved owner direct execute (and a read-deny rule does not block action=execute); w377 test 2 completes an owner direct execute and settles measured cost once. Pure role matrix asserts owner execute allowed. Fixture only, not live."
     },
     {
       "scenarioId": "role.owner.external.allow",
@@ -581,7 +747,7 @@
       "evidenceRefs": [
         "EV-ROLE-MATRIX"
       ],
-      "note": "PARTIAL: the pure role test does not assert the external category directly for owner; only the action/category table covers publish/send_message/export_remote. No runtime role test."
+      "note": "PARTIAL: the pure role test does not assert the external category directly for owner; only the action/category table covers publish/send_message/export_remote. w374 external remote dispatch runs action=execute (executionActionForMode), not the executionPolicy external category, so it is not mapped here. No runtime role test for external."
     },
     {
       "scenarioId": "role.owner.deploy.allow",
@@ -1386,9 +1552,10 @@
       "evidenceRefs": [
         "EV-POLICY-GRANT",
         "EV-BOUNDARY-GRANT",
-        "EV-MODEL-REVOKE"
+        "EV-MODEL-REVOKE",
+        "EV-W374-GRANTS"
       ],
-      "note": "Runtime harnesses: revoked scoped grant blocks queued prompt at claim with grant_revoked and zero model calls; revoking Full Admin Access mid-turn aborts the turn; boundary revalidation blocks queued work/retry on revoked grant."
+      "note": "Runtime harnesses: revoked scoped grant blocks queued prompt at claim with grant_revoked and zero model calls; revoking Full Admin Access mid-turn aborts the turn; boundary revalidation blocks queued work/retry on revoked grant. w374 test 4 adds: Full Admin grants required/scoped/expiring/revocable; revoke stops queued work with zero dispatch; revoke is immediate; revoke-all; aged expiry."
     },
     {
       "scenarioId": "session.expired_mid_run.deny",
@@ -1473,9 +1640,12 @@
         "EV-POLICY-APPROVAL",
         "EV-EGRESS-APPROVAL",
         "EV-BOUNDARY-APPROVALS",
-        "EV-BOUNDARY-EGRESS-APPROVALS"
+        "EV-BOUNDARY-EGRESS-APPROVALS",
+        "EV-W374-PROPOSAL",
+        "EV-W374-APPROVAL",
+        "EV-W374-REMOTE"
       ],
-      "note": "Runtime harnesses: changed operation digest invalidates the policy approval (blocked, zero dispatch); egress digest/destination mismatch approvals denied; independent boundary stale-digest policy and egress approvals cannot run."
+      "note": "Runtime harnesses: changed operation digest invalidates the policy approval (blocked, zero dispatch); egress digest/destination mismatch approvals denied; independent boundary stale-digest policy and egress approvals cannot run. w374 test 3: stale via queue-edit digest, wrong digest, revoked/expired/consumed approvals all zero effect, fresh exact approval runs once; test 2 manual approve_once/consume-once/reject/expired; test 5 exact egress+policy pair allows one call."
     },
     {
       "scenarioId": "provider.unavailable.deny",
@@ -1541,9 +1711,11 @@
       "evidenceRefs": [
         "EV-EGRESS-RETRY",
         "EV-BOUNDARY-SINK",
-        "EV-BOUNDARY-FALLBACK"
+        "EV-BOUNDARY-FALLBACK",
+        "EV-W374-DIRECT",
+        "EV-W374-REMOTE"
       ],
-      "note": "Runtime harnesses: confidential/high/unknown never reach the provider sink on dispatch or retry; retries are re-evaluated on their own channel."
+      "note": "Runtime harnesses: confidential/high/unknown never reach the provider sink on dispatch or retry; retries are re-evaluated on their own channel. w374 test 6: direct execute under default localOnly denies 403 deny_local_only_policy with zero provider calls; test 5 external remote localOnly denies with zero sink calls."
     },
     {
       "scenarioId": "policy.retry.region.deny",
@@ -1586,9 +1758,10 @@
       "evidenceRefs": [
         "EV-SPEND-RETRY",
         "EV-SPEND-CAP",
-        "EV-SPEND-PAID"
+        "EV-SPEND-PAID",
+        "EV-W377-CAP"
       ],
-      "note": "PARTIAL: over-cap claims are denied budget_exceeded; a failed attempt releases its hold and retry is a separately reserved attempt. The exact retry-over-cap combination is not asserted as one scenario."
+      "note": "PARTIAL: over-cap claims are denied budget_exceeded; a failed attempt releases its hold and retry is a separately reserved attempt. w377 test 1 adds a direct-execute 1-minor cap denial budget_exceeded before the runner with zero effects. The exact retry-over-cap alternative is still not asserted as one scenario."
     },
     {
       "scenarioId": "policy.fallback.model.deny",
@@ -1721,9 +1894,12 @@
       "evidenceRefs": [
         "EV-EGRESS-CHANNELS",
         "EV-EGRESS-RETRY",
-        "EV-BOUNDARY-SINK"
+        "EV-BOUNDARY-SINK",
+        "EV-W374-REMOTE",
+        "EV-W374-DIRECT",
+        "EV-W377-CAP"
       ],
-      "note": "Runtime harnesses: every outbound channel denied for confidential data with zero sink calls; confidential/high/unknown never reach the provider sink on dispatch or retry."
+      "note": "Runtime harnesses: every outbound channel denied for confidential data with zero sink calls; confidential/high/unknown never reach the provider sink on dispatch or retry. w374 tests 5/6 deny remote external/direct with zero provider calls; w377 test 1 cap denial reaches zero runner calls."
     },
     {
       "scenarioId": "effect.sensitive_log_blocked.deny",
@@ -1742,9 +1918,11 @@
       "evidenceRefs": [
         "EV-BOUNDARY-CONTENTFREE",
         "EV-UNIFIED-CONTENTFREE",
-        "EV-EGRESS-RETRY"
+        "EV-EGRESS-RETRY",
+        "EV-W374-CONTENTFREE",
+        "EV-W377-CAP"
       ],
-      "note": "Runtime harnesses: no raw secret in ledger/state/log; spending state/receipts/audit stay content-free; egress ledger is content-free."
+      "note": "Runtime harnesses: no raw secret in ledger/state/log; spending state/receipts/audit stay content-free; egress ledger is content-free. w374 test 8 keeps permission audit/policy/egress/stop ledgers content-free; w377 test 1 asserts a content-free v7.admission_blocked spending audit."
     },
     {
       "scenarioId": "effect.paid_call_blocked.deny",
@@ -1763,9 +1941,18 @@
       "evidenceRefs": [
         "EV-SPEND-PAID",
         "EV-SPEND-CAP",
-        "EV-UNIFIED-PAID"
+        "EV-UNIFIED-PAID",
+        "EV-W377-CAP",
+        "EV-W377-SETTLE",
+        "EV-W377-RELEASE",
+        "EV-W377-INFLIGHT",
+        "EV-W377-FACADE-CAP",
+        "EV-W377-FACADE-SETTLE",
+        "EV-W377-NOESTIMATE",
+        "EV-W377-QUARANTINE",
+        "EV-W377-LEGACY"
       ],
-      "note": "Runtime harnesses: paid dispatch needs explicit permission; over-cap/denied prompts never dispatch; paid fallback is never implicit."
+      "note": "Runtime harnesses: paid dispatch needs explicit permission; over-cap/denied prompts never dispatch; paid fallback is never implicit. w377 direct-execute SpendingAuthority: cap/unpriced/quarantine/legacy denials before the runner; reserve once/settle measured/release unused; failed release; in-flight refusal; settled replay refused; facade ON and OFF paths."
     },
     {
       "scenarioId": "effect.background_write_blocked.deny",
@@ -1780,13 +1967,17 @@
       "livePassed": false,
       "liveStatus": "not_run_not_authorized",
       "coverage": "runtime_fixture",
-      "matchStrength": "partial",
+      "matchStrength": "direct",
       "evidenceRefs": [
         "EV-POLICY-RETRY",
         "EV-NIGHTSHIFT-OFF",
-        "EV-FACADE-REVOKE"
+        "EV-FACADE-REVOKE",
+        "EV-W374-STOP",
+        "EV-W377-STOP-PROJECT",
+        "EV-W377-STOP-SCOPES",
+        "EV-W377-STOP-EMERGENCY"
       ],
-      "note": "PARTIAL: denied-at-claim prompts make no worker call; background execution is default OFF; revoked rule blocks queued/retry before dispatch. No runtime test asserts a zero backgroundWrite counter for a denied action."
+      "note": "Runtime fixtures: w374 test 7 and w377 tests 11-12 show an active pause/drain/account/agent barrier denies direct execute with 409 stop/claim-revoked and zero execution_contexts, checkpoints and execution.dispatched audit rows (runner 0). w377 test 13 emergency cancels in flight cooperatively; resume restores. Existing denied-at-claim/revoked-rule evidence remains. Zero background-write counter is not a single named metric; contexts/checkpoints/audits are the asserted writes."
     },
     {
       "scenarioId": "remote.qr_expired.deny",
@@ -1927,13 +2118,13 @@
     "liveRequired": 68,
     "livePassed": 0,
     "byCoverage": {
-      "runtime_fixture": 24,
-      "pure_unit_only": 43,
+      "runtime_fixture": 26,
+      "pure_unit_only": 41,
       "pending": 1
     },
     "byMatch": {
-      "direct": 45,
-      "partial": 22,
+      "direct": 46,
+      "partial": 21,
       "none": 1
     },
     "byExpectedOutcome": {
@@ -1952,17 +2143,17 @@
       "effect": 4,
       "remote": 6
     },
-    "evidenceEntries": 57,
+    "evidenceEntries": 77,
     "evidenceLevels": {
-      "runtime": 54,
+      "runtime": 74,
       "pure_unit": 3
     },
     "evidenceKinds": {
-      "fixture": 57,
+      "fixture": 77,
       "live": 0
     },
-    "scenarioEvidenceRefs": 113,
-    "citedEvidenceEntries": 35,
+    "scenarioEvidenceRefs": 140,
+    "citedEvidenceEntries": 54,
     "gaps": 12,
     "highRiskAreas": 10
   },
@@ -2015,12 +2206,10 @@
     {
       "id": "GAP-03",
       "severity": "high",
-      "title": "owner/editor/viewer capabilities are pure-only",
-      "detail": "All 24 role-scenario rows cite only the pure executionPolicy role-matrix test. Runtime maps prompt mode to read/execute actions only; no runtime test uses editor/viewer membership; deploy/destroy/spend/govern categories have no runtime route exercise.",
+      "title": "22 owner/editor/viewer capabilities remain pure-only after 2 owner rows gain runtime fixtures",
+      "detail": "At refresh, 2 of the 24 owner/editor/viewer role rows (role.owner.observe.allow, role.owner.execute.allow) now cite w374 runtime fixtures where the real bootstrap owner (org_owner -> executionPolicy owner role) is allowed; runtime prompt modes map only to read/execute. The remaining 22 rows cite only the pure executionPolicy role-matrix test: no runtime test drives editor/viewer membership through the role gate; the external category has no runtime action use; deploy/destroy/spend/govern categories have no runtime route exercise (w377 spending authority is not the executionPolicy spend role capability).",
       "scenarioIds": [
-        "role.owner.observe.allow",
         "role.owner.author.allow",
-        "role.owner.execute.allow",
         "role.owner.external.allow",
         "role.owner.deploy.allow",
         "role.owner.destroy.allow",
@@ -2104,10 +2293,13 @@
     },
     {
       "id": "GAP-12",
-      "severity": "high",
-      "title": "base 945f81d is 6 commits behind main",
-      "detail": "main is 3c1b20a; it contains the w374 permission matrix merge (d11033e) and w377 fix (91b8b6a) plus w378 release validation. Those evidence files do not exist at this base and are not counted. Re-audit after integration.",
-      "scenarioIds": []
+      "severity": "medium",
+      "title": "W374-D1 is fixed, but W374-F2/O1/O2/O3 remain open and direct execute has no catalog scenario",
+      "detail": "At base 3f8665b w374 is 10/10 and w377 is 13/13: W374-D1 (direct execute bypassed a stop barrier) is FIXED by w377 (EV-W377-STOP-* and now-passing EV-W374-STOP). Still open/observed: W374-F2 (execute-deny also blocks permission-admin revoke/revoke-all/proposal reject; w374 test 9), W374-O1 (egress approvals are not consume-once; w374 test 5), W374-O2 (policy approval is consumed before the egress denial; w374 test 5), W374-O3 (PermissionService wall clock, not injected v7Now; w374 test 10). The 68-scenario catalog has no direct-execute, stop-barrier or spending-authority scenario; those new w377 fixtures are mapped only to adjacent effect.* rows.",
+      "scenarioIds": [
+        "effect.background_write_blocked.deny",
+        "effect.paid_call_blocked.deny"
+      ]
     }
   ],
   "highRiskAreas": [
@@ -2126,7 +2318,7 @@
         "EV-NIGHTSHIFT-APPROVAL",
         "EV-NIGHTSHIFT-SESSION"
       ],
-      "assessment": "No R04 catalog scenario names night shift/unattended execution; only effect.background_write_blocked.deny is adjacent and it is partial. Extensive runtime fixture tests exist for night shift (session stop/expiry, approvals, budget cap, default OFF, unattended six-protection fail-closed). The 68-scenario rehearsal would not exercise them."
+      "assessment": "No R04 catalog scenario names night shift/unattended execution; only effect.background_write_blocked.deny is adjacent (it now has direct stop-barrier/direct-execute fixture evidence but does not name night shift). Extensive runtime fixture tests exist for night shift (session stop/expiry, approvals, budget cap, default OFF, unattended six-protection fail-closed). The 68-scenario rehearsal would not exercise them."
     },
     {
       "id": "HR-02",
@@ -2216,13 +2408,15 @@
       "inCatalog": true,
       "catalogScenarioIds": [
         "role.owner.observe.allow",
+        "role.owner.execute.allow",
         "role.editor.observe.allow",
         "role.viewer.observe.allow"
       ],
       "evidenceRefs": [
-        "EV-ROLE-MATRIX"
+        "EV-ROLE-MATRIX",
+        "EV-W374-DIRECT"
       ],
-      "assessment": "All 24 owner/editor/viewer capability scenarios have pure executionPolicy unit evidence only. Runtime maps prompt mode only to read/execute actions (executionActionForMode) and no runtime test drives an editor/viewer membership through the role gate; deploy/destroy/spend/govern categories have no runtime route exercise."
+      "assessment": "At base 3f8665b two owner rows have runtime fixture evidence from w374: role.owner.observe.allow (owner read prompt allowed, action=read) and role.owner.execute.allow (approved owner direct execute allowed, action=execute). The other 22 owner/editor/viewer capability scenarios cite only the pure executionPolicy.test.js role matrix. No runtime test drives editor/viewer membership through the role gate; runtime prompt modes map only read/execute so the external category has no runtime action use; deploy/destroy/spend/govern categories have no runtime route exercise; w377 spending authority is not the executionPolicy spend role capability."
     },
     {
       "id": "HR-08",
@@ -2252,68 +2446,122 @@
       "evidenceRefs": [
         "EV-FACADE-REVOKE",
         "EV-POLICY-GRANT",
-        "EV-EGRESS-RETRY"
+        "EV-EGRESS-RETRY",
+        "EV-W377-OFF"
       ],
-      "assessment": "Runtime fixture evidence mostly runs with SHALL_V7_EXECUTION_POLICY=1 / SHALL_V7_EGRESS_ENFORCEMENT=1 / SHALL_V7_BOUNDARY_FACADE=1 opt-in flags. With flags at default OFF those gates are pass-through; a passing fixture test does not mean enforcement is on by default."
+      "assessment": "w374 runs with v7BoundaryFacade true (execution policy + unified spending + egress ON); w377 covers unified spending ON and OFF (its test 10 shows OFF uses the legacy path with no unified state). Runtime fixture evidence mostly runs with SHALL_V7_EXECUTION_POLICY=1 / SHALL_V7_EGRESS_ENFORCEMENT=1 / SHALL_V7_BOUNDARY_FACADE=1. With flags at default OFF those gates are pass-through; a passing fixture test does not mean enforcement is on by default."
     },
     {
       "id": "HR-10",
       "area": "post-base-main-advance",
-      "severity": "high",
+      "severity": "medium",
       "inCatalog": false,
       "catalogScenarioIds": [],
       "evidenceRefs": [],
-      "assessment": "main advanced 6 commits after this base (945f81d). It now includes the merged w374 runtime permission-matrix validation (d11033e, 9 pass + 1 stale-red fixed by w377) and w377 direct-execute spending/stop fix (91b8b6a). Those files are not in this branch and are not counted; re-audit on the integrated candidate."
+      "assessment": "Refresh at SW-390 is anchored to the assigned base 3f8665b. While the refresh ran, main was observed at 53f860b (+6 commits: SW-382 plugin health validation, SW-383 project graph adapter, SW-384 stop-control UI a11y). Their new tests are not R04 scenario-bound fixture evidence (plugin-health, project-graph, opt-in stop UI a11y) and are not counted. W374 and W377 are ancestors of 3f8665b and are counted. Re-check the tip after integration."
     }
   ],
   "outOfBaseEvidence": {
-    "note": "Read during the audit but NOT present at base 945f81d; excluded from evidenceIndex, scenarios and all counts.",
-    "entries": [
-      {
-        "id": "OUT-W374",
-        "branch": "swarm/v7-p003-runtime-permission-matrix",
-        "commit": "1d851694b241b9509fdb288bf3b64d41f2d3cf39",
-        "base": "15de615",
-        "files": [
-          "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
-          "docs/implementation/workstreams/v7-p003-runtime-permission-matrix.md",
-          "reports/evidence/v7-p003-runtime-permission-matrix-2026-12-23.json"
-        ],
-        "outcome": "Independent FIXTURE_TESTED permission matrix: 10 tests, 9 pass / 1 fail (W374-D1 High: direct /api/v1/execute bypassed the global stop/pause barrier); W374-F2 Medium (execute-deny blocks permission admin), W374-O1/O2/O3. Not merged into 945f81d."
-      },
-      {
-        "id": "OUT-W377",
-        "branch": "main (91b8b6a / fa22e04)",
-        "commit": "91b8b6ac3bdb929a7f4df82e94a156b62bf30852",
-        "files": [
-          "apps/local-runtime/test/v7-direct-execute-spending.test.js",
-          "docs/implementation/workstreams/v7-direct-execute-spending.md"
-        ],
-        "outcome": "Fixes W370-F1/F2 and W374-D1 (direct execute unified spending + stop-control admission). main-only; not in this base."
-      },
-      {
-        "id": "OUT-MAIN-MERGE-d11033e",
-        "branch": "main",
-        "commit": "d11033ef1f995a0b3ca898ce657e01b2e99b515b",
-        "outcome": "Merge of w374 permission-matrix validation onto main; commit message says W374-D1 is already fixed by w377 and the red test is stale. Not in this base."
-      }
-    ],
-    "mainOnlyCommits": [
-      "3c1b20ae7e9f1f24330c7bfdcaddb2c599c37e08",
-      "d11033ef1f995a0b3ca898ce657e01b2e99b515b",
-      "a5bafd41f58bf76c89468db26ad67a819a97fd97",
-      "91b8b6ac3bdb929a7f4df82e94a156b62bf30852",
-      "fa22e04812b1a62cd8190bdee65f25b9dc85a830",
-      "1d851694b241b9509fdb288bf3b64d41f2d3cf39"
-    ]
+    "note": "Refresh at 3f8665b: the previously out-of-base w374/w377 evidence is merged into the base and is now counted via EV-W374-*/EV-W377-*. Nothing out of base is counted; no live evidence exists.",
+    "entries": [],
+    "mainOnlyCommits": []
   },
   "limits": [
-    "Audit only: no source/test/product file edited besides three NEW files (this evidence JSON, its doc, its test). No live test authorization was issued or implied.",
-    "Evidence refs are validated for file existence and literal test-name presence at base 945f81d; the audit did not re-execute those tests.",
+    "Audit/refresh only: no source/product file edited; the only changes are these three existing SW-385 audit files (matrix JSON, doc, traceability test). No live test authorization was issued or implied.",
+    "Evidence refs are validated for file existence and literal test-name presence at base 3f8665b; the traceability test does not re-execute the cited runtime tests. The refresh separately ran w374 (10/10) and w377 (13/13) once (see refresh.integratedUpstream).",
     "Intent-level mapping is a review judgment. The runtime does not import permissionRehearsal and emits different reason-code vocabulary; no scenario-id-labelled runtime rehearsal report exists.",
     "Counts are catalog counts, not a coverage score: runtime_fixture means a synthetic harness test exercises the intent, not that the scenario passed or is live-verified.",
-    "This matrix is anchored to base 945f81d. main advanced 6 commits after it; results are stale for main and must be re-audited on the integrated candidate."
+    "Anchored to assigned base 3f8665b. main was observed at 53f860b (+6 commits: SW-382 plugin health, SW-383 project graph, SW-384 stop-control UI a11y) during the refresh; those add no R04 scenario-bound fixture evidence and are not counted. Re-check after integration.",
+    "w374 test 7 keeps its historic \"DEFECT W374-D1\" test name; its assertions now pass at this base because w377 fixed the defect. The w374 test file was not renamed or edited (out of scope).",
+    "W374-F2/O1/O2/O3 remain open or observed. Direct execute stop/spending/approval coverage is mapped only to adjacent scenarios (effect.*, approval.*, grant.*, role.owner.*) because the 68-scenario catalog has no direct-execute, stop-barrier or spending-authority scenario."
   ],
-  "auditDecision": "R04 traceability audit complete at base 945f81d: all 68 catalog scenarios mapped once; 24 runtime_fixture (synthetic, 0 live passed), 43 pure_unit_only, 1 pending; 0 live passed; 0 live authorizations (none issued); R04 NOT qualified, live tests NOT authorized.",
-  "matrixDigest": "sha256:c8b314f51818207a79ee790edc1f43b4fe8dfc4dbfff7c95ea9d0ab38af5ab73"
+  "auditDecision": "R04 traceability audit refreshed at base 3f8665b (SW-390/R04 refresh of SW-385/R04): all 68 catalog scenarios mapped once; 27 runtime_fixture (synthetic, 0 live passed), 40 pure_unit_only, 1 pending; 0 live passed; 0 live authorizations (none issued); w374 10/10 and w377 13/13 fixture suites are now counted; R04 NOT qualified, live tests NOT authorized.",
+  "matrixDigest": "sha256:07a8af01f4c39d20cbe4a5980998ff671be9c3df5eb7bd67cfce16df70f0d71a",
+  "previousTask": "SW-385/R04",
+  "refresh": {
+    "task": "SW-390/R04",
+    "previousTask": "SW-385/R04",
+    "scope": "refresh of the three existing SW-385 audit files only: test, doc and this matrix; no source edits",
+    "previousBaseCommit": "945f81d3729e34020c7fa163b8f832517f2af7a5",
+    "previousBaseShort": "945f81d",
+    "previousMainAheadBy": 6,
+    "assignedBaseCommit": "3f8665bff4e13925f3508bb6cd037574b127a5c4",
+    "observedMainTip": "53f860b19d0ff3cbaef052a324594d66c1c0cec8",
+    "observedMainAheadBy": 6,
+    "integratedUpstream": [
+      {
+        "id": "UP-W374",
+        "task": "SW-374 / P0-03 / R04",
+        "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+        "mergedAt": "d11033ef1f995a0b3ca898ce657e01b2e99b515b",
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+        "result": "10/10 pass in this refresh; W374-D1 fix verified. The test title still contains the historic \"DEFECT W374-D1\" label but its assertions now pass.",
+        "mappedEvidenceIds": [
+          "EV-W374-PROPOSAL",
+          "EV-W374-APPROVAL",
+          "EV-W374-GRANTS",
+          "EV-W374-REMOTE",
+          "EV-W374-DIRECT",
+          "EV-W374-STOP",
+          "EV-W374-CONTENTFREE"
+        ]
+      },
+      {
+        "id": "UP-W377",
+        "task": "SW-377 / P0-04",
+        "file": "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+        "mergedAt": "91b8b6ac3bdb929a7f4df82e94a156b62bf30852",
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-direct-execute-spending.test.js",
+        "result": "13/13 pass in this refresh; direct-execute unified spending and stop-control admission contracts verified.",
+        "mappedEvidenceIds": [
+          "EV-W377-CAP",
+          "EV-W377-SETTLE",
+          "EV-W377-RELEASE",
+          "EV-W377-INFLIGHT",
+          "EV-W377-FACADE-CAP",
+          "EV-W377-FACADE-SETTLE",
+          "EV-W377-NOESTIMATE",
+          "EV-W377-QUARANTINE",
+          "EV-W377-LEGACY",
+          "EV-W377-OFF",
+          "EV-W377-STOP-PROJECT",
+          "EV-W377-STOP-SCOPES",
+          "EV-W377-STOP-EMERGENCY"
+        ]
+      }
+    ],
+    "upstreamFindings": {
+      "W374-D1": "FIXED by w377 (fa22e04 / merge 91b8b6a); verified by w377 tests 11-13 and by w374 test 7 now passing as part of 10/10.",
+      "W374-F2": "OPEN observation: an execute-deny rule also blocks permission-admin revoke/revoke-all/proposal reject (w374 test 9 passes as a characterization). No catalog scenario covers permission-admin safety routes.",
+      "W374-O1": "OPEN gap: egress approvals are not consume-once (w374 test 5).",
+      "W374-O2": "OPEN limit: policy approval is consumed before the egress gate denies (w374 test 5).",
+      "W374-O3": "OPEN gap: PermissionService uses its own wall clock, not injected v7Now (w374 test 10)."
+    },
+    "unmappedReviewed": [
+      {
+        "id": "UP-W374-1",
+        "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+        "testIndex": 1,
+        "reason": "auth-gate 401/403/404 matrix for owner/non-owner/signed-out; no R04 scenario names authentication or non-owner access. session.expired_mid_run is about expiry mid-run and account.changed_mid_run about an account change, neither asserted here."
+      },
+      {
+        "id": "UP-W374-9",
+        "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+        "testIndex": 9,
+        "reason": "W374-F2 gap observation (execute-deny also blocks grant revoke / revoke-all / proposal reject); no scenario asserts permission-admin safety routes; recorded in GAP-12."
+      },
+      {
+        "id": "UP-W374-10",
+        "file": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+        "testIndex": 10,
+        "reason": "W374-O3 gap observation (PermissionService wall clock vs injected v7Now); recorded in GAP-12."
+      }
+    ]
+  }
 }
