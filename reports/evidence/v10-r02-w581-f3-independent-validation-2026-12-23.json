@@ -1,0 +1,193 @@
+{
+  "schema": "shall.v10.r02.w581F3IndependentValidation.v1",
+  "kind": "v10-r02-w581-f3-independent-validation",
+  "title": "V10 R02 W581-F3 independent validation of the content-aware credential value scan (subject w636 65605ea0)",
+  "task": "R02-W581-F3-INDEPENDENT-AUDIT",
+  "worker": "w637-r02-value-scan-audit",
+  "generatedAt": "2026-12-23T18:57:11Z",
+  "asOfLocal": "2026-12-23 22:57 +04 (Asia/Dubai)",
+  "branch": "swarm/v10-r02-w581-f3-audit",
+  "worktree": ".worktrees/worker-637-r02-value-scan-audit",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "timeline": {
+    "parentTree": "tree-5b69afa374319480",
+    "task": "R02-W581-F3-INDEPENDENT-AUDIT"
+  },
+  "verdict": "PASS_WITH_FINDINGS",
+  "w581F3Status": "FIXED (declared vector; evidence-level, targeted only)",
+  "notClaimed": [
+    "R02/C4 acceptance or qualification",
+    "release GO",
+    "W581-F2 or W581-F4 closed",
+    "real restore / live qualification / DLP guarantee"
+  ],
+  "evidenceLevel": "AI independent evidence-level validation; synthetic temp DBs and archives only; no full npm test; no Keychain/SecureStore/credential tests; no real account/device/network/deploy/spend; no merge/push",
+  "subject": {
+    "commit": "65605ea0f117ca5e619631c91647493d4f1695a3",
+    "parent": "1f11c96e919bea2f297370357728c2c03f7b4c18",
+    "commitMessage": "fix(v10-r02): W581-F3 content-aware restore credential value scan",
+    "filesChangedBySubject": [
+      "apps/local-runtime/src/isolatedRestoreService.js",
+      "apps/local-runtime/src/v7RestoreWiring.js",
+      "apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
+      "apps/local-runtime/test/v10-r02-w581-f3-value-scan.test.js",
+      "docs/implementation/workstreams/v10-r02-w581-f3-value-scan.md"
+    ],
+    "sha256": {
+      "apps/local-runtime/src/isolatedRestoreService.js": "a2e3fec3539deadee2e49334d62a5f5abd2658761144361af37b7f2121b62562",
+      "apps/local-runtime/src/v7RestoreWiring.js": "36fcad89df70c4bd0037597ba296f17717376f80b2fbe60a3c70ddf2db77bf49"
+    }
+  },
+  "filesAddedByValidation": [
+    {
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-independent-validation.test.js",
+      "kind": "NEW independent validation test",
+      "lines": 1003,
+      "sha256": "ca0246f25f092552360e4d823cd0641862f3111aa3aedaff5aa7bdf7042d67e5"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r02-w581-f3-independent-validation.md",
+      "kind": "NEW workstream audit doc"
+    },
+    {
+      "path": "reports/evidence/v10-r02-w581-f3-independent-validation-2026-12-23.json",
+      "kind": "NEW machine-readable audit evidence"
+    }
+  ],
+  "notModified": [
+    "no product source",
+    "no existing test",
+    "no ledger / CP / README / R01",
+    "no existing evidence payload",
+    "no merge / push / PR / Actions trigger / Kiorly access"
+  ],
+  "tests": {
+    "newIndependent": {
+      "file": "apps/local-runtime/test/v10-r02-w581-f3-independent-validation.test.js",
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 5023.74,
+      "command": "node --test apps/local-runtime/test/v10-r02-w581-f3-independent-validation.test.js"
+    },
+    "workerTargetedSetReproduced": {
+      "files": 16,
+      "tests": 58,
+      "pass": 58,
+      "fail": 0,
+      "skipped": 0,
+      "note": "16 files from the w636 doc §6 targeted list reproduced at base 65605ea0; 3 opt-in files run with their env flags and evidence redirected to /tmp. No other files were run."
+    },
+    "total": { "tests": 71, "pass": 71, "fail": 0, "skipped": 0 },
+    "fullSuiteRun": false,
+    "keychainTestsRun": false
+  },
+  "verified": [
+    "Positive: 18 findings in one synthetic fixture (10 JSON secret-key + 8 high-confidence shapes: google, openai, pem, slack, npm, gitlab, bearer, github) over projects.description/product_name/name, workspaces.name, audit_events.action/payload_json, workforce_settings.value_json/key",
+    "JSON secret-key variants flagged: apiKey, API_KEY, access_token, clientSecret, password_hash, secretValue, authTokens[0], credentials[0].password, deep.access.apiKey, wrapper nested JSON-in-string",
+    "Negative controls clean: placeholders, templates (<...>, {{...}}, ${...}, %...%), env:/keychain:/vault:/op:/ref: pointers, masks, example-*/test-only labels, URLs, SHA-256 hex, prose, secretExposure/maxTokens/promptTokens/accessTokenExpiresAt/tokenType/secretName keys, numeric token; restore verbatim",
+    "Preview refusal: V7RestoreWiringError restore/credential-shaped-value HTTP 409, blockers[] present, credentialScan findings <=12, NO previewDigest property in error.extra, no target dir; apply with guessed digest 409 preview-required",
+    "Direct restore refusal: ERR_RESTORE_CREDENTIAL_VALUE_DETECTED, message names table.column and $.path, details.credentialScan.ok false/findingCount 2; target dir absent; live source logical fingerprint unchanged",
+    "No echo: scan JSON, verifyFullDatabaseBackup result, preview message/extra, service error message/details, recovery report, receipts, runtime manifest all asserted free of the synthetic token values",
+    "Apply re-verification: clean previewDigest issued; archive bytes at the previewed path overwritten with a credential archive; apply returns 409 restore/credential-shaped-value and creates no target",
+    "Ordering: credential archive + pre-existing target yields ERR_RESTORE_CREDENTIAL_VALUE_DETECTED (not ERR_RESTORE_TARGET_EXISTS) and the pre-existing sentinel target is untouched; a fresh parent directory receives no new entries",
+    "Post-migration gate: clean archive verify credentialScan.ok true; migration insert of value_json {api_key} causes ERR_RESTORE_CREDENTIAL_VALUE_DETECTED inside applyRestoreHardening; target removed, live source unchanged; clean retry restores and verifies",
+    "Caps exact at limit / fail closed one past: maxTables 1024/1025, maxColumnsPerTable 512/513, maxRowsPerTable 200000/200001, maxFieldChars 1048576/1048577, maxTotalChars 67108864/68157440, maxJsonDepth 32/33; all over-limit errors ERR_RESTORE_CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED with details.limit; maxFindings 105 -> stored 100, findingCount 105, findingsTruncated true",
+    "Malformed JSON: token shape in malformed JSON still flagged by raw shape scan (path null); unprefixed secret under api_key in malformed JSON not flagged (documented); object-wrapped JSON-in-string flagged $.wrapper.credentials.password; escaped key name api\\u005fkey decoded and flagged",
+    "Manifest verifier: re-sealed report with credentialScan.scanned.textValues +1 and recomputed audit chain => ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED (credential scan no longer matches); re-sealed report with credentialScan deleted => ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED (does not declare a completed zero-finding credential value scan)",
+    "Report/receipt/manifest evidence: report.hardening.credentialScan.valueScan ok true, findingCount 0, scanned.textValues > 0, heuristic says content-aware; runtimeManifest.restoredState.credentialScan ok true; receipts.length 2 with epoch 2 carrying valueScan; verifyRestoreAuditChain ok; verifyRestoreRuntimeManifest ok",
+    "Exclusion policy: token in sessions row is not scanned (excluded table) and the backup empties it, target sessions count 0; documented allow-listed task_leases.fencing_token is skipped by the value scan"
+  ],
+  "findings": [
+    {
+      "id": "W637-F1",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "High-confidence token used as a JSON object KEY bypasses the content scan and is restored",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js:1345-1350 (object branch of walkCredentialJsonValue; keys only feed path + secret-key predicate); scanCredentialShapes is called only for string leaves at :1336; formatCredentialJsonPathKey :1310-1317 redacts token-like keys",
+      "actual": "scanRestoreCredentialValues ok:true findingCount 0 for {\"ghp_...\":\"placeholder-only\"}; verifyFullDatabaseBackup credentialScan.ok:true; restoreFullDatabaseBackup succeeds and the token is present in the restored target DB",
+      "expected": "A high-confidence token shape in a non-excluded text value should be rejected (doc claim: high-confidence token shapes in all non-excluded text columns)",
+      "evidenceTest": "TEST 10 (characterisation) + TEST 1 contrast (plain-text token shapes flagged)",
+      "reachable": "Archive/restore path reachable; requires a credential stores as a JSON object key"
+    },
+    {
+      "id": "W637-F2",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "Duplicate JSON keys: a credential value shadowed by a later placeholder is not flagged",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js:1304 (JSON.parse is last-key-wins) + :1444-1445 (parsed values do not get the raw shape scan)",
+      "actual": "{\"api_key\":\"<opaque>\",\"api_key\":\"changeme\"} => ok:true findingCount 0; reverse order is flagged",
+      "expected": "No credential-shaped field value should survive because JSON.parse hid it; reject (duplicate-key aware or raw-shape scan of the full JSON text)",
+      "evidenceTest": "TEST 10 (characterisation)",
+      "reachable": "Reachable with crafted/duplicated JSON keys"
+    },
+    {
+      "id": "W637-F3",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "Top-level JSON string scalar / double-encoded JSON object is not recursed",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js:1301-1302 (tryParseJsonContainer only accepts a leading { or [)",
+      "actual": "JSON.stringify('{\"password\":\"<opaque>\"}') and JSON.stringify(JSON.stringify({password:'<opaque>'})) => ok:true; one object-wrapped JSON-in-string layer IS flagged",
+      "expected": "Nested JSON-in-string recursion should also walk a JSON-encoded string value that itself encodes a JSON container",
+      "evidenceTest": "TEST 9 + TEST 10 (characterisation)",
+      "reachable": "Reachable when a setting stores a JSON string scalar (single/double encoded)"
+    },
+    {
+      "id": "W637-F4",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "Unqualified plural \"tokens\" is neither secret noun nor secret container: token arrays/objects escape",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js:1241 (last === 'tokens' requires a qualifier prefix)",
+      "actual": "{\"tokens\":[\"<opaque>\"]} and {\"tokens\":{\"access\":\"<opaque>\"}} => ok:true; accessTokens is flagged",
+      "expected": "Documented word-position exclusion (w636 doc §3.3: plural tokens only when qualified); natural OAuth-style key is a heuristic gap",
+      "evidenceTest": "TEST 10 (characterisation)",
+      "reachable": "Reachable with a natural secret-like key name"
+    },
+    {
+      "id": "W637-F5",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "\"authorization\" / \"cookie(s)\" secret nouns false-flag benign config values (fail-closed denial, not a leak)",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js:1211 (CREDENTIAL_JSON_SECRET_NOUNS includes authorization, cookie, cookies)",
+      "actual": "{\"authorization\":\"required\"} and {\"cookies\":\"sameSite=lax\"} => ok:false json-secret-key-value; restore would be refused",
+      "expected": "Benign configuration metadata should not stop a restore; these keys are not in the placeholder list",
+      "evidenceTest": "TEST 10 (characterisation)",
+      "reachable": "Reliant on application data; no occurrence found in shipped migration defaults (grep)"
+    },
+    {
+      "id": "W637-F6",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "Version/digit suffix after the secret noun defeats the word-position key predicate",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js:1233-1247 (isCredentialJsonSecretKey; last part must be a secret noun)",
+      "actual": "apiKey2, api_key_v2, password1 => ok:true; api_key is flagged",
+      "expected": "Common suffixed credential key names should be flagged; heuristic word-position limitation",
+      "evidenceTest": "TEST 10 (characterisation)",
+      "reachable": "Reachable with versioned/suffixed key names"
+    },
+    {
+      "id": "W637-F7",
+      "severity": "Low (defense-in-depth)",
+      "status": "OPEN",
+      "title": "Wiring guard treats a service response with credentialScan missing as safe and issues a previewDigest",
+      "where": "apps/local-runtime/src/v7RestoreWiring.js:216 (if (scan === null || scan.ok === true) return;)",
+      "actual": "Coordinator with an injected service that removes credentialScan: preview ok:true with a previewDigest for a credential-bearing archive",
+      "expected": "Fail closed unless scan.ok === true; unreachable with the shipped verifyFullDatabaseBackup which always returns credentialScan from the scan (default scanCredentials true)",
+      "evidenceTest": "TEST 13 (characterisation via coordinator service seam)",
+      "reachable": "Not reachable with the shipped service; service-contract change / defense-in-depth"
+    }
+  ],
+  "residualLimitsConfirmed": [
+    "Heuristic content gate, not DLP/entropy: unprefixed low-entropy secrets in secret-free key names, base64/compressed/encrypted/hex-without-prefix payloads, BLOB values and profile files are not scanned",
+    "Malformed JSON is shape-scanned only (unprefixed secret under a secret-like key is missed)",
+    "Placeholder/test-label exemptions are heuristic (a deliberately mislabelled unprefixed secret can escape); high-confidence shapes are separately scanned",
+    "Columns in HARDENING_SCRUB_COLUMNS or HARDENING_NON_CREDENTIAL_SECRET_LIKE_COLUMNS, and EXCLUDED_TABLE_ROWS, are skipped by the value scan (documented policy; excluded rows are emptied at archive time and target sessions were empty; allow-list task_leases.fencing_token skipped)",
+    "Fixed caps fail closed on legitimate large inputs; historical pre-change reports without restoredState.credentialScan are refused fail-closed",
+    "Reject is the response (no scrub/removal mode)"
+  ],
+  "openWorkstreamItemsNotAddressed": ["W581-F2", "W581-F4"],
+  "secretScanNote": "Token-shaped literals in the new independent test are assembled from fragments at runtime; no real credential value was used.",
+  "remoteActivity": "none (no push, PR, merge, Actions trigger, Kiorly access)"
+}
