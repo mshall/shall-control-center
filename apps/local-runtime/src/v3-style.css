@@ -1695,6 +1695,33 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .v7-release .v7-kpi-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* V7.1 P1-08 Context Quality — additive, token-only, read-only report block
+   inside the existing V7 Controls card. Long evidence strings wrap and the
+   KPI grid stays two-up on phones and one-up below 380px. */
+.v7-cq { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.v7-cq-block { display: grid; gap: 5px; min-width: 0; }
+.v7-cq .v7-kpi strong { overflow-wrap: anywhere; }
+.v7-cq-honesty { line-height: 1.45; }
+.v7-cq-issues { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; }
+.v7-cq-issue { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--surface-2); display: grid; gap: 1px; min-width: 0; }
+.v7-cq-issue strong { font-size: 14px; }
+.v7-cq-item { min-width: 0; overflow-wrap: anywhere; }
+.v7-cq-code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 12px; }
+.v7-cq-route, .v7-cq-correction { gap: 4px; }
+.v7-cq .v7-dl dd code { overflow-wrap: anywhere; word-break: break-word; }
+.v7-cq [data-v7cq-refresh][aria-disabled="true"] { opacity: .65; cursor: progress; }
+.v7-section[data-v7-section="context-quality"] .v7-toolbar .btn { min-height: 32px; }
+@media (max-width: 620px) {
+  .v7-section[data-v7-section="context-quality"] .v7-toolbar .btn { min-height: 38px; flex: 1 1 auto; }
+  .v7-cq .v7-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v7-cq .v7-grid { grid-template-columns: minmax(0, 1fr); }
+  .v7-cq-issues { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  .v7-cq .v7-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  .v7-cq-issues { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* V7 Data & Memory — additive Context Manager + encrypted backup Settings card.
    Token-only surfaces; the wide entries preview/review table scrolls inside its
    own wrapper so mobile view overflow stays zero. */
