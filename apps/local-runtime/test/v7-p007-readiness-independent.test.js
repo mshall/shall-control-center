@@ -28,8 +28,11 @@
 //   F1 HIGH    FIXED: live 5 s TTL host facts cache; observedAt is the real sample time.
 //   F2 MEDIUM  FIXED: a budget gate with zero configured limits is a Disabled blocker.
 //   F3 MEDIUM  FIXED: egress enforcement is required for unattended readiness.
-//   F4 LOW     readiness history is in-memory only; restart loses previous
-//              snapshot + diff and resets checkNumber.
+//   F4 LOW     FIXED (SW-409): bounded content-free readiness history is
+//              persisted in workforce_settings['v7.readiness.history.v1'];
+//              checkNumber continues monotonically across a restart. The full
+//              previous snapshot is intentionally not persisted (no cross-
+//              restart diff synthesis).
 //   F5 INFO    GET readiness persists hardware evaluation state (side effect).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -781,8 +784,8 @@ test('SW-373 independent: effective readiness flags are captured at boot; post-b
 
 // ===========================================================================
 // 2. Loopback IdP: real owner GET/POST + V7 Controls HTTP environment,
-//    non-owner 403 (GET + POST + spoof), in-memory recheck history, restart
-//    honesty (history lost, state not persisted).
+//    non-owner 403 (GET + POST + spoof), persisted recheck history, restart
+//    honesty (monotonic checkNumber; only the bounded history row persisted).
 // ===========================================================================
 test('SW-373 independent: loopback IdP owner/non-owner, V7 Controls environment, recheck history and restart honesty', { timeout: 180_000 }, async () => {
   await withLoopbackIdp(IDP_CALLBACK, async (provider) => {
@@ -893,7 +896,7 @@ test('SW-373 independent: loopback IdP owner/non-owner, V7 Controls environment,
       assert.equal(restartedRes.status, 200, restartedRes.text);
       const restarted = restartedRes.body.readiness;
       assertReadinessConsistent(restarted);
-      assert.equal(restarted.checkNumber, 1, 'checkNumber resets: readiness history is per app instance');
+      assert.equal(restarted.checkNumber, beforeRestart.checkNumber + 1, 'SW-409/F4: checkNumber continues monotonically across restart');
       assert.equal(restarted.recheck, null, 'first snapshot after restart has no previous diff');
       assert.notEqual(restarted.provenance[0].capturedAt, beforeRestart.capturedAt, 'new boot captured a new effective config timestamp');
       assert.deepEqual(restarted.statusByFlag, beforeRestart.enabledFlags, 'boot flags are re-observed identically after restart');
@@ -902,16 +905,24 @@ test('SW-373 independent: loopback IdP owner/non-owner, V7 Controls environment,
       const postRestart = await request(ctx2.runtime.app, 'POST', '/api/v1/v7/readiness/recheck', undefined, { cookie: restartCookie });
       assert.equal(postRestart.status, 200);
       const post = postRestart.body.readiness;
-      assert.equal(post.checkNumber, 2);
+      assert.equal(post.checkNumber, restarted.checkNumber + 1);
       assert.ok(isRecord(post.recheck));
       assert.equal(post.recheck.previousEvaluatedAt, restarted.evaluatedAt, 'diff baseline is the fresh post-restart snapshot, not the pre-restart one');
       assert.equal(post.recheck.changed.length + post.recheck.unchanged, READINESS_CHECK_IDS.length);
 
-      // No readiness snapshot/history is persisted anywhere in the temp DB.
+      // SW-409/F4: no readiness table or full snapshot is persisted; ONLY the
+      // bounded content-free history row with its monotonic checkNumber exists.
       const readinessTables = ctx2.runtime.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND (lower(name) LIKE '%readiness%' OR lower(name) LIKE '%execution_readiness%')").all();
       const readinessSettings = ctx2.runtime.db.prepare("SELECT key FROM workforce_settings WHERE lower(key) LIKE '%readiness%' OR value_json LIKE '%shall.executionReadiness%' OR value_json LIKE '%unattendedAllowed%'").all();
       assert.deepEqual(readinessTables, [], 'no readiness table exists');
-      assert.deepEqual(readinessSettings, [], 'no readiness snapshot key/value is persisted');
+      assert.deepEqual(readinessSettings.map((row) => row.key), ['v7.readiness.history.v1'], 'only the readiness history KV row is persisted');
+      const persistedHistory = JSON.parse(ctx2.runtime.db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get('v7.readiness.history.v1').value_json);
+      assert.equal(persistedHistory.checkNumber, post.checkNumber, 'persisted sequence equals the post-restart checkNumber');
+      assert.equal(persistedHistory.entries.length <= 50, true, 'persisted history is bounded');
+      const persistedHistoryText = JSON.stringify(persistedHistory);
+      assert.equal(persistedHistoryText.includes('shall.executionReadiness'), false, 'no full readiness snapshot is persisted');
+      assert.equal(persistedHistoryText.includes('"provenance"'), false, 'no provenance detail is persisted');
+      assert.equal(persistedHistoryText.includes('"inputs"'), false, 'no readiness inputs/evidence are persisted');
 
       EVIDENCE.observed.loopbackOwnerAndRestart = {
         signedOut: { get: 401, post: 401, code: 'auth/not-signed-in' },
