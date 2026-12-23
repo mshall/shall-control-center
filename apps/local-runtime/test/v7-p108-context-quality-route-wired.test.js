@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
+import { contextStableStringify } from '../../../packages/shall-product/src/contextManager.js';
 import { CONTEXT_QUALITY_SCHEMA } from '../../../packages/shall-product/src/contextQuality.js';
 import { assessContextQualityFromSqlite } from '../src/contextQualityAdapter.js';
 import { V7_CONTEXT_STATE_KEY } from '../src/v7ContextBackup.js';
@@ -459,6 +460,81 @@ test('W438 corrupt persisted state fails closed: malformed JSON and digest misma
       .run(V7_CONTEXT_STATE_KEY, original.valueJson, original.updatedAt);
     const restored = await ownerApi.get(CONTEXT_QUALITY_ROUTE_PATH);
     assert.equal(restored.status, 200);
+    assert.ok(restored.body.report);
+  });
+});
+
+// ===========================================================================
+// T4b — SW-444: every corrupt persisted state shape is 503 state_corrupt
+// ===========================================================================
+test('W444 corrupt persisted state fails closed as 503 state_corrupt, never 500: malformed digest, invalid entry, duplicate id, invalid scope; auth 401 and owner non-GET 405 are unchanged', async () => {
+  await withRuntime(async ({ runtime, owner, ownerApi, anonymousApi, clock }) => {
+    await seedContext(runtime, owner, clock);
+    const original = stateRow(runtime);
+    assert.ok(original);
+    const update = (value) => runtime.db.prepare('UPDATE workforce_settings SET value_json = ? WHERE key = ?')
+      .run(value, V7_CONTEXT_STATE_KEY);
+
+    const expectCorrupt = async (label) => {
+      const before = stateRow(runtime);
+      const res = await ownerApi.get(CONTEXT_QUALITY_ROUTE_PATH);
+      assert.equal(res.status, 503, `${label}: expected 503, got ${res.status} ${res.text.slice(0, 300)}`);
+      assert.equal(res.body.code, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt, `${label}: code`);
+      assert.deepEqual(Object.keys(res.body).sort(), ['code', 'error'], `${label}: fixed error shape`);
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.equal(res.body.report, undefined);
+      assert.deepEqual(stateRow(runtime), before, `${label}: corrupt state must not be repaired`);
+      return res;
+    };
+    const cloneOriginal = () => JSON.parse(original.valueJson);
+    const resign = (value) => {
+      value.digest = sha256(contextStableStringify(value.managerState));
+      return value;
+    };
+
+    // A malformed stored digest (not 64 lowercase hex) was 500 internal_error
+    // before SW-444; it is corrupt persisted state.
+    const malformedDigest = cloneOriginal();
+    malformedDigest.digest = 'W444-not-a-64-hex-digest';
+    update(JSON.stringify(malformedDigest));
+    const malformedRes = await expectCorrupt('malformed digest');
+    assert.equal(malformedRes.text.includes('W444-not-a-64-hex-digest'), false);
+    assert.equal(malformedRes.text.includes('digest'), false);
+
+    // Valid canonical digest over a persisted state the pure assessor rejects.
+    const invalidEntry = cloneOriginal();
+    invalidEntry.managerState.entries[0].status = 'W444-not-a-status';
+    update(JSON.stringify(resign(invalidEntry)));
+    const invalidEntryRes = await expectCorrupt('invalid entry status');
+    assert.equal(invalidEntryRes.text.includes('W444-not-a-status'), false);
+
+    const duplicateEntry = cloneOriginal();
+    duplicateEntry.managerState.entries[1].id = duplicateEntry.managerState.entries[0].id;
+    update(JSON.stringify(resign(duplicateEntry)));
+    await expectCorrupt('duplicate entry id');
+
+    const invalidScope = cloneOriginal();
+    invalidScope.managerState.entries[0].scope = {};
+    update(JSON.stringify(resign(invalidScope)));
+    await expectCorrupt('invalid scope');
+
+    // Auth/method checks still precede any read while the state is corrupt.
+    const anonymous = await anonymousApi.get(CONTEXT_QUALITY_ROUTE_PATH);
+    assert.equal(anonymous.status, 401);
+    assert.equal(anonymous.body.code, 'auth/not-signed-in');
+    assert.equal(anonymous.body.report, undefined);
+    assert.equal(anonymous.body.code === CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt, false);
+    const ownerPost = await ownerApi.call('POST', CONTEXT_QUALITY_ROUTE_PATH, {});
+    assert.equal(ownerPost.status, 405);
+    assert.equal(ownerPost.body.code, CONTEXT_QUALITY_ROUTE_ERROR_CODES.methodNotAllowed);
+    assert.equal(ownerPost.headers.get('allow'), 'GET');
+    assert.equal(ownerPost.body.report, undefined);
+
+    // Restoring the original persisted state makes the same route healthy again.
+    runtime.db.prepare('UPDATE workforce_settings SET value_json = ? WHERE key = ?')
+      .run(original.valueJson, V7_CONTEXT_STATE_KEY);
+    const restored = await ownerApi.get(CONTEXT_QUALITY_ROUTE_PATH);
+    assert.equal(restored.status, 200, restored.text.slice(0, 300));
     assert.ok(restored.body.report);
   });
 });
