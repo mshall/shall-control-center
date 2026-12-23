@@ -524,7 +524,7 @@ test('V7 P1-06 Plugin Health Center live E2E — real Chromium + temp loopback I
       const dataDir = join(tempBase, 'data'); mkdirSync(dataDir, { recursive: true });
       const dbFile = join(tempBase, 'runtime.sqlite');
       const gitRepo = join(tempBase, 'approved-repo'); mkdirSync(gitRepo, { recursive: true });
-      execFileSync('git', ['init', '-q', gitRepo]);
+      execFileSync('git', ['init', '-q', '-b', 'main', gitRepo]);
       writeFileSync(join(gitRepo, 'README.md'), '# W282 P1-06 live action repo\n');
       execFileSync('git', ['-C', gitRepo, 'config', 'user.email', 'w282-p106@example.invalid']);
       execFileSync('git', ['-C', gitRepo, 'config', 'user.name', 'W282 P106 Fixture']);

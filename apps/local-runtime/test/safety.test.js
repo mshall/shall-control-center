@@ -30,7 +30,7 @@ function fixtureRepo(label = 'safety') {
     "test('adds', () => assert.equal(add(2, 3), 5));",
     '',
   ].join('\n'));
-  git(dir, ['init', '-q']);
+  git(dir, ['init', '-q', '-b', 'main']);
   git(dir, ['config', 'user.email', 'test@shall.local']);
   git(dir, ['config', 'user.name', 'Shall Test']);
   git(dir, ['add', '.']);

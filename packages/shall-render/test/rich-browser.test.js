@@ -9,6 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -113,7 +114,19 @@ function startStaticServer(css) {
   });
 }
 
-const browserSkip = chromium ? false : 'playwright-core is not installed in this environment';
+let browserSkip = false;
+if (!chromium) {
+  browserSkip = 'playwright-core is not installed in this environment';
+} else {
+  try {
+    const executable = chromium.executablePath();
+    if (!existsSync(executable)) {
+      browserSkip = `Playwright Chromium is not installed (missing ${executable}); run "npx playwright install chromium" to enable this test`;
+    }
+  } catch (error) {
+    browserSkip = `Playwright Chromium executable is unavailable (${error.message})`;
+  }
+}
 
 test('real browser: responsive no-clipping, sticky header, stacked phones, live toggle + preference', { skip: browserSkip }, async (t) => {
   const css = await readFile(path.join(srcDir, 'rich.css'), 'utf8');

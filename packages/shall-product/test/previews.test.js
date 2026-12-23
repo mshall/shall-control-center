@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore, migrate } from '@shall/shall-store';
-import { PreviewService } from '../src/index.js';
+import { PreviewService, resolveChromePath } from '../src/index.js';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -157,4 +157,13 @@ test('preview script runs validate bounded steps and record completed/failed scr
   const s2 = failing.createSession(browserSession({ title: 'Failing script session' }));
   await assert.rejects(() => failing.runSteps(s2.id, { steps: [{ type: 'navigate', url: 'https://synthetic.example.invalid/' }] }), /synthetic runner failure/);
   assert.equal(failing.getSession(s2.id).scriptRuns.length, 1); assert.equal(failing.getSession(s2.id).scriptRuns[0].status, 'failed'); assert.match(failing.getSession(s2.id).scriptRuns[0].error, /synthetic runner failure/);
+});
+
+test('preview default Chrome selection is cross-platform and SHALL_CHROME_PATH wins', () => {
+  const darwin = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  assert.equal(resolveChromePath({ env: { SHALL_CHROME_PATH: '/custom/chrome' }, platform: 'linux', exists: () => false }), '/custom/chrome');
+  assert.equal(resolveChromePath({ env: {}, platform: 'darwin', exists: (candidate) => candidate === darwin }), darwin);
+  assert.equal(resolveChromePath({ env: {}, platform: 'linux', exists: (candidate) => candidate === '/usr/bin/chromium' }), '/usr/bin/chromium');
+  assert.equal(resolveChromePath({ env: {}, platform: 'linux', exists: (candidate) => candidate === '/usr/bin/chromium-browser' }), '/usr/bin/chromium-browser');
+  assert.equal(resolveChromePath({ env: {}, platform: 'linux', exists: () => false }), '/usr/bin/google-chrome');
 });

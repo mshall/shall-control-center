@@ -106,12 +106,11 @@ test('scheduler: queued and running cancellation are durable and cooperative', a
   const db = baseDb();
   insertQueued(db, 'queued1', 'p1');
   let aborted = false;
-  let startedResolve;
-  const started = new Promise((resolve) => { startedResolve = resolve; });
+  let started = false;
   const s = new DurablePromptScheduler({
     db, pollMs: 5, concurrency: 1, leaseMs: 3000, heartbeatMs: 100, monitorMs: 10,
     worker: async (run, { signal }) => {
-      startedResolve();
+      started = true;
       return new Promise((resolve) => {
         signal.addEventListener('abort', () => { aborted = true; resolve({ status: 'cancelled' }); }, { once: true });
       });
@@ -119,7 +118,7 @@ test('scheduler: queued and running cancellation are durable and cooperative', a
   });
   // Waiting/queued rows cancel synchronously even before the scheduler starts.
   s.start();
-  await started;
+  await until(() => started);
   const result = s.cancel('queued1', 'owner stopped the task');
   assert.equal(result.cancelling, true);
   await until(() => db.prepare("SELECT status FROM prompt_runs WHERE id='queued1'").get().status === 'cancelled');
@@ -131,17 +130,16 @@ test('scheduler: queued and running cancellation are durable and cooperative', a
 test('scheduler: graceful shutdown aborts active work back to a resumable queued state', async () => {
   const db = baseDb();
   insertQueued(db, 'shutdown1', 'p1');
-  let startedResolve;
-  const started = new Promise((resolve) => { startedResolve = resolve; });
+  let started = false;
   const s = new DurablePromptScheduler({
     db, pollMs: 5, concurrency: 1, leaseMs: 3000, heartbeatMs: 100, monitorMs: 10,
     worker: async (run, { signal }) => {
-      startedResolve();
+      started = true;
       return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ status: 'cancelled', error: 'stop requested' }), { once: true }));
     },
   });
   s.start();
-  await started;
+  await until(() => started);
   await s.stop({ timeoutMs: 1000 });
   const row = db.prepare("SELECT status, cancel_requested, lease_owner, error FROM prompt_runs WHERE id='shutdown1'").get();
   assert.equal(row.status, 'queued');
@@ -210,7 +208,7 @@ function agentFixture() {
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'agent-fixture', type: 'module', scripts: { test: 'node --test' } }));
   writeFileSync(join(dir, 'calc.js'), 'export function add(a,b){ return a-b; }\n');
   writeFileSync(join(dir, 'test', 'calc.test.js'), "import {test} from 'node:test';import assert from 'node:assert/strict';import {add} from '../calc.js';test('add',()=>assert.equal(add(2,3),5));\n");
-  execFileSync('git', ['init', '-q'], { cwd: dir });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   execFileSync('git', ['config', 'user.email', 'test@shall.local'], { cwd: dir });
   execFileSync('git', ['config', 'user.name', 'Shall Test'], { cwd: dir });
   execFileSync('git', ['add', '.'], { cwd: dir });
@@ -242,7 +240,7 @@ test('controlled local coding agent: real edit + passing tests => verified; fina
 
 test('controlled local coding agent: no verification command yields implemented_unverified, not verified', async () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'shall-agent-untested-')));
-  execFileSync('git', ['init', '-q'], { cwd: dir });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   const agent = new LocalCodingAgent({
     modelCall: async () => JSON.stringify({ tool: 'write_file', args: { path: 'notes.txt', content: 'changed\n' } }),
   });

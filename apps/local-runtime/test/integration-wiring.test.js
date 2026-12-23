@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { KNOWN_AGENT_ADAPTERS } from '@shall/shall-providers/discovery';
 
 function boot(opts = {}) {
   const { scheduler, ...rest } = opts;
@@ -11,6 +12,30 @@ function boot(opts = {}) {
     dbPath: ':memory:', ...rest,
     scheduler: { pollMs: 5, heartbeatMs: 200, leaseMs: 3000, monitorMs: 15, ...scheduler },
   });
+}
+
+// A host-independent DeepSeek discovery fixture. The handoff HTTP flow only
+// needs the discovered inventory row; it must not depend on whether the
+// machine running the tests happens to have DeepSeek Harness installed.
+function deepSeekDiscoveryFixture() {
+  const home = mkdtempSync(join(tmpdir(), 'shall-integration-discovery-'));
+  const binDir = join(home, '.local', 'bin');
+  mkdirSync(binDir, { recursive: true });
+  const binary = join(binDir, 'dsh');
+  writeFileSync(binary, '#!/bin/sh\nexit 0\n');
+  chmodSync(binary, 0o755);
+  return {
+    home,
+    discoveryOptions: {
+      adapters: KNOWN_AGENT_ADAPTERS.filter((adapter) => adapter.key === 'deepseek'),
+      home,
+      env: { PATH: '' },
+      run: async (cmd, args) => cmd.endsWith('/dsh') && args[0] === '--version'
+        ? { ok: true, stdout: 'deepseek-harness 0.3.0', stderr: '', exitCode: 0 }
+        : { ok: false, stdout: '', stderr: '', exitCode: 127 },
+      fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
+    },
+  };
 }
 
 async function call(app, path, { method = 'GET', body } = {}) {
@@ -69,12 +94,13 @@ test('knowledge governance HTTP: pin/search/version/delete/restore/retention wit
 });
 
 test('handoff HTTP: summary, markdown export/download, idempotent import and explicit replace', async () => {
-  const { app, scheduler, bootstrap } = boot();
+  const discovery = deepSeekDiscoveryFixture();
+  const { app, scheduler, bootstrap } = boot({ discoveryOptions: discovery.discoveryOptions });
   try {
     const a = (await call(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Handoff Export A' } })).body.project;
     const b = (await call(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Handoff Export B' } })).body.project;
-    // Ensure inventory has a discovered handoff-capable agent; DeepSeek is installed on this machine,
-    // but use the real discovery route and only assert on our own handoff records.
+    // The injected discovery fixture registers a handoff-capable DeepSeek
+    // agent through the real discovery route; only our own handoff records are asserted.
     const created = (await call(app, '/api/v1/handoffs', { method: 'POST', body: { projectId: a.id, promptText: 'Assess the synthetic workspace and return risks.' } })).body;
     assert.equal(created.status ?? 'ready', 'ready');
     const summary = await call(app, `/api/v1/handoffs/summary?projectId=${a.id}`);
@@ -107,7 +133,10 @@ test('handoff HTTP: summary, markdown export/download, idempotent import and exp
     assert.equal((await call(app, `/api/v1/handoffs/${created.id}/import`, { method: 'POST', body: { projectId: b.id, resultText: 'leak' } })).status, 404);
     const summary2 = await call(app, `/api/v1/handoffs/summary?projectId=${a.id}`);
     assert.equal(summary2.body.counts.imported, 1);
-  } finally { await scheduler.stop({ timeoutMs: 100 }); }
+  } finally {
+    await scheduler.stop({ timeoutMs: 100 });
+    rmSync(discovery.home, { recursive: true, force: true });
+  }
 });
 
 test('Ollama runtime HTTP routes use injected loopback client and never claim health on failure', async () => {
