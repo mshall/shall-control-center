@@ -6,7 +6,7 @@
 > **Branch:** `swarm/v7-help-new-ui-triggers-and-select-hook` · **Worktree:** `.worktrees/worker-527-help-triggers` · **Base:** `1f0153e860a9c1ea938fa669a5ec96cd25606da7` (`1f0153e8`)
 > **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · Headless Chromium 161.0.8219.4
 > **Evidence:** `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json` (SW-527 refresh), `reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json` (SW-527 re-pin), `reports/evidence/v7-help-new-ui-anchors-audit-2026-12-23.json` (archived w487/SW-494 snapshot, NOT rewritten).
-> **Superseded for current pins (SW-534, after w532):** this w527 record stays historical — w532 (`45bd57b0`, merged `d06b9077`) changed only the Project Health freshness payload checker in `v3-client.js`, moving its sha256 from `fe9ccad8…` to `6430b63c…` (2,522,725 B: +77/-5). No DOM control, help hook spec, help id or help source changed, so H08 stays **935 / 898 / 37 / 96.04% RED / 102 `?` triggers**. The pin table below is the w527 snapshot; current pins and the new `pinRefreshW534` block are in `v7-help-h08-pins-after-w532.md`.
+> **Superseded for current pins (SW-551 after w548):** this w527 record stays historical. w532 (`45bd57b0`, merged `d06b9077`) moved v3-client `fe9ccad8…` → `6430b63c…` (2,522,725 B) and w548 (`3181aa43`, merged `b38e336c`) later moved it to `1d14cca5…` (2,526,888 B, +80/-4). Neither changed a DOM control, help hook spec, help id or help source, so H08 stays **935 / 898 / 37 / 96.04% RED / 102 `?` triggers**, 264 specs. The pin table below is the w527 snapshot; current pins and the new `pinRefreshW551` block are in `v7-help-pins-after-w548.md` (w534 block in `v7-help-h08-pins-after-w532.md`).
 
 ---
 
