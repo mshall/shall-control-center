@@ -2,8 +2,9 @@
 //
 // Runs the REAL v3-client.js / v3-style.css source in a Node VM with a mocked
 // fetch boundary that speaks the REAL context-quality route payload shape
-// (persisted ContextManager state only: currentRequirements is [] because the
-// reader supplies no prompt-requirement, retrieval or coverage observations).
+// (persisted ContextManager state plus an observed-zero prompt-requirement
+// read: provenance.requirements.observed=true/source=prompt_requirements;
+// retrieval metadata and coverage expectations are still not observed).
 // The opt-in live Chromium proof at the bottom starts a real temp runtime
 // (in-memory SQLite through all migrations, temp dataDir, loopback test IdP,
 // owner + real signed-in non-owner), creates real context entries through the
@@ -761,6 +762,8 @@ const CQ_FIXTURE = {
     },
     "requirements": {
       "total": 0,
+      "observed": true,
+      "source": "prompt_requirements",
       "contentHash": {
         "stored": 0,
         "derived": 0,
@@ -933,7 +936,9 @@ test('Context Quality UI static: additive read-only section, one GET with no req
   for (const phrase of ['Apply correction', 'Apply suggestion', 'Apply now', 'Apply all', 'Run correction', 'Acknowledge correction']) {
     assert.equal(viewBlock.includes(phrase), false, `no action phrase in the report block: ${phrase}`);
   }
-  assert.ok(viewBlock.includes('currentRequirements is not observed'), 'honest persisted-state-only requirements caveat');
+  assert.ok(viewBlock.includes('currentRequirements is not observed'), 'honest no-observation fallback caveat remains');
+  assert.ok(viewBlock.includes('Current requirements are read from persisted'), 'observed persisted requirement source is named');
+  assert.ok(viewBlock.includes('No coverage is inferred beyond these persisted facts'), 'coverage honesty for observed requirements is rendered');
   assert.ok(viewBlock.includes('persisted-state only'), 'honest persisted-state-only label');
   assert.ok(viewBlock.includes('autoApply false'), 'corrections are labelled non-auto-apply');
   assert.ok(viewBlock.includes('never sends them'), 'route hints are labelled text-only');
@@ -1025,16 +1030,19 @@ test('Context Quality is on demand: pinned V7 load/poll never calls it; an expli
   assert.ok(section.includes('3 of 3'), 'assessed entries shown');
   assert.ok(section.includes('data-v7cq-kpi="corrections"'));
   assert.ok(section.includes('data-v7cq-kpi="requirements"'));
-  assert.ok(section.includes('currentRequirements is not observed'));
+  assert.equal(section.includes('currentRequirements is not observed'), false,
+    'the observed-zero payload is not described as unobserved');
   const requirementsKpi = section.slice(
     section.indexOf('data-v7cq-kpi="requirements"'),
     section.indexOf('data-v7cq-kpi="digest"'),
   );
-  assert.ok(requirementsKpi.includes('<span class="muted small">Current requirements observed</span><strong>not observed</strong>'),
-    'W469-O1: the requirements KPI value is not observed, never a numeric zero');
+  assert.ok(requirementsKpi.includes('data-v7cq-kpi-observed="true"'), 'the KPI marks the requirement observation as real');
+  assert.ok(requirementsKpi.includes('<span class="muted small">Current requirements observed</span><strong>0 observed</strong>'),
+    'an observed zero renders as "0 observed", not as not observed');
   assert.equal(requirementsKpi.includes('<strong>0</strong>'), false, 'no bold zero can be read as a verified requirement count');
-  assert.ok(requirementsKpi.includes('Route does not observe currentRequirements (reported 0)'),
-    'the raw reported zero stays clearly labelled as not observed');
+  assert.ok(requirementsKpi.includes('From persisted <code>prompt_requirements</code>'),
+    'the KPI names the persisted requirement observation source');
+  assert.equal(requirementsKpi.includes('not observed'), false, 'a real observed zero is not labelled not observed');
   assert.ok(requirementsKpi.includes('provenance.requirements.total 0'), 'requirement provenance total stays visible');
   assert.ok(section.includes('persisted-state only'));
   assert.ok(section.includes('data-v7cq-kpi="digest"'));
@@ -1481,7 +1489,7 @@ test('Context Quality live E2E — real temp runtime + loopback IdP + Chromium: 
     consoleErrors: [], pageErrors: [], serverErrors: [], requestFailures: [],
     limits: [
       'Headless Chromium desktop 1440x900 + mobile 390x844 viewport emulation only; no physical phone, native WKWebView or screen-reader certification is claimed.',
-      'The UI is a read-only consumer of the real owner route. The report is persisted-state-only: currentRequirements/retrievals/coverage are not observed by the wired reader, and no correction is applied, approved, edited, pinned, revoked, expired, deleted or rebuilt.',
+      'The UI is a read-only consumer of the real owner route. The report is persisted-state-only: currentRequirements are observed from persisted owner-initiated project-scoped prompt_requirements (contentHash only, no wording); retrieval metadata and coverage expectations are still not observed. No correction is applied, approved, edited, pinned, revoked, expired, deleted or rebuilt.',
       'The 503 fail-closed step is an emulated response (Playwright route.fulfill with the real route 503 envelope), labelled in the evidence. 401/403/405 are real node-level auth answers; non-owner UI is a real signed-in second account.',
       'Dark/RTL checks are DOM/computed-style and screenshot evidence from switching the document theme/dir; they are not a full theme or Arabic translation audit.',
       'No external network, real credential, real owner data or secret is involved (the only socket is the loopback test IdP).',
@@ -1580,8 +1588,10 @@ test('Context Quality live E2E — real temp runtime + loopback IdP + Chromium: 
     assert.equal(realPayload.autoApply, false);
     assert.equal(realPayload.route.path, CQ_PATH);
     assert.equal(realPayload.report.schema, 'shall.contextQuality.report.v1');
-    assert.equal(realPayload.report.currentRequirements.length, 0, 'real reader supplies no current requirements');
-    assert.equal(realPayload.provenance.requirements.total, 0, 'provenance confirms no requirement observations');
+    assert.equal(realPayload.report.currentRequirements.length, 0, 'no prompt requirement was seeded in this scenario');
+    assert.equal(realPayload.provenance.requirements.total, 0);
+    assert.equal(realPayload.provenance.requirements.observed, true, 'the real reader observed the requirement table');
+    assert.equal(realPayload.provenance.requirements.source, 'prompt_requirements');
     assert.equal(realPayload.provenance.state.digestVerified, true);
     assert.ok(realPayload.report.corrections.length > 0, 'real seed yields correction suggestions');
     assert.equal(realPayload.correctionRoutes.length, realPayload.report.corrections.length);
@@ -1601,6 +1611,8 @@ test('Context Quality live E2E — real temp runtime + loopback IdP + Chromium: 
       digestVerified: realPayload.provenance.state.digestVerified,
       currentRequirements: realPayload.report.currentRequirements.length,
       requirementProvenanceTotal: realPayload.provenance.requirements.total,
+      requirementObserved: realPayload.provenance.requirements.observed,
+      requirementSource: realPayload.provenance.requirements.source,
       correctionsRequiredOwnerAction: realPayload.report.corrections.every((c) => c.requiresOwnerAction === true && c.autoApply === false && c.applied === false),
       routesAutoApplyFalse: realPayload.correctionRoutes.every((h) => h.requiresOwnerAction === true && h.autoApply === false),
     };
@@ -1765,10 +1777,10 @@ test('Context Quality live E2E — real temp runtime + loopback IdP + Chromium: 
     assert.equal(rendered.assessedAtAttr, uiPayload.report.assessedAt);
     assert.equal(rendered.digestVerified, 'true');
     assert.equal(rendered.kpiEntries.includes(`${uiPayload.report.summary.assessedEntries} of ${uiPayload.report.summary.entries}`), true);
-    assert.match(rendered.kpiRequirements, /not observed/);
-    assert.equal(rendered.kpiRequirementsValue, 'not observed', 'W469-O1: the prominent KPI value is not observed, not a verified zero');
+    assert.doesNotMatch(rendered.kpiRequirements, /not observed/i);
+    assert.equal(rendered.kpiRequirementsValue, '0 observed', 'an observed zero is rendered as an observed count');
     assert.match(rendered.kpiRequirements, /Current requirements observed/);
-    assert.match(rendered.kpiRequirements, /Route does not observe currentRequirements \(reported 0\)/);
+    assert.match(rendered.kpiRequirements, /From persisted prompt_requirements/);
     const outdatedCount = uiPayload.report.summary.issueCounts.outdated;
     const outdatedRow = rendered.issueCounts.find((entry) => entry.key === 'outdated');
     assert.ok(outdatedRow, 'outdated issue count row rendered');
@@ -1795,7 +1807,9 @@ test('Context Quality live E2E — real temp runtime + loopback IdP + Chromium: 
     assert.ok(rendered.refreshHeight >= 24, 'read control is at least 24px tall');
     assert.match(rendered.text, /ctx-outdated/);
     assert.match(rendered.text, /ctx-missing-topic/);
-    assert.match(rendered.honestText, /currentRequirements is not observed/);
+    assert.match(rendered.honestText, /Current requirements are read from persisted prompt_requirements rows/);
+    assert.match(rendered.honestText, /No coverage is inferred beyond these persisted facts/);
+    assert.doesNotMatch(rendered.honestText, /currentRequirements is not observed/);
     assert.match(rendered.honestText, /persisted-state only/);
     assert.match(rendered.text, /autoApply: false/);
     assert.match(rendered.text, /never sends them/);

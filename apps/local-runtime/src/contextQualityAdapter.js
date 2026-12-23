@@ -106,7 +106,7 @@ const TRUST_LEVEL_SET = new Set(CONTEXT_QUALITY_TRUST_LEVELS);
 
 const INPUT_KEYS = new Set([
   'currentRequirements', 'retrievals', 'retrievalMetadata', 'coverage',
-  'tokenEstimateMode', 'contentHashMode',
+  'tokenEstimateMode', 'contentHashMode', 'requirementSource',
 ]);
 const QUALITY_OPTION_KEYS = ['now', 'clock', 'reviewIntervalDays', 'staleAfterDays', 'lowTrustLevels'];
 
@@ -427,6 +427,7 @@ const NOTES = Object.freeze([
   'ContextManager does not persist a retrieval log. Retrieval metadata is caller-observed (for example prompt_runs.metadata_json shall.promptContextInjection.v1 records) and is never invented.',
   'Prompt-context metadata records workspaceId, projectId and promptId (mapped to runId); it does not record the retrieval scope ownerId. The adapter preserves the scope fields actually present and never infers ownerId from per-entry owner fields; pass meta.scope to supply the full derived scope.',
   'Route hints are pure descriptors with requiresOwnerAction/autoApply false; this adapter performs no HTTP request and no database or ContextManager mutation.',
+  'requirements.observed is true only when the caller supplies currentRequirements (an empty array means an observed zero); requirementSource labels that source. This adapter never reads prompt_requirements itself — the runtime reader supplies the persisted, owner-authorized, project-scoped facts.',
 ]);
 
 /**
@@ -436,7 +437,7 @@ const NOTES = Object.freeze([
  * input envelope. Inputs and state are never mutated.
  *
  * @param {object} state persisted document or bare managerState
- * @param {object} [inputs] { currentRequirements?, retrievals?|retrievalMetadata?, coverage?, tokenEstimateMode?, contentHashMode? }
+ * @param {object} [inputs] { currentRequirements?, requirementSource?, retrievals?|retrievalMetadata?, coverage?, tokenEstimateMode?, contentHashMode? }
  * @returns {object} deeply frozen { schema, version, readOnly, autoApply, input, provenance }
  */
 export function mapContextQualityInput(state, inputs = {}) {
@@ -452,6 +453,11 @@ export function mapContextQualityInput(state, inputs = {}) {
   }
   const rawRequirements = safeInputs.currentRequirements === undefined ? [] : safeInputs.currentRequirements;
   if (!Array.isArray(rawRequirements)) fail('context_quality/invalid_inputs', 'currentRequirements must be an array');
+  const requirementSource = safeInputs.requirementSource === undefined ? null : safeInputs.requirementSource;
+  if (requirementSource !== null
+    && (typeof requirementSource !== 'string' || requirementSource.trim() === '' || requirementSource.length > 120)) {
+    fail('context_quality/invalid_inputs', 'requirementSource must be a non-empty string of at most 120 characters or null');
+  }
   const rawRetrievals = safeInputs.retrievals !== undefined ? safeInputs.retrievals : safeInputs.retrievalMetadata;
 
   const provenance = {
@@ -474,6 +480,8 @@ export function mapContextQualityInput(state, inputs = {}) {
     },
     requirements: {
       total: 0,
+      observed: safeInputs.currentRequirements !== undefined,
+      source: requirementSource,
       contentHash: { stored: 0, derived: 0, unknown: 0 },
       byId: [],
     },
@@ -777,12 +785,8 @@ export function loadPersistedContextState(db) {
   });
 }
 
-/**
- * Open a SQLite file strictly read-only, load the persisted context state and
- * build the adapter bundle. Never writes; the database file bytes are not
- * changed by this call.
- */
-export function assessContextQualityFromSqlite(dbPath, inputs = {}, options = {}) {
+/** Open a SQLite file strictly read-only. The caller must close the handle. */
+export function openContextQualitySqliteReadOnly(dbPath) {
   if (typeof dbPath !== 'string' || dbPath.trim() === '') {
     fail('context_quality/invalid_db_path', 'dbPath must be a non-empty string');
   }
@@ -792,6 +796,16 @@ export function assessContextQualityFromSqlite(dbPath, inputs = {}, options = {}
   } catch (error) {
     fail('context_quality/sqlite_open_failed', `could not open context database read-only: ${error?.message ?? error}`);
   }
+  return db;
+}
+
+/**
+ * Open a SQLite file strictly read-only, load the persisted context state and
+ * build the adapter bundle. Never writes; the database file bytes are not
+ * changed by this call.
+ */
+export function assessContextQualityFromSqlite(dbPath, inputs = {}, options = {}) {
+  const db = openContextQualitySqliteReadOnly(dbPath);
   try {
     const loaded = loadPersistedContextState(db);
     return buildContextQualityBundle(loaded.document, inputs, options);

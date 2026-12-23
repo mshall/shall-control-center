@@ -45,6 +45,10 @@ import {
   CONTEXT_QUALITY_ROUTE_VERSION,
 } from '../src/contextQualityRoute.js';
 import { createV7ContextQualityReader } from '../src/v7ContextQualityWiring.js';
+import {
+  CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+  loadContextQualityRequirements,
+} from '../src/contextQualityRequirements.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DAY = 24 * 60 * 60 * 1000;
@@ -356,9 +360,10 @@ async function seedRequirement(runtime, owner, clock, project) {
 
 // ===========================================================================
 // T1 — owner GET 200: real entries + real requirement, real adapter bundle,
-// persisted-state-only composition, no leak, no write, deterministic repeats.
+// persisted owner-initiated project-scoped requirement observation, no leak,
+// no write, deterministic repeats.
 // ===========================================================================
-test('W446 owner GET 200 matches the real adapter report/provenance/correction hints for real HTTP state; real prompt requirement is NOT observed (persisted-state-only); no leak; no state write; concurrent GETs deterministic', async () => {
+test('W446 owner GET 200 matches the real adapter report/provenance/correction hints for real HTTP state; the real prompt requirement IS observed (project-scoped, contentHash only); no leak; no state write; concurrent GETs deterministic', async () => {
   await withRuntime(async ({ runtime, owner, ownerApi, clock, dbPath, dir }) => {
     const project = await seedContext(runtime, owner, clock);
     const { current } = await seedRequirement(runtime, owner, clock, project);
@@ -395,8 +400,14 @@ test('W446 owner GET 200 matches the real adapter report/provenance/correction h
     assert.equal(body.provenance.state.digestVerified, true);
     assert.equal(typeof body.report.digest, 'string');
 
-    // The exact zero-observation adapter bundle the wired closure composes.
-    const direct = assessContextQualityFromSqlite(dbPath, {}, { now: clock.now });
+    // The exact adapter bundle the wired closure composes from the persisted
+    // context state plus its persisted requirement observation.
+    const observation = loadContextQualityRequirements(runtime.db);
+    assert.equal(observation.total, 1);
+    const direct = assessContextQualityFromSqlite(dbPath, {
+      currentRequirements: observation.requirements,
+      requirementSource: CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+    }, { now: clock.now });
     assert.deepEqual(body.report, direct.report);
     assert.deepEqual(body.provenance, direct.provenance);
     assert.deepEqual(body.correctionRoutes, direct.correctionRoutes);
@@ -420,25 +431,22 @@ test('W446 owner GET 200 matches the real adapter report/provenance/correction h
       assert.equal(typeof hint.path === 'string' || hint.path === null, true);
     }
 
-    // FINDING SW-446-F2 — the HTTP composition passes NO observations: a real
-    // requirement created through the real prompt route is absent from the
-    // route report, while the same adapter WITH promptCurrentRequirements
-    // reports the requirement and its contradiction. This matches the w438
-    // documented "persisted-state-only" limit; it is not a regression.
-    assert.deepEqual(body.report.currentRequirements, []);
+    // SW-566-F1 fixed by SW-569 — the real requirement created through the
+    // real prompt route is observed from prompt_requirements, scoped to its
+    // persisted project, and its contentHash (never wording) is assessed.
+    assert.equal(body.report.currentRequirements.length, 1);
+    assert.equal(body.report.currentRequirements[0].id, current[0].id);
+    assert.deepEqual(body.report.currentRequirements[0].scope, { projectId: project.id });
+    assert.equal(body.report.currentRequirements[0].source.ref, `prompt_requirement:${current[0].id}`);
+    assert.equal('text' in body.report.currentRequirements[0], false, 'requirement wording is never returned');
     assert.deepEqual(body.report.ignoredRequirements, []);
-    assert.equal(body.provenance.requirements.total, 0);
-    assert.equal(body.report.contradictions.some((item) => item.kind === 'current_requirement_overrides_memory'), false);
-    assert.equal(res.text.includes('overridden_by_current_requirement'), false);
-    const loaded = loadPersistedContextState(runtime.db);
-    const withRequirement = buildContextQualityBundle(loaded.document, { currentRequirements: current }, { now: clock.now });
-    assert.equal(withRequirement.report.currentRequirements.length, 1);
-    assert.equal(withRequirement.report.currentRequirements[0].id, current[0].id);
-    assert.equal(withRequirement.provenance.requirements.total, 1);
-    assert.equal(withRequirement.report.contradictions.length, 1);
-    assert.equal(withRequirement.report.contradictions[0].kind, 'current_requirement_overrides_memory');
-    assert.equal(withRequirement.report.contradictions[0].winnerId, current[0].id);
-    assert.ok(withRequirement.report.corrections.some((item) =>
+    assert.equal(body.provenance.requirements.total, 1);
+    assert.equal(body.provenance.requirements.observed, true);
+    assert.equal(body.provenance.requirements.source, CONTEXT_QUALITY_REQUIREMENT_SOURCE);
+    assert.equal(body.report.contradictions.length, 1);
+    assert.equal(body.report.contradictions[0].kind, 'current_requirement_overrides_memory');
+    assert.equal(body.report.contradictions[0].winnerId, current[0].id);
+    assert.ok(body.report.corrections.some((item) =>
       item.reason === 'overridden_by_current_requirement' && item.entryId === 'ctx-r1-memory'));
 
     // No raw context text, requirement wording, attack values, private owner
@@ -862,10 +870,20 @@ test('W446 memory mode: dbPath :memory: owner GET 200 equals the real in-memory 
     assert.equal(res.body.correctionRoutes.length, res.body.report.corrections.length);
     assert.ok(res.body.correctionRoutes.some((hint) => hint.reason === 'review_overdue'));
     assert.ok(res.body.correctionRoutes.some((hint) => hint.reason === 'missing_topic'));
-    assert.equal(res.body.report.currentRequirements.length, 0);
+    assert.equal(res.body.report.currentRequirements.length, 1);
+    assert.deepEqual(res.body.report.currentRequirements[0].scope, { projectId: project.id });
+    assert.equal(res.body.provenance.requirements.total, 1);
+    assert.equal(res.body.provenance.requirements.observed, true);
+    assert.equal(res.body.provenance.requirements.source, CONTEXT_QUALITY_REQUIREMENT_SOURCE);
+    assert.equal(res.body.report.contradictions.length, 1);
+    assert.equal(res.body.report.contradictions[0].kind, 'current_requirement_overrides_memory');
 
     const loaded = loadPersistedContextState(runtime.db);
-    const direct = buildContextQualityBundle(loaded.document, {}, { now: clock.now });
+    const observation = loadContextQualityRequirements(runtime.db);
+    const direct = buildContextQualityBundle(loaded.document, {
+      currentRequirements: observation.requirements,
+      requirementSource: CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+    }, { now: clock.now });
     assert.deepEqual(res.body.report, direct.report);
     assert.deepEqual(res.body.provenance, direct.provenance);
     assert.deepEqual(res.body.correctionRoutes, direct.correctionRoutes);
@@ -903,8 +921,9 @@ test('W446 static wiring: app.js registers the helper exactly once with the shar
   const helperCode = helper.replace(/^\s*\/\/.*$/gm, '');
   assert.ok(helper.includes("databasePath === ':memory:'"));
   assert.ok(helper.includes('loadPersistedContextState(db)'));
-  assert.ok(helper.includes('assessContextQualityFromSqlite(databasePath'));
-  assert.ok(helper.includes('buildContextQualityBundle(loaded.document, {}, options)'));
+  assert.ok(helper.includes('openContextQualitySqliteReadOnly(databasePath)'));
+  assert.ok(helper.includes('loadContextQualityRequirements(db)'));
+  assert.ok(helper.includes('contextQualityRequirementInputs(requirementObservation)'));
   assert.ok(helper.includes('clock: now'));
   assert.equal(helperCode.includes('Date.now'), false, 'the wiring never invents a clock');
   assert.equal(/new Date\s*\(/.test(helperCode), false, 'the wiring never invents a date');

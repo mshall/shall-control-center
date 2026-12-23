@@ -57,7 +57,7 @@ export const CONTEXT_QUALITY_ROUTE_LIMITATIONS = Object.freeze([
   'Read-only: this route assesses persisted ContextManager state and never applies corrections, approves, edits, pins, revokes, expires, deletes or rebuilds anything.',
   'Correction routes are pure descriptors (requiresOwnerAction true, autoApply false). The owner must explicitly call the existing context API routes; this route performs no HTTP request.',
   'Only observations supplied by the injected server-side reader are assessed. Request-supplied current requirements, retrieval metadata, coverage, workspace, owner, actor and path fields are ignored.',
-  'The report uses metadata and adapter-derived SHA-256 content hashes; raw context title, content, excerpt and tag text is never copied into the response.',
+  'The report uses metadata and adapter-derived SHA-256 content hashes; raw context title, content, excerpt, tag text and prompt-requirement wording is never copied into the response.',
   'Token estimates, when present, are labelled approximations and never provider token counts. Missing estimates stay unknown (the core may total them as 0).',
   'The persisted state digest is an unkeyed SHA-256 integrity check: it detects accidental corruption or a state change relative to the stored digest, not a writer who can rewrite both state and digest.',
   'A read is one read-only load with no snapshot lock; a concurrent writer may change persisted state before the next request.',
@@ -156,6 +156,7 @@ const STATE_UNAVAILABLE_CODES = new Set([
   'context_quality/state_not_found',
   'context_quality/sqlite_open_failed',
   'context_quality/sqlite_read_failed',
+  'context_quality/requirements_read_failed',
   'context_quality/invalid_db',
   'context_quality/invalid_db_path',
 ]);

@@ -18,9 +18,11 @@
 //     and a prompt requirement through the real prompt API;
 //   - GET /api/v1/v7/context/quality returns the honest persisted-state report:
 //     assessed counts come from the persisted entries, outdated/missing-topic
-//     observations are the real seeded facts, currentRequirements is NOT
-//     observed (reported 0, provenance total 0) even though the requirement
-//     exists in prompt_requirements and a server-side reader can see it;
+//     observations are the real seeded facts; currentRequirements is observed
+//     from the persisted prompt_requirements row (1 current requirement, its
+//     contentHash only, its persisted project scope, no wording). No memory
+//     shares its topic/scope, so requirement_without_memory is reported
+//     honestly and no memory-override contradiction is claimed;
 //   - scope isolation: owner retrieve by project A never returns project B /
 //     workspace B entries; retrieve by workspace B never returns workspace A;
 //     mismatched workspace/project scope is rejected;
@@ -41,7 +43,7 @@
 //     Settings → V7 Controls → Context Quality, presses the one read control,
 //     and the rendered report (assessed counts, outdated count, corrections,
 //     routes, limitations, digest, assessedAt) matches the API payload, with
-//     requirements shown as "not observed" — not a verified zero;
+//     requirements KPI showing "1 observed" from persisted prompt_requirements;
 //   - recovery/rollback: corrupt the persisted context state digest → restart
 //     fails closed (status ok:false, quality 503 state_corrupt, no report) →
 //     restore the prior good state row → restart → quality 200 identical to the
@@ -51,8 +53,9 @@
 //     contain none of the raw session tokens, auth-binding values, OAuth code
 //     or test client secret.
 //
-// Independent validation only: NO source file is edited. Findings / limits are
-// recorded separately from passed checks in the evidence JSON.
+// Findings / limits are recorded separately from passed checks in the evidence
+// JSON. (SW-566-F1 was fixed after the original journey by SW-569; this journey
+// now asserts the real requirement observation.)
 //
 // Run:
 //   SHALL_V10_PRODUCT_PROOF_JOURNEY=1 \
@@ -700,6 +703,8 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
         assert.equal(requirementRes.status, 201, `requirement add: ${requirementRes.status} ${requirementRes.text.slice(0, 300)}`);
         assert.equal(requirementRes.data.requirements.length, 1);
         assert.equal(requirementRes.data.requirements[0].requirementKey, 'R1');
+        const requirementId = requirementRes.data.requirements[0].id;
+        assert.equal(typeof requirementId, 'string');
         const requirementRows = runtime.db.prepare('SELECT COUNT(*) AS n FROM prompt_requirements WHERE prompt_id = ?').get(promptId).n;
         assert.equal(requirementRows, 1, 'the real prompt requirement row is persisted');
         const traceabilityBefore = await api(base, 'GET', `/api/v1/prompts/${promptId}/traceability?projectId=${projectA}`, { cookie: ownerCookie });
@@ -712,7 +717,7 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
           entryIds: ENTRY_IDS,
           memoryIds: { a: memoryA.id, b: memoryB.id, global: memoryGlobal.id },
           memoryStatuses: { a: memoryA.status, b: memoryB.status, global: memoryGlobal.status },
-          promptId, requirementRows, requirementKey: 'R1',
+          promptId, requirementId, requirementRows, requirementKey: 'R1',
         };
         journalled('seed-owner-data', 'Owner creates workspace B, projects A/B, 5 context entries across workspace/project scopes, 3 memory rows and a prompt requirement through real HTTP APIs', {
           workspaceB, projectA, projectB,
@@ -746,8 +751,23 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
         assert.ok(q1.data.report.outdated.some((entry) => entry.id === 'sw566-outdated'));
         assert.ok(q1.data.report.corrections.some((c) => c.entryId === 'sw566-missing-topic' && c.reason === 'missing_topic'),
           'missing-topic entry produces a real correction descriptor');
-        assert.equal(q1.data.report.currentRequirements.length, 0, 'the wired reader supplies no current requirements');
-        assert.equal(q1.data.provenance.requirements.total, 0, 'provenance confirms no requirement observations');
+        assert.equal(q1.data.report.currentRequirements.length, 1, 'the wired reader observes the persisted prompt requirement');
+        const observedRequirement = q1.data.report.currentRequirements[0];
+        assert.equal(observedRequirement.id, requirementId);
+        assert.equal(observedRequirement.topic, 'R1');
+        assert.deepEqual(observedRequirement.scope, { projectId: projectA }, 'requirement keeps its persisted project scope');
+        assert.equal(observedRequirement.source.ref, `prompt_requirement:${requirementId}`);
+        assert.equal('text' in observedRequirement, false, 'requirement wording is hashed, never returned');
+        assert.deepEqual(q1.data.report.ignoredRequirements, []);
+        assert.equal(q1.data.provenance.requirements.total, 1, 'provenance confirms one mapped requirement observation');
+        assert.equal(q1.data.provenance.requirements.observed, true);
+        assert.equal(q1.data.provenance.requirements.source, 'prompt_requirements');
+        const requirementGap = q1.data.report.coverageGaps.find((gap) =>
+          gap.kind === 'requirement_without_memory' && gap.requirementId === requirementId);
+        assert.ok(requirementGap, 'no seeded memory shares R1/project A: the core reports the honest coverage gap');
+        assert.equal(requirementGap.topic, 'R1');
+        assert.equal(q1.data.report.contradictions.some((item) => item.kind === 'current_requirement_overrides_memory'), false,
+          'no same-scope/same-topic memory was seeded, so no memory override is claimed');
         assert.equal(q1.data.correctionRoutes.length, q1.data.report.corrections.length);
         assert.equal(q1.data.limitations.length, 7);
         assert.equal(q1.data.report.corrections.every((c) => c.requiresOwnerAction === true && c.autoApply === false && c.applied === false), true);
@@ -805,6 +825,12 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
           digestVerified: q1.data.provenance.state.digestVerified,
           currentRequirements: q1.data.report.currentRequirements.length,
           requirementProvenanceTotal: q1.data.provenance.requirements.total,
+          requirementObserved: q1.data.provenance.requirements.observed,
+          requirementSource: q1.data.provenance.requirements.source,
+          requirementIds: q1.data.report.currentRequirements.map((item) => item.id),
+          requirementScopes: q1.data.report.currentRequirements.map((item) => item.scope),
+          requirementCoverageGap: Boolean(requirementGap),
+          requirementOverrideContradiction: false,
           rawContextSentinelLeaked: false,
           querySpoofIgnored: true,
           ownerOnly: { owner: 200, other: 403, signedOut: 401, post: 405 },
@@ -814,12 +840,28 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
           promptRequirementRowsInDb: requirementRows,
           qualityCurrentRequirements: q1.data.report.currentRequirements.length,
           qualityProvenanceRequirementsTotal: q1.data.provenance.requirements.total,
-          honest: q1.data.report.currentRequirements.length === 0 && q1.data.provenance.requirements.total === 0,
+          observed: q1.data.provenance.requirements.observed,
+          source: q1.data.provenance.requirements.source,
+          requirementCoverageGap: Boolean(requirementGap),
+          overrideContradiction: false,
+          honest: q1.data.report.currentRequirements.length === 1
+            && q1.data.provenance.requirements.total === 1
+            && q1.data.report.currentRequirements[0].id === requirementId
+            && q1.data.report.coverageGaps.some((gap) =>
+              gap.kind === 'requirement_without_memory' && gap.requirementId === requirementId),
         };
-        journalled('context-quality-api', 'Owner GET /api/v1/v7/context/quality: 200 no-store, assessed 5/5, outdated + missing_topic real facts, currentRequirements not observed (0 reported, provenance 0) despite a persisted prompt requirement', {
+        journalled('context-quality-api', 'Owner GET /api/v1/v7/context/quality: 200 no-store, assessed 5/5, outdated + missing_topic real facts; the persisted prompt requirement is observed (1 current, project-scoped, contentHash only) with an honest requirement_without_memory gap and no claimed override', {
           summary: q1.data.report.summary,
           outdatedIds: q1.data.report.outdated.map((e) => e.id),
-          requirements: { reported: q1.data.report.currentRequirements.length, provenance: q1.data.provenance.requirements.total, persistedPromptRequirements: requirementRows },
+          requirements: {
+            reported: q1.data.report.currentRequirements.length,
+            provenance: q1.data.provenance.requirements.total,
+            persistedPromptRequirements: requirementRows,
+            observed: q1.data.provenance.requirements.observed,
+            source: q1.data.provenance.requirements.source,
+            coverageGap: true,
+            overrideContradiction: false,
+          },
           digestVerified: q1.data.provenance.state.digestVerified,
         });
 
@@ -996,6 +1038,9 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
         assert.equal(qAfterRevoke.data.report.outdated.some((e) => e.id === 'sw566-outdated-2'), true, 'a second non-revoked outdated entry keeps the real outdated count non-zero');
         assert.equal(qAfterRevoke.data.report.summary.issueCounts.outdated, 1, 'outdated count after revoke is the real remaining count');
         assert.equal(JSON.stringify(qAfterRevoke.data).includes(SENTINEL_A_BODY), false);
+        assert.equal(qAfterRevoke.data.report.currentRequirements.length, 1, 'revoking memory does not revoke the persisted prompt requirement');
+        assert.equal(qAfterRevoke.data.report.currentRequirements[0].id, requirementId);
+        assert.equal(JSON.stringify(qAfterRevoke.data).includes(REQUIREMENT_WORDING), false);
 
         evidence.revocation = {
           entryRevoke: { status: 200, entryStatus: 'revoked' },
@@ -1006,6 +1051,7 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
             assessedEntries: qAfterRevoke.data.report.summary.assessedEntries,
             excludedRevoked: qAfterRevoke.data.report.summary.excludedEntries.revoked,
             outdatedIds: qAfterRevoke.data.report.outdated.map((e) => e.id),
+            currentRequirements: qAfterRevoke.data.report.currentRequirements.length,
           },
         };
         journalled('context-entry-revocation', 'POST /entries/sw566-outdated/revoke → retrieve no longer returns it or its content; quality excludes it (assessedEntries 5→4, excludedEntries.revoked=1); owner list still shows it as revoked', evidence.revocation);
@@ -1155,6 +1201,7 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
                 kpiEntries: document.querySelector('[data-v7cq-kpi="entries"]')?.innerText || '',
                 kpiRequirements: document.querySelector('[data-v7cq-kpi="requirements"]')?.innerText || '',
                 kpiRequirementsValue: document.querySelector('[data-v7cq-kpi="requirements"] strong')?.textContent || '',
+                kpiRequirementsObserved: document.querySelector('[data-v7cq-kpi="requirements"]')?.getAttribute('data-v7cq-kpi-observed') || '',
                 issueCounts,
                 correctionCount: document.querySelectorAll('[data-v7cq-correction]').length,
                 routeCount: document.querySelectorAll('[data-v7cq-route]').length,
@@ -1172,8 +1219,14 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
             assert.equal(rendered.digestVerified, 'true', 'UI shows digest verified');
             assert.equal(rendered.kpiEntries.includes(`${uiPayload.report.summary.assessedEntries} of ${uiPayload.report.summary.entries}`), true,
               `UI shows real assessed count: ${rendered.kpiEntries}`);
-            assert.equal(rendered.kpiRequirementsValue, 'not observed', 'UI must show requirements as not observed, never a verified zero');
-            assert.match(rendered.kpiRequirements, /not observed/i);
+            assert.equal(rendered.kpiRequirementsValue, '1 observed', 'UI shows the actual observed current requirement count');
+            assert.equal(rendered.kpiRequirementsObserved, 'true');
+            assert.match(rendered.kpiRequirements, /From persisted prompt_requirements/i);
+            assert.match(rendered.kpiRequirements, /provenance\.requirements\.total 1/);
+            assert.doesNotMatch(rendered.kpiRequirements, /not observed/i);
+            assert.match(rendered.honestyText, /Current requirements are read from persisted prompt_requirements rows/i);
+            assert.doesNotMatch(rendered.honestyText, /currentRequirements is not observed/i);
+            assert.match(rendered.honestyText, /No coverage is inferred beyond these persisted facts/i);
             const outdatedCount = uiPayload.report.summary.issueCounts.outdated;
             const outdatedRow = rendered.issueCounts.find((entry) => entry.key === 'outdated');
             assert.ok(outdatedRow, 'UI renders the outdated issue count row');
@@ -1206,6 +1259,8 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
                 digestVerified: rendered.digestVerified,
                 kpiEntries: rendered.kpiEntries,
                 kpiRequirements: rendered.kpiRequirements,
+                kpiRequirementsValue: rendered.kpiRequirementsValue,
+                kpiRequirementsObserved: rendered.kpiRequirementsObserved,
                 outdatedIssueRow: outdatedRow.text,
                 correctionCount: rendered.correctionCount,
                 routeCount: rendered.routeCount,
@@ -1222,7 +1277,7 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
               failedRequests: ui.failedRequests,
               serverErrors: ui.serverErrors,
             };
-            journalled('context-quality-live-ui', 'Real headless Chromium: signed-in owner opens Settings → V7 Controls → Context Quality, one on-demand bare GET renders the persisted report matching the API (assessed 4 of 5, outdated count, corrections/routes/limitations, digest) with requirements shown as "not observed"', {
+            journalled('context-quality-live-ui', 'Real headless Chromium: signed-in owner opens Settings → V7 Controls → Context Quality, one on-demand bare GET renders the persisted report matching the API (assessed 5 of 6, outdated count, corrections/routes/limitations, digest) with the requirements KPI showing "1 observed" from persisted prompt_requirements (no wording)', {
               browser: browser.version(),
               kpiEntries: rendered.kpiEntries,
               kpiRequirementsValue: rendered.kpiRequirementsValue,
@@ -1376,10 +1431,10 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
             id: 'SW-566-F1',
             severity: 'medium',
             kind: 'honest-observation-gap',
-            status: 'OPEN',
-            summary: 'The wired Context Quality reader supplies no current requirements: a real persisted prompt requirement (prompt_requirements row + traceability matrix row) yields report.currentRequirements=0 and provenance.requirements.total=0. The UI correctly labels the KPI "not observed" (not a verified zero), but requirement-vs-memory coverage is not assessed.',
-            evidence: { promptRequirementRows: requirementRows, qualityCurrentRequirements: q1.data.report.currentRequirements.length, provenanceRequirementsTotal: q1.data.provenance.requirements.total, uiKpiRequirementsValue: evidence.ui?.rendered?.kpiRequirementsValue ?? null },
-            note: 'Consistent with the documented wired-reader limit in the context-quality route; a gap in product coverage, not a false claim.',
+            status: 'FIXED (SW-569)',
+            summary: 'FIXED by SW-569: the wired Context Quality reader now observes the real persisted prompt requirement. report.currentRequirements has 1 entry (the persisted id, topic, project scope, and a derived contentHash — never the wording), provenance.requirements.total is 1 with observed=true/source prompt_requirements, and the requirement has no same-scope/same-topic memory so requirement_without_memory is reported honestly with no override contradiction claimed. The UI KPI shows "1 observed" from persisted prompt_requirements.',
+            evidence: { promptRequirementRows: requirementRows, qualityCurrentRequirements: q1.data.report.currentRequirements.length, provenanceRequirementsTotal: q1.data.provenance.requirements.total, requirementObserved: q1.data.provenance.requirements.observed, requirementSource: q1.data.provenance.requirements.source, requirementCoverageGap: Boolean(requirementGap), requirementOverrideContradiction: false, uiKpiRequirementsValue: evidence.ui?.rendered?.kpiRequirementsValue ?? null },
+            note: 'Re-verified by this journey after the SW-569 fix; only the persisted owner-initiated project-scoped requirement is observed (no wording, no invented coverage).',
           },
           {
             id: 'SW-566-F2',
@@ -1401,7 +1456,7 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
         evidence.limits = [
           'SYNTHETIC ONLY: invented identities/data on a loopback test IdP; no real Google account, real owner profile, Keychain/SecureStore, credential helper, provider or paid call is involved.',
           'Scheduler/executors were not started (autoStartScheduler:false, v7WatchdogTickMs:0); no prompt was executed and no provider call was made.',
-          'The Context Quality report is persisted-state-only: currentRequirements, retrievals and coverage inputs are not observed by the wired reader (recorded as finding SW-566-F1).',
+          'The Context Quality report is persisted-state-only: currentRequirements are now observed from persisted owner-initiated project-scoped prompt_requirements (contentHash only, no wording); retrieval metadata and coverage expectations are still not observed, and no coverage is inferred beyond persisted requirement topic/scope facts.',
           'The live UI pass is headless Chromium at 1440x900 with the test session cookie injected (obtained from the real loopback IdP login), not a physical device/screen-reader/dark/RTL certification.',
           'The rollback step restores the prior good context state row through a direct SQLite write while the runtime is stopped; it is a recovery/rollback proof, not an owner HTTP backup-restore feature.',
           'The persistence proof is one process restart on the same temp SQLite file (single-connection serialization); no cross-process write contention or long-soak test is claimed.',
@@ -1439,8 +1494,8 @@ test('V10 SW-566 product proof — durable context journey (real createApp + tem
     evidence.finishedAt = new Date().toISOString();
     evidence.ok = ok;
     evidence.verdict = ok
-      ? (evidence.ui?.status === 'passed' ? 'PASSED_JOURNEY — HTTP + live Chromium UI + restart + rollback + secret scan at fixed clock; 3 open observations (F1 medium, F2/F3 low)'
-        : 'PASSED_JOURNEY_HTTP_ONLY — live UI not run (see skipped); 3 open observations')
+      ? (evidence.ui?.status === 'passed' ? 'PASSED_JOURNEY — HTTP + live Chromium UI + restart + rollback + secret scan at fixed clock; SW-566-F1 fixed by SW-569 (real persisted requirement now observed); 2 open observations (F2/F3 low)'
+        : 'PASSED_JOURNEY_HTTP_ONLY — live UI not run (see skipped); SW-566-F1 fixed by SW-569; 2 open observations')
       : 'FAILED — see failure';
     if (failure) evidence.checks.failure = failure;
     evidence.cleanup = {

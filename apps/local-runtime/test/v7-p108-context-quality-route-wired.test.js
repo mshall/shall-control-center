@@ -26,6 +26,10 @@ import { AccountMigrationService } from '../../../packages/shall-product/src/acc
 import { contextStableStringify } from '../../../packages/shall-product/src/contextManager.js';
 import { CONTEXT_QUALITY_SCHEMA } from '../../../packages/shall-product/src/contextQuality.js';
 import { assessContextQualityFromSqlite } from '../src/contextQualityAdapter.js';
+import {
+  CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+  loadContextQualityRequirements,
+} from '../src/contextQualityRequirements.js';
 import { V7_CONTEXT_STATE_KEY } from '../src/v7ContextBackup.js';
 import {
   CONTEXT_QUALITY_ROUTE_ERROR_CODES,
@@ -299,11 +303,20 @@ test('W438 owner GET is wired: real persisted state -> real report, provenance, 
     assert.equal(body.provenance.state.digestVerified, true);
 
     // The response is exactly the real adapter bundle for the persisted state
-    // and the injected app clock (T0), not a fabricated or clock-less report.
-    const direct = assessContextQualityFromSqlite(dbPath, {}, { now: clock.now });
+    // plus the persisted requirement observation and the injected app clock
+    // (T0), not a fabricated or clock-less report.
+    const observation = loadContextQualityRequirements(runtime.db);
+    assert.equal(observation.total, 0, 'this fixture seeds no prompt requirement');
+    const direct = assessContextQualityFromSqlite(dbPath, {
+      currentRequirements: observation.requirements,
+      requirementSource: CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+    }, { now: clock.now });
     assert.deepEqual(body.report, direct.report);
     assert.deepEqual(body.provenance, direct.provenance);
     assert.deepEqual(body.correctionRoutes, direct.correctionRoutes);
+    assert.equal(body.provenance.requirements.observed, true, 'the wired reader observed the requirement table');
+    assert.equal(body.provenance.requirements.source, CONTEXT_QUALITY_REQUIREMENT_SOURCE);
+    assert.equal(body.provenance.requirements.total, 0);
     assert.ok(body.report.corrections.length > 0, 'seed produces real corrections');
     assert.equal(body.correctionRoutes.length, body.report.corrections.length);
     assert.ok(body.correctionRoutes.some((hint) => hint.action === 'review' && hint.reason === 'review_overdue'));
@@ -608,7 +621,8 @@ test('W438 wiring is minimal and additive: app.js stays under budget, registers 
   const helperCode = helper.replace(/^\s*\/\/.*$/gm, '');
   assert.ok(helper.includes("databasePath === ':memory:'"));
   assert.ok(helper.includes('loadPersistedContextState(db)'));
-  assert.ok(helper.includes('assessContextQualityFromSqlite(databasePath'));
+  assert.ok(helper.includes('openContextQualitySqliteReadOnly(databasePath)'));
+  assert.ok(helper.includes('loadContextQualityRequirements(db)'));
   assert.ok(helper.includes('clock: now'));
   assert.equal(helperCode.includes('Date.now'), false, 'the wiring never invents a clock');
   assert.equal(/c\.req\b|requestRecord|\.req\.query|\.req\.header/.test(helperCode), false,

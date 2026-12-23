@@ -46,6 +46,10 @@ import {
   CONTEXT_QUALITY_ROUTE_VERSION,
 } from '../src/contextQualityRoute.js';
 import { createV7ContextQualityReader } from '../src/v7ContextQualityWiring.js';
+import {
+  CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+  loadContextQualityRequirements,
+} from '../src/contextQualityRequirements.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DAY = 24 * 60 * 60 * 1000;
@@ -428,10 +432,17 @@ test('W451 negative control: intact state owner GET 200 (11-key allowlist, adapt
     assert.equal(plain.body.provenance.state.digestVerified, true);
     assert.match(plain.body.report.digest, /^sha256:[0-9a-f]{64}$/);
 
-    const direct = assessContextQualityFromSqlite(dbPath, {}, { now: clock.now });
+    const observation = loadContextQualityRequirements(runtime.db);
+    assert.equal(observation.total, 0);
+    const direct = assessContextQualityFromSqlite(dbPath, {
+      currentRequirements: observation.requirements,
+      requirementSource: CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+    }, { now: clock.now });
     assert.deepEqual(plain.body.report, direct.report);
     assert.deepEqual(plain.body.provenance, direct.provenance);
     assert.deepEqual(plain.body.correctionRoutes, direct.correctionRoutes);
+    assert.equal(plain.body.provenance.requirements.observed, true);
+    assert.equal(plain.body.provenance.requirements.source, CONTEXT_QUALITY_REQUIREMENT_SOURCE);
     assert.ok(plain.body.report.corrections.length >= 2);
     assert.equal(plain.body.correctionRoutes.length, plain.body.report.corrections.length);
     const reasons = new Set(plain.body.correctionRoutes.map((hint) => hint.reason));
@@ -841,12 +852,12 @@ test('W451 malformed SQLite file: retargeted runtime DB path (not a database) ->
 });
 
 /**
- * Scenario 5 — SW-446 F2 remains a documented limitation, not a regression:
- * the wired route passes zero observations, so a real prompt requirement
- * created through the real prompt route is NOT in the route report; the same
- * adapter with the same server-derived requirement yields the contradiction.
+ * Scenario 5 — SW-566-F1 was fixed by SW-569: the wired route now observes the
+ * real persisted prompt requirement. The requirement keeps its persisted
+ * project scope, contributes only a contentHash, and its same-topic/same-scope
+ * memory is reported as overridden by the current requirement.
  */
-test('W451 F2 documented persisted-state-only: real prompt requirement exists (promptCurrentRequirements=1) but owner GET report has currentRequirements [] / requirements.total 0 and no override contradiction; direct adapter with the requirement does; w438/w446 docs still document persisted-state-only', async () => {
+test('W566-F1 fixed by W569: a real persisted prompt requirement is observed (1 current, project-scoped, contentHash only), provenance totals it, and its same-project/same-topic memory is reported as overridden', async () => {
   await withRuntime(async ({ runtime, owner, ownerApi, clock, dbPath }) => {
     const project = await seedContext(runtime, owner, clock);
     const { current } = await seedRequirement(runtime, owner, clock, project);
@@ -855,41 +866,40 @@ test('W451 F2 documented persisted-state-only: real prompt requirement exists (p
     const before = stateRow(runtime);
     const res = await ownerApi.get(CONTEXT_QUALITY_ROUTE_PATH);
     assert.equal(res.status, 200, res.text.slice(0, 400));
-    assert.deepEqual(res.body.report.currentRequirements, []);
+    assert.equal(res.body.report.currentRequirements.length, 1);
+    assert.equal(res.body.report.currentRequirements[0].id, current[0].id);
+    assert.deepEqual(res.body.report.currentRequirements[0].scope, { projectId: project.id });
+    assert.equal(res.body.report.currentRequirements[0].source.ref, `prompt_requirement:${current[0].id}`);
+    assert.equal('text' in res.body.report.currentRequirements[0], false);
     assert.deepEqual(res.body.report.ignoredRequirements, []);
-    assert.equal(res.body.provenance.requirements.total, 0);
-    assert.equal(res.body.report.contradictions.some(
-      (item) => item.kind === 'current_requirement_overrides_memory'), false);
-    assert.equal(res.text.includes('overridden_by_current_requirement'), false);
+    assert.equal(res.body.provenance.requirements.total, 1);
+    assert.equal(res.body.provenance.requirements.observed, true);
+    assert.equal(res.body.provenance.requirements.source, CONTEXT_QUALITY_REQUIREMENT_SOURCE);
+    assert.equal(res.body.report.contradictions.length, 1);
+    assert.equal(res.body.report.contradictions[0].kind, 'current_requirement_overrides_memory');
+    assert.equal(res.body.report.contradictions[0].winnerId, current[0].id);
+    assert.ok(res.body.report.corrections.some((item) =>
+      item.reason === 'overridden_by_current_requirement' && item.entryId === 'ctx-w451-r1-memory'));
     assert.equal(res.text.includes(REQUIREMENT_TEXT), false,
       'requirement wording must never reach the route response');
     assert.deepEqual(stateRow(runtime), before, 'owner GET writes nothing');
 
     const loaded = loadPersistedContextState(runtime.db);
-    const withRequirement = buildContextQualityBundle(loaded.document, { currentRequirements: current }, { now: clock.now });
-    assert.equal(withRequirement.report.currentRequirements.length, 1);
-    assert.equal(withRequirement.report.currentRequirements[0].id, current[0].id);
-    assert.equal(withRequirement.provenance.requirements.total, 1);
-    assert.equal(withRequirement.report.contradictions.length, 1);
-    assert.equal(withRequirement.report.contradictions[0].kind, 'current_requirement_overrides_memory');
-    assert.equal(withRequirement.report.contradictions[0].winnerId, current[0].id);
-    assert.ok(withRequirement.report.corrections.some((item) =>
-      item.reason === 'overridden_by_current_requirement' && item.entryId === 'ctx-w451-r1-memory'));
+    const observation = loadContextQualityRequirements(runtime.db);
+    assert.equal(observation.total, 1);
+    const direct = buildContextQualityBundle(loaded.document, {
+      currentRequirements: observation.requirements,
+      requirementSource: CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+    }, { now: clock.now });
+    assert.deepEqual(res.body.report, direct.report);
+    assert.deepEqual(res.body.provenance, direct.provenance);
+    assert.deepEqual(res.body.correctionRoutes, direct.correctionRoutes);
 
-    // Documentation that must still state the persisted-state-only limit.
-    const wiredDoc = readFileSync(
-      join(HERE, '../../../docs/implementation/workstreams/v71-p108-context-quality-route-wired.md'), 'utf8');
-    const w446Doc = readFileSync(
-      join(HERE, '../../../docs/implementation/workstreams/v71-p108-context-quality-route-validation.md'), 'utf8');
-    assert.ok(wiredDoc.includes('persisted-state-only'), 'w438 handoff documents persisted-state-only');
-    assert.ok(wiredDoc.includes('promptCurrentRequirements'), 'w438 handoff names the unattached requirement source');
-    assert.ok(w446Doc.includes('persisted-state-only'), 'w446 findings document the persisted-state-only limit');
-    assert.ok(w446Doc.includes('F2'), 'w446 findings keep the F2 record');
+    // The wiring now composes the persisted requirement observation.
     const wiring = readFileSync(join(HERE, '../src/v7ContextQualityWiring.js'), 'utf8');
-    assert.ok(wiring.includes('buildContextQualityBundle(loaded.document, {}, options)'),
-      'the wiring passes an empty observation object by design');
-    assert.ok(wiring.includes('assessContextQualityFromSqlite(databasePath, {}, options)'),
-      'the file reader passes an empty observation object by design');
+    assert.ok(wiring.includes('loadContextQualityRequirements(db)'));
+    assert.ok(wiring.includes('contextQualityRequirementInputs(requirementObservation)'));
+    assert.equal(wiring.includes('assessContextQualityFromSqlite(databasePath, {}, options)'), false);
   });
 });
 
@@ -971,7 +981,12 @@ test('W451 memory mode: dbPath :memory: owner GET 200 equals the in-memory adapt
     assert.deepEqual(stateRow(runtime), original);
 
     const loaded = loadPersistedContextState(runtime.db);
-    const direct = buildContextQualityBundle(loaded.document, {}, { now: clock.now });
+    const observation = loadContextQualityRequirements(runtime.db);
+    assert.equal(observation.total, 0);
+    const direct = buildContextQualityBundle(loaded.document, {
+      currentRequirements: observation.requirements,
+      requirementSource: CONTEXT_QUALITY_REQUIREMENT_SOURCE,
+    }, { now: clock.now });
     assert.deepEqual(res.body.report, direct.report);
     assert.deepEqual(res.body.provenance, direct.provenance);
     assert.deepEqual(res.body.correctionRoutes, direct.correctionRoutes);
