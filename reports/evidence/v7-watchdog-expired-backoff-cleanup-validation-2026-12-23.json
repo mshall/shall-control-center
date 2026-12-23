@@ -1,0 +1,330 @@
+{
+  "schema": "shall.v7.watchdogExpiredBackoffCleanupValidation.v1",
+  "kind": "v7-watchdog-expired-backoff-cleanup-validation",
+  "title": "V7 watchdog expired backoff cleanup independent validation — SW-463/P1-04/R05",
+  "task": "SW-463/P1-04/R05",
+  "validatedTask": "SW-459/P1-04 (W456-F1)",
+  "validatedFixCommit": "7e35e6f6c712b787588fe146e37ef9500efcc49b",
+  "validatedFixMergeCommit": "cc7615339123f433d8948048e5ad1723ba60d344",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-463/P1-04/R05"
+  },
+  "branch": "swarm/v7-watchdog-expired-backoff-validation",
+  "baseCommit": "cc7615339123f433d8948048e5ad1723ba60d344",
+  "baseCommitShort": "cc761533",
+  "worktree": ".worktrees/worker-463-watchdog-backoff-audit",
+  "generatedAt": "2026-12-23T05:36:01Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS, NO FINDINGS AGAINST THE FIX",
+  "sourceEditsByValidation": 0,
+  "verdict": "PASS — SW-459 W456-F1 fix independently confirmed at base cc761533; no blocking or non-blocking findings against the fix. Expired run.backoff is cleared only on the terminal retry-denied, safe_reassignment-blocked escalation; a future schedule is kept while waiting; retry-eligible expiry schedules the next attempt; safe reassignment still works; frozen inputs are untouched; negative controls fire.",
+  "scope": {
+    "newFiles": [
+      "packages/shall-execute/test/runWatchdog.expiredBackoffCleanup.validation.test.js",
+      "docs/implementation/workstreams/v7-watchdog-expired-backoff-cleanup-validation.md",
+      "reports/evidence/v7-watchdog-expired-backoff-cleanup-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": [],
+    "productSourceFilesModified": [],
+    "note": "NEW files only; sourceEditsByValidation 0; no merge/rebase/push/server/background process."
+  },
+  "inputsRead": [
+    "docs/implementation/workstreams/v7-watchdog-expired-backoff-cleanup.md",
+    "packages/shall-execute/test/runWatchdog.expiredBackoffCleanup.test.js",
+    "packages/shall-execute/src/runWatchdog.js",
+    "docs/implementation/workstreams/v7-watchdog-low-observations-validation.md",
+    "packages/shall-execute/test/runWatchdog.lowObservations.validation.test.js",
+    "git diff 61eb5410..cc761533 -- packages/shall-execute/src/runWatchdog.js",
+    "reports/evidence/v7-watchdog-low-observations-validation-2026-12-23.json",
+    "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+    "packages/shall-execute/test/runWatchdog.test.js",
+    "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+    "packages/shall-execute/test/runWatchdog.precedenceCleanup.test.js"
+  ],
+  "method": {
+    "fixtureShape": "Independent fixture values: T0 1700000000, run w463-independent-expired-backoff-validation, providers provider-alpha/provider-beta/provider-gamma, baseBackoffMs 1500, backoffFactor 2, maxRetriesPerRun 2, globalRetryBudget 2, maxReassignments 1, repeatedFailureThreshold 2, heartbeat/no-progress timeouts 600000, circuit thresholds 50 unless a test lowers one.",
+    "ladder": "Failure at T0+10 -> continue (healthy); at T0+20 -> retry attempt 1 (delay 1500, nextRetryAt T0+1520, budget {2,1,1}); at exact expiry T0+1520 -> retry attempt 2 (delay 3000, nextRetryAt T0+4520, budget {2,2,0}); at T0+4520 or later -> terminal blocked escalation.",
+    "baselineEquivalence": "The same observation is applied to an otherwise identical clone whose state.runs[RUN_ID].backoff was already null; serialized decision, state and events must be byte-identical.",
+    "retryDenialGates": "maxRetriesPerRun alone (maxRetriesPerRun 1, budget 4); shared budget alone (maxRetriesPerRun 5, budget 1); shared budget consumed by another run (maxRetriesPerRun 5, budget 2); open run circuit (runFailureThreshold 3); open provider circuit (providerFailureThreshold 3).",
+    "expiryBoundary": "Terminal escalation at at === nextRetryAt; waiting one millisecond before expiry with retries and budget exhausted; retry-eligible expiry at the exact nextRetryAt boundary.",
+    "safeReassign": "Retry denied by maxRetriesPerRun while budget and reassign gates pass; retry denied by an open provider circuit while checkpoint + distinct alternate provider pass.",
+    "purity": "Deep-frozen state and observation driven twice for escalate, wait, retry and reassign; JSON snapshots unchanged, new state object, serialized state/decision/events deterministic; static source scan for import/clock/random/IO tokens.",
+    "negativeControls": "In-test broken caller re-attaches the prior expired run.backoff after a terminal escalation (must be reported as run_backoff_not_cleared for every retry-denial gate); over-clear broken caller nulls a still-future schedule on the wait path (must be reported as future_backoff_changed). No product source mutated.",
+    "preFixSensitivity": "Same 14 tests run in a transient /tmp tree with runWatchdog.js from 61eb5410 (before fix 7e35e6f6); removed afterwards. Base ladder also compared pre-fix vs fixed decision/events JSON and state with only run.backoff stripped."
+  },
+  "claims": [
+    {
+      "id": "W463-C1",
+      "claim": "On retry-exhausted blocked safe_reassignment escalation at the exact expiry boundary, only run.backoff is cleared; action, reason, severity, guidance, blocked reasons, counters, provider, ownershipEpoch, retryBudget and events equal the no-backoff baseline.",
+      "result": "pass",
+      "test": "W463-C1 retry-exhausted blocked escalation at the exact expiry boundary clears only run.backoff: action, reason, guidance, counters, budget and events equal the no-backoff baseline",
+      "detail": "Attempt 2 nextRetryAt T0+4520, retriesUsed 2, budget {2,2,0}; failure at T0+4520: condition repeated_failure, action escalate, reason checkpoint_missing, severity critical, decision/state/lastDecision backoff null, blockedReasons [checkpoint_missing,global_retry_budget_exhausted,alternate_provider_required], guidance [capture_checkpoint_before_reassignment,preserve_checkpoint,escalate_to_owner], retriesUsed 2, reassignmentsUsed 0, provider/epoch unchanged, events exactly [watchdog.escalated]. Serialized decision, state and events equal the clean no-backoff baseline."
+    },
+    {
+      "id": "W463-C2a",
+      "claim": "maxRetriesPerRun alone denies retry (shared budget left): the expired backoff clears and the unused budget/retry counter are untouched.",
+      "result": "pass",
+      "test": "W463-C2a maxRetriesPerRun alone denies retry (shared budget left): expired backoff is cleared, the unused budget and retry counter are untouched",
+      "detail": "maxRetriesPerRun 1, budget {4,1,3}; failure at T0+2000: escalate checkpoint_missing, blockedReasons [checkpoint_missing,alternate_provider_required], state backoff null, retriesUsed 1, reassignmentsUsed 0, epoch 1, budget {4,1,3}, events exactly [watchdog.escalated]; clean-baseline equality PASS."
+    },
+    {
+      "id": "W463-C2b",
+      "claim": "Global shared budget alone denies retry (per-run retries left): expired backoff clears, retriesUsed stays 1 and budget stays exhausted.",
+      "result": "pass",
+      "test": "W463-C2b global shared budget alone denies retry (per-run retries left): expired backoff is cleared, retriesUsed stays 1 and budget stays exhausted",
+      "detail": "maxRetriesPerRun 5, budget {1,1,0}; failure at T0+2000: escalate checkpoint_missing, blockedReasons include global_retry_budget_exhausted, state backoff null, retriesUsed 1, reassignmentsUsed 0, budget {1,1,0}, events exactly [watchdog.escalated]; clean-baseline equality PASS."
+    },
+    {
+      "id": "W463-C2c",
+      "claim": "An open run circuit denies retry: expired backoff clears, retries/budget unchanged and run_circuit_open remains the reason.",
+      "result": "pass",
+      "test": "W463-C2c an open run circuit denies retry: the expired backoff is cleared, retries/budget are unchanged and run_circuit_open stays the reason",
+      "detail": "runFailureThreshold 3; third failure opens the run breaker: escalate run_circuit_open, decision.circuits.run.state open, provider closed, blockedReasons [run_circuit_open,checkpoint_missing,alternate_provider_required], state backoff null, retriesUsed 1, budget {2,1,1}, events [watchdog.circuit_opened,watchdog.escalated] (circuit run); clean-baseline equality PASS."
+    },
+    {
+      "id": "W463-C2d",
+      "claim": "An open provider circuit denies retry: expired backoff clears, retries/budget unchanged and the blocked reassignment reason is reported.",
+      "result": "pass",
+      "test": "W463-C2d an open provider circuit denies retry: the expired backoff is cleared, retries/budget are unchanged and the blocked reassignment reason is reported",
+      "detail": "providerFailureThreshold 3; escalate checkpoint_missing, provider circuit open / run closed, blockedReasons [checkpoint_missing,alternate_provider_required], state backoff null, retriesUsed 1, budget {2,1,1}, events [watchdog.circuit_opened,watchdog.escalated] (circuit provider); clean-baseline equality PASS."
+    },
+    {
+      "id": "W463-C2e",
+      "claim": "A shared retry-budget unit consumed by another run denies retry for this expired-schedule run; its backoff clears and the other run is untouched.",
+      "result": "pass",
+      "test": "W463-C2e a shared retry-budget unit consumed by another run denies retry for the expired-schedule run: its backoff is cleared, its counters stay put and the other run record is untouched",
+      "detail": "Run B retries attempt 1 (budget {2,1,1}); run A retries attempt 1 consuming the last unit ({2,2,0}); run B failure at T0+2000: escalate checkpoint_missing, blockedReasons [checkpoint_missing,global_retry_budget_exhausted,alternate_provider_required], state backoff null, run B retriesUsed 1/reassignmentsUsed 0/epoch 1, budget {2,2,0}, events exactly [watchdog.escalated]; run A record and provider breaker unchanged; other-run observations did not clear B schedule."
+    },
+    {
+      "id": "W463-C3",
+      "claim": "A still-future backoff is preserved while waiting, including with retries and budget exhausted; no extra retry or budget unit is consumed.",
+      "result": "pass",
+      "test": "W463-C3 a still-future backoff is preserved while waiting, including when retries are already exhausted: neither another retry nor any budget unit is consumed",
+      "detail": "Attempt 1 waits at T0+700 (remainingMs 820) and T0+1500 (remainingMs 20): wait/backoff_pending, state backoff unchanged, retriesUsed 1, budget {2,1,1}, no retry event, second consecutive wait emits no new event. Attempt 2 waits at T0+4519 (1 ms before nextRetryAt): wait/backoff_pending with {attempt:2,delayMs:3000,nextRetryAt:T0+4520,remainingMs:1}, state backoff unchanged, retriesUsed 2, budget {2,2,0}, no retry/escalate event."
+    },
+    {
+      "id": "W463-C4",
+      "claim": "A retry-eligible expiry at the exact boundary schedules the next attempt and replaces the expired backoff instead of clearing it.",
+      "result": "pass",
+      "test": "W463-C4 a retry-eligible expiry (at the exact nextRetryAt boundary) still schedules the next attempt and replaces the expired backoff instead of clearing it",
+      "detail": "Attempt 1 at T0+1520: retry/backoff_scheduled, decision backoff {attempt:2,delayMs:3000,nextRetryAt:T0+4520,remainingMs:3000}, state backoff {attempt:2,delayMs:3000,scheduledAt:T0+1520,nextRetryAt:T0+4520}, retriesUsed 2, budget {2,2,0}, events exactly [watchdog.retry_scheduled] with attempt 2 / retryBudgetRemaining 0."
+    },
+    {
+      "id": "W463-C5a",
+      "claim": "Safe reassignment still works when maxRetriesPerRun denies retry: reassign/safe_reassignment, provider switch, epoch bump, one budget unit and no stale backoff.",
+      "result": "pass",
+      "test": "W463-C5a safe reassignment still works when maxRetriesPerRun denies retry: reassign/safe_reassignment, provider switch, epoch bump, one budget unit and no stale backoff",
+      "detail": "maxRetriesPerRun 1, budget {4,1,3}; failure at T0+2000 with checkpoint and alternate: reassign/safe_reassignment to provider-beta, decision.reassign {allowed:true,reason:safe_reassignment,blockedReasons:[],fromProvider:provider-alpha,toProvider:provider-beta,checkpointId:cp-validation-reassign-max-retries,invalidatePreviousWorker:true,ownershipEpoch:2}, state backoff null, retriesUsed 1, reassignmentsUsed 1, epoch 2, budget {4,2,2}, secondary breaker {0,null}, events [watchdog.reassign_requested]."
+    },
+    {
+      "id": "W463-C5b",
+      "claim": "Safe reassignment still works when an open provider circuit denies retry: reassign wins and pre-switch circuit evidence stays visible.",
+      "result": "pass",
+      "test": "W463-C5b safe reassignment still works when an open provider circuit denies retry: reassign/safe_reassignment wins and the switch evidence stays visible",
+      "detail": "providerFailureThreshold 3, maxRetriesPerRun 5, budget {4,1,3}; failure at T0+2000 with checkpoint and alternate: reassign/safe_reassignment to provider-beta, diagnostics.circuitsBeforeRecovery.provider.state open / run closed, post decision both closed, state backoff null, retriesUsed 1, reassignmentsUsed 1, epoch 2, budget {4,2,2}, events [watchdog.circuit_opened,watchdog.reassign_requested], no retry/escalate."
+    },
+    {
+      "id": "W463-C6",
+      "claim": "Purity: deep-frozen state and observation survive each branch unchanged; repeated application is deterministic; reducer source has no import/clock/random/IO surface.",
+      "result": "pass",
+      "test": "W463-C6 purity: deep-frozen state and observation survive each branch unchanged; repeated application is deterministic; reducer source has no import/clock/random/IO surface",
+      "detail": "Escalate, wait, retry and reassign scenarios with deep-frozen state and observation: JSON snapshots before/after equal, returned state is a new object, repeated serialized state/decision/events equal; static source scan finds no import declaration and none of Date.now, new Date, Math.random, setTimeout, setInterval, setImmediate, process., fetch(, require(, child_process, node: builtins."
+    },
+    {
+      "id": "W463-C7",
+      "claim": "Negative control: a broken caller that re-attaches the prior expired schedule after terminal escalation is detected for every retry-denial gate; the fixed result is clean.",
+      "result": "pass",
+      "test": "W463-C7 negative control: a broken caller that re-attaches the prior expired backoff after a terminal escalation is detected for every retry-denial gate; the fixed result is clean",
+      "detail": "For all five terminal cases (max+shared, max only, budget only, run circuit, provider circuit): fixed detector result [], broken result [run_backoff_not_cleared]; broken decision JSON equals fixed decision; broken state retains the prior expired schedule and differs from fixed state."
+    },
+    {
+      "id": "W463-C8",
+      "claim": "Negative control (over-clear): a broken caller that nulls a still-future schedule on the wait path is detected, while the fixed wait is clean.",
+      "result": "pass",
+      "test": "W463-C8 negative control (over-clear): a broken caller that nulls a still-future backoff while waiting is detected, while the fixed wait is clean",
+      "detail": "Fixed wait detector []; broken wait detector [future_backoff_changed]; fixed state keeps the prior schedule, broken state has backoff null and differs serialized."
+    },
+    {
+      "id": "W463-C9",
+      "claim": "The hardened terminal state stays backoff-free on the next failure: still escalate, no wait/retry, retries and budget unchanged.",
+      "result": "pass",
+      "test": "W463-C9 the hardened terminal state stays backoff-free on the next failure: still escalate, no wait/retry, retries and budget unchanged",
+      "detail": "After escalation at T0+4520, failure at T0+5000: repeated_failure/escalate/checkpoint_missing, decision and state backoff null, retriesUsed 2, reassignmentsUsed 0, provider/epoch unchanged, budget {2,2,0}, no retry/wait event and no transition event (events [])."
+    }
+  ],
+  "findings": [],
+  "findingsNote": "No blocking, medium, high or low findings against the SW-459 fix. W456-F1 is fixed and independently reproduced at base cc761533.",
+  "nonBlockingNotes": [
+    "The older SW-434 validation apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js is red on 1 of 13 tests because its evidence JSON pins packages/shall-execute/src/runWatchdog.js at 44741 bytes while live fixed source is 45352 bytes after SW-459. SW-459 already documented this stale pin; pre-existing at base, outside this validation's file scope, not refreshed.",
+    "The SW-456 validation report's W456-F1 row is a historical snapshot; the W456-F1 probe SW-459 added to its validation test passes at this base.",
+    "The new evidence JSON is a snapshot of fingerprints at base cc761533; it is not a CI gate and becomes stale if later commits touch those files."
+  ],
+  "limits": [
+    "Pure deterministic reducer fixtures only: no live provider/quota response, worker, tool, network, database, scheduler, UI or timer was exercised.",
+    "Only the pure reducer was exercised. No v7Runtime caller path, caller-side dispatch, alerting or persistence behavior is claimed.",
+    "The negative controls are in-test broken-caller doubles; no product source was mutated. The pre-fix sensitivity check used a temporary /tmp copy of 61eb5410 source and was removed afterwards.",
+    "The full workspace test suite was not re-run; only the full packages/shall-execute package suite, all six watchdog test files, the supplementary older validation run and the secret scan were run.",
+    "Existing evidence JSON pins (including the SW-434 validation's runWatchdog.js fingerprint) were not refreshed; that older test remains red on its stale fingerprint pin as documented by SW-459 and in nonBlockingNotes.",
+    "The branch was not merged, rebased or pushed. The validation commit SHA is reported to the Lead in the completion message and is not embedded here (a file cannot contain its own commit hash).",
+    "This is an independent fixture validation of the SW-459 fix; it is not a merge, not a full workspace qualification and not self-certification."
+  ],
+  "verification": {
+    "newTest": {
+      "command": "node --test packages/shall-execute/test/runWatchdog.expiredBackoffCleanup.validation.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "testNames": [
+        "W463-C1 retry-exhausted blocked escalation at the exact expiry boundary clears only run.backoff: action, reason, guidance, counters, budget and events equal the no-backoff baseline",
+        "W463-C2a maxRetriesPerRun alone denies retry (shared budget left): expired backoff is cleared, the unused budget and retry counter are untouched",
+        "W463-C2b global shared budget alone denies retry (per-run retries left): expired backoff is cleared, retriesUsed stays 1 and budget stays exhausted",
+        "W463-C2c an open run circuit denies retry: the expired backoff is cleared, retries/budget are unchanged and run_circuit_open stays the reason",
+        "W463-C2d an open provider circuit denies retry: the expired backoff is cleared, retries/budget are unchanged and the blocked reassignment reason is reported",
+        "W463-C2e a shared retry-budget unit consumed by another run denies retry for the expired-schedule run: its backoff is cleared, its counters stay put and the other run record is untouched",
+        "W463-C3 a still-future backoff is preserved while waiting, including when retries are already exhausted: neither another retry nor any budget unit is consumed",
+        "W463-C4 a retry-eligible expiry (at the exact nextRetryAt boundary) still schedules the next attempt and replaces the expired backoff instead of clearing it",
+        "W463-C5a safe reassignment still works when maxRetriesPerRun denies retry: reassign/safe_reassignment, provider switch, epoch bump, one budget unit and no stale backoff",
+        "W463-C5b safe reassignment still works when an open provider circuit denies retry: reassign/safe_reassignment wins and the switch evidence stays visible",
+        "W463-C6 purity: deep-frozen state and observation survive each branch unchanged; repeated application is deterministic; reducer source has no import/clock/random/IO surface",
+        "W463-C7 negative control: a broken caller that re-attaches the prior expired backoff after a terminal escalation is detected for every retry-denial gate; the fixed result is clean",
+        "W463-C8 negative control (over-clear): a broken caller that nulls a still-future backoff while waiting is detected, while the fixed wait is clean",
+        "W463-C9 the hardened terminal state stays backoff-free on the next failure: still escalate, no wait/retry, retries and budget unchanged"
+      ]
+    },
+    "allWatchdog": {
+      "command": "node --test packages/shall-execute/test/runWatchdog.expiredBackoffCleanup.test.js packages/shall-execute/test/runWatchdog.expiredBackoffCleanup.validation.test.js packages/shall-execute/test/runWatchdog.lowObservations.validation.test.js packages/shall-execute/test/runWatchdog.precedenceCleanup.test.js packages/shall-execute/test/runWatchdog.quotaRetry.test.js packages/shall-execute/test/runWatchdog.test.js",
+      "tests": 60,
+      "pass": 60,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "fullShallExecutePackage": {
+      "command": "npm test --workspace @shall/shall-execute",
+      "tests": 149,
+      "pass": 148,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 1,
+      "todo": 0,
+      "exitCode": 0,
+      "skippedDetail": "existing vendor/cezar read-only test: vendor/cezar submodule is not initialized in this checkout",
+      "includesNewTest": true
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "passed": true,
+      "trackedTextFiles": 1891,
+      "findings": 0,
+      "exitCode": 0,
+      "scope": "current tree only",
+      "includesNewScopeFiles": true,
+      "note": "Count measured after writing this evidence file; includes the three new files."
+    },
+    "mutationPreFix": {
+      "command": "same 14 tests copied to a temp tree with packages/shall-execute/src/runWatchdog.js from 61eb5410",
+      "tests": 14,
+      "pass": 5,
+      "fail": 9,
+      "exitCode": 1,
+      "failingTests": ["W463-C1", "W463-C2a", "W463-C2b", "W463-C2c", "W463-C2d", "W463-C2e", "W463-C6", "W463-C7", "W463-C9"],
+      "passingControls": ["W463-C3", "W463-C4", "W463-C5a", "W463-C5b", "W463-C8"],
+      "note": "The test is sensitive to the actual fix; unaffected controls (wait, retry-eligible expiry, safe reassign, over-clear control) pass pre-fix. Temp tree removed; worktree source untouched."
+    },
+    "preFixDecisionComparison": {
+      "command": "pre-fix 61eb5410 source vs fixed base on the base ladder",
+      "decisionEqual": true,
+      "eventsEqual": true,
+      "stateEqualAfterStrippingBackoff": true,
+      "preFixStateBackoff": {
+        "attempt": 2,
+        "delayMs": 3000,
+        "scheduledAt": 1700001520,
+        "nextRetryAt": 1700004520
+      },
+      "fixedStateBackoff": null,
+      "note": "Decision JSON and events JSON are byte-identical pre-fix vs fixed; state matches after stripping only state.runs[RUN_ID].backoff."
+    },
+    "supplementaryOlderSW434Validation": {
+      "command": "node --test apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "tests": 13,
+      "pass": 12,
+      "fail": 1,
+      "skipped": 0,
+      "exitCode": 1,
+      "failure": "evidence JSON: pre-existing stale fingerprint pin for packages/shall-execute/src/runWatchdog.js: pinned bytes 44741 vs live 45352 after SW-459, documented by SW-459, not caused by this validation",
+      "refreshed": false
+    },
+    "fullWorkspaceSuite": {
+      "run": false,
+      "note": "Not re-run for this task; the assignment requested full package tests and secret scan. No green workspace claim is made."
+    }
+  },
+  "referencedFileFingerprints": [
+    {
+      "path": "packages/shall-execute/src/runWatchdog.js",
+      "bytes": 45352,
+      "sha256": "61daf23a3feda2a81d4a697ed696edd6ae8d6a91fed864cebcd0b06dc2a6e44b"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.expiredBackoffCleanup.test.js",
+      "bytes": 19358,
+      "sha256": "84cbb2112782e21ac5c695150aa9ef9e2c496af2873893715578e8d2ec2e178c"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.lowObservations.validation.test.js",
+      "bytes": 31785,
+      "sha256": "8bbce0af1f5ee64f38238b53f16fd3e048599901d7cabcc926ad194593a334ea"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.expiredBackoffCleanup.validation.test.js",
+      "bytes": 43096,
+      "sha256": "4cf91ed4dcbfba69f1f08382021ebf93d7e7063c08ab5e951aa04c58a1e4eff6"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-watchdog-expired-backoff-cleanup.md",
+      "bytes": 13779,
+      "sha256": "0e55817e49a30105c3e9676b4e1c3d4eeeb05d495caccc6a751cd7a1ee2fc495"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-watchdog-expired-backoff-cleanup-validation.md",
+      "bytes": 19860,
+      "sha256": "a470c2b192ebb05853b0d0963168c80c10e828565a95209491b0fb25fbae9208"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-watchdog-low-observations-validation.md",
+      "bytes": 14956,
+      "sha256": "d9ea2a369425a2cefa39770f5d1bccf560f79939d0ef9d5a27e7eaa143f8f97c"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-watchdog-low-observations.md",
+      "bytes": 12314,
+      "sha256": "8939e06e2f92d87451b8bf6f68c23d4c12b36ea6cea0dad2410bfa9a78dd5f72"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.test.js",
+      "bytes": 42862,
+      "sha256": "1d01865f8732ecd608c1be906888087597173b057ea26633ed14854880fb525f"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+      "bytes": 14256,
+      "sha256": "301c669dea7be0d4deef556526c2dd37f0122806f2d057290ebb61d379070a58"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.precedenceCleanup.test.js",
+      "bytes": 10966,
+      "sha256": "52cbfd27b03b8d1422e75a7f0aac5711bf54a2595b66cdeae2b4adef9d5034e2"
+    },
+    {
+      "path": "reports/evidence/v7-watchdog-low-observations-validation-2026-12-23.json",
+      "bytes": 18391,
+      "sha256": "c5642d2cb22229083cf704afb79391b621d4093777c8e0175521db1d5f452745"
+    }
+  ]
+}
