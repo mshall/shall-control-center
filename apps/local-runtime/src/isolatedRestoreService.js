@@ -1131,7 +1131,9 @@ function scanRestoreCredentialColumns(db) {
 //      names are shape-scanned too (credential-shaped keys are redacted in the
 //      finding path); duplicate keys are all walked; JSON string scalars are
 //      decoded recursively within maxJsonDepth; authorization/cookie(s) are
-//      contextual (only credential-looking values are findings).
+//      contextual only as exact keys (only credential-looking values are
+//      findings), their value/hash/json/... suffix variants stay strong, and
+//      a strong container kind dominates a contextual child key.
 //
 // Findings contain only the table/column/rowid/JSON path/kind — never the
 // matched value. Restore fails CLOSED: the archived DB is scanned before the
@@ -1224,11 +1226,13 @@ const CREDENTIAL_JSON_SECRET_NOUNS = new Set([
   'connectionstring', 'webhooksecret', 'serviceaccountkey', 'sshkey', 'devicetoken', 'devicesecret',
 ]);
 // authorization/cookie(s) commonly carry non-secret policy metadata
-// ("required", "sameSite=lax"). They are contextual hints: their values are
-// flagged only when they look like credential material (auth scheme + value,
-// cookie name=value pairs, a long opaque token, or a high-confidence shape).
-// A value such as "required" is not credential material even though the key
-// names an authorization/cookie field.
+// ("required", "sameSite=lax"). As an exact key they are contextual hints:
+// their values are flagged only when they look like credential material (auth
+// scheme + value, cookie name=value pairs, a long opaque token, or a
+// high-confidence shape). A value such as "required" is not credential material
+// even though the key names an authorization/cookie field. Suffix-qualified
+// forms (authorizationValue, cookiesJson, ...) unambiguously name credential
+// storage and are classified 'strong' in the value/hash suffix branch below.
 const CREDENTIAL_JSON_CONTEXTUAL_SECRET_NOUNS = new Set([
   'authorization', 'authorizations', 'cookie', 'cookies',
 ]);
@@ -1291,6 +1295,10 @@ function classifyCredentialJsonSecretKey(key) {
   if (CREDENTIAL_JSON_SECRET_VALUE_SUFFIXES.has(last)) {
     if (prefix.some((part) => CREDENTIAL_JSON_SECRET_NOUNS.has(part))) return 'strong';
     if (prefix.includes('key') && prefix.some((part) => CREDENTIAL_JSON_SECRET_KEY_QUALIFIERS.has(part))) return 'strong';
+    // authorization/cookie(s) are contextual only as an exact key. A
+    // value/hash/json/data/string/pem suffixed variant names credential
+    // storage, so every non-placeholder string leaf is a candidate again.
+    if (prefix.some((part) => CREDENTIAL_JSON_CONTEXTUAL_SECRET_NOUNS.has(part))) return 'strong';
   }
   if (CREDENTIAL_JSON_CONTEXTUAL_SECRET_NOUNS.has(last)) return 'contextual';
   return null;
@@ -1515,7 +1523,10 @@ function looksLikeContextualCredentialValue(value) {
 }
 
 function combineCredentialJsonSecretKinds(inheritedKind, keyKind) {
-  if (keyKind === 'strong') return 'strong';
+  // Strong dominates: inside a secret-like container every non-placeholder
+  // string leaf is a candidate, even when the child key would be contextual on
+  // its own (credentials.authorization, password.cookie).
+  if (inheritedKind === 'strong' || keyKind === 'strong') return 'strong';
   if (keyKind === 'contextual') return 'contextual';
   return inheritedKind;
 }
@@ -1688,7 +1699,7 @@ export function scanRestoreCredentialValues(db) {
     findingCount,
     findings,
     findingsTruncated: findingCount > findings.length,
-    heuristic: 'content-aware value scan of every non-excluded text column: high-confidence credential-token/PEM/Bearer shapes and recursive JSON secret-like-key scan (including secret-like containers, duplicate object keys, JSON object key names, and encoded/scalar JSON) for non-placeholder string values; authorization/cookie keys are contextual and only credential-looking values are flagged; matched values and credential-shaped keys are never recorded',
+    heuristic: 'content-aware value scan of every non-excluded text column: high-confidence credential-token/PEM/Bearer shapes and recursive JSON secret-like-key scan (including secret-like containers, duplicate object keys, JSON object key names, and encoded/scalar JSON) for non-placeholder string values; exact authorization/cookie keys are contextual (only credential-looking values are flagged) while value/hash/json/data/string/pem suffix variants are strong, and a strong container dominates a contextual child key; matched values and credential-shaped keys are never recorded',
   };
 }
 

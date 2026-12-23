@@ -145,3 +145,19 @@ and no tracked payload changed.
   suffix-qualified contextual keys). They do not reopen the declared W581-F3 vector.
 - **W581-F2 and W581-F4 remain OPEN.**
 - **No GO.** No R02/C4 acceptance or qualification is claimed. No merge/push.
+
+---
+
+## Addendum (2026-12-23 23:17 +04) — R02-W581-F3-R12-FIXES follow-up: W639-R1 and W639-R2 FIXED
+
+> **Status:** `W639-R1` and `W639-R2` **FIXED** (evidence-level, targeted, keychain-free). This addendum supersedes only the OPEN status of those two findings in §2/§4 above; the original re-validation record is preserved as written. W581-F2/W581-F4 remain OPEN. No GO.
+
+Follow-up task `R02-W581-F3-R12-FIXES` (worker `w641-r02-r12-fixes`, branch `swarm/v10-r02-w581-f3-r12-fixes`, worktree `.worktrees/worker-641-r02-value-scan-r12`, base `84ffc3347ab854fdebd2c575ea5952ce4ce7f105`):
+
+- **W639-R1 fix** in `isolatedRestoreService.js` — `combineCredentialJsonSecretKinds` now lets strong dominate: `if (inheritedKind === 'strong' || keyKind === 'strong') return 'strong';`. `{"credentials":{"authorization":"hunter2-prod"}}` → `ok:false`, finding at `$.credentials.authorization`; `credentials.cookies` / `password.cookie` also flag; placeholders stay clean.
+- **W639-R2 fix** in `isolatedRestoreService.js` — the value/hash/json/data/string/pem suffix branch now returns `'strong'` when any prefix part is a contextual noun (`authorization`, `authorizations`, `cookie`, `cookies`). All reported suffix variants (`authorizationValue`, `cookieValue`, `cookiesJson`, `authorizationHash`, `cookieData`, `cookiesString`, `authorizationPem`, `cookiesHash`, …) flag a non-placeholder opaque value, a short Bearer value and a session pair again.
+- **Both directions kept:** exact `authorization`/`cookies` keys keep the contextual predicate and benign policy values (`required`, `sameSite=lax`, …) stay clean and restore verbatim.
+- **Re-pinned in place:** TEST 7 (R1) and TEST 17 (R2) in `apps/local-runtime/test/v10-r02-w581-f3-revalidation.test.js` now assert fixed behavior and end-to-end refusal (verify `credentialScan.ok:false` → preview 409 no `previewDigest` → direct restore refused, no target, live unchanged, no echo). File still 17 tests, 17 pass.
+- **New focused file:** `apps/local-runtime/test/v10-r02-w581-f3-r12-fixes.test.js` — 6 tests (R1 container matrix, R2 full suffix matrix, R1 e2e, R2 e2e, benign policy verify+restore verbatim, `maxFindings` cap 100 stored / `findingCount` 105).
+- **New records:** `docs/implementation/workstreams/v10-r02-w581-f3-r12-fixes.md`, `reports/evidence/v10-r02-w581-f3-r12-fixes-2026-12-23.json`; source diff also refreshes the scan `heuristic` text. `v7RestoreWiring.js`, ledger/CP/README/R01, w636/w639 docs and existing evidence are untouched.
+- **Verification:** 17-file targeted default set **99 pass · 0 fail · 0 skipped** (w639 default 76 + re-validation 17 + new 6); opt-in 3-file set **3/3** (evidence in a worktree temp dir, removed); total **102 pass**; secret scan + `git diff --check` clean. No full `npm test`; no Keychain/SecureStore; local commit only, no push/PR/merge.

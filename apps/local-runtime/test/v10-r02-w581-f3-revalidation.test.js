@@ -10,8 +10,11 @@
 // device or network, no deployment or spend, no full test suite.
 //
 // AI evidence-level validation, NOT R02/C4 acceptance or qualification and NOT
-// a release GO. W637-F1..F7 are re-verified as FIXED. One new Low regression
-// (W639-R1) is characterised in TEST 7 and recorded in the workstream doc.
+// a release GO. W637-F1..F7 are re-verified as FIXED. The two Low regressions
+// found by this re-validation (W639-R1, W639-R2) were fixed by follow-up
+// R02-W581-F3-R12-FIXES; TEST 7 and TEST 17 below were re-pinned in place to
+// the fixed expectations, with focused coverage in the new
+// v10-r02-w581-f3-r12-fixes.test.js.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -613,20 +616,37 @@ test('W637R-F5 fixed — benign authorization/cookie policy values are not flagg
 });
 
 // ---------------------------------------------------------------------------
-// TEST 7 — NEW FINDING W639-R1 (Low, OPEN): a contextual key inside a strong
-//          secret container downgrades inherited strong classification, so a
-//          short opaque value under credentials.authorization escapes (it was
-//          flagged by the w636 strong-container propagation rule). This is a
-//          characterisation of the current behavior, not acceptance.
+// TEST 7 — W639-R1 FIXED (R12): a contextual authorization/cookie child key
+//          inside a strong secret container no longer downgrades inherited
+//          strong classification. credentials.authorization, credentials.cookies
+//          and password.cookie short opaque values are findings again, while
+//          bare authorization/cookies policy values stay clean.
 // ---------------------------------------------------------------------------
-test('W639-R1 regression characterisation — a contextual authorization/cookie key inside a strong secret container downgrades the container and misses a short opaque credential (end-to-end restore proceeds)', (t) => {
+test('W639-R1 fixed — a strong secret container dominates a contextual authorization/cookie child key (credentials.authorization, credentials.cookies, password.cookie flag; bare policy values stay clean)', (t) => {
   const direct = scanSingleText(JSON.stringify({ credentials: { authorization: 'hunter2-prod' } }));
-  assert.equal(direct.ok, true, 'W639-R1: credentials.authorization short opaque value is not flagged');
-  assert.equal(direct.findingCount, 0);
+  assert.equal(direct.ok, false, 'W639-R1: credentials.authorization short opaque value is flagged');
+  assert.equal(direct.findingCount, 1);
+  assert.ok(direct.findings.some((finding) => finding.path === '$.credentials.authorization'
+    && finding.kind === 'json-secret-key-value'), 'the finding is at the strong-container child path');
+  assert.equal(JSON.stringify(direct).includes('hunter2-prod'), false, 'the credential value is never echoed');
   const directCookie = scanSingleText(JSON.stringify({ credentials: { cookies: 'sameSite=lax' } }));
-  assert.equal(directCookie.ok, true, 'W639-R1: credentials.cookies policy value is not flagged');
-  assert.equal(scanSingleText(JSON.stringify({ password: { cookie: 's3cr3t' } })).ok, true,
-    'W639-R1: password.cookie short value is not flagged');
+  assert.equal(directCookie.ok, false, 'W639-R1: credentials.cookies inherits strong, not contextual');
+  assert.equal(directCookie.findingCount, 1);
+  const passwordCookie = scanSingleText(JSON.stringify({ password: { cookie: 's3cr3t' } }));
+  assert.equal(passwordCookie.ok, false, 'W639-R1: password.cookie short value is flagged');
+  assert.equal(passwordCookie.findingCount, 1);
+
+  // Direction check: bare contextual policy values are still clean (F5 not regressed).
+  for (const benign of [
+    { authorization: 'required' }, { authorization: 'optional' }, { cookie: 'sameSite=lax' },
+    { cookies: 'sameSite=lax' }, { cookies: 'secure; httponly; sameSite=strict' },
+    { headers: { authorization: 'required', cookies: 'sameSite=lax' } },
+    { authorization: { scheme: 'bearer', required: false } }, { cookies: 'theme=dark' },
+  ]) {
+    const scan = scanSingleText(JSON.stringify(benign));
+    assert.equal(scan.ok, true, `bare policy value stays clean: ${JSON.stringify(benign)}`);
+    assert.equal(scan.findingCount, 0);
+  }
 
   // Contrasts: the strong key alone still flags; a credential-looking
   // contextual value outside a strong container still flags.
@@ -635,23 +655,32 @@ test('W639-R1 regression characterisation — a contextual authorization/cookie 
   assert.equal(scanSingleText(JSON.stringify({ authorization: `Bearer ${BEARER_TOKEN}` })).ok, false,
     'contrast: credential-looking authorization is still flagged');
 
-  // End-to-end: the archive is accepted and the short opaque value is restored.
+  // End-to-end: the archive is refused at verify, preview, and direct restore.
   const fixture = createFixture(t);
   const doc = JSON.stringify({ credentials: { authorization: 'hunter2-prod' } });
   mutateDb(fixture.dbPath, (db) => {
     insertSettings(db, { 'w637r.r1.authorization': doc });
   });
+  const liveBefore = logicalDbFingerprint(fixture.dbPath);
   backup(fixture);
   const verified = verifyFullDatabaseBackup({ archivePath: fixture.archivePath, passphrase: PASSPHRASE });
   assert.equal(verified.ok, true);
-  assert.equal(verified.credentialScan.ok, true, 'W639-R1: archive scan reports safe');
-  const restored = restore(fixture);
-  assert.equal(restored.ok, true, 'W639-R1: restore proceeds with the short opaque credential present');
-  const targetDb = new DatabaseSync(join(fixture.targetDir, 'shall-control-center.db'), { readOnly: true });
-  try {
-    const row = targetDb.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get('w637r.r1.authorization');
-    assert.equal(row.value_json.includes('hunter2-prod'), true, 'W639-R1: the value is present in the restored DB');
-  } finally { targetDb.close(); }
+  assert.equal(verified.credentialScan.ok, false, 'W639-R1: archive scan refuses the short opaque credential');
+  assert.equal(verified.credentialScan.findingCount, 1);
+  assert.equal(JSON.stringify(verified).includes('hunter2-prod'), false, 'the verify result never echoes the credential');
+  const co = coordinatorFor(fixture);
+  const preview = captureThrow(() => co.preview(previewBody(fixture)));
+  assert.equal(preview.threw, true);
+  assert.equal(preview.code, 'restore/credential-shaped-value');
+  assert.equal(preview.status, 409);
+  assert.equal(Object.prototype.hasOwnProperty.call(preview.extra ?? {}, 'previewDigest'), false,
+    'no previewDigest is issued');
+  assert.equal(JSON.stringify(preview).includes('hunter2-prod'), false, 'the preview result never echoes the credential');
+  const restored = captureThrow(() => restore(fixture));
+  assert.equal(restored.threw, true, 'W639-R1: restore no longer proceeds');
+  assert.equal(restored.code, E.CREDENTIAL_VALUE_DETECTED);
+  assert.equal(existsSync(fixture.targetDir), false, 'no target DB is published');
+  assert.equal(logicalDbFingerprint(fixture.dbPath), liveBefore, 'live source unchanged');
 });
 
 // ---------------------------------------------------------------------------
@@ -1115,30 +1144,50 @@ test('W637R manifest verifier — a re-sealed manifest with a wrong credentialSc
 });
 
 // ---------------------------------------------------------------------------
-// TEST 17 — NEW FINDING W639-R2 (Low, OPEN): moving authorization/cookie(s)
-//          out of CREDENTIAL_JSON_SECRET_NOUNS dropped the suffix-qualified
-//          key branch (authorizationValue, cookieValue, cookiesJson, ...)
-//          entirely. Under w636 these keys matched "secret noun + value/hash
-//          suffix" and any non-placeholder value was flagged; now even a
-//          Bearer value under authorizationValue is clean. Characterisation,
-//          not acceptance.
+// TEST 17 — W639-R2 FIXED (R12): the suffix-qualified authorization/cookie(s)
+//           key family (authorizationValue, cookieValue, cookiesJson, ...) is
+//           classified strong again; short Bearer and session cookie values
+//           are flagged, exact authorization/cookies policy keys stay clean.
 // ---------------------------------------------------------------------------
-test('W639-R2 regression characterisation — suffix-qualified authorization/cookie keys (authorizationValue, cookieValue, cookiesJson, ...) are no longer classified and a Bearer value is clean (end-to-end restore proceeds)', (t) => {
+test('W639-R2 fixed — suffix-qualified authorization/cookie keys (authorizationValue, cookieValue, cookiesJson, ...) are classified again, short Bearer and session cookie values flag, end-to-end restore is refused', (t) => {
   const keys = ['authorizationValue', 'authorization_value', 'cookieValue', 'cookiesValue',
     'cookiesJson', 'authorizationHash', 'cookieData', 'cookiesString', 'authorizationPem', 'cookiesHash'];
   for (const key of keys) {
     const scan = scanSingleText(JSON.stringify({ [key]: 'hunter2-prod' }));
-    assert.equal(scan.ok, true, `W639-R2: ${key} is not classified any more`);
-    assert.equal(scan.findingCount, 0);
+    assert.equal(scan.ok, false, `W639-R2: ${key} is classified again`);
+    assert.equal(scan.findingCount, 1);
+    assert.ok(scan.findings.some((finding) => finding.path === `$.${key}`
+      && finding.kind === 'json-secret-key-value'), `${key}: finding at the scalar leaf path`);
+    assert.equal(JSON.stringify(scan).includes('hunter2-prod'), false, `${key}: the value is never echoed`);
   }
   // A short unshaped Bearer value (under 20 chars after the scheme, so the
-  // shape layer does not catch it) is clean because neither the strong nor the
-  // contextual predicate is reached for these key names.
+  // shape layer does not catch it) and a single session cookie pair are
+  // non-placeholder opaque values in the strongly classified suffix family.
   const SHORT_BEARER = 'Bearer shortbearer12345';
   const bearer = scanSingleText(JSON.stringify({ authorizationValue: SHORT_BEARER }));
-  assert.equal(bearer.ok, true, 'W639-R2: authorizationValue with short Bearer is clean');
+  assert.equal(bearer.ok, false, 'W639-R2: authorizationValue with short Bearer is flagged');
+  assert.equal(bearer.findingCount, 1);
+  assert.equal(JSON.stringify(bearer).includes(SHORT_BEARER), false, 'the short Bearer value is never echoed');
   const cookiePair = scanSingleText(JSON.stringify({ cookieValue: 'sessionid=abcdefghijkl' }));
-  assert.equal(cookiePair.ok, true, 'W639-R2: cookieValue with a session pair is clean');
+  assert.equal(cookiePair.ok, false, 'W639-R2: cookieValue with a session pair is flagged');
+  assert.equal(cookiePair.findingCount, 1);
+  // Placeholders stay clean under the suffix family (strong does not mean every string).
+  for (const placeholder of ['changeme', '{{ authorizationValue }}', 'env:AUTH_VALUE']) {
+    const scan = scanSingleText(JSON.stringify({ authorizationValue: placeholder }));
+    assert.equal(scan.ok, true, `placeholder under authorizationValue stays clean: ${placeholder}`);
+  }
+  // Direction check: the exact authorization/cookies keys keep the benign
+  // contextual policy predicate.
+  for (const benign of [
+    { authorization: 'required' }, { authorization: 'optional' }, { cookie: 'sameSite=lax' },
+    { cookies: 'sameSite=lax' }, { cookies: 'secure; httponly; sameSite=strict' },
+    { headers: { authorization: 'required', cookies: 'sameSite=lax' } },
+    { authorization: { scheme: 'bearer', required: false } }, { cookies: 'theme=dark' },
+  ]) {
+    const scan = scanSingleText(JSON.stringify(benign));
+    assert.equal(scan.ok, true, `exact authorization/cookies policy value stays clean: ${JSON.stringify(benign)}`);
+    assert.equal(scan.findingCount, 0);
+  }
   // Contrasts: the bare contextual key still applies its contextual predicate.
   assert.equal(scanSingleText(JSON.stringify({ authorization: SHORT_BEARER })).ok, false,
     'contrast: authorization with short Bearer is still flagged');
@@ -1147,20 +1196,29 @@ test('W639-R2 regression characterisation — suffix-qualified authorization/coo
   assert.equal(scanSingleText(JSON.stringify({ authorizationValue: JSON.stringify({ token: 'hunter2-prod' }) })).ok, false,
     'contrast: an embedded strong token key is still found through scalar recursion');
 
-  // End-to-end: the archive is accepted and the value is restored.
+  // End-to-end: the archive is refused at verify, preview, and direct restore.
   const fixture = createFixture(t);
   mutateDb(fixture.dbPath, (db) => {
     insertSettings(db, { 'w637r.r2.authorizationValue': JSON.stringify({ authorizationValue: SHORT_BEARER }) });
   });
+  const liveBefore = logicalDbFingerprint(fixture.dbPath);
   backup(fixture);
   const verified = verifyFullDatabaseBackup({ archivePath: fixture.archivePath, passphrase: PASSPHRASE });
   assert.equal(verified.ok, true);
-  assert.equal(verified.credentialScan.ok, true, 'W639-R2: archive scan reports safe');
-  const restored = restore(fixture);
-  assert.equal(restored.ok, true, 'W639-R2: restore proceeds with the short Bearer value present');
-  const targetDb = new DatabaseSync(join(fixture.targetDir, 'shall-control-center.db'), { readOnly: true });
-  try {
-    const row = targetDb.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get('w637r.r2.authorizationValue');
-    assert.equal(row.value_json.includes(SHORT_BEARER), true, 'W639-R2: the short Bearer value is present in the restored DB');
-  } finally { targetDb.close(); }
+  assert.equal(verified.credentialScan.ok, false, 'W639-R2: archive scan refuses the short Bearer value');
+  assert.equal(verified.credentialScan.findingCount, 1);
+  assert.equal(JSON.stringify(verified).includes(SHORT_BEARER), false, 'the verify result never echoes the credential');
+  const co = coordinatorFor(fixture);
+  const preview = captureThrow(() => co.preview(previewBody(fixture)));
+  assert.equal(preview.threw, true);
+  assert.equal(preview.code, 'restore/credential-shaped-value');
+  assert.equal(preview.status, 409);
+  assert.equal(Object.prototype.hasOwnProperty.call(preview.extra ?? {}, 'previewDigest'), false,
+    'no previewDigest is issued');
+  assert.equal(JSON.stringify(preview).includes(SHORT_BEARER), false, 'the preview result never echoes the credential');
+  const restored = captureThrow(() => restore(fixture));
+  assert.equal(restored.threw, true, 'W639-R2: restore no longer proceeds');
+  assert.equal(restored.code, E.CREDENTIAL_VALUE_DETECTED);
+  assert.equal(existsSync(fixture.targetDir), false, 'no target DB is published');
+  assert.equal(logicalDbFingerprint(fixture.dbPath), liveBefore, 'live source unchanged');
 });
