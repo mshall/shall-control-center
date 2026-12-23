@@ -11,9 +11,10 @@ Local-first, provider-agnostic, model-agnostic, $0-additional-spending by defaul
 
 ## Status
 
-**Private development build — V6.0 partial foundation + V6.1 owner-approved 53B branding, 2026-12-21.**
+**Private development build — V7.1 implementation wave in progress (V7.1–V10 scope incorporated); verified 2026-12-23 at main `20ae087a`. No release GO.**
 
-- **3454 tests: 3402 pass, 0 fail, 52 skipped** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`; skipped test is the uninitialized vendor submodule in the local symlink setup).
+- **4456 tests: 4382 pass, 3 fail, 71 skipped** (`npm test`, 26 workspaces at `20ae087a`). The remaining failures are known/pre-existing: the `v10-r01` evidence branch guard (expects `main`), two stale `runWatchdog.js` evidence-fingerprint assertions (recorded 44741 B vs live 45352 B), and occasional `v10-r03` temp-dir collisions under concurrent suite runs. They are not release-qualified.
+- Current wave at `20ae087a`: design tokens wired + independently audited; readiness history persisted; release provenance owner route + UI; Context Quality route wired; project-health route wired; project graph fixed but unwired; plugin-health route handler validated but not yet registered in `app.js`; bounded `SQLITE_FULL` retry with the HTTP outbox gap still open. **Blocked:** R05 fault-lab strict verdict `fail` (3/9 scenarios), R02 restore blocked on 2 account blockers, help coverage gate RED (0/18 critical articles reviewed), 0 real qualification days, signing/live/external validation undelivered. Post-base `main` is `8b1f8d26` (w461 HTTP outbox retry and w457 Context Quality UI merged after this snapshot; not verified here). See the [wave snapshot](docs/implementation/workstreams/v7-checkpoint-2026-12-23-wave-w406-w466.md).
 - Explicit project isolation, fail-closed repository/worktree directories, controlled local coding-agent loop with real diff/test verification, durable leased prompt scheduling/cancellation/recovery, loopback security fence, machine-local runtime state.
 - Read-only installed-agent discovery with persisted checkbox onboarding; DeepSeek Harness is an **honest manual handoff**, not an unattended agent.
 - Project-scoped worktree lifecycle API/UI, safe loopback operations CLI (`make start|stop|status|doctor`), knowledge governance, custom adapter config loader, loopback-only Ollama runtime management client, encrypted attachment backup/restore evidence, safe rich-response renderer wired for assistant messages, failover policy/routing modules and resource telemetry/scheduler modules.
@@ -24,7 +25,8 @@ Previously documented benchmark observations are historical and machine-specific
 
 See:
 - `docs/guides/OWNER_QUICK_START.md` — launch, explicit projects, modes, agent discovery, handoff, recovery
-- `docs/implementation/CURRENT_CHECKPOINT.md` — where work stands and how to resume
+- `docs/implementation/CURRENT_CHECKPOINT.md` — where work stands and how to resume (current: CP-2026-12-23-330)
+- `docs/implementation/workstreams/v7-checkpoint-2026-12-23-wave-w406-w466.md` — CP-330 wave w406–w466 evidence snapshot at main `20ae087a` (merged state, blockers, limits, post-base notes)
 - `docs/implementation/REQUIREMENTS_TRACEABILITY.md` — reconciled evidence/status for this mission
 - `docs/implementation/TEST_EVIDENCE.md` — automated/live/simulated evidence
 - `docs/implementation/V6_MASTER_REQUIREMENTS.md` — V6.0 unified workspace + Game Studio requirements (merged after V5)
