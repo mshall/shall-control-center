@@ -13297,6 +13297,10 @@ const V7_CONTROLS = Object.freeze({
   // pinned four-route load/poll contract above is unchanged. No query string,
   // body, path, workspace, requirement or clock input is ever sent.
   cqPath: '/api/v1/v7/context/quality',
+  // V7.1 P1-08 Project Health is read ON DEMAND for ONE project selected from
+  // the loaded owner project list. The path is built from the validated listed
+  // project id only; no query string, body, clock or actor input is ever sent.
+  projectHealthPathBase: '/api/v1/v7/projects',
   // V7.1 P0-12 Autonomy Qualification is read ON DEMAND (its own button), so
   // the pinned four-route load/poll contract above is unchanged.
   qualificationStatusPath: '/api/v1/v7/qualification/status',
@@ -13350,6 +13354,10 @@ const settingsV7Ui = {
   // V7.1 P1-08 on-demand Context Quality state (its own request, not part of
   // the pinned four-route load/poll contract).
   cq: null, cqLoading: false, cqError: null, cqLoadedAt: null, cqSeq: 0,
+  // V7.1 P1-08 on-demand Project Health state (its own explicit-project read,
+  // not part of the pinned four-route load/poll contract).
+  ph: null, phLoading: false, phError: null, phLoadedAt: null, phSeq: 0,
+  phSelected: '', phProjectId: null, phProjectsWorkspaceId: null,
   // V7.1 P0-12 on-demand Autonomy Qualification state (its own request, not
   // part of the pinned four-route load/poll contract).
   qualification: null, qualificationLoading: false, qualificationError: null, qualificationLoadedAt: null, qualificationSeq: 0,
@@ -14035,6 +14043,7 @@ function settingsV7ControlsBodyHtml() {
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
   const releaseSection = v7ReleaseSectionHtml();
   const cqSection = v7CqSectionHtml();
+  const projectHealthSection = v7PhSectionHtml();
   const readinessSection = v7ReadinessSectionHtml();
   const qualificationSection = v7QualificationSectionHtml();
   const stopControlSection = v7StopSectionHtml();
@@ -14044,7 +14053,7 @@ function settingsV7ControlsBodyHtml() {
   const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
   const enforcement = v7EnforcementHtml();
   const enforcementSection = enforcement ? v7SectionShell('enforcement', 'Enforcement status', 'Only explicit runtime fields are shown; absent fields remain “not reported”.', enforcement) : '';
-  return `${toolbar}${action}${releaseSection}${readinessSection}${qualificationSection}${stopControlSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}${cqSection}`;
+  return `${toolbar}${action}${releaseSection}${readinessSection}${qualificationSection}${stopControlSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}${cqSection}${projectHealthSection}`;
 }
 function settingsV7ControlsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-controls" data-settings-card="v7-controls"${settingsPanelHiddenAttr('v7-controls', filter)} aria-labelledby="v3-settings-v7-title">
@@ -14430,6 +14439,7 @@ async function loadSettingsV7Release() {
   if (!ownerOnlyUiAllowed()) {
     v7ReleaseClearState();
     v7CqClearState();
+    v7PhClearState();
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -14823,6 +14833,7 @@ async function loadSettingsV7Cq() {
   const ui = settingsV7Ui;
   if (!ownerOnlyUiAllowed()) {
     v7CqClearState();
+    v7PhClearState();
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -15781,6 +15792,505 @@ function handleSettingsV7QualificationClick(t) {
 }
 
 
+// ---- V7.1 P1-08 Project Health (read-only, on demand) --------------------
+// Settings -> V7 Controls -> Project Health reads the real GET
+// /api/v1/v7/projects/:projectId/health route for ONE project explicitly
+// selected from the loaded workspace project list. It is never polled, it
+// never sends a query/body/clock/actor input, and it offers no repair,
+// approve, schedule or execute control. Every read clears the previous
+// snapshot first (401/403/404/405/503 and malformed/dishonest payloads leave
+// only the alert; a non-owner reads nothing and sends no request).
+const V7_PH_ROUTE_PATTERN = '/api/v1/v7/projects/:projectId/health';
+const V7_PH_DIMENSIONS = Object.freeze([
+  ['ci', 'CI'], ['checks', 'Checks'], ['risks', 'Risks'], ['delivery', 'Delivery'],
+  ['dependencies', 'Dependencies'], ['ownership', 'Ownership'], ['coverage', 'Coverage'], ['security', 'Security'],
+]);
+const V7_PH_SECTION_KEYS = Object.freeze(['project', 'ci', 'checks', 'risks', 'delivery', 'dependencies', 'ownership', 'coverage', 'security']);
+const V7_PH_STATUSES = Object.freeze(['healthy', 'degraded', 'unknown', 'unhealthy']);
+const V7_PH_SEVERITIES = Object.freeze(['none', 'low', 'medium', 'high', 'critical', 'unknown']);
+const V7_PH_CLASSIFICATIONS = Object.freeze(['blocker', 'unknown', 'warning']);
+
+function v7PhIsCount(value) { return Number.isInteger(value) && value >= 0; }
+function v7PhIsStrings(value) { return Array.isArray(value) && value.every((entry) => typeof entry === 'string'); }
+function v7PhIsIso(value) { return typeof value === 'string' && value.length > 0 && Number.isFinite(Date.parse(value)); }
+function v7PhClearState() {
+  const ui = settingsV7Ui;
+  ui.ph = null; ui.phError = null; ui.phLoadedAt = null; ui.phLoading = false; ui.phProjectId = null;
+  ui.phSeq += 1;
+}
+function v7PhProjects() {
+  return Array.isArray(state.projects) ? state.projects.filter((project) => v7IsRecord(project) && typeof project.id === 'string' && project.id) : [];
+}
+function v7PhEnsureSelection() {
+  const ui = settingsV7Ui;
+  const workspaceId = state.projectsWorkspaceId || null;
+  if (ui.phProjectsWorkspaceId !== workspaceId) {
+    ui.phProjectsWorkspaceId = workspaceId;
+    ui.phSelected = '';
+    ui.ph = null; ui.phError = null; ui.phLoadedAt = null; ui.phLoading = false; ui.phProjectId = null; ui.phSeq += 1;
+  }
+  const list = v7PhProjects();
+  if (!ui.phSelected || !list.some((project) => project.id === ui.phSelected)) {
+    ui.phSelected = (state.projectId && list.some((project) => project.id === state.projectId)) ? state.projectId : '';
+  }
+  return ui.phSelected;
+}
+function v7PhSelectedProject() {
+  const id = settingsV7Ui.phSelected;
+  if (typeof id !== 'string' || !id) return null;
+  return v7PhProjects().find((project) => project.id === id && project.workspaceId === state.projectsWorkspaceId) || null;
+}
+function v7PhPathFor(projectId) {
+  if (typeof projectId !== 'string' || !projectId || projectId.length > 160) return null;
+  if (projectId.trim() !== projectId || projectId === '.' || projectId === '..') return null;
+  if (/[\u0000-\u001f\u007f\/\\]/.test(projectId)) return null;
+  return `${V7_CONTROLS.projectHealthPathBase}/${encodeURIComponent(projectId)}/health`;
+}
+// Strict shape + honesty checker for the GET /api/v1/v7/projects/:id/health
+// success body. It rejects a report for another project, a non-read-only or
+// executable report, a status/healthy mismatch, a non-persisted dimension
+// claimed as healthy, mismatched summary/array counts and malformed shapes.
+function v7PhCheckedPayload(raw, expectedProjectId) {
+  const bad = () => ({ error: v7ShapeError('Project Health') });
+  if (typeof expectedProjectId !== 'string' || !expectedProjectId || expectedProjectId.length > 160) return bad();
+  if (!v7IsRecord(raw)) return bad();
+  const topKeys = ['schema', 'version', 'route', 'readOnly', 'actor', 'projectId', 'adapter', 'report', 'provenance', 'limitations'];
+  if (Object.keys(raw).length !== topKeys.length) return bad();
+  for (const key of topKeys) if (!Object.prototype.hasOwnProperty.call(raw, key)) return bad();
+  if (raw.schema !== 'shall.projectHealthRoute.response.v1' || raw.version !== 1 || raw.readOnly !== true) return bad();
+  if (!v7IsRecord(raw.route) || raw.route.method !== 'GET' || raw.route.path !== V7_PH_ROUTE_PATTERN) return bad();
+  if (!v7IsRecord(raw.actor) || raw.actor.source !== 'verified_session'
+    || typeof raw.actor.userId !== 'string' || !raw.actor.userId
+    || typeof raw.actor.accountId !== 'string' || !raw.actor.accountId) return bad();
+  if (raw.projectId !== expectedProjectId) return bad();
+  if (!v7IsRecord(raw.adapter) || raw.adapter.schema !== 'shall.projectHealthAdapter.v1' || raw.adapter.version !== 1) return bad();
+  if (!Array.isArray(raw.limitations) || raw.limitations.length === 0
+    || raw.limitations.some((entry) => typeof entry !== 'string' || !entry || entry.length > 500)) return bad();
+
+  const report = raw.report;
+  if (!v7IsRecord(report)) return bad();
+  if (report.schema !== 'shall.projectHealth.v1' || report.version !== 1 || report.kind !== 'shall.project-health') return bad();
+  if (!v7PhIsIso(report.evaluatedAt)) return bad();
+  const project = report.project;
+  if (!v7IsRecord(project) || project.id !== expectedProjectId) return bad();
+  for (const key of ['name', 'repository', 'defaultBranch']) {
+    if (!(project[key] === null || typeof project[key] === 'string')) return bad();
+  }
+  if (!V7_PH_STATUSES.includes(report.status) || !V7_PH_SEVERITIES.includes(report.severity)) return bad();
+  if (typeof report.healthy !== 'boolean' || report.healthy !== (report.status === 'healthy')) return bad();
+  if (report.status === 'healthy' && report.severity !== 'none') return bad();
+  if (report.status === 'unknown' && report.severity !== 'unknown') return bad();
+  if (typeof report.digest !== 'string' || !/^[0-9a-f]{64}$/.test(report.digest)) return bad();
+  const access = report.access;
+  if (!v7IsRecord(access) || access.readOnly !== true || access.automatic !== false || access.executesActions !== false
+    || access.mutatesProject !== false || access.grantsAuthorization !== false
+    || access.actionDescriptorsOnly !== true || access.requiresOwnerAction !== true) return bad();
+  if (!v7IsRecord(report.policy)) return bad();
+  for (const key of ['staleAfterHours', 'securityStaleAfterHours', 'dependencyStaleAfterHours', 'deliveryWindowDays', 'minimumCoveragePercent']) {
+    if (typeof report.policy[key] !== 'number' || !Number.isFinite(report.policy[key]) || report.policy[key] < 0) return bad();
+  }
+  if (!(report.owner === null || v7IsRecord(report.owner))) return bad();
+  if (!v7IsRecord(report.redaction) || typeof report.redaction.applied !== 'boolean' || !v7PhIsCount(report.redaction.redactedValues)) return bad();
+  const summary = report.summary;
+  if (!v7IsRecord(summary)) return bad();
+  for (const key of ['reasonCount', 'blockerCount', 'unknownCount', 'warningCount', 'failingMandatoryCiCount', 'failingMandatoryCheckCount', 'openRiskCount', 'openCriticalRiskCount', 'staleDependencyCount', 'staleEvidenceCount', 'undatedEvidenceCount', 'futureEvidenceCount', 'activeOwnerCount']) {
+    if (!v7PhIsCount(summary[key])) return bad();
+  }
+  if (!(summary.coveragePercent === null || (typeof summary.coveragePercent === 'number' && Number.isFinite(summary.coveragePercent)))) return bad();
+  if (!(summary.latestDeliveryAt === null || v7PhIsIso(summary.latestDeliveryAt))) return bad();
+  if (!Array.isArray(report.reasons) || !Array.isArray(report.unhealthyReasons) || !Array.isArray(report.unknownReasons) || !Array.isArray(report.warningReasons)) return bad();
+  if (report.reasons.length !== summary.reasonCount || report.unhealthyReasons.length !== summary.blockerCount
+    || report.unknownReasons.length !== summary.unknownCount || report.warningReasons.length !== summary.warningCount) return bad();
+  if (report.reasons.length !== report.unhealthyReasons.length + report.unknownReasons.length + report.warningReasons.length) return bad();
+  for (const reason of report.reasons) {
+    if (!v7IsRecord(reason)) return bad();
+    for (const key of ['code', 'category', 'message']) if (typeof reason[key] !== 'string' || !reason[key]) return bad();
+    if (!V7_PH_CLASSIFICATIONS.includes(reason.classification) || !V7_PH_SEVERITIES.includes(reason.severity)) return bad();
+    if (!v7PhIsStrings(reason.evidenceIds)) return bad();
+    if (!(reason.owner === null || v7IsRecord(reason.owner))) return bad();
+  }
+  for (const bucket of report.unhealthyReasons) if (!v7IsRecord(bucket) || bucket.classification !== 'blocker') return bad();
+  for (const bucket of report.unknownReasons) if (!v7IsRecord(bucket) || bucket.classification !== 'unknown') return bad();
+  for (const bucket of report.warningReasons) if (!v7IsRecord(bucket) || bucket.classification !== 'warning') return bad();
+  if (!Array.isArray(report.nextActions) || report.nextActions.length !== report.reasons.length) return bad();
+  for (const action of report.nextActions) {
+    if (!v7IsRecord(action)) return bad();
+    for (const key of ['id', 'code', 'category', 'action']) if (typeof action[key] !== 'string' || !action[key]) return bad();
+    if (!v7PhIsStrings(action.reasonCodes) || !v7PhIsStrings(action.evidenceIds)) return bad();
+    if (!(action.owner === null || v7IsRecord(action.owner))) return bad();
+  }
+  const dims = report.dimensions;
+  if (!v7IsRecord(dims)) return bad();
+  for (const [key] of V7_PH_DIMENSIONS) {
+    const dim = dims[key];
+    if (!v7IsRecord(dim)) return bad();
+    if (!V7_PH_STATUSES.includes(dim.status) || !V7_PH_SEVERITIES.includes(dim.severity)) return bad();
+    if (!v7PhIsStrings(dim.reasonCodes)) return bad();
+    for (const countKey of ['blockerCount', 'unknownCount', 'warningCount']) if (!v7PhIsCount(dim[countKey])) return bad();
+    if (dim.status === 'healthy' && dim.severity !== 'none') return bad();
+    if (dim.status === 'unknown' && dim.severity !== 'unknown') return bad();
+  }
+  const trend = report.trend;
+  if (!v7IsRecord(trend) || !['improving', 'stable', 'declining', 'unknown'].includes(trend.direction)
+    || typeof trend.comparable !== 'boolean' || !(trend.previous === null || v7IsRecord(trend.previous))
+    || !v7PhIsStrings(trend.addedReasonCodes) || !v7PhIsStrings(trend.resolvedReasonCodes)) return bad();
+  const freshness = report.freshness;
+  if (!v7IsRecord(freshness) || !['fresh', 'stale', 'unknown'].includes(freshness.state)
+    || !Array.isArray(freshness.staleEvidence) || !Array.isArray(freshness.undatedEvidence) || !Array.isArray(freshness.futureEvidence)
+    || !v7PhIsCount(freshness.staleCount) || !v7PhIsCount(freshness.undatedCount) || !v7PhIsCount(freshness.futureCount)
+    || !v7PhIsCount(freshness.freshEvidenceCount)) return bad();
+
+  const provenance = raw.provenance;
+  if (!v7IsRecord(provenance) || provenance.schema !== 'shall.projectHealthAdapter.provenance.v1'
+    || provenance.version !== 1 || provenance.readOnly !== true || provenance.projectId !== expectedProjectId) return bad();
+  if (!v7IsRecord(provenance.sections)) return bad();
+  for (const key of V7_PH_SECTION_KEYS) {
+    const section = provenance.sections[key];
+    if (!v7IsRecord(section) || typeof section.supplied !== 'boolean'
+      || !(section.reason === null || typeof section.reason === 'string')
+      || !v7PhIsStrings(section.sources)) return bad();
+  }
+  for (const [key] of V7_PH_DIMENSIONS) {
+    const section = provenance.sections[key];
+    if (section.supplied === false && section.reason === 'not_persisted' && dims[key].status !== 'unknown') return bad();
+  }
+  const observed = provenance.observed;
+  if (!v7IsRecord(observed)) return bad();
+  if (!(observed.repositories === null || v7PhIsCount(observed.repositories))) return bad();
+  const obsOwners = observed.owners;
+  if (!v7IsRecord(obsOwners) || !(obsOwners.rows === null || v7PhIsCount(obsOwners.rows)) || !(obsOwners.active === null || v7PhIsCount(obsOwners.active))) return bad();
+  const obsPrompt = observed.promptRuns;
+  if (!v7IsRecord(obsPrompt) || !(obsPrompt.rows === null || v7PhIsCount(obsPrompt.rows))
+    || !(obsPrompt.checks === null || v7PhIsCount(obsPrompt.checks)) || typeof obsPrompt.truncated !== 'boolean') return bad();
+  if (obsPrompt.rows === null) { if (obsPrompt.byStatus !== null) return bad(); }
+  else {
+    if (!v7IsRecord(obsPrompt.byStatus)) return bad();
+    for (const value of Object.values(obsPrompt.byStatus)) if (!v7PhIsCount(value)) return bad();
+  }
+  for (const key of ['verificationFindings', 'proactiveFindings', 'deliveries']) {
+    const entry = observed[key];
+    if (!v7IsRecord(entry) || !(entry.rows === null || v7PhIsCount(entry.rows)) || typeof entry.truncated !== 'boolean') return bad();
+  }
+  const obsLifecycle = observed.lifecycleRuns;
+  if (!v7IsRecord(obsLifecycle) || !(obsLifecycle.rows === null || v7PhIsCount(obsLifecycle.rows))
+    || typeof obsLifecycle.truncated !== 'boolean'
+    || !(obsLifecycle.unreadable === null || v7PhIsCount(obsLifecycle.unreadable))) return bad();
+  const obsIntegration = observed.integration;
+  if (!v7IsRecord(obsIntegration)) return bad();
+  for (const key of ['integrationTargets', 'integrationQueues', 'integrationCandidates', 'integrationCheckSets', 'lifecycleCheckSets']) {
+    if (!v7PhIsCount(obsIntegration[key])) return bad();
+  }
+  if (!v7PhIsStrings(provenance.notes)) return bad();
+  return { value: raw };
+}
+function v7PhStatusBadgeClass(status) {
+  if (status === 'healthy') return 'green';
+  if (status === 'degraded') return 'orange';
+  if (status === 'unhealthy') return 'red';
+  return 'neutral';
+}
+function v7PhClassificationBadgeClass(classification) {
+  if (classification === 'blocker') return 'red';
+  if (classification === 'warning') return 'orange';
+  return 'neutral';
+}
+function v7PhCountText(value) { return v7PhIsCount(value) ? v7FmtInt(value) : 'not reported'; }
+function v7PhCodesHtml(values) {
+  const list = Array.isArray(values) ? values.filter((entry) => typeof entry === 'string' && entry) : [];
+  return list.length ? list.map((entry) => `<code>${esc(entry)}</code>`).join(', ') : '';
+}
+function v7PhOwnerName(owner) {
+  if (!v7IsRecord(owner)) return 'not reported';
+  if (typeof owner.name === 'string' && owner.name) return owner.name;
+  if (typeof owner.id === 'string' && owner.id) return owner.id;
+  return 'not reported';
+}
+function v7PhOwnerLine(owner) {
+  if (!v7IsRecord(owner)) return 'owner not reported';
+  const name = v7PhOwnerName(owner);
+  const role = typeof owner.role === 'string' && owner.role ? ` · role ${esc(owner.role)}` : '';
+  const id = typeof owner.id === 'string' && owner.id ? ` · id ${esc(owner.id)}` : '';
+  return `owner ${esc(name)}${role}${id}`;
+}
+function v7PhDimensionHtml(key, label, report, provenance) {
+  const dim = report.dimensions[key];
+  const section = v7IsRecord(provenance.sections[key]) ? provenance.sections[key] : {};
+  const counts = v7IsRecord(dim.counts)
+    ? Object.entries(dim.counts).filter(([, value]) => typeof value === 'number' && Number.isFinite(value))
+    : [];
+  const countsHtml = counts.length
+    ? `<details class="v7-details" data-v7ph-dimension-counts="${esc(key)}"><summary>Counts — ${counts.length} numeric field(s)</summary><ul class="v7-compact-list">${counts.map(([name, value]) => `<li><code>${esc(name)}</code>: ${esc(v7FmtInt(value))}</li>`).join('')}</ul></details>`
+    : '';
+  return `<article class="v7-row v7-ph-dimension" data-v7ph-dimension="${esc(key)}" data-v7ph-dimension-status="${esc(dim.status)}">
+      <div class="v7-row-head"><strong>${esc(label)}</strong> <span class="badge ${v7PhStatusBadgeClass(dim.status)}">${esc(dim.status)}</span> <span class="muted small">severity ${esc(dim.severity)}</span></div>
+      <div class="muted small">blockers ${v7PhCountText(dim.blockerCount)} · unknown ${v7PhCountText(dim.unknownCount)} · warnings ${v7PhCountText(dim.warningCount)}</div>
+      <div class="muted small">reason codes: ${dim.reasonCodes.length ? v7PhCodesHtml(dim.reasonCodes) : 'none reported'}</div>
+      <div class="muted small">evidence: ${section.supplied === true ? 'supplied' : 'not supplied'}${typeof section.reason === 'string' && section.reason ? ` (${esc(section.reason)})` : ''}${Array.isArray(section.sources) && section.sources.length ? ` · sources ${v7PhCodesHtml(section.sources)}` : ''}</div>
+      ${countsHtml}
+    </article>`;
+}
+function v7PhDimensionsHtml(report, provenance) {
+  return `<div class="v7-list" data-v7ph-dimensions="1">${V7_PH_DIMENSIONS.map(([key, label]) => v7PhDimensionHtml(key, label, report, provenance)).join('')}</div>`;
+}
+function v7PhReasonsHtml(report) {
+  if (!report.reasons.length) return '<div class="muted small" data-v7ph-reasons-empty="1">No reasons were reported.</div>';
+  const rows = report.reasons.map((reason) => `<article class="v7-row v7-ph-reason" data-v7ph-reason="${esc(reason.code)}" data-v7ph-classification="${esc(reason.classification)}">
+      <div class="v7-row-head"><strong><code>${esc(reason.code)}</code></strong> <span class="badge ${v7PhClassificationBadgeClass(reason.classification)}">${esc(reason.classification)}</span> <span class="badge neutral">${esc(reason.severity)}</span> <span class="muted small">category ${esc(reason.category)}</span></div>
+      <div>${esc(reason.message)}</div>
+      ${reason.evidenceIds.length ? `<div class="muted small">evidence ids: ${v7PhCodesHtml(reason.evidenceIds)}</div>` : ''}
+      <div class="muted small">${v7PhOwnerLine(reason.owner)}</div>
+    </article>`).join('');
+  return `<div class="v7-list" data-v7ph-reasons="1">${rows}</div>`;
+}
+function v7PhActionsHtml(report) {
+  if (!report.nextActions.length) return '<div class="muted small" data-v7ph-actions-empty="1">No next action descriptors were reported.</div>';
+  const rows = report.nextActions.map((action) => `<article class="v7-row v7-ph-action" data-v7ph-action="${esc(action.code)}" data-v7ph-action-descriptor="1">
+      <div class="v7-row-head"><strong><code>${esc(action.code)}</code></strong> <span class="badge neutral">priority ${esc(action.priority)}</span> <span class="muted small">category ${esc(action.category)}</span></div>
+      <div>${esc(action.action)}</div>
+      ${action.reasonCodes.length ? `<div class="muted small">reason codes: ${v7PhCodesHtml(action.reasonCodes)}</div>` : ''}
+      ${action.evidenceIds.length ? `<div class="muted small">evidence ids: ${v7PhCodesHtml(action.evidenceIds)}</div>` : ''}
+      <div class="muted small">${v7PhOwnerLine(action.owner)}</div>
+    </article>`).join('');
+  return `<div class="v7-list" data-v7ph-actions="1">${rows}</div>`;
+}
+function v7PhUnknownsHtml(report, provenance) {
+  const unknown = V7_PH_DIMENSIONS.filter(([key]) => report.dimensions[key].status === 'unknown');
+  const notSupplied = V7_PH_SECTION_KEYS.filter((key) => key !== 'project' && provenance.sections[key].supplied === false);
+  const rows = unknown.map(([key, label]) => {
+    const dim = report.dimensions[key];
+    const section = provenance.sections[key];
+    return `<li data-v7ph-unknown="${esc(key)}"><strong>${esc(label)}</strong> — status <strong>${esc(dim.status)}</strong>${typeof section.reason === 'string' && section.reason ? ` · provenance reason <code>${esc(section.reason)}</code>` : ''}${dim.reasonCodes.length ? ` · ${v7PhCodesHtml(dim.reasonCodes)}` : ''}</li>`;
+  }).join('');
+  return `<section class="v7-ph-block" aria-labelledby="v3-v7-ph-unknowns-title" data-v7ph-unknowns="1">
+      <h5 class="v7-subhead" id="v3-v7-ph-unknowns-title">Unknowns and evidence gaps — ${unknown.length} of ${V7_PH_DIMENSIONS.length} dimensions unknown</h5>
+      <p class="muted small"><strong>Unknown is not healthy.</strong> These dimensions were not established by the persisted evidence, and this page never substitutes an assumed pass. The server's own limitations state that CI, dependency inventory, coverage and security posture are not persisted by the local runtime.</p>
+      ${rows ? `<ul class="v7-compact-list" data-v7ph-unknown-list="1">${rows}</ul>` : '<div class="muted small" data-v7ph-unknown-list="1">No dimension is reported unknown by this payload.</div>'}
+      ${notSupplied.length ? `<div class="muted small" data-v7ph-not-supplied="1">Provenance marks these sections not supplied: ${v7PhCodesHtml(notSupplied)}.</div>` : ''}
+    </section>`;
+}
+function v7PhProvenanceHtml(raw) {
+  const prov = raw.provenance;
+  const obs = prov.observed;
+  const sectionRows = V7_PH_SECTION_KEYS.map((key) => {
+    const section = prov.sections[key];
+    return `<li data-v7ph-provenance-section="${esc(key)}" data-v7ph-provenance-supplied="${section.supplied ? 'true' : 'false'}"><code>${esc(key)}</code> — ${section.supplied ? 'supplied' : 'not supplied'}${typeof section.reason === 'string' && section.reason ? ` · reason <code>${esc(section.reason)}</code>` : ''}${section.sources.length ? ` · sources ${v7PhCodesHtml(section.sources)}` : ''}</li>`;
+  }).join('');
+  const byStatus = v7IsRecord(obs.promptRuns.byStatus)
+    ? Object.entries(obs.promptRuns.byStatus).map(([key, value]) => `<code>${esc(key)}</code> ${esc(v7FmtInt(value))}`).join(' · ')
+    : 'not reported';
+  return `<section class="v7-ph-block" aria-labelledby="v3-v7-ph-provenance-title" data-v7ph-provenance="1">
+      <h5 class="v7-subhead" id="v3-v7-ph-provenance-title">Provenance — where this report came from</h5>
+      <div class="muted small" data-v7ph-provenance-route="1">Route: <code>GET ${esc(raw.route.path)}</code> · readOnly ${raw.readOnly ? 'true' : 'false'} · adapter <code>${esc(raw.adapter.schema)}</code> v${esc(String(raw.adapter.version))} · actor source <code>${esc(raw.actor.source)}</code></div>
+      <div class="muted small">Actor: userId <code>${esc(raw.actor.userId)}</code> · accountId <code>${esc(raw.actor.accountId)}</code> · projectId <code>${esc(raw.projectId)}</code></div>
+      <div class="muted small" data-v7ph-provenance-project="1">Provenance projectId: <code>${esc(prov.projectId)}</code></div>
+      <ul class="v7-compact-list" data-v7ph-provenance-sections="1">${sectionRows}</ul>
+      <div class="muted small" data-v7ph-observed="1">Observed: repositories ${v7PhCountText(obs.repositories)} · owners rows ${v7PhCountText(obs.owners.rows)} (active ${v7PhCountText(obs.owners.active)}) · prompt runs ${v7PhCountText(obs.promptRuns.rows)} (checks mapped ${v7PhCountText(obs.promptRuns.checks)}; truncated ${obs.promptRuns.truncated ? 'true' : 'false'}) · verification findings ${v7PhCountText(obs.verificationFindings.rows)} · proactive findings ${v7PhCountText(obs.proactiveFindings.rows)} · lifecycle runs ${v7PhCountText(obs.lifecycleRuns.rows)} (unreadable ${v7PhCountText(obs.lifecycleRuns.unreadable)}) · deliveries ${v7PhCountText(obs.deliveries.rows)}</div>
+      <div class="muted small" data-v7ph-observed-status="1">Prompt run statuses: ${byStatus}</div>
+      <div class="muted small" data-v7ph-observed-integration="1">Integration: targets ${v7PhCountText(obs.integration.integrationTargets)} · queues ${v7PhCountText(obs.integration.integrationQueues)} · candidates ${v7PhCountText(obs.integration.integrationCandidates)} · check sets ${v7PhCountText(obs.integration.integrationCheckSets)} · lifecycle check sets ${v7PhCountText(obs.integration.lifecycleCheckSets)}</div>
+      ${prov.notes.length ? `<details class="v7-details" data-v7ph-provenance-notes="1"><summary>Provenance notes — ${prov.notes.length}</summary><ul class="v7-compact-list">${prov.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul></details>` : '<div class="muted small" data-v7ph-provenance-notes="1">Provenance notes: none reported.</div>'}
+      <div class="muted small" data-v7ph-digest="1">Report digest: <code class="v7-ph-code">${esc(raw.report.digest)}</code></div>
+    </section>`;
+}
+function v7PhLimitationsHtml(raw) {
+  return `<section class="v7-ph-block" aria-labelledby="v3-v7-ph-limitations-title" data-v7ph-limitations-box="1">
+      <h5 class="v7-subhead" id="v3-v7-ph-limitations-title">Route limitations — ${raw.limitations.length}</h5>
+      <ul class="v7-compact-list" data-v7ph-limitations="1">${raw.limitations.map((entry) => `<li data-v7ph-limitation="1">${esc(entry)}</li>`).join('')}</ul>
+    </section>`;
+}
+function v7PhViewHtml(raw) {
+  const report = raw.report;
+  const summary = report.summary;
+  const metadata = report.project;
+  const freshness = report.freshness;
+  const trend = report.trend;
+  const policy = report.policy;
+  return `<div class="v7-ph" data-v7ph-view="1" data-v7ph-project-id="${esc(raw.projectId)}" data-v7ph-status="${esc(report.status)}" data-v7ph-evaluated-at="${esc(report.evaluatedAt)}">
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7ph-kpi="status"><span class="muted small">Overall status (server-derived)</span><strong><span class="badge ${v7PhStatusBadgeClass(report.status)}" data-v7ph-status-badge="1">${esc(report.status)}</span></strong><span class="muted small">severity ${esc(report.severity)} · healthy ${report.healthy ? 'true' : 'false'} · trend ${esc(trend.direction)}${trend.comparable ? '' : ' (not comparable)'}</span></div>
+        <div class="v7-kpi" data-v7ph-kpi="project"><span class="muted small">Project</span><strong>${esc(typeof metadata.name === 'string' && metadata.name ? metadata.name : raw.projectId)}</strong><span class="muted small">id ${esc(raw.projectId)}${typeof metadata.repository === 'string' && metadata.repository ? ` · repository ${esc(metadata.repository)}` : ''}${typeof metadata.defaultBranch === 'string' && metadata.defaultBranch ? ` · default branch ${esc(metadata.defaultBranch)}` : ''}</span></div>
+        <div class="v7-kpi" data-v7ph-kpi="evaluated"><span class="muted small">Evaluated at (server clock)</span><strong><time datetime="${esc(report.evaluatedAt)}" data-v7ph-evaluated="1">${esc(report.evaluatedAt)}</time></strong><span class="muted small">${esc(v7FmtWhen(report.evaluatedAt))} local · point-in-time read</span></div>
+        <div class="v7-kpi" data-v7ph-kpi="owner"><span class="muted small">Primary owner (as reported)</span><strong>${esc(v7PhOwnerName(report.owner))}</strong><span class="muted small">${report.owner && typeof report.owner.role === 'string' && report.owner.role ? `role ${esc(report.owner.role)}` : 'role not reported'}${report.owner && typeof report.owner.id === 'string' && report.owner.id ? ` · id ${esc(report.owner.id)}` : ''}</span></div>
+      </div>
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7ph-kpi="reasons"><span class="muted small">Reasons</span><strong>${v7FmtInt(summary.reasonCount)}</strong><span class="muted small">blockers ${v7FmtInt(summary.blockerCount)} · unknown ${v7FmtInt(summary.unknownCount)} · warnings ${v7FmtInt(summary.warningCount)}</span></div>
+        <div class="v7-kpi" data-v7ph-kpi="risks"><span class="muted small">Open risks</span><strong>${v7FmtInt(summary.openRiskCount)}</strong><span class="muted small">critical ${v7FmtInt(summary.openCriticalRiskCount)} · failing mandatory checks ${v7FmtInt(summary.failingMandatoryCheckCount)} · failing mandatory CI ${v7FmtInt(summary.failingMandatoryCiCount)}</span></div>
+        <div class="v7-kpi" data-v7ph-kpi="coverage"><span class="muted small">Coverage (persisted evidence)</span><strong>${summary.coveragePercent === null ? 'unknown' : `${esc(String(summary.coveragePercent))}%`}</strong><span class="muted small">policy target ${esc(String(policy.minimumCoveragePercent))}% · not inferred</span></div>
+        <div class="v7-kpi" data-v7ph-kpi="freshness"><span class="muted small">Evidence freshness</span><strong>${esc(freshness.state)}</strong><span class="muted small">stale ${v7FmtInt(freshness.staleCount)} · undated ${v7FmtInt(freshness.undatedCount)} · future ${v7FmtInt(freshness.futureCount)} · fresh ${v7FmtInt(freshness.freshEvidenceCount)}</span></div>
+      </div>
+      <p class="v7-ph-honesty muted small" data-v7ph-honesty="1"><strong>Read-only · on-demand · server-derived report.</strong> This panel renders the server's project health report for the selected project and never repairs, approves, schedules, executes, grants or mutates anything. Next actions below are descriptors only and this page never sends them. <strong>Unknown is not healthy:</strong> a dimension is shown exactly as the server reports it, and evidence that is not persisted is never treated as a pass.</p>
+      <section class="v7-ph-block" aria-labelledby="v3-v7-ph-dimensions-title">
+        <h5 class="v7-subhead" id="v3-v7-ph-dimensions-title">Dimensions — ${V7_PH_DIMENSIONS.length} assessed from persisted evidence</h5>
+        ${v7PhDimensionsHtml(report, raw.provenance)}
+      </section>
+      <section class="v7-ph-block" aria-labelledby="v3-v7-ph-reasons-title">
+        <h5 class="v7-subhead" id="v3-v7-ph-reasons-title">Reasons — ${report.reasons.length} (${v7FmtInt(summary.blockerCount)} blocker · ${v7FmtInt(summary.unknownCount)} unknown · ${v7FmtInt(summary.warningCount)} warning)</h5>
+        ${v7PhReasonsHtml(report)}
+      </section>
+      <section class="v7-ph-block" aria-labelledby="v3-v7-ph-actions-title">
+        <h5 class="v7-subhead" id="v3-v7-ph-actions-title">Next action descriptors — ${report.nextActions.length} (text only, never sent)</h5>
+        <p class="muted small">Pure descriptors copied from the server report. This page shows them as text and has no control to apply, approve, schedule, repair or execute them.</p>
+        ${v7PhActionsHtml(report)}
+      </section>
+      <section class="v7-ph-block" aria-labelledby="v3-v7-ph-freshness-title">
+        <h5 class="v7-subhead" id="v3-v7-ph-freshness-title">Evidence freshness and trend — ${esc(freshness.state)}</h5>
+        <div class="muted small" data-v7ph-freshness="1">Fresh evidence observations ${v7FmtInt(freshness.freshEvidenceCount)} · stale ${v7FmtInt(freshness.staleCount)} · undated ${v7FmtInt(freshness.undatedCount)} · future-dated ${v7FmtInt(freshness.futureCount)} · trend ${esc(trend.direction)}${trend.comparable ? '' : ' (no prior snapshot supplied; not comparable)'}</div>
+        ${freshness.staleEvidence.length || freshness.undatedEvidence.length || freshness.futureEvidence.length ? `<ul class="v7-compact-list" data-v7ph-freshness-issues="1">${[...freshness.staleEvidence, ...freshness.undatedEvidence, ...freshness.futureEvidence].map((entry) => `<li>${esc(v7IsRecord(entry) ? `${String(entry.category || 'evidence')} ${String(entry.id || '')}` : String(entry))}</li>`).join('')}</ul>` : ''}
+      </section>
+      ${v7PhProvenanceHtml(raw)}
+      ${v7PhUnknownsHtml(report, raw.provenance)}
+      ${v7PhLimitationsHtml(raw)}
+      <p class="muted small" data-v7ph-caveat="1"><strong>Honesty:</strong> the report digest is a SHA-256 integrity check over the report content, not a signature and not proof of who wrote it. This read is a point-in-time evaluation without a database snapshot lock.${report.redaction && report.redaction.applied ? ` Redaction was applied to ${esc(v7FmtInt(report.redaction.redactedValues))} value(s) by the server.` : ''}</p>
+    </div>`;
+}
+function v7PhError(error, label) {
+  const status = Number(error?.status) || 0;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const code = String(error?.code || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : '';
+  if (status === 401) {
+    return { kind: 'auth', status, code, title: 'Sign in to read Project Health', message: 'Project Health requires a verified session that can read this project. No report is shown.' };
+  }
+  if (status === 403) {
+    return { kind: 'forbidden', status, code, title: 'Project Health is not readable for this account', message: `The server refused this project (403${code ? ` · ${code}` : ''}). Your membership role may not grant read, or the project may be archived. No report is shown.` };
+  }
+  if (status === 404) {
+    return { kind: 'not-found', status, code, title: 'Project not found for this account', message: `Project Health answered 404${code ? ` · ${code}` : ''}. The project may not exist, may be in another organization or tenant, or your membership may not be active. No report is shown.` };
+  }
+  if (status === 405) {
+    return { kind: 'method', status, code, title: 'Project Health accepts GET only', message: `The server answered 405${code ? ` · ${code}` : ''}${serverMessage ? `. ${serverMessage}` : '.'}` };
+  }
+  if (status === 503) {
+    return { kind: 'unavailable', status, code, title: 'Project Health is unavailable (503)', message: `The persisted project evidence could not be read or failed validation${code ? ` · ${code}` : ''}. ${serverMessage || 'No report is shown.'}` };
+  }
+  if (status === 400) {
+    return { kind: 'invalid', status, code, title: 'Project Health rejected the project id (400)', message: `The server refused the selected project id${code ? ` · ${code}` : ''}. No report is shown.` };
+  }
+  if (status) {
+    return { kind: 'error', status, code, title: `Project Health failed (${status})`, message: `${serverMessage || 'No detail was returned.'} No report is shown.` };
+  }
+  return { kind: 'network', status: 0, code, title: `${label} could not be reached`, message: 'Check the local runtime and retry. No report is shown.' };
+}
+function v7PhErrorBoxHtml(error) {
+  const kind = error?.kind || 'error';
+  const status = Number(error?.status) || 0;
+  const code = typeof error?.code === 'string' ? error.code : '';
+  const fallbackTitle = kind === 'invalid' ? 'Unexpected runtime response' : kind === 'unavailable' ? 'V7 runtime unavailable' : 'Could not read V7 state';
+  const title = typeof error?.title === 'string' && error.title ? error.title : fallbackTitle;
+  return `<div class="v7-alert" role="alert" data-v7-error="project-health" data-v7ph-error="1" data-v7ph-error-kind="${esc(kind)}" data-v7ph-error-status="${esc(String(status))}" data-v7ph-error-code="${esc(code)}"><strong>${esc(title)}.</strong> ${esc(error?.message || 'The request failed.')}</div>`;
+}
+function v7PhSectionHtml() {
+  const ui = settingsV7Ui;
+  const selected = v7PhEnsureSelection();
+  const projects = v7PhProjects();
+  const has = ui.ph !== null && ui.ph !== undefined;
+  const noProjects = projects.length === 0;
+  const loadingAttr = ui.phLoading ? ' aria-disabled="true"' : '';
+  const optionHtml = projects.length
+    ? `<option value=""${selected === '' ? ' selected' : ''}>Choose a project…</option>${projects.map((project) => `<option value="${esc(project.id)}"${project.id === selected ? ' selected' : ''}>${esc(project.name || project.id)}</option>`).join('')}`
+    : '<option value="">No projects loaded for this workspace</option>';
+  const checkedText = ui.phLoadedAt
+    ? `Last checked by this page: ${esc(v7FmtWhen(ui.phLoadedAt))}`
+    : (ui.phError ? 'not loaded — last check failed' : 'not checked yet');
+  const liveText = ui.phLoading ? 'Reading Project Health from the live runtime.'
+    : (has ? 'Project Health report loaded.' : (ui.phError ? 'Project Health check failed.' : 'Project Health not checked yet.'));
+  const toolbar = `<div class="v7-toolbar v7-ph-picker" data-v7ph-toolbar="1">
+    <label class="v7-ph-label" for="v3-v7-project-health-project">Project</label>
+    <select class="soft-select" id="v3-v7-project-health-project" data-v7ph-project aria-describedby="v3-v7-project-health-note"${noProjects ? ' disabled' : ''}>${optionHtml}</select>
+    <button type="button" class="btn" id="v3-v7-project-health-refresh" data-v7ph-refresh aria-describedby="v3-v7-project-health-note"${noProjects ? ' disabled' : loadingAttr}>${ui.phLoading ? 'Checking…' : has ? 'Refresh Project Health' : 'Check Project Health'}</button>
+    <span class="muted small" data-v7ph-checked="1">${checkedText}</span>
+    <span class="sr-only" role="status" aria-live="polite" data-v7ph-live="1">${esc(liveText)}</span>
+  </div>`;
+  const errorHtml = ui.phError ? v7PhErrorBoxHtml(ui.phError) : '';
+  let content;
+  if (has) content = v7PhViewHtml(ui.ph);
+  else if (ui.phLoading) content = '<div class="v7-loading" role="status" data-v7-loading="project-health" data-v7ph-loading="1">Reading Project Health for the selected project from the live runtime…</div>';
+  else if (ui.phError) content = '';
+  else if (noProjects) content = '<div class="v7-idle muted small" data-v7-empty="project-health" data-v7ph-empty="1">No projects are loaded for this workspace yet. Choose or create a project first — no request is sent until a project is selected from the loaded list.</div>';
+  else content = '<div class="v7-idle muted small" data-v7-empty="project-health" data-v7ph-empty="1">Not checked yet. Select a project and choose Check Project Health to read its server-computed report. This check is read-only: nothing is repaired, approved, scheduled, executed or changed.</div>';
+  return v7SectionShell('project-health', 'Project Health', 'Read-only, on-demand report from GET /api/v1/v7/projects/:projectId/health for the project selected from the loaded list. Overall status, per-dimension evidence, provenance, unknowns and limitations — never a repair or approval.', `${toolbar}${errorHtml}${content}<p class="muted small" id="v3-v7-project-health-note" data-v7ph-note="1">Read-only and per-project. This page sends only the single GET path above, only for the chosen listed project, with no query string, body, clock, actor or project-id input. Next actions are shown as text and are never sent, applied or executed.</p>`);
+}
+// Project Health is loaded ON DEMAND by an explicit owner action for ONE
+// listed project. Every read clears the previous snapshot first (no stale or
+// optimistic report is kept); any error or invalid payload leaves only the
+// alert visible and the button re-enabled.
+async function loadSettingsV7ProjectHealth() {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) {
+    v7PhClearState();
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  if (ui.phLoading) return false;
+  const project = v7PhSelectedProject();
+  if (!project) {
+    v7PhClearState();
+    ui.phError = { kind: 'invalid', status: 0, code: 'ui/project-required', title: 'Choose a project', message: 'Choose one of the loaded projects for this workspace before checking Project Health. No request was sent.' };
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const path = v7PhPathFor(project.id);
+  if (!path) {
+    v7PhClearState();
+    ui.phError = { kind: 'invalid', status: 0, code: 'ui/invalid-project-id', title: 'Project cannot be checked', message: 'This project id is not a valid single path segment. No request was sent.' };
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const seq = ++ui.phSeq;
+  ui.phLoading = true;
+  ui.phError = null;
+  ui.ph = null;
+  ui.phLoadedAt = null;
+  ui.phProjectId = project.id;
+  paintSettingsV7ControlsPanel();
+  let raw = null;
+  let requestError = null;
+  try { raw = await api(path); }
+  catch (error) { requestError = v7PhError(error, 'Project Health'); }
+  if (seq !== ui.phSeq) return false;
+  ui.phLoading = false;
+  if (requestError) {
+    ui.phError = requestError;
+    ui.ph = null;
+    ui.phLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  if (raw === null || raw === undefined) {
+    ui.phError = { kind: 'invalid', status: 200, code: 'ui/empty-response', title: 'Unexpected runtime response', message: 'Project Health returned no payload; it is treated as unavailable.' };
+    ui.ph = null;
+    ui.phLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const checked = v7PhCheckedPayload(raw, project.id);
+  if (checked.error) {
+    ui.phError = checked.error;
+    ui.ph = null;
+    ui.phLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  ui.ph = checked.value;
+  ui.phError = null;
+  ui.phLoadedAt = Date.now();
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+function refreshSettingsV7ProjectHealth() {
+  return loadSettingsV7ProjectHealth();
+}
+function handleSettingsV7ProjectHealthChange(t) {
+  if (!t || !t.dataset || t.dataset.v7phProject === undefined) return false;
+  const value = typeof t.value === 'string' ? t.value : '';
+  const ui = settingsV7Ui;
+  if (value !== ui.phSelected) {
+    ui.phSelected = value;
+    ui.ph = null; ui.phError = null; ui.phLoadedAt = null; ui.phLoading = false; ui.phProjectId = null; ui.phSeq += 1;
+    paintSettingsV7ControlsPanel();
+  }
+  return true;
+}
+
 function v7StopKindMeta(kind) {
   if (kind === 'pause') return { label: 'Pause', text: 'Admission hold only — new claims and retries in this scope are blocked. Active work keeps running untouched and no cancel signal is sent. Pause never displays Stopped.' };
   if (kind === 'drain') return { label: 'Drain', text: 'Admission hold and wait — no cancel signal is sent. Active tasks in scope keep running; the view becomes Stopped only when active tasks are 0 and no unresolved effects remain.' };
@@ -16338,6 +16848,7 @@ function v7StopFailClosedOwner(message) {
   ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
   v7ReleaseClearState();
   v7CqClearState();
+  v7PhClearState();
   v7QualificationClearState();
   paintSettingsV7ControlsPanel();
 }
@@ -16944,6 +17455,7 @@ async function loadSettingsV7(options = {}) {
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
     v7ReleaseClearState();
     v7CqClearState();
+    v7PhClearState();
     v7QualificationClearState();
     v7StopClearState();
     paintSettingsV7ControlsPanel();
@@ -16976,6 +17488,7 @@ async function loadSettingsV7(options = {}) {
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
     v7ReleaseClearState();
     v7CqClearState();
+    v7PhClearState();
     v7QualificationClearState();
     v7StopClearState();
     paintSettingsV7ControlsPanel();
@@ -26193,6 +26706,7 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.v7releaseRefresh !== undefined) { refreshSettingsV7Release().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7releaseOpen !== undefined) { openSettingsV7ReleaseFromAbout(); return; }
     if (t.dataset && t.dataset.v7cqRefresh !== undefined) { refreshSettingsV7Cq().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7phRefresh !== undefined) { refreshSettingsV7ProjectHealth().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitSave !== undefined) { saveSettingsV7Limit().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitRemove) { removeSettingsV7Limit(t.dataset.v7LimitRemove).catch(() => {}); return; }
     if (t.dataset && t.dataset.v7HardwareProfile) { setSettingsV7HardwareProfile(t.dataset.v7HardwareProfile).catch(() => {}); return; }
@@ -26246,6 +26760,7 @@ function handleViewChange(e) {
   const t = e.target;
   if (state.view === 'plugins' && handlePluginHealthChange(e)) return;
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
+  if (state.view === 'settings' && handleSettingsV7ProjectHealthChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7DataChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;
   if (state.view === 'settings' && handleSettingsRemoteChange(t)) return;
@@ -28720,6 +29235,7 @@ const HELP_HOOK_SPECS_EXPANDED = [
   { selector: '[data-v7-field], #v3-v7-limit-save, [data-v7-hardware-profile]', helpId: 'budget.view' },
   { selector: '[data-v7-readiness-refresh], [data-v7-refresh], [data-v7q-refresh], [data-v7release-refresh], [data-v7release-open]', helpId: 'diagnostics.check' },
   { selector: '[data-v7cq-refresh]', helpId: 'diagnostics.check' },
+  { selector: '[data-v7ph-refresh]', helpId: 'diagnostics.check' },
   { selector: '[data-v7rt-field], [data-v7rt-action]', helpId: 'settings.models.routing' },
   { selector: '[data-v7m-field], [data-v7m-night-preview], [data-v7m-night-start], [data-v7m-night-reconcile], [data-v7m-night-resume], [data-v7m-night-tick]', helpId: 'mission.authorize' },
   { selector: '[data-v7m-filter], [data-v7m-filter-clear]', helpId: 'ui.mission.overview' },
