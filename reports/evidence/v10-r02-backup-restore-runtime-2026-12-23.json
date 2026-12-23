@@ -1,0 +1,1989 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r02-backup-restore-runtime-2026-12-23",
+  "kind": "v10-r02-backup-restore-runtime-drill",
+  "workstream": "V10 R02 / V7 C4 — independent runtime encrypted-backup and restore drill",
+  "task": "SW-350/R02/C4",
+  "worker": "w350-backup-restore-drill",
+  "branch": "swarm/v10-r02-backup-restore-runtime-drill",
+  "worktree": ".worktrees/worker-350-backup-restore-drill",
+  "baseCommit": "89cc4c2",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-350/R02/C4"
+  },
+  "generatedAt": "2026-12-23T00:37:31.023Z",
+  "startedAt": "2026-12-23T00:37:28.213Z",
+  "finishedAt": "2026-12-23T00:37:31.023Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_R02_BACKUP_DRILL=1",
+  "command": "SHALL_V10_R02_BACKUP_DRILL=1 node --test --test-reporter=spec apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js",
+      "docs/implementation/workstreams/v10-r02-backup-restore-runtime.md",
+      "reports/evidence/v10-r02-backup-restore-runtime-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdited": false,
+    "independentValidationOnly": true
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "release": "darwin-arm64",
+    "umaskOctal": "22"
+  },
+  "auth": {
+    "viaLoopbackTestIdp": true,
+    "flow": "POST /api/v1/auth/google/start -> GET loopback IdP authorizationUrl (302) -> GET /api/v1/auth/google/callback with shall_auth_binding (302) -> shall_web_session cookie",
+    "ownerSignedIn": true,
+    "syntheticOwnerSubject": "google-sub-w350-backup-drill-owner",
+    "ownerUserId": "u_7e87b43b039808d9",
+    "providerBaseUrl": "http://127.0.0.1:50848",
+    "idpRequestCount": 2
+  },
+  "seeded": {
+    "projectId": "p_6c79676f",
+    "contextEntryId": "ctx-000001",
+    "contextEmailRedacted": true,
+    "tables": 178,
+    "migrations": 67,
+    "files": [
+      "profile/attachments/.env",
+      "profile/attachments/credentials.json",
+      "profile/attachments/deep/inner.txt",
+      "profile/attachments/keep.txt",
+      "profile/attachments/notes.txt",
+      "profile/attachments/only-backup.txt",
+      "profile/attachments/to-replace.txt",
+      "profile/game-projects/game.txt",
+      "profile/previews/preview.txt",
+      "profile/settings/brand.json",
+      "profile/settings/capture-settings.json"
+    ],
+    "excludedSecretPaths": [
+      "profile/attachments/.env",
+      "profile/attachments/credentials.json"
+    ],
+    "secretMarkersNotReproducedInEvidence": [
+      "attachments/.env value",
+      "attachments/credentials.json token",
+      "pairing_tokens.token_hash",
+      "workforce_settings.test.w350.snapshot.secret password/token"
+    ],
+    "deviceRowId": "dev_w350_synthetic",
+    "auditEventIds": [
+      "aud_w350_1",
+      "aud_w350_2"
+    ]
+  },
+  "backup": {
+    "id": "v7b_70899799-0834-4ce5-90f0-59b1ba704697",
+    "createdAt": "2026-12-23T04:00:00.000Z",
+    "bytes": 134003,
+    "archiveFile": "v7b_70899799-0834-4ce5-90f0-59b1ba704697.shallenc",
+    "archiveSha256": "8773ef920ecc214ddc0625c5709b83b6876dbce58e3a0ae343afabfbba6025b6",
+    "sources": [
+      "settings",
+      "attachments",
+      "previews",
+      "game-projects",
+      "safe-snapshot"
+    ],
+    "counts": {
+      "files": 10,
+      "bytes": 98476,
+      "excludedFiles": 2,
+      "excludedRuntimeFields": 0
+    },
+    "schema": {
+      "version": 67
+    },
+    "runtimeCounts": {
+      "schedules": 0,
+      "devices": 0,
+      "approvals": 0,
+      "inFlightWrites": 0
+    },
+    "accountId": "u_7e87b43b039808d9",
+    "security": {
+      "epochs": {
+        "access": 0,
+        "device": 0,
+        "publication": 0
+      },
+      "revoked": [],
+      "published": []
+    },
+    "files": [
+      {
+        "path": "profile/attachments/deep/inner.txt",
+        "size": 26,
+        "sha256": "6bca59233a7fdc0b8db3e0f27e7a4d2c0fb62ede64f6bf3d43306f091679f201",
+        "mode": 384
+      },
+      {
+        "path": "profile/attachments/keep.txt",
+        "size": 30,
+        "sha256": "69e731b9884e143a6144bd0a447d8494f92cc6f60c08900ed59678e65e398693",
+        "mode": 384
+      },
+      {
+        "path": "profile/attachments/notes.txt",
+        "size": 31,
+        "sha256": "c6755e1613c5b7d0682e9ad886e5ab504a9fdedd3100d6d880480dcfb1fe0443",
+        "mode": 416
+      },
+      {
+        "path": "profile/attachments/only-backup.txt",
+        "size": 30,
+        "sha256": "992bff61360fb5dd31ba6395b4a50d73c2520d74d52ff776cb477eaedb9285ab",
+        "mode": 416
+      },
+      {
+        "path": "profile/attachments/to-replace.txt",
+        "size": 24,
+        "sha256": "33ffcea30b65d32da88c09e717c64cb2196ba01699a5d6c0f56b7ddeb5f10166",
+        "mode": 416
+      },
+      {
+        "path": "profile/game-projects/game.txt",
+        "size": 32,
+        "sha256": "48c03f6fb4e2285622ea805245ecbba90b83a5a6be06c9a68ca534e64d85c6d3",
+        "mode": 416
+      },
+      {
+        "path": "profile/previews/preview.txt",
+        "size": 27,
+        "sha256": "b5212ac9005bedd75de956263fc4e72043a7e0ecf70fa86617e705fed95b8e1e",
+        "mode": 416
+      },
+      {
+        "path": "profile/settings/brand.json",
+        "size": 46,
+        "sha256": "a17004077b5b7b5a8681f8818531d4b649e9f063afcd34e2db2a699a79805892",
+        "mode": 420
+      },
+      {
+        "path": "profile/settings/capture-settings.json",
+        "size": 85,
+        "sha256": "366483dd7db10cf905481b6b2b26f9d32a1106b898ef1a28cca39a5f719f047d",
+        "mode": 420
+      },
+      {
+        "path": "snapshot/safe-profile.json",
+        "size": 98145,
+        "sha256": "611710964081792585651a4fbf0caaecfa1556a0a765d6fe705367af6c4d9537",
+        "mode": 384
+      }
+    ],
+    "excluded": [
+      {
+        "path": "profile/attachments/.env",
+        "reason": "default-secret-denylist",
+        "rule": "env-file"
+      },
+      {
+        "path": "profile/attachments/credentials.json",
+        "reason": "default-secret-denylist",
+        "rule": "secret-file"
+      }
+    ]
+  },
+  "verify": {
+    "rightBoth": 200,
+    "rightOk": true,
+    "wrongStatus": 400,
+    "wrongCode": "ERR_BACKUP_AUTH_FAILED",
+    "wrongEchoesPassphrase": false,
+    "tamperedVerifyStatus": 409,
+    "tamperedVerifyCode": "v7/backup/archive-integrity-failed",
+    "tamperedPreviewStatus": 409,
+    "tamperedPreviewCode": "v7/backup/archive-integrity-failed",
+    "archiveRestored": true
+  },
+  "preview": {
+    "status": 200,
+    "ok": true,
+    "checks": {
+      "integrity": "verified",
+      "account": "ok",
+      "schema": "ok",
+      "space": "ok",
+      "security": "ok"
+    },
+    "summary": {
+      "add": 1,
+      "replace": 0,
+      "unchanged": 9,
+      "keepCurrent": 0,
+      "notSelected": 0,
+      "bytesToWrite": 98145
+    },
+    "actionCount": 10,
+    "issues": []
+  },
+  "staging": {
+    "stagingId": "stg_3a263c834969ccc6119a",
+    "stagedFileCount": 1,
+    "preservedFileCount": 0,
+    "stagedFiles": [
+      {
+        "path": "snapshot/safe-profile.json",
+        "size": 98145,
+        "sha256": "611710964081792585651a4fbf0caaecfa1556a0a765d6fe705367af6c4d9537",
+        "mode": 384
+      }
+    ],
+    "stagingDirMode": "700",
+    "stagingJsonMode": "600"
+  },
+  "restoreDir": {
+    "committed": true,
+    "target": "restore-dir",
+    "restoreDir": "v7-backup-restore/stg_3a263c834969ccc6119a",
+    "restoredPaths": [
+      "snapshot/safe-profile.json"
+    ],
+    "unchangedPaths": [
+      "profile/attachments/deep/inner.txt",
+      "profile/attachments/keep.txt",
+      "profile/attachments/notes.txt",
+      "profile/attachments/only-backup.txt",
+      "profile/attachments/to-replace.txt",
+      "profile/game-projects/game.txt",
+      "profile/previews/preview.txt",
+      "profile/settings/brand.json",
+      "profile/settings/capture-settings.json"
+    ],
+    "keptCurrentPaths": [],
+    "preservedFiles": []
+  },
+  "liveApply": {
+    "stagingId": "stg_185d20950e678336f42d",
+    "noConfirmStatus": 409,
+    "noConfirmCode": "v7/backup/confirm-required",
+    "status": 200,
+    "liveAppliedPaths": [
+      "profile/attachments/only-backup.txt",
+      "profile/settings/brand.json"
+    ],
+    "preservedFiles": [
+      {
+        "path": "profile/settings/brand.json",
+        "size": 56,
+        "sha256": "436ee6b344f6ac4ef1b2e615d509fd71fa886d3d580e4555db87ccaaa3b01a38"
+      }
+    ],
+    "brandRestoredShaMatchesBackup": true,
+    "onlyBackupRestored": true,
+    "preservedBrandShaMatchesPreRestore": true,
+    "toReplaceStillLiveEdit": true,
+    "newCurrentOnlyStillPresent": true
+  },
+  "epochGate": {
+    "stalePreviewStatus": 200,
+    "stalePreviewOk": false,
+    "stalePreviewIssueCodes": [
+      "ERR_BACKUP_EPOCH_STALE"
+    ],
+    "staleStageStatus": 409,
+    "staleStageCode": "ERR_BACKUP_EPOCH_STALE",
+    "freshBackupId": "v7b_8e868da4-014e-4fe7-9b8d-4d4d1e41625a",
+    "freshPreviewOk": true,
+    "securityEpochs": {
+      "access": 1,
+      "device": 0,
+      "publication": 0
+    }
+  },
+  "retention": {
+    "countBefore": 2,
+    "plan": {
+      "keptIds": [
+        "v7b_8e868da4-014e-4fe7-9b8d-4d4d1e41625a"
+      ],
+      "removedIds": [
+        "v7b_70899799-0834-4ce5-90f0-59b1ba704697"
+      ]
+    },
+    "noConfirmStatus": 409,
+    "noConfirmCode": "v7/backup/confirm-required",
+    "countAfterNoConfirm": 2,
+    "apply": {
+      "applied": true,
+      "removedIds": [
+        "v7b_70899799-0834-4ce5-90f0-59b1ba704697"
+      ],
+      "keptIds": [
+        "v7b_8e868da4-014e-4fe7-9b8d-4d4d1e41625a"
+      ],
+      "retention": {
+        "keepLast": 1,
+        "keepDays": null,
+        "appliedAt": "2026-12-23T04:01:00.000Z",
+        "removedCount": 1
+      }
+    },
+    "countAfterApply": 1,
+    "oldArchiveExistedBeforeApply": true,
+    "oldArchiveExists": false,
+    "keptArchiveExists": true,
+    "keptVerifyOk": true,
+    "keptPreviewOk": true
+  },
+  "drillV7": {
+    "planId": "v10-r02-v7-runtime-profile-drill",
+    "planDigest": "6fc7a71fc7f50451fb651e01ac918336b999c69ea88521f21e8172d025c8b104",
+    "isolatedProfile": "harness copy of <dataDir>/v7-backup-restore/<stagingId>/files (product has no isolated-profile target)",
+    "isolatedFileCount": 1,
+    "isolatedPaths": [
+      "snapshot/safe-profile.json"
+    ],
+    "targetBeforeEmpty": true,
+    "steps": [
+      {
+        "name": "verify_archive",
+        "outcome": "ok"
+      },
+      {
+        "name": "decrypt",
+        "outcome": "ok"
+      },
+      {
+        "name": "check_schema",
+        "outcome": "ok"
+      },
+      {
+        "name": "check_space",
+        "outcome": "ok"
+      },
+      {
+        "name": "migrate",
+        "outcome": "skipped"
+      },
+      {
+        "name": "write",
+        "outcome": "ok"
+      },
+      {
+        "name": "verify_restored",
+        "outcome": "ok"
+      }
+    ],
+    "recoveryReceipt": {
+      "startedAt": 1797986249650,
+      "finishedAt": 1797986249752
+    },
+    "dataLossReceipt": {
+      "rows": 245,
+      "bytes": 97656
+    },
+    "report": {
+      "schema": "shall.restoreDrill.report.v1",
+      "version": 1,
+      "planId": "v10-r02-v7-runtime-profile-drill",
+      "planDigest": "6fc7a71fc7f50451fb651e01ac918336b999c69ea88521f21e8172d025c8b104",
+      "checkedAt": 1797999000000,
+      "checkedAtIso": "2026-12-23T04:10:00.000Z",
+      "verdict": "blocked",
+      "ok": false,
+      "blockerCount": 191,
+      "blockerCounts": {
+        "data_table_missing": 177,
+        "file_missing": 9,
+        "audit_missing": 2,
+        "file_unexpected": 1,
+        "restore_step_skipped": 1,
+        "schema_manifest_missing": 1
+      },
+      "topBlockers": [
+        [
+          "data_table_missing",
+          177
+        ],
+        [
+          "file_missing",
+          9
+        ],
+        [
+          "audit_missing",
+          2
+        ],
+        [
+          "file_unexpected",
+          1
+        ],
+        [
+          "restore_step_skipped",
+          1
+        ],
+        [
+          "schema_manifest_missing",
+          1
+        ]
+      ],
+      "sampleBlockers": [
+        {
+          "code": "restoreDrill/restore_step_skipped",
+          "message": "required restore step migrate was skipped",
+          "details": {
+            "step": "migrate"
+          }
+        },
+        {
+          "code": "restoreDrill/schema_manifest_missing",
+          "message": "targetAfter.schema evidence is required",
+          "details": {
+            "side": "targetAfter"
+          }
+        },
+        {
+          "code": "restoreDrill/data_table_missing",
+          "message": "restored data is missing table acceptance_criteria",
+          "details": {
+            "table": "acceptance_criteria",
+            "rows": 0
+          }
+        },
+        {
+          "code": "restoreDrill/data_table_missing",
+          "message": "restored data is missing table action_items",
+          "details": {
+            "table": "action_items",
+            "rows": 0
+          }
+        },
+        {
+          "code": "restoreDrill/data_table_missing",
+          "message": "restored data is missing table agent_assignments",
+          "details": {
+            "table": "agent_assignments",
+            "rows": 0
+          }
+        },
+        {
+          "code": "restoreDrill/data_table_missing",
+          "message": "restored data is missing table agent_definitions",
+          "details": {
+            "table": "agent_definitions",
+            "rows": 0
+          }
+        },
+        {
+          "code": "restoreDrill/data_table_missing",
+          "message": "restored data is missing table agent_events",
+          "details": {
+            "table": "agent_events",
+            "rows": 0
+          }
+        },
+        {
+          "code": "restoreDrill/data_table_missing",
+          "message": "restored data is missing table agent_handoffs",
+          "details": {
+            "table": "agent_handoffs",
+            "rows": 0
+          }
+        }
+      ],
+      "checks": {
+        "isolation": true,
+        "backup": true,
+        "restore": false,
+        "space": true,
+        "schema": false,
+        "data": false,
+        "files": false,
+        "audit": false,
+        "security": true,
+        "runtime": true,
+        "exclusions": true,
+        "measured": true
+      },
+      "dataSummary": {
+        "tables": {
+          "source": 177,
+          "restored": 0
+        },
+        "rows": {
+          "source": 245,
+          "restored": 0,
+          "missing": 245,
+          "unexpected": 0,
+          "changed": 0
+        },
+        "bytes": {
+          "source": 97656,
+          "restored": 0,
+          "missing": 97656,
+          "unexpected": 0
+        }
+      },
+      "dataDigests": {
+        "source": "201efa984821a607dd7b05fdfd19f7cf258b44f3624762af5fdd90aa2f68bab5",
+        "restored": "3315cb8000c00429a4a4955b63131537613f900107cd10416be3fae6cc284d4f"
+      },
+      "files": {
+        "ok": false,
+        "counts": {
+          "source": 9,
+          "restored": 1
+        },
+        "bytes": {
+          "source": 331,
+          "restored": 98145
+        },
+        "digests": {
+          "source": "5b524da7b5f1bad5345f60e645ebcf042605ebccc08293a9d06a605461cc4d9c",
+          "restored": "55f5ebb2c5910cb6dc68eb56b5207476bc27f6ff7b78d499d958ebc53450720d"
+        },
+        "changedCount": 0,
+        "added": [
+          "snapshot/safe-profile.json"
+        ],
+        "removed": [
+          "profile/attachments/deep/inner.txt",
+          "profile/attachments/keep.txt",
+          "profile/attachments/notes.txt",
+          "profile/attachments/only-backup.txt",
+          "profile/attachments/to-replace.txt",
+          "profile/game-projects/game.txt",
+          "profile/previews/preview.txt",
+          "profile/settings/brand.json",
+          "profile/settings/capture-settings.json"
+        ],
+        "changed": []
+      },
+      "schemaCheck": {
+        "ok": false,
+        "sourceVersion": 67,
+        "restoredVersion": null,
+        "expectedVersion": 67,
+        "sourceMigrations": 67,
+        "restoredMigrations": null,
+        "diff": {
+          "sourceVersion": 67,
+          "restoredVersion": null,
+          "expectedVersion": 67,
+          "missingMigrations": [],
+          "unexpectedMigrations": [],
+          "orderMismatch": false
+        }
+      },
+      "auditCheck": {
+        "ok": false,
+        "counts": {
+          "source": 2,
+          "restored": 0
+        },
+        "diff": {
+          "missing": [
+            "aud_w350_1",
+            "aud_w350_2"
+          ],
+          "unexpected": [],
+          "orderMismatch": false,
+          "sequenceChanges": [],
+          "hashChanges": []
+        }
+      },
+      "securityCheck": {
+        "ok": true,
+        "diff": {
+          "accountChanged": false,
+          "revokedLost": []
+        }
+      },
+      "runtimeCheck": {
+        "ok": true,
+        "allInactive": true,
+        "counts": {
+          "source": {
+            "schedules": 0,
+            "devices": 0,
+            "approvals": 0,
+            "inFlightWrites": 0
+          },
+          "restored": {
+            "schedules": 0,
+            "devices": 0,
+            "approvals": 0,
+            "inFlightWrites": 0
+          }
+        },
+        "violations": 0
+      },
+      "exclusions": {
+        "ok": true,
+        "counts": {
+          "externalProjects": 0,
+          "binaries": 0,
+          "tokens": 2,
+          "deviceSecrets": 0
+        },
+        "backupCovered": true,
+        "restoredAny": false
+      },
+      "isolation": {
+        "ok": true,
+        "isolated": true,
+        "targetWasEmpty": true,
+        "originalUnchanged": true,
+        "promoted": false
+      },
+      "space": {
+        "ok": true,
+        "status": "sufficient",
+        "availableBytes": 182239514624,
+        "requiredBytes": 97987,
+        "headroomBytes": 182239416637,
+        "sourceTotalBytes": 97987
+      },
+      "diffIdentical": false,
+      "recoveryTime": {
+        "status": "measured",
+        "elapsedMs": 102,
+        "startedAt": 1797986249650,
+        "finishedAt": 1797986249752,
+        "startedAtIso": "2026-12-23T00:37:29.650Z",
+        "finishedAtIso": "2026-12-23T00:37:29.752Z",
+        "source": "caller_receipt",
+        "maxMs": null,
+        "withinLimit": null
+      },
+      "dataLoss": {
+        "status": "measured",
+        "rows": 245,
+        "bytes": 97656,
+        "source": "caller_receipt",
+        "maxRows": null,
+        "maxBytes": null,
+        "withinLimits": true
+      },
+      "recoveryEvidence": {
+        "planDigest": "6fc7a71fc7f50451fb651e01ac918336b999c69ea88521f21e8172d025c8b104",
+        "sourceBeforeDigest": "be605bc9e5ca0c669141d8f564c628a8d0f1ddf254d0b96c6a7519f4add851de",
+        "sourceAfterDigest": "be605bc9e5ca0c669141d8f564c628a8d0f1ddf254d0b96c6a7519f4add851de",
+        "targetAfterDigest": "7e2e30b92fb0cb523d83c4c775cf9788b70504af88818193b734f84340fae513",
+        "backupArchiveSha256": "8773ef920ecc214ddc0625c5709b83b6876dbce58e3a0ae343afabfbba6025b6",
+        "backupOutcome": "ok",
+        "backupVerified": true,
+        "restoreAttemptId": "stg_3a263c834969ccc6119a",
+        "restoreOutcome": "completed",
+        "restoreSteps": [
+          {
+            "name": "verify_archive",
+            "outcome": "ok"
+          },
+          {
+            "name": "decrypt",
+            "outcome": "ok"
+          },
+          {
+            "name": "check_schema",
+            "outcome": "ok"
+          },
+          {
+            "name": "check_space",
+            "outcome": "ok"
+          },
+          {
+            "name": "migrate",
+            "outcome": "skipped"
+          },
+          {
+            "name": "write",
+            "outcome": "ok"
+          },
+          {
+            "name": "verify_restored",
+            "outcome": "ok"
+          }
+        ],
+        "auditDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "dataDigests": {
+          "source": "201efa984821a607dd7b05fdfd19f7cf258b44f3624762af5fdd90aa2f68bab5",
+          "restored": "3315cb8000c00429a4a4955b63131537613f900107cd10416be3fae6cc284d4f"
+        },
+        "fileDigests": {
+          "source": "5b524da7b5f1bad5345f60e645ebcf042605ebccc08293a9d06a605461cc4d9c",
+          "restored": "55f5ebb2c5910cb6dc68eb56b5207476bc27f6ff7b78d499d958ebc53450720d"
+        },
+        "measuredEvidence": {
+          "recoveryTime": "measured",
+          "dataLoss": "measured"
+        }
+      }
+    },
+    "productRestoreDirTargetError": {
+      "code": "restoreDrill/target_not_isolated",
+      "message": "the target profile path must not be inside, or contain, the source profile path"
+    }
+  },
+  "legacy": {
+    "api": "packages/shall-backup index.js createBackup/verifyBackup/restoreBackup (legacy offline full-SQLite flow; NOT wired to V7 HTTP)",
+    "backupId": "bkp_2026-12-23T00-37-30-334Z_3668f6",
+    "archiveBytes": 3618008,
+    "dbSha256": "d41e40d121f1664305f2191b5b70f0a30d484a2e5598179165cf91a6a6f6d14d",
+    "archiveSha256": "76cb78a319d2ea58f3369b9ba38deb21bd5e225837e59f1c03374fb95d1512cf",
+    "manifestCounts": {
+      "projects": 1,
+      "repositories": 0,
+      "work_items": 0,
+      "devices": 1,
+      "models": 0,
+      "knowledge_records": 0,
+      "checkpoints": 0,
+      "approvals": 0,
+      "audit_events": 2
+    },
+    "filesCount": 8,
+    "auxiliaryStores": [
+      {
+        "name": "repair-audit.sqlite",
+        "kind": "repair-audit-sqlite",
+        "present": false
+      },
+      {
+        "name": "plugin-connections.json",
+        "kind": "plugin-connections-metadata",
+        "present": true,
+        "bytes": 123,
+        "sha256": "667130ce650bfd718ea8633fae0832a6eee93f9d1a144919b4054affa2ca4842",
+        "validation": {
+          "format": "shall.plugin-connections.metadata",
+          "version": 1,
+          "scopes": 0,
+          "attempts": 0,
+          "connections": 0,
+          "auditEntries": 0
+        }
+      }
+    ],
+    "verifyOk": true,
+    "wrongPass": {
+      "threw": true,
+      "message": "Unsupported state or unable to authenticate data"
+    },
+    "tamper": {
+      "threw": true,
+      "message": "Unsupported state or unable to authenticate data"
+    },
+    "decryptedFiles": [
+      ".env",
+      "credentials.json",
+      "deep/inner.txt",
+      "keep.txt",
+      "new-current-only.txt",
+      "notes.txt",
+      "only-backup.txt",
+      "to-replace.txt"
+    ],
+    "tablesIncluded": 179,
+    "sessionTablesIncluded": [
+      "design_tokens",
+      "pairing_tokens",
+      "preview_sessions",
+      "remote_sessions",
+      "sessions",
+      "shall_account_identities",
+      "shall_account_membership_roles",
+      "shall_account_memberships",
+      "shall_account_migration_audit",
+      "shall_account_migration_claims",
+      "shall_account_owner_proofs",
+      "shall_account_sessions",
+      "shall_accounts"
+    ],
+    "restore": {
+      "restored": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w350-backup-drill-IvvF0i/legacy-restore-target/shall-control-center.db",
+      "migrations": 67,
+      "manifestCounts": {
+        "projects": 1,
+        "repositories": 0,
+        "work_items": 0,
+        "devices": 1,
+        "models": 0,
+        "knowledge_records": 0,
+        "checkpoints": 0,
+        "approvals": 0,
+        "audit_events": 2
+      },
+      "filesRestored": 8,
+      "auxiliaryStoresRestored": 1
+    },
+    "restoreElapsedMs": 83,
+    "createMs": 209.237,
+    "verifyMs": 66.554,
+    "restorePerfMs": 82.886,
+    "modeMismatchCount": 8,
+    "modeMismatchSample": [
+      {
+        "path": "attachments/.env",
+        "mode": "644"
+      },
+      {
+        "path": "attachments/credentials.json",
+        "mode": "644"
+      },
+      {
+        "path": "attachments/deep/inner.txt",
+        "mode": "644"
+      },
+      {
+        "path": "attachments/keep.txt",
+        "mode": "644"
+      },
+      {
+        "path": "attachments/notes.txt",
+        "mode": "644"
+      },
+      {
+        "path": "attachments/only-backup.txt",
+        "mode": "644"
+      }
+    ],
+    "dataRows": 247,
+    "dataTables": 178,
+    "planId": "v10-r02-legacy-full-db-drill",
+    "planDigest": "f6328a573458f37bc72cc2d2856d48197ab627d18d029c7fafb21582d105fdb4",
+    "steps": [
+      {
+        "name": "verify_archive",
+        "outcome": "ok"
+      },
+      {
+        "name": "decrypt",
+        "outcome": "ok"
+      },
+      {
+        "name": "check_schema",
+        "outcome": "ok"
+      },
+      {
+        "name": "check_space",
+        "outcome": "skipped"
+      },
+      {
+        "name": "migrate",
+        "outcome": "skipped"
+      },
+      {
+        "name": "write",
+        "outcome": "ok"
+      },
+      {
+        "name": "verify_restored",
+        "outcome": "ok"
+      }
+    ],
+    "report": {
+      "schema": "shall.restoreDrill.report.v1",
+      "version": 1,
+      "planId": "v10-r02-legacy-full-db-drill",
+      "planDigest": "f6328a573458f37bc72cc2d2856d48197ab627d18d029c7fafb21582d105fdb4",
+      "checkedAt": 1797999000000,
+      "checkedAtIso": "2026-12-23T04:10:00.000Z",
+      "verdict": "blocked",
+      "ok": false,
+      "blockerCount": 11,
+      "blockerCounts": {
+        "file_mode_mismatch": 8,
+        "restore_step_skipped": 2,
+        "runtime_manifest_missing": 1
+      },
+      "topBlockers": [
+        [
+          "file_mode_mismatch",
+          8
+        ],
+        [
+          "restore_step_skipped",
+          2
+        ],
+        [
+          "runtime_manifest_missing",
+          1
+        ]
+      ],
+      "sampleBlockers": [
+        {
+          "code": "restoreDrill/restore_step_skipped",
+          "message": "required restore step check_space was skipped",
+          "details": {
+            "step": "check_space"
+          }
+        },
+        {
+          "code": "restoreDrill/restore_step_skipped",
+          "message": "required restore step migrate was skipped",
+          "details": {
+            "step": "migrate"
+          }
+        },
+        {
+          "code": "restoreDrill/file_mode_mismatch",
+          "message": "restored file attachments/.env has a different mode",
+          "details": {
+            "path": "attachments/.env",
+            "expected": 384,
+            "actual": 420
+          }
+        },
+        {
+          "code": "restoreDrill/file_mode_mismatch",
+          "message": "restored file attachments/credentials.json has a different mode",
+          "details": {
+            "path": "attachments/credentials.json",
+            "expected": 384,
+            "actual": 420
+          }
+        },
+        {
+          "code": "restoreDrill/file_mode_mismatch",
+          "message": "restored file attachments/deep/inner.txt has a different mode",
+          "details": {
+            "path": "attachments/deep/inner.txt",
+            "expected": 384,
+            "actual": 420
+          }
+        },
+        {
+          "code": "restoreDrill/file_mode_mismatch",
+          "message": "restored file attachments/keep.txt has a different mode",
+          "details": {
+            "path": "attachments/keep.txt",
+            "expected": 384,
+            "actual": 420
+          }
+        },
+        {
+          "code": "restoreDrill/file_mode_mismatch",
+          "message": "restored file attachments/notes.txt has a different mode",
+          "details": {
+            "path": "attachments/notes.txt",
+            "expected": 416,
+            "actual": 420
+          }
+        },
+        {
+          "code": "restoreDrill/file_mode_mismatch",
+          "message": "restored file attachments/only-backup.txt has a different mode",
+          "details": {
+            "path": "attachments/only-backup.txt",
+            "expected": 416,
+            "actual": 420
+          }
+        }
+      ],
+      "checks": {
+        "isolation": true,
+        "backup": true,
+        "restore": false,
+        "space": true,
+        "schema": true,
+        "data": true,
+        "files": false,
+        "audit": true,
+        "security": true,
+        "runtime": false,
+        "exclusions": true,
+        "measured": true
+      },
+      "dataSummary": {
+        "tables": {
+          "source": 178,
+          "restored": 178
+        },
+        "rows": {
+          "source": 247,
+          "restored": 247,
+          "missing": 0,
+          "unexpected": 0,
+          "changed": 0
+        },
+        "bytes": {
+          "source": 103375,
+          "restored": 103375,
+          "missing": 0,
+          "unexpected": 0
+        }
+      },
+      "dataDigests": {
+        "source": "3f04be9c0084d2599ea87d1f991408727967ec3b209259d3eb0915ff528afe49",
+        "restored": "3f04be9c0084d2599ea87d1f991408727967ec3b209259d3eb0915ff528afe49"
+      },
+      "files": {
+        "ok": false,
+        "counts": {
+          "source": 9,
+          "restored": 9
+        },
+        "bytes": {
+          "source": 435,
+          "restored": 435
+        },
+        "digests": {
+          "source": "00524433165fc0ad18817b1749395b4d22da7d69a8608736f6ea6598be6a9f58",
+          "restored": "66fbe9ae8d0f10e0b7f01d92d1dc3c5ed4b4bcac16af6858c380395545473535"
+        },
+        "changedCount": 8,
+        "added": [],
+        "removed": [],
+        "changed": [
+          {
+            "path": "attachments/.env",
+            "fields": [
+              "mode"
+            ]
+          },
+          {
+            "path": "attachments/credentials.json",
+            "fields": [
+              "mode"
+            ]
+          },
+          {
+            "path": "attachments/deep/inner.txt",
+            "fields": [
+              "mode"
+            ]
+          },
+          {
+            "path": "attachments/keep.txt",
+            "fields": [
+              "mode"
+            ]
+          },
+          {
+            "path": "attachments/notes.txt",
+            "fields": [
+              "mode"
+            ]
+          },
+          {
+            "path": "attachments/only-backup.txt",
+            "fields": [
+              "mode"
+            ]
+          },
+          {
+            "path": "attachments/to-replace.txt",
+            "fields": [
+              "mode"
+            ]
+          },
+          {
+            "path": "plugin-connections.json",
+            "fields": [
+              "mode"
+            ]
+          }
+        ]
+      },
+      "schemaCheck": {
+        "ok": true,
+        "sourceVersion": 67,
+        "restoredVersion": 67,
+        "expectedVersion": 67,
+        "sourceMigrations": 67,
+        "restoredMigrations": 67,
+        "diff": {
+          "sourceVersion": 67,
+          "restoredVersion": 67,
+          "expectedVersion": 67,
+          "missingMigrations": [],
+          "unexpectedMigrations": [],
+          "orderMismatch": false
+        }
+      },
+      "auditCheck": {
+        "ok": true,
+        "counts": {
+          "source": 2,
+          "restored": 2
+        },
+        "diff": {
+          "missing": [],
+          "unexpected": [],
+          "orderMismatch": false,
+          "sequenceChanges": [],
+          "hashChanges": []
+        }
+      },
+      "securityCheck": {
+        "ok": true,
+        "diff": {
+          "accountChanged": false,
+          "revokedLost": []
+        }
+      },
+      "runtimeCheck": {
+        "ok": false,
+        "allInactive": false,
+        "counts": {
+          "source": {
+            "schedules": null,
+            "devices": null,
+            "approvals": null,
+            "inFlightWrites": null
+          },
+          "restored": {
+            "schedules": null,
+            "devices": null,
+            "approvals": null,
+            "inFlightWrites": null
+          }
+        },
+        "violations": 0
+      },
+      "exclusions": {
+        "ok": true,
+        "counts": {
+          "externalProjects": 0,
+          "binaries": 0,
+          "tokens": 0,
+          "deviceSecrets": 0
+        },
+        "backupCovered": true,
+        "restoredAny": false
+      },
+      "isolation": {
+        "ok": true,
+        "isolated": true,
+        "targetWasEmpty": true,
+        "originalUnchanged": true,
+        "promoted": false
+      },
+      "space": {
+        "ok": true,
+        "status": "sufficient",
+        "availableBytes": 182156853248,
+        "requiredBytes": 103810,
+        "headroomBytes": 182156749438,
+        "sourceTotalBytes": 103810
+      },
+      "diffIdentical": false,
+      "recoveryTime": {
+        "status": "measured",
+        "elapsedMs": 83,
+        "startedAt": 1797986250859,
+        "finishedAt": 1797986250942,
+        "startedAtIso": "2026-12-23T00:37:30.859Z",
+        "finishedAtIso": "2026-12-23T00:37:30.942Z",
+        "source": "caller_receipt",
+        "maxMs": null,
+        "withinLimit": null
+      },
+      "dataLoss": {
+        "status": "measured",
+        "rows": 0,
+        "bytes": 0,
+        "source": "caller_receipt",
+        "maxRows": null,
+        "maxBytes": null,
+        "withinLimits": true
+      },
+      "recoveryEvidence": {
+        "planDigest": "f6328a573458f37bc72cc2d2856d48197ab627d18d029c7fafb21582d105fdb4",
+        "sourceBeforeDigest": "b24f6e6b8395f8267ba49c9b19124d9d285a665bca1c99f1a3ecc3a7d6842862",
+        "sourceAfterDigest": "b24f6e6b8395f8267ba49c9b19124d9d285a665bca1c99f1a3ecc3a7d6842862",
+        "targetAfterDigest": "35bf0349a57072daa14044c400262eeaeecaffa2f3ee0576b03fa347e091b8b9",
+        "backupArchiveSha256": "76cb78a319d2ea58f3369b9ba38deb21bd5e225837e59f1c03374fb95d1512cf",
+        "backupOutcome": "ok",
+        "backupVerified": true,
+        "restoreAttemptId": "bkp_2026-12-23T00-37-30-334Z_3668f6",
+        "restoreOutcome": "completed",
+        "restoreSteps": [
+          {
+            "name": "verify_archive",
+            "outcome": "ok"
+          },
+          {
+            "name": "decrypt",
+            "outcome": "ok"
+          },
+          {
+            "name": "check_schema",
+            "outcome": "ok"
+          },
+          {
+            "name": "check_space",
+            "outcome": "skipped"
+          },
+          {
+            "name": "migrate",
+            "outcome": "skipped"
+          },
+          {
+            "name": "write",
+            "outcome": "ok"
+          },
+          {
+            "name": "verify_restored",
+            "outcome": "ok"
+          }
+        ],
+        "auditDigest": "f8ea26645f8408656567ae04b3042bc0b22b38f3015bf898e2c38c5e1a745616",
+        "dataDigests": {
+          "source": "3f04be9c0084d2599ea87d1f991408727967ec3b209259d3eb0915ff528afe49",
+          "restored": "3f04be9c0084d2599ea87d1f991408727967ec3b209259d3eb0915ff528afe49"
+        },
+        "fileDigests": {
+          "source": "00524433165fc0ad18817b1749395b4d22da7d69a8608736f6ea6598be6a9f58",
+          "restored": "66fbe9ae8d0f10e0b7f01d92d1dc3c5ed4b4bcac16af6858c380395545473535"
+        },
+        "measuredEvidence": {
+          "recoveryTime": "measured",
+          "dataLoss": "measured"
+        }
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "V10-R02-F01",
+      "severity": "high",
+      "kind": "gap",
+      "title": "V7 runtime encrypted backup cannot restore the live SQLite database; only profile files + redacted JSON snapshot",
+      "detail": "Backup sources are settings/attachments/previews/game-projects/safe-snapshot. The DB only appears as a redacted JSON file snapshot/safe-profile.json. Restore-dir/live commit writes files only. The isolated copy of the clean restore output has 1 file(s) and no SQLite database; the pure evaluator reports 177 data_table_missing blockers (245 missing rows across 177 source tables, 97656 source row bytes).",
+      "evidence": "drillV7.report.blockerCounts, drillV7.report.dataSummary"
+    },
+    {
+      "id": "V10-R02-F02",
+      "severity": "high",
+      "kind": "gap",
+      "title": "No isolated-profile target; restore-dir is an overlay inside the source dataDir",
+      "detail": "For a clean backup preview reported every profile file unchanged and only the virtual snapshot/safe-profile.json as add, so restore-dir committed 1 file (safe-profile.json) and zero profile files. After post-backup edits restore-dir wrote only 2 of 10 backup files (add paths), never a complete profile. The restore directory is <dataDir>/v7-backup-restore/<stagingId>/files, inside the source path; createRestoreDrillPlan refuses it with restoreDrill/target_not_isolated. An isolated profile had to be assembled by this harness (non-product step).",
+      "evidence": "restoreDir, drillV7.isolatedPaths, drillV7.productRestoreDirTargetError"
+    },
+    {
+      "id": "V10-R02-F03",
+      "severity": "high",
+      "kind": "gap",
+      "title": "No schema-migration step on restore; only a schema version integer is carried/gated",
+      "detail": "manifest.schema = {\"version\":67} (no expected/restored migration chain). Preview checks schema only against the live schema_migrations COUNT. The honest step map therefore records migrate: skipped (restoreDrill/restore_step_skipped). Legacy restoreBackup likewise compares only the manifest migration count and executes no migration.",
+      "evidence": "backup.schema, drillV7.steps, legacy.steps"
+    },
+    {
+      "id": "V10-R02-F04",
+      "severity": "high",
+      "kind": "gap",
+      "title": "No audit-history / hash-chain evidence and no consent-epoch model in runtime backup receipts",
+      "detail": "V7 backup manifest has no audit field at all; runtime audit_events has no hash/prev_hash columns (harness derived hashes from row JSON). The pure restoreDrill audit history + account consentEpoch/revocationEpoch contract cannot be filled from runtime evidence; the evaluator blocks with 2 audit_missing (V7) and schema/audit evidence derived by harness only.",
+      "evidence": "drillV7.report.blocks, seeded.auditEventIds"
+    },
+    {
+      "id": "V10-R02-F05",
+      "severity": "medium",
+      "kind": "gap",
+      "title": "Runtime collections (schedules/devices/approvals/inFlightWrites) are not captured or sealed by the V7 backup",
+      "detail": "manifest.runtimeCounts = {\"schedules\":0,\"devices\":0,\"approvals\":0,\"inFlightWrites\":0} even though the source DB has a device row (dev_w350_synthetic). No runtime array is passed to createEncryptedBackup; preview/stage runtimeInactive:true / requiresReconciliation:true are vacuous for zero records. The pure restoreDrill runtime-sealing check is therefore not exercised by this runtime.",
+      "evidence": "seeded.deviceRowId, backup.manifest.runtimeCounts"
+    },
+    {
+      "id": "V10-R02-F06",
+      "severity": "high",
+      "kind": "defect",
+      "title": "Safe snapshot excludes session token tables but still includes account / account-identity linkage rows",
+      "detail": "excludedTables includes [\"invites\",\"pairing_tokens\",\"remote_sessions\",\"schema_migrations\",\"sessions\",\"shall_account_owner_proofs\",\"shall_account_sessions\"]. snapshot.tables still includes non-empty [\"shall_accounts\",\"shall_account_identities\",\"shall_account_memberships\",\"shall_account_migration_audit\",\"shall_account_migration_claims\"] — including shall_account_identities with issuer/subject (google-sub-w350-backup-drill-owner present) and shall_account_migration_claims/audit. users.email is redacted to [REDACTED:email]. This contradicts a \"no live accounts\" reading of the no-secrets claim; only sessions/tokens are excluded.",
+      "evidence": "secrets evaluation details, drillV7"
+    },
+    {
+      "id": "V10-R02-F07",
+      "severity": "medium",
+      "kind": "limit",
+      "title": "Safe snapshot over-redacts by column-name heuristic and caps rows/size",
+      "detail": "excludedColumns has 15 entries, including non-secret analytics/identity columns (e.g. resource_usage.tokens_input/tokens_output, design_tokens.token_type, execution_contexts.session_id, fencing_counters.next_token). Per-table cap 5000 rows and 16 MiB serialised cap (marked truncated) are untested here at scale; this run had truncated=false, omittedTables=0.",
+      "evidence": "secrets evaluation details"
+    },
+    {
+      "id": "V10-R02-F08",
+      "severity": "high",
+      "kind": "gap",
+      "title": "Legacy full-DB backup includes secret-named attachments and live session/account tables (encrypted at rest)",
+      "detail": "Legacy createBackup encrypted payload files = [\".env\",\"credentials.json\",\"deep/inner.txt\",\"keep.txt\",\"new-current-only.txt\",\"notes.txt\",\"only-backup.txt\",\"to-replace.txt\"] (includes .env and credentials.json); schema tables includes shall_account_sessions, sessions, pairing_tokens and the rest of the live DB (179 tables). It does not apply the encryptedBackup default secret-path denylist and has no runtime-safe-snapshot exclusion. The archive is AES-256-GCM encrypted, so this is an at-rest plaintext-after-decrypt exposure, not a plaintext-at-rest leak.",
+      "evidence": "legacy.decryptedFiles, legacy.sessionTablesIncluded"
+    },
+    {
+      "id": "V10-R02-F09",
+      "severity": "medium",
+      "kind": "defect",
+      "title": "Legacy full-DB restore does not preserve attachment/auxiliary file permissions",
+      "detail": "restoreBackup writes attachments and auxiliary stores with default-file modes: 8 files differ from source (e.g. attachments/notes.txt source 0640 -> restored 0644). Verified via stat after restore; harness evidence lists path + octal mode.",
+      "evidence": "legacy.modeMismatchCount, legacy.modeMismatchSample"
+    },
+    {
+      "id": "V10-R02-F10",
+      "severity": "medium",
+      "kind": "gap",
+      "title": "Legacy full-DB restore has no preview/stage/security-epoch gate, no space precheck and no runtime collections",
+      "detail": "Legacy restoreBackup(archive, passphrase, targetDir) has no security metadata / revocation gate, no preview plan, no free-space check (step check_space: skipped), no migration step (migrate: skipped) and no runtime sealing (runtime omitted -> runtime_manifest_missing). The pure evaluator blocks it for those reasons while data/schema/audit pass.",
+      "evidence": "legacy.report.blockerCounts, legacy.steps"
+    },
+    {
+      "id": "V10-R02-F11",
+      "severity": "low",
+      "kind": "limit",
+      "title": "Source manifest is not naturally byte-stable across a driver run: runtime bookkeeping + session liveness change SQLite rows",
+      "detail": "Every authenticated V7 request updates shall_account_sessions liveness; create/stage/commit write workforce_settings[v7.backup.state.v1]. The pure restoreDrill isolation digest compares manifests exactly; this harness excluded shall_account_sessions and the v7.backup.state.v1 row to compute \"stable\" source digests (recorded as normalizedOut). No runtime-provided canonical manifest exists.",
+      "evidence": "isolation evaluation detail"
+    },
+    {
+      "id": "V10-R02-F12",
+      "severity": "low",
+      "kind": "gap",
+      "title": "Runtime emits no recovery-time or data-loss receipt; harness had to time requests and compute loss",
+      "detail": "V7 responses carry no timing or data-loss fields. Recovery time was measured by the harness around preview->stage->restore-dir commit (102 ms this run), data loss from the manifest comparison (245 source rows missing in the restore output). The pure evaluator's receipts are caller_supplied; only the harness can supply them.",
+      "evidence": "timing, drillV7.recoveryReceipt, drillV7.dataLossReceipt"
+    }
+  ],
+  "evaluations": [
+    {
+      "group": "auth",
+      "name": "signed-out V7 backups list is 401 before owner sign-in",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "auth/not-signed-in"
+      }
+    },
+    {
+      "group": "auth",
+      "name": "loopback-IdP owner session gets 200 from the backup status route",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "group": "create",
+      "name": "owner create returns 201 and a bound archive sha256",
+      "ok": true,
+      "detail": {
+        "bytes": 134003,
+        "archiveFile": "v7b_70899799-0834-4ce5-90f0-59b1ba704697.shallenc"
+      }
+    },
+    {
+      "group": "create",
+      "name": "manifest includes the synthetic profile files and the safe snapshot",
+      "ok": true,
+      "detail": {
+        "fileCount": 10
+      }
+    },
+    {
+      "group": "create",
+      "name": "default secret-path denylist excludes .env and credentials.json and reports them path-only",
+      "ok": true,
+      "detail": {
+        "excludedPaths": [
+          "profile/attachments/.env",
+          "profile/attachments/credentials.json"
+        ]
+      }
+    },
+    {
+      "group": "create",
+      "name": "plugin-connections.json is not in the V7 backup catalog/manifest",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "create",
+      "name": "backup passphrase is never persisted in workforce_settings nor present in response/state",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "create",
+      "name": "manifest schema carries only a version (no migration chain)",
+      "ok": true,
+      "detail": {
+        "schema": {
+          "version": 67
+        }
+      }
+    },
+    {
+      "group": "create",
+      "name": "manifest runtimeCounts are all zero even though a synthetic device row exists",
+      "ok": true,
+      "detail": {
+        "runtimeCounts": {
+          "schedules": 0,
+          "devices": 0,
+          "approvals": 0,
+          "inFlightWrites": 0
+        },
+        "devicesRows": 1
+      }
+    },
+    {
+      "group": "create",
+      "name": "archive bytes contain no passphrase, plaintext attachment or inline secret",
+      "ok": true,
+      "detail": {
+        "archiveBytes": 134003
+      }
+    },
+    {
+      "group": "secrets",
+      "name": "snapshot excludes live session/token tables",
+      "ok": true,
+      "detail": {
+        "excludedTables": [
+          "invites",
+          "pairing_tokens",
+          "remote_sessions",
+          "schema_migrations",
+          "sessions",
+          "shall_account_owner_proofs",
+          "shall_account_sessions"
+        ]
+      }
+    },
+    {
+      "group": "secrets",
+      "name": "snapshot does not contain the synthetic pairing-token hash, inline password/token or attachment secret markers",
+      "ok": true,
+      "detail": {
+        "contextEmailRedacted": true
+      }
+    },
+    {
+      "group": "secrets",
+      "name": "snapshot users email is redacted while the synthetic project and redacted context entry are captured",
+      "ok": true,
+      "detail": {
+        "projects": 1,
+        "users": 1
+      }
+    },
+    {
+      "group": "secrets",
+      "name": "OBSERVED GAP: safe snapshot includes account/identity rows despite excluding sessions",
+      "ok": true,
+      "detail": {
+        "accountTablesInSnapshot": [
+          "shall_accounts",
+          "shall_account_identities",
+          "shall_account_memberships",
+          "shall_account_migration_audit",
+          "shall_account_migration_claims"
+        ],
+        "identitySubjectIncluded": true
+      }
+    },
+    {
+      "group": "secrets",
+      "name": "safe snapshot column-name redaction drops some non-secret columns (over-redaction)",
+      "ok": true,
+      "detail": {
+        "excludedColumnCount": 15
+      }
+    },
+    {
+      "group": "secrets",
+      "name": "safe snapshot did not omit any table and is not truncated in this run",
+      "ok": true,
+      "detail": {
+        "omittedTables": 0,
+        "tableCount": 171
+      }
+    },
+    {
+      "group": "verify",
+      "name": "right passphrase verifies the backup",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "verify",
+      "name": "wrong passphrase fails closed with ERR_BACKUP_AUTH_FAILED and is not echoed",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "verify",
+      "name": "a flipped archive byte is rejected before decrypt (verify and preview 409 archive-integrity-failed)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "preview",
+      "name": "clean preview is ok and reports verified integrity/account/schema/security",
+      "ok": true,
+      "detail": {
+        "checks": {
+          "integrity": "verified",
+          "account": "ok",
+          "schema": "ok",
+          "space": "ok",
+          "security": "ok"
+        }
+      }
+    },
+    {
+      "group": "preview",
+      "name": "clean preview reports every profile file unchanged and the virtual safe snapshot as the only add",
+      "ok": true,
+      "detail": {
+        "add": 1,
+        "replace": 0,
+        "unchanged": 9,
+        "keepCurrent": 0,
+        "notSelected": 0,
+        "bytesToWrite": 98145
+      }
+    },
+    {
+      "group": "stage",
+      "name": "stage writes only the virtual safe snapshot for an unchanged profile; staging dir is 0700 and staging.json 0600",
+      "ok": true,
+      "detail": {
+        "stagingDir": "stg_3a263c834969ccc6119a"
+      }
+    },
+    {
+      "group": "restore-dir",
+      "name": "clean restore-dir commit is completed and restores ONLY the virtual safe snapshot (profile files need no write)",
+      "ok": true,
+      "detail": {
+        "restoredPaths": [
+          "snapshot/safe-profile.json"
+        ],
+        "unchangedCount": 9
+      }
+    },
+    {
+      "group": "isolation",
+      "name": "source stable data/schema/files/audit are unchanged across preview+stage+restore-dir commit (excluding runtime session/backup-state bookkeeping)",
+      "ok": true,
+      "detail": {
+        "normalizedOut": [
+          "shall_account_sessions",
+          "workforce_settings[v7.backup.state.v1]"
+        ]
+      }
+    },
+    {
+      "group": "isolation",
+      "name": "the live profile files were not changed by preview/stage/restore-dir commit",
+      "ok": true,
+      "detail": {
+        "fileCount": 9
+      }
+    },
+    {
+      "group": "drill-v7",
+      "name": "pure restoreDrill evaluator BLOCKS honest V7 runtime evidence (verdict blocked, ok false)",
+      "ok": true,
+      "detail": {
+        "blockerCount": 191,
+        "blockerCounts": {
+          "data_table_missing": 177,
+          "file_missing": 9,
+          "audit_missing": 2,
+          "file_unexpected": 1,
+          "restore_step_skipped": 1,
+          "schema_manifest_missing": 1
+        }
+      }
+    },
+    {
+      "group": "drill-v7",
+      "name": "blockers include missing SQLite data tables (runtime restores no DB)",
+      "ok": true,
+      "detail": {
+        "data_table_missing": 177,
+        "missingRows": 245
+      }
+    },
+    {
+      "group": "drill-v7",
+      "name": "blockers include a skipped migrate step and missing restored schema artifact",
+      "ok": true,
+      "detail": {
+        "restore_step_skipped": 1,
+        "schema_manifest_missing": 1
+      }
+    },
+    {
+      "group": "drill-v7",
+      "name": "blockers include missing/unexpected files because restore-dir is an overlay, not a complete profile",
+      "ok": true,
+      "detail": {
+        "file_missing": 9,
+        "file_unexpected": 1
+      }
+    },
+    {
+      "group": "drill-v7",
+      "name": "pure evaluator reports measured recovery time and measured (non-zero) data loss from the harness receipts",
+      "ok": true,
+      "detail": {
+        "elapsedMs": 102,
+        "dataLoss": {
+          "status": "measured",
+          "rows": 245,
+          "bytes": 97656,
+          "source": "caller_receipt",
+          "maxRows": null,
+          "maxBytes": null,
+          "withinLimits": true
+        }
+      }
+    },
+    {
+      "group": "drill-v7",
+      "name": "sealed plan refuses <dataDir>/v7-backup-restore/... as an isolated target (target_not_isolated)",
+      "ok": true,
+      "detail": {
+        "code": "restoreDrill/target_not_isolated",
+        "message": "the target profile path must not be inside, or contain, the source profile path"
+      }
+    },
+    {
+      "group": "conflict-preview",
+      "name": "newer live edits are kept by default (keep-current), deleted file is add, identical files unchanged",
+      "ok": true,
+      "detail": {
+        "summary": {
+          "add": 2,
+          "replace": 0,
+          "unchanged": 6,
+          "keepCurrent": 2,
+          "notSelected": 0,
+          "bytesToWrite": 98175
+        }
+      }
+    },
+    {
+      "group": "conflict-restore-dir",
+      "name": "restore-dir commit writes only staged add files; the live profile is untouched",
+      "ok": true,
+      "detail": {
+        "restoredPaths": [
+          "profile/attachments/only-backup.txt",
+          "snapshot/safe-profile.json"
+        ],
+        "keptCurrentPaths": [
+          "profile/attachments/to-replace.txt",
+          "profile/settings/brand.json"
+        ]
+      }
+    },
+    {
+      "group": "conflict-restore-dir",
+      "name": "restored file bytes and mode match the backup manifest; staging/restore bytes exist only under the controlled dirs",
+      "ok": true,
+      "detail": {
+        "manifestMode": 416
+      }
+    },
+    {
+      "group": "conflict-restore-dir",
+      "name": "restored safe snapshot contains synthetic rows and no raw secret values",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "conflict-restore-dir",
+      "name": "restore-dir output is a partial overlay: it contains only the add paths, not the whole profile",
+      "ok": true,
+      "detail": {
+        "restoredCount": 2,
+        "backupFileCount": 10
+      }
+    },
+    {
+      "group": "live-apply",
+      "name": "live commit requires confirm:true and leaves live files unchanged without it",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "live-apply",
+      "name": "explicit live commit restores brand.json to backup bytes and recreates only-backup.txt",
+      "ok": true,
+      "detail": {
+        "liveAppliedPaths": [
+          "profile/attachments/only-backup.txt",
+          "profile/settings/brand.json"
+        ]
+      }
+    },
+    {
+      "group": "live-apply",
+      "name": "preserved originals keep the pre-restore newer edit for rollback",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "live-apply",
+      "name": "files outside the selection stay untouched (to-replace, new-current-only)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "live-apply",
+      "name": "live commit leaves the stable source SQLite data unchanged (no DB write)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "epoch-gate",
+      "name": "advancing the persisted access epoch blocks the old backup preview and stage (ERR_BACKUP_EPOCH_STALE)",
+      "ok": true,
+      "detail": {
+        "previewIssues": [
+          "ERR_BACKUP_EPOCH_STALE"
+        ]
+      }
+    },
+    {
+      "group": "epoch-gate",
+      "name": "a fresh backup taken after the epoch advance previews ok",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "retention",
+      "name": "retention plan with keepLast:1 keeps the newest backup and plans the older one for removal (without deleting)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "retention",
+      "name": "apply without confirm:true is 409 and deletes nothing; confirmed apply removes the old archive and record",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "retention",
+      "name": "the kept backup still verifies and previews ok after retention",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "isolation",
+      "name": "source SQLite stays healthy after the drill (integrity_check ok, no FK violations, 67 migrations)",
+      "ok": true,
+      "detail": {
+        "integrity": [
+          "ok"
+        ],
+        "fkIssueCount": 0
+      }
+    },
+    {
+      "group": "legacy",
+      "name": "legacy createBackup/verifyBackup/restoreBackup roundtrip restores the full SQLite DB into an isolated temp dir",
+      "ok": true,
+      "detail": {
+        "restored": "shall-control-center.db",
+        "migrations": 67
+      }
+    },
+    {
+      "group": "legacy",
+      "name": "legacy verify rejects wrong passphrase and tampered archive",
+      "ok": true,
+      "detail": {
+        "wrongPass": {
+          "threw": true,
+          "message": "Unsupported state or unable to authenticate data"
+        },
+        "tamper": {
+          "threw": true,
+          "message": "Unsupported state or unable to authenticate data"
+        }
+      }
+    },
+    {
+      "group": "legacy",
+      "name": "legacy archive is encrypted at rest (passphrase and attachment plaintext absent from archive bytes)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "group": "legacy",
+      "name": "OBSERVED GAP: legacy full-DB backup includes secret-named attachments (.env, credentials.json) and live session tables",
+      "ok": true,
+      "detail": {
+        "legacyFilePaths": [
+          ".env",
+          "credentials.json",
+          "deep/inner.txt",
+          "keep.txt",
+          "new-current-only.txt",
+          "notes.txt",
+          "only-backup.txt",
+          "to-replace.txt"
+        ],
+        "sessionTablesIncluded": [
+          "design_tokens",
+          "pairing_tokens",
+          "preview_sessions",
+          "remote_sessions",
+          "sessions",
+          "shall_account_identities",
+          "shall_account_membership_roles",
+          "shall_account_memberships",
+          "shall_account_migration_audit",
+          "shall_account_migration_claims",
+          "shall_account_owner_proofs",
+          "shall_account_sessions",
+          "shall_accounts"
+        ]
+      }
+    },
+    {
+      "group": "legacy",
+      "name": "legacy restores attachment bytes exactly but does NOT preserve attachment mode (source 0640/0600 -> restored 0644)",
+      "ok": true,
+      "detail": {
+        "modeMismatchCount": 8,
+        "sample": [
+          {
+            "path": "attachments/.env",
+            "mode": "644"
+          },
+          {
+            "path": "attachments/credentials.json",
+            "mode": "644"
+          },
+          {
+            "path": "attachments/deep/inner.txt",
+            "mode": "644"
+          },
+          {
+            "path": "attachments/keep.txt",
+            "mode": "644"
+          }
+        ]
+      }
+    },
+    {
+      "group": "legacy",
+      "name": "legacy restored SQLite data/schema/audit content is identical to the source DB (post-restore verification)",
+      "ok": true,
+      "detail": {
+        "rowCount": 247,
+        "tableCount": 178
+      }
+    },
+    {
+      "group": "drill-legacy",
+      "name": "pure restoreDrill evaluator BLOCKS the legacy full-DB restore on the remaining contract gaps (not a pass)",
+      "ok": true,
+      "detail": {
+        "blockerCount": 11,
+        "blockerCounts": {
+          "file_mode_mismatch": 8,
+          "restore_step_skipped": 2,
+          "runtime_manifest_missing": 1
+        }
+      }
+    },
+    {
+      "group": "drill-legacy",
+      "name": "legacy restore's data/schema/audit checks PASS (row-level content recovered) — the failure is not data loss",
+      "ok": true,
+      "detail": {
+        "checks": {
+          "data": true,
+          "schema": true,
+          "audit": true
+        }
+      }
+    },
+    {
+      "group": "drill-legacy",
+      "name": "legacy restore is blocked by file mode mismatches, skipped check_space/migrate steps and missing runtime collections",
+      "ok": true,
+      "detail": {
+        "file_mode_mismatch": 8,
+        "restore_step_skipped": 2,
+        "runtime_manifest_missing": 1
+      }
+    },
+    {
+      "group": "drill-legacy",
+      "name": "legacy recovery is measured (receipt-based) with zero measured row/byte data loss",
+      "ok": true,
+      "detail": {
+        "elapsedMs": 83,
+        "dataLoss": {
+          "status": "measured",
+          "rows": 0,
+          "bytes": 0,
+          "source": "caller_receipt",
+          "maxRows": null,
+          "maxBytes": null,
+          "withinLimits": true
+        }
+      }
+    },
+    {
+      "group": "meta",
+      "name": "no passphrase, synthetic client secret or owner session token is present in the serialized evidence",
+      "ok": true,
+      "detail": {
+        "preFinalCharacters": 32922
+      }
+    }
+  ],
+  "limits": [
+    "Synthetic temp-only drill: temp SQLite file (67 migrations), temp dataDir, loopback test IdP owner, synthetic constants; no real account, owner runtime, Kiorly data, network provider or real secret.",
+    "In-process app.request + loopback IdP only (no browser, no OS-level firewall, no packaged app, no restart of the host process).",
+    "One observed run: recovery timings are single-sample host measurements, not performance guarantees.",
+    "restoreDrill evidence is harness-built from actual receipts; audit hashes are sha256(row JSON) because audit_events has no hash columns; account consentEpoch has no runtime counterpart and was set to 0; revocationEpoch was mapped to security.epochs.device.",
+    "Source stable manifests exclude shall_account_sessions (session liveness) and workforce_settings[v7.backup.state.v1] (runtime backup-state bookkeeping); all other tables/rows were compared.",
+    "The isolated profile used for the V7 evaluation is a harness copy of <dataDir>/v7-backup-restore/<stagingId>/files: the product has no isolated-profile target. It is NOT a product capability.",
+    "Pure restoreDrill evaluation blocking is expected evidence of product/runtime contract gaps, not a claim that the runtime backup itself is corrupt or unusable for profile files.",
+    "Legacy full-DB path was exercised directly via packages/shall-backup index.js (not through V7 HTTP); it is the existing offline VACUUM-INTO flow, not a V7 runtime route.",
+    "No source file was modified; only the three NEW files in scope.newFiles exist on this branch."
+  ],
+  "result": {
+    "ok": true,
+    "groups": {
+      "auth": true,
+      "create": true,
+      "secrets": true,
+      "verify": true,
+      "preview": true,
+      "stage": true,
+      "restore-dir": true,
+      "isolation": true,
+      "drill-v7": true,
+      "conflict-preview": true,
+      "conflict-restore-dir": true,
+      "live-apply": true,
+      "epoch-gate": true,
+      "retention": true,
+      "legacy": true,
+      "drill-legacy": true,
+      "meta": true
+    },
+    "failedEvaluations": [],
+    "verdict": "PASS",
+    "drillV7Verdict": "blocked",
+    "legacyDrillVerdict": "blocked",
+    "honesty": "Opt-in temp synthetic drill. Evidence written in finally before assertions surface a failure. Pure restoreDrill blocked verdicts are recorded product gaps, not a pass."
+  },
+  "timing": {
+    "createMs": 66.456,
+    "previewMs": 36.848,
+    "stageMs": 48.363,
+    "commitRestoreDirMs": 17.098,
+    "recoveryWindowWallMs": 102,
+    "recoveryWindowPerfMs": 102.328,
+    "note": "recovery window = preview request start -> restore-dir commit response end; one observed run, not a performance guarantee"
+  }
+}
