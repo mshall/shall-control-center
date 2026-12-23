@@ -524,6 +524,7 @@ const UI_TEXT_AR = {
   wtDndReasonCycle: 'لا يمكن نقل عنصر داخل شجرته الفرعية',
   wtDndReasonArchived: 'لا يمكن للعناصر المؤرشفة أن تستقبل عملاً أو أن تُنقل',
   wtDndReasonInvalidParent: 'هذا العنصر لا يصلح أباً لهذا النوع',
+  wtDndReasonRepoProject: 'لا يمكن نقل المستودع خارج مشروعه الأصلي',
   wtDndReasonDuplicate: 'يوجد هناك عنصر شقيق بالاسم نفسه',
   wtDndReasonCrossUnsupported: 'هذا النوع لا يعبر حدود مساحة العمل',
   wtDndReasonWorkspace: 'لا يمكن نقل مساحة العمل',
@@ -1778,6 +1779,11 @@ async function workspaceTreeMenuAction(actionId) {
   const revision = wt.snapshot ? wt.snapshot.revision : 0;
   const base = { workspaceId: node.workspaceId, key: node.key };
   wt.focusKey = node.key;
+  // Drop the menu DOM before any dialog opens. openModal remembers the focused
+  // element so closeModal() can restore it; if the old menu item survives, it
+  // would be re-focused after Escape and keep intercepting clicks.
+  renderWorkspaceTree();
+  workspaceTreeFocusRow(node.key);
   switch (actionId) {
     case 'open': await workspaceTreeOpen(node.key); return;
     case 'restore': {
@@ -1997,6 +2003,7 @@ const WORKSPACE_TREE_DROP_FALLBACKS = Object.freeze({
   wtDndReasonCycle: 'an item cannot be moved inside its own subtree',
   wtDndReasonArchived: 'archived items cannot receive work or be moved',
   wtDndReasonInvalidParent: 'that item cannot be a parent for this kind',
+  wtDndReasonRepoProject: 'a repository can only live inside its own project',
   wtDndReasonDuplicate: 'a sibling with this name already exists there',
   wtDndReasonCrossUnsupported: 'this kind cannot cross a workspace boundary',
   wtDndReasonWorkspace: 'a workspace cannot be moved',
@@ -2015,6 +2022,7 @@ function workspaceTreeMoveErrorText(code) {
     case 'workspace-tree/move-cycle': return workspaceTreeDropReasonText('cycle');
     case 'workspace-tree/move-into-self': return workspaceTreeDropReasonText('self');
     case 'workspace-tree/invalid-parent-kind': return workspaceTreeDropReasonText('invalid-parent-kind');
+    case 'workspace-tree/repo-project-mismatch': return workspaceTreeDropReasonText('repo-project-mismatch');
     case 'workspace-tree/archived-parent':
     case 'workspace-tree/archived': return workspaceTreeDropReasonText('archived');
     case 'workspace-tree/cross-scope-requires-preview':

@@ -340,6 +340,9 @@ function normalizeSnapshotItem(raw, workspaceIdFallback) {
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : null,
     writableHint: raw.writableHint === true,
+    // Canonical project membership (repos/chats/projects in the store
+    // snapshot). Placement-only overlay rows carry no projectId.
+    projectId: cleanId(raw.projectId) ?? null,
   };
 }
 
@@ -423,10 +426,22 @@ function normalizeSnapshotItems(snapshot, workspaces) {
   return byKey;
 }
 
-function compareItems(a, b) {
-  if (a.position !== b.position) return a.position - b.position;
-  if (a.label !== b.label) return a.label < b.label ? -1 : a.label > b.label ? 1 : 0;
-  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+/**
+ * Single source of truth for sibling / tree ordering: position, then label,
+ * then key (all three deterministic). The model, the UI drop planner and
+ * planTreeMove MUST use this comparator so a computed targetIndex always
+ * means the same slot the drop indicator showed.
+ */
+export function compareTreeItems(a, b) {
+  const pa = Number.isFinite(a?.position) ? a.position : 0;
+  const pb = Number.isFinite(b?.position) ? b.position : 0;
+  if (pa !== pb) return pa - pb;
+  const la = cleanText(a?.label ?? a?.name ?? a?.title, 'Untitled');
+  const lb = cleanText(b?.label ?? b?.name ?? b?.title, 'Untitled');
+  if (la !== lb) return la < lb ? -1 : 1;
+  const ka = String(a?.key ?? '');
+  const kb = String(b?.key ?? '');
+  return ka < kb ? -1 : ka > kb ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -434,7 +449,7 @@ function compareItems(a, b) {
 // ---------------------------------------------------------------------------
 
 function viewEntry(node) {
-  return {
+  const entry = {
     key: node.key,
     kind: node.kind,
     id: node.id,
@@ -451,6 +466,11 @@ function viewEntry(node) {
     scheduledAt: node.scheduledAt,
     lastActivityAt: node.lastActivityAt,
   };
+  // Keep the canonical project membership on repo entries so drop targets and
+  // the Move dialog can restrict a repository to its own project. Absent for
+  // rows that have no canonical project (general chats, folders, workspaces).
+  if (node.kind === 'repo' && node.projectId) entry.projectId = node.projectId;
+  return entry;
 }
 
 /**
@@ -483,7 +503,7 @@ export function createWorkspaceTreeModel(snapshot = {}, options = {}) {
     if (!childrenOf.has(parent)) childrenOf.set(parent, []);
     childrenOf.get(parent).push(item);
   }
-  for (const list of childrenOf.values()) list.sort(compareItems);
+  for (const list of childrenOf.values()) list.sort(compareTreeItems);
 
   // Expansion is per window. Workspace roots are always open (not collapsible).
   const expandedSet = new Set(windowState.expandedIds);
@@ -542,7 +562,7 @@ export function createWorkspaceTreeModel(snapshot = {}, options = {}) {
   const workspaceRoots = [...workspaces.values()]
     .map((workspace) => byKey.get(treeItemKey('workspace', workspace.id)))
     .filter(Boolean)
-    .sort(compareItems);
+    .sort(compareTreeItems);
   for (const root of workspaceRoots) buildNode(root, 0, []);
 
   // Rendered children exist only for expanded nodes; the flat index keeps all.
@@ -615,7 +635,7 @@ export function createWorkspaceTreeModel(snapshot = {}, options = {}) {
   const smartViewEntries = {
     all_workspaces: [...notArchived].sort((a, b) => {
       if (a.workspaceId !== b.workspaceId) return a.workspaceId < b.workspaceId ? -1 : 1;
-      return compareItems(a, b);
+      return compareTreeItems(a, b);
     }),
     recent: byRecent.slice(0, recentLimit),
     running_now: notArchived.filter((node) => node.statusId === 'in_progress'),
@@ -724,6 +744,14 @@ export function planTreeMove(items, request = {}) {
   if (!allowedParents.includes(parent.kind)) {
     fail('workspace-tree/invalid-parent-kind', `${moved.kind} cannot be moved under ${parent.kind}`, 409, { kind: moved.kind, parentKind: parent.kind });
   }
+  // A repository has exactly one canonical owner (repositories.project_id).
+  // Placement-only moves under another project would split display from
+  // ownership and routes, so refuse anything but the canonical project.
+  const canonicalProjectId = moved.kind === 'repo' ? cleanId(moved.projectId) : null;
+  if (canonicalProjectId && targetParentId !== `project:${canonicalProjectId}`) {
+    fail('workspace-tree/repo-project-mismatch', 'a repository can only move inside its own project', 409,
+      { key, targetParentId, projectId: canonicalProjectId });
+  }
   if (moved.workspaceId !== parent.workspaceId && request.allowCrossWorkspace !== true) {
     fail('workspace-tree/cross-scope-requires-preview', 'cross-workspace moves require an impact preview acknowledgement', 409, { key, targetParentId });
   }
@@ -740,12 +768,7 @@ export function planTreeMove(items, request = {}) {
   }
 
   const previousParentId = moved.parentId ?? null;
-  const byPosition = (a, b) => {
-    const pa = Number.isFinite(a.position) ? a.position : 0;
-    const pb = Number.isFinite(b.position) ? b.position : 0;
-    return pa - pb || (String(a.key) < String(b.key) ? -1 : String(a.key) > String(b.key) ? 1 : 0);
-  };
-  const targetSiblings = list.filter((item) => item.parentId === targetParentId && item.key !== key).sort(byPosition);
+  const targetSiblings = list.filter((item) => item.parentId === targetParentId && item.key !== key).sort(compareTreeItems);
   let index = Number.isInteger(request.targetIndex) ? request.targetIndex : targetSiblings.length;
   index = Math.max(0, Math.min(targetSiblings.length, index));
   targetSiblings.splice(index, 0, moved);
@@ -761,7 +784,7 @@ export function planTreeMove(items, request = {}) {
   }
   // Dense positions in the previous parent too (and for any sibling we touched).
   const previousSiblings = list.filter((item) => item.parentId === previousParentId && item.key !== key
-    && !ids.has(item.key)).sort(byPosition);
+    && !ids.has(item.key)).sort(compareTreeItems);
   previousSiblings.forEach((item, position) => { item.position = position; });
 
   return {

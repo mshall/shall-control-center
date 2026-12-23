@@ -177,3 +177,13 @@ node scripts/secret-scan.mjs
 
 Branch `swarm/v7-a1-06-workspace-tree-dnd-rtl-validation`, base `3d6c355d`, validated w610 merge. This validation commit adds only the new test, this doc and the evidence JSON (screenshots not added; w610 screenshots reused/hash-checked).
 Next: lead triage W615-F1 (order tie-break) and W615-F2 (repo canonical ownership) before calling the pointer DnD slice clean; decide whether W615-F3 needs a small render-on-close follow-up.
+
+## 9. Follow-up — SW-616 fixes (same day, separate branch)
+
+All three findings in §4 were fixed by worker `w616-dnd-fixes` on branch `swarm/v7-a1-06-workspace-tree-dnd-fixes` (base `6b9ae133`); see `docs/implementation/workstreams/v7-a1-06-workspace-tree-dnd-fixes.md` and `reports/evidence/w616-workspace-tree-dnd-fixes-2026-12-23.json`.
+
+- **W615-F1 fixed:** model / `planTreeDrop` / `planTreeMove` share `compareTreeItems` (position → label → key). Equal-position repo+chat before **and** after drops now land exactly where the indicator showed (pure + live Chromium).
+- **W615-F2 fixed (safe restriction):** a repo may only target its canonical `projectId`; foreign project targets are refused `repo-project-mismatch` client-side and 409 by `planTreeMove`/store; display placement, canonical `repositories.project_id` and the open URL stay consistent. Canonical repo reparent is not implemented.
+- **W615-F3 fixed:** the tree menu DOM is dropped and focus returns to the live row before any dialog opens; Escape-closing Move/Rename/Appearance leaves no stale menu and focus is on the row.
+
+This file's live reproducer test was updated to assert the fixed behavior (it now also covers a fresh project for the after-drop and the F3 Escape flow); its three default pure tests plus the live suite still pass 7/7. The historical text above is kept as the as-found validation record.
