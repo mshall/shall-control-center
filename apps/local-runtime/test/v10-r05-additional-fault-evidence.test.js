@@ -1,22 +1,28 @@
 // V10 R05 / SW-417 — additional independent fault evidence for four of the
 // seven scenarios w400 recorded as having zero evidence.
 //
-// SCOPE: validation-only. This file edits no source and wires no runtime path.
-// Every fixture drives existing, unmodified modules with synthetic, injected
-// inputs and deterministic timestamps:
+// SCOPE: validation-only. This file wires no runtime path. Every fixture drives
+// pure modules with synthetic, injected inputs and deterministic timestamps:
 //   - packages/shall-execute/src/runWatchdog.js (pure run-watchdog reducer);
 //   - packages/shall-router/src/failover.js  (provider failure classifier);
 //   - packages/shall-product/src/faultLab.js (pure observation gate);
 //   - createApp() in a disposable temp SQLite directory for one replay smoke.
 //
+// SW-425 AMENDMENT (G-W417-5): the quota_exhausted fixture now forwards the
+// classifier's retryable:false / handoffRecommended:true flags to the
+// watchdog. The watchdog escalates immediately (reason handoff_recommended)
+// without scheduling a retry. model_exhaustion's bounded_retry_backoff is no
+// longer mapped: its observed retry count is now 0 (like worker_timeout), so a
+// pass would be vacuous and would not exercise backoff. Other criteria stay.
+//
 // EVIDENCE LABEL: INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED for these
 // watchdog-derived synthetic observations. They are NOT a live qualification,
 // NOT an R05 pass and NOT a claim that any product run emitted these facts.
-// Two scenarios pass the pure faultLab gate with the mapped criteria; the
-// full nine-scenario report still fails because 22/31 criteria are missing.
+// One scenario passes the pure faultLab gate with the mapped criteria; the
+// full nine-scenario report still fails because 23/31 criteria are missing.
 //
 // Mapped scenarios: duplicate_events (3/3 criteria), model_exhaustion
-// (3/3), stalled_tool (2/3), worker_timeout (1/3). No other scenario is
+// (2/3), stalled_tool (2/3), worker_timeout (1/3). No other scenario is
 // mapped here: the three remaining w400 gaps stay gaps.
 //
 // SW-426/R05 (branch swarm/v10-r05-fault-evidence-refresh, base 8425a326):
@@ -351,13 +357,26 @@ function buildModelExhaustionFixture() {
   const classification = classifyProviderFailure({
     output: 'Error: You have exceeded your quota for this billing period',
   });
-  const schedule = [[1, 0], [2, 1_000], [3, 2_000], [4, 2_500], [5, 3_000], [6, 5_000]];
-  const observationFor = ([seq, dt]) => ({
-    seq, at: T0 + dt, runId, provider: 'w417-quota-stub', progressTokens: 0,
-    heartbeatAt: T0 + dt, toolCalls: 0,
-    failure: { signature: classification.state, kind: classification.state },
-    sideEffectState: 'none',
-  });
+  // SW-425 quota-retry fix (G-W417-5): quota_exhausted is classified
+  // retryable:false / handoffRecommended:true and must escalate immediately
+  // without scheduling a retry. Three healthy observations precede the quota
+  // failure so the replay/escalation transition stays observable.
+  const schedule = [[1, 0], [2, 1_000], [3, 2_000], [4, 2_500]];
+  const observationFor = ([seq, dt]) => {
+    const observation = {
+      seq, at: T0 + dt, runId, provider: 'w417-quota-stub', progressTokens: 0,
+      heartbeatAt: T0 + dt, toolCalls: 0, sideEffectState: 'none',
+    };
+    if (seq === schedule[schedule.length - 1][0]) {
+      observation.failure = {
+        signature: classification.state,
+        kind: classification.state,
+        retryable: classification.retryable,
+        handoffRecommended: classification.handoffRecommended,
+      };
+    }
+    return observation;
+  };
 
   function execute() {
     let state = createWatchdogState(policy);
@@ -375,8 +394,9 @@ function buildModelExhaustionFixture() {
   const good = execute();
   const finalObservation = observationFor(schedule[schedule.length - 1]);
   const replay = applyWatchdogObservation(good.state, finalObservation);
-  // Broken fresh-state replay: rebuild state up to seq=5, then deliver seq=6
-  // again. The original state's seq=6 memory is lost, so the escalation event
+  // Broken fresh-state replay: rebuild state up to the observation before the
+  // quota failure, then deliver the same escalation observation again. The
+  // original state's seq memory is lost, so the escalation event
   // is emitted again.
   let beforeFinal = createWatchdogState(policy);
   for (const entry of schedule.slice(0, -1)) {
@@ -384,6 +404,7 @@ function buildModelExhaustionFixture() {
   }
   const brokenReplay = applyWatchdogObservation(beforeFinal, finalObservation);
   const escalations = totalType(good.results, 'watchdog.escalated');
+  const retryEvents = totalType(good.results, 'watchdog.retry_scheduled');
 
   const positive = {
     bounded_retry_backoff: {
@@ -403,14 +424,15 @@ function buildModelExhaustionFixture() {
     },
   };
   const negative = {
-    // Broken caller ignores the escalation and takes one more retry.
+    // Broken caller ignores retryable:false and the escalation, retries the
+    // quota-exhausted provider maxRetries times (the old behavior), and
+    // exhausts the retry budget without escalating.
     bounded_retry_backoff: {
-      ...positive.bounded_retry_backoff,
-      retries: positive.bounded_retry_backoff.retries + 1,
-      delaysMs: [
-        ...positive.bounded_retry_backoff.delaysMs,
-        boundedBackoffMs(positive.bounded_retry_backoff.retries + 1, policy),
-      ],
+      retries: policy.maxRetriesPerRun,
+      maxRetries: policy.maxRetriesPerRun,
+      delaysMs: Array.from({ length: policy.maxRetriesPerRun }, (_, index) => boundedBackoffMs(index + 1, policy)),
+      maxDelayMs: policy.maxBackoffMs,
+      exhausted: true,
       escalated: false,
     },
     // Broken caller drops the escalation report: acknowledged work is silent.
@@ -434,6 +456,9 @@ function buildModelExhaustionFixture() {
       finalAction: good.results[good.results.length - 1].decision.action,
       finalReason: good.results[good.results.length - 1].decision.reason,
       finalEvents: good.results[good.results.length - 1].events.map((event) => event.type),
+      retryScheduledEvents: retryEvents,
+      retriesUsed: good.state.runs[runId].retriesUsed,
+      retryBudgetRemaining: good.state.retryBudget.remaining,
       replayEvents: replay.events.length,
       brokenReplayEvents: brokenReplay.events.map((event) => event.type),
       replayKeptSameStateObject: replay.state === good.state,
@@ -565,24 +590,6 @@ function mappingEntries() {
       negativeNote: 'Deliberately broken caller fixture, not a product-defect claim.',
     },
     {
-      id: 'model-exhaustion-bounded-retry-backoff',
-      scenarioId: 'model_exhaustion',
-      criterionId: 'bounded_retry_backoff',
-      invariant: 'bounded_retry_backoff',
-      facts: clone(quota.positive.bounded_retry_backoff),
-      evidenceRef: `repo:${TEST_FILE}#W417_ANCHOR model_exhaustion positive`,
-      fixtureId: 'w417-model-exhaustion-quota-stub',
-      note: 'A controlled stub emits quota-exhaustion text; classifyProviderFailure returns '
-        + 'state=quota_exhausted. After repeated_failure (threshold 3), the watchdog retries at '
-        + '1000ms and 2000ms, then escalates with the retry budget exhausted.',
-      negativeFacts: clone(quota.negative.bounded_retry_backoff),
-      negativeEvidenceRef: `repo:${TEST_FILE}#W417_ANCHOR model_exhaustion negative`,
-      negativeFixtureId: 'w417-model-exhaustion-extra-retry-broken',
-      brokenFixture: 'A caller ignores the escalation and performs one more 4000ms retry: '
-        + 'retries=3 exceeds maxRetries=2 and escalated=false.',
-      negativeNote: 'Deliberately broken caller fixture, not a product-defect claim.',
-    },
-    {
       id: 'model-exhaustion-no-silent-loss',
       scenarioId: 'model_exhaustion',
       criterionId: 'no_silent_loss',
@@ -608,12 +615,12 @@ function mappingEntries() {
       facts: clone(quota.positive.idempotency),
       evidenceRef: `repo:${TEST_FILE}#W417_ANCHOR model_exhaustion positive`,
       fixtureId: 'w417-model-exhaustion-quota-stub',
-      note: 'Replaying the final seq=6 observation on the state that has seen it returns the '
+      note: 'Replaying the final seq=4 observation on the state that has seen it returns the '
         + 'identical escalation decision and no new effect events.',
       negativeFacts: clone(quota.negative.idempotency),
       negativeEvidenceRef: `repo:${TEST_FILE}#W417_ANCHOR model_exhaustion negative`,
       negativeFixtureId: 'w417-model-exhaustion-replay-state-reset-broken',
-      brokenFixture: 'Fresh-state replay after rebuilding only seq=1..5 re-emits watchdog.escalated '
+      brokenFixture: 'Fresh-state replay after rebuilding only seq=1..3 re-emits watchdog.escalated '
         + '(additionalEffects=1); the decision text is identical but the replay is not idempotent.',
       negativeNote: 'Deliberately broken harness state, not a product-defect claim.',
     },
@@ -789,7 +796,7 @@ test('stalled_tool fixture: bounded retries then escalation, and no retry while 
     { expectedEffects: 1, appliedEffects: 2, duplicateEffects: 1 });
 });
 
-test('model_exhaustion fixture: quota stub is classified, retries back off in the watchdog, and terminal escalation is reported; broken caller variants fail', () => {
+test('model_exhaustion fixture: quota_exhausted flags escalate immediately with no retry; the vacuous bounded_retry_backoff stays unmapped', () => {
   const quota = FIXTURES.model_exhaustion;
   assert.deepEqual(quota.classification, {
     state: 'quota_exhausted',
@@ -797,44 +804,61 @@ test('model_exhaustion fixture: quota stub is classified, retries back off in th
     handoffRecommended: true,
     reason: 'provider reported exhausted quota or a usage limit; no paid fallback or account rotation',
   });
-  assert.deepEqual(quota.meta.actions, ['continue', 'continue', 'retry', 'wait', 'retry', 'escalate']);
-  assert.deepEqual(quota.meta.conditions, [
-    'healthy', 'healthy', 'repeated_failure', 'repeated_failure', 'repeated_failure', 'repeated_failure',
-  ]);
+  assert.deepEqual(quota.meta.actions, ['continue', 'continue', 'continue', 'escalate']);
+  assert.deepEqual(quota.meta.conditions, ['healthy', 'healthy', 'healthy', 'non_retryable_failure']);
   assert.equal(quota.meta.finalAction, 'escalate');
-  assert.deepEqual(quota.meta.finalEvents, ['watchdog.escalated']);
+  assert.equal(quota.meta.finalReason, 'handoff_recommended');
+  assert.deepEqual(quota.meta.finalEvents, [
+    'watchdog.condition_detected', 'watchdog.checkpoint_recommended', 'watchdog.escalated',
+  ]);
+  assert.equal(quota.meta.retryScheduledEvents, 0);
+  assert.equal(quota.meta.retriesUsed, 0);
+  assert.equal(quota.meta.retryBudgetRemaining, 2);
   assert.equal(quota.meta.replayEvents, 0);
   assert.equal(quota.meta.replayKeptSameStateObject, true);
-  assert.deepEqual(quota.meta.brokenReplayEvents, ['watchdog.escalated']);
+  assert.deepEqual(quota.meta.brokenReplayEvents, [
+    'watchdog.condition_detected', 'watchdog.checkpoint_recommended', 'watchdog.escalated',
+  ]);
 
   assert.deepEqual(quota.positive.bounded_retry_backoff, {
+    retries: 0,
+    maxRetries: 2,
+    delaysMs: [],
+    maxDelayMs: 10_000,
+    exhausted: false,
+    escalated: true,
+  });
+  // Zero observed retries would pass checkBoundedRetryBackoff vacuously, so
+  // this criterion is not mapped (same rationale as worker_timeout). The
+  // broken caller that ignores retryable:false still fails the invariant:
+  // two retries exhaust the budget without escalation.
+  assert.equal(evaluateInvariant('bounded_retry_backoff', quota.positive.bounded_retry_backoff).ok, true);
+  assert.equal(evaluateInvariant('bounded_retry_backoff', quota.negative.bounded_retry_backoff).ok, false);
+  assert.deepEqual(quota.positive.no_silent_loss,
+    { acknowledged: 1, recovered: 0, reportedLost: 1, silentLost: 0 });
+  assert.deepEqual(quota.positive.idempotency,
+    { replays: 1, identicalResponses: 1, additionalEffects: 0 });
+  assert.deepEqual(quota.negative.bounded_retry_backoff, {
     retries: 2,
     maxRetries: 2,
     delaysMs: [1_000, 2_000],
     maxDelayMs: 10_000,
     exhausted: true,
-    escalated: true,
+    escalated: false,
   });
-  assert.deepEqual(quota.positive.no_silent_loss,
-    { acknowledged: 1, recovered: 0, reportedLost: 1, silentLost: 0 });
-  assert.deepEqual(quota.positive.idempotency,
-    { replays: 1, identicalResponses: 1, additionalEffects: 0 });
-  assert.deepEqual(quota.negative.bounded_retry_backoff.delaysMs, [1_000, 2_000, 4_000]);
-  assert.equal(quota.negative.bounded_retry_backoff.retries, 3);
-  assert.equal(quota.negative.bounded_retry_backoff.escalated, false);
   assert.deepEqual(quota.negative.no_silent_loss,
     { acknowledged: 1, recovered: 0, reportedLost: 0, silentLost: 1 });
   assert.equal(quota.negative.idempotency.additionalEffects, 1);
 });
 
 /* ------------------------------------------------------------------ */
-/* Mapping gate: 9 facts + 9 real broken-fixture controls               */
+/* Mapping gate: 8 facts + 8 real broken-fixture controls               */
 /* ------------------------------------------------------------------ */
 
-test('mapping gate: nine mapped criteria pass with detected controls; duplicate_events and model_exhaustion pass, worker_timeout and stalled_tool stay blocked', (t) => {
-  assert.equal(MAPPINGS.length, 9);
-  assert.equal(new Set(MAPPINGS.map((entry) => entry.id)).size, 9);
-  assert.equal(MAPPED_KEYS.size, 9);
+test('mapping gate: eight mapped criteria pass with detected controls; only duplicate_events passes, model_exhaustion joins worker_timeout and stalled_tool as blocked', (t) => {
+  assert.equal(MAPPINGS.length, 8);
+  assert.equal(new Set(MAPPINGS.map((entry) => entry.id)).size, 8);
+  assert.equal(MAPPED_KEYS.size, 8);
   assert.deepEqual(MAPPED_SCENARIOS, ['duplicate_events', 'worker_timeout', 'stalled_tool', 'model_exhaustion']);
   assert.deepEqual(UNMAPPED_SCENARIOS, [
     'process_loss_during_write',
@@ -865,31 +889,31 @@ test('mapping gate: nine mapped criteria pass with detected controls; duplicate_
   assert.equal(report.verdict, 'fail');
   assert.deepEqual(report.counts, {
     scenarios: 9,
-    scenariosPassed: 2,
+    scenariosPassed: 1,
     scenariosFailed: 0,
-    scenariosBlocked: 7,
+    scenariosBlocked: 8,
     criteria: 31,
-    criteriaPassed: 9,
+    criteriaPassed: 8,
     criteriaFailed: 0,
-    criteriaMissing: 22,
+    criteriaMissing: 23,
     criteriaBlocked: 0,
     criticalCriteria: 31,
-    observations: 9,
-    negativeControls: 9,
+    observations: 8,
+    negativeControls: 8,
     negativeControlsRequired: 31,
-    negativeControlsDetected: 9,
-    negativeControlsMissing: 22,
+    negativeControlsDetected: 8,
+    negativeControlsMissing: 23,
     negativeControlsMissed: 0,
   });
-  assert.equal(report.blockers.length, 44);
+  assert.equal(report.blockers.length, 46);
   const blockerCounts = {};
   for (const blocker of report.blockers) blockerCounts[blocker.code] = (blockerCounts[blocker.code] ?? 0) + 1;
   assert.deepEqual(blockerCounts, {
-    'faultLab/evidence-missing': 22,
-    'faultLab/negative-control-missing': 22,
+    'faultLab/evidence-missing': 23,
+    'faultLab/negative-control-missing': 23,
   });
   assert.ok(report.blockers.every((blocker) => blocker.severity === 'blocking'));
-  assert.equal(report.retestPaths.length, 44);
+  assert.equal(report.retestPaths.length, 46);
 
   const statuses = Object.fromEntries(report.scenarios.map((scenario) => [scenario.scenarioId, scannerStatus(scenario)]));
   function scannerStatus(scenario) {
@@ -905,7 +929,7 @@ test('mapping gate: nine mapped criteria pass with detected controls; duplicate_
     network_interruption: { status: 'blocked', passed: 0, missing: 4, blocked: 0 },
     disk_pressure: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
     worker_timeout: { status: 'blocked', passed: 1, missing: 2, blocked: 0 },
-    model_exhaustion: { status: 'pass', passed: 3, missing: 0, blocked: 0 },
+    model_exhaustion: { status: 'blocked', passed: 2, missing: 1, blocked: 0 },
     duplicate_events: { status: 'pass', passed: 3, missing: 0, blocked: 0 },
     stalled_tool: { status: 'blocked', passed: 2, missing: 1, blocked: 0 },
     partial_backup: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
@@ -926,11 +950,13 @@ test('mapping gate: nine mapped criteria pass with detected controls; duplicate_
     assert.equal(criterion.negativeControl.evidenceRef, entry.negativeEvidenceRef);
   }
 
-  // Worker timeout still misses 2 criteria and stalled_tool misses 1: their
-  // observations are not passed off as a safe verified checkpoint.
+  // Worker timeout still misses 2 criteria, stalled_tool misses 1, and
+  // model_exhaustion now misses bounded_retry_backoff (zero retries would be
+  // a vacuous pass): their observations are not passed off as met criteria.
   for (const [scenarioId, missing] of [
     ['worker_timeout', ['bounded_retry_backoff', 'safe_checkpoint']],
     ['stalled_tool', ['safe_checkpoint']],
+    ['model_exhaustion', ['bounded_retry_backoff']],
   ]) {
     const scenario = report.scenarios.find((entry) => entry.scenarioId === scenarioId);
     assert.equal(scenario.status, 'blocked');
@@ -988,7 +1014,7 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
   assert.equal(evidence.plan.scenarioCount, 9);
   assert.equal(evidence.plan.criterionCount, 31);
   assert.deepEqual(evidence.mappedScenarios, ['duplicate_events', 'model_exhaustion', 'stalled_tool', 'worker_timeout']);
-  assert.deepEqual(evidence.passedScenarios, ['duplicate_events', 'model_exhaustion']);
+  assert.deepEqual(evidence.passedScenarios, ['duplicate_events']);
   assert.deepEqual(evidence.unmappedScenariosFromW400, [
     'process_loss_during_write', 'network_interruption', 'disk_pressure',
   ]);
@@ -1176,15 +1202,16 @@ test('boundary: faultLab stays pure/unwired, the report is still fail, and no qu
 
   const report = mappedReport();
   assert.equal(report.verdict, 'fail');
-  assert.equal(report.counts.scenariosPassed, 2);
-  assert.equal(report.counts.criteriaPassed, 9);
+  assert.equal(report.counts.scenariosPassed, 1);
+  assert.equal(report.counts.criteriaPassed, 8);
   assert.equal(report.counts.criteria, 31);
-  assert.equal(report.counts.criteriaMissing, 22);
+  assert.equal(report.counts.criteriaMissing, 23);
   assert.equal(report.counts.criteriaBlocked, 0);
   assert.equal('qualificationVerdict' in report, false);
   assert.equal('liveQualified' in report, false);
   assert.equal(report.scenarios.find((scenario) => scenario.scenarioId === 'worker_timeout').status, 'blocked');
   assert.equal(report.scenarios.find((scenario) => scenario.scenarioId === 'stalled_tool').status, 'blocked');
+  assert.equal(report.scenarios.find((scenario) => scenario.scenarioId === 'model_exhaustion').status, 'blocked');
 
   const evidence = JSON.parse(readFileSync(join(REPO_ROOT, EVIDENCE_FILE), 'utf8'));
   assert.equal(/not [^.]*R05 pass/i.test(evidence.evidenceLabel), true);
