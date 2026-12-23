@@ -3,19 +3,19 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-23T23:47:22.000Z",
+  "generatedAt": "2026-12-23T23:56:23.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-dfccc03d9ab9",
+      "id": "v10-r01-source-checkout-1b0c4cb62e92",
       "version": "0.1.0",
-      "build": "dfccc03d9ab9"
+      "build": "1b0c4cb62e92"
     },
     "repo": {
-      "commit": "dfccc03d9ab9b5c0279ac56897e686ae28d8140e",
-      "tree": "9f5f45737fa56fdf5fa745eb2b349504c41e8041",
+      "commit": "1b0c4cb62e92beb59c589713027153895d9bf750",
+      "tree": "db39a4ef5fced8cc36477c2f5df1c16c181e4231",
       "branch": "train/qa01-dossier-2026-12-24",
       "channel": "stable"
     },
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout dfccc03d9ab9b5c0279ac56897e686ae28d8140e"
+          "command": "git checkout 1b0c4cb62e92beb59c589713027153895d9bf750"
         },
         {
           "step": "install",
@@ -558,8 +558,8 @@
       "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": false
     },
     "source": {
-      "fileCount": 1933,
-      "totalBytes": 63388915,
+      "fileCount": 1935,
+      "totalBytes": 63542687,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -1555,6 +1555,11 @@
           "path": "apps/local-runtime/test/v10-qa01-dossier-o1-fix.test.js",
           "size": 23381,
           "sha256": "2ea383e3b0fe3c0323e2c207e3c5f6ba35b64560764aa14a8cb1f6bb6d7940db"
+        },
+        {
+          "path": "apps/local-runtime/test/v10-qa01-faultlab-wiring-independent-audit.test.js",
+          "size": 127090,
+          "sha256": "92f64ecb0fb6ac863288561431a8c3b1f984feb59cf8c6f5888ffec6f9079644"
         },
         {
           "path": "apps/local-runtime/test/v10-qa01-faultlab-wiring.test.js",
@@ -4750,6 +4755,11 @@
           "path": "docs/implementation/workstreams/v10-qa01-evidence-gate.md",
           "size": 26598,
           "sha256": "1f56dc245f50dc4b06bb183d814ab6e17f99184ab28ad196ea5d5fa16664c997"
+        },
+        {
+          "path": "docs/implementation/workstreams/v10-qa01-faultlab-wiring-independent-audit.md",
+          "size": 26682,
+          "sha256": "26348206122526d056a5ba350844435db6daba3c69d09ed972deb87cd0f928c5"
         },
         {
           "path": "docs/implementation/workstreams/v10-qa01-faultlab-wiring.md",
@@ -10280,7 +10290,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-23T23:47:22.000Z",
+    "assembledAt": "2026-12-23T23:56:23.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -10342,14 +10352,14 @@
         }
       ]
     },
-    "digest": "sha256:984367cff1886baac9295741211dce577294f5b8d18d11903d5a21dff0aa81c6"
+    "digest": "sha256:26d2cd80a862d46024f06cae17644633a855fd5eee05cade7056e8f3c4be5788"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:984367cff1886baac9295741211dce577294f5b8d18d11903d5a21dff0aa81c6",
-    "recomputedDigest": "sha256:984367cff1886baac9295741211dce577294f5b8d18d11903d5a21dff0aa81c6",
+    "manifestDigest": "sha256:26d2cd80a862d46024f06cae17644633a855fd5eee05cade7056e8f3c4be5788",
+    "recomputedDigest": "sha256:26d2cd80a862d46024f06cae17644633a855fd5eee05cade7056e8f3c4be5788",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -10479,8 +10489,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:984367cff1886baac9295741211dce577294f5b8d18d11903d5a21dff0aa81c6",
-    "recomputedDigest": "sha256:984367cff1886baac9295741211dce577294f5b8d18d11903d5a21dff0aa81c6",
+    "manifestDigest": "sha256:26d2cd80a862d46024f06cae17644633a855fd5eee05cade7056e8f3c4be5788",
+    "recomputedDigest": "sha256:26d2cd80a862d46024f06cae17644633a855fd5eee05cade7056e8f3c4be5788",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -10513,14 +10523,14 @@
       "node_modules/",
       "reports/"
     ],
-    "trackedPathCount": 3158,
+    "trackedPathCount": 3161,
     "excludedTrackedFileCounts": {
-      "reports": 1224,
+      "reports": 1225,
       "node_modules": 0,
       "dotGit": 0
     },
-    "includedFileCount": 1933,
-    "includedTotalBytes": 63388915,
+    "includedFileCount": 1935,
+    "includedTotalBytes": 63542687,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
