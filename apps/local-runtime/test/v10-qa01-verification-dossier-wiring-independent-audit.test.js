@@ -408,13 +408,14 @@ const KNOWN_STATUS_REASONS = new Set([
 ]);
 
 const DOSSIER_CORRUPTION_REASONS = new Set([
-  'state_unreadable', 'input_parse', 'input_schema', 'input_digest',
+  'state_unreadable', 'input_parse', 'input_duplicate_member', 'input_schema', 'input_digest',
   'input_digest_mismatch', 'plan_invalid', 'evaluate_failed', 'report_unverified',
 ]);
 
 const DOSSIER_CORRUPTION_TO_REASON = Object.freeze({
   state_unreadable: 'verification_dossier_unreadable',
   input_parse: 'verification_dossier_unreadable',
+  input_duplicate_member: 'verification_dossier_unreadable',
   input_schema: 'verification_dossier_unreadable',
   input_digest: 'verification_dossier_unreadable',
   input_digest_mismatch: 'verification_dossier_unreadable',
@@ -1071,10 +1072,11 @@ test('W646 tamper/corruption matrix: malformed JSON, schema drift, missing keys/
     integrity: true, errorCode: 'verificationDossier/candidate-from-future',
   });
 
-  // Raw duplicate digest key, last occurrence wrong: the JSON decoder's
-  // last-wins result must be rejected by the digest check.
+  // Raw duplicate digest key: member-name duplication is rejected by the
+  // strict raw-JSON scan before JSON.parse, so the last-wins value is never
+  // consulted (no digest mismatch is reached).
   const rawWithWrongLastDigest = `${JSON.stringify(go).slice(0, -1)},"digest":"sha256:${'0'.repeat(64)}"}`;
-  jsonCase('duplicate digest key (last wrong)', rawWithWrongLastDigest, 'input_digest_mismatch');
+  jsonCase('duplicate digest key (last wrong)', rawWithWrongLastDigest, 'input_duplicate_member');
 
   // Prototype-named keys — top-level, plan and evidence record.
   const pollutedTop = `${JSON.stringify(go).slice(0, -1)},"__proto__":{"polluted":true}}`;
@@ -1126,56 +1128,142 @@ test('W646 tamper/corruption matrix: malformed JSON, schema drift, missing keys/
 });
 
 // ===========================================================================
-// T5 — duplicate raw JSON keys: observation W646-O1 (last-wins, no bypass)
+// T5 — duplicate raw JSON keys: W646-O1 FIXED (rejected before evaluation)
 // ===========================================================================
-test('W646 duplicate raw JSON keys are silently accepted last-wins (observation W646-O1) and cannot bypass the digest, plan or verdict checks', () => {
+test('W646-O1 fixed: duplicate raw JSON member names at any depth are rejected before digest/evaluation with input_duplicate_member, never last-wins, and cannot bypass the digest, plan or verdict checks', () => {
   const go = buildBundle();
   const text = JSON.stringify(go);
 
+  const expectDuplicateBlock = (rawText, label) => {
+    const db = makeDb();
+    seedRow(db, rawText);
+    const before = JSON.stringify(snapshot(db));
+    const bundle = readAt(db);
+    const vd = bundle.verificationDossier;
+    const core = bundle.cores.find((entry) => entry.id === 'verificationDossier');
+    assert.equal(bundle.status, 'blocked', label);
+    assert.equal(vd.wired, false, label);
+    assert.equal(vd.status, 'blocked', label);
+    assert.equal(vd.report, null, label);
+    assert.equal(vd.reportStatus, null, label);
+    assert.equal(vd.verdict, null, label);
+    assert.equal(vd.corruptionReason, 'input_duplicate_member', label);
+    assert.equal(vd.evaluationErrorCode, null, label);
+    assert.equal(vd.source.statePresent, true, label);
+    assert.equal(vd.source.inputDigest, null, label);
+    assert.equal(vd.source.inputIntegrityVerified, false, label);
+    assert.deepEqual(vd.statusReasons, ['verification_dossier_unreadable'], label);
+    assert.equal(core.wired, false, label);
+    assert.equal(core.status, 'blocked', label);
+    assert.equal(core.corruptionReason, 'input_duplicate_member', label);
+    assert.equal(core.reportDigest, null, label);
+    assert.equal(core.verdict, null, label);
+    assertBundleInvariants(bundle, label);
+    assert.equal(JSON.stringify(bundle).includes(rawText), false, `${label}: raw bundle text is not echoed`);
+    assert.equal(JSON.stringify(snapshot(db)), before, `${label}: corrupt row is left byte-identical`);
+    assert.deepEqual(readAt(db), bundle, `${label}: deterministic`);
+    assert.equal(Object.prototype.polluted, undefined, `${label}: no global prototype pollution`);
+    assertSanitized(bundle, `${label}: sanitized`);
+    return bundle;
+  };
+
   // (a) A shadowed, malformed plan first, the valid sealed plan last, original
-  // digest: JSON.parse keeps the last value so the bundle is accepted.
+  // digest. JSON.parse itself still keeps the last value, but the raw-JSON
+  // duplicate-member scan now blocks this input before it is ever parsed.
   const weak = { ...go.plan, requiredAreas: go.plan.requiredAreas.slice(0, 2) };
   const shadowPlanText = text.replace('"plan":', `"plan":${JSON.stringify(weak)},"plan":`);
   const parsedShadow = JSON.parse(shadowPlanText);
-  assert.equal(parsedShadow.plan.requiredAreas.length, VERIFICATION_DOSSIER_AREAS.length, 'JSON.parse is last-wins');
-  const shadowBundle = readAtAt(shadowPlanText);
-  assert.equal(shadowBundle.verificationDossier.wired, true,
-    'OBSERVATION W646-O1: duplicate-key JSON is not rejected; the last "plan" wins and validates');
-  assert.equal(shadowBundle.verificationDossier.status, 'pass');
+  assert.equal(parsedShadow.plan.requiredAreas.length, VERIFICATION_DOSSIER_AREAS.length, 'JSON.parse itself is still last-wins');
+  expectDuplicateBlock(shadowPlanText, 'duplicate plan (last valid)');
 
-  // (b) Duplicate schema, wrong first and right last: also accepted last-wins.
+  // (b) Duplicate schema, wrong first and right last: blocked as duplicate.
   const shadowSchemaText = text.replace(
     `"schema":"${V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA}"`,
     `"schema":"shall.wrong.v1","schema":"${V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA}"`,
   );
-  assert.equal(readAtAt(shadowSchemaText).verificationDossier.status, 'pass');
+  expectDuplicateBlock(shadowSchemaText, 'duplicate schema');
 
-  // (c) Duplicate digest, valid first and wrong last: last-wins rejects it.
+  // (c) Duplicate digest, valid first and wrong last: still rejected as a
+  // duplicate member before any digest comparison happens.
   const wrongLastDigest = `${text.slice(0, -1)},"digest":"sha256:${'0'.repeat(64)}"}`;
-  assert.equal(readAtAt(wrongLastDigest).verificationDossier.corruptionReason, 'input_digest_mismatch');
+  expectDuplicateBlock(wrongLastDigest, 'duplicate digest (last wrong)');
 
-  // (d) Duplicate digest, wrong first and valid last: last-wins accepts it.
+  // (d) Duplicate digest, wrong first and valid last: previously accepted
+  // last-wins, now blocked before digest evaluation.
   const wrongFirstDigest = text.replace(
     `"digest":"${go.digest}"`,
     `"digest":"sha256:${'0'.repeat(64)}","digest":"${go.digest}"`,
   );
-  assert.equal(readAtAt(wrongFirstDigest).verificationDossier.status, 'pass');
+  expectDuplicateBlock(wrongFirstDigest, 'duplicate digest (last valid)');
 
   // (e) Valid plan first, malformed plan last, original digest for the valid
-  // plan: the shadowed valid plan is NOT what is evaluated — no bypass.
+  // plan: rejected as a duplicate instead of evaluating either occurrence.
   const badLastPlanText = `${text.slice(0, -1)},"plan":${JSON.stringify(weak)}}`;
-  assert.equal(readAtAt(badLastPlanText).verificationDossier.report, null);
+  expectDuplicateBlock(badLastPlanText, 'duplicate plan (last malformed)');
 
-  // (f) A duplicate plan whose parsed last value is malformed but whose digest
-  // was computed over that parsed object still fails plan validation.
+  // (f) A non-duplicate bundle whose parsed last plan is malformed but whose
+  // digest was computed over that parsed object still fails plan validation.
   const parsedBad = JSON.parse(badLastPlanText);
   parsedBad.digest = digestV7QualificationDossierInput(parsedBad);
   // Re-emit as a single (non-duplicate) object carrying the recomputed digest.
   const resealedParsed = readAtAt(JSON.stringify(parsedBad));
   assert.equal(resealedParsed.verificationDossier.corruptionReason, 'plan_invalid');
 
-  // (g) Duplicate keys never make the response echo shadowed content.
-  assertSanitized(shadowBundle, 'duplicate-key response');
+  // (g) Escaped member names decode to the same name as their literal
+  // spelling, so "\u0070lan" + "plan" is a duplicate at the raw-text level.
+  const escapedPlanText = text.replace('"plan":', `"plan":${JSON.stringify(weak)},"\\u0070lan":`);
+  assert.equal(JSON.parse(escapedPlanText).plan.requiredAreas.length, VERIFICATION_DOSSIER_AREAS.length, 'sanity: JS string escape is decoded by JSON.parse');
+  expectDuplicateBlock(escapedPlanText, 'escaped duplicate plan member');
+
+  // (h) Duplicates in nested objects and inside array elements are rejected
+  // just like top-level duplicates.
+  const scopeId = go.plan.scopes[0].scopeId;
+  const nestedScopeText = text.replace(
+    `"scopeId":${JSON.stringify(scopeId)}`,
+    `"scopeId":${JSON.stringify(scopeId)},"scopeId":${JSON.stringify(scopeId)}`,
+  );
+  assert.notEqual(nestedScopeText, text, 'sanity: nested scopeId occurrence exists');
+  expectDuplicateBlock(nestedScopeText, 'duplicate nested plan.scopes[0].scopeId');
+
+  const checkId = go.evidence[0].checks[0].checkId;
+  const nestedCheckText = text.replace(
+    `"checkId":${JSON.stringify(checkId)}`,
+    `"checkId":${JSON.stringify(checkId)},"checkId":${JSON.stringify(checkId)}`,
+  );
+  assert.notEqual(nestedCheckText, text, 'sanity: nested checkId occurrence exists');
+  expectDuplicateBlock(nestedCheckText, 'duplicate nested evidence[0].checks[0].checkId');
+
+  const duplicateEvidenceMemberText = text.replace(
+    `"evidenceId":${JSON.stringify(go.evidence[0].evidenceId)}`,
+    `"evidenceId":${JSON.stringify(go.evidence[0].evidenceId)},"evidenceId":${JSON.stringify(go.evidence[0].evidenceId)}`,
+  );
+  assert.notEqual(duplicateEvidenceMemberText, text, 'sanity: evidence array element occurrence exists');
+  expectDuplicateBlock(duplicateEvidenceMemberText, 'duplicate member in an array element object');
+
+  // (i) Duplicate __proto__ member names are rejected without any prototype
+  // pollution and without the invented member names/values being echoed.
+  const protoDupeText = text.replace(
+    '"candidate":{',
+    '"candidate":{"W646_DUPKEY_SENTINEL":{"W646_DUPVAL_SENTINEL":1},"W646_DUPKEY_SENTINEL":{"W646_DUPVAL_SENTINEL":2},',
+  );
+  assert.notEqual(protoDupeText, text);
+  const protoBundle = expectDuplicateBlock(protoDupeText, 'duplicate arbitrary member name');
+  assert.equal(JSON.stringify(protoBundle).includes('W646_DUPKEY_SENTINEL'), false, 'duplicate member name is not echoed');
+  assert.equal(JSON.stringify(protoBundle).includes('W646_DUPVAL_SENTINEL'), false, 'duplicate member value is not echoed');
+  const protoProtoText = text.replace(
+    '"candidate":{',
+    '"candidate":{"__proto__":{"polluted":true},"__proto__":{"polluted":false},',
+  );
+  assert.notEqual(protoProtoText, text);
+  expectDuplicateBlock(protoProtoText, 'duplicate __proto__ member names');
+
+  // (j) Control: the untouched valid sealed bundle still evaluates to pass, so
+  // the duplicate scan is not rejecting valid JSON.
+  const control = readAtAt(text);
+  assert.equal(control.verificationDossier.wired, true);
+  assert.equal(control.verificationDossier.status, 'pass');
+  assert.equal(control.verificationDossier.corruptionReason, null);
+  assertSanitized(control, 'valid duplicate-free control');
 });
 
 // Small helper kept near T5 for readability: seed one raw text into a fresh DB.

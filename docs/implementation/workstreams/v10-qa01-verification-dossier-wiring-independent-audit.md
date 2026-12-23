@@ -141,3 +141,40 @@ An exploratory deterministic mutation pass (400 structural mutations of a valid 
 ## 7. Verdict
 
 **PASS_WITH_FINDINGS** — the w645 `verificationDossier` wiring correctly validates the single persisted `v7.qualification.dossier.v1` bundle (strict schema + sealed plan + canonical SHA-256 digest), maps absent/corrupt/limited/pending/blocked honestly, wires `wired:true` only for a verified pure report, keeps the route owner-only/GET-only/read-only/no-request-inputs, requires all three wired cores to pass for an overall pass, and sanitizes prose/sentinels out of the response. **No blocking or security defect was found.** Two Low observations: **W646-O1** (duplicate JSON member names accepted last-wins; strictness is on the decoded object; no bypass) and adjacent pre-existing **W646-O2** (UI “lifecycle evidence gate only” copy). All limitations in §5 remain; **no GO**.
+
+---
+
+## 8. Addendum (w647, 2026-12-24) — W646-O1 FIXED; W646-O2 still open
+
+> **Status:** **W646-O1 FIXED_LOCALLY · FIXTURE_TESTED** · **Task:** `QA01-DOSSIER-O1-FIX` · **Branch:** `swarm/v10-qa01-dossier-o1-fix` · **Base:** `c21bfa815f83aa37f157048f69006c084ba719b6` · **Worktree:** `.worktrees/worker-647-dossier-o1-fix` · local commit only (no push/PR/merge). Full record: `docs/implementation/workstreams/v10-qa01-dossier-o1-fix.md`.
+
+**This addendum supersedes only the W646-O1 finding text in §4 and the “Duplicate JSON members” row of §5**; the original w646 audit content above is kept as the historical record. **W646-O2 is untouched** (separate UI-copy follow-up in `apps/local-runtime/src/v3-client.js`).
+
+### Change
+
+- `apps/local-runtime/src/v7QualificationWiring.js`: new exported `scanV7QualificationDossierInputJson(text)` — a bounded one-pass, explicit-stack (no recursion) raw JSON scanner that decodes member names and reports `'ok' | 'duplicate' | 'malformed'`. The dossier reader calls it on the exact persisted `row.value_json` **before** `JSON.parse`:
+  - `'duplicate'` ⇒ `blocked(present, 'input_duplicate_member', 'verification_dossier_unreadable')` — `wired:false`, `report:null`, `reportStatus:null`, `verdict:null`, `inputDigest:null`, `inputIntegrityVerified:false`, `evaluationErrorCode:null`, row untouched, no echo;
+  - `'malformed'` is not trusted to reject: it falls through to `JSON.parse`, whose throw keeps the existing **`input_parse`** reason (malformed wins over duplicate-looking text);
+  - `'ok'` ⇒ the unchanged schema → digest → sealed-plan → pure-evaluation path.
+- Detection covers duplicate object member names at **any nesting depth** (including objects inside arrays and nested `plan.scopes` / `evidence[].checks` records), **escaped spellings** that decode to the same name (`"\u0070lan"` = `"plan"`, `"\ud83d\ude00"` = `😀`), and duplicates of `__proto__` without prototype pollution (names are only `Set` members, never assigned onto an object). Duplicate-looking text inside a string value is data, not a member. Valid JSON is never rejected: duplicate-free / single-escaped-name bundles still evaluate `wired:true / pass`.
+- New safe fixed reason `input_duplicate_member` added to the audit `DOSSIER_CORRUPTION_REASONS` allow-list (mapped to `verification_dossier_unreadable`); the one limitation line mentioning the dossier now records the raw duplicate-member rejection.
+- `apps/local-runtime/test/v10-qa01-dossier-o1-fix.test.js` NEW (5 tests): scanner acceptance/rejection + malformed separation + reader fail-closed/no-echo/no-repair/no-pollution + static scan-before-parse order.
+- `apps/local-runtime/test/v10-qa01-verification-dossier-wiring-independent-audit.test.js`: **T5 rewritten** from the O1 “last-wins accepted” characterization to fixed blocked behaviour for duplicate plan/schema/digest (both orders), escaped names, nested scope/check/array-element duplicates and arbitrary/`__proto__` duplicate names, plus the valid control; **T4** duplicate-digest case expectation is now `input_duplicate_member`. **Still 13 tests.** Other audit cases unchanged.
+- `apps/local-runtime/test/v10-qa01-verification-dossier-wiring.test.js`: 4 duplicate-member subcases added to the existing corrupt-input matrix (top level, escaped name, nested scope member, malformed+duplicate ⇒ `input_parse`); **still 7 tests.**
+
+### Verification (this worktree, targeted + keychain-free)
+
+| Suite | Result |
+|---|---|
+| `test/v10-qa01-dossier-o1-fix.test.js` (new focused) | **5/5 pass** |
+| `test/v10-qa01-verification-dossier-wiring.test.js` (w645) | **7/7 pass** |
+| `test/v10-qa01-verification-dossier-wiring-independent-audit.test.js` (w646) | **13/13 pass** |
+| `test/v10-qa01-qualification-evidence-wiring.test.js` (w564/w625) | **14/14 pass** |
+| `packages/shall-product/test/verificationDossier.test.js` (pure core) | **16/16 pass** |
+| `test/v7-p012-qualification-runtime.test.js` + `-fixes` + `-runtime-independent` + `-ui` | **37/37 pass** |
+| `test/v10-high-findings-ledger.test.js` + `-ledger-validation` | **17/17 pass** |
+| **Total targeted** | **109/109 pass, 0 fail, 0 skipped** |
+
+### Remaining limits (unchanged)
+
+No dossier producer route/UI; unkeyed SHA-256 digest (a local writer who rewrites + recomputes is not detected); **3/5 cores wired** (`permissionRehearsal`, `faultLab` not wired); overall `pass` unreachable while owner readiness is NO-GO; **no QA-01 / R02 / C4 / R04 / R05 / R07 acceptance; 0 real qualification days; no GO**. Full `npm test` not run; ledger / CP / README / R01 not touched. **W646-O2 (UI “lifecycle evidence gate only” copy) remains a separate, unfixed follow-up.**

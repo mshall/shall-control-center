@@ -1,0 +1,191 @@
+{
+  "schema": "shall.v10.qa01VerificationDossierO1Fix.v1",
+  "id": "v10-qa01-dossier-o1-fix-2026-12-24",
+  "kind": "fix-evidence",
+  "title": "V10 QA-01 / SW-357-F2 - W646-O1 fix: strict raw-JSON duplicate-member rejection for the persisted v7.qualification.dossier.v1 verificationDossier input",
+  "task": "QA01-DOSSIER-O1-FIX",
+  "worker": "w647-dossier-o1-fix",
+  "branch": "swarm/v10-qa01-dossier-o1-fix",
+  "worktree": ".worktrees/worker-647-dossier-o1-fix",
+  "baseCommit": "c21bfa815f83aa37f157048f69006c084ba719b6",
+  "generatedAt": "2026-12-23T22:22:36Z",
+  "asOfLocal": "2026-12-24 (Asia/Dubai)",
+  "evidenceLabel": "FIXED_LOCALLY · FIXTURE_TESTED",
+  "verdict": "fixed_local_fixture_tested",
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "defectFixed": {
+    "id": "W646-O1",
+    "severity": "low",
+    "status": "FIXED_LOCALLY",
+    "location": "apps/local-runtime/src/v7QualificationWiring.js evaluateVerificationDossierWired (JSON.parse of persisted v7.qualification.dossier.v1 row.value_json)",
+    "rootCause": "JSON.parse silently keeps the last of duplicate raw JSON object member names at any depth (including escaped spellings); schema, digest and pure evaluation then ran on the last-wins decoded object, so the raw text was ambiguous and the shadowed bytes were not covered by the digest.",
+    "fix": "Scan the exact persisted row.value_json with a bounded linear one-pass duplicate-member scanner (explicit stack, decoded member names, any nesting depth) BEFORE JSON.parse. Duplicate => blocked(present, input_duplicate_member, verification_dossier_unreadable). Malformed falls through to JSON.parse and keeps input_parse. ok => unchanged schema/digest/sealed-plan/pure-evaluation path.",
+    "failClosedShape": {
+      "wired": false,
+      "status": "blocked",
+      "statusReasons": [
+        "verification_dossier_unreadable"
+      ],
+      "report": null,
+      "reportStatus": null,
+      "verdict": null,
+      "corruptionReason": "input_duplicate_member",
+      "evaluationErrorCode": null,
+      "source.statePresent": true,
+      "source.inputDigest": null,
+      "source.inputIntegrityVerified": false,
+      "cores[verificationDossier]": {
+        "wired": false,
+        "status": "blocked",
+        "corruptionReason": "input_duplicate_member",
+        "reportDigest": null,
+        "verdict": null
+      },
+      "topLevelStatus": "blocked",
+      "rowLeftByteIdentical": true,
+      "deterministic": true,
+      "noEcho": true,
+      "noPrototypePollution": true
+    },
+    "scanner": {
+      "export": "scanV7QualificationDossierInputJson(text)",
+      "returns": [
+        "ok",
+        "duplicate",
+        "malformed"
+      ],
+      "bounded": "single linear pass, explicit stack (no recursion), no regex backtracking, no parsed-value construction, per-object Set of decoded names only (never assigned onto an object)",
+      "duplicatesDetected": "any object at any nesting depth including objects inside arrays; escaped/unicode-equivalent decoded names; __proto__/constructor names",
+      "validControl": "duplicate-free sealed GO bundle still wired:true/pass; escaped single member names and JSON-looking string values still pass; 2000 deterministic generated valid JSON documents all scan ok"
+    }
+  },
+  "files": {
+    "apps/local-runtime/src/v7QualificationWiring.js": {
+      "bytes": 64630,
+      "sha256": "11016c9749c8fe0c741379a7202eb5fadfe7cdec54ce75533cd96dfc2d8b520c",
+      "lines": 1432
+    },
+    "apps/local-runtime/test/v10-qa01-dossier-o1-fix.test.js": {
+      "bytes": 23381,
+      "sha256": "2ea383e3b0fe3c0323e2c207e3c5f6ba35b64560764aa14a8cb1f6bb6d7940db",
+      "lines": 521
+    },
+    "apps/local-runtime/test/v10-qa01-verification-dossier-wiring-independent-audit.test.js": {
+      "bytes": 111417,
+      "sha256": "94d945f9379ce3531833931f39f33312cbacbcd8d5992699c38a7b200b52b815",
+      "lines": 2084
+    },
+    "apps/local-runtime/test/v10-qa01-verification-dossier-wiring.test.js": {
+      "bytes": 31549,
+      "sha256": "901050a6ee0608de83af4dca78fe631c73acde6be1da23bb7f5a8d7049c21943",
+      "lines": 765
+    },
+    "docs/implementation/workstreams/v10-qa01-dossier-o1-fix.md": {
+      "bytes": 12203,
+      "sha256": "6bec64f3a3ae9ea2e324702fae325e2e1b02fe95ba2f70335eaa98d8f41c4798",
+      "lines": 110
+    },
+    "docs/implementation/workstreams/v10-qa01-verification-dossier-wiring-independent-audit.md": {
+      "bytes": 30021,
+      "sha256": "a2c23dfc5b5f1f91477b13f678bd6efa1f8dfefb296693e7843e26dc82f08778",
+      "lines": 180
+    }
+  },
+  "notTouched": [
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/src/v3-client.js",
+    "packages/shall-product/src/verificationDossier.js",
+    "apps/local-runtime/test/v10-qa01-qualification-evidence-wiring.test.js",
+    "docs/implementation/workstreams/v10-qa01-verification-dossier-wiring.md",
+    "ledger / CP / README / R01 manifest"
+  ],
+  "verification": {
+    "fullNpmTest": "not_run (out of scope; keychain stop)",
+    "keychainFreeOnly": true,
+    "browser": "not_run",
+    "network": "none beyond the existing gated loopback test identity provider in the w646 audit suite",
+    "suites": [
+      {
+        "file": "apps/local-runtime/test/v10-qa01-dossier-o1-fix.test.js",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "note": "NEW focused suite"
+      },
+      {
+        "file": "apps/local-runtime/test/v10-qa01-verification-dossier-wiring.test.js",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "note": "w645 wiring suite; 4 duplicate-member subcases added"
+      },
+      {
+        "file": "apps/local-runtime/test/v10-qa01-verification-dossier-wiring-independent-audit.test.js",
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "note": "w646 audit; T5 rewritten to fixed behaviour, T4 duplicate-digest case updated"
+      },
+      {
+        "file": "apps/local-runtime/test/v10-qa01-qualification-evidence-wiring.test.js",
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "note": "w564/w625 suite"
+      },
+      {
+        "file": "packages/shall-product/test/verificationDossier.test.js",
+        "tests": 16,
+        "pass": 16,
+        "fail": 0,
+        "note": "pure dossier core"
+      },
+      {
+        "file": "apps/local-runtime/test/v7-p012-qualification-runtime.test.js + -fixes + -runtime-independent + -ui",
+        "tests": 37,
+        "pass": 37,
+        "fail": 0,
+        "note": "adjacent qualification regression set"
+      },
+      {
+        "file": "apps/local-runtime/test/v10-high-findings-ledger.test.js + -ledger-validation",
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "note": "ledger regression"
+      }
+    ],
+    "totalTargeted": {
+      "tests": 109,
+      "pass": 109,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "gitChecks": {
+    "gitDiffCheck": "clean",
+    "secretPatternScanAddedLinesAndNewFiles": "no matches (pre-existing synthetic W646 sentinel strings remain unchanged in the audit test)",
+    "pushed": false,
+    "prOpened": false,
+    "merged": false,
+    "remoteTouched": false,
+    "kiorlyTouched": false,
+    "localCommitOnly": true
+  },
+  "remainingLimits": [
+    "No dossier input producer route/UI/scheduler/CLI; absent row stays not_run.",
+    "Unkeyed SHA-256 canonical-JSON digest; a local writer who rewrites the row and recomputes the digest is not detected.",
+    "3 of 5 pure cores wired (evidenceGate, ownerReadinessReport, verificationDossier); permissionRehearsal and faultLab remain not wired / not_run.",
+    "Overall pass unreachable through current wiring because ownerReadinessReport is always NO-GO.",
+    "No QA-01 / R02 / C4 / R04 / R05 / R07 acceptance; 0 real qualification days; no GO; not a release qualification.",
+    "Full npm test not run; R01 manifest, ledger, CP and README intentionally not touched."
+  ],
+  "followUps": {
+    "W646-O2": {
+      "status": "NOT_FIXED (separate follow-up by instruction)",
+      "location": "apps/local-runtime/src/v3-client.js (~:18347 and ~:18440)",
+      "note": "Pre-existing UI copy still says Passed - lifecycle evidence gate only / panel intro names only lifecycle + qualification state. Not in this branch scope; documented only."
+    }
+  }
+}

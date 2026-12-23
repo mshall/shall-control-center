@@ -585,17 +585,53 @@ test('W630 reader (valid sealed blocked NO-GO bundle): an open critical defect b
 // ===========================================================================
 // T6 — corrupt input: blocked, unwired, report null, safe reason, never repaired
 // ===========================================================================
-test('W630 reader (corrupt/malformed/digest-mismatched/invalid-plan/throw): blocked with wired:false, report:null, a fixed corruptionReason and no echo or repair', () => {
+test('W630 reader (corrupt/malformed/duplicate-member/digest-mismatched/invalid-plan/throw): blocked with wired:false, report:null, a fixed corruptionReason and no echo or repair', () => {
   const valid = makeDossierInput();
+  const validText = JSON.stringify(valid);
   const withoutDigest = { ...valid };
   delete withoutDigest.digest;
   const invalidPlan = { ...valid, plan: { ...valid.plan, requiredAreas: valid.plan.requiredAreas.slice(0, 3) } };
   invalidPlan.digest = digestV7QualificationDossierInput(invalidPlan);
+  const duplicateScopeId = valid.plan.scopes[0].scopeId;
 
   const cases = [
     {
       label: 'invalid JSON',
       raw: '{W630_RAW_CORRUPT_SENTINEL_MUST_NOT_ECHO',
+      reason: 'input_parse',
+      integrity: false,
+      errorCode: null,
+    },
+    {
+      label: 'duplicate top-level plan member (valid sealed plan last)',
+      raw: validText.replace('"plan":', `"plan":${JSON.stringify(invalidPlan.plan)},"plan":`),
+      reason: 'input_duplicate_member',
+      integrity: false,
+      errorCode: null,
+    },
+    {
+      label: 'duplicate schema member with an escaped spelling',
+      raw: validText.replace(
+        `"schema":${JSON.stringify(V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA)}`,
+        `"\\u0073chema":${JSON.stringify(V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA)},"schema":${JSON.stringify(V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA)}`,
+      ),
+      reason: 'input_duplicate_member',
+      integrity: false,
+      errorCode: null,
+    },
+    {
+      label: 'duplicate member in a nested plan scope object',
+      raw: validText.replace(
+        `"scopeId":${JSON.stringify(duplicateScopeId)}`,
+        `"scopeId":${JSON.stringify(duplicateScopeId)},"scopeId":${JSON.stringify(duplicateScopeId)}`,
+      ),
+      reason: 'input_duplicate_member',
+      integrity: false,
+      errorCode: null,
+    },
+    {
+      label: 'malformed JSON that also repeats a member name (malformed wins)',
+      raw: `${validText.slice(0, -1)},"plan":${JSON.stringify(invalidPlan.plan)},}`,
       reason: 'input_parse',
       integrity: false,
       errorCode: null,

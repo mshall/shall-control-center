@@ -46,6 +46,9 @@
 //     verificationDossier is wired only when its exact persisted input bundle
 //     exists, passes the strict schema + unkeyed canonical-JSON integrity
 //     digest + sealed-plan validation, and evaluates through the pure core.
+//     Raw JSON object member names are scanned for duplicates (at any depth,
+//     after JSON string-escape decoding) before JSON.parse; ambiguous input is
+//     blocked with corruptionReason input_duplicate_member, never last-wins.
 //     Absent/corrupt input stays not_run/blocked and report:null.
 //     permissionRehearsal and faultLab remain not wired / not_run with their
 //     real sizes. `pass` requires EVERY evaluated wired core to pass AND all
@@ -159,7 +162,7 @@ export const V7_QUALIFICATION_EVIDENCE_LIMITATIONS = Object.freeze([
   'A lifecycle run reports pass only when the pure evidenceGate returns pass with zero adapter blockers for a sealed predeclaration, independently reviewed criterion evidence, the exact candidate binding and recorded negative controls. Missing facts stay missing: negative controls, dependencies/dataset binding facts and test versions are never invented.',
   'ownerReadinessReport is composed only from persisted qualification facts: elapsed qualification days (union of the qualified active intervals of completed runs) and recorded qualification defect severity/status. Build, provenance, test totals, help coverage/search, performance, scope verdicts, actions, rollback and evidence paths are not persisted by that runtime, stay missing (NO-GO) and are never invented; defect titles and details are never copied into this surface.',
   'A pass status requires every evaluated wired core to pass AND all three wired cores to be evaluated. A missing core evaluation, a NO-GO or LIMITED owner readiness report, a LIMITED/pending/NO-GO verification dossier, or an unreadable source forces blocked. With permissionRehearsal and faultLab unwired this is still a partial qualification surface, never a qualification-pass claim.',
-  'verificationDossier is evaluated only from the exact persisted v7.qualification.dossier.v1 bundle after its strict schema, sealed plan and unkeyed SHA-256 canonical-JSON integrity digest are verified. There is no producer route or UI for that row yet; absent input is not_run and no request field can supply it. A LOCAL writer who can rewrite the row and recompute the digest is not detected.',
+  'verificationDossier is evaluated only from the exact persisted v7.qualification.dossier.v1 bundle after its strict schema, sealed plan and unkeyed SHA-256 canonical-JSON integrity digest are verified; raw duplicate JSON object member names at any nesting are rejected before evaluation (input_duplicate_member, never last-wins). There is no producer route or UI for that row yet; absent input is not_run and no request field can supply it. A LOCAL writer who can rewrite the row and recompute the digest is not detected.',
   'Negative controls, binding facts and test versions are not persisted by the lifecycle runtime, so a persisted run that lacks them stays blocked until server-side wiring supplies recorded facts; no HTTP request field can supply them.',
   'The route accepts no request-supplied inputs: query, header, body, path and actor fields are never read. Persisted state is evaluated with the injected runtime clock only.',
   'Owner-only requires a verified signed-in instance-owner session (the same contract as the other owner-only read routes): auth-unconfigured local mode receives 401 auth/not-signed-in.',
@@ -446,6 +449,187 @@ export function digestV7QualificationDossierInput(bundle) {
   return `sha256:${createHash('sha256').update(canonicalJson(payload), 'utf8').digest('hex')}`;
 }
 
+/**
+ * Bounded duplicate-member scanner for raw persisted dossier JSON. One
+ * linear pass with an explicit stack (no recursion, no regex backtracking):
+ * returns 'duplicate' for well-formed JSON that repeats an object member name
+ * at any nesting depth, 'malformed' when the text is not JSON, and 'ok' for
+ * well-formed JSON without duplicate member names.
+ *
+ * Member names are decoded as JSON strings before comparison, so escaped
+ * spellings such as "\u0070lan" collide with "plan". Names are held only in
+ * per-object Set values (never assigned onto an object), so a __proto__ name
+ * cannot pollute any prototype. The scanner builds no parsed value and never
+ * returns a member name or other raw content to its caller.
+ *
+ * The caller lets JSON.parse remain the syntax authority (malformed text maps
+ * to the existing input_parse reason); a 'malformed' result is not trusted to
+ * reject anything on its own, so valid JSON is never refused because the
+ * scanner fell short.
+ */
+export function scanV7QualificationDossierInputJson(text) {
+  if (typeof text !== 'string') return 'malformed';
+  const n = text.length;
+  let i = 0;
+  let duplicateFound = false;
+  const stack = [];
+
+  const skipWs = () => {
+    while (i < n) {
+      const c = text.charCodeAt(i);
+      if (c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d) i += 1;
+      else break;
+    }
+  };
+
+  const isDigit = (c) => c >= 0x30 && c <= 0x39;
+
+  // text[i] must be '"'. Returns the decoded string, or null when malformed.
+  const readString = () => {
+    i += 1;
+    let out = '';
+    while (i < n) {
+      const c = text.charCodeAt(i);
+      if (c === 0x22) { i += 1; return out; }
+      if (c === 0x5c) {
+        i += 1;
+        const e = text[i];
+        if (e === '"') { out += '"'; i += 1; }
+        else if (e === '\\') { out += '\\'; i += 1; }
+        else if (e === '/') { out += '/'; i += 1; }
+        else if (e === 'b') { out += '\b'; i += 1; }
+        else if (e === 'f') { out += '\f'; i += 1; }
+        else if (e === 'n') { out += '\n'; i += 1; }
+        else if (e === 'r') { out += '\r'; i += 1; }
+        else if (e === 't') { out += '\t'; i += 1; }
+        else if (e === 'u') {
+          const hex = text.slice(i + 1, i + 5);
+          if (!/^[0-9a-fA-F]{4}$/.test(hex)) return null;
+          out += String.fromCharCode(parseInt(hex, 16));
+          i += 5;
+        } else return null;
+      } else if (c < 0x20) {
+        return null;
+      } else {
+        let j = i + 1;
+        while (j < n) {
+          const d = text.charCodeAt(j);
+          if (d === 0x22 || d === 0x5c || d < 0x20) break;
+          j += 1;
+        }
+        out += text.slice(i, j);
+        i = j;
+      }
+    }
+    return null;
+  };
+
+  const readNumber = () => {
+    if (text[i] === '-') i += 1;
+    if (i >= n) return false;
+    if (text[i] === '0') {
+      i += 1;
+    } else if (text[i] >= '1' && text[i] <= '9') {
+      i += 1;
+      while (i < n && isDigit(text.charCodeAt(i))) i += 1;
+    } else return false;
+    if (i < n && text[i] === '.') {
+      i += 1;
+      if (i >= n || !isDigit(text.charCodeAt(i))) return false;
+      while (i < n && isDigit(text.charCodeAt(i))) i += 1;
+    }
+    if (i < n && (text[i] === 'e' || text[i] === 'E')) {
+      i += 1;
+      if (i < n && (text[i] === '+' || text[i] === '-')) i += 1;
+      if (i >= n || !isDigit(text.charCodeAt(i))) return false;
+      while (i < n && isDigit(text.charCodeAt(i))) i += 1;
+    }
+    return true;
+  };
+
+  // Consumes one JSON value at text[i] (leading whitespace already skipped).
+  // Container values push a frame that the main loop completes.
+  const beginValue = () => {
+    if (i >= n) return false;
+    const c = text.charCodeAt(i);
+    if (c === 0x7b) {
+      i += 1;
+      stack.push({ kind: 'object', keys: new Set(), after: false });
+      return true;
+    }
+    if (c === 0x5b) {
+      i += 1;
+      stack.push({ kind: 'array', after: false });
+      return true;
+    }
+    if (c === 0x22) return readString() !== null;
+    if (c === 0x2d || isDigit(c)) return readNumber();
+    if (text.startsWith('true', i)) { i += 4; return true; }
+    if (text.startsWith('false', i)) { i += 5; return true; }
+    if (text.startsWith('null', i)) { i += 4; return true; }
+    return false;
+  };
+
+  skipWs();
+  if (!beginValue()) return 'malformed';
+
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1];
+    skipWs();
+    if (frame.kind === 'array') {
+      if (!frame.after) {
+        if (text[i] === ']') { i += 1; stack.pop(); continue; }
+        frame.after = true;
+        if (!beginValue()) return 'malformed';
+        continue;
+      }
+      if (text[i] === ',') {
+        i += 1;
+        skipWs();
+        if (!beginValue()) return 'malformed';
+        continue;
+      }
+      if (text[i] === ']') { i += 1; stack.pop(); continue; }
+      return 'malformed';
+    }
+    if (!frame.after) {
+      if (text[i] === '}') { i += 1; stack.pop(); continue; }
+      if (text[i] !== '"') return 'malformed';
+      const key = readString();
+      if (key === null) return 'malformed';
+      if (frame.keys.has(key)) duplicateFound = true;
+      else frame.keys.add(key);
+      skipWs();
+      if (text[i] !== ':') return 'malformed';
+      i += 1;
+      skipWs();
+      frame.after = true;
+      if (!beginValue()) return 'malformed';
+      continue;
+    }
+    if (text[i] === ',') {
+      i += 1;
+      skipWs();
+      if (text[i] !== '"') return 'malformed';
+      const key = readString();
+      if (key === null) return 'malformed';
+      if (frame.keys.has(key)) duplicateFound = true;
+      else frame.keys.add(key);
+      skipWs();
+      if (text[i] !== ':') return 'malformed';
+      i += 1;
+      skipWs();
+      if (!beginValue()) return 'malformed';
+      continue;
+    }
+    if (text[i] === '}') { i += 1; stack.pop(); continue; }
+    return 'malformed';
+  }
+  skipWs();
+  if (i !== n) return 'malformed';
+  return duplicateFound ? 'duplicate' : 'ok';
+}
+
 function countOrNull(value) {
   return Number.isInteger(value) && value >= 0 ? value : null;
 }
@@ -551,6 +735,13 @@ function evaluateVerificationDossierWired(db, nowMs) {
     return blocked(present, 'input_parse', 'verification_dossier_unreadable');
   }
   let bundle;
+  // W646-O1 fix: JSON.parse silently keeps the last of duplicate raw member
+  // names. Scan the exact persisted text first (decoded names, any depth) and
+  // fail closed on ambiguity before any schema/digest/evaluation work.
+  // Malformed text falls through to JSON.parse and stays input_parse.
+  if (scanV7QualificationDossierInputJson(row.value_json) === 'duplicate') {
+    return blocked(present, 'input_duplicate_member', 'verification_dossier_unreadable');
+  }
   try { bundle = JSON.parse(row.value_json); } catch {
     return blocked(present, 'input_parse', 'verification_dossier_unreadable');
   }
