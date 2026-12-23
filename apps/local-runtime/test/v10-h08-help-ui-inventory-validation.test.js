@@ -562,18 +562,18 @@ test('SW-500 static hook table — 18 original / 261 expanded specs, 261 unique 
 test('SW-500 help review — reviewed:false, 18 critical articles pending / 0 independent, coverage RED and benchmark unreviewed', () => {
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(HELP_SOURCE.version, '1.3.0');
+  assert.equal(HELP_SOURCE.version, '1.4.0');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
   assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');
-  assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.articles, 23);
+  assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.articles, 26);
   assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.criticalArticles, 18);
-  assert.equal(HELP_SOURCE.reviewQueue.pendingArticles.length, 23);
+  assert.equal(HELP_SOURCE.reviewQueue.pendingArticles.length, 26);
   assert.equal(HELP_SOURCE.reviewQueue.pendingCriticalArticles.length, 18);
   assert.equal(HELP_SOURCE.reviewQueue.pendingCriticalArticles.every((id) => HELP_SOURCE.reviewQueue.pendingArticles.includes(id)), true);
 
   const critical = HELP_SOURCE.articles.filter((article) => article.criticalSafety === true);
-  assert.equal(HELP_SOURCE.articles.length, 23);
+  assert.equal(HELP_SOURCE.articles.length, 26);
   assert.equal(critical.length, 18, '18 criticalSafety articles');
   assert.equal(critical.filter((article) => article.verifiedAt).length, 0, '0 critical articles have verifiedAt');
   assert.equal(HELP_SOURCE.articles.filter((article) => article.verifiedAt).length, 0, 'no article has verifiedAt at this base');
@@ -586,7 +586,7 @@ test('SW-500 help review — reviewed:false, 18 critical articles pending / 0 in
   assert.equal(coverage.ok, false, 'help coverage gate is RED');
   assert.equal(coverage.summary.failures, 18);
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.deepEqual(coverage.summary.articles, { total: 23, critical: 18, fullyLocalized: 23 });
+  assert.deepEqual(coverage.summary.articles, { total: 26, critical: 18, fullyLocalized: 26 });
   assert.equal(coverage.summary.screens.total, 27);
   assert.equal(coverage.summary.screens.mapped, 27);
   assert.equal(coverage.summary.actions.total, 80);
@@ -596,7 +596,7 @@ test('SW-500 help review — reviewed:false, 18 critical articles pending / 0 in
 
   const quality = auditHelpQuality(HELP_SOURCE, { now: '2026-12-23T00:00:00Z' });
   assert.equal(quality.ok, false);
-  assert.equal(quality.summary.articles.total, 23);
+  assert.equal(quality.summary.articles.total, 26);
   assert.equal(quality.summary.articles.critical, 18);
   assert.equal(quality.summary.articles.criticalWithIndependentReview, 0, '0/18 independent review');
   assert.equal(quality.summary.findings, 37);
@@ -628,22 +628,26 @@ test('SW-500 help review — reviewed:false, 18 critical articles pending / 0 in
 });
 
 // ---------------------------------------------------------------------------
-// 6. New UI help content and reachability remain absent
+// 6. New UI help content (added by SW-516) and reachability (still data-help-id-only)
 // ---------------------------------------------------------------------------
 
-test('SW-500 new UI help — Release Provenance / Context Quality / Project Health have no dedicated content and no ? triggers (data-help-id-only)', () => {
+test('SW-500 new UI help — the w500 snapshot recorded no dedicated content; SW-516 now adds dedicated EN+AR content while the 5 controls stay data-help-id-only (no ? triggers)', () => {
+  // The w500 evidence snapshot recorded the pre-content gap (newUiHelpContent).
+  // SW-516 later added dedicated articles to docs/help; the inventory/hook rows
+  // below are unchanged because this slice edited help content only.
   const helpText = JSON.stringify(HELP_SOURCE).toLowerCase();
-  for (const term of [
-    'provenance', 'release provenance', 'context quality', 'project health',
-    'review interval', 'correction suggestion', 'correction route',
-    'v7/release', 'v7/context', 'v7cq', 'v7release', 'v7ph',
-  ]) {
-    assert.equal(helpText.includes(term), false, `help source does not mention "${term}"`);
+  for (const term of ['release provenance', 'context quality', 'project health']) {
+    assert.equal(helpText.includes(term), true, `SW-516 help source now mentions "${term}"`);
   }
-  assert.equal(searchHelp(HELP_INDEX, 'provenance', { locale: 'en' }).total, 0, 'Help Center search for "provenance" returns zero');
+  const provenanceHits = searchHelp(HELP_INDEX, 'provenance', { locale: 'en' });
+  assert.ok(provenanceHits.total > 0, 'Help Center search for "provenance" now finds the dedicated article');
+  assert.equal(provenanceHits.results[0].articleId, 'release-provenance');
   const contextSearch = searchHelp(HELP_INDEX, 'context quality', { locale: 'en' });
-  assert.equal(JSON.stringify(HELP_SOURCE).includes('context quality'), false, 'the phrase context quality is absent even when loose term search matches');
-  assert.equal(typeof contextSearch.total, 'number');
+  assert.equal(contextSearch.results[0].articleId, 'context-quality');
+  assert.equal(searchHelp(HELP_INDEX, 'project health', { locale: 'en' }).results[0].articleId, 'project-health');
+  for (const term of ['review interval', 'v7cq', 'v7release', 'v7ph']) {
+    assert.equal(helpText.includes(term), false, `help source still does not mention "${term}"`);
+  }
 
   // All 5 new-UI rendered controls (3 w487 + 2 w478) are data-help-id-only or
   // unhooked; none has a ? trigger or aria-describedby->help relationship.
@@ -662,8 +666,10 @@ test('SW-500 new UI help — Release Provenance / Context Quality / Project Heal
   assert.equal(INVENTORY.helpUi.questionMarkHelpTriggers.some((trigger) => /v7release|v7cq|v7ph|release provenance|context quality|project health/i.test(`${trigger.action} ${trigger.label}`)), false);
   assert.equal(INVENTORY.helpUi.ariaDescribedByHelpControls, 0, 'no aria-describedby control maps to help');
 
-  // w487 findings remain: F1 (Medium docs gap) / F2 (Low reachability) open;
-  // F3 (stale inventory) resolved by SW-494; Project Health observation stays.
+  // The archived w487 findings remain as recorded in the historical audit evidence:
+  // F1 (Medium docs gap) / F2 (Low reachability) open at that snapshot; F3
+  // (stale inventory) resolved by SW-494; Project Health observation stays.
+  // SW-516 adds dedicated content after that snapshot without rewriting AUDIT.
   const finding = (id) => AUDIT.findings.find((entry) => entry.id === id);
   assert.equal(finding('SW-487-F1').severity, 'Medium');
   assert.equal(finding('SW-487-F1').status, 'OPEN');
@@ -868,6 +874,11 @@ test('SW-500 validation evidence — hashes, reproduced counts, static pins, liv
 
   // Pinned input hashes are recomputed here (not trusted from the JSON).
   // SW-507 re-pinned all seven recorded byte pins to the current actual files.
+  // SW-516 later edited docs/help/shall-help.v1.json to v1.4.0 (3 new articles), so
+  // the w500 VALIDATION evidence is now a frozen historical snapshot for that one
+  // input: its helpSourceSha256 stays the v1.3.0 hash it validated (also equal to
+  // the archived w487 AUDIT pin). The other six pins still equal current files and
+  // the SW-516 evidence records the new current digest. Nothing is rewritten here.
   const pinnedInputsByPath = [
     ['apps/local-runtime/src/v3-client.js', 'v3ClientSha256'],
     ['docs/help/shall-help.v1.json', 'helpSourceSha256'],
@@ -880,6 +891,13 @@ test('SW-500 validation evidence — hashes, reproduced counts, static pins, liv
   assert.deepEqual(VALIDATION.pinRefresh.inputs.map((input) => input.path), pinnedInputsByPath.map(([rel]) => rel));
   for (const [rel, key] of pinnedInputsByPath) {
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
+    if (key === 'helpSourceSha256') {
+      // Historical w500 snapshot pin: the source it validated was v1.3.0 (18287b96...).
+      assert.equal(VALIDATION.pinnedInputs[key], '18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753', 'w500 helpSourceSha256 stays the historical v1.3.0 pin');
+      assert.equal(VALIDATION.pinRefresh.inputs.find((input) => input.path === rel).sha256, '18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753', 'w500 pinRefresh keeps the historical v1.3.0 pin');
+      assert.notEqual(actual, VALIDATION.pinnedInputs[key], 'SW-516 edited the help source to v1.4.0 after the w500 snapshot');
+      continue;
+    }
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
     assert.equal(
       VALIDATION.pinRefresh.inputs.find((input) => input.path === rel).sha256,

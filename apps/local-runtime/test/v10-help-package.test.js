@@ -151,7 +151,7 @@ test('V10 package help payload is one deterministic validated bundle with a stat
   // Honesty is copied from the bundle/review, never self-certified.
   assert.equal(metadata.review.reviewed, false);
   assert.equal(metadata.review.pendingReview, 18);
-  assert.equal(metadata.review.pendingReviewArticles, 23);
+  assert.equal(metadata.review.pendingReviewArticles, 26);
   assert.equal(metadata.review.criticalTotal, 18);
   assert.equal(metadata.review.criticalVerified, 0);
   assert.equal(metadata.review.criticalUnreviewed, 18);
@@ -170,13 +170,13 @@ test('V10 package help payload is one deterministic validated bundle with a stat
   // Counts/assets/static metadata.
   assert.deepEqual(metadata.counts, {
     locales: 2,
-    articlesPerLocale: { ar: 23, en: 23 },
-    sectionsPerLocale: { ar: 109, en: 109 },
-    articleCount: 23,
-    localizedArticles: 46,
+    articlesPerLocale: { ar: 26, en: 26 },
+    sectionsPerLocale: { ar: 127, en: 127 },
+    articleCount: 26,
+    localizedArticles: 52,
     errorCodes: 60,
     flags: 20,
-    searchDocuments: 46,
+    searchDocuments: 52,
     assets: 0,
     screens: 27,
     actions: 80,

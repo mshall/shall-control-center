@@ -640,7 +640,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
     check('helpDialogRoleAndAriaModal', dialogMeta.role === 'dialog' && dialogMeta.ariaModal === 'true', JSON.stringify({ role: dialogMeta.role, modal: dialogMeta.ariaModal }));
     check('helpDialogAccessibleName', dialogMeta.labelText === 'Help Center' && dialogMeta.describedExists, JSON.stringify({ labelText: dialogMeta.labelText, describedBy: dialogMeta.describedBy }));
     check('focusMovedIntoDialogAndBackgroundInert', dialogMeta.activeInDialog && dialogMeta.activeId === 'v3-help-title' && dialogMeta.appInert, JSON.stringify({ active: dialogMeta.activeId, inert: dialogMeta.appInert }));
-    check('homeShowsAll23ArticlesAndNav', dialogMeta.homeArticles === 23 && dialogMeta.navItems === 23, JSON.stringify({ home: dialogMeta.homeArticles, nav: dialogMeta.navItems }));
+    check('homeShowsAll26ArticlesAndNav', dialogMeta.homeArticles === 26 && dialogMeta.navItems === 26, JSON.stringify({ home: dialogMeta.homeArticles, nav: dialogMeta.navItems }));
 
     const honesty = await page.evaluate(() => {
       const el = document.getElementById('v3-help-honesty');
@@ -730,7 +730,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
     // Clear -> home.
     await page.locator('#v3-help-search-clear').click();
     await page.waitForSelector('.help-home-article', { state: 'visible', timeout: 10000 });
-    check('clearSearchReturnsHome', (await page.locator('.help-home-article').count()) === 23);
+    check('clearSearchReturnsHome', (await page.locator('.help-home-article').count()) === 26);
 
     // --- 6. Escape closes and restores draft / selection / scroll / focus.
     await page.keyboard.press('Escape');
@@ -845,7 +845,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
       homeArticles: document.querySelectorAll('.help-home-article').length,
     }));
     evidence.rtl = { chrome: arChrome };
-    check('arabicHelpDialogIsRtlAndLocalized', arChrome.dir === 'rtl' && arChrome.lang === 'ar' && arChrome.title === 'مركز المساعدة' && arChrome.homeArticles === 23, JSON.stringify(arChrome));
+    check('arabicHelpDialogIsRtlAndLocalized', arChrome.dir === 'rtl' && arChrome.lang === 'ar' && arChrome.title === 'مركز المساعدة' && arChrome.homeArticles === 26, JSON.stringify(arChrome));
     check('arabicHonestyStillShows18PendingRedNotPackaged', arChrome.pending === '18' && /غير مُراجع/.test(arChrome.honesty) && /18/.test(arChrome.honesty) && /التغطية حمراء/.test(arChrome.honesty) && /غير مُضمَّن/.test(arChrome.honesty), arChrome.honesty.slice(0, 200));
     await page.locator('#v3-help-search').fill('ازاي أوقف الوكيل؟');
     await page.waitForSelector('[data-help-results]', { state: 'visible', timeout: 10000 });
@@ -886,7 +886,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
     });
     evidence.mobile = mobileUi;
     check('mobileDialogFitsViewportNoHorizontalOverflow', mobileUi.dialogRect.left >= 0 && mobileUi.dialogRect.right <= mobileUi.viewport.w + 1 && mobileUi.html.scrollWidth <= mobileUi.viewport.w + 1 && mobileUi.host.scrollWidth <= mobileUi.viewport.w + 1 && mobileUi.dialog.scrollWidth <= mobileUi.dialog.clientWidth + 1 && mobileUi.content.scrollWidth <= mobileUi.content.clientWidth + 1, JSON.stringify(mobileUi));
-    check('mobileNavCollapsesToHomeCategoryList', mobileUi.navDisplay === 'none' && (await page.locator('.help-home-article').count()) === 23);
+    check('mobileNavCollapsesToHomeCategoryList', mobileUi.navDisplay === 'none' && (await page.locator('.help-home-article').count()) === 26);
     await shot('help-mobile-390-rtl');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
@@ -954,7 +954,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
     await page.unroute('**/api/v1/help/**', helpRoute);
     await page.locator('[data-help-retry]').click();
     await page.waitForSelector('.help-home-article', { state: 'visible', timeout: 15000 });
-    check('retryAfter503RecoversRealBundle', (await page.locator('.help-home-article').count()) === 23);
+    check('retryAfter503RecoversRealBundle', (await page.locator('.help-home-article').count()) === 26);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
 

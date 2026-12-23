@@ -1440,7 +1440,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     const mobileFits = (m) => m.dialogRect.left >= -1 && m.dialogRect.right <= m.viewport.w + 1 && m.html.scrollWidth <= m.viewport.w + 1 && m.host.scrollWidth <= m.host.clientWidth + 1 && m.dialog.scrollWidth <= m.dialog.clientWidth + 1 && m.content.scrollWidth <= m.content.clientWidth + 1;
     check('mobile390HomeFitsViewportNoHorizontalOverflow', mobileFits(mobileHome), JSON.stringify(mobileHome),
       { group: 'mobile-overflow', severity: 'medium', category: 'reflow', title: 'Help Center has horizontal overflow at 390×844', remedy: 'Constrain the overflowing element (max-width:100%, min-width:0, overflow-wrap:anywhere) so documentElement/dialog/content scrollWidth never exceeds the 390px viewport.', detail: JSON.stringify(mobileHome.offenders || mobileHome) });
-    check('mobileNavCollapsesToHomeCategoryList', mobileHome.navDisplay === 'none' && (await page.locator('.help-home-article').count()) === 23, JSON.stringify({ nav: mobileHome.navDisplay }));
+    check('mobileNavCollapsesToHomeCategoryList', mobileHome.navDisplay === 'none' && (await page.locator('.help-home-article').count()) === 26, JSON.stringify({ nav: mobileHome.navDisplay }));
     await shot('07-mobile-390-home');
     await page.locator('#v3-help-search').fill('restore backup');
     await page.waitForSelector('[data-help-results]', { state: 'visible', timeout: 10000 });
@@ -1548,7 +1548,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     await page.unroute('**/api/v1/help/**', helpRoute);
     await page.locator('[data-help-retry]').click();
     await page.waitForSelector('.help-home-article', { state: 'visible', timeout: 15000 });
-    check('retryAfter503RecoversTheRealBundle', (await page.locator('.help-home-article').count()) === 23);
+    check('retryAfter503RecoversTheRealBundle', (await page.locator('.help-home-article').count()) === 26);
 
     // Search-route 503: accessible alert + retry recovers (role="alert" announces; focus may remain on the search input).
     const searchRoute = async (route) => {

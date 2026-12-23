@@ -428,15 +428,15 @@ test('SW-494 inventory refresh — committed 931/893/38 (95.92%, RED) at 45713ed
 // 5. Unreviewed help + missing coverage/docs, honestly
 // ---------------------------------------------------------------------------
 
-test('SW-487 honesty — help is reviewed:false with 18 critical articles pending / 0 verified, coverage RED, and neither new UI is documented in the help source', () => {
+test('SW-487 honesty — help is reviewed:false with 18 critical articles pending / 0 verified, coverage RED; the archived w487 gap snapshot stays historical and SW-516 now documents the new UIs', () => {
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(HELP_SOURCE.version, '1.3.0');
+  assert.equal(HELP_SOURCE.version, '1.4.0');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
   assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.criticalArticles, 18);
-  assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.articles, 23);
+  assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.articles, 26);
   const critical = HELP_SOURCE.articles.filter((article) => article.criticalSafety === true);
   assert.equal(critical.length, 18, '18 criticalSafety articles');
   assert.equal(critical.filter((article) => article.verifiedAt).length, 0, '0 critical articles have verifiedAt');
@@ -447,11 +447,11 @@ test('SW-487 honesty — help is reviewed:false with 18 critical articles pendin
   assert.equal(coverage.ok, false, 'help coverage gate is RED');
   assert.equal(coverage.summary.failures, 18, '18 failures');
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.equal(coverage.summary.articles.total, 23);
+  assert.equal(coverage.summary.articles.total, 26);
   assert.equal(coverage.summary.articles.critical, 18);
-  assert.equal(coverage.summary.articles.fullyLocalized, 23);
+  assert.equal(coverage.summary.articles.fullyLocalized, 26);
   // Help-source inventory counts are self-consistent (mapped) but static and
-  // explicitly not the exhaustive shipped-surface list.
+  // explicitly not the exhaustive shipped-surface list. SW-516 added content only.
   assert.equal(coverage.summary.screens.total, 27);
   assert.equal(coverage.summary.screens.mapped, 27);
   assert.equal(coverage.summary.actions.total, 80);
@@ -460,7 +460,7 @@ test('SW-487 honesty — help is reviewed:false with 18 critical articles pendin
   assert.equal(HELP_SOURCE.inventory.actions.length, 80);
   assert.match(HELP_SOURCE.inventory.scope, /not the exhaustive shipped surface list/i);
   assert.equal(/provenance|release provenance|context quality/i.test(JSON.stringify(HELP_SOURCE.inventory)), false, 'help inventory has no new-UI screen/action');
-  // The audit evidence reports the same review state, and does not self-review.
+  // The historical w487 audit evidence reports the same review state, and does not self-review.
   const status = AUDIT_EVIDENCE.helpContentReviewStatus;
   assert.equal(status.reviewed, false);
   assert.equal(status.criticalSafetyArticles, 18);
@@ -471,23 +471,51 @@ test('SW-487 honesty — help is reviewed:false with 18 critical articles pendin
   assert.equal(status.selfReviewedByThisAudit, false);
   assert.equal(status.verifiedAtSetByThisAudit, 0);
 
-  // No help article/section documents the new UIs anywhere in EN or AR.
-  const allHelpText = JSON.stringify(HELP_SOURCE).toLowerCase();
-  for (const term of ['provenance', 'release provenance', 'context quality', 'review interval', 'correction suggestion', 'correction route', 'v7/release', 'v7/context', 'v7cq', 'v7release']) {
-    assert.equal(allHelpText.includes(term), false, `help source does not mention "${term}"`);
-  }
-  const provenanceHits = searchHelp(HELP_INDEX, 'provenance', { locale: 'en' });
-  assert.equal(provenanceHits.total, 0, 'Help Center search for "provenance" returns zero results');
-  // The only mapped anchor is generic: the diagnostics recovery section does
-  // not mention Release Provenance or Context Quality.
-  const entry = HELP_EXTRA_ENTRIES['diagnostics.check'];
-  const section = getHelpArticle(HELP_INDEX, entry.slug, 'en').body.find((body) => body.id === entry.anchor);
-  assert.equal(/release provenance|context quality|provenance/i.test(section.text), false, 'diagnostics.recovery section does not document the new UIs');
-  assert.equal(/provenance|release provenance|context quality/i.test(entry.en.answer), false, 'diagnostics.check answer does not document the new UIs');
-  // So the audit records exactly the honest finding: real anchor, no feature docs.
+  // The archived w487 audit snapshot recorded the pre-content gap (F1 OPEN,
+  // 0 articles documenting the new UIs). It stays historical and is not
+  // rewritten; SW-516 adds dedicated EN+AR content after that snapshot.
   assert.equal(AUDIT_EVIDENCE.articleCoverageGap.genericAnchorOnly, true);
   assert.equal(AUDIT_EVIDENCE.articleCoverageGap.articleSectionsDocumentingReleaseProvenanceOrContextQuality, 0);
   assert.ok(AUDIT_EVIDENCE.findings.some((f) => f.id === 'SW-487-F1' && f.status === 'OPEN' && /no Help Center article/i.test(f.title)));
+
+  const helpText = JSON.stringify(HELP_SOURCE).toLowerCase();
+  for (const term of ['release provenance', 'context quality', 'project health']) {
+    assert.equal(helpText.includes(term), true, `SW-516 help source now mentions "${term}"`);
+  }
+  const provenanceHits = searchHelp(HELP_INDEX, 'provenance', { locale: 'en' });
+  assert.ok(provenanceHits.total > 0, 'Help Center search for "provenance" finds the dedicated article');
+  assert.equal(provenanceHits.results[0].articleId, 'release-provenance');
+  assert.equal(searchHelp(HELP_INDEX, 'context quality', { locale: 'en' }).results[0].articleId, 'context-quality');
+  assert.equal(searchHelp(HELP_INDEX, 'project health', { locale: 'en' }).results[0].articleId, 'project-health');
+  for (const id of ['release-provenance', 'context-quality', 'project-health']) {
+    const article = HELP_SOURCE.articles.find((entry) => entry.id === id);
+    assert.ok(article, `${id} article exists`);
+    assert.equal(article.criticalSafety, false, `${id} is non-critical documentation`);
+    assert.equal(article.verifiedAt, null, `${id} stays unreviewed`);
+    assert.equal(article.sourceStatus, 'baseline-authored-unreviewed', `${id} sourceStatus`);
+    assert.deepEqual(Object.keys(article.locales).sort(), ['ar', 'en'], `${id} is EN+AR`);
+  }
+  // Dedicated content covers the SW-487-F1 claims in EN and AR.
+  const articleText = (id) => JSON.stringify(HELP_SOURCE.articles.find((entry) => entry.id === id)).toLowerCase();
+  for (const term of ['source checkout', 'unknown', 'verified:false', 'can never be verified', '/api/v1/v7/release/provenance', 'remedies', 'limitations']) {
+    assert.ok(articleText('release-provenance').includes(term), `Release Provenance content covers "${term}"`);
+  }
+  for (const term of ['persisted', 'read-only', 'currentrequirements', 'not observed', 'auto-apply', 'correctionid', 'requiresowneraction', 'autoapply']) {
+    assert.ok(articleText('context-quality').includes(term), `Context Quality content covers "${term}"`);
+  }
+  for (const term of ['project picker', 'read-only', 'unknown is not healthy', 'never repairs', 'dimensions', 'dependencies', 'coverage', 'security']) {
+    assert.ok(articleText('project-health').includes(term), `Project Health content covers "${term}"`);
+  }
+  assert.deepEqual(HELP_SOURCE.articles.find((entry) => entry.id === 'release-provenance').anchors, ['what', 'read', 'statuses', 'checks', 'remedies', 'limits']);
+  assert.deepEqual(HELP_SOURCE.articles.find((entry) => entry.id === 'context-quality').anchors, ['what', 'read', 'report', 'current-requirements', 'corrections', 'limits']);
+  assert.deepEqual(HELP_SOURCE.articles.find((entry) => entry.id === 'project-health').anchors, ['what', 'read', 'report', 'dimensions', 'actions', 'limits']);
+  assert.equal((JSON.stringify(HELP_SOURCE).match(/https?:\/\//g) || []).length, 0, 'new help content adds no external URL');
+  // The contextual diagnostics entry is unchanged and still generic: SW-516 did
+  // not edit v3-client.js hooks or add a contextual entry (parallel w515 owns it).
+  const entry = HELP_EXTRA_ENTRIES['diagnostics.check'];
+  const section = getHelpArticle(HELP_INDEX, entry.slug, 'en').body.find((body) => body.id === entry.anchor);
+  assert.equal(/release provenance|context quality/i.test(section.text), false, 'diagnostics.recovery section still does not document the new UIs');
+  assert.equal(/provenance|release provenance|context quality/i.test(entry.en.answer), false, 'diagnostics.check answer stays generic');
 });
 
 // ---------------------------------------------------------------------------
