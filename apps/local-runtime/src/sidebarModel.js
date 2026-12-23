@@ -704,6 +704,11 @@ export function createSidebarModel(input = {}) {
   const route = normalizeRouteShape(input.route);
   const preferences = normalizeSidebarPreferences(input.preferences);
   const locale = normalizeSidebarLocale(input.locale);
+  // V7-A1-06: an explicitly supplied list of enabled modes gates the mode rows.
+  // Absent input means "all three" (unchanged V6.5 behaviour).
+  const enabledModes = Array.isArray(input.enabledModes)
+    ? SIDEBAR_MODES.map((mode) => mode.experience).filter((id) => input.enabledModes.includes(id))
+    : null;
 
   let viewport = input.viewport;
   if (viewport !== 'mobile' && viewport !== 'desktop') {
@@ -811,6 +816,7 @@ export function createSidebarModel(input = {}) {
         conversationId: null,
         folderId: null,
       });
+      const modeEnabled = enabledModes === null ? true : enabledModes.includes(mode.experience);
       return {
         ...baseEntry(`mode:${mode.id}`, 'modes', 'mode', mode.label, mode.accessibleLabel),
         description: mode.description,
@@ -819,6 +825,9 @@ export function createSidebarModel(input = {}) {
         current: route.experience === mode.experience,
         route: target,
         action: { type: 'switchExperience', experience: mode.experience, source: 'sidebar' },
+        enabled: modeEnabled,
+        disabled: !modeEnabled,
+        focusable: modeEnabled,
         showLabel: showLabels,
       };
     });
@@ -1138,6 +1147,19 @@ export function createSidebarModel(input = {}) {
     activeIds,
     activeCount: activeIds.length,
   };
+  // V7-A1-06: the unified workspace tree is optional and additive. A caller
+  // that already built it with createWorkspaceTreeModel() passes it as
+  // `input.workspaceTree`; this pure module never imports a second helper (the
+  // existing purity contract keeps exactly one import). The pane key is
+  // echoed back as `windowId` so the shell can address per-pane state.
+  if (isRecord(input.workspaceTree)) {
+    model.workspaceTree = input.workspaceTree;
+    model.windowId = (typeof input.windowId === 'string' && input.windowId.trim())
+      ? input.windowId.trim()
+      : (typeof input.workspaceTree.windowId === 'string' ? input.workspaceTree.windowId : 'main');
+  } else if (typeof input.windowId === 'string' && input.windowId.trim()) {
+    model.windowId = input.windowId.trim();
+  }
   return locale === 'ar' ? localizeSidebarModel(model, 'ar') : deepFreeze(model);
 }
 
