@@ -1,65 +1,112 @@
-# V10 H08 / H04 — rendered UI help-hook inventory (baseline)
+# V10 H08 / H04 — rendered UI help-hook inventory (SW-494 refreshed baseline)
 
-> **Status:** BUILT · FIXTURE_TESTED (opt-in real Chromium against a temp runtime; baseline **RED**) · **Scope:** 1 new test + 1 new handoff + evidence JSON + 20 screenshots only — **no source edits** · **Impact:** Medium (H08 evidence, H04 baseline)
+> **Status:** BUILT · FIXTURE_TESTED (opt-in real Chromium against a temp runtime) · **H08 coverage gate RED** — 931 rendered controls, 893 hooked, 38 missing (95.92%)
 >
-> **Branch:** `swarm/v10-h08-ui-help-inventory` · **Worktree:** `.worktrees/worker-303-help-ui-inventory` · **Base:** `9d05ae9` (`9d05ae90e17e94c3a0130282b73420cdce9400e3`)
-> **Timeline:** tree `tree-5b69afa374319480` · tasks **SW-303 / H08 / H04** · **Worker:** `w303-help-ui-inventory`
-> **As of:** 2026-12-23 (Asia/Dubai)
+> **Branch:** `swarm/v7-help-h08-inventory-refresh` · **Worktree:** `.worktrees/worker-494-help-inventory-refresh` · **Base:** `45713ed29af494745421139b5b5a51ef60045431` (`45713ed2`)
+> **Task:** SW-494 / H08 (refresh of SW-388 H04/H08 inventory; original harness w303) · **Timeline:** `tree-5b69afa374319480` · **Worker:** `w494-help-inventory-refresh`
+> **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · Headless Chromium 161.0.8219.4
 
-**Read first:** `docs/implementation/V7_1_AUTHORITATIVE_CROSSWALK.md` §16 (H01–H08), the w292 handoff `docs/implementation/workstreams/v10-help-core.md`, the loopback-IdP pattern in `apps/local-runtime/test/v64-auth-ui-reload.test.js`, and the existing opt-in Playwright temp-runtime harnesses.
+This file describes the **current** H08 rendered-UI help-hook inventory produced by the w303 opt-in Chromium harness, last refreshed at `45713ed2` (after the w487 audit and the w478 Project Health UI merged). It supersedes the w303 baseline (824 controls / 0 hooks), w330/w338/w351/w388 snapshots, and the stale counts previously quoted here. The full machine evidence is `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json`; the w487 audit narrative is `v7-help-new-ui-anchors-audit.md`; the refresh handoff is `v7-help-h08-inventory-refresh.md`.
 
-This change **does not touch application source** (`app.js`, `v3-client.js`, routes, `src/index.js`, manifests or other tests). It adds an opt-in browser inventory and its honest baseline evidence.
+**No application source, no help content, no help review state was changed by the refresh.** The inventory is evidence, not a claim that help coverage is complete or reviewed.
 
 ---
 
-## 1. What this proves (and what it does not)
+## 1. Current inventory at a glance
 
-The fresh owner runtime renders **74 main/shell/settings/dialog surfaces containing 824 visible DOM controls**, and **none of them has a stable help hook**:
-
-| Measure at this commit | Count |
+| Measure | Count |
 |---|---:|
 | Rendered surfaces enumerated | **74** |
-| Surfaces with ≥1 rendered control | 72 |
-| Rendered visible controls | **824** |
-| Controls with `data-help-id` (self or ancestor) | **0** |
+| Surfaces with ≥1 rendered control | **73** |
+| Rendered visible controls | **931** |
+| Controls with `data-help-id` (self or ancestor) | **893** |
 | Controls with `aria-describedby` → an element carrying `data-help-id` | **0** |
-| **Help-hook coverage** | **0 / 824 = 0%** |
-| **Missing help hooks** | **824** |
-| Surfaces with any help hook | **0** |
-| `?` help triggers (rendered controls named `?`/`Help`) | **0** |
-| UI Help Center navigation candidates | **0** |
-| `data-help-id` occurrences in the five inspected client source files | **0** |
-| Rendered controls flagged `consequential` (heuristic) | 89 |
-| Rendered controls `disabled` | 19 |
+| **Help-hook coverage** | **893 / 931 = 95.92%** |
+| **Missing help hooks** | **38** |
+| Surfaces with any help hook | **69** |
+| `?` help triggers (rendered controls named `?`/`Help`) | **98** |
+| `data-help-id` elements in the final DOM | **384** |
+| Controlled `aria-describedby` controls / → help | **9 / 0** |
+| `data-help-id` occurrences in the five inspected client source files | **12** |
+| Rendered controls flagged `consequential` (heuristic) | **155** |
+| Rendered controls `disabled` | **19** |
+| **Status** | **RED** (`ok:false`) |
 
-**Baseline gate: `RED` (`ok=false`)** because every one of the 824 rendered controls is missing a help hook. Every surface is in `counts.missingHelpHookSurfaceIds` (the exact list of missing surfaces). This matches the H08 requirement to fail missing mappings; it is an **inventory**, not a claim that help exists.
+**Gate:** RED because 38 rendered controls remain unhooked (`893 + 38 = 931`). They are listed by surface in `counts.missingHelpHookSurfaceIds` and `counts.missingBySurface`. This is a deliberate partial coverage state: no blanket container-level `data-help-id` was added to game the gate.
 
-There is **no Help Center UI to open** at `9d05ae9`:
+### Missing 38 by surface
 
-- no visible control or link is named Help Center / Help Centre / مركز المساعدة;
-- no sidebar entry, view, settings group or dialog performs Help Center navigation;
-- no `data-help-id` exists in the live DOM or in the inspected client source;
-- no `?` help trigger exists (no control with accessible name/title `?` or `Help`);
-- the only help-worded copy found is the **signed-out/local** "Help & connection diagnostics" dialog (`data-auth-action="help"`), which is a connection-diagnostics dialog rather than a Help Center and is outside this signed-in owner inventory.
+| Surface | Missing |
+|---|---:|
+| `settings:appearance` | 10 |
+| `settings:themes` | 9 |
+| `settings:nav` | 4 |
+| `shell:header` | 3 |
+| `settings:experience-mode` | 3 |
+| `settings:canonical-index` | 3 |
+| `sidebar` | 2 |
+| `settings:account` | 1 |
+| `settings:v7-controls` | **1** (w478 Project Health Project `<select>`, `data-v7ph-project`) |
+| `settings:canonical-registry` | 1 |
+| `dialog:account-menu` | 1 |
+| **Total** | **38** |
 
-**Not claimed:** no UI help was built, no help article was wired, and no real user/project/model data was used.
+All 38 are routine low-risk with no honest help-source anchor; no disabled/consequential real side-effect control is left unhooked (9 remaining carry the verb-based `consequential` heuristic, all local appearance/theme preferences or the legacy migration-rollback link). `settings:build` has no missing hook.
+
+### What changed in the SW-494 refresh (base `45713ed2`)
+
+w478 Project Health added 2 rendered controls in `settings:v7-controls`:
+
+| Control | Action | Hook |
+|---|---|---|
+| “Check Project Health” button (`#v3-v7-project-health-refresh`) | `data-v7ph-refresh` | `helpId: diagnostics.check`, `helpHookKind: data-help-id`, `helpHookVia: self` |
+| Project `<select>` (`#v3-v7-project-health-project`) | `data-v7ph-project` | **unhooked**; `aria-describedby` → `v3-v7-project-health-note` (read-only note, not help) |
+
+So +2 controls / +1 hooked / +1 missing from w478; the remaining +1 total / +1 hooked (and 97→98 `?`) is the documented ±1 fixture plugin-health variance. History:
+
+| Snapshot | Surfaces | Controls | Hooked | Missing | Coverage | `?` | Status |
+|---|---:|---:|---:|---:|---:|---:|---|
+| w303 baseline (`9d05ae9`) | 74 | 824 | 0 | 824 | 0% | 0 | RED |
+| w330 post-wiring | — | 844 | 27 | 817 | 3.2% | 17 | RED |
+| w338 expansion | — | 915 | 689 | 226 | 75.3% | 88 | RED |
+| w351 remaining | 74 | 924 | 887 | 37 | 96.0% | 97 | RED |
+| w388 Stop Control Help (`13b44d5`) | 74 | 925 | 888 | 37 | 96.00% | 97 | RED |
+| w487 rerun (`3dd1b201`) | 74 | 928 | 891 | 37 | 96.01% | 97 | RED |
+| **SW-494 refresh (`45713ed2`)** | **74** | **931** | **893** | **38** | **95.92%** | **98** | **RED** |
 
 ---
 
-## 2. Scope files (new files only)
+## 2. Current source hook table (static)
+
+- `HELP_HOOK_SPECS` (original): **18** specs / **15** distinct helpIds.
+- `HELP_HOOK_SPECS_EXPANDED`: **261** specs / **261** unique selectors / **58** trigger specs / **117** distinct helpIds (w487 had 260; w478 adds the single data-only `{ selector: '[data-v7ph-refresh]', helpId: 'diagnostics.check' }`).
+- All 117 distinct helpIds resolve to a real contextual entry with EN+AR and a real source anchor (independent w487 sweep).
+- The w487-audited controls (Release Provenance open/check, Context Quality check) and the w478 Project Health check button all map to the generic `diagnostics.check` → `errors-troubleshooting#recovery`; no dedicated contextual entries exist for those features. Project Health's Project `<select>` is not hooked.
+
+**Help content status (unchanged, honest):** help source `reviewed:false`, `sourceStatus: baseline-authored-unreviewed`, v1.3.0; 23 articles / 18 criticalSafety; **0** verified (`verifiedAt` null for all); `checkHelpCoverage` ok:false with 18 `missing-critical-verification` failures; benchmark `reviewed:false`; not release ready. The SW-494 refresh performed no content review. **SW-487-F1 (Medium, missing dedicated Release Provenance / Context Quality help content) and SW-487-F2 (Low, data-help-id-only / no `?` triggers) stay OPEN**; SW-487-F3 (stale inventory) is RESOLVED by this refresh.
+
+---
+
+## 3. Scope files (SW-494 refresh — docs/evidence/tests only)
 
 | File | Change |
 |---|---|
-| `apps/local-runtime/test/v10-h08-help-ui-inventory.test.js` | NEW — always-on pure classifier negative control + **opt-in** (`SHALL_V10_HELP_UI_INVENTORY=1`) live Chromium inventory. Default run skips the live test. |
-| `docs/implementation/workstreams/v10-h08-help-ui-inventory.md` | NEW — this handoff / baseline / limits. |
-| `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json` | NEW — full machine-readable inventory (824 items), coverage counts, gaps, negative controls, environment, checks, limits. No secrets. |
-| `reports/screenshots/v10-help-ui-inventory-01-…-20-….png` | NEW (20) — synthetic-project screenshots of the main surfaces, key Settings V7 groups and key consequential dialogs. |
+| `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json` | Re-run/committed at `45713ed2`: 931/893/38, 95.92%, RED; metadata → SW-494 / w494 / branch / base; 38 missing; Project Health rows included. |
+| `apps/local-runtime/test/v10-h08-help-ui-inventory.test.js` | Metadata → SW-494; Project Health assertions (2 controls, button self-hooked, select unhooked, note-only aria-describedby); SW-494 limit note. Floors unchanged. |
+| `apps/local-runtime/test/v10-help-hooks-remaining.test.js` | Counts/metadata → 931/893/38; variance ranges 930–931 / 892–893, `?` 97–98; remaining 38; allowed-missing adds `data-v7ph-project`; opt-in cross-checks updated. |
+| `apps/local-runtime/test/v10-help-hooks-expansion.test.js` | 2 metadata pins (worker/task) → w494 / SW-494. |
+| `apps/local-runtime/test/v10-h05-accessibility-audit.test.js` | H08 cross-check constants → 931/893/38/95.92%. |
+| `apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js` | Static pins → 261/261 (+ Project Health spec assertion); inventory test → refreshed 931/893/38; prior 928 snapshot as history; F3 resolved. |
+| `reports/evidence/v7-help-new-ui-anchors-audit-2026-12-23.json` | Refreshed counts/hashes/inventory block; `refreshedBy`; F3 resolved; F1/F2 OPEN; review state unchanged. |
+| `docs/implementation/workstreams/v10-h08-help-ui-inventory.md` | This file — rewritten to the current refreshed inventory (history in §1). |
+| `docs/implementation/workstreams/v7-help-new-ui-anchors-audit.md` | w487 audit doc updated to refreshed counts/static pins and F3 resolution. |
+| `docs/implementation/workstreams/v7-help-h08-inventory-refresh.md` | NEW — refresh handoff. |
 
-No other path was edited. No source file, migration, manifest or shared doc was modified. No merge/push.
+Not changed: `apps/local-runtime/src/**`, `docs/help/**`, routes, manifests, migrations, screenshots, any product source or help content. No merge/push.
 
 ---
 
-## 3. Live harness — real Chromium, temp runtime, loopback IdP owner sign-in
+## 4. Live harness — real Chromium, temp runtime, loopback IdP owner sign-in
 
 Run with `SHALL_V10_HELP_UI_INVENTORY=1` (otherwise the live test is skipped with an explicit opt-in reason):
 
@@ -67,165 +114,100 @@ Run with `SHALL_V10_HELP_UI_INVENTORY=1` (otherwise the live test is skipped wit
 SHALL_V10_HELP_UI_INVENTORY=1 \
 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core \
 SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json \
-SHALL_V10_HELP_UI_INVENTORY_SCREENSHOT_DIR=reports/screenshots \
 node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js
 ```
 
-What the live test actually does:
+What the live test does (unchanged from w303):
 
 1. Clears the inherited `SHALL_*` environment for the run (restores it in `finally`) and creates a fresh temp directory.
 2. Starts the gated **loopback test IdP** (`SHALL_TEST_ONLY_IDP=1`, `SHALL_AUTH_TEST_IDP=1`, `SHALL_AUTH_TEST_DATA=1`) with one synthetic owner subject — real Google is never contacted.
 3. Starts the **real local runtime** (`createApp`) on a dynamic loopback port with a **temp SQLite file** (real migrations), a **temp dataDir**, scheduler off, and the IdP seam.
 4. Links the owner subject through `AccountMigrationService`, then inserts **one synthetic project** in the temp DB.
-5. Launches **real headless Chromium 161.0.8219.4** at 1440×900 (light) and signs the owner in through the **real landing → Sign in with Google → loopback IdP → callback → `/v3`** flow. `/api/v1/auth/me` confirms `org_owner` and the synthetic email; the session cookie is HttpOnly.
-6. Seeds **one synthetic goal** (activated) and **one queued prompt** through same-origin fetch using the signed-in owner cookie. The prompt stays queued because the scheduler is off in this fixture.
-7. Loads `/v3?workspaceId=…&projectId=…&experience=chat&view=chat` and inventories the DOM.
+5. Launches real headless Chromium (161.0.8219.4, 1440×900, light) and signs the owner in through the real landing → Sign in with Google → loopback IdP → callback → `/v3` flow.
+6. Seeds **one synthetic goal** (activated) and **one queued prompt** through same-origin fetch using the signed-in owner cookie (scheduler off keeps the prompt queued).
+7. Loads `/v3?workspaceId=…&projectId=…&experience=chat&view=chat` and inventories the DOM, then discovers/navigates the other surfaces.
 
-Evidence run: `startedAt=2026-12-22T23:00:33.483Z`, `finishedAt=2026-12-22T23:01:33.587Z`, port 55623, temp data only. This is an **automatic DOM inventory**, not a screenshot-only or docs-list-only check.
+**SW-494 evidence run:** `startedAt=2026-12-23T06:39:04.687Z`, `finishedAt=2026-12-23T06:39:53.347Z`, dynamic port 61687, temp data only, loopback IdP only. This is an **automatic DOM inventory**, not a screenshot-only or docs-list-only check.
 
 ### How the DOM is enumerated
 
 For every surface root, Chromium evaluates the rendered interactive selector:
 `button, a[href], input, select, textarea, summary, [role=button|tab|switch|menuitem|checkbox|radio|combobox|textbox|link], [onclick], label:has(input[type=file]), [contenteditable=true]`.
 
-An element is included only if it has a non-zero rendered box (`getBoundingClientRect`) and is not `display:none` / `visibility:hidden` / `[hidden]`. Each record stores:
+An element is included only if it has a non-zero rendered box (`getBoundingClientRect`) and is not `display:none` / `visibility:hidden` / `[hidden]`. Each record stores label, role, action (stable `data-*` / id / name), `helpId` (`data-help-id` on itself or nearest ancestor, else null), `consequential` (heuristic), `disabled`, and provenance (tag, ids, aria-label, title, name, class, href, data attributes, `aria-describedby`, `helpHookKind`, `helpHookVia`, `ariaDescribedByHelpIds`).
 
-- **label** — accessible-name approximation in DOM order (`aria-label`, `aria-labelledby` target text, label/placeholder, innerText, title, id)
-- **role** — explicit `role`, otherwise derived from tag/input type
-- **action** — stable action identity from a `data-*` attribute, else `id` / `name`
-- **helpId** — `data-help-id` on the element or nearest ancestor, else `null`
-- **consequential** — heuristic flag (danger/destructive class, or a side-effect verb in label/action/id)
-- **disabled** — HTML `disabled` or `aria-disabled="true"`
-- provenance: `tag`, `elementId`, `ariaLabel`, `title`, `name`, `className`, `href`, `dataAttributes`, `ariaDescribedBy`, `helpHookKind`, `helpHookVia`, `consequentialSignals`, `ariaDescribedByHelpIds`
-
-**Help-hook rule (strict):** a control counts only when it (or an ancestor) has a non-empty `data-help-id`, or `aria-describedby` references a target that (or whose ancestor) has `data-help-id`. A plain inline hint whose id happens to contain "help" is **not** counted. Four rendered controls have `aria-describedby` to inline hints/status (`shall-pd-count`, `v3-settings-search-status`, `v3-updates-card-check-hint`, `v3-v7data-passphrase-help`); **0** point at help content. Example: the V7 Data backup passphrase field references `v3-v7data-passphrase-help` ("At least 12 characters …"), which is a form hint, not a help article, and is recorded as `helpHookKind: null`.
-
-`consequential` is deliberately labelled a **heuristic** in the evidence; e.g. it flags real rendered controls `Confirm and request this stop`, `Delete goal`, `Delete from queue`, `Sign out everywhere`, `Archive…`, `Reset`, queue `Delete` and `Send now`. It is not presented as a semantic proof of impact.
+**Help-hook rule (strict):** a control counts only when it (or an ancestor) has a non-empty `data-help-id`, or `aria-describedby` references a target that (or whose ancestor) has `data-help-id`. A plain inline hint whose id happens to contain "help" is **not** counted. In the refreshed run, **9** controls carry `aria-describedby` and **0** point at help content (the Project Health select/button reference `v3-v7-project-health-note`, a read-only note). `consequential` is a heuristic flag, not a semantic proof.
 
 ---
 
-## 4. Surface coverage — derived from the DOM, not from a docs list
+## 5. Surface coverage — derived from the DOM, not from a docs list
 
-Surface IDs are assigned by the inventory after navigating/discovering the real DOM. The full item list (824) and per-surface counts are in `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json`.
+Surface IDs are assigned by the inventory after navigating/discovering the real DOM. The full item list (931) and per-surface counts are in `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json`.
 
 | Kind | Surfaces | Visible controls | Consequential | Disabled | With help hook |
 |---|---:|---:|---:|---:|---:|
-| shell | 4 | 49 | 4 | 0 | 0 |
-| view | 25 | 375 | 12 | 3 | 0 |
-| settings | 28 | 300 | 44 | 14 | 0 |
-| dialog | 16 | 87 | 29 | 2 | 0 |
-| inline | 1 | 13 | 0 | 0 | 0 |
-| **Total** | **74** | **824** | **89** | **19** | **0** |
+| shell | 4 | 59 | 7 | 0 | 54 |
+| view | 25 | 413 | 50 | 3 | 413 |
+| settings | 28 | 347 | 60 | 14 | 315 |
+| dialog | 16 | 99 | 38 | 2 | 98 |
+| inline | 1 | 13 | 0 | 0 | 13 |
+| **Total** | **74** | **931** | **155** | **19** | **893** |
 
-### Shell (4)
-
-`sidebar` (31), `shell:header` (6), `shell:composer` (7), `shell:queue-tray` (5).
-
-### Views — 25 surfaces, discovered by clicking the unified sidebar
-
-- **Modes:** `view:chat`, `view:code`, `view:game`.
-- **Code mode views (DOM-discovered after entering Code):** `view:code-files`, `view:code-changes`, `view:code-tests`.
-- **Game Studio mode views (DOM-discovered after entering Game Studio):** `view:game-overview`, `view:game-gdd`, `view:game-assets`, `view:game-builds`, `view:game-play`, `view:game-workforce`.
-- **Work:** `view:goals`, `view:queue`, `view:backlog`, `view:progress`, `view:actions` (rendered title **Action Required**; the approvals surface).
-- **Tools:** `view:agents`, `view:automations`, `view:knowledge`, `view:artifacts`, and the four real **Plugins tab surfaces** — `view:plugins:discover` (139 controls), `view:plugins:health` (138, **Plugin Health Center**), `view:plugins:connections` (13), `view:plugins:installed` (5).
-
-All 25 view surfaces are in `counts.missingHelpHookSurfaceIds`. Key examples: `view:plugins:health` has 138 rendered controls and 0 help hooks; `view:backlog` 16; `view:progress` 13; `view:goals` 6; `view:actions` 1.
-
-### Settings — 28 surfaces, all 26 discovered nav destinations + nav/index/registry
-
-`settings:nav` (27; includes the settings search and all 26 nav buttons) plus 25 rendered card surfaces:
-`account` (10), `workspace` (2), `experience-mode` (3), `language` (2), `appearance` (10), `themes` (9), `plugins` (3), `system-permissions` (14), `permissions` **(0 rendered controls — text-only)**, `sharing` (20), `capture` (1), `privacy` (1), `local-models` (16), `owner-report` (1), `updates` (5), `trust` (1), `diagnostics` (2), `build` (1), `mode-guide` **(0 rendered controls — text-only)**, and the **V7 groups**:
-`v7-controls` (15), `v7-data` (38), `v7-mission` (20), `schedules` (27), `remote-control` (17), `v7-routing` (39).
-Plus `settings:canonical-index` (15) and `settings:canonical-registry` (1, opened via its `<details>` summary).
-
-- The DOM-discovered settings nav has **26** entries. The **`install`** destination exists as a nav button but its card is **hidden** in this fixture (no install prompt / `pwaInstallPrompt`), so it contributed no rendered controls and is recorded in `checks.settingsHiddenTargets` rather than silently counted.
-- All 26 nav entries were clicked and the focused card was resolved from **`document.activeElement`'s `data-settings-section` / `data-settings-card`**, not from a hard-coded id list.
-- After the per-card collection, a **leftover check** (`checks.settingsLeftoverRenderedControls: []`) proves every visible `#v3-view` interactive is covered by one of the settings surfaces. (This caught a selector-scoping bug during development; the fix is in the final test.)
-
-### Dialogs opened (16 dialog + 1 inline surface) — **never confirmed**
-
-| Surface | Controls | Opening route (cancelled) |
-|---|---:|---|
-| `dialog:account-menu` | 8 | account button |
-| `dialog:sessions` | 3 | account menu → Manage sessions & devices |
-| `dialog:emergency` | 8 | account menu → Emergency controls (before choosing a control; disabled scope/id present) |
-| `dialog:emergency-review` | 5 | choose **Pause All Authorized Jobs**, click **Review stop request…** — **Confirm and request this stop is NOT clicked** |
-| `dialog:goal-detail` | 13 | Goals → Open goal |
-| `dialog:goal-history` | 4 | Goal detail → History |
-| `dialog:goal-progress` | 2 | Goal detail → Progress & proof |
-| `dialog:goal-edit` | 8 | Goal detail → Edit |
-| `dialog:goal-workflow` | 3 | Goal detail → Start verification… |
-| `dialog:goal-delete` | 2 | Goal detail → Delete goal (confirm captured, **not** clicked) |
-| `dialog:goal-archive` | 3 | Goals → Archive… (confirm captured, **not** clicked) |
-| `dialog:goal-new` | 8 | Goals → New goal |
-| `dialog:queue-delete` | 2 | composer queue tray → Delete (confirm captured, **not** clicked) |
-| `inline:queue-edit` | 13 | composer queue tray → Edit (inline editor; cancelled) |
-| `dialog:diagnose` | 1 | Settings trust → Diagnose Shall |
-| `dialog:runtime-diagnostics` | 14 | Settings diagnostics → Open runtime diagnostics |
-| `dialog:safe-repairs` | 3 | Settings diagnostics → Review safe repairs… |
-
-After all dialogs were opened and cancelled, the temp DB still had the synthetic goal `active` and the synthetic prompt `queued` (`checks.seededGoalStateAfterDialogInventory`, `checks.seededPromptStatusAfterDialogInventory`), confirming no consequential action was confirmed.
-
-**Not covered:** the client has many more dialogs (e.g. plugin install detail, schedules, remote pairing, sharing, artifact editors, capture consent). This inventory is bounded to the listed main surfaces and dialogs and does not claim exhaustive dialog coverage.
+- **Shell (4):** `sidebar`, `shell:header`, `shell:composer`, `shell:queue-tray`.
+- **Views (25):** modes `view:chat`, `view:code`, `view:game`; code views `view:code-files`, `view:code-changes`, `view:code-tests`; game studio views (`game-overview`, `game-gdd`, `game-assets`, `game-builds`, `game-play`, `game-workforce`); Work (`goals`, `queue`, `backlog`, `progress`, `actions`); Tools (`agents`, `automations`, `knowledge`, `artifacts`) and the 4 Plugins tabs (`discover` 176, `health` 138, `connections` 13, `installed` 5).
+- **Settings (28):** the 26 nav destinations' rendered cards plus `settings:nav`, `settings:canonical-index`, `settings:canonical-registry`. The `install` destination exists as a nav button but its card is hidden in this fixture (recorded in `checks.settingsHiddenTargets`, not counted).
+- **Dialogs/inline (17):** the bounded, non-mutating dialog set opened and cancelled by the harness (account menu, sessions, emergency + review, goal detail/history/progress/edit/workflow/delete/archive/new, queue delete, inline queue edit, diagnose, runtime diagnostics, safe repairs). Never confirms a destructive action; the seeded goal stays `active` and the prompt stays `queued`.
+- **Not covered:** the client's other dialogs (plugin install detail, schedules, remote pairing, sharing, artifact editors, capture consent, …) and the loaded-state report disclosures of Release Provenance / Context Quality / Project Health (they only render after an explicit owner click; the inventory never clicks them).
 
 ---
 
-## 5. Negative control — the detector is not vacuous
+## 6. Negative control — the detector is not vacuous
 
-1. **Always-on pure test** (`V10 H08 UI help hooks — pure negative control…`, runs in the default suite):
-   - a synthetic `Delete from queue` button with `aria-describedby="inline-hint"` pointing to a **non-help** element yields `helpId=null`, `helpHookKind=null`, and `computeCoverage([...]).status='RED'`, `missingHelpHooks=1`, `missingHelpHookSurfaceIds=['synthetic:dialog']`;
-   - adding a synthetic `data-help-id` flips that one record to `data-help-id` and the count to 1 (still RED when another missing record remains), and an all-hooked fixture becomes GREEN;
-   - an `aria-describedby` target carrying `data-help-id` is the second valid hook shape; an ancestor `data-help-id` is recorded with `helpHookVia='ancestor'`;
-   - a danger class + delete action is flagged `consequential`.
-2. **Live negative control** in the Chromium run:
-   - baseline: **824 total / 0 hooked / 824 missing / RED**;
-   - clone one real missing record and give it a synthetic `data-help-id`: **1 hooked / 823 missing / still RED**;
-   - hook every cloned record: **824 / 0 missing / GREEN**.
-   The result is in `evidence.negativeControl`.
+1. **Always-on pure test** (`V10 H08 UI help hooks — pure negative control proves missing hooks are detected`, default suite): a synthetic `Delete from queue` button with `aria-describedby="inline-hint"` → a non-help element yields `helpId=null`, `status='RED'`; adding a synthetic `data-help-id` flips that record; an all-hooked fixture becomes GREEN; ancestor `data-help-id` and `aria-describedby`→help are the two other valid hook shapes.
+2. **Live negative control** in the Chromium run: baseline **931 total / 893 hooked / 38 missing / RED**; clone one real missing record + synthetic `data-help-id` → **894 hooked / 37 missing / still RED**; hook every cloned record → **931 / 0 missing / GREEN**. Recorded in `evidence.negativeControl`.
 
-The live run also asserts all required fields on all 824 items, zero **uncaught page errors**, all 74 surfaces, ≥25 views, ≥28 settings surfaces, ≥12 dialogs, the Plugin Health Center, and the emergency/goal/queue confirm dialogs.
+The live run asserts all required fields on all 931 items, zero uncaught page errors, all 74 surfaces, the required view/settings/dialog presence, `settingsLeftoverRenderedControls: []`, and the Project Health 2-control shape.
 
 ---
 
-## 6. Evidence summary & limits
+## 7. Evidence summary & limits
 
-Evidence: `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json` (schema `shall.evidence.v1`; inventory schema `shall.v10.help-ui-inventory.v1`; 74 surfaces; 824 items).
+Evidence: `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json` (schema `shall.evidence.v1`; inventory schema `shall.v10.help-ui-inventory.v1`; 74 surfaces; 931 items). Key blocks: `counts`, `inventory.items`, `inventory.surfaces`, `inventory.coverage`, `helpUi`, `negativeControl`, `checks`, `sourceScan`, `diagnostics`, `limits`, `fixture`, `browser`, `runtime`.
 
-Key blocks: `counts`, `inventory.items`, `inventory.surfaces`, `inventory.coverage`, `helpUi`, `negativeControl`, `checks`, `sourceScan`, `diagnostics`, `screenshots`, `limits`, `fixture`, `browser`, `runtime`.
-
-- Environment: temp SQLite file (real migrations), temp dataDir, dynamic loopback port, scheduler off; **loopback IdP only**, real Google never contacted. The synthetic owner email is `w303-help-inventory-owner@example.invalid`; synthetic project/goal/prompt titles are clearly prefixed `W303`.
-- Console/network: **0 page errors**. Two expected `GET /api/v1/updates/status → 503` responses / browser resource console entries occurred because the isolated temp profile has no `SHALL_UPDATE_ROOT`; the test records them as expected and asserts there are no unexpected HTTP errors. No other console errors.
-- **20 screenshots** in `reports/screenshots/v10-help-ui-inventory-*.png` (main views, Plugin Health Center, V7 Settings groups, emergency review, goal delete, queue delete, safe repairs).
-- `sourceScan` covers five client files (`v3-client.js`, `v3-shell.js`, `pluginDiscover.js`, `updateCenter.js`, `sidebarModel.js`) and found **0** `data-help-id` occurrences and **0** Help Center name occurrences. It is supporting evidence only; the rendered inventory is authoritative.
+- Environment: temp SQLite file (real migrations), temp dataDir, dynamic loopback port, scheduler off; **loopback IdP only**, real Google never contacted. Synthetic owner email `w303-help-inventory-owner@example.invalid`; synthetic fixture titles prefixed `W303`.
+- Console/network: 0 page errors; expected `GET /api/v1/updates/status → 503` occurrences recorded as expected in the isolated temp profile; no unexpected HTTP errors.
+- **No screenshots were regenerated** in the SW-494 refresh (the w303 `reports/screenshots/v10-help-ui-inventory-*.png` files remain historical baseline shots and are not new evidence).
+- `sourceScan` covers five client files (`v3-client.js`, `v3-shell.js`, `pluginDiscover.js`, `updateCenter.js`, `sidebarModel.js`): 12 `data-help-id` occurrences, 42 Help Center name occurrences. Supporting only; the rendered inventory is authoritative.
 
 **Limits (honest):**
 
 1. **Headless Chromium 161.0.8219.4, 1440×900, light theme only** — no physical display, native WKWebView, screen reader or mobile pass. DOM label extraction is not a screen-reader announcement test.
-2. The inventory is the **rendered baseline after seeding one synthetic project + one activated goal + one queued prompt** via the signed-in owner cookie. Empty-state-only surfaces or other data sets can render different controls. Scheduler is intentionally off, so no running prompt/queue mutation controls were produced.
-3. Bounded dialog set above; all confirm buttons were captured but never clicked. Other dialogs in the large client are not claimed.
+2. The inventory is the **rendered baseline after seeding one synthetic project + one activated goal + one queued prompt**. Empty-state-only surfaces or other data sets can render different controls. Scheduler is off, so no running prompt/queue mutation controls were produced.
+3. **Fixture variance:** the plugin-health state can vary by ±1 row between runs of the same code. The refresh committed the 931/893/38 (98 `?`) run; the other observed run was 930/892/38 (97 `?`). Missing stays 38 in both. The remaining test accepts those ranges.
 4. `consequential` is a **heuristic** flag, not a semantic proof.
-5. The view set is what the unified sidebar exposes (modes + mode views + Work + Tools) plus all Settings nav destinations. Secondary entry points to other views (e.g. Missions, Reality) via "Open workspace" are **not** traversed as separate surfaces.
-6. The signed-out/local "Help & connection diagnostics" dialog is a diagnostics surface, not a Help Center, and is not part of the signed-in inventory.
-7. No Help Center UI exists at this commit; the baseline gate is RED by construction. The live test asserts `withHelpHook === 0` and RED **as the recorded baseline**; any future help work must update that baseline assertion and this handoff.
-8. The baseline also contains 4 rendered `aria-describedby` **inline hints** (not help) and two text-only settings cards (`settings:permissions`, `settings:mode-guide`) with 0 rendered controls. Those are recorded, not treated as coverage.
-9. No owner/real project, account, credential, model or Kiorly data was used; all fixture text is synthetic. No external service was called.
+5. The view set is what the unified sidebar exposes plus all Settings nav destinations; secondary entry points to other views (e.g. Missions, Reality) are not traversed as separate surfaces.
+6. Bounded dialog set only; confirm buttons were captured but never clicked. Loaded-state report disclosures (Release Provenance, Context Quality, Project Health) are **not** in the 931 denominator; they are covered by the respective owner UI tests.
+7. The signed-out/local "Help & connection diagnostics" dialog is a diagnostics surface, not a Help Center, and is excluded from the signed-in inventory.
+8. Coverage is partial (**RED**), not full: 38 controls remain unhooked; there are no dedicated help entries for Release Provenance / Context Quality / Project Health and no `?` triggers on their controls.
+9. No owner/real project, account, credential, model data was used; all fixture text is synthetic; no external service was called.
 
 ---
 
-## 7. Commands and results
+## 8. Commands and results (SW-494 refresh)
 
 | Run | Command | Result |
 |---|---|---|
-| Default (gate unset) | `node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js` | **pass 1, fail 0, skipped 1** — pure negative-control test passes; live Chromium test is skipped with its opt-in reason |
-| Opt-in live | see §3 command | **pass 2, fail 0** (~60 s), evidence written, 20 screenshots |
-| Full workspace suite | `npm test` | **exit 0** — 26 workspace test blocks: tests 2860, pass 2812, fail 0, skipped 48 (opt-in gates incl. this live test), cancelled 0, todo 0 |
-| Secret scan | `npm run secret-scan` | **passed** — 1442 tracked text files, 0 findings (current tree only) |
+| Default (gate unset) | `node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js` | **pass 1, fail 0, skipped 1** — pure negative-control test passes; live is skipped with its opt-in reason |
+| Opt-in live | see §4 command | **pass 2, fail 0** (~49 s), evidence rewritten: **931/893/38 / 95.92% / RED**, 74 surfaces, 98 `?` |
+| Focused help suite (15 files) | w487 set + audit test | **81 tests · 70 pass · 0 fail · 11 skipped (opt-in) · exit 0** |
+| Help coverage gate | `node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z` | **exit 1 (expected RED)** — coverage FAIL failures=18 (`missing-critical-verification`); critical review 0/18; benchmark unreviewed |
+| Secret scan | `node scripts/secret-scan.mjs` | **passed — 1960 tracked text files, 0 findings (current tree only)** |
 
 ---
 
-## 8. Next actions for the lead (no work invented here)
+## 9. Next actions for the lead (no work invented here)
 
-- Treat the baseline as **RED** in the H08 coverage gate: all 74 surfaces / 824 rendered controls have 0 stable help hooks, 0 `?` triggers, and no Help Center navigation.
-- Before/alongside H04 help UI work, add `data-help-id` (or equivalent `aria-describedby` → help article target) on the rendered controls; then re-run this inventory and flip the baseline assertion; the current evidence lists exactly which surfaces/actions are missing.
-- Attach the versioned w292 help source (`docs/help/shall-help.v1.json`) to those ids and add Help Center nav + contextual `?` in the actual UI after the extraction boundaries; this change deliberately built none of that.
-- Covered dialogs are a baseline sample only; extend coverage to the remaining client dialogs when those surfaces are wired to help.
+- Treat H08 as **RED at 931/893/38 (95.92%)**; stop quoting 925/888/37 or 928/891/37 as current. Keep help status **unreviewed / 18 critical pending / 0 verified / not release ready**.
+- Keep **SW-487-F1** (Medium, OPEN) and **SW-487-F2** (Low, OPEN): add dedicated Release Provenance, Context Quality and Project Health help content + accessible `?` triggers in a separate help-content slice; then re-run this inventory.
+- The only new missing hook is the Project Health Project `<select>` (`data-v7ph-project`); it references only the read-only note. A dedicated Project Health helpId/help content (button + select + rendered report sections) is content work, not this evidence refresh.
+- Extend dialog coverage only when those surfaces are wired to help.

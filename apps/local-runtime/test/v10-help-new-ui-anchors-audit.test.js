@@ -12,10 +12,13 @@
 //   3. contextual help resolves from the embedded registry in a VM whose fetch
 //      throws (0 network calls), renders its exact article ref, contains no
 //      external URL, and the Help block only calls relative local help routes;
-//   4. the committed H08 rendered inventory (925/888/37 at base 13b44d5 / w388)
-//      predates the new UIs; this audit's fresh live Chromium rerun at base
-//      3dd1b201 records 928/891/37 (same 37 missing) and counts exactly the
-//      3 new controls, all data-help-id=diagnostics.check;
+//   4. the H08 rendered inventory was refreshed by SW-494 at base 45713ed2
+//      after the w478 Project Health UI: 931/893/38 (95.92%, RED). It counts
+//      the 3 w487-audited controls (all data-help-id=diagnostics.check) plus
+//      the 2 w478 Project Health controls: the Check button is likewise
+//      self-hooked to diagnostics.check, the Project <select> is unhooked
+//      (one of the 38 missing). The earlier w388 snapshot (925/888/37) and
+//      the w487 rerun at 3dd1b201 (928/891/37) are superseded history;
 //   5. the help source is still unreviewed (reviewed:false, 18 critical
 //      articles pending / 0 verified, coverage RED, benchmark unreviewed) and
 //      no help source text documents Release Provenance or Context Quality —
@@ -26,7 +29,8 @@
 // Run:
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js
 //
-// Companion new files (scope is new files only; no product source edited):
+// Original companion files (w487, new-files-only then; this SW-494 refresh
+// edits the pinned counts above in place — still no product source edited):
 //   docs/implementation/workstreams/v7-help-new-ui-anchors-audit.md
 //   reports/evidence/v7-help-new-ui-anchors-audit-2026-12-23.json
 
@@ -201,10 +205,18 @@ test('SW-487 static — the 3 Release Provenance / Context Quality controls reso
 
   // The runtime selector table is not stale: the static counts are pinned.
   assert.equal(HOOK_SPECS.length, 18, 'original hook specs unchanged');
-  assert.equal(HOOK_SPECS_EXPANDED.length, 260, 'expanded hook specs at this base');
-  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.selector)).size, 260, 'every expanded selector is unique');
+  assert.equal(HOOK_SPECS_EXPANDED.length, 261, 'expanded hook specs at this base (w487 260 + w478 Project Health 1)');
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.selector)).size, 261, 'every expanded selector is unique');
   assert.equal(HOOK_SPECS_EXPANDED.filter((spec) => spec.trigger).length, 58, 'expanded trigger specs');
   assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId)).size, 117, 'distinct expanded helpIds');
+  // SW-494 refresh: w478's Project Health UI added one data-only spec, mapped
+  // to the same existing generic diagnostics.check id (no new helpId).
+  const phSpecs = HOOK_SPECS_EXPANDED.filter((spec) => /data-v7ph-/.test(String(spec.selector)));
+  assert.equal(phSpecs.length, 1, 'one hook spec covers the w478 Project Health control');
+  assert.equal(phSpecs[0].selector, '[data-v7ph-refresh]');
+  assert.equal(phSpecs[0].helpId, 'diagnostics.check');
+  assert.ok(!phSpecs[0].trigger, 'Project Health control has no contextual ? trigger (data-only mapping)');
+  assert.match(CLIENT, /<button[^>]*data-v7ph-refresh/, 'data-v7ph-refresh is rendered on a <button> in v3-client.js');
 });
 
 // ---------------------------------------------------------------------------
@@ -314,62 +326,102 @@ test('SW-487 offline — diagnostics.check contextual help resolves from embedde
 // 4. Inventory counts current
 // ---------------------------------------------------------------------------
 
-test('SW-487 inventory — committed 925/888/37 predates the new UIs; fresh live rerun at this base is 928/891/37, counting exactly the 3 new controls', () => {
+test('SW-494 inventory refresh — committed 931/893/38 (95.92%, RED) at 45713ed2 includes the 3 w487-audited controls and the 2 w478 Project Health controls', () => {
   const c = COMMITTED_INVENTORY.counts;
-  assert.equal(COMMITTED_INVENTORY.baseCommit, '13b44d5', 'committed inventory is the w388 snapshot');
-  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks], [925, 888, 37]);
+  assert.equal(COMMITTED_INVENTORY.baseCommit, '45713ed2', 'committed inventory is the SW-494 refresh at this base');
+  assert.equal(COMMITTED_INVENTORY.worker, 'w494-help-inventory-refresh');
+  assert.equal(COMMITTED_INVENTORY.task, 'SW-494 / H08 (refresh of SW-388 H04/H08 inventory)');
+  assert.equal(COMMITTED_INVENTORY.branch, 'swarm/v7-help-h08-inventory-refresh');
+  assert.equal(COMMITTED_INVENTORY.timeline.treeId, 'tree-5b69afa374319480');
+  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks], [931, 893, 38]);
   assert.equal(c.status, 'RED');
-  assert.equal(c.helpHookCoveragePercent, 96);
-  assert.equal(COMMITTED_INVENTORY.inventory.items.length, 925);
+  assert.equal(c.ok, false);
+  assert.equal(c.helpHookCoveragePercent, 95.92);
+  assert.equal(COMMITTED_INVENTORY.inventory.items.length, 931);
   assert.equal(COMMITTED_INVENTORY.inventory.surfaces.length, 74);
-  // The committed snapshot really predates the two new UIs: none of the 3
-  // rendered control actions is present in it.
-  const committedNewUi = COMMITTED_INVENTORY.inventory.items.filter((item) => /v7release|v7cq/.test(String(item.action || '')));
-  assert.equal(committedNewUi.length, 0, 'committed 925 inventory has none of the 3 new-UI controls');
+  assert.equal(COMMITTED_INVENTORY.helpUi.questionMarkTriggerCount, 98);
+  assert.equal(COMMITTED_INVENTORY.helpUi.dataHelpIdElementsInFinalDom, 384);
+  assert.equal(COMMITTED_INVENTORY.helpUi.ariaDescribedByControls, 9);
+  assert.equal(COMMITTED_INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
+
+  // The refreshed inventory contains all 3 w487-audited controls, all
+  // self-hooked data-help-id -> diagnostics.check.
+  assert.deepEqual(
+    COMMITTED_INVENTORY.inventory.items.filter((item) => ['data-v7release-open=1', 'data-v7release-refresh', 'data-v7cq-refresh'].includes(item.action)).map((item) => item.action),
+    ['data-v7release-open=1', 'data-v7release-refresh', 'data-v7cq-refresh']
+  );
   for (const action of ['data-v7release-open=1', 'data-v7release-refresh', 'data-v7cq-refresh']) {
-    assert.equal(COMMITTED_INVENTORY.inventory.items.some((item) => item.action === action), false, `committed inventory predates ${action}`);
+    const row = COMMITTED_INVENTORY.inventory.items.find((item) => item.action === action);
+    assert.ok(row, `refreshed inventory includes ${action}`);
+    assert.equal(row.helpId, 'diagnostics.check');
+    assert.equal(row.helpHookKind, 'data-help-id');
+    assert.equal(row.helpHookVia, 'self');
   }
+  // ... and the 2 w478 Project Health controls: hooked button + unhooked select.
+  const phRows = COMMITTED_INVENTORY.inventory.items.filter((item) => /^data-v7ph-/.test(String(item.action || '')));
+  assert.equal(phRows.length, 2, 'w478 Project Health adds 2 rendered controls');
+  const phRefresh = phRows.find((item) => item.action === 'data-v7ph-refresh');
+  assert.equal(phRefresh.surfaceId, 'settings:v7-controls');
+  assert.equal(phRefresh.helpId, 'diagnostics.check');
+  assert.equal(phRefresh.helpHookKind, 'data-help-id');
+  assert.equal(phRefresh.helpHookVia, 'self');
+  const phProject = phRows.find((item) => item.action === 'data-v7ph-project');
+  assert.equal(phProject.surfaceId, 'settings:v7-controls');
+  assert.equal(phProject.helpId, null, 'Project Health project <select> is honestly unhooked');
+  assert.equal(phProject.helpHookKind, null);
+  assert.deepEqual(phProject.ariaDescribedBy, ['v3-v7-project-health-note'], 'select only references the read-only note (not help)');
 
   const cur = AUDIT_EVIDENCE.inventory.currentLiveRerun;
-  assert.deepEqual([cur.totalControls, cur.withHelpHook, cur.missingHelpHooks], [928, 891, 37]);
+  assert.deepEqual([cur.totalControls, cur.withHelpHook, cur.missingHelpHooks], [931, 893, 38]);
   assert.equal(cur.status, 'RED');
   assert.equal(cur.ok, false);
-  assert.equal(cur.helpHookCoveragePercent, 96.01);
+  assert.equal(cur.helpHookCoveragePercent, 95.92);
   assert.equal(cur.surfacesEnumerated, 74);
   assert.equal(cur.surfacesWithControls, 73);
   assert.equal(cur.surfacesWithAnyHelpHook, 69);
-  assert.equal(cur.questionMarkTriggerCount, 97);
-  assert.equal(cur.dataHelpIdElementsInFinalDom, 383);
+  assert.equal(cur.questionMarkTriggerCount, 98);
+  assert.equal(cur.dataHelpIdElementsInFinalDom, 384);
+  assert.equal(cur.ariaDescribedByControls, 9);
   assert.equal(cur.ariaDescribedByHelpControls, 0);
-  assert.equal(cur.helpHookKinds.dataHelpId, 891);
+  assert.equal(cur.helpHookKinds.dataHelpId, 893);
   assert.equal(cur.helpHookKinds.ariaDescribedByToHelp, 0);
-  // 891 + 37 = 928 and the 37 remain the same missing set.
+  assert.equal(cur.consequential, 155);
+  assert.equal(cur.disabled, 19);
+  // 893 + 38 = 931; missing is the prior 37 + the Project Health select.
   assert.equal(cur.withHelpHook + cur.missingHelpHooks, cur.totalControls);
   const missingBySurfaceSum = Object.values(cur.missingBySurface).reduce((sum, n) => sum + n, 0);
-  assert.equal(missingBySurfaceSum, 37, 'the 37 missing controls by surface sum to 37');
+  assert.equal(missingBySurfaceSum, 38, 'the 38 missing controls by surface sum to 38');
   assert.equal(cur.missingBySurface['settings:appearance'], 10, 'largest missing surface unchanged (appearance)');
-  assert.equal(cur.missingBySurface['settings:v7-controls'] === undefined, true, 'no missing hook in settings:v7-controls (the release/CQ buttons are hooked)');
+  assert.equal(cur.missingBySurface['settings:v7-controls'], 1, 'the one missing control in settings:v7-controls is the Project Health select');
+  assert.equal(cur.missingBySurface['settings:build'] === undefined, true, 'settings:build has no missing hook');
+  assert.equal(cur.missingHelpHookSurfaceIds.includes('settings:v7-controls'), true);
 
-  // Delta = exactly the 3 new controls, all self data-help-id -> diagnostics.check.
-  assert.equal(cur.totalControls - c.totalControls, 3, 'delta total controls is exactly the 3 new controls');
-  assert.equal(cur.withHelpHook - c.withHelpHook, 3, 'delta hooked is exactly the 3 new controls');
-  assert.equal(cur.missingHelpHooks - c.missingHelpHooks, 0, 'missing count unchanged');
-  assert.deepEqual(cur.newUiControlsCounted.map((row) => row.action), ['data-v7release-open=1', 'data-v7release-refresh', 'data-v7cq-refresh']);
-  assert.deepEqual(cur.newUiControlsCounted.map((row) => row.surfaceId), ['settings:build', 'settings:v7-controls', 'settings:v7-controls']);
-  for (const row of cur.newUiControlsCounted) {
-    assert.equal(row.helpId, 'diagnostics.check', `${row.label} helpId`);
-    assert.equal(row.helpHookKind, 'data-help-id', `${row.label} hook kind`);
-    assert.equal(row.helpHookVia, 'self', `${row.label} hook via self`);
-  }
+  // Delta from the original w487 rerun (928/891/37): the 2 Project Health
+  // controls (+1 hooked, +1 missing) plus the documented ±1 fixture
+  // plugin-health variance (one extra hooked row + its ? trigger).
+  const prior = AUDIT_EVIDENCE.inventory.priorLiveRerunAt487Base;
+  assert.deepEqual([prior.totalControls, prior.withHelpHook, prior.missingHelpHooks], [928, 891, 37]);
+  assert.equal(prior.helpHookCoveragePercent, 96.01);
+  assert.equal(prior.questionMarkTriggerCount, 97);
+  assert.equal(cur.totalControls - prior.totalControls, 3);
+  assert.equal(cur.withHelpHook - prior.withHelpHook, 2);
+  assert.equal(cur.missingHelpHooks - prior.missingHelpHooks, 1);
+  assert.equal(AUDIT_EVIDENCE.inventory.deltaCommittedToCurrent.totalControls, 3);
+  assert.equal(AUDIT_EVIDENCE.inventory.deltaCommittedToCurrent.withHelpHook, 2);
+  assert.equal(AUDIT_EVIDENCE.inventory.deltaCommittedToCurrent.missingHelpHooks, 1);
+
   // Static selector/table counts match the evidence's pinned source counts.
   const staticCounts = AUDIT_EVIDENCE.newUiAnchorMap.staticRegistryCounts;
   assert.equal(staticCounts.expandedHookSpecs, HOOK_SPECS_EXPANDED.length);
+  assert.equal(staticCounts.expandedHookSpecs, 261);
   assert.equal(staticCounts.uniqueExpandedSelectors, new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.selector)).size);
   assert.equal(staticCounts.expandedTriggerSpecs, HOOK_SPECS_EXPANDED.filter((spec) => spec.trigger).length);
   assert.equal(staticCounts.expandedDistinctHelpIds, new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId)).size);
-  assert.equal(AUDIT_EVIDENCE.inventory.deltaCommittedToCurrent.totalControls, 3);
-  // Honest freshness flag: do not claim the committed inventory is current.
-  assert.equal(AUDIT_EVIDENCE.inventory.freshness.committedIsStale, true);
+  // Honest freshness flag: the commit refresh resolved the stale inventory,
+  // and SW-487-F3 is closed by it (F1/F2 stay open).
+  assert.equal(AUDIT_EVIDENCE.inventory.freshness.committedIsStale, false);
+  const f3 = AUDIT_EVIDENCE.findings.find((f) => f.id === 'SW-487-F3');
+  assert.equal(f3.status, 'RESOLVED_BY_SW-494_REFRESH');
 });
 
 // ---------------------------------------------------------------------------

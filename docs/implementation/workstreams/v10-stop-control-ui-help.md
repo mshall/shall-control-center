@@ -1,5 +1,7 @@
 # V10 H04/H08 + V7.1 P0-09 — Stop Control contextual Help hooks + w384/w392 UI fixes (SW-388)
 
+> **Historical snapshot note (SW-494, 2026-12-23):** the H08 inventory counts quoted in this w388 handoff (925/888/37 at base `13b44d5`) are the snapshot at its audit base. The committed H08 inventory was later refreshed by SW-494 at `45713ed2` to **931 / 893 / 38 (95.92%, RED)** after the w478 Project Health UI — see `v7-help-h08-inventory-refresh.md`. The w388 Stop Control evidence and its tests are unchanged history.
+
 **Status:** **BUILT · FIXTURE_TESTED · LIVE_UI_VERIFIED — NOT MERGED.**
 **Branch:** `swarm/v10-h04-stop-control-ui-help` · **Base:** `13b44d5` · **Worktree:** `.worktrees/worker-388-stop-help`
 **Task:** `SW-388 / H04 / H08` (+ lead-requested w384 `/H05` and w392 `/H05` follow-up) · **Timeline:** `tree-5b69afa374319480`
