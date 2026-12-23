@@ -1,0 +1,4602 @@
+{
+  "schema": "shall.v10.p101TokenIntegrationIndependentAudit.v1",
+  "kind": "v10-p101-token-integration-independent-audit",
+  "title": "V10 P1-01 / H05 — independent audit of the SW-406 token bridge integration (real Chromium on merged main)",
+  "task": "SW-422/P1-01/H05",
+  "generatedAt": "2026-12-23T04:11:28.202Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "branch": "swarm/v10-p101-token-integration-independent-audit",
+  "headCommit": "481b250918a882e9ebf861489759d2503f98bdbe",
+  "headCommitShort": "481b250",
+  "worktree": ".worktrees/worker-422-token-audit",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "playwrightVersion": "1.66.1",
+  "browserVersion": "161.0.8219.4",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED",
+  "sourceEditsByAudit": 0,
+  "w406Reference": {
+    "evidencePath": "reports/evidence/v10-p101-token-integration-w406-2026-12-23.json",
+    "docPath": "docs/implementation/workstreams/v10-p101-token-integration.md",
+    "evidenceBaseCommit": "9a32febcf2b87b1fbf49e426a2978728e775da84",
+    "evidenceBranch": "swarm/v10-p101-token-css-integration",
+    "evidenceGeneratedAt": "2026-12-23T03:22:32.629Z",
+    "docSeen": true,
+    "productFilesUnchangedSinceIntegrationMerge": true,
+    "integrationMergeIsAncestor": true
+  },
+  "harness": {
+    "runtime": "fresh temp backend: in-memory SQLite through migrations, temp dataDir, dynamic loopback port, autoStartScheduler:false",
+    "idp": "loopback test IdP (startLoopbackTestIdentityProvider, SHALL_TEST_ONLY_IDP=1) + browser sign-in click; owner session",
+    "browser": "Playwright playwright-core, headless real Chromium, 1440x900 viewport",
+    "fixture": "one temp project + one queued prompt via owner API; no model/provider call",
+    "scope": "read-only audit: no product source, no existing test, no doc, no evidence file outside this audit scope was edited"
+  },
+  "static": {
+    "cssFile": "apps/local-runtime/src/v3-style.css",
+    "clientFile": "apps/local-runtime/src/v3-client.js",
+    "generator": "packages/shall-product/src/designTokenCss.js",
+    "sourceFingerprint": {
+      "v3StyleCss": {
+        "sha256": "318adde1af238b237cd4a033d7858375b3f70aedf9e96c045c12c71154f6983f",
+        "chars": 174747
+      },
+      "v3ClientJs": {
+        "sha256": "dd2ca1319923be7c6b3211f34976826971ee389e50e495028a36d390490c2188",
+        "chars": 2342213
+      },
+      "designSystemTokensSha256": "cd2c29505cc38f245aa4fa7b3c5266de59447e37e2cc670c4462a97fd19d2533",
+      "designTokenCssSha256": "6211ebede608d16eef7c156f3f19ab12c2ee3d61c9c9de9dd9f867173d2da792"
+    },
+    "bridge": {
+      "generatorCssChars": 9123,
+      "embeddedRawChars": 9125,
+      "embeddedEqualsGeneratorBytes": true,
+      "sha256Embedded": "b80ff02d08b7e7cd92b5a4d67aa736bf84bbe42982f30da445b7f0d2aebe6e44",
+      "manifestCssSha256": "b80ff02d08b7e7cd92b5a4d67aa736bf84bbe42982f30da445b7f0d2aebe6e44",
+      "hashMatchesManifest": true,
+      "digest": "ad9712977bc07f045d91fe0598d4e9fde7d8df53064aa969245a24327f8171ea",
+      "digestAlgorithm": "sha256",
+      "artifactVerificationOk": true,
+      "manifestCounts": {
+        "tokenLeaves": 186,
+        "entries": 204,
+        "variables": 144,
+        "baseEntries": 91,
+        "themeEntries": 102,
+        "reducedMotionEntries": 11,
+        "tokenEntries": 186,
+        "derivedEntries": 7,
+        "statuses": 9
+      },
+      "generatorVersion": 1,
+      "format": "shall-design-token-css-v1",
+      "embeddedStatuses": 9
+    },
+    "customProperties": {
+      "count": 166,
+      "bridgeVariables": 144,
+      "embeddedBridgeVariables": 144,
+      "legacyVariables": 22,
+      "legacyVariableNames": [
+        "--accent",
+        "--accent-hover",
+        "--accent-ink",
+        "--accent-soft",
+        "--bg",
+        "--blue",
+        "--border-control",
+        "--green",
+        "--line",
+        "--line-strong",
+        "--muted",
+        "--orange",
+        "--radius",
+        "--radius-lg",
+        "--red",
+        "--shadow-md",
+        "--shadow-sm",
+        "--surface",
+        "--surface-2",
+        "--surface-3",
+        "--text",
+        "--warm"
+      ],
+      "shallRefs": 73,
+      "undefinedShallRefs": [],
+      "spacing": 11,
+      "focus": 8,
+      "motion": 11,
+      "touch": 2,
+      "touchNames": [
+        "--shall-touch-advisory",
+        "--shall-touch-minimum"
+      ],
+      "includesBorderControl": true,
+      "includesSpace4": true,
+      "includesFocusRing": true,
+      "includesMotionFast": true,
+      "includesTouchMinimum": true
+    },
+    "borderControl": {
+      "cssVariable": "--shall-color-border-control",
+      "declaredInBridge": true,
+      "light": {
+        "expected": "#877763",
+        "observed": "#877763",
+        "match": true
+      },
+      "dark": {
+        "expected": "#948a7d",
+        "observed": "#948a7d",
+        "match": true
+      }
+    },
+    "status": {
+      "keys": [
+        "in_progress",
+        "done",
+        "blocked",
+        "pending",
+        "needs_action",
+        "paused",
+        "failed",
+        "cancelled",
+        "verifying"
+      ],
+      "count": 9,
+      "statuses": {
+        "in_progress": {
+          "slug": "in-progress",
+          "classes": [
+            ".st-in_progress"
+          ],
+          "classRules": [
+            {
+              "className": ".st-in_progress",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-in-progress-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-in-progress-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-in-progress-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "In Progress",
+            "generated": "In Progress",
+            "match": true
+          },
+          "icon": {
+            "semantics": "progress",
+            "generated": "progress",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"◔\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#075985",
+                "background": "#e0f2fe",
+                "border": "#075985"
+              },
+              "generated": {
+                "foreground": "#075985",
+                "background": "#e0f2fe",
+                "border": "#075985"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#b9e6ff",
+                "background": "#0c2b3d",
+                "border": "#b9e6ff"
+              },
+              "generated": {
+                "foreground": "#b9e6ff",
+                "background": "#0c2b3d",
+                "border": "#b9e6ff"
+              },
+              "match": true
+            }
+          }
+        },
+        "done": {
+          "slug": "done",
+          "classes": [
+            ".st-done"
+          ],
+          "classRules": [
+            {
+              "className": ".st-done",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-done-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-done-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-done-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "Done",
+            "generated": "Done",
+            "match": true
+          },
+          "icon": {
+            "semantics": "check",
+            "generated": "check",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"✓\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#166534",
+                "background": "#dcfce7",
+                "border": "#166534"
+              },
+              "generated": {
+                "foreground": "#166534",
+                "background": "#dcfce7",
+                "border": "#166534"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#b8f4cd",
+                "background": "#0d2a1b",
+                "border": "#b8f4cd"
+              },
+              "generated": {
+                "foreground": "#b8f4cd",
+                "background": "#0d2a1b",
+                "border": "#b8f4cd"
+              },
+              "match": true
+            }
+          }
+        },
+        "blocked": {
+          "slug": "blocked",
+          "classes": [
+            ".st-blocked"
+          ],
+          "classRules": [
+            {
+              "className": ".st-blocked",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-blocked-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-blocked-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-blocked-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "Blocked",
+            "generated": "Blocked",
+            "match": true
+          },
+          "icon": {
+            "semantics": "block",
+            "generated": "block",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"⊘\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#991b1b",
+                "background": "#fee2e2",
+                "border": "#991b1b"
+              },
+              "generated": {
+                "foreground": "#991b1b",
+                "background": "#fee2e2",
+                "border": "#991b1b"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#ffc7c7",
+                "background": "#331315",
+                "border": "#ffc7c7"
+              },
+              "generated": {
+                "foreground": "#ffc7c7",
+                "background": "#331315",
+                "border": "#ffc7c7"
+              },
+              "match": true
+            }
+          }
+        },
+        "pending": {
+          "slug": "pending",
+          "classes": [
+            ".st-pending"
+          ],
+          "classRules": [
+            {
+              "className": ".st-pending",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-pending-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-pending-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-pending-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "Pending",
+            "generated": "Pending",
+            "match": true
+          },
+          "icon": {
+            "semantics": "clock",
+            "generated": "clock",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"◷\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#374151",
+                "background": "#f3f4f6",
+                "border": "#374151"
+              },
+              "generated": {
+                "foreground": "#374151",
+                "background": "#f3f4f6",
+                "border": "#374151"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#d9dee7",
+                "background": "#25272b",
+                "border": "#d9dee7"
+              },
+              "generated": {
+                "foreground": "#d9dee7",
+                "background": "#25272b",
+                "border": "#d9dee7"
+              },
+              "match": true
+            }
+          }
+        },
+        "needs_action": {
+          "slug": "needs-action",
+          "classes": [
+            ".st-action_required",
+            ".st-needs_action"
+          ],
+          "classRules": [
+            {
+              "className": ".st-action_required",
+              "present": true
+            },
+            {
+              "className": ".st-needs_action",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-needs-action-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-needs-action-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-needs-action-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "Needs action",
+            "generated": "Needs action",
+            "match": true
+          },
+          "icon": {
+            "semantics": "alert",
+            "generated": "alert",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"!\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#9a3412",
+                "background": "#ffedd5",
+                "border": "#9a3412"
+              },
+              "generated": {
+                "foreground": "#9a3412",
+                "background": "#ffedd5",
+                "border": "#9a3412"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#ffd3b0",
+                "background": "#3a2212",
+                "border": "#ffd3b0"
+              },
+              "generated": {
+                "foreground": "#ffd3b0",
+                "background": "#3a2212",
+                "border": "#ffd3b0"
+              },
+              "match": true
+            }
+          }
+        },
+        "paused": {
+          "slug": "paused",
+          "classes": [
+            ".st-paused"
+          ],
+          "classRules": [
+            {
+              "className": ".st-paused",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-paused-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-paused-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-paused-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "Paused",
+            "generated": "Paused",
+            "match": true
+          },
+          "icon": {
+            "semantics": "pause",
+            "generated": "pause",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"‖\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#5b21b6",
+                "background": "#ede9fe",
+                "border": "#5b21b6"
+              },
+              "generated": {
+                "foreground": "#5b21b6",
+                "background": "#ede9fe",
+                "border": "#5b21b6"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#ddd0ff",
+                "background": "#2a2140",
+                "border": "#ddd0ff"
+              },
+              "generated": {
+                "foreground": "#ddd0ff",
+                "background": "#2a2140",
+                "border": "#ddd0ff"
+              },
+              "match": true
+            }
+          }
+        },
+        "failed": {
+          "slug": "failed",
+          "classes": [
+            ".st-failed"
+          ],
+          "classRules": [
+            {
+              "className": ".st-failed",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-failed-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-failed-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-failed-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "Failed",
+            "generated": "Failed",
+            "match": true
+          },
+          "icon": {
+            "semantics": "cross",
+            "generated": "cross",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"✕\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#9f1239",
+                "background": "#ffe4e6",
+                "border": "#9f1239"
+              },
+              "generated": {
+                "foreground": "#9f1239",
+                "background": "#ffe4e6",
+                "border": "#9f1239"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#ffc2cc",
+                "background": "#3b1219",
+                "border": "#ffc2cc"
+              },
+              "generated": {
+                "foreground": "#ffc2cc",
+                "background": "#3b1219",
+                "border": "#ffc2cc"
+              },
+              "match": true
+            }
+          }
+        },
+        "cancelled": {
+          "slug": "cancelled",
+          "classes": [
+            ".st-cancelled"
+          ],
+          "classRules": [
+            {
+              "className": ".st-cancelled",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-cancelled-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-cancelled-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-cancelled-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "Cancelled",
+            "generated": "Cancelled",
+            "match": true
+          },
+          "icon": {
+            "semantics": "cancel",
+            "generated": "cancel",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"×\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#4b5563",
+                "background": "#f3f4f6",
+                "border": "#4b5563"
+              },
+              "generated": {
+                "foreground": "#4b5563",
+                "background": "#f3f4f6",
+                "border": "#4b5563"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#c4c9d4",
+                "background": "#24262c",
+                "border": "#c4c9d4"
+              },
+              "generated": {
+                "foreground": "#c4c9d4",
+                "background": "#24262c",
+                "border": "#c4c9d4"
+              },
+              "match": true
+            }
+          }
+        },
+        "verifying": {
+          "slug": "verifying",
+          "classes": [
+            ".st-verifying"
+          ],
+          "classRules": [
+            {
+              "className": ".st-verifying",
+              "present": true
+            }
+          ],
+          "cssUses": {
+            "foreground": true,
+            "background": true,
+            "border": true
+          },
+          "varsDefined": [
+            {
+              "name": "--shall-status-verifying-foreground",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-verifying-background",
+              "defined": true
+            },
+            {
+              "name": "--shall-status-verifying-border",
+              "defined": true
+            }
+          ],
+          "label": {
+            "semantics": "Verifying",
+            "generated": "Verifying",
+            "match": true
+          },
+          "icon": {
+            "semantics": "verify",
+            "generated": "verify",
+            "match": true
+          },
+          "glyph": {
+            "rulePresent": true,
+            "content": "\"◆\""
+          },
+          "colors": {
+            "light": {
+              "expected": {
+                "foreground": "#115e59",
+                "background": "#ccfbf1",
+                "border": "#115e59"
+              },
+              "generated": {
+                "foreground": "#115e59",
+                "background": "#ccfbf1",
+                "border": "#115e59"
+              },
+              "match": true
+            },
+            "dark": {
+              "expected": {
+                "foreground": "#a7f3e4",
+                "background": "#0c2f2c",
+                "border": "#a7f3e4"
+              },
+              "generated": {
+                "foreground": "#a7f3e4",
+                "background": "#0c2f2c",
+                "border": "#a7f3e4"
+              },
+              "match": true
+            }
+          }
+        }
+      },
+      "glyphsDistinct": true,
+      "glyphsNonEmpty": true,
+      "sharedDotAbsent": true,
+      "allClassRulesPresent": true,
+      "allCssUsesCorrectVars": true,
+      "allVarsDefined": true,
+      "allGeneratedColorsMatch": true,
+      "allLabelsIconsMatch": true
+    },
+    "rtl": {
+      "selectorCount": 3,
+      "selectors": [
+        "html[dir=\"rtl\"] .brand-name",
+        "html[dir=\"rtl\"] .sidebar-group-toggle",
+        "html[dir=\"rtl\"] .settings-switch.is-on .settings-switch-thumb"
+      ],
+      "physical": {
+        "marginLeftRightDeclarations": 0,
+        "paddingLeftRightDeclarations": 0,
+        "borderLeftRightDeclarations": 0,
+        "leftRightDeclarations": 0,
+        "textAlignLeftRightDeclarations": 0
+      },
+      "physicalPropertyDeclarationTotal": 0,
+      "logicalMarginPaddingMentions": 53,
+      "broaderResidual": {
+        "note": "the W387 physical regex covers margin/padding/border left|right, left|right: and text-align left|right; physical shorthand inset and translateX are counted separately here and are not part of the 0 claim",
+        "physicalInsetValues": [
+          {
+            "line": 612,
+            "value": "0 auto 0 0",
+            "excerpt": ".sidebar { position: fixed; inset: 0 auto 0 0; z-index: 55; width: min(292px, 86vw); flex-basis: auto; transform: translateX(-101%); transition: transform var(--shall-motion-durati"
+          },
+          {
+            "line": 622,
+            "value": "61px 0 0 auto",
+            "excerpt": ".context-panel { position: fixed; z-index: 60; inset: 61px 0 0 auto; width: min(340px, 92vw); flex-basis: auto; box-shadow: var(--shadow-md); background: var(--surface); }"
+          }
+        ],
+        "translateXCount": 4
+      }
+    },
+    "motion": {
+      "transitionDeclarations": 6,
+      "nonNoneTransitions": 5,
+      "literalDurationsMs": [],
+      "offScaleDurationsMs": [],
+      "transitionsUsingMotionVars": 5,
+      "tokenDurationsMs": [
+        0,
+        120,
+        180,
+        260,
+        400
+      ]
+    },
+    "rawHex": {
+      "css": {
+        "occurrences": 155,
+        "unique": 118,
+        "lines": 113,
+        "inThemeBlocks": 130,
+        "inThemeBlocksUnique": 102,
+        "outsideThemeBlocks": 25,
+        "outsideThemeBlocksUnique": 20,
+        "outsideThemeBlockLines": 10,
+        "topOutsideThemeBlockColors": [
+          "#12161c",
+          "#e5edf5",
+          "#1a2029",
+          "#a8b4c3",
+          "#8ff0a4",
+          "#ffb3ad",
+          "#8ccaff",
+          "#f97316",
+          "#ffedd5",
+          "#3a2212",
+          "#fff",
+          "#29231c",
+          "#2b241d",
+          "#fff8ef",
+          "#f0e6d9",
+          "#241a12",
+          "#747775",
+          "#ffffff",
+          "#1f1f1f",
+          "#f8f9fa"
+        ]
+      },
+      "client": {
+        "occurrences": 52,
+        "unique": 41,
+        "lines": 23
+      }
+    },
+    "typography": {
+      "bodyRuleUsesTokenFamily": true,
+      "bodyRuleUsesTokenSize": true,
+      "bodyRuleUsesTokenLineHeight": true,
+      "headingRuleUsesTokenSize": true,
+      "headingRuleUsesTokenLineHeight": true,
+      "headingFamilyIsGeorgiaLiteral": true,
+      "frozenFamilies": [
+        "sans",
+        "mono"
+      ],
+      "georgiaInFrozenFamilies": false,
+      "literalFontSizes": 26,
+      "literalFontSizeExamples": [
+        "font-size: 10.5px",
+        "font-size: 12.5px",
+        "font-size: 11.5px"
+      ]
+    },
+    "themes": {
+      "frozenThemes": [
+        "light",
+        "dark"
+      ],
+      "extraThemesWithoutFrozenTokens": [
+        "high-contrast",
+        "midnight"
+      ],
+      "midnightSelectorPresent": true,
+      "highContrastSelectorPresent": true,
+      "clientExposesMidnight": true,
+      "clientExposesHighContrast": true
+    },
+    "tokenSelfAudit": {
+      "ok": true,
+      "contrast": {
+        "ok": true,
+        "total": 152,
+        "passed": 152,
+        "failed": []
+      },
+      "status": {
+        "ok": true,
+        "total": 9,
+        "allHaveLabelAndIcon": true,
+        "failures": []
+      },
+      "touch": {
+        "ok": true,
+        "minimum": 24,
+        "advisory": 44
+      },
+      "motion": {
+        "ok": true,
+        "durationKeys": 5
+      },
+      "rtl": {
+        "ok": true,
+        "mappings": 34
+      },
+      "tokens": {
+        "typographySteps": 7,
+        "spacingSteps": 11,
+        "radiusSteps": 7,
+        "motionDurations": 5,
+        "statuses": 9,
+        "contrastPairs": 152,
+        "rtlMappings": 34
+      }
+    },
+    "contrastAudit": {
+      "ok": true,
+      "total": 152,
+      "passed": 152,
+      "failedCount": 0
+    },
+    "independentContrast": {
+      "light": {
+        "textOnBg": 13.79,
+        "mutedOnBg": 5.44,
+        "accentInkOnAccent": 6.79,
+        "focusColorOnBg": 6.25,
+        "statusText": [
+          {
+            "key": "in_progress",
+            "foreground": "#075985",
+            "background": "#e0f2fe",
+            "border": "#075985",
+            "ratio": 6.59
+          },
+          {
+            "key": "done",
+            "foreground": "#166534",
+            "background": "#dcfce7",
+            "border": "#166534",
+            "ratio": 6.49
+          },
+          {
+            "key": "blocked",
+            "foreground": "#991b1b",
+            "background": "#fee2e2",
+            "border": "#991b1b",
+            "ratio": 6.8
+          },
+          {
+            "key": "pending",
+            "foreground": "#374151",
+            "background": "#f3f4f6",
+            "border": "#374151",
+            "ratio": 9.37
+          },
+          {
+            "key": "needs_action",
+            "foreground": "#9a3412",
+            "background": "#ffedd5",
+            "border": "#9a3412",
+            "ratio": 6.38
+          },
+          {
+            "key": "paused",
+            "foreground": "#5b21b6",
+            "background": "#ede9fe",
+            "border": "#5b21b6",
+            "ratio": 7.57
+          },
+          {
+            "key": "failed",
+            "foreground": "#9f1239",
+            "background": "#ffe4e6",
+            "border": "#9f1239",
+            "ratio": 6.68
+          },
+          {
+            "key": "cancelled",
+            "foreground": "#4b5563",
+            "background": "#f3f4f6",
+            "border": "#4b5563",
+            "ratio": 6.87
+          },
+          {
+            "key": "verifying",
+            "foreground": "#115e59",
+            "background": "#ccfbf1",
+            "border": "#115e59",
+            "ratio": 6.73
+          }
+        ],
+        "statusMinRatio": 6.38,
+        "statusBorderOnBgMinRatio": 6.33,
+        "textPassesAA": true,
+        "mutedPassesAA": true,
+        "accentInkPassesAA": true,
+        "statusTextPassesAA": true,
+        "focusNonTextPasses": true
+      },
+      "dark": {
+        "textOnBg": 15.12,
+        "mutedOnBg": 7.75,
+        "accentInkOnAccent": 7.05,
+        "focusColorOnBg": 6.92,
+        "statusText": [
+          {
+            "key": "in_progress",
+            "foreground": "#b9e6ff",
+            "background": "#0c2b3d",
+            "border": "#b9e6ff",
+            "ratio": 11.08
+          },
+          {
+            "key": "done",
+            "foreground": "#b8f4cd",
+            "background": "#0d2a1b",
+            "border": "#b8f4cd",
+            "ratio": 12.36
+          },
+          {
+            "key": "blocked",
+            "foreground": "#ffc7c7",
+            "background": "#331315",
+            "border": "#ffc7c7",
+            "ratio": 11.45
+          },
+          {
+            "key": "pending",
+            "foreground": "#d9dee7",
+            "background": "#25272b",
+            "border": "#d9dee7",
+            "ratio": 11.08
+          },
+          {
+            "key": "needs_action",
+            "foreground": "#ffd3b0",
+            "background": "#3a2212",
+            "border": "#ffd3b0",
+            "ratio": 10.72
+          },
+          {
+            "key": "paused",
+            "foreground": "#ddd0ff",
+            "background": "#2a2140",
+            "border": "#ddd0ff",
+            "ratio": 10.46
+          },
+          {
+            "key": "failed",
+            "foreground": "#ffc2cc",
+            "background": "#3b1219",
+            "border": "#ffc2cc",
+            "ratio": 10.76
+          },
+          {
+            "key": "cancelled",
+            "foreground": "#c4c9d4",
+            "background": "#24262c",
+            "border": "#c4c9d4",
+            "ratio": 9.11
+          },
+          {
+            "key": "verifying",
+            "foreground": "#a7f3e4",
+            "background": "#0c2f2c",
+            "border": "#a7f3e4",
+            "ratio": 11.37
+          }
+        ],
+        "statusMinRatio": 9.11,
+        "statusBorderOnBgMinRatio": 10.98,
+        "textPassesAA": true,
+        "mutedPassesAA": true,
+        "accentInkPassesAA": true,
+        "statusTextPassesAA": true,
+        "focusNonTextPasses": true
+      }
+    }
+  },
+  "live": {
+    "surfaces": [
+      {
+        "theme": "light",
+        "id": "landing",
+        "heading": "Good morning",
+        "present": true,
+        "scope": "#v3-view",
+        "themeObserved": "light",
+        "statusSampleCount": 5,
+        "touchTotal": 3,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 3,
+        "varMismatches": 0
+      },
+      {
+        "theme": "light",
+        "id": "chat",
+        "heading": "What should we work on?",
+        "present": true,
+        "scope": "#v3-view",
+        "themeObserved": "light",
+        "statusSampleCount": 0,
+        "touchTotal": 4,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 4,
+        "varMismatches": 0
+      },
+      {
+        "theme": "light",
+        "id": "queue",
+        "heading": "Queue",
+        "present": true,
+        "scope": "#v3-view",
+        "themeObserved": "light",
+        "statusSampleCount": 1,
+        "touchTotal": 2,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 2,
+        "varMismatches": 0
+      },
+      {
+        "theme": "light",
+        "id": "settings",
+        "heading": "Settings",
+        "present": true,
+        "scope": "#v3-view",
+        "themeObserved": "light",
+        "statusSampleCount": 0,
+        "touchTotal": 331,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 255,
+        "varMismatches": 0
+      },
+      {
+        "theme": "light",
+        "id": "help",
+        "heading": "Good morning",
+        "present": true,
+        "scope": "#v3-help-center .help-dialog",
+        "themeObserved": "light",
+        "statusSampleCount": 0,
+        "touchTotal": 50,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 14,
+        "varMismatches": 0
+      },
+      {
+        "theme": "light",
+        "id": "stop-control",
+        "heading": "Settings",
+        "present": true,
+        "scope": "#v3-settings-v7-controls",
+        "themeObserved": "light",
+        "statusSampleCount": 0,
+        "touchTotal": 49,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 41,
+        "varMismatches": 0
+      },
+      {
+        "theme": "dark",
+        "id": "landing",
+        "heading": "Good morning",
+        "present": true,
+        "scope": "#v3-view",
+        "themeObserved": "dark",
+        "statusSampleCount": 5,
+        "touchTotal": 3,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 3,
+        "varMismatches": 0
+      },
+      {
+        "theme": "dark",
+        "id": "chat",
+        "heading": "What should we work on?",
+        "present": true,
+        "scope": "#v3-view",
+        "themeObserved": "dark",
+        "statusSampleCount": 0,
+        "touchTotal": 4,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 4,
+        "varMismatches": 0
+      },
+      {
+        "theme": "dark",
+        "id": "queue",
+        "heading": "Queue",
+        "present": true,
+        "scope": "#v3-view",
+        "themeObserved": "dark",
+        "statusSampleCount": 1,
+        "touchTotal": 2,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 2,
+        "varMismatches": 0
+      },
+      {
+        "theme": "dark",
+        "id": "settings",
+        "heading": "Settings",
+        "present": true,
+        "scope": "#v3-view",
+        "themeObserved": "dark",
+        "statusSampleCount": 0,
+        "touchTotal": 331,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 255,
+        "varMismatches": 0
+      },
+      {
+        "theme": "dark",
+        "id": "help",
+        "heading": "Good morning",
+        "present": true,
+        "scope": "#v3-help-center .help-dialog",
+        "themeObserved": "dark",
+        "statusSampleCount": 0,
+        "touchTotal": 50,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 14,
+        "varMismatches": 0
+      },
+      {
+        "theme": "dark",
+        "id": "stop-control",
+        "heading": "Settings",
+        "present": true,
+        "scope": "#v3-settings-v7-controls",
+        "themeObserved": "dark",
+        "statusSampleCount": 0,
+        "touchTotal": 49,
+        "belowMinimumEffective": 0,
+        "belowAdvisory": 41,
+        "varMismatches": 0
+      }
+    ],
+    "generatedVariables": {
+      "perTheme": {
+        "light": {
+          "checked": 142,
+          "mismatched": []
+        },
+        "dark": {
+          "checked": 142,
+          "mismatched": []
+        }
+      },
+      "reducedMotion": {
+        "checked": 11,
+        "mismatched": []
+      }
+    },
+    "palette": {
+      "light": {
+        "roles": [
+          {
+            "role": "bg",
+            "cssVariable": "--shall-color-bg",
+            "expected": "#f5f1e9",
+            "observed": "#f5f1e9",
+            "match": true
+          },
+          {
+            "role": "surface",
+            "cssVariable": "--shall-color-surface",
+            "expected": "#fffdf8",
+            "observed": "#fffdf8",
+            "match": true
+          },
+          {
+            "role": "surface2",
+            "cssVariable": "--shall-color-surface-2",
+            "expected": "#eee8dd",
+            "observed": "#eee8dd",
+            "match": true
+          },
+          {
+            "role": "surface3",
+            "cssVariable": "--shall-color-surface-3",
+            "expected": "#e5ddcf",
+            "observed": "#e5ddcf",
+            "match": true
+          },
+          {
+            "role": "text",
+            "cssVariable": "--shall-color-text",
+            "expected": "#29231c",
+            "observed": "#29231c",
+            "match": true
+          },
+          {
+            "role": "muted",
+            "cssVariable": "--shall-color-muted",
+            "expected": "#6b6055",
+            "observed": "#6b6055",
+            "match": true
+          },
+          {
+            "role": "line",
+            "cssVariable": "--shall-color-line",
+            "expected": "#e2d8c9",
+            "observed": "#e2d8c9",
+            "match": true
+          },
+          {
+            "role": "lineStrong",
+            "cssVariable": "--shall-color-line-strong",
+            "expected": "#cfc2af",
+            "observed": "#cfc2af",
+            "match": true
+          },
+          {
+            "role": "borderControl",
+            "cssVariable": "--shall-color-border-control",
+            "expected": "#877763",
+            "observed": "#877763",
+            "match": true
+          },
+          {
+            "role": "accent",
+            "cssVariable": "--shall-color-accent",
+            "expected": "#963d1e",
+            "observed": "#963d1e",
+            "match": true
+          },
+          {
+            "role": "accentHover",
+            "cssVariable": "--shall-color-accent-hover",
+            "expected": "#7f3217",
+            "observed": "#7f3217",
+            "match": true
+          },
+          {
+            "role": "accentInk",
+            "cssVariable": "--shall-color-accent-ink",
+            "expected": "#fffaf5",
+            "observed": "#fffaf5",
+            "match": true
+          },
+          {
+            "role": "accentSoft",
+            "cssVariable": "--shall-color-accent-soft",
+            "expected": "#f2ded2",
+            "observed": "#f2ded2",
+            "match": true
+          },
+          {
+            "role": "warm",
+            "cssVariable": "--shall-color-warm",
+            "expected": "#d7a25c",
+            "observed": "#d7a25c",
+            "match": true
+          },
+          {
+            "role": "green",
+            "cssVariable": "--shall-color-green",
+            "expected": "#0b6b3a",
+            "observed": "#0b6b3a",
+            "match": true
+          },
+          {
+            "role": "red",
+            "cssVariable": "--shall-color-red",
+            "expected": "#a11d1d",
+            "observed": "#a11d1d",
+            "match": true
+          },
+          {
+            "role": "orange",
+            "cssVariable": "--shall-color-orange",
+            "expected": "#9a4a0c",
+            "observed": "#9a4a0c",
+            "match": true
+          },
+          {
+            "role": "blue",
+            "cssVariable": "--shall-color-blue",
+            "expected": "#075985",
+            "observed": "#075985",
+            "match": true
+          }
+        ],
+        "matched": 18,
+        "missing": [],
+        "mismatched": []
+      },
+      "dark": {
+        "roles": [
+          {
+            "role": "bg",
+            "cssVariable": "--shall-color-bg",
+            "expected": "#171512",
+            "observed": "#171512",
+            "match": true
+          },
+          {
+            "role": "surface",
+            "cssVariable": "--shall-color-surface",
+            "expected": "#211e1a",
+            "observed": "#211e1a",
+            "match": true
+          },
+          {
+            "role": "surface2",
+            "cssVariable": "--shall-color-surface-2",
+            "expected": "#2a2620",
+            "observed": "#2a2620",
+            "match": true
+          },
+          {
+            "role": "surface3",
+            "cssVariable": "--shall-color-surface-3",
+            "expected": "#353028",
+            "observed": "#353028",
+            "match": true
+          },
+          {
+            "role": "text",
+            "cssVariable": "--shall-color-text",
+            "expected": "#f1e9dc",
+            "observed": "#f1e9dc",
+            "match": true
+          },
+          {
+            "role": "muted",
+            "cssVariable": "--shall-color-muted",
+            "expected": "#b5a796",
+            "observed": "#b5a796",
+            "match": true
+          },
+          {
+            "role": "line",
+            "cssVariable": "--shall-color-line",
+            "expected": "#373129",
+            "observed": "#373129",
+            "match": true
+          },
+          {
+            "role": "lineStrong",
+            "cssVariable": "--shall-color-line-strong",
+            "expected": "#4b4339",
+            "observed": "#4b4339",
+            "match": true
+          },
+          {
+            "role": "borderControl",
+            "cssVariable": "--shall-color-border-control",
+            "expected": "#948a7d",
+            "observed": "#948a7d",
+            "match": true
+          },
+          {
+            "role": "accent",
+            "cssVariable": "--shall-color-accent",
+            "expected": "#e08a61",
+            "observed": "#e08a61",
+            "match": true
+          },
+          {
+            "role": "accentHover",
+            "cssVariable": "--shall-color-accent-hover",
+            "expected": "#ee9b74",
+            "observed": "#ee9b74",
+            "match": true
+          },
+          {
+            "role": "accentInk",
+            "cssVariable": "--shall-color-accent-ink",
+            "expected": "#1b110b",
+            "observed": "#1b110b",
+            "match": true
+          },
+          {
+            "role": "accentSoft",
+            "cssVariable": "--shall-color-accent-soft",
+            "expected": "#34261f",
+            "observed": "#34261f",
+            "match": true
+          },
+          {
+            "role": "warm",
+            "cssVariable": "--shall-color-warm",
+            "expected": "#e8b779",
+            "observed": "#e8b779",
+            "match": true
+          },
+          {
+            "role": "green",
+            "cssVariable": "--shall-color-green",
+            "expected": "#8fdfac",
+            "observed": "#8fdfac",
+            "match": true
+          },
+          {
+            "role": "red",
+            "cssVariable": "--shall-color-red",
+            "expected": "#ffb1b1",
+            "observed": "#ffb1b1",
+            "match": true
+          },
+          {
+            "role": "orange",
+            "cssVariable": "--shall-color-orange",
+            "expected": "#ffc091",
+            "observed": "#ffc091",
+            "match": true
+          },
+          {
+            "role": "blue",
+            "cssVariable": "--shall-color-blue",
+            "expected": "#b7e4ff",
+            "observed": "#b7e4ff",
+            "match": true
+          }
+        ],
+        "matched": 18,
+        "missing": [],
+        "mismatched": []
+      }
+    },
+    "statusProbe": {
+      "light": {
+        "rows": [
+          {
+            "key": "in_progress",
+            "className": "st-in_progress",
+            "expected": {
+              "foreground": "#075985",
+              "background": "#e0f2fe",
+              "border": "#075985"
+            },
+            "observed": {
+              "color": "rgb(7, 89, 133)",
+              "backgroundColor": "rgb(224, 242, 254)",
+              "borderTopColor": "rgb(7, 89, 133)",
+              "iconGlyph": "\"◔\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(7, 89, 133)",
+              "observedHex": "#075985",
+              "expectedHex": "#075985",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(224, 242, 254)",
+              "observedHex": "#e0f2fe",
+              "expectedHex": "#e0f2fe",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(7, 89, 133)",
+              "observedHex": "#075985",
+              "expectedHex": "#075985",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "done",
+            "className": "st-done",
+            "expected": {
+              "foreground": "#166534",
+              "background": "#dcfce7",
+              "border": "#166534"
+            },
+            "observed": {
+              "color": "rgb(22, 101, 52)",
+              "backgroundColor": "rgb(220, 252, 231)",
+              "borderTopColor": "rgb(22, 101, 52)",
+              "iconGlyph": "\"✓\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(22, 101, 52)",
+              "observedHex": "#166534",
+              "expectedHex": "#166534",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(220, 252, 231)",
+              "observedHex": "#dcfce7",
+              "expectedHex": "#dcfce7",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(22, 101, 52)",
+              "observedHex": "#166534",
+              "expectedHex": "#166534",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "blocked",
+            "className": "st-blocked",
+            "expected": {
+              "foreground": "#991b1b",
+              "background": "#fee2e2",
+              "border": "#991b1b"
+            },
+            "observed": {
+              "color": "rgb(153, 27, 27)",
+              "backgroundColor": "rgb(254, 226, 226)",
+              "borderTopColor": "rgb(153, 27, 27)",
+              "iconGlyph": "\"⊘\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(153, 27, 27)",
+              "observedHex": "#991b1b",
+              "expectedHex": "#991b1b",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(254, 226, 226)",
+              "observedHex": "#fee2e2",
+              "expectedHex": "#fee2e2",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(153, 27, 27)",
+              "observedHex": "#991b1b",
+              "expectedHex": "#991b1b",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "pending",
+            "className": "st-pending",
+            "expected": {
+              "foreground": "#374151",
+              "background": "#f3f4f6",
+              "border": "#374151"
+            },
+            "observed": {
+              "color": "rgb(55, 65, 81)",
+              "backgroundColor": "rgb(243, 244, 246)",
+              "borderTopColor": "rgb(55, 65, 81)",
+              "iconGlyph": "\"◷\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(55, 65, 81)",
+              "observedHex": "#374151",
+              "expectedHex": "#374151",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(243, 244, 246)",
+              "observedHex": "#f3f4f6",
+              "expectedHex": "#f3f4f6",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(55, 65, 81)",
+              "observedHex": "#374151",
+              "expectedHex": "#374151",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "needs_action",
+            "className": "st-action_required",
+            "expected": {
+              "foreground": "#9a3412",
+              "background": "#ffedd5",
+              "border": "#9a3412"
+            },
+            "observed": {
+              "color": "rgb(154, 52, 18)",
+              "backgroundColor": "rgb(255, 237, 213)",
+              "borderTopColor": "rgb(154, 52, 18)",
+              "iconGlyph": "\"!\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(154, 52, 18)",
+              "observedHex": "#9a3412",
+              "expectedHex": "#9a3412",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(255, 237, 213)",
+              "observedHex": "#ffedd5",
+              "expectedHex": "#ffedd5",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(154, 52, 18)",
+              "observedHex": "#9a3412",
+              "expectedHex": "#9a3412",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "paused",
+            "className": "st-paused",
+            "expected": {
+              "foreground": "#5b21b6",
+              "background": "#ede9fe",
+              "border": "#5b21b6"
+            },
+            "observed": {
+              "color": "rgb(91, 33, 182)",
+              "backgroundColor": "rgb(237, 233, 254)",
+              "borderTopColor": "rgb(91, 33, 182)",
+              "iconGlyph": "\"‖\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(91, 33, 182)",
+              "observedHex": "#5b21b6",
+              "expectedHex": "#5b21b6",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(237, 233, 254)",
+              "observedHex": "#ede9fe",
+              "expectedHex": "#ede9fe",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(91, 33, 182)",
+              "observedHex": "#5b21b6",
+              "expectedHex": "#5b21b6",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "failed",
+            "className": "st-failed",
+            "expected": {
+              "foreground": "#9f1239",
+              "background": "#ffe4e6",
+              "border": "#9f1239"
+            },
+            "observed": {
+              "color": "rgb(159, 18, 57)",
+              "backgroundColor": "rgb(255, 228, 230)",
+              "borderTopColor": "rgb(159, 18, 57)",
+              "iconGlyph": "\"✕\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(159, 18, 57)",
+              "observedHex": "#9f1239",
+              "expectedHex": "#9f1239",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(255, 228, 230)",
+              "observedHex": "#ffe4e6",
+              "expectedHex": "#ffe4e6",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(159, 18, 57)",
+              "observedHex": "#9f1239",
+              "expectedHex": "#9f1239",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "cancelled",
+            "className": "st-cancelled",
+            "expected": {
+              "foreground": "#4b5563",
+              "background": "#f3f4f6",
+              "border": "#4b5563"
+            },
+            "observed": {
+              "color": "rgb(75, 85, 99)",
+              "backgroundColor": "rgb(243, 244, 246)",
+              "borderTopColor": "rgb(75, 85, 99)",
+              "iconGlyph": "\"×\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(75, 85, 99)",
+              "observedHex": "#4b5563",
+              "expectedHex": "#4b5563",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(243, 244, 246)",
+              "observedHex": "#f3f4f6",
+              "expectedHex": "#f3f4f6",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(75, 85, 99)",
+              "observedHex": "#4b5563",
+              "expectedHex": "#4b5563",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "verifying",
+            "className": "st-verifying",
+            "expected": {
+              "foreground": "#115e59",
+              "background": "#ccfbf1",
+              "border": "#115e59"
+            },
+            "observed": {
+              "color": "rgb(17, 94, 89)",
+              "backgroundColor": "rgb(204, 251, 241)",
+              "borderTopColor": "rgb(17, 94, 89)",
+              "iconGlyph": "\"◆\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(17, 94, 89)",
+              "observedHex": "#115e59",
+              "expectedHex": "#115e59",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(204, 251, 241)",
+              "observedHex": "#ccfbf1",
+              "expectedHex": "#ccfbf1",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(17, 94, 89)",
+              "observedHex": "#115e59",
+              "expectedHex": "#115e59",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          }
+        ],
+        "foregroundMatched": 9,
+        "backgroundMatched": 9,
+        "borderMatched": 9,
+        "glyphs": [
+          "\"◔\"",
+          "\"✓\"",
+          "\"⊘\"",
+          "\"◷\"",
+          "\"!\"",
+          "\"‖\"",
+          "\"✕\"",
+          "\"×\"",
+          "\"◆\""
+        ],
+        "glyphsDistinct": true,
+        "beforeContents": [
+          "none"
+        ]
+      },
+      "dark": {
+        "rows": [
+          {
+            "key": "in_progress",
+            "className": "st-in_progress",
+            "expected": {
+              "foreground": "#b9e6ff",
+              "background": "#0c2b3d",
+              "border": "#b9e6ff"
+            },
+            "observed": {
+              "color": "rgb(185, 230, 255)",
+              "backgroundColor": "rgb(12, 43, 61)",
+              "borderTopColor": "rgb(185, 230, 255)",
+              "iconGlyph": "\"◔\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(185, 230, 255)",
+              "observedHex": "#b9e6ff",
+              "expectedHex": "#b9e6ff",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(12, 43, 61)",
+              "observedHex": "#0c2b3d",
+              "expectedHex": "#0c2b3d",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(185, 230, 255)",
+              "observedHex": "#b9e6ff",
+              "expectedHex": "#b9e6ff",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "done",
+            "className": "st-done",
+            "expected": {
+              "foreground": "#b8f4cd",
+              "background": "#0d2a1b",
+              "border": "#b8f4cd"
+            },
+            "observed": {
+              "color": "rgb(184, 244, 205)",
+              "backgroundColor": "rgb(13, 42, 27)",
+              "borderTopColor": "rgb(184, 244, 205)",
+              "iconGlyph": "\"✓\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(184, 244, 205)",
+              "observedHex": "#b8f4cd",
+              "expectedHex": "#b8f4cd",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(13, 42, 27)",
+              "observedHex": "#0d2a1b",
+              "expectedHex": "#0d2a1b",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(184, 244, 205)",
+              "observedHex": "#b8f4cd",
+              "expectedHex": "#b8f4cd",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "blocked",
+            "className": "st-blocked",
+            "expected": {
+              "foreground": "#ffc7c7",
+              "background": "#331315",
+              "border": "#ffc7c7"
+            },
+            "observed": {
+              "color": "rgb(255, 199, 199)",
+              "backgroundColor": "rgb(51, 19, 21)",
+              "borderTopColor": "rgb(255, 199, 199)",
+              "iconGlyph": "\"⊘\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(255, 199, 199)",
+              "observedHex": "#ffc7c7",
+              "expectedHex": "#ffc7c7",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(51, 19, 21)",
+              "observedHex": "#331315",
+              "expectedHex": "#331315",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(255, 199, 199)",
+              "observedHex": "#ffc7c7",
+              "expectedHex": "#ffc7c7",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "pending",
+            "className": "st-pending",
+            "expected": {
+              "foreground": "#d9dee7",
+              "background": "#25272b",
+              "border": "#d9dee7"
+            },
+            "observed": {
+              "color": "rgb(217, 222, 231)",
+              "backgroundColor": "rgb(37, 39, 43)",
+              "borderTopColor": "rgb(217, 222, 231)",
+              "iconGlyph": "\"◷\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(217, 222, 231)",
+              "observedHex": "#d9dee7",
+              "expectedHex": "#d9dee7",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(37, 39, 43)",
+              "observedHex": "#25272b",
+              "expectedHex": "#25272b",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(217, 222, 231)",
+              "observedHex": "#d9dee7",
+              "expectedHex": "#d9dee7",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "needs_action",
+            "className": "st-action_required",
+            "expected": {
+              "foreground": "#ffd3b0",
+              "background": "#3a2212",
+              "border": "#ffd3b0"
+            },
+            "observed": {
+              "color": "rgb(255, 211, 176)",
+              "backgroundColor": "rgb(58, 34, 18)",
+              "borderTopColor": "rgb(255, 211, 176)",
+              "iconGlyph": "\"!\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(255, 211, 176)",
+              "observedHex": "#ffd3b0",
+              "expectedHex": "#ffd3b0",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(58, 34, 18)",
+              "observedHex": "#3a2212",
+              "expectedHex": "#3a2212",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(255, 211, 176)",
+              "observedHex": "#ffd3b0",
+              "expectedHex": "#ffd3b0",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "paused",
+            "className": "st-paused",
+            "expected": {
+              "foreground": "#ddd0ff",
+              "background": "#2a2140",
+              "border": "#ddd0ff"
+            },
+            "observed": {
+              "color": "rgb(221, 208, 255)",
+              "backgroundColor": "rgb(42, 33, 64)",
+              "borderTopColor": "rgb(221, 208, 255)",
+              "iconGlyph": "\"‖\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(221, 208, 255)",
+              "observedHex": "#ddd0ff",
+              "expectedHex": "#ddd0ff",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(42, 33, 64)",
+              "observedHex": "#2a2140",
+              "expectedHex": "#2a2140",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(221, 208, 255)",
+              "observedHex": "#ddd0ff",
+              "expectedHex": "#ddd0ff",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "failed",
+            "className": "st-failed",
+            "expected": {
+              "foreground": "#ffc2cc",
+              "background": "#3b1219",
+              "border": "#ffc2cc"
+            },
+            "observed": {
+              "color": "rgb(255, 194, 204)",
+              "backgroundColor": "rgb(59, 18, 25)",
+              "borderTopColor": "rgb(255, 194, 204)",
+              "iconGlyph": "\"✕\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(255, 194, 204)",
+              "observedHex": "#ffc2cc",
+              "expectedHex": "#ffc2cc",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(59, 18, 25)",
+              "observedHex": "#3b1219",
+              "expectedHex": "#3b1219",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(255, 194, 204)",
+              "observedHex": "#ffc2cc",
+              "expectedHex": "#ffc2cc",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "cancelled",
+            "className": "st-cancelled",
+            "expected": {
+              "foreground": "#c4c9d4",
+              "background": "#24262c",
+              "border": "#c4c9d4"
+            },
+            "observed": {
+              "color": "rgb(196, 201, 212)",
+              "backgroundColor": "rgb(36, 38, 44)",
+              "borderTopColor": "rgb(196, 201, 212)",
+              "iconGlyph": "\"×\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(196, 201, 212)",
+              "observedHex": "#c4c9d4",
+              "expectedHex": "#c4c9d4",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(36, 38, 44)",
+              "observedHex": "#24262c",
+              "expectedHex": "#24262c",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(196, 201, 212)",
+              "observedHex": "#c4c9d4",
+              "expectedHex": "#c4c9d4",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          },
+          {
+            "key": "verifying",
+            "className": "st-verifying",
+            "expected": {
+              "foreground": "#a7f3e4",
+              "background": "#0c2f2c",
+              "border": "#a7f3e4"
+            },
+            "observed": {
+              "color": "rgb(167, 243, 228)",
+              "backgroundColor": "rgb(12, 47, 44)",
+              "borderTopColor": "rgb(167, 243, 228)",
+              "iconGlyph": "\"◆\"",
+              "beforeContent": "none"
+            },
+            "foreground": {
+              "observed": "rgb(167, 243, 228)",
+              "observedHex": "#a7f3e4",
+              "expectedHex": "#a7f3e4",
+              "match": true
+            },
+            "background": {
+              "observed": "rgb(12, 47, 44)",
+              "observedHex": "#0c2f2c",
+              "expectedHex": "#0c2f2c",
+              "match": true
+            },
+            "border": {
+              "observed": "rgb(167, 243, 228)",
+              "observedHex": "#a7f3e4",
+              "expectedHex": "#a7f3e4",
+              "match": true
+            },
+            "glyphNonEmpty": true
+          }
+        ],
+        "foregroundMatched": 9,
+        "backgroundMatched": 9,
+        "borderMatched": 9,
+        "glyphs": [
+          "\"◔\"",
+          "\"✓\"",
+          "\"⊘\"",
+          "\"◷\"",
+          "\"!\"",
+          "\"‖\"",
+          "\"✕\"",
+          "\"×\"",
+          "\"◆\""
+        ],
+        "glyphsDistinct": true,
+        "beforeContents": [
+          "none"
+        ]
+      }
+    },
+    "realStatuses": {
+      "summary": {
+        "distinctSamples": 10,
+        "renderedTokenKeys": [
+          "blocked",
+          "done",
+          "in_progress",
+          "needs_action",
+          "pending"
+        ],
+        "foregroundMatched": 10,
+        "backgroundMatched": 10,
+        "borderMatched": 10,
+        "labelsMatched": 10,
+        "iconsMatched": 10,
+        "ariaHiddenIcons": 10,
+        "beforeContents": [
+          "none"
+        ]
+      },
+      "samples": [
+        {
+          "theme": "light",
+          "surface": "landing",
+          "className": "status st-done",
+          "dataStatus": "done",
+          "label": "Done",
+          "icon": "check",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#166534",
+            "background": "#dcfce7",
+            "border": "#166534"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "light",
+          "surface": "landing",
+          "className": "status st-in_progress",
+          "dataStatus": "in_progress",
+          "label": "In Progress",
+          "icon": "progress",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#075985",
+            "background": "#e0f2fe",
+            "border": "#075985"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "light",
+          "surface": "landing",
+          "className": "status st-blocked",
+          "dataStatus": "blocked",
+          "label": "Blocked",
+          "icon": "block",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#991b1b",
+            "background": "#fee2e2",
+            "border": "#991b1b"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "light",
+          "surface": "landing",
+          "className": "status st-pending",
+          "dataStatus": "pending",
+          "label": "Pending",
+          "icon": "clock",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#374151",
+            "background": "#f3f4f6",
+            "border": "#374151"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "light",
+          "surface": "landing",
+          "className": "status st-action_required",
+          "dataStatus": "needs_action",
+          "label": "Needs action",
+          "icon": "alert",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#9a3412",
+            "background": "#ffedd5",
+            "border": "#9a3412"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "dark",
+          "surface": "landing",
+          "className": "status st-done",
+          "dataStatus": "done",
+          "label": "Done",
+          "icon": "check",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#b8f4cd",
+            "background": "#0d2a1b",
+            "border": "#b8f4cd"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "dark",
+          "surface": "landing",
+          "className": "status st-in_progress",
+          "dataStatus": "in_progress",
+          "label": "In Progress",
+          "icon": "progress",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#b9e6ff",
+            "background": "#0c2b3d",
+            "border": "#b9e6ff"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "dark",
+          "surface": "landing",
+          "className": "status st-blocked",
+          "dataStatus": "blocked",
+          "label": "Blocked",
+          "icon": "block",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#ffc7c7",
+            "background": "#331315",
+            "border": "#ffc7c7"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "dark",
+          "surface": "landing",
+          "className": "status st-pending",
+          "dataStatus": "pending",
+          "label": "Pending",
+          "icon": "clock",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#d9dee7",
+            "background": "#25272b",
+            "border": "#d9dee7"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        },
+        {
+          "theme": "dark",
+          "surface": "landing",
+          "className": "status st-action_required",
+          "dataStatus": "needs_action",
+          "label": "Needs action",
+          "icon": "alert",
+          "iconAriaHidden": "true",
+          "expected": {
+            "foreground": "#ffd3b0",
+            "background": "#3a2212",
+            "border": "#ffd3b0"
+          },
+          "foreground": true,
+          "background": true,
+          "border": true,
+          "labelMatches": true,
+          "iconMatches": true,
+          "beforeContent": "none"
+        }
+      ]
+    },
+    "spacing": {
+      "sampledRows": 46,
+      "distinctObservedPxValues": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        24
+      ],
+      "offScaleValues": [],
+      "onScaleValues": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        24
+      ],
+      "observations": [
+        {
+          "theme": "light",
+          "selector": ".card",
+          "padding": "12px 16px 12px 16px",
+          "gap": "normal",
+          "borderRadius": "14px",
+          "surfaces": [
+            "landing",
+            "help"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".btn",
+          "padding": "4px 8px 4px 8px",
+          "gap": "8px",
+          "borderRadius": "6px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "help"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".btn.small",
+          "padding": "4px 8px 4px 8px",
+          "gap": "8px",
+          "borderRadius": "6px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".btn.primary",
+          "padding": "4px 8px 4px 8px",
+          "gap": "8px",
+          "borderRadius": "6px",
+          "surfaces": [
+            "landing",
+            "help"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".sidebar",
+          "padding": "12px 12px 8px 12px",
+          "gap": "8px",
+          "borderRadius": "0px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".topbar",
+          "padding": "12px 24px 12px 24px",
+          "gap": "12px",
+          "borderRadius": "0px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".view",
+          "padding": "0px 24px 24px 24px",
+          "gap": "normal",
+          "borderRadius": "0px",
+          "surfaces": [
+            "landing",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".status",
+          "padding": "4px 8px 4px 8px",
+          "gap": "4px",
+          "borderRadius": "9999px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "help"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".view-title-row",
+          "padding": "24px 0px 12px 0px",
+          "gap": "12px",
+          "borderRadius": "0px",
+          "surfaces": [
+            "landing",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".composer",
+          "padding": "12px 12px 8px 16px",
+          "gap": "normal",
+          "borderRadius": "22px",
+          "surfaces": [
+            "chat"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".view",
+          "padding": "0px 24px 12px 24px",
+          "gap": "normal",
+          "borderRadius": "0px",
+          "surfaces": [
+            "chat"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".queue-tray",
+          "padding": "0px 0px 0px 0px",
+          "gap": "normal",
+          "borderRadius": "14px",
+          "surfaces": [
+            "chat"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".queue-row",
+          "padding": "8px 8px 8px 8px",
+          "gap": "normal",
+          "borderRadius": "10px",
+          "surfaces": [
+            "chat"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".card",
+          "padding": "12px 12px 12px 12px",
+          "gap": "normal",
+          "borderRadius": "14px",
+          "surfaces": [
+            "queue"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".card",
+          "padding": "12px 16px 12px 16px",
+          "gap": "12px",
+          "borderRadius": "14px",
+          "surfaces": [
+            "settings",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".btn",
+          "padding": "8px 12px 8px 12px",
+          "gap": "8px",
+          "borderRadius": "10px",
+          "surfaces": [
+            "settings",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".btn.primary",
+          "padding": "8px 12px 8px 12px",
+          "gap": "8px",
+          "borderRadius": "10px",
+          "surfaces": [
+            "settings",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".input",
+          "padding": "8px 12px 8px 12px",
+          "gap": "normal",
+          "borderRadius": "10px",
+          "surfaces": [
+            "settings",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".help-dialog",
+          "padding": "0px 0px 0px 0px",
+          "gap": "normal",
+          "borderRadius": "22px",
+          "surfaces": [
+            "help"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".help-search-input",
+          "padding": "4px 0px 4px 0px",
+          "gap": "normal",
+          "borderRadius": "0px",
+          "surfaces": [
+            "help"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".help-nav-item",
+          "padding": "4px 8px 4px 8px",
+          "gap": "4px",
+          "borderRadius": "6px",
+          "surfaces": [
+            "help"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": "#v7stop-request-btn",
+          "padding": "8px 12px 8px 12px",
+          "gap": "8px",
+          "borderRadius": "10px",
+          "surfaces": [
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "light",
+          "selector": ".v7stop-form",
+          "padding": "12px 12px 12px 12px",
+          "gap": "8px",
+          "borderRadius": "14px",
+          "surfaces": [
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".card",
+          "padding": "12px 16px 12px 16px",
+          "gap": "normal",
+          "borderRadius": "14px",
+          "surfaces": [
+            "landing",
+            "help"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".btn",
+          "padding": "4px 8px 4px 8px",
+          "gap": "8px",
+          "borderRadius": "6px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "help"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".btn.small",
+          "padding": "4px 8px 4px 8px",
+          "gap": "8px",
+          "borderRadius": "6px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".btn.primary",
+          "padding": "4px 8px 4px 8px",
+          "gap": "8px",
+          "borderRadius": "6px",
+          "surfaces": [
+            "landing",
+            "help"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".sidebar",
+          "padding": "12px 12px 8px 12px",
+          "gap": "8px",
+          "borderRadius": "0px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".topbar",
+          "padding": "12px 24px 12px 24px",
+          "gap": "12px",
+          "borderRadius": "0px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".view",
+          "padding": "0px 24px 24px 24px",
+          "gap": "normal",
+          "borderRadius": "0px",
+          "surfaces": [
+            "landing",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".status",
+          "padding": "4px 8px 4px 8px",
+          "gap": "4px",
+          "borderRadius": "9999px",
+          "surfaces": [
+            "landing",
+            "chat",
+            "queue",
+            "help"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".view-title-row",
+          "padding": "24px 0px 12px 0px",
+          "gap": "12px",
+          "borderRadius": "0px",
+          "surfaces": [
+            "landing",
+            "queue",
+            "settings",
+            "help",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".composer",
+          "padding": "12px 12px 8px 16px",
+          "gap": "normal",
+          "borderRadius": "22px",
+          "surfaces": [
+            "chat"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".view",
+          "padding": "0px 24px 12px 24px",
+          "gap": "normal",
+          "borderRadius": "0px",
+          "surfaces": [
+            "chat"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".queue-tray",
+          "padding": "0px 0px 0px 0px",
+          "gap": "normal",
+          "borderRadius": "14px",
+          "surfaces": [
+            "chat"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".queue-row",
+          "padding": "8px 8px 8px 8px",
+          "gap": "normal",
+          "borderRadius": "10px",
+          "surfaces": [
+            "chat"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".card",
+          "padding": "12px 12px 12px 12px",
+          "gap": "normal",
+          "borderRadius": "14px",
+          "surfaces": [
+            "queue"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".card",
+          "padding": "12px 16px 12px 16px",
+          "gap": "12px",
+          "borderRadius": "14px",
+          "surfaces": [
+            "settings",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".btn",
+          "padding": "8px 12px 8px 12px",
+          "gap": "8px",
+          "borderRadius": "10px",
+          "surfaces": [
+            "settings",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".btn.primary",
+          "padding": "8px 12px 8px 12px",
+          "gap": "8px",
+          "borderRadius": "10px",
+          "surfaces": [
+            "settings",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".input",
+          "padding": "8px 12px 8px 12px",
+          "gap": "normal",
+          "borderRadius": "10px",
+          "surfaces": [
+            "settings",
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".help-dialog",
+          "padding": "0px 0px 0px 0px",
+          "gap": "normal",
+          "borderRadius": "22px",
+          "surfaces": [
+            "help"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".help-search-input",
+          "padding": "4px 0px 4px 0px",
+          "gap": "normal",
+          "borderRadius": "0px",
+          "surfaces": [
+            "help"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".help-nav-item",
+          "padding": "4px 8px 4px 8px",
+          "gap": "4px",
+          "borderRadius": "6px",
+          "surfaces": [
+            "help"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": "#v7stop-request-btn",
+          "padding": "8px 12px 8px 12px",
+          "gap": "8px",
+          "borderRadius": "10px",
+          "surfaces": [
+            "stop-control"
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".v7stop-form",
+          "padding": "12px 12px 12px 12px",
+          "gap": "8px",
+          "borderRadius": "14px",
+          "surfaces": [
+            "stop-control"
+          ]
+        }
+      ]
+    },
+    "radius": {
+      "distinctObservedPxValues": [
+        0,
+        6,
+        10,
+        14,
+        22,
+        9999
+      ],
+      "offScaleValues": [],
+      "onScaleValues": [
+        0,
+        6,
+        10,
+        14,
+        22,
+        9999
+      ],
+      "examples": {
+        "0": [
+          "landing:.sidebar",
+          "landing:.topbar",
+          "landing:.view",
+          "landing:.view-title-row",
+          "chat:.sidebar",
+          "chat:.topbar"
+        ],
+        "6": [
+          "landing:.btn",
+          "landing:.btn.small",
+          "landing:.btn.primary",
+          "chat:.btn",
+          "chat:.btn.small",
+          "queue:.btn"
+        ],
+        "10": [
+          "chat:.queue-row",
+          "settings:.btn",
+          "settings:.btn.primary",
+          "settings:.input",
+          "stop-control:.btn",
+          "stop-control:.btn.primary"
+        ],
+        "14": [
+          "landing:.card",
+          "chat:.queue-tray",
+          "queue:.card",
+          "settings:.card",
+          "help:.card",
+          "stop-control:.card"
+        ],
+        "22": [
+          "chat:.composer",
+          "help:.help-dialog"
+        ],
+        "9999": [
+          "landing:.status",
+          "chat:.status",
+          "queue:.status",
+          "help:.status"
+        ]
+      }
+    },
+    "motion": {
+      "observations": [
+        {
+          "theme": "light",
+          "selector": ".sidebar",
+          "transitionDuration": "0.18s, 0.18s",
+          "transitionTimingFunction": "cubic-bezier(0.2, 0, 0, 1), cubic-bezier(0.2, 0, 0, 1)",
+          "durationsMs": [
+            180,
+            180
+          ]
+        },
+        {
+          "theme": "dark",
+          "selector": ".sidebar",
+          "transitionDuration": "0.18s, 0.18s",
+          "transitionTimingFunction": "cubic-bezier(0.2, 0, 0, 1), cubic-bezier(0.2, 0, 0, 1)",
+          "durationsMs": [
+            180,
+            180
+          ]
+        }
+      ],
+      "observedDurationsMs": [
+        180
+      ],
+      "offScaleDurationsMs": [],
+      "timingFunctionsObserved": [
+        "cubic-bezier(0.2, 0, 0, 1), cubic-bezier(0.2, 0, 0, 1)"
+      ],
+      "timingFunctionParts": [
+        "cubic-bezier(0.2, 0, 0, 1)"
+      ],
+      "expectedEasings": {
+        "standard": "cubic-bezier(0.2, 0, 0, 1)",
+        "enter": "cubic-bezier(0, 0, 0.2, 1)",
+        "exit": "cubic-bezier(0.4, 0, 1, 1)"
+      }
+    },
+    "typography": {
+      "light": {
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "22px",
+          "fontFamily": "system-ui, -apple-system, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Noto Sans\", \"Noto Sans Arabic\", sans-serif",
+          "color": "rgb(41, 35, 28)",
+          "backgroundColor": "rgb(245, 241, 233)"
+        },
+        "heading": {
+          "fontSize": "24px",
+          "lineHeight": "32px",
+          "fontFamily": "Georgia, \"Times New Roman\", serif",
+          "text": "Settings"
+        }
+      },
+      "dark": {
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "22px",
+          "fontFamily": "system-ui, -apple-system, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Noto Sans\", \"Noto Sans Arabic\", sans-serif",
+          "color": "rgb(241, 233, 220)",
+          "backgroundColor": "rgb(23, 21, 18)"
+        },
+        "heading": {
+          "fontSize": "24px",
+          "lineHeight": "32px",
+          "fontFamily": "Georgia, \"Times New Roman\", serif",
+          "text": "Settings"
+        }
+      },
+      "contract": {
+        "bodyFontSize": {
+          "expected": "14px",
+          "light": "14px",
+          "dark": "14px"
+        },
+        "bodyLineHeight": {
+          "expected": "22px",
+          "light": "22px",
+          "dark": "22px"
+        },
+        "headingFontSize": {
+          "expected": "24px",
+          "light": "24px",
+          "dark": "24px"
+        },
+        "headingLineHeight": {
+          "expected": "32px",
+          "light": "32px",
+          "dark": "32px"
+        },
+        "bodyFamilyMatches": true,
+        "headingFamily": {
+          "light": "Georgia, \"Times New Roman\", serif",
+          "dark": "Georgia, \"Times New Roman\", serif"
+        },
+        "georgiaInFrozenFamilies": false
+      }
+    },
+    "focus": {
+      "light": {
+        "observed": {
+          "found": true,
+          "selector": "[data-theme-set=\"dark\"]",
+          "matchesFocusVisible": true,
+          "outlineWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineColor": "rgb(150, 61, 30)",
+          "outlineOffset": "2px",
+          "outline": "2px solid rgb(150, 61, 30)"
+        },
+        "expected": {
+          "theme": "light",
+          "colorToken": "color.accent",
+          "color": "#963d1e",
+          "width": 2,
+          "offset": 2,
+          "style": "solid",
+          "minimumContrast": 3,
+          "outline": "2px solid #963d1e",
+          "outlineOffset": "2px"
+        },
+        "widthMatches": true,
+        "styleMatches": true,
+        "colorMatches": true,
+        "offsetMatches": true,
+        "focusVisibleMatches": true,
+        "allMatch": true
+      },
+      "dark": {
+        "observed": {
+          "found": true,
+          "selector": "[data-theme-set=\"dark\"]",
+          "matchesFocusVisible": true,
+          "outlineWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineColor": "rgb(224, 138, 97)",
+          "outlineOffset": "2px",
+          "outline": "2px solid rgb(224, 138, 97)"
+        },
+        "expected": {
+          "theme": "dark",
+          "colorToken": "color.accent",
+          "color": "#e08a61",
+          "width": 2,
+          "offset": 2,
+          "style": "solid",
+          "minimumContrast": 3,
+          "outline": "2px solid #e08a61",
+          "outlineOffset": "2px"
+        },
+        "widthMatches": true,
+        "styleMatches": true,
+        "colorMatches": true,
+        "offsetMatches": true,
+        "focusVisibleMatches": true,
+        "allMatch": true
+      }
+    },
+    "liveContrast": {
+      "themes": {
+        "light": {
+          "bodyTextOnBg": 13.79,
+          "realStatusRatios": [
+            {
+              "dataStatus": "done",
+              "ratio": 6.49
+            },
+            {
+              "dataStatus": "in_progress",
+              "ratio": 6.59
+            },
+            {
+              "dataStatus": "blocked",
+              "ratio": 6.8
+            },
+            {
+              "dataStatus": "pending",
+              "ratio": 9.37
+            },
+            {
+              "dataStatus": "needs_action",
+              "ratio": 6.38
+            }
+          ],
+          "minRealStatusRatio": 6.38
+        },
+        "dark": {
+          "bodyTextOnBg": 15.12,
+          "realStatusRatios": [
+            {
+              "dataStatus": "done",
+              "ratio": 12.36
+            },
+            {
+              "dataStatus": "in_progress",
+              "ratio": 11.08
+            },
+            {
+              "dataStatus": "blocked",
+              "ratio": 11.45
+            },
+            {
+              "dataStatus": "pending",
+              "ratio": 11.08
+            },
+            {
+              "dataStatus": "needs_action",
+              "ratio": 10.72
+            }
+          ],
+          "minRealStatusRatio": 10.72
+        }
+      },
+      "statusProbeMin": {
+        "light": 6.38,
+        "dark": 9.11
+      },
+      "frozenAudit": {
+        "ok": true,
+        "total": 152,
+        "passed": 152
+      }
+    },
+    "touch": {
+      "minimumPx": 24,
+      "advisoryPx": 44,
+      "totals": {
+        "total": 878,
+        "belowAdvisory": 638
+      },
+      "rawBelowMinimum": 56,
+      "rawCheckboxCount": 56,
+      "belowMinimumEffective": [],
+      "localOnlyTarget": [
+        {
+          "theme": "light",
+          "surface": "settings",
+          "raw": {
+            "width": 13,
+            "height": 13
+          },
+          "effective": {
+            "width": 672,
+            "height": 24
+          },
+          "effectiveKind": "wrapping-label",
+          "labelMinHeight": "24px",
+          "labelClass": "v7rt-check",
+          "labelText": "localOnly — never route this request to a remote candidate"
+        },
+        {
+          "theme": "dark",
+          "surface": "settings",
+          "raw": {
+            "width": 13,
+            "height": 13
+          },
+          "effective": {
+            "width": 672,
+            "height": 24
+          },
+          "effectiveKind": "wrapping-label",
+          "labelMinHeight": "24px",
+          "labelClass": "v7rt-check",
+          "labelText": "localOnly — never route this request to a remote candidate"
+        }
+      ],
+      "bySurface": [
+        {
+          "theme": "light",
+          "id": "landing",
+          "total": 3,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 3
+        },
+        {
+          "theme": "light",
+          "id": "chat",
+          "total": 4,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 4
+        },
+        {
+          "theme": "light",
+          "id": "queue",
+          "total": 2,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 2
+        },
+        {
+          "theme": "light",
+          "id": "settings",
+          "total": 331,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 255
+        },
+        {
+          "theme": "light",
+          "id": "help",
+          "total": 50,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 14
+        },
+        {
+          "theme": "light",
+          "id": "stop-control",
+          "total": 49,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 41
+        },
+        {
+          "theme": "dark",
+          "id": "landing",
+          "total": 3,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 3
+        },
+        {
+          "theme": "dark",
+          "id": "chat",
+          "total": 4,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 4
+        },
+        {
+          "theme": "dark",
+          "id": "queue",
+          "total": 2,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 2
+        },
+        {
+          "theme": "dark",
+          "id": "settings",
+          "total": 331,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 255
+        },
+        {
+          "theme": "dark",
+          "id": "help",
+          "total": 50,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 14
+        },
+        {
+          "theme": "dark",
+          "id": "stop-control",
+          "total": 49,
+          "belowMinimumEffective": 0,
+          "belowAdvisory": 41
+        }
+      ]
+    },
+    "rtl": {
+      "ltr": {
+        "dir": "ltr",
+        "lang": "en",
+        "direction": "ltr",
+        "sidebarBorderLeftWidth": "0px",
+        "sidebarBorderRightWidth": "1px",
+        "conversationListPaddingLeft": "0px",
+        "conversationListPaddingRight": "2px",
+        "newChatTextAlign": "start",
+        "sidebarEntryTextAlign": "start",
+        "sidebarEntryJustifyContent": "normal"
+      },
+      "rtl": {
+        "dir": "rtl",
+        "lang": "ar",
+        "direction": "rtl",
+        "sidebarBorderLeftWidth": "1px",
+        "sidebarBorderRightWidth": "0px",
+        "conversationListPaddingLeft": "2px",
+        "conversationListPaddingRight": "0px",
+        "newChatTextAlign": "start",
+        "sidebarEntryTextAlign": "start",
+        "sidebarEntryJustifyContent": "normal"
+      },
+      "internalConformance": {
+        "directionIsRtl": true,
+        "languageIsArabic": true,
+        "sidebarBorderMirrored": true,
+        "unmirroredPhysicalProbe": false,
+        "conversationListMirrored": true
+      }
+    },
+    "reducedMotion": {
+      "mediaMatches": true,
+      "html": {
+        "transitionProperty": "none",
+        "transitionDuration": "0s",
+        "animationName": "none",
+        "scrollBehavior": "auto"
+      },
+      "sidebar": {
+        "transitionProperty": "none",
+        "transitionDuration": "0s",
+        "animationName": "none",
+        "scrollBehavior": "auto"
+      },
+      "btn": {
+        "transitionProperty": "none",
+        "transitionDuration": "0s",
+        "animationName": "none",
+        "scrollBehavior": "auto"
+      },
+      "composer": {
+        "transitionProperty": "none",
+        "transitionDuration": "0s",
+        "animationName": "none",
+        "scrollBehavior": "auto"
+      },
+      "primaryTab": null,
+      "varMismatches": [],
+      "checkedSelectors": [
+        "html",
+        "sidebar",
+        "btn",
+        "composer"
+      ],
+      "valuesPass": true,
+      "allCheckedPass": true
+    },
+    "negativeControl": {
+      "what": "a deliberately wrong computed colour (#00ff00) and a 44x22px probe element evaluated by the same colour/size comparators used by this audit",
+      "observed": {
+        "backgroundColor": "rgb(0, 255, 0)",
+        "width": 44,
+        "height": 22
+      },
+      "wrongColor": {
+        "observed": "rgb(0, 255, 0)",
+        "observedHex": "#00ff00",
+        "expectedHex": "#f5f1e9",
+        "match": false,
+        "detected": true
+      },
+      "wrongSize": {
+        "detectedByOwnRule": true,
+        "evaluator": {
+          "width": 44,
+          "height": 22,
+          "minimum": 24,
+          "advisory": 44,
+          "passesMinimum": false,
+          "meetsAdvisory": false,
+          "ok": false,
+          "classification": "below-minimum"
+        },
+        "detectedByFrozenEvaluator": true
+      },
+      "positiveControls": {
+        "correctBodyBgColour": {
+          "observed": "rgb(245, 241, 233)",
+          "observedHex": "#f5f1e9",
+          "expectedHex": "#f5f1e9",
+          "match": true
+        },
+        "correctBodyBgDetectedAsMatch": true,
+        "size44x24": {
+          "width": 44,
+          "height": 24,
+          "minimum": 24,
+          "advisory": 44,
+          "passesMinimum": true,
+          "meetsAdvisory": false,
+          "ok": true,
+          "classification": "minimum"
+        },
+        "passes": true
+      }
+    },
+    "contrastAudit": {
+      "ok": true,
+      "total": 152,
+      "passed": 152,
+      "failedCount": 0
+    },
+    "independentContrast": {
+      "light": {
+        "textOnBg": 13.79,
+        "mutedOnBg": 5.44,
+        "accentInkOnAccent": 6.79,
+        "focusColorOnBg": 6.25,
+        "statusText": [
+          {
+            "key": "in_progress",
+            "foreground": "#075985",
+            "background": "#e0f2fe",
+            "border": "#075985",
+            "ratio": 6.59
+          },
+          {
+            "key": "done",
+            "foreground": "#166534",
+            "background": "#dcfce7",
+            "border": "#166534",
+            "ratio": 6.49
+          },
+          {
+            "key": "blocked",
+            "foreground": "#991b1b",
+            "background": "#fee2e2",
+            "border": "#991b1b",
+            "ratio": 6.8
+          },
+          {
+            "key": "pending",
+            "foreground": "#374151",
+            "background": "#f3f4f6",
+            "border": "#374151",
+            "ratio": 9.37
+          },
+          {
+            "key": "needs_action",
+            "foreground": "#9a3412",
+            "background": "#ffedd5",
+            "border": "#9a3412",
+            "ratio": 6.38
+          },
+          {
+            "key": "paused",
+            "foreground": "#5b21b6",
+            "background": "#ede9fe",
+            "border": "#5b21b6",
+            "ratio": 7.57
+          },
+          {
+            "key": "failed",
+            "foreground": "#9f1239",
+            "background": "#ffe4e6",
+            "border": "#9f1239",
+            "ratio": 6.68
+          },
+          {
+            "key": "cancelled",
+            "foreground": "#4b5563",
+            "background": "#f3f4f6",
+            "border": "#4b5563",
+            "ratio": 6.87
+          },
+          {
+            "key": "verifying",
+            "foreground": "#115e59",
+            "background": "#ccfbf1",
+            "border": "#115e59",
+            "ratio": 6.73
+          }
+        ],
+        "statusMinRatio": 6.38,
+        "statusBorderOnBgMinRatio": 6.33,
+        "textPassesAA": true,
+        "mutedPassesAA": true,
+        "accentInkPassesAA": true,
+        "statusTextPassesAA": true,
+        "focusNonTextPasses": true
+      },
+      "dark": {
+        "textOnBg": 15.12,
+        "mutedOnBg": 7.75,
+        "accentInkOnAccent": 7.05,
+        "focusColorOnBg": 6.92,
+        "statusText": [
+          {
+            "key": "in_progress",
+            "foreground": "#b9e6ff",
+            "background": "#0c2b3d",
+            "border": "#b9e6ff",
+            "ratio": 11.08
+          },
+          {
+            "key": "done",
+            "foreground": "#b8f4cd",
+            "background": "#0d2a1b",
+            "border": "#b8f4cd",
+            "ratio": 12.36
+          },
+          {
+            "key": "blocked",
+            "foreground": "#ffc7c7",
+            "background": "#331315",
+            "border": "#ffc7c7",
+            "ratio": 11.45
+          },
+          {
+            "key": "pending",
+            "foreground": "#d9dee7",
+            "background": "#25272b",
+            "border": "#d9dee7",
+            "ratio": 11.08
+          },
+          {
+            "key": "needs_action",
+            "foreground": "#ffd3b0",
+            "background": "#3a2212",
+            "border": "#ffd3b0",
+            "ratio": 10.72
+          },
+          {
+            "key": "paused",
+            "foreground": "#ddd0ff",
+            "background": "#2a2140",
+            "border": "#ddd0ff",
+            "ratio": 10.46
+          },
+          {
+            "key": "failed",
+            "foreground": "#ffc2cc",
+            "background": "#3b1219",
+            "border": "#ffc2cc",
+            "ratio": 10.76
+          },
+          {
+            "key": "cancelled",
+            "foreground": "#c4c9d4",
+            "background": "#24262c",
+            "border": "#c4c9d4",
+            "ratio": 9.11
+          },
+          {
+            "key": "verifying",
+            "foreground": "#a7f3e4",
+            "background": "#0c2f2c",
+            "border": "#a7f3e4",
+            "ratio": 11.37
+          }
+        ],
+        "statusMinRatio": 9.11,
+        "statusBorderOnBgMinRatio": 10.98,
+        "textPassesAA": true,
+        "mutedPassesAA": true,
+        "accentInkPassesAA": true,
+        "statusTextPassesAA": true,
+        "focusNonTextPasses": true
+      }
+    }
+  },
+  "claimsComparison": {
+    "comparedAt": "2026-12-23T04:11:28.202Z",
+    "w406Evidence": "reports/evidence/v10-p101-token-integration-w406-2026-12-23.json",
+    "w406Doc": "docs/implementation/workstreams/v10-p101-token-integration.md",
+    "w406BaseCommit": "9a32febcf2b87b1fbf49e426a2978728e775da84",
+    "w406Branch": "swarm/v10-p101-token-css-integration",
+    "w406GeneratedAt": "2026-12-23T03:22:32.629Z",
+    "thisHeadCommit": "481b250918a882e9ebf861489759d2503f98bdbe",
+    "thisBranch": "swarm/v10-p101-token-integration-independent-audit",
+    "productFilesUnchangedSinceIntegrationMerge": true,
+    "comparisonRows": [
+      {
+        "claim": "sourceAudit.rawHex.css.occurrences",
+        "w406": 155,
+        "observed": 155,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.css.unique",
+        "w406": 118,
+        "observed": 118,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.css.lines",
+        "w406": 113,
+        "observed": 113,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.css.inThemeBlocks",
+        "w406": 130,
+        "observed": 130,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.css.inThemeBlocksUnique",
+        "w406": 102,
+        "observed": 102,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.css.outsideThemeBlocks",
+        "w406": 25,
+        "observed": 25,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.css.outsideThemeBlocksUnique",
+        "w406": 20,
+        "observed": 20,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.css.outsideThemeBlockLines",
+        "w406": 10,
+        "observed": 10,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.client.occurrences",
+        "w406": 52,
+        "observed": 52,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.client.unique",
+        "w406": 41,
+        "observed": 41,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rawHex.client.lines",
+        "w406": 23,
+        "observed": 23,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.cssCustomProperties.count",
+        "w406": 166,
+        "observed": 166,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.tokenWiring.wired",
+        "w406": true,
+        "observed": true,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.tokenWiring.borderControlValuesPresentInCss",
+        "w406": true,
+        "observed": true,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.tokenWiring.cssCustomPropertiesForSpacing.length",
+        "w406": 11,
+        "observed": 11,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.tokenWiring.cssCustomPropertiesForFocus.length",
+        "w406": 8,
+        "observed": 8,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.tokenWiring.cssCustomPropertiesForMotion.length",
+        "w406": 11,
+        "observed": 11,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.tokenWiring.cssCustomPropertiesForTouch.length",
+        "w406": 2,
+        "observed": 2,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rtl.selectorCount",
+        "w406": 3,
+        "observed": 3,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rtl.physicalPropertyDeclarationTotal",
+        "w406": 0,
+        "observed": 0,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rtl.textAlignLeftRightDeclarations",
+        "w406": 0,
+        "observed": 0,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.rtl.logicalMarginPaddingMentions",
+        "w406": 53,
+        "observed": 53,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.motion.offScaleDurationsMs",
+        "w406": [],
+        "observed": [],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "sourceAudit.themes.extraThemesWithoutFrozenTokens",
+        "w406": [
+          "high-contrast",
+          "midnight"
+        ],
+        "observed": [
+          "high-contrast",
+          "midnight"
+        ],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "tokenSelfAudit.contrast.total",
+        "w406": 152,
+        "observed": 152,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "tokenSelfAudit.contrast.passed",
+        "w406": 152,
+        "observed": 152,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "browserVersion",
+        "w406": "161.0.8219.4",
+        "observed": "161.0.8219.4",
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "palette.light.matched",
+        "w406": 18,
+        "observed": 18,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "palette.dark.matched",
+        "w406": 18,
+        "observed": 18,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "palette.light.borderControl.observed",
+        "w406": "#877763",
+        "observed": "#877763",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "palette.dark.borderControl.observed",
+        "w406": "#948a7d",
+        "observed": "#948a7d",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "statusChecks.summary.distinctRealSamples",
+        "w406": 10,
+        "observed": 10,
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "statusChecks.summary.renderedTokenKeys",
+        "w406": [
+          "blocked",
+          "done",
+          "in_progress",
+          "needs_action",
+          "pending"
+        ],
+        "observed": [
+          "blocked",
+          "done",
+          "in_progress",
+          "needs_action",
+          "pending"
+        ],
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "statusChecks.summary.foregroundMatched",
+        "w406": 10,
+        "observed": 10,
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "statusChecks.summary.elementIconCount",
+        "w406": 10,
+        "observed": 10,
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "statusChecks.summary.beforeContents",
+        "w406": [
+          "none"
+        ],
+        "observed": [
+          "none"
+        ],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "statusProbe.light.foregroundMatched(9)",
+        "w406": 9,
+        "observed": 9,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "statusProbe.dark.foregroundMatched(9)",
+        "w406": 9,
+        "observed": 9,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "spacing.distinctObservedPxValues",
+        "w406": [
+          0,
+          4,
+          8,
+          12,
+          16,
+          24
+        ],
+        "observed": [
+          0,
+          4,
+          8,
+          12,
+          16,
+          24
+        ],
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "spacing.offScaleValues",
+        "w406": [],
+        "observed": [],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "radius.distinctObservedPxValues",
+        "w406": [
+          0,
+          6,
+          10,
+          14,
+          22,
+          9999
+        ],
+        "observed": [
+          0,
+          6,
+          10,
+          14,
+          22,
+          9999
+        ],
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "radius.offScaleValues",
+        "w406": [],
+        "observed": [],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "motion.offScaleDurationsMs",
+        "w406": [],
+        "observed": [],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "motion.observedDurationsMs",
+        "w406": [
+          180
+        ],
+        "observed": [
+          180
+        ],
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "motion.timingFunctionsObserved",
+        "w406": [
+          "cubic-bezier(0.2, 0, 0, 1), cubic-bezier(0.2, 0, 0, 1)"
+        ],
+        "observed": [
+          "cubic-bezier(0.2, 0, 0, 1), cubic-bezier(0.2, 0, 0, 1)"
+        ],
+        "match": true,
+        "core": false
+      },
+      {
+        "claim": "focus.light.allMatch",
+        "w406": true,
+        "observed": true,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "focus.dark.allMatch",
+        "w406": true,
+        "observed": true,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "focus.light.outline",
+        "w406": [
+          "2px",
+          "solid",
+          "rgb(150, 61, 30)",
+          "2px"
+        ],
+        "observed": [
+          "2px",
+          "solid",
+          "rgb(150, 61, 30)",
+          "2px"
+        ],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "typography.light.body.fontSize",
+        "w406": "14px",
+        "observed": "14px",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "typography.light.body.lineHeight",
+        "w406": "22px",
+        "observed": "22px",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "typography.light.heading.fontSize",
+        "w406": "24px",
+        "observed": "24px",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "typography.light.heading.lineHeight",
+        "w406": "32px",
+        "observed": "32px",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "typography.light.heading.fontFamily",
+        "w406": "Georgia, \"Times New Roman\", serif",
+        "observed": "Georgia, \"Times New Roman\", serif",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "typography.contract.bodyFamilyMatches",
+        "w406": true,
+        "observed": true,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "typography.contract.displayFamilyInTokenContract",
+        "w406": false,
+        "observed": false,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "touchTargets.totals.total",
+        "w406": 852,
+        "observed": 878,
+        "match": false,
+        "core": false
+      },
+      {
+        "claim": "touchTargets.totals.belowAdvisory",
+        "w406": 612,
+        "observed": 638,
+        "match": false,
+        "core": false
+      },
+      {
+        "claim": "touchTargets.belowMinimumEffective.length",
+        "w406": 0,
+        "observed": 0,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "touchTargets.localOnlyTarget.effective",
+        "w406": [
+          {
+            "width": 672,
+            "height": 24
+          },
+          {
+            "width": 672,
+            "height": 24
+          }
+        ],
+        "observed": [
+          {
+            "width": 672,
+            "height": 24
+          },
+          {
+            "width": 672,
+            "height": 24
+          }
+        ],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "touchTargets.localOnlyTarget.raw",
+        "w406": [
+          {
+            "width": 13,
+            "height": 13
+          },
+          {
+            "width": 13,
+            "height": 13
+          }
+        ],
+        "observed": [
+          {
+            "width": 13,
+            "height": 13
+          },
+          {
+            "width": 13,
+            "height": 13
+          }
+        ],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "rtl.internalConformance",
+        "w406": {
+          "directionIsRtl": true,
+          "languageIsArabic": true,
+          "sidebarBorderMirrored": true,
+          "unmirroredPhysicalProbe": false,
+          "conversationListMirrored": true
+        },
+        "observed": {
+          "directionIsRtl": true,
+          "languageIsArabic": true,
+          "sidebarBorderMirrored": true,
+          "unmirroredPhysicalProbe": false,
+          "conversationListMirrored": true
+        },
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "reducedMotion.allCheckedPass",
+        "w406": true,
+        "observed": true,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "reducedMotion.mediaMatches",
+        "w406": true,
+        "observed": true,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "findings(W387)",
+        "w406": [
+          "W387-F6:partial",
+          "W387-F7:open",
+          "W387-F8:partial"
+        ],
+        "observed": [
+          "W387-F6:partial",
+          "W387-F7:open",
+          "W387-F8:partial"
+        ],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "resolvedFindings",
+        "w406": [
+          "W387-F1",
+          "W387-F2",
+          "W387-F3",
+          "W387-F4",
+          "W387-F9",
+          "W387-F5"
+        ],
+        "observed": [
+          "W387-F1",
+          "W387-F2",
+          "W387-F3",
+          "W387-F4",
+          "W387-F9",
+          "W387-F5"
+        ],
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator css chars",
+        "w406": 9123,
+        "observed": 9123,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator cssSha256",
+        "w406": "b80ff02d08b7e7cd92b5a4d67aa736bf84bbe42982f30da445b7f0d2aebe6e44",
+        "observed": "b80ff02d08b7e7cd92b5a4d67aa736bf84bbe42982f30da445b7f0d2aebe6e44",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator digest",
+        "w406": "ad9712977bc07f045d91fe0598d4e9fde7d8df53064aa969245a24327f8171ea",
+        "observed": "ad9712977bc07f045d91fe0598d4e9fde7d8df53064aa969245a24327f8171ea",
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator variables",
+        "w406": 144,
+        "observed": 144,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator declarations/entries",
+        "w406": 204,
+        "observed": 204,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator token leaves",
+        "w406": 186,
+        "observed": 186,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator derived entries",
+        "w406": 7,
+        "observed": 7,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator reduced-motion entries",
+        "w406": 11,
+        "observed": 11,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: generator statuses",
+        "w406": 9,
+        "observed": 9,
+        "match": true,
+        "core": true
+      },
+      {
+        "claim": "doc: custom properties",
+        "w406": 166,
+        "observed": 166,
+        "match": true,
+        "core": true
+      }
+    ],
+    "compared": 75,
+    "matched": 73,
+    "mismatched": [
+      {
+        "claim": "touchTargets.totals.total",
+        "w406": 852,
+        "observed": 878,
+        "core": false
+      },
+      {
+        "claim": "touchTargets.totals.belowAdvisory",
+        "w406": 612,
+        "observed": 638,
+        "core": false
+      }
+    ],
+    "coreMismatches": 0,
+    "conclusion": "Every core measured value matches the SW-406 recorded claim; non-core count differences (if any) are recorded and not asserted."
+  },
+  "findings": [
+    {
+      "id": "W387-F6",
+      "severity": "Low",
+      "category": "typography",
+      "status": "partial",
+      "confirmedByIndependentAudit": true,
+      "title": "Body and view h2 sizes/line-height follow the frozen scale, but the heading family (Georgia) and literal component font sizes are outside the token contract",
+      "observed": "body 14px/22px (matches token, sans family), h2 24px/32px, heading family Georgia, \"Times New Roman\", serif; frozen families [\"sans\",\"mono\"]; literals 12.5px/11.5px/10.5px present (26 literal font-size declarations in CSS)"
+    },
+    {
+      "id": "W387-F7",
+      "severity": "Low",
+      "category": "theme coverage",
+      "status": "open",
+      "confirmedByIndependentAudit": true,
+      "title": "midnight and high-contrast remain outside the frozen light/dark token catalogue",
+      "observed": "frozen themes [\"light\",\"dark\"]; CSS has midnight=true high-contrast=true; client exposes both=true; these two themes were NOT rendered in this audit"
+    },
+    {
+      "id": "W387-F8",
+      "severity": "Low",
+      "category": "raw colour values",
+      "status": "partial",
+      "confirmedByIndependentAudit": true,
+      "title": "Raw hex colours remain outside the generated bridge/theme blocks (code, QR, toast, Google button) and in the client",
+      "observed": "CSS hex 155 occurrences (118 unique; includes the generated bridge), in theme blocks 130, outside theme blocks 25 (20 unique across 10 lines), client 52 (41 unique)"
+    },
+    {
+      "id": "W422-OBS-F4-RESIDUAL",
+      "severity": "Low",
+      "category": "RTL / broader physical declarations",
+      "status": "observation — not a regression",
+      "confirmedByIndependentAudit": false,
+      "title": "The W387 \"0 physical declarations\" claim is scoped to its lexical categories; physical inset shorthand and translateX remain in the mobile drawer/context panel",
+      "observed": "physical margin/padding/border left|right, left|right:, text-align left|right = 0 as claimed; broader physical inset shorthand with directional values: [{\"line\":612,\"value\":\"0 auto 0 0\"},{\"line\":622,\"value\":\"61px 0 0 auto\"}]; translateX occurrences 4. The w406 doc disclosed the mobile drawer transform; the context-panel inset is also physical. Live RTL check exercised the settings/sidebar surfaces only."
+    },
+    {
+      "id": "W422-OBS-F2-CATEGORY",
+      "severity": "Info",
+      "category": "status category folding",
+      "status": "observation — unchanged from w406 disclosure",
+      "confirmedByIndependentAudit": false,
+      "title": "categoryOf() still folds some runtime categories (failed->blocked, running->in_progress); all 9 token status CSS rules exist but the real UI samples only rendered a subset",
+      "observed": "real rendered token keys observed: [\"blocked\",\"done\",\"in_progress\",\"needs_action\",\"pending\"]; all 9 states verified via the synthetic CSS probe"
+    }
+  ],
+  "limits": [
+    "One desktop Chromium viewport 1440x900, headless real Chromium, six surfaces in light and dark (landing, chat, queue, settings, help modal, owner-read stop-control section). Sampling, not exhaustive route/component coverage.",
+    "Midnight and high-contrast were not rendered (out of frozen token contract, W387-F7); only their literal CSS theme blocks and the client theme options were checked statically.",
+    "The \"0 physical declarations\" result is scoped to the W387 lexical categories (margin/padding/border left|right, left/right:, text-align left|right). Physical inset shorthand and translateX remain (recorded as W422-OBS-F4-RESIDUAL); mobile drawer/context-panel RTL was not exercised live.",
+    "Live spacing/radius/touch numbers come from the fixed selector/control sample on six surfaces in two themes; unsampled selectors may still carry literal values.",
+    "Touch minimum is measured on effective boxes (wrapping label when larger); WCAG 2.5.8 spacing exception is not evaluated; 44px advisory is unmet for many controls (recorded, not a failure).",
+    "Contrast is verified for the frozen-token pairs (152/152 self-audit), for all 9 synthetic status probes, and for body text/rendered statuses observed live using an independent WCAG relative-luminance calculation; this is not a full WCAG screen-reader certification.",
+    "The negative-control #00ff00/44x22 element is a deliberate comparator probe, not a runtime defect.",
+    "w406 evidence was produced on its own branch at base 9a32febc before the merge; this rerun is on merged HEAD with the product files byte-identical to the integration merge a2f0b943 (recorded in claimsComparison.productFilesUnchangedSinceIntegrationMerge).",
+    "Console errors were recorded but not asserted zero (the temp runtime answers /api/v1/updates/status with 503, as w406 also recorded). Page errors and non-aborted request failures are asserted zero."
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "requestFailures": [
+    "http://127.0.0.1:52934/api/v1/inbox?projectId=p_ee25c632&status=open net::ERR_ABORTED",
+    "http://127.0.0.1:52934/api/v1/plugins/catalog net::ERR_ABORTED",
+    "http://127.0.0.1:52934/api/v1/plugins/adapters/status net::ERR_ABORTED",
+    "http://127.0.0.1:52934/api/v1/emergency/stops?includeResumed=false&limit=100 net::ERR_ABORTED",
+    "http://127.0.0.1:52934/api/v1/plugins/catalog net::ERR_ABORTED",
+    "http://127.0.0.1:52934/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "httpFailures": [
+    "503 http://127.0.0.1:52934/api/v1/updates/status",
+    "503 http://127.0.0.1:52934/api/v1/updates/status",
+    "503 http://127.0.0.1:52934/api/v1/updates/status",
+    "503 http://127.0.0.1:52934/api/v1/updates/status",
+    "503 http://127.0.0.1:52934/api/v1/updates/status"
+  ],
+  "startedAt": "2026-12-23T04:11:18.326Z",
+  "finishedAt": "2026-12-23T04:11:28.202Z",
+  "ok": true,
+  "staticFindings": [
+    {
+      "id": "W387-F6",
+      "severity": "Low",
+      "category": "typography",
+      "status": "partial",
+      "confirmedByIndependentAudit": true,
+      "title": "Body and view h2 sizes/line-height follow the frozen scale, but the heading family (Georgia) and literal component font sizes are outside the token contract",
+      "observed": "body 14px/22px (matches token, sans family), h2 24px/32px, heading family Georgia, \"Times New Roman\", serif; frozen families [\"sans\",\"mono\"]; literals 12.5px/11.5px/10.5px present (26 literal font-size declarations in CSS)"
+    },
+    {
+      "id": "W387-F7",
+      "severity": "Low",
+      "category": "theme coverage",
+      "status": "open",
+      "confirmedByIndependentAudit": true,
+      "title": "midnight and high-contrast remain outside the frozen light/dark token catalogue",
+      "observed": "frozen themes [\"light\",\"dark\"]; CSS has midnight=true high-contrast=true; client exposes both=true; these two themes were NOT rendered in this audit"
+    },
+    {
+      "id": "W387-F8",
+      "severity": "Low",
+      "category": "raw colour values",
+      "status": "partial",
+      "confirmedByIndependentAudit": true,
+      "title": "Raw hex colours remain outside the generated bridge/theme blocks (code, QR, toast, Google button) and in the client",
+      "observed": "CSS hex 155 occurrences (118 unique; includes the generated bridge), in theme blocks 130, outside theme blocks 25 (20 unique across 10 lines), client 52 (41 unique)"
+    },
+    {
+      "id": "W422-OBS-F4-RESIDUAL",
+      "severity": "Low",
+      "category": "RTL / broader physical declarations",
+      "status": "observation — not a regression",
+      "confirmedByIndependentAudit": false,
+      "title": "The W387 \"0 physical declarations\" claim is scoped to its lexical categories; physical inset shorthand and translateX remain in the mobile drawer/context panel",
+      "observed": "physical margin/padding/border left|right, left|right:, text-align left|right = 0 as claimed; broader physical inset shorthand with directional values: [{\"line\":612,\"value\":\"0 auto 0 0\"},{\"line\":622,\"value\":\"61px 0 0 auto\"}]; translateX occurrences 4. The w406 doc disclosed the mobile drawer transform; the context-panel inset is also physical. Live RTL check exercised the settings/sidebar surfaces only."
+    },
+    {
+      "id": "W422-OBS-F2-CATEGORY",
+      "severity": "Info",
+      "category": "status category folding",
+      "status": "observation — unchanged from w406 disclosure",
+      "confirmedByIndependentAudit": false,
+      "title": "categoryOf() still folds some runtime categories (failed->blocked, running->in_progress); all 9 token status CSS rules exist but the real UI samples only rendered a subset",
+      "observed": "real rendered token keys observed: [\"blocked\",\"done\",\"in_progress\",\"needs_action\",\"pending\"]; all 9 states verified via the synthetic CSS probe"
+    }
+  ],
+  "resolvedFindings": [
+    {
+      "id": "W387-F1",
+      "severity": "High",
+      "status": "independently confirmed fixed-verified",
+      "evidence": "bridge equality + sha256 equals generator manifest + 144 generated variables live-computed equal manifest + 18/18 palette roles light+dark incl. borderControl"
+    },
+    {
+      "id": "W387-F2",
+      "severity": "Medium",
+      "status": "independently confirmed fixed-verified",
+      "evidence": "9/9 status probe fg/bg/border match in light+dark + 9 distinct glyphs + labels/icons equal STATUS_SEMANTICS + real badges carry data-status/icon/label"
+    },
+    {
+      "id": "W387-F3",
+      "severity": "Medium",
+      "status": "independently confirmed fixed-verified (sampled)",
+      "evidence": "sampled spacing off-scale [] / radius off-scale []"
+    },
+    {
+      "id": "W387-F4",
+      "severity": "Medium",
+      "status": "independently confirmed fixed-verified for the W387 lexical categories; broader residual observed",
+      "evidence": "0 physical in W387 categories, 3 [dir=rtl] rules, real RTL switch mirrored sidebar border + conversation-list logical padding"
+    },
+    {
+      "id": "W387-F9",
+      "severity": "Medium",
+      "status": "independently confirmed fixed-verified (sampled)",
+      "evidence": "localOnly label [{\"width\":672,\"height\":24},{\"width\":672,\"height\":24}] in light+dark; 0 sampled effective targets < 24px; raw checkbox 13x13"
+    },
+    {
+      "id": "W387-F5",
+      "severity": "Low",
+      "status": "independently confirmed fixed-verified (sampled)",
+      "evidence": "off-scale durations []; timing functions token easings; reduced motion true"
+    }
+  ]
+}
