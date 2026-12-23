@@ -1,0 +1,1294 @@
+{
+  "kind": "v71-p108-project-health-ui-validation",
+  "task": "SW-491/P1-08/H05/R05",
+  "status": "INDEPENDENT_AUDIT — real Chromium + temp runtime + loopback IdP + two real listed projects; not a certification",
+  "branch": "swarm/v71-p108-project-health-ui-validation",
+  "baseCommit": "5085e4bf2a2d3c1d8e7092441c31045f333e27f1",
+  "startedAt": "2026-12-23T06:46:47.297Z",
+  "finishedAt": "2026-12-23T06:47:18.770Z",
+  "ok": true,
+  "envGated": true,
+  "browser": "161.0.8219.4",
+  "underTest": {
+    "v3ClientSha256": "394c596939a1ae00c516dddc2cf356363eed21fb5d7d6dc6a325119c45787244",
+    "v3StyleSha256": "635e2fe20607306200459e7923618f4297cf57085596ddab970cefcb38cc9e0d",
+    "projectHealthRouteSha256": "cc2c7ecf9233bd614fc2719216400d8a37c0b40ebae4907f32ce8967f5cfe1cf",
+    "projectHealthAdapterSha256": "a5f17cf990193c6a18127e1638562ba01a297142d7a1cc0bcc4b016657014ffe",
+    "w478UiTestSha256": "467b55feeba718522aed9668c77ebf9b24b588d230003d61130dd60c6d56a2b9",
+    "w478HandoffSha256": "ad007e90ab320c8366e3c80d18b24a48e6e8929941dd283762f485b540e4f824",
+    "thisValidationTestSha256": "52f3104a6760678d274a2d565b5f4630b0d5a4609318159023ee72f4cd71acdc"
+  },
+  "runtime": {
+    "mode": "temp in-memory SQLite through all migrations + fresh temp dataDir + dynamic loopback port + loopback test IdP",
+    "port": 53720
+  },
+  "route": {
+    "template": "/api/v1/v7/projects/:projectId/health",
+    "method": "GET"
+  },
+  "allowedOrigins": [
+    "http://127.0.0.1:53720",
+    "http://127.0.0.1:53721"
+  ],
+  "checks": {
+    "seed": {
+      "projectIdA": "p_4b5cd1c8",
+      "projectIdB": "p_412e9eb7",
+      "projectNames": {
+        "a": "W491 Project Health audit primary",
+        "b": "W491 Project Health audit secondary"
+      },
+      "evidenceRows": {
+        "promptRuns": 2,
+        "verificationRuns": 1,
+        "verificationFindings": 1
+      },
+      "observedPromptRuns": 2,
+      "observedVerificationFindings": 1,
+      "unknownDimensionKeys": [
+        "ci",
+        "dependencies",
+        "coverage",
+        "security"
+      ]
+    },
+    "realRoute": {
+      "ownerGet": 200,
+      "cacheControl": "no-store",
+      "schema": "shall.projectHealthRoute.response.v1",
+      "evaluatedAt": "2026-12-23T00:00:00.000Z",
+      "status": "unhealthy",
+      "severity": "high",
+      "healthy": false,
+      "reasons": 8,
+      "nextActions": 8,
+      "limitations": 21,
+      "unknownDimensions": 4,
+      "unknownDimensionKeys": [
+        "ci",
+        "dependencies",
+        "coverage",
+        "security"
+      ],
+      "digest": "72ee8be3af07edc5552646efce9c84a5d82c4d11c9fbbdccfb45ad8fabe8a9e6",
+      "provenanceSections": 9,
+      "promptRunsObserved": 2,
+      "verificationFindingsObserved": 1,
+      "actorUserId": "u_8d4900a0b4105bcd",
+      "actorSource": "verified_session"
+    },
+    "authMatrix": {
+      "ownerGet": 200,
+      "observerGet": 200,
+      "nonmemberGet": 404,
+      "foreignGet": 404,
+      "ownerForeignGet": 404,
+      "signedOutGet": 401,
+      "ownerPost": 405,
+      "allow": "GET",
+      "nonMemberCode": "authz/not-found",
+      "observerActorUserId": "u_w491_observer"
+    },
+    "requestInputRefused": {
+      "status": 200,
+      "reportEqual": true,
+      "attackerValuesEchoed": false
+    },
+    "readOnly": {
+      "snapshotBefore": {
+        "sha256": "4c329004b016378283c087ede049a091e71173bc77a0f4b57327e349f188a847",
+        "rowCounts": {
+          "projects": 3,
+          "prompt_runs": 3,
+          "verification_runs": 1,
+          "verification_findings": 1,
+          "repositories": 0,
+          "proactive_findings": 0,
+          "workforce_settings": 0
+        }
+      },
+      "snapshotAfterNodeReads": {
+        "sha256": "4c329004b016378283c087ede049a091e71173bc77a0f4b57327e349f188a847",
+        "rowCounts": {
+          "projects": 3,
+          "prompt_runs": 3,
+          "verification_runs": 1,
+          "verification_findings": 1,
+          "repositories": 0,
+          "proactive_findings": 0,
+          "workforce_settings": 0
+        }
+      },
+      "snapshotAfterAll": {
+        "sha256": "4c329004b016378283c087ede049a091e71173bc77a0f4b57327e349f188a847",
+        "rowCounts": {
+          "projects": 3,
+          "prompt_runs": 3,
+          "verification_runs": 1,
+          "verification_findings": 1,
+          "repositories": 0,
+          "proactive_findings": 0,
+          "workforce_settings": 0
+        }
+      },
+      "equalAfterAll": true
+    },
+    "onDemandBeforeClick": {
+      "section": true,
+      "heading": "Project Health",
+      "empty": true,
+      "view": false,
+      "error": false,
+      "button": true,
+      "buttonLabel": "Check Project Health",
+      "select": true,
+      "options": [
+        {
+          "value": "",
+          "text": "Choose a project…"
+        },
+        {
+          "value": "p_412e9eb7",
+          "text": "W491 Project Health audit secondary"
+        },
+        {
+          "value": "p_4b5cd1c8",
+          "text": "W491 Project Health audit primary"
+        }
+      ],
+      "selected": "",
+      "label": "Project",
+      "live": "polite",
+      "liveRole": "status",
+      "noteLength": 244,
+      "healthRequestsBeforeClick": 0,
+      "pollStatusRequestsObserved": 1,
+      "afterPoll": {
+        "view": false,
+        "empty": true,
+        "error": false,
+        "buttonLabel": "Check Project Health",
+        "optionPresent": true
+      }
+    },
+    "selectionOnly": {
+      "afterSelectB": {
+        "selected": "p_412e9eb7",
+        "view": false,
+        "error": false,
+        "empty": true
+      },
+      "afterSelectA": {
+        "selected": "p_4b5cd1c8",
+        "view": false,
+        "error": false,
+        "empty": true
+      },
+      "healthRequests": 0
+    },
+    "ownerUi": {
+      "projectIdAttr": "p_4b5cd1c8",
+      "statusAttr": "unhealthy",
+      "evaluatedAtAttr": "2026-12-23T00:00:00.000Z",
+      "dimensions": [
+        {
+          "key": "ci",
+          "status": "unknown"
+        },
+        {
+          "key": "checks",
+          "status": "unhealthy"
+        },
+        {
+          "key": "risks",
+          "status": "degraded"
+        },
+        {
+          "key": "delivery",
+          "status": "degraded"
+        },
+        {
+          "key": "dependencies",
+          "status": "unknown"
+        },
+        {
+          "key": "ownership",
+          "status": "healthy"
+        },
+        {
+          "key": "coverage",
+          "status": "unknown"
+        },
+        {
+          "key": "security",
+          "status": "unknown"
+        }
+      ],
+      "reasons": 8,
+      "actions": 8,
+      "unknowns": [
+        "ci",
+        "dependencies",
+        "coverage",
+        "security"
+      ],
+      "unknownCount": 4,
+      "limitations": 21,
+      "provenanceSections": 9,
+      "viewButtons": 0,
+      "viewLinks": 0,
+      "viewForms": 0,
+      "viewInputs": 0,
+      "viewRoleButtons": 0,
+      "viewContentEditable": 0,
+      "viewTabindex": 0,
+      "viewClickAttrs": 0,
+      "viewDetails": 5,
+      "viewSummary": 5,
+      "activeIdAfterLoad": "v3-v7-project-health-refresh",
+      "ariaDescribedByButton": "v3-v7-project-health-note",
+      "ariaDescribedBySelect": "v3-v7-project-health-note",
+      "liveRole": "status",
+      "liveAria": "polite",
+      "liveText": "Project Health report loaded.",
+      "noteLength": 244,
+      "duplicatesWithinSection": [],
+      "unresolvedAriaRefs": [],
+      "headings": [
+        {
+          "tag": "H4",
+          "id": "v3-v7-project-health-title",
+          "text": "Project Health"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-ph-dimensions-title",
+          "text": "Dimensions — 8 assessed from persisted evidence"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-ph-reasons-title",
+          "text": "Reasons — 8 (1 blocker · 4 unknown · 3 warning)"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-ph-actions-title",
+          "text": "Next action descriptors — 8 (text only, never sent)"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-ph-freshness-title",
+          "text": "Evidence freshness and trend — fresh"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-ph-provenance-title",
+          "text": "Provenance — where this report came from"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-ph-unknowns-title",
+          "text": "Unknowns and evidence gaps — 4 of 8 dimensions unknown"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-ph-limitations-title",
+          "text": "Route limitations — 21"
+        }
+      ],
+      "elementCount": 533,
+      "kpiStatus": "Overall status (server-derived)\nunhealthy\nseverity high · healthy false · trend unknown (not comparable)",
+      "kpiProject": "Project\nW491 Project Health audit primary\nid p_4b5cd1c8",
+      "kpiEvaluated": "Evaluated at (server clock)\n2026-12-23T00:00:00.000Z\nDec 23, 04:00 AM local · point-in-time read",
+      "kpiOwner": "Primary owner (as reported)\nW491 Project Health Audit Owner\nrole owner · id u_8d4900a0b4105bcd",
+      "kpiReasons": "Reasons\n8\nblockers 1 · unknown 4 · warnings 3",
+      "kpiRisks": "Open risks\n1\ncritical 0 · failing mandatory checks 1 · failing mandatory CI 0",
+      "kpiCoverage": "Coverage (persisted evidence)\nunknown\npolicy target 70% · not inferred",
+      "kpiFreshness": "Evidence freshness\nfresh\nstale 0 · undated 0 · future 0 · fresh 2",
+      "unknownsHeading": "Unknowns and evidence gaps — 4 of 8 dimensions unknown",
+      "honestyText": "Read-only · on-demand · server-derived report. This panel renders the server's project health report for the selected project and never repairs, approves, schedules, executes, grants or mutates anything. Next actions below are descriptors only and this page never sends them. Unknown is not healthy: a dimension is shown exactly as the server reports it, and evidence that is not persisted is never treated as a pass.",
+      "caveatText": "Honesty: the report digest is a SHA-256 integrity check over the report content, not a signature and not proof of who wrote it. This read is a point-in-time evaluation without a database snapshot lock."
+    },
+    "contrast": {
+      "light": {
+        "theme": "light",
+        "direction": "ltr",
+        "checked": 425,
+        "controls": {
+          "whiteOnWhite": 1,
+          "blackOnWhite": 21
+        },
+        "controlRatios": [
+          {
+            "id": "v3-v7-project-health-project",
+            "tag": "SELECT",
+            "ratio": 15.29,
+            "fontSize": 12,
+            "color": "rgb(41, 35, 28)",
+            "background": "rgb(255, 253, 248)"
+          },
+          {
+            "id": "v3-v7-project-health-refresh",
+            "tag": "BUTTON",
+            "ratio": 15.29,
+            "fontSize": 12.5,
+            "color": "rgb(41, 35, 28)",
+            "background": "rgb(255, 253, 248)"
+          }
+        ],
+        "minRatio": 5.02,
+        "min": {
+          "text": "Overall status (server-derived)",
+          "ratio": 5.02,
+          "need": 4.5,
+          "fontSize": 12,
+          "fontWeight": 400,
+          "color": "rgb(107, 96, 85)",
+          "background": "rgb(238, 232, 221)"
+        },
+        "violations": [],
+        "violationCount": 0
+      },
+      "dark": {
+        "theme": "dark",
+        "direction": "ltr",
+        "checked": 425,
+        "controls": {
+          "whiteOnWhite": 1,
+          "blackOnWhite": 21
+        },
+        "controlRatios": [
+          {
+            "id": "v3-v7-project-health-project",
+            "tag": "SELECT",
+            "ratio": 13.77,
+            "fontSize": 12,
+            "color": "rgb(241, 233, 220)",
+            "background": "rgb(33, 30, 26)"
+          },
+          {
+            "id": "v3-v7-project-health-refresh",
+            "tag": "BUTTON",
+            "ratio": 13.77,
+            "fontSize": 12.5,
+            "color": "rgb(241, 233, 220)",
+            "background": "rgb(33, 30, 26)"
+          }
+        ],
+        "minRatio": 6.4,
+        "min": {
+          "text": "Overall status (server-derived)",
+          "ratio": 6.4,
+          "need": 4.5,
+          "fontSize": 12,
+          "fontWeight": 400,
+          "color": "rgb(181, 167, 150)",
+          "background": "rgb(42, 38, 32)"
+        },
+        "violations": [],
+        "violationCount": 0
+      }
+    },
+    "contrastDarkColors": {
+      "lightColors": {
+        "color": "rgb(41, 35, 28)",
+        "pageBg": "rgb(245, 241, 233)"
+      },
+      "darkColors": {
+        "color": "rgb(241, 233, 220)",
+        "pageBg": "rgb(23, 21, 18)",
+        "theme": "dark"
+      }
+    },
+    "responsive": {
+      "rtl": {
+        "dir": "rtl",
+        "rootDirection": "rtl",
+        "overflow": false,
+        "docScrollWidth": 1440,
+        "innerWidth": 1440,
+        "sectionScrollWidth": 694,
+        "sectionClientWidth": 694,
+        "minLeft": 0
+      },
+      "lightColors": {
+        "color": "rgb(41, 35, 28)",
+        "pageBg": "rgb(245, 241, 233)"
+      },
+      "darkColors": {
+        "color": "rgb(241, 233, 220)",
+        "pageBg": "rgb(23, 21, 18)",
+        "theme": "dark"
+      },
+      "mobile": {
+        "overflow": false,
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "sectionScrollWidth": 332,
+        "sectionClientWidth": 332,
+        "maxRight": 361,
+        "buttonHeight": 40,
+        "buttonWidth": 332,
+        "kpiColumns": 2,
+        "hiddenOverflow": "visible"
+      },
+      "mobileContrast": {
+        "theme": "light",
+        "direction": "ltr",
+        "checked": 425,
+        "controls": {
+          "whiteOnWhite": 1,
+          "blackOnWhite": 21
+        },
+        "controlRatios": [
+          {
+            "id": "v3-v7-project-health-project",
+            "tag": "SELECT",
+            "ratio": 15.29,
+            "fontSize": 12,
+            "color": "rgb(41, 35, 28)",
+            "background": "rgb(255, 253, 248)"
+          },
+          {
+            "id": "v3-v7-project-health-refresh",
+            "tag": "BUTTON",
+            "ratio": 15.29,
+            "fontSize": 12.5,
+            "color": "rgb(41, 35, 28)",
+            "background": "rgb(255, 253, 248)"
+          }
+        ],
+        "minRatio": 5.02,
+        "min": {
+          "text": "Overall status (server-derived)",
+          "ratio": 5.02,
+          "need": 4.5,
+          "fontSize": 12,
+          "fontWeight": 400,
+          "color": "rgb(107, 96, 85)",
+          "background": "rgb(238, 232, 221)"
+        },
+        "violations": [],
+        "violationCount": 0
+      },
+      "narrow": {
+        "innerWidth": 320,
+        "docScrollWidth": 320,
+        "overflow": false,
+        "maxRight": 291,
+        "buttonHeight": 40,
+        "kpiColumns": 1
+      }
+    },
+    "a11y": {
+      "accessibleSnapshot": "- region \"Project Health\":\n  - heading \"Project Health\" [level=4]\n  - paragraph: Read-only, on-demand report from GET /api/v1/v7/projects/:projectId/health for the project selected from the loaded list. Overall status, per-dimension evidence, provenance, unknowns and limitations — never a repair or approval.\n  - text: Project\n  - combobox \"Project\":\n    - option \"Choose a project…\"\n    - option \"W491 Project Health audit secondary\"\n    - option \"W491 Project Health audit primary\" [selected]\n  - button \"Refresh Project Health\"\n  - text: \"Last checked by this page: Dec 23, 10:47 AM\"\n  - status: Project Health report loaded.\n  - text: Overall status (server-derived)\n  - strong: unhealthy\n  - text: severity high · healthy false · trend unknown (not comparable) Project\n  - strong: W491 Project Health audit primary\n  - text: id p_4b5cd1c8 Evaluated at (server clock)\n  - strong:\n    - time: 2026-12-23T00:00:00.000Z\n  - text: Dec 23, 04:00 AM local · point-in-time read Primary owner (as reported)\n  - strong: W491 Project Health Audit Owner\n  - text: role owner · id u_8d4900a0b4105bcd Reasons\n  - strong: \"8\"\n  - text: blockers 1 · unknown 4 · warnings 3 Open risks\n  - strong: \"1\"\n  - text: critical 0 · failing mandatory checks 1 · failing mandatory CI 0 Coverage (persisted evidence)\n  - strong: unknown\n  - text: policy target 70% · not inferred Evidence freshness\n  - strong: fresh\n  - text: stale 0 · undated 0 · future 0 · fresh 2\n  - paragraph:\n    - strong: Read-only · on-demand · server-derived report.\n    - text: This panel renders the server's project health report for the selected project and never repairs, approves, schedules, executes, grants or mutates anything. Next actions below are descriptors only and this page never sends them.\n    - strong: \"Unknown is not healthy:\"\n    - text: a dimension is shown exactly as the server reports it, and evidence that is not persisted is never treated as a pass.\n  - region \"Dimensions — 8 assessed from persisted evidence\":\n    - heading \"Dimensions — 8 assessed from persisted evidence\" [level=5]\n    - article:\n      - strong: CI\n      - text: \"unknown severity unknown blockers 0 · unknown 1 · warnings 0 reason codes:\"\n      - code: ci_evidence_missing\n      - text: \"evidence: not supplied (not_persisted)\"\n      - group: Counts — 12 numeric field(s)\n    - article:\n      - strong: Checks\n      - text: \"unhealthy severity high blockers 1 · unknown 0 · warnings 0 reason codes:\"\n      - code: mandatory_check_failed\n      - text: \"evidence: supplied · sources\"\n      - code: prompt_runs\n      - group: Counts — 9 numeric field(s)\n    - article:\n      - strong: Risks\n      - text: \"degraded severity high blockers 0 · unknown 0 · warnings 2 reason codes:\"\n      - code: high_risk_open\n      - text: \",\"\n      - code: risk_owner_missing\n      - text: \"evidence: supplied · sources\"\n      - code: verification_findings\n      - text: \",\"\n      - code: proactive_findings\n      - group: Counts — 10 numeric field(s)\n    - article:\n      - strong: Delivery\n      - text: \"degraded severity medium blockers 0 · unknown 0 · warnings 1 reason codes:\"\n      - code: no_recent_delivery\n      - text: \"evidence: supplied\"\n      - group: Counts — 9 numeric field(s)\n    - article:\n      - strong: Dependencies\n      - text: \"unknown severity unknown blockers 0 · unknown 1 · warnings 0 reason codes:\"\n      - code: dependency_evidence_missing\n      - text: \"evidence: not supplied (not_persisted)\"\n      - group: Counts — 9 numeric field(s)\n    - article:\n      - strong: Ownership\n      - text: \"healthy severity none blockers 0 · unknown 0 · warnings 0 reason codes: none reported evidence: supplied · sources\"\n      - code: org_members\n      - text: \",\"\n      - code: users\n    - article:\n      - strong: Coverage\n      - text: \"unknown severity unknown blockers 0 · unknown 1 · warnings 0 reason codes:\"\n      - code: coverage_missing\n      - text: \"evidence: not supplied (not_persisted)\"\n    - article:\n      - strong: Security\n      - text: \"unknown severity unknown blockers 0 · unknown 1 · warnings 0 reason codes:\"\n      - code: security_evidence_missing\n      - text: \"evidence: not supplied (not_persisted)\"\n  - region \"Reasons — 8 (1 blocker · 4 unknown · 3 warning)\":\n    - heading \"Reasons — 8 (1 blocker · 4 unknown · 3 warning)\" [level=5]\n    - article:\n      - strong:\n        - code: mandatory_check_failed\n      - text: \"blocker high category checks A mandatory check is failing. evidence ids:\"\n      - code: prompt_run:run_w491_a_failed\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: ci_evidence_missing\n      - text: unknown unknown category ci No CI run evidence was supplied. owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: coverage_missing\n      - text: unknown unknown category coverage No coverage evidence was supplied. owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: dependency_evidence_missing\n      - text: unknown unknown category dependencies No dependency evidence was supplied. owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: security_evidence_missing\n      - text: unknown unknown category security No security posture evidence was supplied. owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: high_risk_open\n      - text: \"warning high category risks An open risk is rated high. evidence ids:\"\n      - code: verification_finding:vf_w491_a_1\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: no_recent_delivery\n      - text: warning medium category delivery No delivery was recorded inside the delivery window. owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: risk_owner_missing\n      - text: \"warning medium category risks An open critical or high risk has no owner. evidence ids:\"\n      - code: verification_finding:vf_w491_a_1\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n  - region \"Next action descriptors — 8 (text only, never sent)\":\n    - heading \"Next action descriptors — 8 (text only, never sent)\" [level=5]\n    - paragraph: Pure descriptors copied from the server report. This page shows them as text and has no control to apply, approve, schedule, repair or execute them.\n    - article:\n      - strong:\n        - code: mandatory_check_failed\n      - text: \"priority high category checks Fix every failing mandatory check shown in the evidence, then re-evaluate. reason codes:\"\n      - code: mandatory_check_failed\n      - text: \"evidence ids:\"\n      - code: prompt_run:run_w491_a_failed\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: ci_evidence_missing\n      - text: \"priority unknown category ci Supply the latest CI runs with workflow names, outcomes and timestamps. reason codes:\"\n      - code: ci_evidence_missing\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: coverage_missing\n      - text: \"priority unknown category coverage Measure coverage and supply the percentage with an observation timestamp. reason codes:\"\n      - code: coverage_missing\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: dependency_evidence_missing\n      - text: \"priority unknown category dependencies Supply the dependency inventory with version, vulnerability and check timestamp data. reason codes:\"\n      - code: dependency_evidence_missing\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: security_evidence_missing\n      - text: \"priority unknown category security Supply a fresh security posture result with an observation timestamp. reason codes:\"\n      - code: security_evidence_missing\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: high_risk_open\n      - text: \"priority high category risks Mitigate or close the open high risks and assign an owner. reason codes:\"\n      - code: high_risk_open\n      - text: \"evidence ids:\"\n      - code: verification_finding:vf_w491_a_1\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: no_recent_delivery\n      - text: \"priority medium category delivery Deliver a verified change inside the delivery window or confirm the project is intentionally dormant. reason codes:\"\n      - code: no_recent_delivery\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n    - article:\n      - strong:\n        - code: risk_owner_missing\n      - text: \"priority medium category risks Assign an owner to the open critical and high risks. reason codes:\"\n      - code: risk_owner_missing\n      - text: \"evidence ids:\"\n      - code: verification_finding:vf_w491_a_1\n      - text: owner W491 Project Health Audit Owner · role owner · id u_8d4900a0b4105bcd\n  - region \"Evidence freshness and trend — fresh\":\n    - heading \"Evidence freshness and trend — fresh\" [level=5]\n    - text: Fresh evidence observations 2 · stale 0 · undated 0 · future-dated 0 · trend unknown (no prior snapshot supplied; not comparable)\n  - region \"Provenance — where this report came from\":\n    - heading \"Provenance — where this report came from\" [level=5]\n    - text: \"Route:\"\n    - code: GET /api/v1/v7/projects/:projectId/health\n    - text: · readOnly true · adapter\n    - code: shall.projectHealthAdapter.v1\n    - text: v1 · actor source\n    - code: verified_session\n    - text: \"Actor: userId\"\n    - code: u_8d4900a0b4105bcd\n    - text: · accountId\n    - code: acc_u_8d4900a0b4105bcd\n    - text: · projectId\n    - code: p_4b5cd1c8\n    - text: \"Provenance projectId:\"\n    - code: p_4b5cd1c8\n    - list:\n      - listitem:\n        - code: project\n        - text: — supplied · sources\n        - code: projects\n        - text: \",\"\n        - code: repositories\n      - listitem:\n        - code: ci\n        - text: — not supplied · reason\n        - code: not_persisted\n      - listitem:\n        - code: checks\n        - text: — supplied · sources\n        - code: prompt_runs\n      - listitem:\n        - code: risks\n        - text: — supplied · sources\n        - code: verification_findings\n        - text: \",\"\n        - code: proactive_findings\n      - listitem:\n        - code: delivery\n        - text: — supplied\n      - listitem:\n        - code: dependencies\n        - text: — not supplied · reason\n        - code: not_persisted\n      - listitem:\n        - code: ownership\n        - text: — supplied · sources\n        - code: org_members\n        - text: \",\"\n        - code: users\n      - listitem:\n        - code: coverage\n        - text: — not supplied · reason\n        - code: not_persisted\n      - listitem:\n        - code: security\n        - text: — not supplied · reason\n        - code: not_persisted\n    - text: \"Observed: repositories 0 · owners rows 1 (active 1) · prompt runs 2 (checks mapped 2; truncated false) · verification findings 1 · proactive findings 0 · lifecycle runs 0 (unreadable 0) · deliveries 0 Prompt run statuses:\"\n    - code: completed\n    - text: 1 ·\n    - code: failed\n    - text: 1 ·\n    - code: blocked\n    - text: 0 ·\n    - code: queued\n    - text: 0 ·\n    - code: running\n    - text: 0 ·\n    - code: waiting\n    - text: 0 ·\n    - code: cancelled\n    - text: 0 ·\n    - code: other\n    - text: \"0 Integration: targets 0 · queues 0 · candidates 0 · check sets 0 · lifecycle check sets 0 Provenance notes: none reported. Report digest:\"\n    - code: 72ee8be3af07edc5552646efce9c84a5d82c4d11c9fbbdccfb45ad8fabe8a9e6\n  - region \"Unknowns and evidence gaps — 4 of 8 dimensions unknown\":\n    - heading \"Unknowns and evidence gaps — 4 of 8 dimensions unknown\" [level=5]\n    - paragraph:\n      - strong: Unknown is not healthy.\n      - text: These dimensions were not established by the persisted evidence, and this page never substitutes an assumed pass. The server's own limitations state that CI, dependency inventory, coverage and security posture are not persisted by the local runtime.\n    - list:\n      - listitem:\n        - strong: CI\n        - text: — status\n        - strong: unknown\n        - text: · provenance reason\n        - code: not_persisted\n        - text: ·\n        - code: ci_evidence_missing\n      - listitem:\n        - strong: Dependencies\n        - text: — status\n        - strong: unknown\n        - text: · provenance reason\n        - code: not_persisted\n        - text: ·\n        - code: dependency_evidence_missing\n      - listitem:\n        - strong: Coverage\n        - text: — status\n        - strong: unknown\n        - text: · provenance reason\n        - code: not_persisted\n        - text: ·\n        - code: coverage_missing\n      - listitem:\n        - strong: Security\n        - text: — status\n        - strong: unknown\n        - text: · provenance reason\n        - code: not_persisted\n        - text: ·\n        - code: security_evidence_missing\n    - text: \"Provenance marks these sections not supplied:\"\n    - code: ci\n    - text: \",\"\n    - code: dependencies\n    - text: \",\"\n    - code: coverage\n    - text: \",\"\n    - code: security\n    - text: .\n  - region \"Route limitations — 21\":\n    - heading \"Route limitations — 21\" [level=5]\n    - list:\n      - listitem: \"Read-only: this route evaluates persisted project evidence and never writes, repairs, dispatches, approves, schedules or executes anything. Every next action remains a descriptor.\"\n      - listitem: Authorization is enforced server-side from the verified session principal plus DB project/organization membership for the read action. Request-supplied actor, owner, role, tenant or membership fields are ignored.\n      - listitem: \"The route accepts GET only. Any other method is rejected with 405 and Allow: GET; HEAD is not treated as GET.\"\n      - listitem: The evaluation clock is injected by the server through an explicit dependency. Request-supplied timestamps are ignored; an invalid clock fails closed.\n      - listitem: Only the adapter report, provenance and limitation strings are copied into the response. Raw rows, prompt/verification/proactive content, check messages, repository local paths/URLs and request extras are never included.\n      - listitem: A response that would contain an absolute filesystem path or a credential-shaped token is withheld with 500 instead of being returned.\n      - listitem: Evidence is read from SQLite with SELECT-only access. CI, dependency inventory, coverage and security posture are not persisted by the local runtime, so those dimensions remain unknown and are never inferred as healthy.\n      - listitem: The response is a point-in-time evaluation without a database snapshot lock. A concurrent writer may change persisted state before the next request.\n      - listitem: No history, cache, scheduler or audit row is written by this route; a severity trend is unknown unless a prior snapshot is supplied by the reader (the default SQLite reader supplies none).\n      - listitem: \"CI is not persisted by the local runtime: there is no CI run or check-run store. The ci section is omitted and evaluates as unknown (ci_evidence_missing); no CI result is inferred.\"\n      - listitem: \"Dependency inventory and vulnerability audits are not persisted: the dependencies section is omitted and evaluates as unknown; nothing is inferred from package files or the network.\"\n      - listitem: \"Coverage measurements are not persisted: the coverage section is omitted and evaluates as unknown; no coverage percentage is inferred.\"\n      - listitem: \"Security posture, security findings and secret-scan results are not persisted: the security section is omitted and evaluates as unknown; no security posture is inferred.\"\n      - listitem: Ownership is the active org_owner membership of the project workspace organization (the workspaceLifecycle owner rule). Projects have no accountable-owner column, so this is organization ownership, not a per-project assignment.\n      - listitem: Prompt run outcomes are mapped to mandatory execution checks named prompt_run:<id>. They are work-execution outcomes, not CI or test results. Only the most recent promptRunLimit runs by activity are evaluated; older runs and non-terminal states are not guessed.\n      - listitem: Integration checks come from the latest check-bearing candidate per matching integration queue target, or from the latest delivered lifecycle run when it is newer. Only check name/passed/timestamp are copied; check messages and command output are discarded. They are exact-commit combined checks, not a continuous test suite.\n      - listitem: Risks come from open/fixed verification findings and open/acknowledged/snoozed proactive findings only. Severity and status are the stored values mapped to the evaluator vocabulary; titles, summaries and evidence are never copied. A finding with no stored owner stays ownerless.\n      - listitem: Delivery records come from persisted delivered lifecycle runs and integrated integration-queue candidates; a conflicted integration candidate is a failed delivery attempt. Rejected candidates and ordinary prompt completions are not deliveries.\n      - listitem: \"Audit events and live health diagnoses are not used as health evidence: HealthService.diagnose is computed transiently, and repair audit rows describe repairs, not current project health. ContextManager state and in-memory plugin health probes carry no project health evidence and are not read.\"\n      - listitem: The adapter never reads the wall clock. Freshness, recency and staleness are decided by evaluateProjectHealth from the caller-injected now/clock; omitting both makes the evaluator throw missing_clock.\n      - listitem: The report is a read-only evaluation with descriptor-only next actions. It executes nothing, writes nothing, persists nothing and grants no authorization.\n  - paragraph:\n    - strong: \"Honesty:\"\n    - text: the report digest is a SHA-256 integrity check over the report content, not a signature and not proof of who wrote it. This read is a point-in-time evaluation without a database snapshot lock.\n  - paragraph: Read-only and per-project. This page sends only the single GET path above, only for the chosen listed project, with no query string, body, clock, actor or project-id input. Next actions are shown as text and are never sent, applied or executed.",
+      "accessibleSnapshotLines": 339,
+      "summaryKeyboardToggle": true,
+      "activeId": "v3-v7-project-health-refresh",
+      "focusVisible": true,
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "2px",
+      "button": {
+        "height": 40,
+        "width": 164
+      },
+      "summaryCount": 5,
+      "minSummaryHeight": 28,
+      "minSummaryWidth": 672,
+      "sectionLabelledById": "v3-v7-project-health-title",
+      "buttonType": "button",
+      "buttonAriaDisabled": null,
+      "selectLabelText": "Project",
+      "selectDisabled": false,
+      "buttonDisabled": false,
+      "summaryBefore": false
+    },
+    "negativeControls": {
+      "actionControlDetector": {
+        "before": {
+          "buttons": 0,
+          "links": 0,
+          "forms": 0,
+          "tabbable": 0,
+          "total": 0
+        },
+        "withInjected": {
+          "buttons": 1,
+          "links": 0,
+          "forms": 0,
+          "tabbable": 0,
+          "total": 1
+        },
+        "after": {
+          "buttons": 0,
+          "links": 0,
+          "forms": 0,
+          "tabbable": 0,
+          "total": 0
+        }
+      },
+      "requestCollector": {
+        "before": 35,
+        "after": 36,
+        "probeFetchStatus": 200,
+        "detected": true
+      }
+    },
+    "failClosed503": {
+      "real": true,
+      "emulated": false,
+      "how": "corrupt workforce_settings[v7.lifecycle.integration.state] = invalid JSON in the live temp runtime; real GET /api/v1/v7/projects/<listedId>/health answered 503 state_corrupt; original row restored (or deleted) before recovery",
+      "status": 503,
+      "body": {
+        "error": "project health is unavailable: persisted project evidence failed validation",
+        "code": "project_health_route/state_corrupt"
+      },
+      "failedClosed": {
+        "view": false,
+        "error": true,
+        "hasAlert": true,
+        "errorKind": "unavailable",
+        "errorStatus": "503",
+        "errorCode": "project_health_route/state_corrupt",
+        "errorText": "Project Health is unavailable (503). The persisted project evidence could not be read or failed validation · project_health_route/state_corrupt. project health is unavailable: persisted project evidence failed validation",
+        "staleDigest": false,
+        "staleReasonNodes": 0,
+        "staleDimensionNodes": 0,
+        "staleDetails": 0,
+        "buttonLabel": "Check Project Health",
+        "activeId": "v3-v7-project-health-refresh",
+        "text": "Project Health\n\nRead-only, on-demand report from GET /api/v1/v7/projects/:projectId/health for the project selected from the loaded list. Overall status, per-dimension evidence, provenance, unknowns and limitations — never a repair or approval.\n\nProject\nChoose a project…\nW491 Project Health audit secondary\nW491 Project Health audit primary\nCheck Project Health\nnot loaded — last check failed\nProject Health check failed.\nProject Health is unavailable (503). The persisted project evidence could not"
+      },
+      "corruptBytesKept": true,
+      "recovered": {
+        "view": true,
+        "error": false,
+        "evaluatedAt": "2026-12-23T00:00:00.000Z",
+        "activeId": "v3-v7-project-health-refresh",
+        "hasReason": 8
+      }
+    },
+    "rejectedPayloads": {
+      "count": 15,
+      "emulated": true,
+      "variants": [
+        {
+          "id": "wrong-project-real-payload",
+          "why": "the REAL 200 payload for the other listed project is served for the requested project",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "report-project-id-mismatch",
+          "why": "report.project.id names the other project",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "provenance-project-id-mismatch",
+          "why": "provenance.projectId names the other project",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "top-level-readOnly-false",
+          "why": "top-level readOnly is forged false",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "access-executesActions-true",
+          "why": "report.access.executesActions is forged true",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "access-mutatesProject-true",
+          "why": "report.access.mutatesProject is forged true",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "access-requiresOwnerAction-false",
+          "why": "report.access.requiresOwnerAction is forged false",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "healthy-true-while-status-unhealthy",
+          "why": "healthy true while the status is still unhealthy",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "healthy-status-with-non-none-severity",
+          "why": "healthy status with a non-none severity",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "not-persisted-dimension-claimed-healthy",
+          "why": "CI claimed healthy while its provenance is not_persisted",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "next-actions-truncated",
+          "why": "nextActions no longer one-to-one with reasons",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "summary-reason-count-mismatch",
+          "why": "summary.reasonCount no longer equals reasons.length",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "limitations-empty",
+          "why": "limitations is empty",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "digest-not-lowercase-hex",
+          "why": "the digest is not 64 lowercase hex characters",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        },
+        {
+          "id": "extra-top-level-key",
+          "why": "an extra top-level key is present",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorCode": "ui/unexpected-shape",
+          "errorText": "Unexpected runtime response. Project Health returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "activeId": "v3-v7-project-health-refresh",
+          "freshRecovery": {
+            "view": true,
+            "error": false,
+            "activeId": "v3-v7-project-health-refresh",
+            "status": "unhealthy",
+            "reasonCount": 8
+          }
+        }
+      ],
+      "forgedFulfilledCount": 15,
+      "everyCaseStartedFromFreshRealReport": true,
+      "everyCaseFollowedByRealRecovery": true
+    },
+    "findingProbes": {
+      "coherentHealthyFlip": {
+        "view": true,
+        "error": false,
+        "errorKind": "",
+        "statusAttr": "healthy",
+        "markerPainted": true,
+        "staleDigestDisplayed": true,
+        "blockerReasonsShown": 1,
+        "activeId": "v3-v7-project-health-refresh",
+        "accepted": true,
+        "rejected": false,
+        "forgedPayloadIsOriginalRealPayloadWithStatusFlip": true,
+        "originalDigestStillDisplayed": true
+      }
+    },
+    "healthRequests": [
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      }
+    ],
+    "healthRequestCounts": {
+      "total": 36,
+      "ownerActivations": 35,
+      "negativeControlProbeFetch": 1,
+      "allExactListedPathBareGet": true
+    },
+    "network": {
+      "allowedOrigins": [
+        "http://127.0.0.1:53720",
+        "http://127.0.0.1:53721"
+      ],
+      "httpRequestCount": 119,
+      "originCounts": {
+        "http://127.0.0.1:53720": 118,
+        "http://127.0.0.1:53721": 1
+      },
+      "externalRequests": 0,
+      "baselineUpdates503": 1,
+      "induced503": 1,
+      "originFilterNegativeControl": "https://example.invalid/negative-control ruled external",
+      "allowedConsoleErrorText": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    "nonOwnerBrowsers": {
+      "observer": {
+        "blocked": true,
+        "blockedText": "Owner-only. This account is signed in but is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+        "phSection": false,
+        "phButton": false,
+        "phSelect": false,
+        "phView": false,
+        "phDomAny": false,
+        "bodyMentionsHealthPath": false,
+        "bodyHasReportDigest": false,
+        "bodyHasProjectHealthHeading": true,
+        "uiHealthRequests": 0,
+        "directFetch": {
+          "status": 200,
+          "hasReport": true,
+          "code": null
+        },
+        "externalRequests": 0,
+        "pageErrors": 0,
+        "consoleErrorCount": 2,
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+        ]
+      },
+      "nonmember": {
+        "blocked": true,
+        "blockedText": "Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+        "phSection": false,
+        "phButton": false,
+        "phSelect": false,
+        "phView": false,
+        "phDomAny": false,
+        "bodyMentionsHealthPath": false,
+        "bodyHasReportDigest": false,
+        "bodyHasProjectHealthHeading": false,
+        "uiHealthRequests": 0,
+        "directFetch": {
+          "status": 404,
+          "hasReport": false,
+          "code": "authz/not-found"
+        },
+        "externalRequests": 0,
+        "pageErrors": 0,
+        "consoleErrorCount": 2,
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      },
+      "foreign": {
+        "blocked": true,
+        "blockedText": "Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+        "phSection": false,
+        "phButton": false,
+        "phSelect": false,
+        "phView": false,
+        "phDomAny": false,
+        "bodyMentionsHealthPath": false,
+        "bodyHasReportDigest": false,
+        "bodyHasProjectHealthHeading": false,
+        "uiHealthRequests": 0,
+        "directFetch": {
+          "status": 404,
+          "hasReport": false,
+          "code": "authz/not-found"
+        },
+        "externalRequests": 0,
+        "pageErrors": 0,
+        "consoleErrorCount": 2,
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      }
+    }
+  },
+  "emulatedResponses": [
+    {
+      "kind": "wrong-project + dishonest-200 payloads",
+      "how": "Playwright page.route.fulfill of a 200 JSON body derived from the REAL owner payload with one wrong-project/dishonest mutation",
+      "why": "prove the browser refuses wrong-project and dishonest payloads from a freshly painted report without mutating source",
+      "variants": [
+        "wrong-project-real-payload",
+        "report-project-id-mismatch",
+        "provenance-project-id-mismatch",
+        "top-level-readOnly-false",
+        "access-executesActions-true",
+        "access-mutatesProject-true",
+        "access-requiresOwnerAction-false",
+        "healthy-true-while-status-unhealthy",
+        "healthy-status-with-non-none-severity",
+        "not-persisted-dimension-claimed-healthy",
+        "next-actions-truncated",
+        "summary-reason-count-mismatch",
+        "limitations-empty",
+        "digest-not-lowercase-hex",
+        "extra-top-level-key"
+      ]
+    }
+  ],
+  "screenshots": [
+    "v71-p108-project-health-ui-validation-idle.png",
+    "v71-p108-project-health-ui-validation-report-light.png",
+    "v71-p108-project-health-ui-validation-report-dark.png",
+    "v71-p108-project-health-ui-validation-report-rtl.png",
+    "v71-p108-project-health-ui-validation-report-mobile-390.png",
+    "v71-p108-project-health-ui-validation-state-corrupt-503.png",
+    "v71-p108-project-health-ui-validation-wrong-project-rejected.png"
+  ],
+  "findings": [
+    {
+      "id": "W491-O1",
+      "severity": "Low",
+      "status": "OPEN_OBSERVATION",
+      "kind": "honesty checker / digest not re-verified in the browser",
+      "area": "apps/local-runtime/src/v3-client.js v7PhCheckedPayload + v7PhViewHtml",
+      "title": "A shape-valid \"healthy\" status flip (healthy:true, severity:none) that leaves blocking reasons in place is accepted and painted as healthy; the displayed report digest is never recomputed in the browser",
+      "detail": "The browser checker validates that healthy===true matches status===\"healthy\" and severity===\"none\", provenance not_persisted implies dimension unknown, counts match arrays, etc. It does NOT cross-check the overall status against the summary.blockerCount / blocker reasons, nor recompute the canonical report digest shown in the report (w478 §4 documents that the route, not the UI, verifies the digest). A forged 200 payload with the real report only changing status to healthy, healthy:true, severity:\"none\" (stale digest and blocker reasons unchanged) is therefore painted as healthy beside blocker reasons. The real route recomputes the digest before returning and would refuse this payload, so this is a defense-in-depth gap in the browser-side honesty checker, not a route compromise. No source was changed by this audit.",
+      "recommendation": "Future source slice: reject an overall healthy status when summary.blockerCount/unknown-indicator reasons contradict it (and/or recompute the documented canonical SHA-256 digest in the browser before painting).",
+      "evidence": "checks.findingProbes.coherentHealthyFlip (accepted:true, statusAttr:\"healthy\", staleDigestDisplayed:true, blockerReasonsShown>0)"
+    },
+    {
+      "id": "W491-O2",
+      "severity": "Info",
+      "status": "OPEN_OBSERVATION",
+      "kind": "access policy (inherited w478-F3, not a regression)",
+      "area": "Settings -> V7 Controls owner-only gate vs the project-scoped route",
+      "title": "The server route grants a read-granting observer 200, but the V7 Controls owner-only gate blocks the observer UI and sends zero requests",
+      "detail": "Verified live at this base: the real signed-in observer gets 200 with a report from GET /api/v1/v7/projects/<id>/health (actor = the observer), while the observer browser sees the owner-blocked V7 Controls card, no Project Health DOM, and zero Project Health requests. Same-tenant non-member and foreign context get 404 authz/not-found. w478 §7 F3 documents this owner-only client gate as a product decision; this audit changed nothing.",
+      "recommendation": "No change requested in this audit. Opening the panel to non-owner project readers would be a product decision requiring a change to the shared V7 Controls owner-only gate.",
+      "evidence": "checks.authMatrix.observerGet=200; checks.nonOwnerBrowsers.observer.directFetch=200 with uiHealthRequests=0 and phDomAny=false; nonmember/foreign 404"
+    }
+  ],
+  "limits": [
+    "Headless Chromium desktop 1440x900 + mobile 390x844 + 320x720 viewport emulation only; no physical phone, native WKWebView, screen-reader or Arabic translation certification is claimed.",
+    "Text contrast is a measured WCAG 2.x relative-luminance probe over rendered text in light and dark theme with all Project Health details open (AA thresholds 4.5 normal / 3.0 large); it is not a complete accessibility audit. Controls (read button, picker) are measured separately.",
+    "The 503 fail-closed step is a REAL corrupt persisted-state response: the temp in-memory runtime workforce_settings row for v7.lifecycle.integration.state is overwritten with invalid JSON, the real route answers 503 project_health_route/state_corrupt, and the untouched row is restored (or deleted if absent) before recovery. No emulated 503 is used.",
+    "Wrong-project and dishonest 200 payloads are emulated with Playwright page.route.fulfill (labelled emulatedResponses) from a REAL route payload with one mutation per fresh case; the real route never emits them.",
+    "The route grants a read-granting observer 200; the V7 Controls card is owner-only in the client, so the observer browser is blocked and sends zero requests (inherited w478-F3, recorded as W491-O2).",
+    "The coherent healthy-status flip probe (W491-O1) is a defense-in-depth observation about the browser-side checker; the real route recomputes the canonical report digest before serving and refuses such a tampered payload.",
+    "Temp in-memory SQLite runtime plus temp dataDir and loopback test IdP only; no real owner data, provider, credential or external network was used.",
+    "The static audit checks the UI source shape; the live audit asserts runtime behaviour only for the one scenario, two real projects and viewports listed here."
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:53720/api/v1/updates/status",
+    "503 http://127.0.0.1:53720/api/v1/v7/projects/p_4b5cd1c8/health"
+  ],
+  "requestFailures": [],
+  "externalRequests": [],
+  "verdict": "INDEPENDENT_AUDIT — PASS WITH ONE LOW DEFENSE-IN-DEPTH OBSERVATION + ONE INHERITED INFO OBSERVATION — every measured functional, authorization, read-only, fail-closed, responsive and accessibility check holds; no source was changed"
+}
