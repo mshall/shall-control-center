@@ -1,0 +1,328 @@
+{
+  "kind": "v7-p010-release-runtime-build-observation-validation",
+  "task": "SW-554/P0-10/W378-G4-phase2/R05",
+  "status": "INDEPENDENT_VALIDATION — PASS WITH FINDINGS (fixture/static + real createApp owner route); W378-G4 stays PARTIAL/OPEN; no source edits",
+  "verdict": "w549 (122640b9, merged eaea4553) server-owned runtime build observation independently verified: the fixed runtime-root file and the trusted createApp({runtimeBuildInfo}) option are the only sources; the whitelist validates version/build/commit/channel(stable|beta|development)/artifactSha256/packageManifestSha256/buildTime and drops unknown/path/secret/signing keys; observedBuild is sanitized or null; a source checkout stays Unknown and never Verified even with build info; the real createApp owner route fills running build/commit/channel/artifact/manifest from the trusted option while signing/testReceipt stay Unknown; query/header/cookie/body tamper is ignored; conflicts become contradictions and Mismatched; there is no write/network/child-process; no producer, real artifact or signing claim exists. Pre-fix ac8a380f has no runtimeBuildInfo helper and ignores build info. 14/14 new tests pass. Two non-blocking findings (W554-F1 latent adapter-level manifest-claims false contradiction; W554-F2 stale core limitation text/ledger/checkpoint) and one Info observation (W554-O1 nested sha precedence). W378-G4 remains PARTIAL/OPEN; no release GO.",
+  "branch": "swarm/v7-p010-release-runtime-build-observation-validation",
+  "worktree": ".worktrees/worker-554-build-observation-audit",
+  "worker": "w554-build-observation-audit",
+  "timeline": "tree-5b69afa374319480",
+  "planOwnerSession": "session-a7d34f07-38e5-4c38-acc8-cba035174500",
+  "baseCommit": "359bf11aa9ff73852d0df38f04ac012dd91520d3",
+  "fixCommit": "122640b9b4b03fb8accebf953cf06aed9fbf1ad4",
+  "fixMergeCommit": "eaea455372fb968841f2cb67a18a3686c924c72b",
+  "preFixCommit": "ac8a380facc6abb35d3107c5b8014e73d0c4c331",
+  "asOf": "2026-12-23T10:46:25Z",
+  "sourceEdits": false,
+  "validationPass": true,
+  "suitePass": false,
+  "suitePassNote": "Full npm test exit 1: 4900 tests, 4821 pass, 2 fail, 77 skipped — the two known worktree-environment failures (branch main guard in v10-r01-real-source-manifest.test.js:467; main-repo node_modules for the unrelated W518 egress pre-fix temp child at v7-p003-egress-consume-once-validation.test.js:965). Focused batch 219 tests/216 pass/0 fail/3 skipped. No provenance/build-observation test failed.",
+  "findingsCount": 2,
+  "infoObservations": 1,
+  "functionalDefects": 1,
+  "filesNew": [
+    "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
+    "docs/implementation/workstreams/v7-p010-release-runtime-build-observation-validation.md",
+    "reports/evidence/v7-p010-release-runtime-build-observation-validation-2026-12-23.json"
+  ],
+  "underTest": {
+    "runtimeBuildInfoSha256": "f1ab1e3e312ddaebdd54a4fdebd0a871d4a3c5b6a017536851a5757bebb267a9",
+    "releaseProvenanceAdapterSha256": "0b84c62f4ea19e4adaf6f5c061135e6a3b0c9ac79c4570315219feddf946df53",
+    "releaseRouteSha256": "b7ad9b10978bbbb13fb51aa8a790c159069ce9340aa19fa9f3788613e0c6230b",
+    "appJsSha256": "f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034",
+    "appJsBytes": 999901,
+    "appJsLines": 16276,
+    "releaseProvenanceCoreSha256": "da58bc29021261ae4fb02b0221a680d7bb612e1764695d412e6c1f8aed88b2bc",
+    "w549TestSha256": "231b097415cff483fbe1aad2e8217a1c7c6d2da5907267f9481a4078b299f5f4",
+    "w549DocSha256": "2de513580cce78f2586630c3025d8976fb9cecaaf0529030c26f442d24a30784",
+    "thisValidationTestSha256": "52b9247fd1424c3891cd51d82497e3f6348617eed9433c2a4e270f31697cac20",
+    "thisValidationDocSha256": "c533dd2624c488fa5967418802c2c57e860ba2979dffe227c710fe1e23ecc0d5",
+    "preFixAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
+    "preFixRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
+    "preFixAppSha256": "3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d"
+  },
+  "method": "Independent fixtures (version 7.4.2, build 742, commit 0123456789abcdef0123456789abcdef01234567, sha256 values derived from w554-… labels, build time 2026-12-22T21:15:30.000+04:00, sentinel W554_SENTINEL_BUILD_OBSERVATION_MUST_NOT_BE_ECHOED). Real exports: normaliseRuntimeBuildInfo/readRuntimeBuildInfoFile/observeRuntimeBuildInfo; collectReleaseProvenanceObservations/mapReleaseProvenanceInput/evaluateReleaseProvenanceFromObservations; buildReleaseProvenanceResponse/registerReleaseProvenanceRoute; real createApp({dbPath:':memory:',dataDir:tmp,runtimeBuildInfo}) owner route. Temp source-shaped root and synthetic packaged .app layout with real buildHelpPayloadInto help bytes and a realistic manifest carrying signing+source. Pre-fix sensitivity loads ac8a380f adapter/route from git show into a temp tree. No live packaged app, codesign/notarytool/Gatekeeper, network, or owner data.",
+  "checks": {
+    "whitelist": {
+      "channels": [
+        "stable",
+        "beta",
+        "development"
+      ],
+      "sources": [
+        "createApp-option",
+        "runtime-root-file"
+      ],
+      "schema": "shall.runtimeBuildInfo.v1",
+      "fileName": "runtime-build-info.json",
+      "validKeyCount": 12,
+      "invalidFieldCasesDropped": 17,
+      "nonRecordOrWrongSchemaOrIdentityless": "null",
+      "normalisation": "channel trimmed/lowercased; 40-hex commit and 64-hex hashes lowercased; integer build becomes string; zone-qualified buildTime normalised to UTC; builtAt and source.trackedDirty and nested packageManifest.sha256 aliases accepted"
+    },
+    "unknownKeysDropped": {
+      "sentinelAbsent": true,
+      "topLevelSigningOrPathKeysAbsent": true,
+      "nestedPackageManifestClaimKeys": [
+        "build",
+        "bundleId",
+        "channel",
+        "port",
+        "profileName",
+        "schema",
+        "version"
+      ]
+    },
+    "fileReader": {
+      "fixedPathOnly": true,
+      "wrongNamesSubdirSiblingIgnored": true,
+      "absentMalformedWrongSchemaInvalidRoot": "null",
+      "optionOverridesValidFile": true,
+      "invalidOptionFallsBack": false,
+      "undefinedOrNullOptionReadsFile": true
+    },
+    "sourceCheckout": {
+      "withoutBuildInfo": {
+        "observedBuild": null,
+        "runtimeKind": "source-checkout",
+        "status": "Unknown",
+        "verified": false
+      },
+      "withValidBuildInfoFile": {
+        "runtimeKind": "source-checkout",
+        "status": "Unknown",
+        "verified": false,
+        "observedBuildSource": "runtime-root-file",
+        "signingMissing": true,
+        "noInstalledRecord": true,
+        "signingCheck": "Unknown",
+        "testReceiptCheck": "Unknown"
+      }
+    },
+    "realCreateAppRoute": {
+      "status": 200,
+      "runtimeKind": "source-checkout",
+      "verdict": "Unknown",
+      "verified": false,
+      "contradictions": 0,
+      "observedBuildSource": "createApp-option",
+      "observedBuildChannel": "development",
+      "runningFieldsFilled": [
+        "build",
+        "commit",
+        "channel",
+        "artifactSha256",
+        "packageManifestSha256"
+      ],
+      "runningStillMissing": [
+        "signing",
+        "effectiveFlags"
+      ],
+      "signingCheck": "Unknown",
+      "testReceiptCheck": "Unknown",
+      "tamperQueryHeadersCookiesIgnored": true,
+      "nonGetMethods": "405 no report",
+      "headBodyEmpty": true,
+      "unobservableRootWithValidOption": 503
+    },
+    "packagedFixture": {
+      "runtimeKind": "packaged",
+      "status": "Unknown",
+      "verified": false,
+      "contradictions": 0,
+      "observedBuildSource": "runtime-root-file",
+      "installedAndRunningFilled": [
+        "build",
+        "commit",
+        "channel",
+        "artifactSha256",
+        "packageManifestSha256"
+      ],
+      "signingAndTestReceipt": "Unknown",
+      "noPathOrRawObservationLeak": true
+    },
+    "threeChannels": {
+      "observed": [
+        "stable",
+        "beta",
+        "development"
+      ],
+      "channelUnsupported": false,
+      "placementMismatch": false,
+      "status": "Unknown",
+      "verified": false
+    },
+    "conflicts": {
+      "routeLevel": [
+        "build_disagreement",
+        "commit_disagreement",
+        "version_disagreement",
+        "source_state_conflict",
+        "channel_disagreement",
+        "placement_disagreement(bundleId/profileName/port)"
+      ],
+      "adapterLevel": [
+        "artifact_hash_disagreement",
+        "package_manifest_hash_disagreement",
+        "package_manifest_disagreement"
+      ],
+      "status": "Mismatched",
+      "verified": false,
+      "invalidBuildInfo": {
+        "observedBuild": null,
+        "status": "Unknown",
+        "contradictions": []
+      }
+    },
+    "staticScope": {
+      "helperImports": [
+        "node:fs",
+        "node:path"
+      ],
+      "helperReadOnly": true,
+      "noProcessEnvOrRequestInput": true,
+      "routeImportCount": 1,
+      "routeNoChannelLiteral": true,
+      "appJsBytes": 999901,
+      "appJsLines": 16276,
+      "registerReleaseRouteCalls": 1,
+      "runtimeBuildInfoOccurrencesInAppJs": 2,
+      "producerFound": false,
+      "packagingChannels": [
+        "development",
+        "stable"
+      ],
+      "channelPlanBetaThrows": true,
+      "repoHasRuntimeBuildInfoFile": false,
+      "adapterLimitationsSayW378G4Open": true
+    },
+    "preFixSensitivity": {
+      "preFixCommit": "ac8a380facc6abb35d3107c5b8014e73d0c4c331",
+      "helperAtParent": false,
+      "oldRouteObservedBuildAbsent": true,
+      "oldRunningFieldsMissing": [
+        "build",
+        "commit",
+        "channel",
+        "artifactSha256",
+        "packageManifestSha256"
+      ],
+      "fixedRouteObserves": true,
+      "fixedStatus": "Unknown",
+      "fixedVerified": false
+    },
+    "w554F1Probe": {
+      "minimalMatchingManifestClaims": "no package_manifest_disagreement",
+      "matchingManifestWithSource": "package_manifest_disagreement (false contradiction)",
+      "matchingManifestWithSigning": "package_manifest_disagreement (false contradiction)",
+      "manifestHashMatchesInAllCases": true,
+      "routeReachable": false,
+      "routeReason": "buildReleaseProvenanceResponseInternal never passes packageManifestPath"
+    }
+  },
+  "findings": [
+    {
+      "id": "W554-F1",
+      "severity": "Low (latent functional)",
+      "type": "functional",
+      "status": "OPEN",
+      "title": "Build-info packageManifest claims are compared against a differently-shaped manifest claim projection → false package_manifest_disagreement",
+      "detail": "In releaseProvenanceAdapter.js mapReleaseProvenanceInput (~1194-1199) claims = normaliseManifestClaims(manifest) includes signing and source objects when the manifest carries them, while buildInfoClaims = normaliseManifestClaims(buildInfo.packageManifest) can never include them because runtimeBuildInfo.js whitelist strips signing/source. sameJson(claims, buildInfoClaims) is false whenever a build-info echoes manifest claims against a realistic manifest, producing a false package_manifest_disagreement contradiction and Mismatched/verified:false. Repro in the W554-F1 probe test: matching minimal manifest claims -> no contradiction; adding source or signing (both emitted by the real macOS packager) -> package_manifest_disagreement, with packageManifestSha256 equal to the actual manifest bytes hash.",
+      "reach": "collectReleaseProvenanceObservations({packageManifestPath}) adapter API (tests / possible future wiring). The current route never passes packageManifestPath, so the real route is unaffected today (latent, Low).",
+      "evidence": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js W554-F1 probe; apps/local-runtime/src/releaseProvenanceAdapter.js mapReleaseProvenanceInput; apps/local-runtime/src/runtimeBuildInfo.js normaliseManifestClaims; scripts/v64-package-helpers.mjs manifest includes signing and source",
+      "recommendation": "Compare only overlapping claim fields (or project both sides through the same claim function), add a realistic-manifest + matching-claims test. Not fixed here (no source edits)."
+    },
+    {
+      "id": "W554-F2",
+      "severity": "Low (docs/limitation)",
+      "type": "documentation",
+      "status": "OPEN_DOC",
+      "title": "Pure-evaluator limitation text and ledger/checkpoint still say no runtime route observes build info",
+      "detail": "packages/shall-product/src/releaseProvenance.js:115 still says 'no runtime route observes its own build, commit, channel or artifact hash. Every channel/placement value remains a caller attestation (W378-G4 open)', no longer true for the adapter/route path. Two beta tests pin that sentence: apps/local-runtime/test/v7-p010-release-provenance-beta-channel.test.js:342 and ...-beta-channel-validation.test.js:782. docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md (snapshot 56d2a476) and docs/implementation/CURRENT_CHECKPOINT.md still describe W378-G4 with runtime build/commit/channel/artifact observation absent / beta caller-attested. w549 §7 already flagged the core limitation sentence as follow-up.",
+      "evidence": "grep of packages/shall-product/src/releaseProvenance.js:115, the two beta tests, HIGH_FINDINGS_REMEDIATION_LEDGER.md, CURRENT_CHECKPOINT.md; static-scope test asserts the stale sentence still exists",
+      "recommendation": "Refresh the core limitation sentence + the two pinned beta tests and the live ledger/checkpoint wording when the integrator updates docs. Not fixed here (no source/doc edits outside the three new files)."
+    },
+    {
+      "id": "W554-O1",
+      "severity": "Info (observation)",
+      "type": "observation",
+      "status": "OPEN_OBSERVATION",
+      "title": "A conflicting nested packageManifest.sha256 is silently ignored when the top-level packageManifestSha256 exists",
+      "detail": "runtimeBuildInfo.js computes normaliseSha256(raw.packageManifestSha256 ?? manifestRaw?.sha256): when a record supplies both and they differ, the top-level value silently wins and the nested sha is dropped without a contradiction. Conflicting nested claims (channel/version/build/placement) are still validated by the pure evaluator, so only the sha alias is affected. Non-blocking producer/validator hardening note; recorded by an assertion in the pure whitelist test.",
+      "evidence": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js pure whitelist test (nestedShaConflict)",
+      "recommendation": "Optionally flag top-level vs nested sha disagreement in a future producer/validator hardening."
+    }
+  ],
+  "tests": {
+    "newValidation": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0,
+      "durationMs": 1495
+    },
+    "w549Existing": {
+      "command": "node --test apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 879
+    },
+    "focusedProvenance": {
+      "files": 21,
+      "command": "node --test --test-reporter=spec packages/shall-product/test/releaseProvenance.test.js apps/local-runtime/test/v7-p010-release-*.test.js apps/local-runtime/test/v7-p012-update-signing-*.test.js apps/local-runtime/test/v10-p010-release-*.test.js",
+      "tests": 219,
+      "pass": 216,
+      "fail": 0,
+      "skipped": 3,
+      "cancelled": 0,
+      "exitCode": 0,
+      "durationMs": 8743,
+      "skippedReason": "3 opt-in Chromium live UI tests (env gates not set)"
+    },
+    "fullSuite": {
+      "command": "npm test (workspace root)",
+      "tests": 4900,
+      "pass": 4821,
+      "fail": 2,
+      "cancelled": 0,
+      "skipped": 77,
+      "exitCode": 1,
+      "packageTestRuns": 26,
+      "failingTests": [
+        "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:467 — main-generated evidence must be checked on that main branch (actual branch is the validation branch; branch environment)",
+        "apps/local-runtime/test/v7-p003-egress-consume-once-validation.test.js:965 — W518 pre-fix sensitivity: main repo node_modules is available for the temp child (worktree environment)"
+      ],
+      "note": "Both failures are the known worktree-environment facts also recorded by w539/w544; no release-provenance/build-observation/update-signing test failed. The full run rewrote reports/evidence/v64-app-bundle-updater-2026-12-22.json (known updater test side effect); restored with git checkout -- and not committed."
+    },
+    "syntaxCheck": {
+      "command": "node --check apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
+      "exitCode": 0
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "filesScanned": 2084,
+      "findings": 0,
+      "exitCode": 0,
+      "note": "secret scan passed: 2084 tracked text files, 0 findings (current tree only); run after the three new files existed, before final commit"
+    },
+    "gitDiffCheck": {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  },
+  "limits": [
+    "W378-G4 stays PARTIAL/OPEN. Only fixture/static behavior of the server-owned observation plumbing is verified; no producer emits runtime-build-info.json, no beta artifact/packaging (channelPlan('beta') throws, CHANNELS = stable/development), no real installed beta build, no signing/notarization. signing/testReceipt stay Unknown; build info alone never reaches Verified.",
+    "Build-info validity is not authenticity: the file/option is server-owned but unsigned (same trust level as package.json/package-info.json); it is an observation claim, not a signature or install proof.",
+    "No live packaged app, codesign/notarytool/Gatekeeper, network, database or owner data; the packaged fixture is synthetic with real help payload bytes; the real createApp route is exercised on the source checkout with :memory: DB and temp dataDir; no Chromium UI exercised.",
+    "Pre-fix sensitivity is source-level (git show ac8a380f into a temp tree); git is required and present; no unfixed service was run.",
+    "Findings only, not fixed: W554-F1 is latent adapter-level (route does not pass packageManifestPath); W554-F2 is stale documentation/limitation text; W554-O1 is Info. No source edits are allowed in this task.",
+    "Full npm test exit 1 is environmental (2 known worktree failures); focused batch green (219 tests, 216 pass, 3 opt-in skipped, 0 fail)."
+  ],
+  "commit": "reported to Lead (new files only on the validation branch; SHA is the branch tip after commit)"
+}
