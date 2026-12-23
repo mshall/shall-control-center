@@ -1,0 +1,37 @@
+name: ci-hygiene
+
+# Low-frequency stuck/superseded run audit for Shall only. It uses an explicit
+# repository allowlist and workflow allowlist (ci/security only) so releases,
+# deployments and all other repositories are never touched.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: ci-hygiene
+  cancel-in-progress: true
+
+jobs:
+  stale-runs:
+    name: stale-runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Detect and cancel only superseded/stale Shall ci/security runs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          EXCLUDE_RUN_ID: ${{ github.run_id }}
+          STALE_RUN_APPLY: 'true'
+          CI_STALE_QUEUED_MINUTES: 20
+          CI_STALE_RUNNING_MINUTES: 35
+        run: node scripts/ci/stale-run-audit.mjs

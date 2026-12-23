@@ -171,38 +171,39 @@ test('SW-596 — the new `?` triggers are sibling-only on real buttons; editable
   assert.equal(Object.values(HELP_SOURCE.articles).every((a) => a.verifiedAt == null), true, 'no verifiedAt was invented');
 });
 
-test('SW-614 — refreshed H08 inventory (real Chromium at 3d6c355d) records the new hooks and keeps the coverage gate honestly RED', () => {
-  assert.equal(INVENTORY.worker, 'w614-help-live-embeds');
-  assert.equal(INVENTORY.baseCommit, '3d6c355d');
-  assert.equal(INVENTORY.branch, 'swarm/v7-help-v143-live-embeds-terminal-lows');
-  assert.equal(INVENTORY.worktree, '.worktrees/worker-614-help-live-embeds');
-  assert.deepEqual(INVENTORY.timeline, { treeId: 'tree-5b69afa374319480', tasks: ['SW-614', 'H04', 'H08', 'R02'] });
+test('SW-627 — refreshed H08 inventory (real Chromium at 5f847405) records the PWR hooks and keeps the coverage gate honestly RED', () => {
+  assert.equal(INVENTORY.worker, 'w627-pwr-live-help-pins');
+  assert.equal(INVENTORY.baseCommit, '5f847405');
+  assert.equal(INVENTORY.branch, 'swarm/v10-pwr-help-live-hooks-final-pins');
+  assert.equal(INVENTORY.worktree, '.worktrees/worker-627-pwr-live-help-pins');
+  assert.deepEqual(INVENTORY.timeline, { treeId: 'tree-5b69afa374319480', tasks: ['SW-627', 'PWR-10', 'H08', 'H04'] });
   assert.equal(INVENTORY.ok, true);
   assert.ok(INVENTORY.limits.some((line) => /SW-596 refresh/.test(line)), 'the SW-596 refresh limit is recorded');
   assert.ok(INVENTORY.limits.some((line) => /SW-614 refresh/.test(line)), 'the SW-614 refresh limit is recorded');
+  assert.ok(INVENTORY.limits.some((line) => /SW-627 refresh/.test(line)), 'the SW-627 refresh limit is recorded');
 
   // Honest counts from the live run (975 -> 995 after the account-security card
   // and three enabled confirmation dialogs were scraped + 20 fully hooked rows,
   // 9 new `?` trigger controls). RED / partial coverage / unreviewed retained.
-  assert.equal(ITEMS.length, 995);
+  assert.equal(ITEMS.length, 1039);
   assert.deepEqual(INVENTORY.counts, {
-    totalControls: 995,
-    withHelpHook: 957,
-    missingHelpHooks: 38,
-    helpHookCoveragePercent: 96.18,
-    helpHookKinds: { dataHelpId: 957, ariaDescribedByToHelp: 0 },
-    surfacesWithControls: 77,
-    surfacesWithAnyHelpHook: 73,
+    totalControls: 1039,
+    withHelpHook: 997,
+    missingHelpHooks: 42,
+    helpHookCoveragePercent: 95.96,
+    helpHookKinds: { dataHelpId: 997, ariaDescribedByToHelp: 0 },
+    surfacesWithControls: 78,
+    surfacesWithAnyHelpHook: 74,
     surfacesAllMissing: ['settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:canonical-registry'],
-    missingHelpHookSurfaceIds: ['sidebar', 'shell:header', 'settings:nav', 'settings:account', 'settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:v7-controls', 'settings:canonical-index', 'settings:canonical-registry', 'dialog:account-menu'],
-    consequential: 177,
+    missingHelpHookSurfaceIds: ['sidebar', 'shell:header', 'view:remote', 'settings:nav', 'settings:account', 'settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:v7-controls', 'settings:canonical-index', 'settings:canonical-registry', 'dialog:account-menu'],
+    consequential: 179,
     disabled: 20,
     ok: false,
     status: 'RED',
   });
-  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 128);
-  assert.equal(INVENTORY.checks.questionMarkHelpTriggerCount, 128);
-  assert.equal(INVENTORY.helpUi.dataHelpIdControls, 957);
+  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 164);
+  assert.equal(INVENTORY.checks.questionMarkHelpTriggerCount, 164);
+  assert.equal(INVENTORY.helpUi.dataHelpIdControls, 997);
   assert.equal(INVENTORY.helpUi.ariaDescribedByControls, 18);
   assert.equal(INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
 
@@ -240,6 +241,12 @@ test('SW-614 — refreshed H08 inventory (real Chromium at 3d6c355d) records the
     assert.ok((item.ariaDescribedBy || []).length === 1, `${field} keeps its existing read-only aria-describedby note`);
   }
   assert.equal(ITEMS.filter((item) => String(item.action).startsWith('data-help-trigger=v3-v7restore-')).length, 0, 'no trigger injected into a read-only note');
+  // SW-627: the new remote-view surface carries the 12 readiness / 9 capability /
+  // 7 state rows with contextual triggers and the panel/relay/matrix hooks.
+  const pwrItems = ITEMS.filter((item) => item.surfaceId === 'view:remote' && (String(item.helpId || '').startsWith('power-recovery') || item.helpId === 'surface.power-recovery'));
+  assert.ok(pwrItems.length >= 37, `PWR panel rows hooked (got ${pwrItems.length})`);
+  assert.equal(pwrItems.filter((item) => String(item.action).startsWith('data-help-trigger=power-recovery')).length, 35, '35 PWR ? triggers');
+  assert.equal(new Set(pwrItems.map((item) => item.helpId)).size, 29, '29 distinct PWR helpIds rendered');
   // SW-614: the v1.4.3 account-security helpIds are embedded and wired onto the
   // Settings card + its enabled confirmation dialogs (the fresh account keeps
   // withdraw consent honestly disabled, so that dialog is not in this snapshot).

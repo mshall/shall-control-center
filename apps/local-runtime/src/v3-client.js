@@ -524,6 +524,7 @@ const UI_TEXT_AR = {
   wtDndReasonCycle: 'لا يمكن نقل عنصر داخل شجرته الفرعية',
   wtDndReasonArchived: 'لا يمكن للعناصر المؤرشفة أن تستقبل عملاً أو أن تُنقل',
   wtDndReasonInvalidParent: 'هذا العنصر لا يصلح أباً لهذا النوع',
+  wtDndReasonRepoProject: 'لا يمكن نقل المستودع خارج مشروعه الأصلي',
   wtDndReasonDuplicate: 'يوجد هناك عنصر شقيق بالاسم نفسه',
   wtDndReasonCrossUnsupported: 'هذا النوع لا يعبر حدود مساحة العمل',
   wtDndReasonWorkspace: 'لا يمكن نقل مساحة العمل',
@@ -1778,6 +1779,11 @@ async function workspaceTreeMenuAction(actionId) {
   const revision = wt.snapshot ? wt.snapshot.revision : 0;
   const base = { workspaceId: node.workspaceId, key: node.key };
   wt.focusKey = node.key;
+  // Drop the menu DOM before any dialog opens. openModal remembers the focused
+  // element so closeModal() can restore it; if the old menu item survives, it
+  // would be re-focused after Escape and keep intercepting clicks.
+  renderWorkspaceTree();
+  workspaceTreeFocusRow(node.key);
   switch (actionId) {
     case 'open': await workspaceTreeOpen(node.key); return;
     case 'restore': {
@@ -1997,6 +2003,7 @@ const WORKSPACE_TREE_DROP_FALLBACKS = Object.freeze({
   wtDndReasonCycle: 'an item cannot be moved inside its own subtree',
   wtDndReasonArchived: 'archived items cannot receive work or be moved',
   wtDndReasonInvalidParent: 'that item cannot be a parent for this kind',
+  wtDndReasonRepoProject: 'a repository can only live inside its own project',
   wtDndReasonDuplicate: 'a sibling with this name already exists there',
   wtDndReasonCrossUnsupported: 'this kind cannot cross a workspace boundary',
   wtDndReasonWorkspace: 'a workspace cannot be moved',
@@ -2015,6 +2022,7 @@ function workspaceTreeMoveErrorText(code) {
     case 'workspace-tree/move-cycle': return workspaceTreeDropReasonText('cycle');
     case 'workspace-tree/move-into-self': return workspaceTreeDropReasonText('self');
     case 'workspace-tree/invalid-parent-kind': return workspaceTreeDropReasonText('invalid-parent-kind');
+    case 'workspace-tree/repo-project-mismatch': return workspaceTreeDropReasonText('repo-project-mismatch');
     case 'workspace-tree/archived-parent':
     case 'workspace-tree/archived': return workspaceTreeDropReasonText('archived');
     case 'workspace-tree/cross-scope-requires-preview':
@@ -4000,7 +4008,7 @@ async function loadCurrentView() {
     else if (state.view === 'plugins') await loadPlugins();
     else if (state.view === 'artifacts') await loadArtifacts();
     else if (state.view === 'automations') await loadAutomations();
-    else if (state.view === 'remote') await loadRemote();
+    else if (state.view === 'remote') { await loadRemote(); loadPowerRecovery().catch(() => {}); }
     else if (state.view === 'settings') {
       renderSettings();
       await refreshUpdatesForSettings();
@@ -9707,8 +9715,274 @@ function renderRemote() {
     <div class="card" style="margin-top:10px;"><div class="row"><strong>Playable game review</strong><span class="growth"><a class="btn small" href="/game/" target="_blank" rel="noopener">Open Lantern Meadows</a></span></div><div class="muted small" style="margin-top:5px;">An authenticated remote session (viewer or higher) can open the same local three-level reference slice through the relay for review. No extra public port or unauthenticated game route is opened; this is game review, not remote engine control.</div></div>
     <div class="card" style="margin-top:10px;"><div class="row"><strong>Trusted devices</strong><span class="muted small">${state.devices.length} enrolled</span><span class="growth"><button class="btn small danger" id="v3-revoke-all-sessions">Revoke all remote sessions</button></span></div>
       <div style="margin-top:7px;">${state.devices.length ? state.devices.map((d) => `<div class="device-row"><span class="status ${d.state === 'revoked' ? 'st-cancelled' : 'st-done'}">${esc(d.state)}</span><strong>${esc(d.name)}</strong><span class="muted small">${esc(d.os || '')} ${esc(d.arch || '')} · last seen ${esc(fmtTime(d.last_heartbeat_at))}</span><span class="growth"><button class="btn small" data-revoke-device="${esc(d.id)}" ${d.state === 'revoked' ? 'disabled' : ''}>Revoke</button></span></div>`).join('') : '<div class="muted small">No trusted devices enrolled yet.</div>'}</div></div>
+    ${powerRecoveryPanelHtml()}
     <div class="muted small" style="margin:12px 2px;">Security: per-device binding, HttpOnly session cookies for browsers, optional Ed25519 request signatures for Node agents, profile enforcement, revocation, audit trail and emergency revoke-all. The Mac must be powered on and connected to execute local work; offline state is shown honestly.</div></div>`;
 }
+// ---------------------------------------------------------------------------
+// V10 PWR-01/03/05/09 — My Devices → Device Power & Recovery (owner-only,
+// read-only). Real owner route: GET /api/v1/v7/power-recovery/readiness.
+//
+// Contract kept by this panel:
+//   * GET only on view open (plus an explicit Refresh button); no timer and
+//     no polling. No request is sent when a signed-in account is positively
+//     known to be a non-owner.
+//   * Facts come only from the server's trusted createApp option. The browser
+//     never sends facts, a clock, an owner or any action request.
+//   * READ-ONLY: no wake / AC / lock / sleep / restart / shutdown control is
+//     rendered. A default response must stay "untested" and never fake ready.
+//   * A 401/403 or an invalid response clears the report and shows an honest
+//     owner/error note; the panel never paints stale data as current.
+// ---------------------------------------------------------------------------
+const POWER_RECOVERY_ROUTE = '/api/v1/v7/power-recovery/readiness';
+const POWER_RECOVERY_VIEW_SCHEMA = 'shall.powerRecoveryWiring.route.v1';
+const powerRecoveryUi = { loading: false, loaded: false, loadedAt: null, data: null, error: null, blocked: null };
+
+const POWER_RECOVERY_TEXT = Object.freeze({
+  en: Object.freeze({
+    title: 'Device Power & Recovery', intro: 'Read-only readiness and recovery evidence for this host. Facts are server-injected only; no OS, network, device or battery probe runs and no power action is available here.',
+    ownerOnlyStrong: 'Owner-only.', ownerNote: 'Only the instance owner can read this panel; a signed-in non-owner is blocked without a request.',
+    readOnly: 'Read-only', refresh: 'Refresh', refreshing: 'Refreshing…', loading: 'Loading power-recovery status…', notLoaded: 'Not loaded yet.',
+    lastRead: 'Last read', noPolling: 'on-open GET only · no polling timer',
+    blockedSignedOut: 'Owner-only. Sign in as the instance owner to read Device Power & Recovery.',
+    blockedOwner: 'Owner-only. This signed-in account is not the instance owner, so Device Power & Recovery was not requested.',
+    error: 'Could not read Device Power & Recovery.', invalid: 'The runtime returned an unexpected power-recovery response; nothing is shown as ready.', retry: 'Retry',
+    verdict: 'Verdict', checks: 'Readiness checks', capabilities: 'Capability availability',
+    capabilityNote: 'Availability only: no wake, power, AC, lock, sleep, restart or shutdown action is offered.',
+    powerState: 'Power state', relay: 'Relay status', models: 'Per-model recovery matrix', power: 'Power facts',
+    source: 'Input source', serverInjected: 'Server-injected facts', absentDefault: 'No facts injected — honest untested defaults',
+    noProbes: 'No probes performed · synthetic-only model · read-only',
+    acPower: 'AC power', battery: 'Battery', batteryLevel: 'Battery level', present: 'Present', absent: 'Absent',
+    connected: 'Connected', disconnected: 'Disconnected', notReported: 'Not reported', usableForWake: 'Usable for wake',
+    yes: 'Yes', no: 'No', reasons: 'Reasons', stateReason: 'Reason', confidence: 'Confidence',
+    untested: 'Untested', supported: 'Supported', unsupported: 'Unsupported', ready: 'Ready', limited: 'Limited',
+    unreachable: 'Unreachable', wakeRequested: 'Wake requested', booting: 'Booting',
+    loginOrFilevault: 'Login or FileVault required', confirmedOff: 'Confirmed off', sleep: 'Sleep',
+    model: 'Model', architecture: 'Architecture', modelIdentifier: 'Model identifier', stateCol: 'State', scenarios: 'Scenarios',
+    scenarioNote: '14 scenarios per model · missing timings and data-loss facts stay null.',
+    untestedCount: 'untested', limits: 'Limits',
+    noActions: 'No action buttons: wake, AC restore, lock, sleep, restart and shutdown are not available in this slice.',
+    hardEvidence: 'Hardware evidence pending — synthetic or missing evidence never promotes a model.',
+    checksSummary: 'Checks', capabilitiesSummary: 'Capabilities', hardwareEvidence: 'Hardware evidence',
+  }),
+  ar: Object.freeze({
+    title: 'طاقة الجهاز والاستعادة', intro: 'جاهزية واستعادة للقراءة فقط لهذا المضيف. الحقائق تُمرَّر من الخادم فقط؛ لا يُشغَّل أي فحص لنظام التشغيل أو الشبكة أو الأجهزة أو البطارية ولا يتوفر أي إجراء طاقة هنا.',
+    ownerOnlyStrong: 'للمالك فقط.', ownerNote: 'يمكن لمالك المثيل فقط قراءة هذه اللوحة؛ يُمنع الحساب غير المالك دون إرسال أي طلب.',
+    readOnly: 'للقراءة فقط', refresh: 'تحديث', refreshing: 'جارٍ التحديث…', loading: 'جارٍ تحميل حالة الطاقة والاستعادة…', notLoaded: 'لم يتم التحميل بعد.',
+    lastRead: 'آخر قراءة', noPolling: 'طلب GET عند الفتح فقط · بلا مؤقت استقصاء',
+    blockedSignedOut: 'للمالك فقط. سجّل الدخول بحساب مالك المثيل لقراءة طاقة الجهاز والاستعادة.',
+    blockedOwner: 'للمالك فقط. هذا الحساب المسجّل ليس مالك المثيل، لذلك لم تُطلب طاقة الجهاز والاستعادة.',
+    error: 'تعذّر قراءة طاقة الجهاز والاستعادة.', invalid: 'أعاد التشغيل استجابة طاقة واستعادة غير متوقعة؛ لا شيء يُعرض كجاهز.', retry: 'إعادة المحاولة',
+    verdict: 'الحكم', checks: 'فحوصات الجاهزية', capabilities: 'توفر القدرات',
+    capabilityNote: 'التوفر فقط: لا تُعرض أي إجراءات إيقاظ أو طاقة أو قفل أو سكون أو إعادة تشغيل أو إيقاف تشغيل.',
+    powerState: 'حالة الطاقة', relay: 'حالة المرحّل', models: 'مصفوفة الاستعادة لكل طراز', power: 'بيانات الطاقة',
+    source: 'مصدر المدخلات', serverInjected: 'بيانات مُدارة من الخادم', absentDefault: 'لا توجد بيانات مُمرّرة — افتراضات غير مُختبرة',
+    noProbes: 'لا فحوصات · نموذج اصطناعي فقط · للقراءة فقط',
+    acPower: 'التيار الكهربائي', battery: 'البطارية', batteryLevel: 'نسبة البطارية', present: 'موجود', absent: 'غير موجود',
+    connected: 'متصل', disconnected: 'غير متصل', notReported: 'غير مُبلَّغ', usableForWake: 'صالح للإيقاظ',
+    yes: 'نعم', no: 'لا', reasons: 'الأسباب', stateReason: 'السبب', confidence: 'الثقة',
+    untested: 'غير مُختبر', supported: 'مدعوم', unsupported: 'غير مدعوم', ready: 'جاهز', limited: 'محدود',
+    unreachable: 'غير قابل للوصول', wakeRequested: 'طُلب الإيقاظ', booting: 'قيد الإقلاع',
+    loginOrFilevault: 'يلزم تسجيل الدخول أو FileVault', confirmedOff: 'مؤكد إيقاف التشغيل', sleep: 'سكون',
+    model: 'الطراز', architecture: 'المعمارية', modelIdentifier: 'معرّف الطراز', stateCol: 'الحالة', scenarios: 'السيناريوهات',
+    scenarioNote: '14 سيناريو لكل طراز · الأوقات المفقودة وفقدان البيانات تبقى غير معروفة.',
+    untestedCount: 'غير مُختبر', limits: 'الحدود',
+    noActions: 'لا أزرار إجراء: الإيقاظ واستعادة التيار الكهربائي والقفل والسكون وإعادة التشغيل وإيقاف التشغيل غير متاحة في هذه الشريحة.',
+    hardEvidence: 'دليل العتاد معلّق — الدليل الاصطناعي أو المفقود لا يرقّي أي طراز.',
+    checksSummary: 'الفحوصات', capabilitiesSummary: 'القدرات', hardwareEvidence: 'دليل العتاد',
+  }),
+});
+function powerRecoveryText(key) {
+  const locale = currentLocale() === 'ar' ? 'ar' : 'en';
+  return POWER_RECOVERY_TEXT[locale][key] ?? POWER_RECOVERY_TEXT.en[key] ?? key;
+}
+function powerRecoveryLocalizedLabel(label) {
+  if (!label || typeof label !== 'object') return String(label ?? '');
+  return (currentLocale() === 'ar' ? label.ar : label.en) ?? label.en ?? '';
+}
+function powerRecoveryStatusLabel(status) {
+  const map = {
+    untested: 'untested', supported: 'supported', unsupported: 'unsupported', ready: 'ready', limited: 'limited', partial: 'limited',
+    unreachable: 'unreachable', sleep: 'sleep', wake_requested: 'wakeRequested', booting: 'booting',
+    login_or_filevault_required: 'loginOrFilevault', confirmed_off: 'confirmedOff',
+  };
+  const key = map[status];
+  return key ? powerRecoveryText(key) : String(status ?? 'untested');
+}
+function powerRecoveryBadgeClass(status) {
+  if (status === 'supported' || status === 'ready') return 'badge green';
+  if (status === 'unsupported') return 'badge red';
+  if (status === 'limited' || status === 'partial') return 'badge orange';
+  return 'badge neutral';
+}
+function powerRecoveryReasonCodes(reasons) {
+  return (Array.isArray(reasons) ? reasons : [])
+    .map((reason) => (reason && typeof reason.code === 'string' ? reason.code : ''))
+    .filter(Boolean).join(', ');
+}
+// Defensive acceptance of the real owner-route response. Anything unexpected
+// fails closed to the invalid-response error (never to a Ready verdict).
+function powerRecoveryView(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (data.schema !== POWER_RECOVERY_VIEW_SCHEMA || data.readOnly !== true || data.actionsAvailable !== false) return null;
+  if (data.syntheticOnly !== true || data.probesPerformed !== false) return null;
+  const readiness = data.readiness;
+  if (!readiness || typeof readiness !== 'object' || readiness.schema !== 'shall.powerRecovery.readiness.v1') return null;
+  if (!Array.isArray(readiness.checks) || !Array.isArray(readiness.capabilities)) return null;
+  const powerState = data.powerState;
+  if (!powerState || typeof powerState !== 'object' || typeof powerState.state !== 'string') return null;
+  const matrix = data.matrix;
+  if (!matrix || typeof matrix !== 'object' || !Array.isArray(matrix.rows) || !Array.isArray(matrix.models)) return null;
+  if (!Array.isArray(data.models)) return null;
+  return data;
+}
+function powerRecoverySectionState(d) {
+  const readiness = d.readiness || {};
+  const checks = Array.isArray(readiness.checks) ? readiness.checks : [];
+  const capabilities = Array.isArray(readiness.capabilities) ? readiness.capabilities : [];
+  const summary = readiness.summary || {};
+  const checkCounts = summary.checks || {};
+  const capCounts = summary.capabilities || {};
+  const matrixSummary = (d.matrix && d.matrix.summary) || {};
+  return { readiness, checks, capabilities, checkCounts, capCounts, matrixSummary };
+}
+function powerRecoveryChecksHtml(d) {
+  const { checks } = powerRecoverySectionState(d);
+  const rows = checks.length ? checks.map((check) => {
+    const label = powerRecoveryLocalizedLabel(check && check.label) || check.id || 'check';
+    return `<li data-power-recovery-check="${esc(String(check.id || ''))}" data-power-recovery-check-status="${esc(String(check.status || 'untested'))}"><span class="${powerRecoveryBadgeClass(check.status)}">${esc(powerRecoveryStatusLabel(check.status))}</span> <strong>${esc(label)}</strong> <span class="muted small"><code>${esc(String(check.reason || ''))}</code></span></li>`;
+  }).join('') : `<li class="muted small">${esc(powerRecoveryText('notReported'))}</li>`;
+  return `<div class="v7-section" data-power-recovery-section="checks"><div class="v7-section-head"><h4>${esc(powerRecoveryText('checks'))}</h4></div><ul class="v7-compact-list" data-power-recovery-check-list="1">${rows}</ul></div>`;
+}
+function powerRecoveryCapabilitiesHtml(d) {
+  const { capabilities } = powerRecoverySectionState(d);
+  const rows = capabilities.length ? capabilities.map((cap) => {
+    const label = powerRecoveryLocalizedLabel(cap && cap.label) || cap.id || 'capability';
+    const reasons = powerRecoveryReasonCodes(cap && cap.reasons);
+    return `<li data-power-recovery-capability="${esc(String(cap.id || ''))}" data-power-recovery-capability-status="${esc(String(cap.status || 'untested'))}"><span class="${powerRecoveryBadgeClass(cap.status)}">${esc(powerRecoveryStatusLabel(cap.status))}</span> <strong>${esc(label)}</strong>${reasons ? ` <span class="muted small"><code>${esc(reasons)}</code></span>` : ''}</li>`;
+  }).join('') : `<li class="muted small">${esc(powerRecoveryText('notReported'))}</li>`;
+  return `<div class="v7-section" data-power-recovery-section="capabilities"><div class="v7-section-head"><h4>${esc(powerRecoveryText('capabilities'))}</h4><p class="muted small">${esc(powerRecoveryText('capabilityNote'))}</p></div><ul class="v7-compact-list" data-power-recovery-capability-list="1">${rows}</ul></div>`;
+}
+function powerRecoveryStateHtml(d) {
+  const state = (d.powerState && typeof d.powerState === 'object') ? d.powerState : {};
+  const power = d.power || {};
+  const ac = power.acConnected === true ? powerRecoveryText('connected') : power.acConnected === false ? powerRecoveryText('disconnected') : powerRecoveryText('notReported');
+  const present = power.present === true ? powerRecoveryText('present') : power.present === false ? powerRecoveryText('absent') : powerRecoveryText('notReported');
+  const battery = typeof power.batteryPercent === 'number' && Number.isFinite(power.batteryPercent) ? `${power.batteryPercent}%` : powerRecoveryText('notReported');
+  const stateValue = String(state.state || 'unreachable');
+  const relay = d.relay || {};
+  const relayStatus = String(relay.status || 'untested');
+  const relayUsable = relay.usableForWake === true ? powerRecoveryText('yes') : powerRecoveryText('no');
+  const relayReasons = powerRecoveryReasonCodes(relay.reasons);
+  return `<div class="v7-section" data-power-recovery-section="state"><div class="v7-section-head"><h4>${esc(powerRecoveryText('powerState'))}</h4></div>
+      <dl class="v7-dl"><dt>${esc(powerRecoveryText('stateCol'))}</dt><dd><span class="${powerRecoveryBadgeClass(stateValue)}" data-power-recovery-state="${esc(stateValue)}">${esc(powerRecoveryStatusLabel(stateValue))}</span></dd>
+        <dt>${esc(powerRecoveryText('stateReason'))}</dt><dd><code>${esc(String(state.reason || powerRecoveryText('notReported')))}</code></dd>
+        <dt>${esc(powerRecoveryText('confidence'))}</dt><dd>${esc(String(state.confidence || powerRecoveryText('notReported')))}</dd></dl>
+      <div class="v7-section-head"><h4>${esc(powerRecoveryText('power'))}</h4></div>
+      <dl class="v7-dl" data-power-recovery-power="1"><dt>${esc(powerRecoveryText('acPower'))}</dt><dd>${esc(ac)}</dd><dt>${esc(powerRecoveryText('battery'))}</dt><dd>${esc(present)}</dd><dt>${esc(powerRecoveryText('batteryLevel'))}</dt><dd>${esc(battery)}</dd></dl></div>
+    <div class="v7-section" data-power-recovery-section="relay"><div class="v7-section-head"><h4>${esc(powerRecoveryText('relay'))}</h4></div>
+      <dl class="v7-dl"><dt>${esc(powerRecoveryText('stateCol'))}</dt><dd><span class="${powerRecoveryBadgeClass(relayStatus)}" data-power-recovery-relay-status="${esc(relayStatus)}">${esc(powerRecoveryStatusLabel(relayStatus))}</span></dd>
+        <dt>${esc(powerRecoveryText('usableForWake'))}</dt><dd>${esc(relayUsable)}</dd>
+        <dt>${esc(powerRecoveryText('reasons'))}</dt><dd><code>${esc(relayReasons || powerRecoveryText('notReported'))}</code></dd></dl></div>`;
+}
+function powerRecoveryModelsHtml(d) {
+  const models = Array.isArray(d.models) ? d.models : [];
+  const rows = models.length ? models.map((model) => {
+    const status = String(model.status || 'untested');
+    const untested = Number.isFinite(model.untested) ? model.untested : 0;
+    const total = Number.isFinite(model.total) ? model.total : 0;
+    const identifier = typeof model.modelIdentifier === 'string' && model.modelIdentifier
+      ? `<code dir="ltr">${esc(model.modelIdentifier)}</code>`
+      : `<span class="muted small">${esc(powerRecoveryText('notReported'))}</span>`;
+    return `<tr data-power-recovery-model="${esc(String(model.id || ''))}" data-power-recovery-model-status="${esc(status)}"><td><strong>${esc(String(model.label || model.id || ''))}</strong></td><td><code dir="ltr">${esc(String(model.architecture || ''))}</code></td><td>${identifier}</td><td><span class="${powerRecoveryBadgeClass(status)}">${esc(powerRecoveryStatusLabel(status))}</span></td><td><span dir="ltr">${esc(String(untested))} / ${esc(String(total))}</span> ${esc(powerRecoveryText('untestedCount'))}</td></tr>`;
+  }).join('') : `<tr><td colspan="5" class="muted small">${esc(powerRecoveryText('notReported'))}</td></tr>`;
+  return `<div class="v7-section" data-power-recovery-section="matrix"><div class="v7-section-head"><h4>${esc(powerRecoveryText('models'))}</h4><p class="muted small">${esc(powerRecoveryText('scenarioNote'))} ${esc(powerRecoveryText('hardEvidence'))}</p></div>
+      <div class="table-wrap" tabindex="0"><table class="message-table" data-power-recovery-matrix="1"><thead><tr><th>${esc(powerRecoveryText('model'))}</th><th>${esc(powerRecoveryText('architecture'))}</th><th>${esc(powerRecoveryText('modelIdentifier'))}</th><th>${esc(powerRecoveryText('stateCol'))}</th><th>${esc(powerRecoveryText('scenarios'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function powerRecoveryBodyHtml() {
+  const ui = powerRecoveryUi;
+  if (ui.blocked) {
+    const message = ui.blocked === 'signed_out' ? powerRecoveryText('blockedSignedOut') : powerRecoveryText('blockedOwner');
+    return `<div class="v7-alert" role="alert" data-power-recovery-blocked="owner-only">${esc(message)}</div>`;
+  }
+  if (ui.error) {
+    const message = ui.error === 'invalid' ? powerRecoveryText('invalid') : powerRecoveryText('error');
+    return `<div class="v7-alert" role="alert" data-power-recovery-error="${esc(ui.error)}">${esc(message)} <button type="button" class="btn small" data-power-recovery-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? powerRecoveryText('refreshing') : powerRecoveryText('retry'))}</button></div>`;
+  }
+  const d = ui.data;
+  if (!d) {
+    if (ui.loading) return `<div class="v7-loading" role="status" data-power-recovery-loading="1">${esc(powerRecoveryText('loading'))}</div>`;
+    return `<div class="muted small" data-power-recovery-idle="1">${esc(powerRecoveryText('notLoaded'))}</div>`;
+  }
+  const { readiness, checks, capabilities, checkCounts, capCounts, matrixSummary } = powerRecoverySectionState(d);
+  const verdict = String(d.verdict || 'untested');
+  const source = d.provenance && d.provenance.source === 'server_injected' ? powerRecoveryText('serverInjected') : powerRecoveryText('absentDefault');
+  const lastRead = ui.loadedAt ? fmtTime(new Date(ui.loadedAt).toISOString()) : '';
+  const limitations = Array.isArray(d.limitations) ? d.limitations : [];
+  const checksTotal = checkCounts.total ?? checks.length;
+  const capsTotal = capCounts.total ?? capabilities.length;
+  return `<div class="v7-toolbar" data-power-recovery-toolbar="1"><button type="button" class="btn small" data-power-recovery-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? powerRecoveryText('refreshing') : powerRecoveryText('refresh'))}</button><span class="muted small" data-power-recovery-loaded-at="1">${esc(powerRecoveryText('lastRead'))}: ${esc(lastRead || powerRecoveryText('notReported'))} · ${esc(powerRecoveryText('noPolling'))}</span></div>
+    <div class="v7-kpi-grid" data-power-recovery-summary="1">
+      <div class="v7-kpi" data-power-recovery-kpi="verdict"><span class="muted small">${esc(powerRecoveryText('verdict'))}</span><strong><span class="${powerRecoveryBadgeClass(verdict)}" data-power-recovery-verdict="${esc(verdict)}">${esc(powerRecoveryStatusLabel(verdict))}</span></strong></div>
+      <div class="v7-kpi" data-power-recovery-kpi="checks"><span class="muted small">${esc(powerRecoveryText('checksSummary'))}</span><strong dir="ltr">${esc(String(checkCounts.supported ?? 0))} / ${esc(String(checksTotal))}</strong><span class="muted small">${esc(String(checkCounts.untested ?? 0))} ${esc(powerRecoveryText('untestedCount'))}</span></div>
+      <div class="v7-kpi" data-power-recovery-kpi="capabilities"><span class="muted small">${esc(powerRecoveryText('capabilitiesSummary'))}</span><strong dir="ltr">${esc(String(capCounts.supported ?? 0))} / ${esc(String(capsTotal))}</strong><span class="muted small">${esc(String(capCounts.untested ?? 0))} ${esc(powerRecoveryText('untestedCount'))}</span></div>
+      <div class="v7-kpi" data-power-recovery-kpi="state"><span class="muted small">${esc(powerRecoveryText('powerState'))}</span><strong>${esc(powerRecoveryStatusLabel(String((d.powerState || {}).state || 'unreachable')))}</strong></div>
+      <div class="v7-kpi" data-power-recovery-kpi="matrix"><span class="muted small">${esc(powerRecoveryText('models'))}</span><strong dir="ltr">${esc(String(matrixSummary.untested ?? 0))} / ${esc(String(matrixSummary.totalRows ?? 0))}</strong><span class="muted small">${esc(powerRecoveryText('untestedCount'))}</span></div>
+    </div>
+    <p class="muted small" data-power-recovery-provenance="${esc(String((d.provenance || {}).source || 'absent_default'))}">${esc(powerRecoveryText('source'))}: <strong>${esc(source)}</strong> · ${esc(powerRecoveryText('noProbes'))}</p>
+    ${powerRecoveryChecksHtml(d)}${powerRecoveryCapabilitiesHtml(d)}${powerRecoveryStateHtml(d)}${powerRecoveryModelsHtml(d)}
+    <div class="v7-notice" role="note" data-power-recovery-no-actions="1">${esc(powerRecoveryText('noActions'))}</div>
+    <details data-power-recovery-limits="1"><summary>${esc(powerRecoveryText('limits'))}</summary><ul class="v7-compact-list">${limitations.map((line) => `<li>${esc(String(line))}</li>`).join('')}</ul></details>`;
+}
+function powerRecoveryPanelHtml() {
+  return `<section class="card setting-card" style="margin-top:10px;" id="v3-power-recovery" data-power-recovery-panel="1" data-power-recovery-read-only="1" aria-labelledby="v3-power-recovery-title">
+      <div class="v7-head"><div><h3 id="v3-power-recovery-title">${esc(powerRecoveryText('title'))}</h3><p class="muted small">${esc(powerRecoveryText('intro'))}</p></div><span class="badge neutral" data-power-recovery-readonly-badge="1">${esc(powerRecoveryText('readOnly'))}</span></div>
+      <p class="muted small" data-power-recovery-owner-note="1"><strong>${esc(powerRecoveryText('ownerOnlyStrong'))}</strong> ${esc(powerRecoveryText('ownerNote'))}</p>
+      <div id="v3-power-recovery-body" data-power-recovery-body="1" aria-live="polite">${powerRecoveryBodyHtml()}</div>
+    </section>`;
+}
+function paintPowerRecoveryPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-power-recovery-body');
+  if (!body) return false;
+  body.innerHTML = powerRecoveryBodyHtml();
+  // Re-insert the contextual help triggers synchronously after the async
+  // repaint (same pattern as the account-security card). The MutationObserver
+  // sweep is still the fallback for the first render.
+  try { syncHelpHooks(); } catch { /* best effort */ }
+  return true;
+}
+async function loadPowerRecovery() {
+  const ui = powerRecoveryUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true; ui.blocked = 'owner'; ui.error = null; ui.data = null;
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  ui.loading = true; ui.error = null; ui.blocked = null;
+  paintPowerRecoveryPanel();
+  let data = null; let error = null;
+  try { data = await api(POWER_RECOVERY_ROUTE); } catch (caught) { error = caught; }
+  ui.loading = false; ui.loaded = true;
+  if (error) {
+    ui.data = null; ui.loadedAt = null;
+    if (error.status === 401) ui.blocked = 'signed_out';
+    else if (error.status === 403) ui.blocked = 'owner';
+    else ui.error = 'error';
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  const view = powerRecoveryView(data);
+  if (!view) {
+    ui.data = null; ui.loadedAt = null; ui.error = 'invalid';
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  ui.data = view; ui.loadedAt = Date.now(); ui.error = null; ui.blocked = null;
+  paintPowerRecoveryPanel();
+  return true;
+}
+function refreshPowerRecovery() { return loadPowerRecovery(); }
 async function createPairingCode() {
   const profile = $('#v3-pair-profile')?.value || 'operator';
   const relayBase = $('#v3-relay-base')?.value.trim(); if (relayBase) localStorage.setItem('shall.v3.relay', relayBase);
@@ -18082,6 +18356,33 @@ function v7QualificationEvidenceSizes(sizes) {
   }
   return parts.join(' · ');
 }
+function v7QualificationOwnerReadinessHtml(owner) {
+  if (!v7IsRecord(owner)) return '';
+  const report = v7IsRecord(owner.report) ? owner.report : null;
+  const source = v7IsRecord(owner.source) ? owner.source : {};
+  const status = typeof owner.status === 'string' && owner.status ? owner.status : 'not_run';
+  const wired = owner.wired === true;
+  const verdict = typeof owner.verdict === 'string' && owner.verdict ? owner.verdict : null;
+  const reasons = Array.isArray(owner.statusReasons) ? owner.statusReasons.filter((value) => typeof value === 'string') : [];
+  const parts = [`status ${status}`];
+  if (reasons.length) parts.push(`reasons ${reasons.join(', ')}`);
+  if (Number.isFinite(source.planCount)) parts.push(`plans ${v7FmtInt(source.planCount)}`);
+  if (Number.isFinite(owner.qualificationDays)) parts.push(`qualified days ${String(owner.qualificationDays)}`);
+  if (Number.isFinite(owner.defectRecordCount)) parts.push(`defect records ${v7FmtInt(owner.defectRecordCount)}`);
+  const verdictText = wired
+    ? (verdict ? `${verdict}${report && report.reportVerified === true ? ' (report verified)' : ''}` : 'wired — no verdict reported')
+    : (verdict ? `${verdict} (not wired)` : 'not wired / not composed');
+  const reportBits = [];
+  if (report) {
+    if (Number.isFinite(report.blockerCount)) reportBits.push(`blockers ${v7FmtInt(report.blockerCount)}`);
+    if (Number.isFinite(report.missingCount)) reportBits.push(`missing mandatory inputs ${v7FmtInt(report.missingCount)}`);
+    if (Number.isFinite(report.issueCount)) reportBits.push(`issues ${v7FmtInt(report.issueCount)}`);
+    if (Number.isFinite(report.limitationCount)) reportBits.push(`limitations ${v7FmtInt(report.limitationCount)}`);
+    if (Array.isArray(report.blockerCodes) && report.blockerCodes.length) reportBits.push(`blocker codes ${report.blockerCodes.map(String).join(', ')}`);
+    if (Array.isArray(report.missing) && report.missing.length) reportBits.push(`missing ${report.missing.map(String).join(', ')}`);
+  }
+  return `<div class="v7-alert" role="note" data-v7qo-view="1" data-v7qo-wired="${wired ? 'true' : 'false'}" data-v7qo-status="${esc(status)}" data-v7qo-verdict="${esc(verdict || '')}"><strong>Owner readiness: ${esc(verdictText)}.</strong> ${esc(parts.join(' · '))}.${reportBits.length ? ` ${esc(reportBits.join(' · '))}.` : ''}${report && report.reportVerified === true ? ' The server reported the composed report as verified.' : ''} This is a pure-core verdict over persisted qualification facts, not a release qualification.</div>`;
+}
 function v7QualificationEvidenceHtml(ev) {
   const summary = v7IsRecord(ev.summary) ? ev.summary : {};
   const cores = Array.isArray(ev.cores) ? ev.cores.filter(v7IsRecord) : [];
@@ -18089,6 +18390,9 @@ function v7QualificationEvidenceHtml(ev) {
   const reasons = Array.isArray(ev.statusReasons) ? ev.statusReasons.map(String) : [];
   const limitations = Array.isArray(ev.limitations) ? ev.limitations.filter((line) => typeof line === 'string') : [];
   const status = ['not_run', 'blocked', 'pass'].includes(ev.status) ? ev.status : 'blocked';
+  const wiredCores = cores.filter((core) => core.wired === true);
+  const unwiredCores = cores.filter((core) => core.wired !== true);
+  const coreList = (list) => list.map((core) => `${String(core.id ?? 'core')} (${String(core.status ?? 'not_run')})`).join(', ');
   const coreRows = cores.map((core) => {
     const wired = core.wired === true ? 'wired' : 'not wired';
     return `<li data-v7qe-core="${esc(String(core.id ?? ''))}"><strong>${esc(String(core.id ?? 'core'))}</strong> — ${esc(wired)}, ${esc(String(core.status ?? 'not_run'))}. ${esc(String(core.note ?? ''))} <span class="muted small">${esc(v7QualificationEvidenceSizes(core.sizes))}</span></li>`;
@@ -18103,12 +18407,13 @@ function v7QualificationEvidenceHtml(ev) {
   }).join('');
   return `<div data-v7qe-view="1">
       <div class="v7-alert" role="note" data-v7qe-status="${esc(status)}"><strong>Evidence gate status: ${esc(v7QualificationEvidenceStatusLabel(status))}.</strong>${reasons.length ? ` Reason codes: ${esc(reasons.join(', '))}.` : ''}</div>
+      ${v7QualificationOwnerReadinessHtml(ev.ownerReadiness)}
       <p class="muted small" data-v7qe-summary="1">Lifecycle runs ${esc(v7FmtInt(summary.lifecycleRunCount ?? runs.length))} · evaluated ${esc(v7FmtInt(summary.evaluatedRunCount ?? runs.length))} · blocked ${esc(v7FmtInt(summary.blockedRunCount ?? 0))} · passing ${esc(v7FmtInt(summary.passingRunCount ?? 0))} · omitted ${esc(v7FmtInt(summary.omittedRunCount ?? 0))}</p>
       <h5 class="v7-subhead">Pure qualification cores (${esc(v7FmtInt(cores.length))})</h5>
       ${coreRows ? `<ul class="v7-compact-list" data-v7qe-cores="1">${coreRows}</ul>` : ''}
       <h5 class="v7-subhead">Persisted lifecycle runs (${esc(v7FmtInt(runs.length))})</h5>
       ${runRows ? `<ul class="v7-compact-list" data-v7qe-runs="1">${runRows}</ul>` : '<p class="muted small" data-v7qe-no-runs="1">No persisted lifecycle run exists. The evidence gate has not run; status is not_run, never pass.</p>'}
-      <p class="muted small" data-v7qe-honesty="1"><strong>Honest limits:</strong> only the lifecycleEvidenceAdapter → evidenceGate path is wired. verificationDossier, ownerReadinessReport, permissionRehearsal and faultLab are not wired and are reported not_run. This is not a QA-01 / R04 / R05 / R07 pass and not a release qualification.</p>
+      <p class="muted small" data-v7qe-honesty="1"><strong>Honest limits (read from this response):</strong> ${wiredCores.length ? `wired — ${esc(coreList(wiredCores))}` : 'no pure core is wired in this response'}${unwiredCores.length ? `; not wired or not evaluated — ${esc(coreList(unwiredCores))}` : ''}. A wired core can still be blocked or not_run; wiring is not a pass. This is not a QA-01 / R04 / R05 / R07 pass and not a release qualification.</p>
       ${limitations.length ? `<details class="v7-details" data-v7qe-limitations="1"><summary>Read-only limitations (${esc(v7FmtInt(limitations.length))})</summary><ul class="v7-compact-list">${limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></details>` : ''}
     </div>`;
 }
@@ -18132,7 +18437,7 @@ function v7QualificationEvidencePanelHtml() {
   else content = '<div class="v7-idle muted small" data-v7qe-empty="1">Not checked yet. Choose Check QA evidence to read the owner-only, read-only qualification evidence status. This never runs a gate, seeds a plan or records evidence.</div>';
   return `<section class="v7q" data-v7qe-section="1" aria-labelledby="v3-v7-qualification-evidence-title">
       <h4 class="v7-subhead" id="v3-v7-qualification-evidence-title">QA qualification evidence</h4>
-      <p class="muted small" id="v3-v7-qualification-evidence-note">GET /api/v1/v7/qualification/evidence — owner-only read-only status composed from persisted lifecycle runs through the existing evidenceGate adapter. A pass is only the server's lifecycle evidence gate result; the other four pure cores are reported not wired.</p>
+      <p class="muted small" id="v3-v7-qualification-evidence-note">GET /api/v1/v7/qualification/evidence — owner-only read-only status composed from persisted lifecycle runs and persisted qualification state. Core wiring is read from each response's cores; a pass requires every wired core to pass. The page never runs a gate, seeds a plan or records evidence.</p>
       ${toolbar}${errorHtml}${content}
     </section>`;
 }
@@ -29754,6 +30059,7 @@ function handleViewClick(e) {
   }
   if (state.view === 'actions') { if (t.dataset.resolveAction) resolveAction(t.dataset.resolveAction, t.dataset.status); return; }
   if (state.view === 'remote') {
+    if (t.dataset.powerRecoveryRefresh !== undefined) { refreshPowerRecovery().catch(() => {}); return; }
     if (t.id === 'v3-new-pairing') { createPairingCode(); return; }
     if (t.id === 'v3-save-relay') { localStorage.setItem('shall.v3.relay', $('#v3-relay-base').value.trim()); toast('Relay address saved on this device.'); return; }
     if (t.id === 'v3-copy-pair') { const base = ($('#v3-relay-base')?.value || localStorage.getItem('shall.v3.relay') || '').replace(/\/$/, ''); const url = `${base}/pair?code=${encodeURIComponent(state.remotePair?.code || '')}`; navigator.clipboard?.writeText(url).then(() => toast('Pairing URL copied.')).catch(() => toast('Clipboard unavailable — select the URL manually.')); return; }
@@ -31016,818 +31322,114 @@ const HELP_UI_TEXT = {
   },
 };
 
-// Generated from the pure contextual-help registry (all 62 v1.4.3 helpIds, en+ar).
-// SW-614 synced the embed from packages/shall-product/src/contextualHelp.js:
-// rich.response* live-wiring wording and the 7 account-security helpIds are now
-// included. Do not hand-edit: regenerate from the pure registry; anchors stay
+// Generated from the pure contextual-help registry (all 101 v1.4.4 helpIds, en+ar).
+// SW-627 synced the embed from packages/shall-product/src/contextualHelp.js:
+// the 39 PWR-10 Device Power & Recovery helpIds (surface, panel, readiness,
+// capability, state, relay, matrix) are now included alongside the prior 62.
+// Do not hand-edit: regenerate from the pure registry; anchors stay
 // locale-independent.
 const HELP_CONTEXTUAL = {
-  "backup.restore": {
-    "slug": "backup-restore",
-    "anchor": "restore",
-    "tier": "consequential",
-    "en": {
-      "title": "Destructive actions and recovery",
-      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
-    },
-    "ar": {
-      "title": "الإجراءات المدمّرة والتعافي",
-      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
-    }
-  },
-  "chat.emergency-stop": {
-    "slug": "emergency-stop",
-    "anchor": "controls",
-    "tier": "consequential",
-    "en": {
-      "title": "Emergency stop",
-      "answer": "Emergency stop asks the runtime to stop starting new work for the chosen task, project, workspace or account. New work is blocked; in-flight work may not be recoverable."
-    },
-    "ar": {
-      "title": "الإيقاف الطارئ",
-      "answer": "يطلب الإيقاف الطارئ من التشغيل التوقف عن بدء عمل جديد للمهمة أو المشروع أو مساحة العمل أو الحساب المختار. يُحجب العمل الجديد؛ وقد لا يكون العمل الجاري قابلًا للاستعادة."
-    }
-  },
-  "chat.model": {
-    "slug": "models-privacy-budget",
-    "anchor": "model-selection",
-    "tier": "consequential",
-    "en": {
-      "title": "Model and data destination",
-      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
-    },
-    "ar": {
-      "title": "النموذج ووجهة البيانات",
-      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
-    }
-  },
-  "chat.steer": {
-    "slug": "steer-and-delivery-lifecycle",
-    "anchor": "steer-vs-queue",
-    "tier": "consequential",
-    "en": {
-      "title": "Steer a queued or waiting prompt",
-      "answer": "Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn."
-    },
-    "ar": {
-      "title": "توجيه طلب في الطابور أو في الانتظار",
-      "answer": "Steer إجراء متشحن للمالك فقط على طلب queued أو waiting. بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول ليه؛ والطلب اللي شغّال مينفعش يتوجّه وسط الدور."
-    }
-  },
-  "chat.steer.disabled": {
-    "slug": "steer-and-delivery-lifecycle",
-    "anchor": "steer-vs-queue",
-    "tier": "consequential",
-    "en": {
-      "title": "Steer is unavailable for this prompt",
-      "answer": "Steer is shipped, but only a queued or waiting prompt can be steered. Steer is disabled for this prompt right now because it is running or claimed, already finished, flagged for cancellation or deleted, or its row is stale. Stop or cancel a running prompt and submit a new prompt instead."
-    },
-    "ar": {
-      "title": "Steer مش متاح للطلب ده",
-      "answer": "Steer متشحن، لكن الطلب اللي queued أو waiting بس هو اللي ممكن يتوجّه. Steer معطّل للطلب ده دلوقتي لأنه running أو claimed، أو خلص، أو معلم للإلغاء أو محذوف، أو الصف بتاعه قديم. اعمل Stop أو cancel للطلب الشغّال وابعت طلب جديد بدلاً منه."
-    }
-  },
-  "chat.steer.stage.completion": {
-    "slug": "steer-and-delivery-lifecycle",
-    "anchor": "completion",
-    "tier": "consequential",
-    "en": {
-      "title": "Steer stage 4 — Completion",
-      "answer": "Completion is the terminal run state after the worker returns. A steered prompt completes on the same prompt after its next claim ran with the guidance; submission, delivery and incorporation are not completion."
-    },
-    "ar": {
-      "title": "مرحلة Steer 4 — الإكمال",
-      "answer": "الإكمال حالة نهائية للتشغيل بعد ما العامل يرجع. الطلب المتوجّه بيكتمل على نفس الطلب بعد ما الـ claim الجاي اشتغل بالإرشادات؛ والإرسال والتسليم والتطبيق مش إكمال."
-    }
-  },
-  "chat.steer.stage.delivery": {
-    "slug": "steer-and-delivery-lifecycle",
-    "anchor": "delivery",
-    "tier": "consequential",
-    "en": {
-      "title": "Steer stage 2 — Delivery",
-      "answer": "Delivery means the scheduler next admits the steered prompt: the claim receives the appended guidance. Delivery does not happen mid-run, and Stop or another blocker still holds dispatch until it clears."
-    },
-    "ar": {
-      "title": "مرحلة Steer 2 — التسليم",
-      "answer": "التوصيل معناه إن الـ scheduler يقبل الطلب المتوجّه في المرة الجاية: الـ claim بيستلم الإرشادات المتضافة. التوصيل مش بيحصل وسط التشغيل، وStop أو أي مانع تاني لسه بيوقف الإرسال لحد ما يتشال."
-    }
-  },
-  "chat.steer.stage.incorporation": {
-    "slug": "steer-and-delivery-lifecycle",
-    "anchor": "incorporation",
-    "tier": "consequential",
-    "en": {
-      "title": "Steer stage 3 — Incorporation",
-      "answer": "Incorporation means the claimed run actually consumed the steered guidance and is acting on it. Delivery is not incorporation; a running turn is never injected mid-flight."
-    },
-    "ar": {
-      "title": "مرحلة Steer 3 — الدمج",
-      "answer": "التطبيق معناه إن التشغيل المحجوز فعلاً استهلك إرشادات Steer وبيتصرف على أساسها. التوصيل مش تطبيق؛ والدور الشغّال عمره ما يتفحن فيه وسط التشغيل."
-    }
-  },
-  "chat.steer.stage.submission": {
-    "slug": "steer-and-delivery-lifecycle",
-    "anchor": "submission",
-    "tier": "consequential",
-    "en": {
-      "title": "Steer stage 1 — Submission",
-      "answer": "Submission for Steer is the owner-only POST /api/v1/prompts/:id/steer request accepted for a queued or waiting prompt at the expected revision. It records guidance and returns the new revision; it does not claim or start the run."
-    },
-    "ar": {
-      "title": "مرحلة Steer 1 — الإرسال",
-      "answer": "الإرسال في Steer معناه إن طلب POST /api/v1/prompts/:id/steer للمالك بس اتقبل لطلب queued أو waiting على المراجعة المتوقعة. بيسجّل الإرشادات ويرجّع المراجعة الجديدة؛ وما بيحجزش ولا بيبدأ التشغيل."
-    }
-  },
-  "confirm.destructive-recovery": {
-    "slug": "backup-restore",
-    "anchor": "restore",
-    "tier": "consequential",
-    "en": {
-      "title": "Destructive actions and recovery",
-      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
-    },
-    "ar": {
-      "title": "الإجراءات المدمّرة والتعافي",
-      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
-    }
-  },
-  "confirm.model-destination": {
-    "slug": "models-privacy-budget",
-    "anchor": "destination",
-    "tier": "consequential",
-    "en": {
-      "title": "Model and data destination",
-      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
-    },
-    "ar": {
-      "title": "النموذج ووجهة البيانات",
-      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
-    }
-  },
-  "confirm.permission-mode": {
-    "slug": "full-admin-access",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Permission mode",
-      "answer": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."
-    },
-    "ar": {
-      "title": "وضع الأذونات",
-      "answer": "يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."
-    }
-  },
-  "confirm.plugin-grant": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "permissions",
-    "tier": "consequential",
-    "en": {
-      "title": "Plugin grants",
-      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
-    },
-    "ar": {
-      "title": "منح الإضافات",
-      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
-    }
-  },
-  "confirm.queue-action": {
-    "slug": "queue-actions",
-    "anchor": "send-now",
-    "tier": "consequential",
-    "en": {
-      "title": "Queue actions and consequences",
-      "answer": "Queue actions decide what happens to a queued or running prompt: send now, pause, resume, retry, edit, reorder, cancel or delete. Send now never interrupts the active run."
-    },
-    "ar": {
-      "title": "إجراءات الطابور وعواقبها",
-      "answer": "تحدد إجراءات الطابور ما يحدث لطلب في الانتظار أو قيد التشغيل: إرسال الآن، إيقاف مؤقت، استئناف، إعادة محاولة، تحرير، إعادة ترتيب، إلغاء أو حذف. الإرسال الآن لا يقاطع التشغيل النشط."
-    }
-  },
-  "confirm.remote-access": {
-    "slug": "remote-device-loss",
-    "anchor": "pairing",
-    "tier": "consequential",
-    "en": {
-      "title": "Remote access",
-      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
-    },
-    "ar": {
-      "title": "الوصول عن بُعد",
-      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "confirm.workspace-boundary": {
-    "slug": "workspace-create",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Workspace boundary",
-      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
-    },
-    "ar": {
-      "title": "حدود مساحة العمل",
-      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
-    }
-  },
-  "queue.cancel": {
-    "slug": "home-and-chat",
-    "anchor": "cancel",
-    "tier": "consequential",
-    "en": {
-      "title": "Cancel a queue item or run",
-      "answer": "Cancel stops the selected run or removes a queued item from waiting. It is not undo."
-    },
-    "ar": {
-      "title": "إلغاء عنصر أو تشغيل في الطابور",
-      "answer": "الإلغاء يوقف التشغيل المختار أو يزيل عنصرًا منتظرًا من الانتظار. وهو ليس تراجعًا."
-    }
-  },
-  "queue.delete": {
-    "slug": "queue-actions",
-    "anchor": "delete",
-    "tier": "consequential",
-    "en": {
-      "title": "Delete a queued prompt",
-      "answer": "Delete removes a queued prompt and its text from the queue. It is not the same as cancel or pause, and it cannot be undone."
-    },
-    "ar": {
-      "title": "حذف طلب منتظر",
-      "answer": "الحذف يزيل طلبًا منتظرًا ونصه من الطابور. وليس مثل الإلغاء أو الإيقاف المؤقت، ولا يمكن التراجع عنه."
-    }
-  },
-  "queue.edit": {
-    "slug": "queue-actions",
-    "anchor": "edit",
-    "tier": "routine",
-    "en": {
-      "title": "Edit, Retry and Reorder",
-      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
-    },
-    "ar": {
-      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
-      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
-    }
-  },
-  "queue.pause": {
-    "slug": "goals-pause-resume-delete",
-    "anchor": "pause",
-    "tier": "routine",
-    "en": {
-      "title": "Pause and Resume",
-      "answer": "Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."
-    },
-    "ar": {
-      "title": "الإيقاف المؤقت والاستئناف",
-      "answer": "الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."
-    }
-  },
-  "queue.reorder": {
-    "slug": "queue-actions",
-    "anchor": "edit",
-    "tier": "routine",
-    "en": {
-      "title": "Edit, Retry and Reorder",
-      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
-    },
-    "ar": {
-      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
-      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
-    }
-  },
-  "queue.resume": {
-    "slug": "goals-pause-resume-delete",
-    "anchor": "resume",
-    "tier": "routine",
-    "en": {
-      "title": "Pause and Resume",
-      "answer": "Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."
-    },
-    "ar": {
-      "title": "الإيقاف المؤقت والاستئناف",
-      "answer": "الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."
-    }
-  },
-  "queue.retry": {
-    "slug": "queue-actions",
-    "anchor": "edit",
-    "tier": "routine",
-    "en": {
-      "title": "Edit, Retry and Reorder",
-      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
-    },
-    "ar": {
-      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
-      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
-    }
-  },
-  "queue.send-now": {
-    "slug": "queue-actions",
-    "anchor": "send-now",
-    "tier": "consequential",
-    "en": {
-      "title": "Send now",
-      "answer": "Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run."
-    },
-    "ar": {
-      "title": "أرسل الآن",
-      "answer": "يطلب «أرسل الآن» من المجدول حجز هذا العنصر المنتظر تاليًا بدل انتظار الطلبات الأخرى. ولا يقاطع التشغيل النشط أبدًا."
-    }
-  },
-  "queue.send-now.disabled": {
-    "slug": "queue-actions",
-    "anchor": "send-now",
-    "tier": "consequential",
-    "en": {
-      "title": "Send now is disabled",
-      "answer": "Send now is disabled for this item, so pressing it would do nothing. It is only available for a queued item whose lane can accept it."
-    },
-    "ar": {
-      "title": "«أرسل الآن» معطّل",
-      "answer": "خيار «أرسل الآن» معطّل لهذا العنصر، لذا فإن الضغط عليه لن يفعل شيئًا. وهو متاح فقط لعنصر منتظر يمكن لمساره استقباله."
-    }
-  },
-  "remote.pair": {
-    "slug": "remote-device-loss",
-    "anchor": "pairing",
-    "tier": "consequential",
-    "en": {
-      "title": "Remote access",
-      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
-    },
-    "ar": {
-      "title": "الوصول عن بُعد",
-      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "remote.revoke-device": {
-    "slug": "remote-device-loss",
-    "anchor": "lost-device",
-    "tier": "consequential",
-    "en": {
-      "title": "Remote access",
-      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
-    },
-    "ar": {
-      "title": "الوصول عن بُعد",
-      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "remote.scopes": {
-    "slug": "remote-device-loss",
-    "anchor": "pairing",
-    "tier": "consequential",
-    "en": {
-      "title": "Remote access",
-      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
-    },
-    "ar": {
-      "title": "الوصول عن بُعد",
-      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "rich.response": {
-    "slug": "rich-responses",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Rich responses",
-      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
-    },
-    "ar": {
-      "title": "الردود الغنية",
-      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
-    }
-  },
-  "rich.response.bidi": {
-    "slug": "rich-responses",
-    "anchor": "bidi-accessibility",
-    "tier": "routine",
-    "en": {
-      "title": "Rich responses",
-      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
-    },
-    "ar": {
-      "title": "الردود الغنية",
-      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
-    }
-  },
-  "rich.response.columns": {
-    "slug": "rich-responses",
-    "anchor": "columns",
-    "tier": "routine",
-    "en": {
-      "title": "Rich responses",
-      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
-    },
-    "ar": {
-      "title": "الردود الغنية",
-      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
-    }
-  },
-  "rich.response.copy": {
-    "slug": "rich-responses",
-    "anchor": "copy-export",
-    "tier": "routine",
-    "en": {
-      "title": "Rich responses",
-      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
-    },
-    "ar": {
-      "title": "الردود الغنية",
-      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
-    }
-  },
-  "rich.response.tables": {
-    "slug": "rich-responses",
-    "anchor": "views",
-    "tier": "routine",
-    "en": {
-      "title": "Rich responses",
-      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
-    },
-    "ar": {
-      "title": "الردود الغنية",
-      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
-    }
-  },
-  "settings.account-security": {
-    "slug": "account-security",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Account security",
-      "answer": "Settings → Account security is the owner-only ledger view of account consent and lifecycle. It shows lifecycle, consent, consent epoch, revocation epoch and revision; every Grant consent, Withdraw consent, Revoke account or Delete account action opens an explicit confirm dialog and needs a recent sign-in."
-    },
-    "ar": {
-      "title": "أمان الحساب",
-      "answer": "إعدادات ← أمان الحساب هي عرض السجل للمالك فقط لموافقة الحساب ودورة حياته. بتعرض lifecycle والموافقة وconsent epoch وrevocation epoch والمراجعة؛ وكل إجراء Grant consent أو Withdraw consent أو Revoke account أو Delete account بيفتح حوار تأكيد صريح ومحتاج تسجيل دخول حديث."
-    }
-  },
-  "settings.account-security.delete": {
-    "slug": "account-security",
-    "anchor": "revoke-delete",
-    "tier": "consequential",
-    "en": {
-      "title": "Delete account",
-      "answer": "Delete account is terminal. It sets lifecycle deleted, increments the revocation epoch, disables the account and ends this session. It leaves a security tombstone, not a data purge; a recent sign-in is required."
-    },
-    "ar": {
-      "title": "Delete account",
-      "answer": "Delete account نهائي. بيخلي دورة الحياة deleted ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي. بيسيب security tombstone مش مسح بيانات؛ ومطلوب تسجيل دخول حديث."
-    }
-  },
-  "settings.account-security.grant-consent": {
-    "slug": "account-security",
-    "anchor": "grant-consent",
-    "tier": "consequential",
-    "en": {
-      "title": "Grant consent",
-      "answer": "Grant consent records explicit consent for this account after a confirmation dialog. The consent epoch increases by one, an audit entry is written, and a recent sign-in is required."
-    },
-    "ar": {
-      "title": "Grant consent",
-      "answer": "Grant consent بيسجّل موافقة صريحة للحساب ده بعد حوار تأكيد. consent epoch بيزيد واحد ومدخل تدقيق بيتكتب، ومطلوب تسجيل دخول حديث."
-    }
-  },
-  "settings.account-security.recent-auth": {
-    "slug": "account-security",
-    "anchor": "status-and-recent-auth",
-    "tier": "consequential",
-    "en": {
-      "title": "Recent sign-in required",
-      "answer": "Account security actions need a browser session authenticated inside the recent-auth window (default 5 minutes). If the server answers 403 account-security/recent-auth-required, re-authenticate with Google, press Refresh status and confirm again; nothing changed."
-    },
-    "ar": {
-      "title": "تسجيل الدخول الحديث مطلوب",
-      "answer": "إجراءات أمان الحساب محتاجة جلسة متصفح اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق). لو السيرفر رد 403 account-security/recent-auth-required، اعمل re-authentication بـ Google ثم اضغط Refresh status وأكّد تاني؛ مفيش حاجة اتغيرت."
-    }
-  },
-  "settings.account-security.revoke": {
-    "slug": "account-security",
-    "anchor": "revoke-delete",
-    "tier": "consequential",
-    "en": {
-      "title": "Revoke account",
-      "answer": "Revoke account is terminal. It sets lifecycle revoked, increments the revocation epoch, disables the account and ends this session; consent can no longer be granted or withdrawn. A recent sign-in is required."
-    },
-    "ar": {
-      "title": "Revoke account",
-      "answer": "Revoke account نهائي. بيخلي دورة الحياة revoked ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي؛ والموافقة ما ينفعش تتgrant أو تتwithdraw بعد كده. ومطلوب تسجيل دخول حديث."
-    }
-  },
-  "settings.account-security.terminal": {
-    "slug": "account-security",
-    "anchor": "terminal-signed-out",
-    "tier": "consequential",
-    "en": {
-      "title": "Terminal signed-out state",
-      "answer": "After a terminal Revoke account or Delete account, this browser shows the signed-out terminal landing: sign-in is disabled for the account, workspace memory is cleared, polling stops and later requests with that session are refused. It is not an ordinary Sign out."
-    },
-    "ar": {
-      "title": "حالة تسجيل الخروج النهائية",
-      "answer": "بعد Revoke account أو Delete account النهائي، المتصفح ده بيورّي شاشة تسجيل الخروج النهائية: تسجيل الدخول معطّل للحساب، وذاكرة مساحة العمل بتتمسح، والـ polling بيوقف، والطلبات الجاية بالجلسة دي بتترفض. دي مش Sign out عادي."
-    }
-  },
-  "settings.account-security.withdraw-consent": {
-    "slug": "account-security",
-    "anchor": "withdraw-consent",
-    "tier": "consequential",
-    "en": {
-      "title": "Withdraw consent",
-      "answer": "Withdraw consent withdraws recorded account consent after a confirmation dialog. The consent epoch and revocation epoch each increase by one and a revocation subject is added to the ledger; a recent sign-in is required."
-    },
-    "ar": {
-      "title": "Withdraw consent",
-      "answer": "Withdraw consent بيسحب موافقة الحساب المسجلة بعد حوار تأكيد. consent epoch وrevocation epoch كل واحد بيزيد واحد وبيتضاف revocation subject للسجل؛ ومطلوب تسجيل دخول حديث."
-    }
-  },
-  "settings.models.default-model": {
-    "slug": "models-privacy-budget",
-    "anchor": "model-selection",
-    "tier": "consequential",
-    "en": {
-      "title": "Model and data destination",
-      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
-    },
-    "ar": {
-      "title": "النموذج ووجهة البيانات",
-      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
-    }
-  },
-  "settings.models.routing": {
-    "slug": "models-privacy-budget",
-    "anchor": "model-selection",
-    "tier": "consequential",
-    "en": {
-      "title": "Model and data destination",
-      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
-    },
-    "ar": {
-      "title": "النموذج ووجهة البيانات",
-      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
-    }
-  },
-  "settings.permissions.full-admin": {
-    "slug": "full-admin-access",
-    "anchor": "boundaries",
-    "tier": "consequential",
-    "en": {
-      "title": "Full Admin hard boundaries",
-      "answer": "Full Admin is an explicit, time-bound grant for specific non-governance actions inside one workspace or project. It never crosses a boundary, never grants governance, and never bypasses approvals, spending rules or policy."
-    },
-    "ar": {
-      "title": "حدود الوصول الكامل Admin",
-      "answer": "الوصول الكامل Admin منحة صريحة محدودة الزمن لأفعال محددة غير إدارية داخل مساحة عمل أو مشروع واحد. لا يتجاوز أي حد، ولا يمنح الحوكمة، ولا يتخطى الموافقات أو قواعد الإنفاق أو السياسة."
-    }
-  },
-  "settings.permissions.mode": {
-    "slug": "full-admin-access",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Permission mode",
-      "answer": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."
-    },
-    "ar": {
-      "title": "وضع الأذونات",
-      "answer": "يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."
-    }
-  },
-  "settings.plugins.allow-unverified": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "permissions",
-    "tier": "consequential",
-    "en": {
-      "title": "Plugin grants",
-      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
-    },
-    "ar": {
-      "title": "منح الإضافات",
-      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
-    }
-  },
-  "settings.plugins.grant": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "permissions",
-    "tier": "consequential",
-    "en": {
-      "title": "Plugin grants",
-      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
-    },
-    "ar": {
-      "title": "منح الإضافات",
-      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
-    }
-  },
-  "settings.plugins.revoke": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "revoke",
-    "tier": "consequential",
-    "en": {
-      "title": "Plugin grants",
-      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
-    },
-    "ar": {
-      "title": "منح الإضافات",
-      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
-    }
-  },
-  "surface.backup": {
-    "slug": "backup-restore",
-    "anchor": "create",
-    "tier": "routine",
-    "en": {
-      "title": "Backup & recovery",
-      "answer": "Backup and recovery lets you save a copy of your data and restore it when something goes wrong."
-    },
-    "ar": {
-      "title": "النسخ الاحتياطي والتعافي",
-      "answer": "يتيح النسخ الاحتياطي والتعافي حفظ نسخة من بياناتك واستعادتها عند حدوث خطأ."
-    }
-  },
-  "surface.chat": {
-    "slug": "home-and-chat",
-    "anchor": "send",
-    "tier": "routine",
-    "en": {
-      "title": "Chat",
-      "answer": "Chat is the conversation workspace where you write prompts, see answers and stop active runs. Steer is shipped for queued or waiting prompts: choose Steer on that queue row to record explicit guidance for the next claim; a running prompt cannot be steered mid-turn."
-    },
-    "ar": {
-      "title": "المحادثة",
-      "answer": "المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوقف التشغيلات النشطة. Steer متشحن للطلبات queued أو waiting: اختار Steer من صف الطابور ده عشان تسجّل إرشادات صريحة للـ claim الجاي؛ والطلب الشغّال مينفعش يتوجّه وسط الدور."
-    }
-  },
-  "surface.queue": {
-    "slug": "queue-actions",
-    "anchor": "not-running",
-    "tier": "routine",
-    "en": {
-      "title": "Queue",
-      "answer": "Queue shows prompts waiting to run and runs in progress for this workspace, in order. Use the item controls to send now, pause, resume, retry, edit, reorder, cancel or delete."
-    },
-    "ar": {
-      "title": "الطابور",
-      "answer": "يعرض الطابور الطلبات المنتظرة للتشغيل والتشغيلات الجارية لمساحة العمل هذه بترتيبها. استخدم عناصر التحكم للإرسال الآن أو الإيقاف المؤقت أو الاستئناف أو إعادة المحاولة أو التحرير أو إعادة الترتيب أو الإلغاء أو الحذف."
-    }
-  },
-  "surface.remote": {
-    "slug": "remote-device-loss",
-    "anchor": "pairing",
-    "tier": "routine",
-    "en": {
-      "title": "Remote Control & Devices",
-      "answer": "Remote control lets a paired device view and act through scoped credentials; Full Admin is never remotely grantable."
-    },
-    "ar": {
-      "title": "التحكم عن بُعد والأجهزة",
-      "answer": "التحكم عن بُعد يتيح لجهاز مقترن العرض والعمل عبر بيانات اعتماد محددة النطاق؛ ولا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
-    }
-  },
-  "surface.settings.permissions": {
-    "slug": "full-admin-access",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Permissions and security",
-      "answer": "Permissions and security control the default permission mode, allowed capabilities, network access, auto-lock and diagnostics sharing."
-    },
-    "ar": {
-      "title": "الأذونات والأمان",
-      "answer": "الأذونات والأمان تتحكم في وضع الأذونات الافتراضي والقدرات المسموحة وصول الشبكة والقفل التلقائي ومشاركة التشخيص."
-    }
-  },
-  "surface.settings.plugins": {
-    "slug": "plugin-permissions-oauth",
-    "anchor": "permissions",
-    "tier": "routine",
-    "en": {
-      "title": "Plugins",
-      "answer": "Plugins add capabilities and external connections that you explicitly install and grant."
-    },
-    "ar": {
-      "title": "الإضافات",
-      "answer": "الإضافات تضيف قدرات واتصالات خارجية تثبّتها وتمنحها صراحةً."
-    }
-  },
-  "surface.workspace": {
-    "slug": "workspace-create",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Workspaces",
-      "answer": "Workspaces keep each project data, conversations, memory and grants separate."
-    },
-    "ar": {
-      "title": "مساحات العمل",
-      "answer": "تُبقي مساحات العمل بيانات كل مشروع ومحادثاته وذاكرته ومنحه منفصلة."
-    }
-  },
-  "workspace.delete": {
-    "slug": "workspace-deletion",
-    "anchor": "what",
-    "tier": "consequential",
-    "en": {
-      "title": "Destructive actions and recovery",
-      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
-    },
-    "ar": {
-      "title": "الإجراءات المدمّرة والتعافي",
-      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
-    }
-  },
-  "workspace.isolation": {
-    "slug": "workspace-create",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Workspace boundary",
-      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
-    },
-    "ar": {
-      "title": "حدود مساحة العمل",
-      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
-    }
-  },
-  "workspace.switch": {
-    "slug": "workspace-create",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Workspace boundary",
-      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
-    },
-    "ar": {
-      "title": "حدود مساحة العمل",
-      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
-    }
-  },
-  "workspace.tree": {
-    "slug": "workspace-tree",
-    "anchor": "what",
-    "tier": "routine",
-    "en": {
-      "title": "Unified Workspace tree",
-      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
-    },
-    "ar": {
-      "title": "شجرة مساحة العمل الموحّدة",
-      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
-    }
-  },
-  "workspace.tree.archive": {
-    "slug": "workspace-tree",
-    "anchor": "archive-restore-trash",
-    "tier": "consequential",
-    "en": {
-      "title": "Unified Workspace tree",
-      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
-    },
-    "ar": {
-      "title": "شجرة مساحة العمل الموحّدة",
-      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
-    }
-  },
-  "workspace.tree.move": {
-    "slug": "workspace-tree",
-    "anchor": "archive-restore-trash",
-    "tier": "consequential",
-    "en": {
-      "title": "Unified Workspace tree",
-      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
-    },
-    "ar": {
-      "title": "شجرة مساحة العمل الموحّدة",
-      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
-    }
-  },
-  "workspace.tree.restore": {
-    "slug": "workspace-tree",
-    "anchor": "archive-restore-trash",
-    "tier": "routine",
-    "en": {
-      "title": "Unified Workspace tree",
-      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
-    },
-    "ar": {
-      "title": "شجرة مساحة العمل الموحّدة",
-      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
-    }
-  },
-  "workspace.tree.smart-views": {
-    "slug": "workspace-tree",
-    "anchor": "smart-views",
-    "tier": "routine",
-    "en": {
-      "title": "Unified Workspace tree",
-      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
-    },
-    "ar": {
-      "title": "شجرة مساحة العمل الموحّدة",
-      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
-    }
-  }
+  "backup.restore": {"slug":"backup-restore","anchor":"restore","tier":"consequential","en":{"title":"Destructive actions and recovery","answer":"A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."},"ar":{"title":"الإجراءات المدمّرة والتعافي","answer":"الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."}},
+  "chat.emergency-stop": {"slug":"emergency-stop","anchor":"controls","tier":"consequential","en":{"title":"Emergency stop","answer":"Emergency stop asks the runtime to stop starting new work for the chosen task, project, workspace or account. New work is blocked; in-flight work may not be recoverable."},"ar":{"title":"الإيقاف الطارئ","answer":"يطلب الإيقاف الطارئ من التشغيل التوقف عن بدء عمل جديد للمهمة أو المشروع أو مساحة العمل أو الحساب المختار. يُحجب العمل الجديد؛ وقد لا يكون العمل الجاري قابلًا للاستعادة."}},
+  "chat.model": {"slug":"models-privacy-budget","anchor":"model-selection","tier":"consequential","en":{"title":"Model and data destination","answer":"The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."},"ar":{"title":"النموذج ووجهة البيانات","answer":"يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."}},
+  "chat.steer": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer a queued or waiting prompt","answer":"Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn."},"ar":{"title":"توجيه طلب في الطابور أو في الانتظار","answer":"Steer إجراء متشحن للمالك فقط على طلب queued أو waiting. بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول ليه؛ والطلب اللي شغّال مينفعش يتوجّه وسط الدور."}},
+  "chat.steer.disabled": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer is unavailable for this prompt","answer":"Steer is shipped, but only a queued or waiting prompt can be steered. Steer is disabled for this prompt right now because it is running or claimed, already finished, flagged for cancellation or deleted, or its row is stale. Stop or cancel a running prompt and submit a new prompt instead."},"ar":{"title":"Steer مش متاح للطلب ده","answer":"Steer متشحن، لكن الطلب اللي queued أو waiting بس هو اللي ممكن يتوجّه. Steer معطّل للطلب ده دلوقتي لأنه running أو claimed، أو خلص، أو معلم للإلغاء أو محذوف، أو الصف بتاعه قديم. اعمل Stop أو cancel للطلب الشغّال وابعت طلب جديد بدلاً منه."}},
+  "chat.steer.stage.completion": {"slug":"steer-and-delivery-lifecycle","anchor":"completion","tier":"consequential","en":{"title":"Steer stage 4 — Completion","answer":"Completion is the terminal run state after the worker returns. A steered prompt completes on the same prompt after its next claim ran with the guidance; submission, delivery and incorporation are not completion."},"ar":{"title":"مرحلة Steer 4 — الإكمال","answer":"الإكمال حالة نهائية للتشغيل بعد ما العامل يرجع. الطلب المتوجّه بيكتمل على نفس الطلب بعد ما الـ claim الجاي اشتغل بالإرشادات؛ والإرسال والتسليم والتطبيق مش إكمال."}},
+  "chat.steer.stage.delivery": {"slug":"steer-and-delivery-lifecycle","anchor":"delivery","tier":"consequential","en":{"title":"Steer stage 2 — Delivery","answer":"Delivery means the scheduler next admits the steered prompt: the claim receives the appended guidance. Delivery does not happen mid-run, and Stop or another blocker still holds dispatch until it clears."},"ar":{"title":"مرحلة Steer 2 — التسليم","answer":"التوصيل معناه إن الـ scheduler يقبل الطلب المتوجّه في المرة الجاية: الـ claim بيستلم الإرشادات المتضافة. التوصيل مش بيحصل وسط التشغيل، وStop أو أي مانع تاني لسه بيوقف الإرسال لحد ما يتشال."}},
+  "chat.steer.stage.incorporation": {"slug":"steer-and-delivery-lifecycle","anchor":"incorporation","tier":"consequential","en":{"title":"Steer stage 3 — Incorporation","answer":"Incorporation means the claimed run actually consumed the steered guidance and is acting on it. Delivery is not incorporation; a running turn is never injected mid-flight."},"ar":{"title":"مرحلة Steer 3 — الدمج","answer":"التطبيق معناه إن التشغيل المحجوز فعلاً استهلك إرشادات Steer وبيتصرف على أساسها. التوصيل مش تطبيق؛ والدور الشغّال عمره ما يتفحن فيه وسط التشغيل."}},
+  "chat.steer.stage.submission": {"slug":"steer-and-delivery-lifecycle","anchor":"submission","tier":"consequential","en":{"title":"Steer stage 1 — Submission","answer":"Submission for Steer is the owner-only POST /api/v1/prompts/:id/steer request accepted for a queued or waiting prompt at the expected revision. It records guidance and returns the new revision; it does not claim or start the run."},"ar":{"title":"مرحلة Steer 1 — الإرسال","answer":"الإرسال في Steer معناه إن طلب POST /api/v1/prompts/:id/steer للمالك بس اتقبل لطلب queued أو waiting على المراجعة المتوقعة. بيسجّل الإرشادات ويرجّع المراجعة الجديدة؛ وما بيحجزش ولا بيبدأ التشغيل."}},
+  "confirm.destructive-recovery": {"slug":"backup-restore","anchor":"restore","tier":"consequential","en":{"title":"Destructive actions and recovery","answer":"A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."},"ar":{"title":"الإجراءات المدمّرة والتعافي","answer":"الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."}},
+  "confirm.model-destination": {"slug":"models-privacy-budget","anchor":"destination","tier":"consequential","en":{"title":"Model and data destination","answer":"The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."},"ar":{"title":"النموذج ووجهة البيانات","answer":"يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."}},
+  "confirm.permission-mode": {"slug":"full-admin-access","anchor":"what","tier":"consequential","en":{"title":"Permission mode","answer":"Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."},"ar":{"title":"وضع الأذونات","answer":"يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."}},
+  "confirm.plugin-grant": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"consequential","en":{"title":"Plugin grants","answer":"A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."},"ar":{"title":"منح الإضافات","answer":"تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."}},
+  "confirm.queue-action": {"slug":"queue-actions","anchor":"send-now","tier":"consequential","en":{"title":"Queue actions and consequences","answer":"Queue actions decide what happens to a queued or running prompt: send now, pause, resume, retry, edit, reorder, cancel or delete. Send now never interrupts the active run."},"ar":{"title":"إجراءات الطابور وعواقبها","answer":"تحدد إجراءات الطابور ما يحدث لطلب في الانتظار أو قيد التشغيل: إرسال الآن، إيقاف مؤقت، استئناف، إعادة محاولة، تحرير، إعادة ترتيب، إلغاء أو حذف. الإرسال الآن لا يقاطع التشغيل النشط."}},
+  "confirm.remote-access": {"slug":"remote-device-loss","anchor":"pairing","tier":"consequential","en":{"title":"Remote access","answer":"Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."},"ar":{"title":"الوصول عن بُعد","answer":"يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "confirm.workspace-boundary": {"slug":"workspace-create","anchor":"what","tier":"consequential","en":{"title":"Workspace boundary","answer":"A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."},"ar":{"title":"حدود مساحة العمل","answer":"مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."}},
+  "power-recovery.account-isolation": {"slug":"power-recovery","anchor":"account-isolation","tier":"consequential","en":{"title":"Power Recovery account isolation and pairing","answer":"Device Power & Recovery inherits the My Devices account boundary: identities are the issuer+subject pair (never email), authorization comes from a redeemed, unexpired, non-replayed one-time QR/manual pairing with explicit device/workspace scopes, and any unlink or revocation — including an offline unlink — closes the gate immediately."},"ar":{"title":"عزل حساب تعافي الطاقة والإقران","answer":"تعافي الطاقة والجهاز بيورث حدود حساب ⁨My⁩ ⁨Devices⁩: الهوية هي زوج ⁨issuer⁩+⁨subject⁩ (مش الإيميل)، والتصريح من إقران ⁨QR⁩/يدوي أحادي الاستخدام مسترجع وغير منتهي وغير معاد، مع نطاقات جهاز/مساحة عمل صريحة؛ وأي ⁨unlink⁩ أو ⁨revoke⁩ — حتى الفصل دون اتصال — بيقفل البوابة فورًا."}},
+  "power-recovery.capabilities": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.ac_restore": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.diagnostics": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.keep_awake": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.lock": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.restart": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.shutdown": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.sleep": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.wake": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.capability.workload_transfer": {"slug":"power-recovery","anchor":"capabilities","tier":"consequential","en":{"title":"Capability-gated power commands","answer":"Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed."},"ar":{"title":"أوامر الطاقة المقيّدة بالقدرات","answer":"الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح."}},
+  "power-recovery.matrix": {"slug":"power-recovery","anchor":"intel-matrix","tier":"routine","en":{"title":"Intel MacBook Pro 16-inch 2019 and the per-model matrix","answer":"MacBookPro16,1 (Intel x86_64) is an explicit secondary-worker candidate that needs its own x86_64-compatible build and its own passing hardware evidence; it never inherits Apple Silicon behaviour. The 5-model × 14-scenario matrix starts with 70 untested rows and only matching hardware evidence can move its own row."},"ar":{"title":"⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ والمصفوفة لكل موديل","answer":"⁨MacBookPro16⁩,1 (⁨Intel⁩ ⁨x86_64⁩) مرشّح ثانوي صريح محتاج ⁨build⁩ خاص متوافق ⁨x86_64⁩ ودليل عتاد ناجح خاص بيه؛ وعمره ما يورث سلوك ⁨Apple⁩ ⁨Silicon⁩. مصفوفة 5 موديلات × 14 سيناريو بتبدأ بـ 70 صف ⁨untested⁩ ومطابقة دليل العتاد بس هي اللي بترقّي صفها."}},
+  "power-recovery.matrix.intel": {"slug":"power-recovery","anchor":"intel-matrix","tier":"routine","en":{"title":"Intel MacBook Pro 16-inch 2019 and the per-model matrix","answer":"MacBookPro16,1 (Intel x86_64) is an explicit secondary-worker candidate that needs its own x86_64-compatible build and its own passing hardware evidence; it never inherits Apple Silicon behaviour. The 5-model × 14-scenario matrix starts with 70 untested rows and only matching hardware evidence can move its own row."},"ar":{"title":"⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ والمصفوفة لكل موديل","answer":"⁨MacBookPro16⁩,1 (⁨Intel⁩ ⁨x86_64⁩) مرشّح ثانوي صريح محتاج ⁨build⁩ خاص متوافق ⁨x86_64⁩ ودليل عتاد ناجح خاص بيه؛ وعمره ما يورث سلوك ⁨Apple⁩ ⁨Silicon⁩. مصفوفة 5 موديلات × 14 سيناريو بتبدأ بـ 70 صف ⁨untested⁩ ومطابقة دليل العتاد بس هي اللي بترقّي صفها."}},
+  "power-recovery.panel": {"slug":"power-recovery","anchor":"what","tier":"routine","en":{"title":"Device Power & Recovery","answer":"Device Power & Recovery is the planned My Devices panel for a read-only readiness report and, later, capability-gated power commands. This build contains only a pure synthetic model: no panel, route or DOM hook is wired and no real device, power, battery, relay or network action runs."},"ar":{"title":"تعافي الطاقة والجهاز","answer":"لوحة ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ هي لوحة ⁨My⁩ ⁨Devices⁩ المخططة لتقرير جاهزية للقراءة فقط، وبعدين أوامر طاقة مقيّدة بالقدرات. الإصدار الحالي فيه نموذج اصطناعي نقي بس: مفيش لوحة ولا ⁨route⁩ ولا ⁨DOM⁩ ⁨hook⁩ موصول، ومفيش أي فعل حقيقي على الجهاز أو الطاقة أو البطارية أو المرحّل أو الشبكة."}},
+  "power-recovery.readiness": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.ac_power": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.agents": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.architecture": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.battery_health": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.independent_relay": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.lid": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.login_filevault": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.network_adapter": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.os_security": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.thermal_resource": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.tools": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.readiness.wake_settings": {"slug":"power-recovery","anchor":"readiness","tier":"routine","en":{"title":"Power readiness (read-only)","answer":"Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens."},"ar":{"title":"جاهزية الطاقة (للقراءة فقط)","answer":"جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل."}},
+  "power-recovery.relay": {"slug":"power-recovery","anchor":"relay","tier":"routine","en":{"title":"Trusted LAN relay, Wake-on-LAN and boot limits","answer":"Wake-from-sleep needs a trusted, independent, always-on LAN relay with a fresh heartbeat and no public ports. Relay availability or WoL never promises a cold boot, and boot is never promised without power."},"ar":{"title":"مرحّل ⁨LAN⁩ الموثوق و⁨Wake-on-LAN⁩ وحدود الإقلاع","answer":"الإيقاظ من السكون محتاج مرحّل ⁨LAN⁩ موثوق مستقل دائم التشغيل مع ⁨heartbeat⁩ طازج ومن غير منافذ عامة. توفر المرحّل أو ⁨WoL⁩ عمره ما يوعد بـ ⁨cold⁩ ⁨boot⁩، والإقلاع عمره ما يتوعد من غير طاقة."}},
+  "power-recovery.state.booting": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.confirmed_off": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.login_or_filevault_required": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.ready": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.sleep": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.unreachable": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.state.wake_requested": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.states": {"slug":"power-recovery","anchor":"states","tier":"routine","en":{"title":"Power states: seven honest states","answer":"The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot."},"ar":{"title":"حالات الطاقة: سبع حالات أمينة","answer":"النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩."}},
+  "power-recovery.thresholds": {"slug":"power-recovery","anchor":"thresholds","tier":"consequential","en":{"title":"Battery and thermal thresholds, checkpoint and watchdog","answer":"Thresholds form an ordered ladder ok → notify → throttle → drain → checkpoint → exhausted with the strongest trigger winning; AC suspends battery thresholds but not thermal. The bounded watchdog reconnects or restarts within a sliding window and resumes only after a complete checkpoint and reconciliation."},"ar":{"title":"حدود البطارية والحرارة ونقطة التحقق والمراقب","answer":"الحدود سُلّم مرتّب ⁨ok⁩ → ⁨notify⁩ → ⁨throttle⁩ → ⁨drain⁩ → ⁨checkpoint⁩ → ⁨exhausted⁩ وأقوى سبب بيفوز؛ ⁨AC⁩ بيعلّق حدود البطارية بس مش الحرارة. المراقب المحدود بيعيد الاتصال أو التشغيل جوه نافذة منزلقة ويرجع بعد ⁨checkpoint⁩ مكتمل ومصالحة."}},
+  "power-recovery.transfer": {"slug":"power-recovery","anchor":"transfer","tier":"consequential","en":{"title":"Portable workload transfer","answer":"Only portable work may be transferred, to a different eligible authorized host on the same issuer+subject account, to a ready target with a proven workload_transfer capability. A strictly newer fencing epoch fences stale writers, uncertain effects must be reconciled first and the model never duplicates a push, deployment or migration."},"ar":{"title":"نقل عبء العمل المحمول","answer":"الشغل المحمول بس هو اللي ممكن ينتقل، لجهاز تاني مؤهّل ومصرّح على نفس حساب ⁨issuer⁩+⁨subject⁩، لهدف ⁨ready⁩ بقدرة ⁨workload_transfer⁩ مثبتة. ⁨epoch⁩ أحدث بشكل صارم بيفصل الكُتّاب القدماء، والآثار غير المؤكدة لازم تتصالح الأول، والنموذج عمره ما يكرر ⁨push⁩ أو ⁨deploy⁩ أو ⁨migration⁩."}},
+  "queue.cancel": {"slug":"home-and-chat","anchor":"cancel","tier":"consequential","en":{"title":"Cancel a queue item or run","answer":"Cancel stops the selected run or removes a queued item from waiting. It is not undo."},"ar":{"title":"إلغاء عنصر أو تشغيل في الطابور","answer":"الإلغاء يوقف التشغيل المختار أو يزيل عنصرًا منتظرًا من الانتظار. وهو ليس تراجعًا."}},
+  "queue.delete": {"slug":"queue-actions","anchor":"delete","tier":"consequential","en":{"title":"Delete a queued prompt","answer":"Delete removes a queued prompt and its text from the queue. It is not the same as cancel or pause, and it cannot be undone."},"ar":{"title":"حذف طلب منتظر","answer":"الحذف يزيل طلبًا منتظرًا ونصه من الطابور. وليس مثل الإلغاء أو الإيقاف المؤقت، ولا يمكن التراجع عنه."}},
+  "queue.edit": {"slug":"queue-actions","anchor":"edit","tier":"routine","en":{"title":"Edit, Retry and Reorder","answer":"Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."},"ar":{"title":"التحرير وإعادة المحاولة وإعادة الترتيب","answer":"التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."}},
+  "queue.pause": {"slug":"goals-pause-resume-delete","anchor":"pause","tier":"routine","en":{"title":"Pause and Resume","answer":"Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."},"ar":{"title":"الإيقاف المؤقت والاستئناف","answer":"الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."}},
+  "queue.reorder": {"slug":"queue-actions","anchor":"edit","tier":"routine","en":{"title":"Edit, Retry and Reorder","answer":"Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."},"ar":{"title":"التحرير وإعادة المحاولة وإعادة الترتيب","answer":"التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."}},
+  "queue.resume": {"slug":"goals-pause-resume-delete","anchor":"resume","tier":"routine","en":{"title":"Pause and Resume","answer":"Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."},"ar":{"title":"الإيقاف المؤقت والاستئناف","answer":"الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."}},
+  "queue.retry": {"slug":"queue-actions","anchor":"edit","tier":"routine","en":{"title":"Edit, Retry and Reorder","answer":"Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."},"ar":{"title":"التحرير وإعادة المحاولة وإعادة الترتيب","answer":"التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."}},
+  "queue.send-now": {"slug":"queue-actions","anchor":"send-now","tier":"consequential","en":{"title":"Send now","answer":"Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run."},"ar":{"title":"أرسل الآن","answer":"يطلب «أرسل الآن» من المجدول حجز هذا العنصر المنتظر تاليًا بدل انتظار الطلبات الأخرى. ولا يقاطع التشغيل النشط أبدًا."}},
+  "queue.send-now.disabled": {"slug":"queue-actions","anchor":"send-now","tier":"consequential","en":{"title":"Send now is disabled","answer":"Send now is disabled for this item, so pressing it would do nothing. It is only available for a queued item whose lane can accept it."},"ar":{"title":"«أرسل الآن» معطّل","answer":"خيار «أرسل الآن» معطّل لهذا العنصر، لذا فإن الضغط عليه لن يفعل شيئًا. وهو متاح فقط لعنصر منتظر يمكن لمساره استقباله."}},
+  "remote.pair": {"slug":"remote-device-loss","anchor":"pairing","tier":"consequential","en":{"title":"Remote access","answer":"Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."},"ar":{"title":"الوصول عن بُعد","answer":"يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "remote.revoke-device": {"slug":"remote-device-loss","anchor":"lost-device","tier":"consequential","en":{"title":"Remote access","answer":"Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."},"ar":{"title":"الوصول عن بُعد","answer":"يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "remote.scopes": {"slug":"remote-device-loss","anchor":"pairing","tier":"consequential","en":{"title":"Remote access","answer":"Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."},"ar":{"title":"الوصول عن بُعد","answer":"يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "rich.response": {"slug":"rich-responses","anchor":"what","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "rich.response.bidi": {"slug":"rich-responses","anchor":"bidi-accessibility","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "rich.response.columns": {"slug":"rich-responses","anchor":"columns","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "rich.response.copy": {"slug":"rich-responses","anchor":"copy-export","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "rich.response.tables": {"slug":"rich-responses","anchor":"views","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."}},
+  "settings.account-security": {"slug":"account-security","anchor":"what","tier":"consequential","en":{"title":"Account security","answer":"Settings → Account security is the owner-only ledger view of account consent and lifecycle. It shows lifecycle, consent, consent epoch, revocation epoch and revision; every Grant consent, Withdraw consent, Revoke account or Delete account action opens an explicit confirm dialog and needs a recent sign-in."},"ar":{"title":"أمان الحساب","answer":"إعدادات ← أمان الحساب هي عرض السجل للمالك فقط لموافقة الحساب ودورة حياته. بتعرض lifecycle والموافقة وconsent epoch وrevocation epoch والمراجعة؛ وكل إجراء Grant consent أو Withdraw consent أو Revoke account أو Delete account بيفتح حوار تأكيد صريح ومحتاج تسجيل دخول حديث."}},
+  "settings.account-security.delete": {"slug":"account-security","anchor":"revoke-delete","tier":"consequential","en":{"title":"Delete account","answer":"Delete account is terminal. It sets lifecycle deleted, increments the revocation epoch, disables the account and ends this session. It leaves a security tombstone, not a data purge; a recent sign-in is required."},"ar":{"title":"Delete account","answer":"Delete account نهائي. بيخلي دورة الحياة deleted ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي. بيسيب security tombstone مش مسح بيانات؛ ومطلوب تسجيل دخول حديث."}},
+  "settings.account-security.grant-consent": {"slug":"account-security","anchor":"grant-consent","tier":"consequential","en":{"title":"Grant consent","answer":"Grant consent records explicit consent for this account after a confirmation dialog. The consent epoch increases by one, an audit entry is written, and a recent sign-in is required."},"ar":{"title":"Grant consent","answer":"Grant consent بيسجّل موافقة صريحة للحساب ده بعد حوار تأكيد. consent epoch بيزيد واحد ومدخل تدقيق بيتكتب، ومطلوب تسجيل دخول حديث."}},
+  "settings.account-security.recent-auth": {"slug":"account-security","anchor":"status-and-recent-auth","tier":"consequential","en":{"title":"Recent sign-in required","answer":"Account security actions need a browser session authenticated inside the recent-auth window (default 5 minutes). If the server answers 403 account-security/recent-auth-required, re-authenticate with Google, press Refresh status and confirm again; nothing changed."},"ar":{"title":"تسجيل الدخول الحديث مطلوب","answer":"إجراءات أمان الحساب محتاجة جلسة متصفح اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق). لو السيرفر رد 403 account-security/recent-auth-required، اعمل re-authentication بـ Google ثم اضغط Refresh status وأكّد تاني؛ مفيش حاجة اتغيرت."}},
+  "settings.account-security.revoke": {"slug":"account-security","anchor":"revoke-delete","tier":"consequential","en":{"title":"Revoke account","answer":"Revoke account is terminal. It sets lifecycle revoked, increments the revocation epoch, disables the account and ends this session; consent can no longer be granted or withdrawn. A recent sign-in is required."},"ar":{"title":"Revoke account","answer":"Revoke account نهائي. بيخلي دورة الحياة revoked ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي؛ والموافقة ما ينفعش تتgrant أو تتwithdraw بعد كده. ومطلوب تسجيل دخول حديث."}},
+  "settings.account-security.terminal": {"slug":"account-security","anchor":"terminal-signed-out","tier":"consequential","en":{"title":"Terminal signed-out state","answer":"After a terminal Revoke account or Delete account, this browser shows the signed-out terminal landing: sign-in is disabled for the account, workspace memory is cleared, polling stops and later requests with that session are refused. It is not an ordinary Sign out."},"ar":{"title":"حالة تسجيل الخروج النهائية","answer":"بعد Revoke account أو Delete account النهائي، المتصفح ده بيورّي شاشة تسجيل الخروج النهائية: تسجيل الدخول معطّل للحساب، وذاكرة مساحة العمل بتتمسح، والـ polling بيوقف، والطلبات الجاية بالجلسة دي بتترفض. دي مش Sign out عادي."}},
+  "settings.account-security.withdraw-consent": {"slug":"account-security","anchor":"withdraw-consent","tier":"consequential","en":{"title":"Withdraw consent","answer":"Withdraw consent withdraws recorded account consent after a confirmation dialog. The consent epoch and revocation epoch each increase by one and a revocation subject is added to the ledger; a recent sign-in is required."},"ar":{"title":"Withdraw consent","answer":"Withdraw consent بيسحب موافقة الحساب المسجلة بعد حوار تأكيد. consent epoch وrevocation epoch كل واحد بيزيد واحد وبيتضاف revocation subject للسجل؛ ومطلوب تسجيل دخول حديث."}},
+  "settings.models.default-model": {"slug":"models-privacy-budget","anchor":"model-selection","tier":"consequential","en":{"title":"Model and data destination","answer":"The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."},"ar":{"title":"النموذج ووجهة البيانات","answer":"يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."}},
+  "settings.models.routing": {"slug":"models-privacy-budget","anchor":"model-selection","tier":"consequential","en":{"title":"Model and data destination","answer":"The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."},"ar":{"title":"النموذج ووجهة البيانات","answer":"يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."}},
+  "settings.permissions.full-admin": {"slug":"full-admin-access","anchor":"boundaries","tier":"consequential","en":{"title":"Full Admin hard boundaries","answer":"Full Admin is an explicit, time-bound grant for specific non-governance actions inside one workspace or project. It never crosses a boundary, never grants governance, and never bypasses approvals, spending rules or policy."},"ar":{"title":"حدود الوصول الكامل Admin","answer":"الوصول الكامل Admin منحة صريحة محدودة الزمن لأفعال محددة غير إدارية داخل مساحة عمل أو مشروع واحد. لا يتجاوز أي حد، ولا يمنح الحوكمة، ولا يتخطى الموافقات أو قواعد الإنفاق أو السياسة."}},
+  "settings.permissions.mode": {"slug":"full-admin-access","anchor":"what","tier":"consequential","en":{"title":"Permission mode","answer":"Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."},"ar":{"title":"وضع الأذونات","answer":"يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."}},
+  "settings.plugins.allow-unverified": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"consequential","en":{"title":"Plugin grants","answer":"A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."},"ar":{"title":"منح الإضافات","answer":"تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."}},
+  "settings.plugins.grant": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"consequential","en":{"title":"Plugin grants","answer":"A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."},"ar":{"title":"منح الإضافات","answer":"تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."}},
+  "settings.plugins.revoke": {"slug":"plugin-permissions-oauth","anchor":"revoke","tier":"consequential","en":{"title":"Plugin grants","answer":"A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."},"ar":{"title":"منح الإضافات","answer":"تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."}},
+  "surface.backup": {"slug":"backup-restore","anchor":"create","tier":"routine","en":{"title":"Backup & recovery","answer":"Backup and recovery lets you save a copy of your data and restore it when something goes wrong."},"ar":{"title":"النسخ الاحتياطي والتعافي","answer":"يتيح النسخ الاحتياطي والتعافي حفظ نسخة من بياناتك واستعادتها عند حدوث خطأ."}},
+  "surface.chat": {"slug":"home-and-chat","anchor":"send","tier":"routine","en":{"title":"Chat","answer":"Chat is the conversation workspace where you write prompts, see answers and stop active runs. Steer is shipped for queued or waiting prompts: choose Steer on that queue row to record explicit guidance for the next claim; a running prompt cannot be steered mid-turn."},"ar":{"title":"المحادثة","answer":"المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوقف التشغيلات النشطة. Steer متشحن للطلبات queued أو waiting: اختار Steer من صف الطابور ده عشان تسجّل إرشادات صريحة للـ claim الجاي؛ والطلب الشغّال مينفعش يتوجّه وسط الدور."}},
+  "surface.power-recovery": {"slug":"power-recovery","anchor":"what","tier":"routine","en":{"title":"Device Power & Recovery","answer":"Device Power & Recovery is the planned My Devices panel for a read-only readiness report and, later, capability-gated power commands. This build contains only a pure synthetic model: no panel, route or DOM hook is wired and no real device, power, battery, relay or network action runs."},"ar":{"title":"تعافي الطاقة والجهاز","answer":"لوحة ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ هي لوحة ⁨My⁩ ⁨Devices⁩ المخططة لتقرير جاهزية للقراءة فقط، وبعدين أوامر طاقة مقيّدة بالقدرات. الإصدار الحالي فيه نموذج اصطناعي نقي بس: مفيش لوحة ولا ⁨route⁩ ولا ⁨DOM⁩ ⁨hook⁩ موصول، ومفيش أي فعل حقيقي على الجهاز أو الطاقة أو البطارية أو المرحّل أو الشبكة."}},
+  "surface.queue": {"slug":"queue-actions","anchor":"not-running","tier":"routine","en":{"title":"Queue","answer":"Queue shows prompts waiting to run and runs in progress for this workspace, in order. Use the item controls to send now, pause, resume, retry, edit, reorder, cancel or delete."},"ar":{"title":"الطابور","answer":"يعرض الطابور الطلبات المنتظرة للتشغيل والتشغيلات الجارية لمساحة العمل هذه بترتيبها. استخدم عناصر التحكم للإرسال الآن أو الإيقاف المؤقت أو الاستئناف أو إعادة المحاولة أو التحرير أو إعادة الترتيب أو الإلغاء أو الحذف."}},
+  "surface.remote": {"slug":"remote-device-loss","anchor":"pairing","tier":"routine","en":{"title":"Remote Control & Devices","answer":"Remote control lets a paired device view and act through scoped credentials; Full Admin is never remotely grantable."},"ar":{"title":"التحكم عن بُعد والأجهزة","answer":"التحكم عن بُعد يتيح لجهاز مقترن العرض والعمل عبر بيانات اعتماد محددة النطاق؛ ولا يُمنح الوصول الكامل Admin عن بُعد أبدًا."}},
+  "surface.settings.permissions": {"slug":"full-admin-access","anchor":"what","tier":"routine","en":{"title":"Permissions and security","answer":"Permissions and security control the default permission mode, allowed capabilities, network access, auto-lock and diagnostics sharing."},"ar":{"title":"الأذونات والأمان","answer":"الأذونات والأمان تتحكم في وضع الأذونات الافتراضي والقدرات المسموحة وصول الشبكة والقفل التلقائي ومشاركة التشخيص."}},
+  "surface.settings.plugins": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"routine","en":{"title":"Plugins","answer":"Plugins add capabilities and external connections that you explicitly install and grant."},"ar":{"title":"الإضافات","answer":"الإضافات تضيف قدرات واتصالات خارجية تثبّتها وتمنحها صراحةً."}},
+  "surface.workspace": {"slug":"workspace-create","anchor":"what","tier":"routine","en":{"title":"Workspaces","answer":"Workspaces keep each project data, conversations, memory and grants separate."},"ar":{"title":"مساحات العمل","answer":"تُبقي مساحات العمل بيانات كل مشروع ومحادثاته وذاكرته ومنحه منفصلة."}},
+  "workspace.delete": {"slug":"workspace-deletion","anchor":"what","tier":"consequential","en":{"title":"Destructive actions and recovery","answer":"A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."},"ar":{"title":"الإجراءات المدمّرة والتعافي","answer":"الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."}},
+  "workspace.isolation": {"slug":"workspace-create","anchor":"what","tier":"routine","en":{"title":"Workspace boundary","answer":"A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."},"ar":{"title":"حدود مساحة العمل","answer":"مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."}},
+  "workspace.switch": {"slug":"workspace-create","anchor":"what","tier":"routine","en":{"title":"Workspace boundary","answer":"A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."},"ar":{"title":"حدود مساحة العمل","answer":"مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."}},
+  "workspace.tree": {"slug":"workspace-tree","anchor":"what","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.archive": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.move": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.restore": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.smart-views": {"slug":"workspace-tree","anchor":"smart-views","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}}
 };
 
 // ---------------------------------------------------------------------------
@@ -33248,6 +32850,73 @@ const HELP_HOOK_SPECS_EXPANDED = [
   { selector: '[data-account-security-cancel-action="withdrawConsent"]', helpId: 'settings.account-security.withdraw-consent' },
   { selector: '[data-account-security-cancel-action="revoke"]', helpId: 'settings.account-security.revoke' },
   { selector: '[data-account-security-cancel-action="delete"]', helpId: 'settings.account-security.delete' },
+
+  // --- SW-627 / H04 / H08 — v1.4.4 Device Power & Recovery (PWR-10) -------
+  // Per-control only: the panel/card is never marked as one ancestor hook.
+  // Row helpers get a data-only hook on the row plus a sibling ? trigger next
+  // to the row label (never inside an input); existing aria-describedby notes
+  // on the read-only note are preserved. thresholds/transfer/account-isolation
+  // have no rendered control in this slice, so they stay unmapped here.
+  { selector: '#v3-power-recovery-title', helpId: 'power-recovery.panel', trigger: true },
+  { selector: '[data-power-recovery-refresh]', helpId: 'power-recovery.readiness', trigger: true },
+  { selector: '[data-power-recovery-limits] > summary', helpId: 'power-recovery.panel' },
+  { selector: '[data-power-recovery-owner-note]', helpId: 'surface.power-recovery' },
+  { selector: '[data-power-recovery-section="checks"] .v7-section-head h4', helpId: 'power-recovery.readiness', trigger: true },
+  { selector: '[data-power-recovery-check="architecture"]', helpId: 'power-recovery.readiness.architecture' },
+  { selector: '[data-power-recovery-check="architecture"] > strong', helpId: 'power-recovery.readiness.architecture', trigger: true },
+  { selector: '[data-power-recovery-check="os_security"]', helpId: 'power-recovery.readiness.os_security' },
+  { selector: '[data-power-recovery-check="os_security"] > strong', helpId: 'power-recovery.readiness.os_security', trigger: true },
+  { selector: '[data-power-recovery-check="agents"]', helpId: 'power-recovery.readiness.agents' },
+  { selector: '[data-power-recovery-check="agents"] > strong', helpId: 'power-recovery.readiness.agents', trigger: true },
+  { selector: '[data-power-recovery-check="tools"]', helpId: 'power-recovery.readiness.tools' },
+  { selector: '[data-power-recovery-check="tools"] > strong', helpId: 'power-recovery.readiness.tools', trigger: true },
+  { selector: '[data-power-recovery-check="battery_health"]', helpId: 'power-recovery.readiness.battery_health' },
+  { selector: '[data-power-recovery-check="battery_health"] > strong', helpId: 'power-recovery.readiness.battery_health', trigger: true },
+  { selector: '[data-power-recovery-check="ac_power"]', helpId: 'power-recovery.readiness.ac_power' },
+  { selector: '[data-power-recovery-check="ac_power"] > strong', helpId: 'power-recovery.readiness.ac_power', trigger: true },
+  { selector: '[data-power-recovery-check="thermal_resource"]', helpId: 'power-recovery.readiness.thermal_resource' },
+  { selector: '[data-power-recovery-check="thermal_resource"] > strong', helpId: 'power-recovery.readiness.thermal_resource', trigger: true },
+  { selector: '[data-power-recovery-check="network_adapter"]', helpId: 'power-recovery.readiness.network_adapter' },
+  { selector: '[data-power-recovery-check="network_adapter"] > strong', helpId: 'power-recovery.readiness.network_adapter', trigger: true },
+  { selector: '[data-power-recovery-check="wake_settings"]', helpId: 'power-recovery.readiness.wake_settings' },
+  { selector: '[data-power-recovery-check="wake_settings"] > strong', helpId: 'power-recovery.readiness.wake_settings', trigger: true },
+  { selector: '[data-power-recovery-check="lid"]', helpId: 'power-recovery.readiness.lid' },
+  { selector: '[data-power-recovery-check="lid"] > strong', helpId: 'power-recovery.readiness.lid', trigger: true },
+  { selector: '[data-power-recovery-check="login_filevault"]', helpId: 'power-recovery.readiness.login_filevault' },
+  { selector: '[data-power-recovery-check="login_filevault"] > strong', helpId: 'power-recovery.readiness.login_filevault', trigger: true },
+  { selector: '[data-power-recovery-check="independent_relay"]', helpId: 'power-recovery.readiness.independent_relay' },
+  { selector: '[data-power-recovery-check="independent_relay"] > strong', helpId: 'power-recovery.readiness.independent_relay', trigger: true },
+  { selector: '[data-power-recovery-section="capabilities"] .v7-section-head h4', helpId: 'power-recovery.capabilities', trigger: true },
+  { selector: '[data-power-recovery-capability="wake"]', helpId: 'power-recovery.capability.wake' },
+  { selector: '[data-power-recovery-capability="wake"] > strong', helpId: 'power-recovery.capability.wake', trigger: true },
+  { selector: '[data-power-recovery-capability="ac_restore"]', helpId: 'power-recovery.capability.ac_restore' },
+  { selector: '[data-power-recovery-capability="ac_restore"] > strong', helpId: 'power-recovery.capability.ac_restore', trigger: true },
+  { selector: '[data-power-recovery-capability="keep_awake"]', helpId: 'power-recovery.capability.keep_awake' },
+  { selector: '[data-power-recovery-capability="keep_awake"] > strong', helpId: 'power-recovery.capability.keep_awake', trigger: true },
+  { selector: '[data-power-recovery-capability="lock"]', helpId: 'power-recovery.capability.lock' },
+  { selector: '[data-power-recovery-capability="lock"] > strong', helpId: 'power-recovery.capability.lock', trigger: true },
+  { selector: '[data-power-recovery-capability="sleep"]', helpId: 'power-recovery.capability.sleep' },
+  { selector: '[data-power-recovery-capability="sleep"] > strong', helpId: 'power-recovery.capability.sleep', trigger: true },
+  { selector: '[data-power-recovery-capability="restart"]', helpId: 'power-recovery.capability.restart' },
+  { selector: '[data-power-recovery-capability="restart"] > strong', helpId: 'power-recovery.capability.restart', trigger: true },
+  { selector: '[data-power-recovery-capability="shutdown"]', helpId: 'power-recovery.capability.shutdown' },
+  { selector: '[data-power-recovery-capability="shutdown"] > strong', helpId: 'power-recovery.capability.shutdown', trigger: true },
+  { selector: '[data-power-recovery-capability="diagnostics"]', helpId: 'power-recovery.capability.diagnostics' },
+  { selector: '[data-power-recovery-capability="diagnostics"] > strong', helpId: 'power-recovery.capability.diagnostics', trigger: true },
+  { selector: '[data-power-recovery-capability="workload_transfer"]', helpId: 'power-recovery.capability.workload_transfer' },
+  { selector: '[data-power-recovery-capability="workload_transfer"] > strong', helpId: 'power-recovery.capability.workload_transfer', trigger: true },
+  { selector: '[data-power-recovery-section="state"] .v7-section-head h4', helpId: 'power-recovery.states', trigger: true },
+  { selector: '[data-power-recovery-state="unreachable"]', helpId: 'power-recovery.state.unreachable', trigger: true },
+  { selector: '[data-power-recovery-state="sleep"]', helpId: 'power-recovery.state.sleep', trigger: true },
+  { selector: '[data-power-recovery-state="wake_requested"]', helpId: 'power-recovery.state.wake_requested', trigger: true },
+  { selector: '[data-power-recovery-state="booting"]', helpId: 'power-recovery.state.booting', trigger: true },
+  { selector: '[data-power-recovery-state="login_or_filevault_required"]', helpId: 'power-recovery.state.login_or_filevault_required', trigger: true },
+  { selector: '[data-power-recovery-state="ready"]', helpId: 'power-recovery.state.ready', trigger: true },
+  { selector: '[data-power-recovery-state="confirmed_off"]', helpId: 'power-recovery.state.confirmed_off', trigger: true },
+  { selector: '[data-power-recovery-section="relay"] .v7-section-head h4', helpId: 'power-recovery.relay', trigger: true },
+  { selector: '[data-power-recovery-section="matrix"] .v7-section-head h4', helpId: 'power-recovery.matrix', trigger: true },
+  { selector: '[data-power-recovery-matrix] tbody tr:not([data-power-recovery-model="macbook-pro-16-2019-intel"]) > td:first-child strong', helpId: 'power-recovery.matrix', trigger: true },
+  { selector: '[data-power-recovery-model="macbook-pro-16-2019-intel"] > td:first-child strong', helpId: 'power-recovery.matrix.intel', trigger: true },
 ];
 
 function helpTriggerLabel(helpId) {

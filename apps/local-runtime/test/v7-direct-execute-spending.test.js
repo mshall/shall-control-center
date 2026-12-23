@@ -125,7 +125,7 @@ async function seedWorkItem(runtime, projectId, promptText) {
 
 function seedRepo(runtime, projectId) {
   const repoDir = realpathSync(mkdtempSync(join(tmpdir(), 'shall-sw377-repo-')));
-  execFileSync('git', ['init', '-q'], { cwd: repoDir });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: repoDir });
   execFileSync('git', ['config', 'user.email', 'sw377@example.invalid'], { cwd: repoDir });
   execFileSync('git', ['config', 'user.name', 'SW377 Test'], { cwd: repoDir });
   writeFileSync(join(repoDir, 'README.md'), '# sw377 fixture\n');

@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkHelpCoverage, buildHelpIndex, searchHelp } from '../../../packages/shall-product/src/helpCenter.js';
 import { auditHelpQuality } from '../../../packages/shall-product/src/helpQuality.js';
-import { answerContextualHelp, CONTEXTUAL_HELP_ENTRIES, CONTEXTUAL_HELP_CONTENT } from '../../../packages/shall-product/src/contextualHelp.js';
+import { answerContextualHelp, CONTEXTUAL_HELP_ENTRIES, CONTEXTUAL_HELP_CONTENT, listContextualHelpEntries } from '../../../packages/shall-product/src/contextualHelp.js';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const HELP_PATH = join(REPO_ROOT, 'docs/help/shall-help.v1.json');
@@ -37,17 +37,17 @@ const enText = (id) => {
   return a.locales.en.body.map((section) => section.text).join('\n');
 };
 
-test('v1.4.3 source identity — 29 articles / 18 critical / 150+150 sections / 58 examples / 62 interactive / 72 errorCodes', () => {
+test('v1.4.4 source identity — 30 articles / 18 critical / 160+160 sections / 60 examples / 101 interactive / 72 errorCodes', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.3');
+  assert.equal(HELP.version, '1.4.4');
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(HELP.reviewed, false);
-  assert.equal(HELP.articles.length, 29);
+  assert.equal(HELP.articles.length, 30);
   assert.equal(HELP.articles.filter((a) => a.criticalSafety === true).length, 18);
-  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 150);
-  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 150);
-  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 58);
-  assert.equal(HELP.interactiveEntries.length, 62);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 160);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 160);
+  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 60);
+  assert.equal(HELP.interactiveEntries.length, 101);
   assert.equal(HELP.errorCodes.length, 72);
   assert.equal(HELP.flags.length, 20);
   assert.equal(HELP.benchmark.queries.length, 262);
@@ -60,8 +60,8 @@ test('gate stays honest: reviewed:false, 18 critical pending, 0/18 independent, 
   assert.equal(HELP.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP.reviewQueue.reviewed, false);
   assert.equal(HELP.reviewQueue.pendingCriticalArticles.length, 18);
-  assert.equal(HELP.reviewQueue.pendingArticles.length, 29);
-  assert.deepEqual(HELP.reviewQueue.pendingCounts, { articles: 29, criticalArticles: 18 });
+  assert.equal(HELP.reviewQueue.pendingArticles.length, 30);
+  assert.deepEqual(HELP.reviewQueue.pendingCounts, { articles: 30, criticalArticles: 18 });
   assert.equal(HELP.benchmark.reviewed, false);
   assert.equal(HELP.benchmark.reviewedBy, null);
   assert.equal(HELP.benchmark.reviewedAt, null);
@@ -70,7 +70,7 @@ test('gate stays honest: reviewed:false, 18 critical pending, 0/18 independent, 
   assert.equal(coverage.ok, false, 'release coverage gate stays RED');
   assert.equal(coverage.summary.failures, 18);
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.deepEqual(coverage.summary.articles, { total: 29, critical: 18, fullyLocalized: 29 });
+  assert.deepEqual(coverage.summary.articles, { total: 30, critical: 18, fullyLocalized: 30 });
   assert.equal(coverage.summary.screens.total, 27);
   assert.equal(coverage.summary.actions.total, 80);
   const quality = auditHelpQuality(HELP, { now: NOW });
@@ -130,12 +130,23 @@ test('W607 F01-F07 fixes are in the source: live rich wiring, steer/claimed + co
   assert.equal(HELP_TEXT.includes('w232'), false);
 });
 
-test('SW-614 resolved the recorded embedded-contextual gap — v3-client HELP_CONTEXTUAL mirrors pure v1.4.3 (62 ids) including rich.response* live wording and the 7 account-security ids', () => {
+test('SW-627 resolved the recorded embedded-contextual gap — v3-client HELP_CONTEXTUAL mirrors pure v1.4.4 (101 ids) including rich.response* live wording, the 7 account-security ids and the 39 PWR-10 ids', () => {
   const start = CLIENT.indexOf('const HELP_CONTEXTUAL = {');
   assert.ok(start > 0, 'HELP_CONTEXTUAL constant exists');
   const end = CLIENT.indexOf('\n};', start);
   const embedded = JSON.parse(CLIENT.slice(CLIENT.indexOf('{', start), end + 2));
-  assert.equal(Object.keys(embedded).length, 62, 'all 62 pure-registry helpIds are embedded');
+  assert.equal(Object.keys(embedded).length, 101, 'all 101 pure-registry helpIds are embedded');
+  for (const entry of listContextualHelpEntries()) {
+    const en = answerContextualHelp({ helpId: entry.helpId, locale: 'en' });
+    const ar = answerContextualHelp({ helpId: entry.helpId, locale: 'ar' });
+    assert.equal(embedded[entry.helpId]?.en.title, en.title, `${entry.helpId} EN title = pure v1.4.4`);
+    assert.equal(embedded[entry.helpId]?.en.answer, en.plainAnswer, `${entry.helpId} EN answer = pure v1.4.4`);
+    assert.equal(embedded[entry.helpId]?.ar.title, ar.title, `${entry.helpId} AR title = pure v1.4.4`);
+    assert.equal(embedded[entry.helpId]?.ar.answer, ar.plainAnswer, `${entry.helpId} AR answer = pure v1.4.4`);
+  }
+  for (const id of listContextualHelpEntries().filter((e) => e.contentId.startsWith('power-')).map((e) => e.helpId)) {
+    assert.equal(embedded[id]?.slug, 'power-recovery', `${id} is embedded against the power-recovery article`);
+  }
   for (const id of ['rich.response', 'rich.response.tables', 'rich.response.copy', 'rich.response.columns', 'rich.response.bidi']) {
     const pure = answerContextualHelp({ helpId: id, locale: 'en' });
     assert.equal(embedded[id].en.answer, pure.plainAnswer, `${id} EN answer matches pure v1.4.3 registry`);
@@ -162,8 +173,9 @@ test('SW-611 evidence binds the v1.4.3 source identity, counts, fixes, gate and 
   assert.equal(EVIDENCE.worker, 'w611-help-v143');
   assert.equal(EVIDENCE.branch, 'swarm/v7-help-audit-findings-v143');
   assert.equal(EVIDENCE.source.version, '1.4.3');
-  assert.equal(EVIDENCE.source.sha256, SHA);
-  assert.equal(EVIDENCE.source.bytes, HELP_BYTES.length);
+  // The w611 evidence is the frozen v1.4.3 snapshot; it is not rewritten when the live source moves on.
+  assert.equal(EVIDENCE.source.sha256, 'aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7');
+  assert.equal(EVIDENCE.source.bytes, 544947);
   assert.equal(EVIDENCE.source.articles, 29);
   assert.equal(EVIDENCE.source.criticalSafety, 18);
   assert.equal(EVIDENCE.source.sectionsEn, 150);

@@ -17,7 +17,8 @@
 //       generated label/icon values equal STATUS_SEMANTICS, per-state glyph rules
 //       exist and are distinct, the old shared ::before dot is gone;
 //     - 0 physical directional declarations (margin/padding/border/left/right/
-//       text-align left|right) and 3 remaining [dir=rtl] rules; plus a broader
+//       text-align left|right) and 3 remaining [dir=rtl] rules (+3 SW-610 RTL drawer
+//       mirror rules; 6 total); plus a broader
 //       residual observation for physical `inset:` shorthand / translateX that
 //       the W387 lexical regex does not count;
 //     - raw-hex baseline (W387-F8 residual), typography residual (W387-F6), the
@@ -576,15 +577,18 @@ test('SW-422 independent audit (static) — generated bridge hash, 166 props, bo
   assert.equal(audit.status.glyphsDistinct, true, '9 distinct per-state glyph rules');
   assert.equal(audit.status.sharedDotAbsent, true, 'the old shared .status::before dot is gone');
 
-  // --- logical RTL: 0 physical in the audited lexical categories; 3 rules --
-  assert.equal(audit.rtl.selectorCount, 3);
+  // --- logical RTL: 0 physical in the audited lexical categories; 6 rules --
+  // (3 original Arabic-typography/switch-thumb rules + 3 SW-610 RTL drawer mirror rules)
+  assert.equal(audit.rtl.selectorCount, 6);
   assert.equal(audit.rtl.physicalPropertyDeclarationTotal, 0);
   assert.equal(audit.rtl.physical.textAlignLeftRightDeclarations, 0);
-  assert.equal(audit.rtl.logicalMarginPaddingMentions, 53);
-  assert.equal(audit.rtl.selectors.length, 3);
+  assert.equal(audit.rtl.logicalMarginPaddingMentions, 59);
+  assert.equal(audit.rtl.selectors.length, 6);
   assert.ok(audit.rtl.selectors.some((selector) => selector.includes('.brand-name')), 'Arabic brand typography rule remains');
   assert.ok(audit.rtl.selectors.some((selector) => selector.includes('.sidebar-group-toggle')), 'Arabic letter-spacing rule remains');
   assert.ok(audit.rtl.selectors.some((selector) => selector.includes('.settings-switch-thumb')), 'switch-thumb mirror rule remains');
+  assert.ok(audit.rtl.selectors.some((selector) => selector.includes('#v3-sidebar')), 'SW-610 RTL sidebar drawer mirror rule present');
+  assert.ok(audit.rtl.selectors.some((selector) => selector.includes('.v3-app.sidebar-open #v3-sidebar')), 'SW-610 RTL sidebar open-state rule present');
   assert.ok(audit.rtl.broaderResidual.physicalInsetValues.length >= 2, 'broader physical inset shorthand residuals are recorded, not hidden');
 
   // --- motion: no literal transition durations off the frozen scale --------
@@ -592,15 +596,18 @@ test('SW-422 independent audit (static) — generated bridge hash, 166 props, bo
   assert.deepEqual(audit.motion.literalDurationsMs, []);
   assert.equal(audit.motion.transitionsUsingMotionVars, audit.motion.nonNoneTransitions, 'every non-none transition uses a motion token var');
 
-  // --- F8 residual: raw hex baseline --------------------------------------
-  assert.equal(audit.rawHex.css.occurrences, 155);
-  assert.equal(audit.rawHex.css.unique, 118);
-  assert.equal(audit.rawHex.css.lines, 113);
+  // --- F8 residual: raw hex baseline at 580ab2c7 --------------------------
+  // SW-586 replaced the fixed-dark rich code-block/diff hex literals with
+  // tokens: 155/118/113 -> 143/111/110; outside theme blocks 25/20/10 ->
+  // 13/13/7. SW-610 added 3 RTL drawer mirror selectors (3 -> 6).
+  assert.equal(audit.rawHex.css.occurrences, 143);
+  assert.equal(audit.rawHex.css.unique, 111);
+  assert.equal(audit.rawHex.css.lines, 110);
   assert.equal(audit.rawHex.css.inThemeBlocks, 130);
   assert.equal(audit.rawHex.css.inThemeBlocksUnique, 102);
-  assert.equal(audit.rawHex.css.outsideThemeBlocks, 25);
-  assert.equal(audit.rawHex.css.outsideThemeBlocksUnique, 20);
-  assert.equal(audit.rawHex.css.outsideThemeBlockLines, 10);
+  assert.equal(audit.rawHex.css.outsideThemeBlocks, 13);
+  assert.equal(audit.rawHex.css.outsideThemeBlocksUnique, 13);
+  assert.equal(audit.rawHex.css.outsideThemeBlockLines, 7);
   assert.equal(audit.rawHex.client.occurrences, 52);
   assert.equal(audit.rawHex.client.unique, 41);
   assert.equal(audit.rawHex.client.lines, 23);
@@ -1672,7 +1679,7 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
         { id: 'W387-F1', severity: 'High', status: 'independently confirmed fixed-verified', evidence: 'bridge equality + sha256 equals generator manifest + 144 generated variables live-computed equal manifest + 18/18 palette roles light+dark incl. borderControl' },
         { id: 'W387-F2', severity: 'Medium', status: 'independently confirmed fixed-verified', evidence: '9/9 status probe fg/bg/border match in light+dark + 9 distinct glyphs + labels/icons equal STATUS_SEMANTICS + real badges carry data-status/icon/label' },
         { id: 'W387-F3', severity: 'Medium', status: 'independently confirmed fixed-verified (sampled)', evidence: `sampled spacing off-scale ${JSON.stringify(spacing.offScaleValues)} / radius off-scale ${JSON.stringify(radius.offScaleValues)}` },
-        { id: 'W387-F4', severity: 'Medium', status: 'independently confirmed fixed-verified for the W387 lexical categories; broader residual observed', evidence: '0 physical in W387 categories, 3 [dir=rtl] rules, real RTL switch mirrored sidebar border + conversation-list logical padding' },
+        { id: 'W387-F4', severity: 'Medium', status: 'independently confirmed fixed-verified for the W387 lexical categories; broader residual observed', evidence: '0 physical in W387 categories, 6 [dir=rtl] rules (3 original + 3 SW-610 RTL drawer mirror rules), real RTL switch mirrored sidebar border + conversation-list logical padding' },
         { id: 'W387-F9', severity: 'Medium', status: 'independently confirmed fixed-verified (sampled)', evidence: `localOnly label ${JSON.stringify(allLocalOnly.map((c) => c.effective))} in light+dark; 0 sampled effective targets < 24px; raw checkbox ${allLocalOnly[0]?.raw?.width}x${allLocalOnly[0]?.raw?.height}` },
         { id: 'W387-F5', severity: 'Low', status: 'independently confirmed fixed-verified (sampled)', evidence: `off-scale durations ${JSON.stringify(motion.offScaleDurationsMs)}; timing functions token easings; reduced motion ${reducedMotion.allCheckedPass}` },
       ];

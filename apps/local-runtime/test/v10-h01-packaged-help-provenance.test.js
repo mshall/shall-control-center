@@ -213,7 +213,7 @@ test('temp payload built by the packaging flow reports packaged=true only with m
   assert.equal(status.coverageStatus, 'red');
   assert.equal(status.coverageOk, false);
   assert.equal(status.pendingReview, 18);
-  assert.equal(status.pendingReviewArticles, 29);
+  assert.equal(status.pendingReviewArticles, 30);
   assert.equal(status.releaseReady, false);
   assert.equal(status.review.reviewed, false);
   assert.equal(status.validation.ok, true);

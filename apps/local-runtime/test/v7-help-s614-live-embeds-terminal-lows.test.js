@@ -181,7 +181,8 @@ async function withRuntime(run) {
 }
 
 // ---------------------------------------------------------------------------
-// Static: embedded contextual help equals the pure v1.4.3 registry
+// Static: embedded contextual help equals all 101 pure v1.4.4 helpIds (SW-627
+// sync; the 39 PWR-10 ids are embedded and wired to PWR hooks)
 // ---------------------------------------------------------------------------
 function embeddedContextual() {
   const start = CLIENT.indexOf('const HELP_CONTEXTUAL = {');
@@ -189,11 +190,13 @@ function embeddedContextual() {
   const end = CLIENT.indexOf('\n};', start);
   return JSON.parse(CLIENT.slice(CLIENT.indexOf('{', start), end + 2));
 }
-test('SW-614 static — v3-client HELP_CONTEXTUAL embeds all 62 pure v1.4.3 helpIds (rich.response* live, account-security present)', () => {
+test('SW-627 static — v3-client HELP_CONTEXTUAL embeds all 101 pure v1.4.4 helpIds incl. the 39 PWR-10 ids (rich.response* live, account-security present)', () => {
   const embedded = embeddedContextual();
   const pureEntries = listContextualHelpEntries();
-  assert.equal(pureEntries.length, 62);
-  assert.equal(Object.keys(embedded).length, 62);
+  assert.equal(pureEntries.length, 101);
+  const pwrIds = new Set(pureEntries.filter((e) => e.helpId.startsWith('power-recovery') || e.helpId === 'surface.power-recovery').map((e) => e.helpId));
+  assert.equal(pwrIds.size, 39);
+  assert.equal(Object.keys(embedded).length, 101);
   assert.deepEqual(Object.keys(embedded).sort(), pureEntries.map((e) => e.helpId).sort());
   for (const e of pureEntries) {
     const local = embedded[e.helpId];
@@ -206,6 +209,10 @@ test('SW-614 static — v3-client HELP_CONTEXTUAL embeds all 62 pure v1.4.3 help
     assert.equal(local.ar.title, ar.title, `${e.helpId} AR title`);
     assert.equal(local.ar.answer, ar.plainAnswer, `${e.helpId} AR answer`);
   }
+  for (const id of pwrIds) {
+    assert.equal(embedded[id]?.slug, 'power-recovery', `${id} embedded against the power-recovery article`);
+  }
+  for (const needle of ["'#v3-power-recovery-title'", "helpId: 'power-recovery.panel'", "helpId: 'power-recovery.readiness.architecture'", "helpId: 'power-recovery.capability.wake'", "helpId: 'power-recovery.state.unreachable'", "helpId: 'power-recovery.relay'", "helpId: 'power-recovery.matrix.intel'"]) assert.ok(CLIENT.includes(needle), `PWR hook source: ${needle}`);
   for (const id of ['rich.response', 'rich.response.tables', 'rich.response.copy', 'rich.response.columns', 'rich.response.bidi']) {
     assert.match(embedded[id].en.answer, /host wiring is live/i, `${id} live wording`);
     assert.equal(/pending|inert|not loaded by the app yet/i.test(embedded[id].en.answer + ' ' + embedded[id].ar.answer), false, `${id} no stale pending/inert wording`);
@@ -217,7 +224,7 @@ test('SW-614 static — v3-client HELP_CONTEXTUAL embeds all 62 pure v1.4.3 help
     assert.equal(embedded[id]?.slug, 'account-security', `${id} embedded`);
     assert.ok(embedded[id].anchor.length > 0, `${id} anchor`);
   }
-  assert.equal(HELP_SOURCE.version, '1.4.3');
+  assert.equal(HELP_SOURCE.version, '1.4.4');
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.articles.filter((a) => a.criticalSafety === true).length, 18);
   // The Account security card + dialogs now carry the v1.4.3 hooks and the

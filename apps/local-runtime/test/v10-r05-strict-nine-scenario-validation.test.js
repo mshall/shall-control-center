@@ -19,6 +19,16 @@
 // pins were refreshed (unchanged plan/report digests and counts);
 // provenanceRefreshW601 records the refresh. The w570 limits stay the base-time
 // snapshot and W573-F2 is superseded at this base.
+//
+// SW-617/R05 current-validation pin refresh at base 0c113267: SW-614's Help
+// v1.4.3 sync changed app.js (1001927->1003465 bytes, 16276->16284 lines),
+// cascading through the w417/w434/w436 evidence JSONs/tests and the w560
+// evidence JSON. The 8 changed referenced + 4 source-evidence fingerprints and
+// the 3 historical file SHA-256 pins were refreshed (unchanged sealed
+// plan/report digests and counts); provenanceRefreshW617 records the refresh.
+// SW-627 re-pinned the current W617 refresh block in place after w620 changed
+// app.js to 1003917 bytes and the current R05 tests/evidence changed again.
+// Sealed plan/report digests and counts are unchanged.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -103,7 +113,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-417/R05',
     planDigest: 'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac',
     reportDigest: 'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c',
-    fileSha256: '4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896',
+    fileSha256: 'e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f',
     counts: {
       scenariosPassed: 1, criteriaPassed: 8, criteriaMissing: 23,
       negativeControlsDetected: 8, negativeControlsMissing: 23,
@@ -114,7 +124,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-436/R05',
     planDigest: 'sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011',
     reportDigest: 'sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455',
-    fileSha256: '36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91',
+    fileSha256: '1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f',
     counts: {
       scenariosPassed: 3, criteriaPassed: 11, criteriaMissing: 20,
       negativeControlsDetected: 11, negativeControlsMissing: 20,
@@ -125,7 +135,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-560/R05/P0',
     planDigest: 'sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96',
     reportDigest: 'sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0',
-    fileSha256: '5481ce48aa5c93d5cc2551b4c204032145d1775a98efec817cbe82a660f49a49',
+    fileSha256: 'a00b2b4f5b82b0e44c2a782380cd03578efed6eca81f350400e4902bd7b55fe1',
     counts: {
       scenariosPassed: 7, criteriaPassed: 23, criteriaMissing: 8,
       negativeControlsDetected: 23, negativeControlsMissing: 8,
@@ -147,7 +157,7 @@ const HISTORICAL_PINS = Object.freeze([
 const W434_PIN = Object.freeze({
   file: W434_EVIDENCE_FILE,
   task: 'SW-434/R05',
-  fileSha256: 'f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81',
+  fileSha256: '90ae7c223a28cc34fd8c7c5a6c9c86b3455b5188454489ba11efc99105e0cdf5',
   newTestCount: 13,
 });
 
@@ -398,6 +408,30 @@ function buildEvidenceDocument() {
       planDigest: report.planDigest,
       reportDigest: report.digest,
       doc: 'docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md',
+    },
+    provenanceRefreshW617: {
+      task: 'SW-617/R05',
+      worker: 'w617-final-pins',
+      branch: 'swarm/v7-final-current-validation-pins-0c113267',
+      worktree: '.worktrees/worker-617-final-pins',
+      baseCommit: '0c1132672cf3bb7d52c791faf2522634a043c44a',
+      refreshedAt: '2026-12-23T14:24:00Z',
+      cause: 'SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614 Help v1.4.3 sync changed app.js (1001927->1003465 bytes, 16276->16284 lines), cascading through the w417/w434/w436 evidence JSONs and their tests (plus the w560 evidence JSON pin refresh) after the W601 pins. The sealed plan/report digests and counts are unchanged.',
+      method: 'Recomputed the 22 referenced fingerprints and 5 source-evidence fingerprints; refreshed the w417/w436/w560 historical file SHA-256 values (same plan/report digests, counts and fail verdicts); added provenanceRefreshW617; left the w570 base-time limits and verification snapshot unchanged as history.',
+      refreshedReferencedFingerprintCount: referencedFileFingerprints.length,
+      refreshedSourceEvidenceFingerprintCount: sourceEvidenceFingerprints.length,
+      changedFingerprintCount: 8,
+      changedSourceEvidenceFingerprintCount: 4,
+      historicalFileShaRefreshedCount: 3,
+      historicalFileShaRefreshed: [W417_EVIDENCE_FILE, W436_EVIDENCE_FILE, W560_EVIDENCE_FILE],
+      planDigestUnchanged: true,
+      reportDigestUnchanged: true,
+      factsChanged: false,
+      countsChanged: false,
+      sourceEdits: 0,
+      planDigest: report.planDigest,
+      reportDigest: report.digest,
+      doc: 'docs/implementation/workstreams/v7-current-validation-pins-0c113267.md',
     },
     verification: {
       fullSuiteRun: false,
@@ -703,6 +737,23 @@ test('W570 evidence JSON carries the live unified plan+report, all 31 mappings, 
   assert.equal(refreshW601.sourceEdits, 0);
   assert.equal(refreshW601.planDigest, EXPECTED_PLAN_DIGEST);
   assert.equal(refreshW601.reportDigest, EXPECTED_REPORT_DIGEST);
+  const refreshW617 = evidence.provenanceRefreshW617;
+  assert.equal(refreshW617.task, 'SW-617/R05');
+  assert.equal(refreshW617.worker, 'w617-final-pins');
+  assert.equal(refreshW617.baseCommit, '0c1132672cf3bb7d52c791faf2522634a043c44a');
+  assert.equal(refreshW617.refreshedReferencedFingerprintCount, 22);
+  assert.equal(refreshW617.refreshedSourceEvidenceFingerprintCount, 5);
+  assert.equal(refreshW617.changedFingerprintCount, 7);
+  assert.equal(refreshW617.changedSourceEvidenceFingerprintCount, 4);
+  assert.equal(refreshW617.historicalFileShaRefreshedCount, 3);
+  assert.deepEqual(refreshW617.historicalFileShaRefreshed, [W417_EVIDENCE_FILE, W436_EVIDENCE_FILE, W560_EVIDENCE_FILE]);
+  assert.equal(refreshW617.planDigestUnchanged, true);
+  assert.equal(refreshW617.reportDigestUnchanged, true);
+  assert.equal(refreshW617.factsChanged, false);
+  assert.equal(refreshW617.countsChanged, false);
+  assert.equal(refreshW617.sourceEdits, 0);
+  assert.equal(refreshW617.planDigest, EXPECTED_PLAN_DIGEST);
+  assert.equal(refreshW617.reportDigest, EXPECTED_REPORT_DIGEST);
   const fingerprintPaths = evidence.referencedFileFingerprints.map((entry) => entry.path);
   assert.ok(fingerprintPaths.includes(TEST_FILE));
   assert.ok(fingerprintPaths.includes(DOC_FILE));

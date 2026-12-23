@@ -237,7 +237,8 @@ test('SW-406 W387-F3/F5/F6/F9 + F4: spacing/radius, motion, typography, touch an
   const physical = /(?<![-\w])(?:margin|padding|border)-(?:left|right)|(?<![-\w])(?:left|right)\s*:|text-align\s*:\s*(?:left|right)\b/g;
   assert.deepEqual(css.match(physical) || [], [], 'no physical directional declarations remain (W387-F4)');
   const rtlSelectors = css.match(/\[dir=["']?rtl["']?\]/g) || [];
-  assert.equal(rtlSelectors.length, 3, 'only 3 language-specific [dir=rtl] selectors remain (was 23)');
+  // SW-610 added 3 RTL drawer mirror selectors (html[dir=rtl] #v3-sidebar, the open-state rule and its mobile media rule) on top of the 3 original Arabic-typography / switch-thumb rules. The physical-declaration gate above still holds.
+  assert.equal(rtlSelectors.length, 6, 'the 3 original language-specific [dir=rtl] selectors + 3 SW-610 RTL drawer mirror selectors remain (was 23)');
   assert.match(ruleFor(css, '.conversation-list'), /padding-inline-end:\s*2px;/, '.conversation-list uses logical padding');
   assert.match(ruleFor(css, '.sidebar'), /border-inline-end:\s*1px solid var\(--line\);/);
   assert.match(ruleFor(css, '.message-list'), /padding-inline-start:/);

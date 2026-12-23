@@ -527,7 +527,7 @@ test('V6.4 backup/recovery: 66 migrations, 0064 shares, runtime emergency tables
     }));
     const manifestMismatchVerify = probeThrow(() => verifyBackup(manifestMismatchPath, passphrase));
     const manifestMismatchRestore = restoreProbe('manifestMismatch', manifestMismatchPath, passphrase,
-      'migration count 68 does not match backup manifest 66');
+      'migration count 68 does not match backup manifest 67');
     check('manifestMismatchSurvivesOuterChecks', manifestMismatchVerify.rejected === false);
     check('manifestMismatchRejectedByRestore', manifestMismatchRestore.rejected === true);
 
@@ -631,7 +631,7 @@ test('V6.4 backup/recovery: 66 migrations, 0064 shares, runtime emergency tables
     check('preV64BackupRestores', preRestored.migrations === preRan.length && evidence.preV64.restoredIntegrity === 'ok');
     check('preV64HasNoV64Tables', !preRelaunch.hasShallAccounts && !preRelaunch.hasResourceShares && !preRelaunch.hasEmergencyStops);
     check('preV64TenantPreserved', preRelaunch.tenantStillPresent === 'Synthetic pre-V6.4 tenant');
-    check('preV64MigratesForwardTo66', upgraded?.length === 6 && preRelaunch.migrationsAfterUpgrade === 68
+    check('preV64MigratesForwardTo66', upgraded?.length === 7 && preRelaunch.migrationsAfterUpgrade === 68
       && preRelaunch.tenantAfterUpgrade === 'Synthetic pre-V6.4 tenant', { applied: upgraded });
 
     // ---- evidence hygiene ----------------------------------------------------------------

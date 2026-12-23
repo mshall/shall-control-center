@@ -1,0 +1,292 @@
+{
+  "schema": "shall.v10.helpPwrV144.v1",
+  "id": "v7-help-pwr-v144-2026-12-23",
+  "kind": "v7-help-pwr-v144",
+  "title": "SW-621 PWR-10 — Device Power & Recovery EN+AR Help v1.4.4 (read-only readiness and synthetic limits)",
+  "task": "SW-621 / PWR-10 / H01-H08 / P1",
+  "worker": "w621-pwr-help",
+  "branch": "swarm/v10-pwr-help-bilingual",
+  "worktree": ".worktrees/worker-621-pwr-help",
+  "baseCommit": "e630bbb3d66e638305218c97db0a2b1310fb8346",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T15:00:04.401Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "BUILT · FIXTURE_TESTED",
+  "ok": true,
+  "releaseGoClaimed": false,
+  "qualificationClaimed": false,
+  "sourceBefore": {
+    "version": "1.4.3",
+    "bytes": 544947,
+    "sha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+    "articles": 29,
+    "sectionsEn": 150,
+    "sectionsAr": 150,
+    "examples": 58,
+    "interactiveEntries": 62
+  },
+  "source": {
+    "path": "docs/help/shall-help.v1.json",
+    "version": "1.4.4",
+    "bytes": 601828,
+    "sha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
+    "semanticHash": "12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27",
+    "updatedAt": "2026-12-23",
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewed": false,
+    "articles": 30,
+    "criticalSafetyArticles": 18,
+    "sectionsEn": 160,
+    "sectionsAr": 160,
+    "examples": 60,
+    "interactiveEntries": 101,
+    "errorCodes": 72,
+    "flags": 20,
+    "benchmarkQueries": 262,
+    "inventoryScreens": 27,
+    "inventoryActions": 80
+  },
+  "article": {
+    "id": "power-recovery",
+    "slug": "power-recovery",
+    "category": "plugins-and-access",
+    "criticalSafety": false,
+    "verifiedAt": null,
+    "labels": [
+      "simulated",
+      "unavailable"
+    ],
+    "anchors": [
+      "what",
+      "readiness",
+      "states",
+      "relay",
+      "capabilities",
+      "thresholds",
+      "transfer",
+      "account-isolation",
+      "intel-matrix",
+      "limits"
+    ],
+    "sectionsEn": 10,
+    "sectionsAr": 10,
+    "examples": 2,
+    "aliasesEn": 57,
+    "aliasesAr": 52
+  },
+  "contextual": {
+    "contents": 46,
+    "helpIds": 101,
+    "newContents": 9,
+    "newHelpIds": [
+      "surface.power-recovery",
+      "power-recovery.panel",
+      "power-recovery.readiness",
+      "power-recovery.readiness.architecture",
+      "power-recovery.readiness.os_security",
+      "power-recovery.readiness.agents",
+      "power-recovery.readiness.tools",
+      "power-recovery.readiness.battery_health",
+      "power-recovery.readiness.ac_power",
+      "power-recovery.readiness.thermal_resource",
+      "power-recovery.readiness.network_adapter",
+      "power-recovery.readiness.wake_settings",
+      "power-recovery.readiness.lid",
+      "power-recovery.readiness.login_filevault",
+      "power-recovery.readiness.independent_relay",
+      "power-recovery.capabilities",
+      "power-recovery.capability.wake",
+      "power-recovery.capability.ac_restore",
+      "power-recovery.capability.keep_awake",
+      "power-recovery.capability.lock",
+      "power-recovery.capability.sleep",
+      "power-recovery.capability.restart",
+      "power-recovery.capability.shutdown",
+      "power-recovery.capability.diagnostics",
+      "power-recovery.capability.workload_transfer",
+      "power-recovery.thresholds",
+      "power-recovery.transfer",
+      "power-recovery.account-isolation",
+      "power-recovery.matrix",
+      "power-recovery.matrix.intel",
+      "power-recovery.relay",
+      "power-recovery.states",
+      "power-recovery.state.unreachable",
+      "power-recovery.state.sleep",
+      "power-recovery.state.wake_requested",
+      "power-recovery.state.booting",
+      "power-recovery.state.login_or_filevault_required",
+      "power-recovery.state.ready",
+      "power-recovery.state.confirmed_off"
+    ],
+    "localizedBlocks": 92,
+    "sectionsValidated": 1104,
+    "examples": 92,
+    "newContentIds": [
+      "power-panel",
+      "power-readiness",
+      "power-capabilities",
+      "power-thresholds",
+      "power-transfer",
+      "power-account-isolation",
+      "power-intel-matrix",
+      "power-relay",
+      "power-states"
+    ],
+    "modelHelpIdsCovered": {
+      "readinessChecks": 12,
+      "capabilities": 9,
+      "states": 7
+    },
+    "metadataOnly": true,
+    "domHooksWired": false
+  },
+  "domHooks": {
+    "wired": false,
+    "appJsEdited": false,
+    "v3ClientEdited": false,
+    "embeddedHelpIds": 62,
+    "appJsSha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52",
+    "v3ClientSha256": "42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718",
+    "note": "Metadata-only helpIds in the pure contextual registry and help source interactiveEntries. No app.js/v3-client DOM hook; w620 moves v3-client next and that hash is not repinned here."
+  },
+  "review": {
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewQueueStatus": "pending-independent-review",
+    "pendingArticles": 30,
+    "pendingCriticalArticles": 18,
+    "pendingCounts": {
+      "articles": 30,
+      "criticalArticles": 18
+    },
+    "criticalVerified": 0,
+    "criticalWithIndependentReview": 0,
+    "independentReview": "0/18",
+    "coverageGate": "RED",
+    "coverageFailures": 18,
+    "coverageByCode": {
+      "missing-critical-verification": 18
+    },
+    "qualityFindings": 37,
+    "qualityCriticalFindings": 36,
+    "qualityByCode": {
+      "missing-critical-verification": 18,
+      "critical-review-missing": 18,
+      "benchmark-unreviewed": 1
+    },
+    "benchmarkReviewed": false,
+    "benchmarkTotal": 262,
+    "benchmarkTop1": 262,
+    "benchmarkCriticalTop1": 30,
+    "benchmarkCriticalTotal": 30,
+    "note": "No review or verifiedAt was fabricated; the 18 existing critical articles remain pending independent review."
+  },
+  "gate": {
+    "coverageOk": false,
+    "coverageFailures": 18,
+    "coverageByCode": {
+      "missing-critical-verification": 18
+    },
+    "qualityOk": false,
+    "qualityFindings": 37,
+    "qualityCriticalFindings": 36,
+    "screensMapped": "27/27",
+    "actionsMapped": "80/80",
+    "structuralBlockers": 0
+  },
+  "tests": {
+    "command": "node --test <32 targeted help test files from the existing help suite> apps/local-runtime/test/v7-help-pwr-v144.test.js",
+    "total": 268,
+    "pass": 255,
+    "fail": 0,
+    "skipped": 13,
+    "cancelled": 0,
+    "existingHelpSuite": {
+      "files": 32,
+      "tests": 261,
+      "pass": 248,
+      "fail": 0,
+      "skipped": 13
+    },
+    "pureProductHelp": {
+      "files": 7,
+      "tests": 114,
+      "pass": 114,
+      "fail": 0
+    },
+    "newPwrTest": {
+      "file": "apps/local-runtime/test/v7-help-pwr-v144.test.js",
+      "tests": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "trackedTextFiles": 2255,
+      "findings": 0
+    },
+    "notRun": [
+      "full npm test",
+      "workspace-wide npm test",
+      "any Keychain/SecureStore/credentials test",
+      "Chromium/browser run",
+      "real device/power/network action"
+    ]
+  },
+  "limits": {
+    "syntheticPureModelOnly": true,
+    "noRealDevicePowerNetworkAction": true,
+    "noDomHooks": true,
+    "noRealDeviceEvidence": true,
+    "noReviewFabricated": true,
+    "noQualificationClaimed": true,
+    "noReleaseGoClaimed": true,
+    "notes": [
+      "Current build remains the pure synthetic powerRecovery model: no route, panel, scheduler, runtime or DOM hook; no live probe or real device/power/battery/relay/network/account action.",
+      "Intel MacBookPro16,1 x86_64 stays a secondary candidate requiring its own compatible build and own passing hardware evidence; per-model 70-row matrix remains untested pending real hardware evidence.",
+      "v3-client.js was not edited (sha 42308fa9…); its HELP_CONTEXTUAL embed keeps the previous 62 helpIds until w620; the 39 new PWR helpIds are metadata only.",
+      "No independent review: reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark 262 unreviewed. No full npm test / Keychain / SecureStore / credentials test was run."
+    ]
+  },
+  "reviewed": false,
+  "pinRefreshW627": {
+    "by": "w627-pwr-live-help-pins",
+    "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+    "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+    "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+    "baseCommit": "5f847405",
+    "asOf": "2026-12-23",
+    "reason": "The w621 metadata-only snapshot is superseded by w620 route/panel + SW-627 live embed sync (62→101 pure helpIds) and PWR contextual hooks. Historical domHooks/limits fields are preserved; this block carries the current actual hashes and wiring.",
+    "domHooksWired": true,
+    "embeddedHelpIds": 101,
+    "pwrHelpIds": 39,
+    "pwrHookSpecs": 60,
+    "pwrTriggerSpecs": 37,
+    "pwrDistinctHelpIds": 36,
+    "v3Client": {
+      "sha256": "915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f",
+      "bytes": 2823579,
+      "lines": 33223
+    },
+    "appJs": {
+      "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+      "bytes": 1003917,
+      "lines": 16284
+    },
+    "helpSource": {
+      "sha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
+      "version": "1.4.4",
+      "bytes": 601828,
+      "semanticHash": "12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27"
+    },
+    "helpContentEdited": false,
+    "reviewed": false,
+    "criticalSafetyArticles": 18,
+    "independentReview": "0/18",
+    "coverageGate": "RED"
+  }
+}

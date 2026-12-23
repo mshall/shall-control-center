@@ -401,6 +401,42 @@ test('move: reparent and reorder work, cycles and duplicate targets are refused,
   assert.equal(store.readTree({ actorId: 'u1' }).revision, rev);
 });
 
+test('move: a repo cannot be reparented under another project; canonical ownership, placement and revision stay unchanged', () => {
+  // SW-616 W615-F2 regression at the store/model layer. The repo row's
+  // canonical owner is repositories.project_id; a placement-only move to
+  // another project would show it under that project and route to the old one.
+  const { db, store } = setup();
+  const before = store.readTree({ actorId: 'u1' });
+  const rev = before.revision;
+  expectError(() => store.move({
+    actorId: 'u1', workspaceId: 'w1', key: 'repo:r1', targetParentId: 'project:p2', targetIndex: 0, expectedRevision: rev,
+  }), 'workspace-tree/repo-project-mismatch', 409);
+
+  const after = store.readTree({ actorId: 'u1' });
+  assert.equal(after.revision, rev, 'refused repo reparent never bumps the tree revision');
+  const repoItem = after.items.find((entry) => entry.key === 'repo:r1');
+  assert.equal(repoItem.parentId, 'project:p1', 'display placement stays under the canonical project');
+  assert.equal(repoItem.projectId, 'p1', 'snapshot canonical membership stays the original project');
+  assert.equal(db.prepare('SELECT project_id FROM repositories WHERE id = ?').get('r1').project_id, 'p1', 'repositories.project_id is unchanged');
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM repositories').get().c, 4, 'no repository rows are added or removed');
+
+  // The model exposes the canonical projectId on repo nodes and keeps the row
+  // under its own project, so the open link and ownership agree.
+  const model = scopedModel(after, 'w1');
+  assert.equal(model.index['repo:r1'].projectId, 'p1');
+  assert.equal(model.index['repo:r1'].parentId, 'project:p1');
+  assert.equal(after.items.some((entry) => entry.key === 'repo:r1' && entry.parentId === 'project:p2'), false, 'repo:r1 was not placed under Project Two');
+
+  // A same-project reorder is still accepted.
+  const reorder = store.move({
+    actorId: 'u1', workspaceId: 'w1', key: 'repo:r1', targetParentId: 'project:p1', targetIndex: 1, expectedRevision: rev,
+  });
+  assert.equal(reorder.revision, rev + 1);
+  const final = store.readTree({ actorId: 'u1' });
+  assert.equal(final.items.find((entry) => entry.key === 'repo:r1').parentId, 'project:p1');
+  assert.equal(final.items.find((entry) => entry.key === 'repo:r1').projectId, 'p1');
+});
+
 // ---------------------------------------------------------------------------
 // 6. Archive / restore / active work
 // ---------------------------------------------------------------------------

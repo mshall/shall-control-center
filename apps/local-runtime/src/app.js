@@ -128,7 +128,7 @@ import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEY
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
 import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardwareReport, v7BudgetReadinessFlag, readV7BudgetLimitState, v7ReadinessBackupObservation, readinessIso as v7ReadinessIso } from './v7ReadinessWiring.js';
-import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js';
+import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; // V10 PWR-01/03/05/09 read-only owner route
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
 import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
@@ -754,7 +754,7 @@ export function createApp({
   // V7 runtime wiring seams (C1 budget ledger / B4 watchdog / C2 hardware
   // intelligence). Tests inject a deterministic clock, synthetic host facts and
   // hardware job/model lists; production defaults are the real local probes.
-  v7Now = null,
+  v7Now = null, powerRecoveryInput = null, // V10 PWR-01/03/05/09: trusted server-owned facts for the read-only power-recovery route (absent default; never request-derived).
   v7HostResourceFacts = null,
   v7HardwareJobs = null,
   v7HardwareLoadedModels = null,
@@ -8440,7 +8440,7 @@ export function createApp({
     try { return c.json(v7ContextBackup.context.diagnostics()); } catch (error) { return v7CbError(c, error); }
   });
   // V7.1 P1-08 owner-only read-only Context Quality (central gate + handler both recheck owner).
-  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner });
+  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7PowerRecoveryRoute(app, { powerRecoveryInput, now: v7NowFn, isOwner: authIsInstanceOwner }); // V10 PWR-01/03/05/09 owner-only READ-ONLY trusted-input status route
   registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   registerV7ProjectGraphRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   // ---- V7.1 P0-11 egress runtime owner routes ------------------------------

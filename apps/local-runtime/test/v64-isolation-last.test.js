@@ -15,10 +15,11 @@
 // earlier knowledge/specs/design/handoff families, and legacy/signed-out paths.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { KNOWN_AGENT_ADAPTERS } from '@shall/shall-providers/discovery';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 
@@ -82,9 +83,24 @@ async function withIsolationRuntime(provider, run) {
     SHALL_GOOGLE_REDIRECT_URI: REDIRECT_URI, SHALL_AUTH_TEST_IDP: '1', SHALL_AUTH_TEST_DATA: '1',
   }, async () => {
     const temp = tempDatabase();
+    // Host-independent DeepSeek discovery fixture for the handoff HTTP flow;
+    // the test must not depend on whether the runner has DeepSeek installed.
+    const home = join(temp.dir, 'home');
+    mkdirSync(join(home, '.local', 'bin'), { recursive: true });
+    const dsh = join(home, '.local', 'bin', 'dsh');
+    writeFileSync(dsh, '#!/bin/sh\nexit 0\n');
+    chmodSync(dsh, 0o755);
+    const discoveryOptions = {
+      adapters: KNOWN_AGENT_ADAPTERS.filter((adapter) => adapter.key === 'deepseek'),
+      home, env: { PATH: '' },
+      run: async (cmd, args) => cmd.endsWith('/dsh') && args[0] === '--version'
+        ? { ok: true, stdout: 'deepseek-harness 0.3.0', stderr: '', exitCode: 0 }
+        : { ok: false, stdout: '', stderr: '', exitCode: 127 },
+      fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
+    };
     const runtime = createApp({
       dbPath: temp.dbPath, dataDir: temp.dir, autoStartScheduler: false, authTestIdp: provider,
-      pluginHealthTimeoutMs: 50, pluginHealthCacheTtlMs: 0,
+      pluginHealthTimeoutMs: 50, pluginHealthCacheTtlMs: 0, discoveryOptions,
     });
     try { await run(runtime); }
     finally {

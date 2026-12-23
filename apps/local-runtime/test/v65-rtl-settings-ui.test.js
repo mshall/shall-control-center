@@ -305,7 +305,7 @@ const AR = /[\u0600-\u06FF]/;
 test('V6.5 RTL static contract: locale-aware sidebar, RTL CSS and Settings search wiring exist', () => {
   assert.ok(SOURCE.includes("locale: currentLocale(),"), 'renderSidebarModel passes the live locale into the pure model');
   assert.ok(SOURCE.includes("sidebar.setAttribute('dir', model.dir || 'ltr')"), 'the sidebar gets a locale direction attribute');
-  assert.ok(SOURCE.includes("host.setAttribute('dir', model.dir || 'ltr')"), 'the grouped sidebar host gets the locale direction');
+  assert.ok(SOURCE.includes("host.setAttribute('dir', viewModel.dir || 'ltr')"), 'the grouped sidebar host gets the locale direction');
   for (const key of ['sidebarShowMore', 'sidebarShowEarlier', 'sidebarLeft', 'conversationActions', 'settingsSearchLabel', 'settingsSearchPlaceholder', 'settingsSearchClear', 'settingsSearchNoResults']) {
     assert.ok(SOURCE.includes(`${key}:`), `UI_TEXT_AR has ${key}`);
   }

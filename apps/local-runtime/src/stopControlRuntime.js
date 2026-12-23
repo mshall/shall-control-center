@@ -980,13 +980,17 @@ export function createV7StopControlRuntime({
   // the unmodified scheduler's UPDATE is rejected by the trigger instead of
   // claiming (and later cancelling) the first queued prompt.
 
-  const CLAIM_CANDIDATE_SELECT = 'SELECT r.id, r.project_id FROM prompt_runs r';
+  const CLAIM_CANDIDATE_PREFIX = 'SELECT r.id, r.project_id';
   const CLAIM_CANDIDATE_ANCHOR = "WHERE r.status = 'queued' AND r.cancel_requested = 0";
   let claimGateFilterActive = false;
   let claimQueryGateInstalled = false;
 
   function gateAwareCandidateSql(sql) {
-    if (typeof sql !== 'string' || !sql.includes(CLAIM_CANDIDATE_SELECT)) return null;
+    // The scheduler query may select extra columns (e.g. conversation_id,
+    // context_json for the archive gate) between the id/project pair and
+    // FROM; match the prefix and table instead of one historical full string.
+    if (typeof sql !== 'string' || !sql.trimStart().startsWith(CLAIM_CANDIDATE_PREFIX)) return null;
+    if (!sql.includes(' FROM prompt_runs r')) return null;
     if (!sql.includes(CLAIM_CANDIDATE_ANCHOR)) return null;
     // The claim's attempt number AFTER the UPDATE is attempts + 1 (the trigger
     // sees the already-incremented NEW.attempts), so the candidate SELECT uses

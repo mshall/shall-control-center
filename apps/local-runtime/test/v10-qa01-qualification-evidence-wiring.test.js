@@ -31,6 +31,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { createApp } from '../src/app.js';
 import { createV7LifecycleRuntime } from '../src/lifecycleRuntime.js';
+import { createV7QualificationRuntime } from '../src/qualificationRuntime.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import {
@@ -47,6 +48,7 @@ import {
   V7_QUALIFICATION_EVIDENCE_ROUTE_RESPONSE_SCHEMA,
   V7_QUALIFICATION_EVIDENCE_ROUTE_VERSION,
   V7_QUALIFICATION_EVIDENCE_SCHEMA,
+  V7_QUALIFICATION_EVIDENCE_SCOPE,
   V7_QUALIFICATION_EVIDENCE_VERSION,
   V7QualificationEvidenceError,
   createV7QualificationEvidenceReader,
@@ -99,8 +101,8 @@ CREATE TABLE projects (id TEXT PRIMARY KEY, workspace_id TEXT, name TEXT, kind T
 `;
 
 /** A minimal real lifecycle-runtime DB (same shape the adapter tests use). */
-function createLifecycleDb() {
-  const db = new DatabaseSync(':memory:');
+function createLifecycleDb(location = ':memory:') {
+  const db = new DatabaseSync(location);
   db.exec(MINIMAL_SCHEMA);
   db.prepare('INSERT INTO users (id, tenant_id, status) VALUES (?, ?, ?)').run(OWNER_USER_ID, 'tenant-w564', 'active');
   db.prepare('INSERT INTO organizations (id, tenant_id, name) VALUES (?, ?, ?)').run('org-w564', 'tenant-w564', 'W564 Org');
@@ -138,6 +140,91 @@ function seedLifecycleRun(db, { now = () => NOW } = {}) {
   return run;
 }
 
+// --- W625 persisted v7.1 qualification state fixtures (real runtime APIs) ---
+const QUAL_MIN = 60 * 1000;
+const QUAL_FLAGS = Object.freeze({
+  SHALL_V7_HARDWARE_ENFORCEMENT: true,
+  SHALL_V7_BUDGET_ENFORCEMENT: true,
+  SHALL_V7_WATCHDOG_ADMISSION_BLOCK: true,
+});
+const QUAL_SCOPE = Object.freeze({
+  synthetic: true, disposable: true, label: 'W625_SCOPE_LABEL_SENTINEL_MUST_NOT_ECHO',
+});
+const QUAL_BUILD_ID = 'build-w625-sentinel-must-not-echo';
+const QUAL_DEFECT_TITLE = 'W625_DEFECT_TITLE_SENTINEL_MUST_NOT_ECHO';
+const QUAL_DEFECT_RESOLUTION = 'W625_DEFECT_RESOLUTION_SENTINEL_MUST_NOT_ECHO';
+const QUAL_STATE_KEY = 'v7.qualification.state.v1';
+
+function qualificationReadySnapshot(atMs) {
+  const values = Object.fromEntries(Object.entries(QUAL_FLAGS).map(([id, value]) => [id, { value }]));
+  return {
+    evaluatedAt: iso(atMs),
+    evaluatedAtMs: atMs,
+    evidenceValidUntil: iso(atMs + 5 * QUAL_MIN),
+    evidenceValidUntilMs: atMs + 5 * QUAL_MIN,
+    supervisedReady: true,
+    unattendedAllowed: true,
+    unattendedReasonCode: null,
+    checks: [],
+    overall: { supervised: { blockers: [] }, unattended: { primaryBlocker: null } },
+    inputs: { effectiveConfig: { observedAt: iso(atMs), source: 'w625-test', values } },
+  };
+}
+
+/** Real temp-file SQLite DB holding only the workforce_settings KV table. */
+function createTempQualificationDb() {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-w625-qualification-'));
+  const dbPath = join(dir, 'runtime.sqlite');
+  const db = new DatabaseSync(dbPath);
+  db.exec('CREATE TABLE workforce_settings (key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at TEXT NOT NULL)');
+  return {
+    dir, dbPath, db,
+    cleanup() {
+      try { db.close(); } catch { /* already closed */ }
+      try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+    },
+  };
+}
+
+/**
+ * Persist one real completed 30-minute qualification window through the real
+ * v7.1 qualification runtime: sealed plan/snapshot, checkpoints, outcome and
+ * two recorded defects (one high open, one medium resolved).
+ */
+function seedCompletedQualificationRun(db) {
+  const clock = { now: NOW };
+  const runtime = createV7QualificationRuntime({ db, now: () => clock.now });
+  const runId = 'qr_w625_completed_30m';
+  const ready = () => qualificationReadySnapshot(clock.now);
+  runtime.createPlan({
+    runId, windowId: '30m', buildId: QUAL_BUILD_ID, flags: QUAL_FLAGS, scope: QUAL_SCOPE,
+    ownerId: 'owner-w625@example.invalid', readinessSnapshot: ready(),
+  });
+  runtime.start({ runId, explicit: true, readinessSnapshot: ready(), effectiveFlags: QUAL_FLAGS });
+  const steps = [[5, null], [10, '30m-cp-01'], [15, null], [20, '30m-cp-02'], [25, null], [30, '30m-cp-03']];
+  for (const [minutes, checkpointId] of steps) {
+    clock.now = NOW + minutes * QUAL_MIN;
+    runtime.tick({ runId, effectiveFlags: QUAL_FLAGS, readiness: ready() });
+    if (minutes === 5) {
+      runtime.recordDefect({
+        runId, id: 'defect-high-w625', title: QUAL_DEFECT_TITLE, severity: 'high', readiness: ready(),
+      });
+    }
+    if (minutes === 10) {
+      runtime.recordDefect({
+        runId, id: 'defect-medium-w625', title: `${QUAL_DEFECT_TITLE}_medium`, severity: 'medium', readiness: ready(),
+      });
+    }
+    if (minutes === 15) {
+      runtime.resolveDefect({
+        runId, id: 'defect-medium-w625', resolution: QUAL_DEFECT_RESOLUTION, readiness: ready(),
+      });
+    }
+    if (checkpointId !== null) runtime.observe({ runId, checkpointId, readiness: ready() });
+  }
+  return { runtime, clock, runId, view: runtime.getPlan(runId) };
+}
+
 function workforceSnapshot(db) {
   return db.prepare('SELECT key, value_json, updated_at FROM workforce_settings ORDER BY key').all();
 }
@@ -167,7 +254,7 @@ async function readEmptyBundle(overrides = {}) {
 // ===========================================================================
 // T1 — pure reader on an empty persisted store: honest not_run + all 5 cores
 // ===========================================================================
-test('W564 reader (empty store): status not_run with zero runs, all five pure cores listed, four unwired cores not_run and no pass claimed', async () => {
+test('W564/W625 reader (empty store): status not_run with zero runs and zero qualification plans, all five cores listed, nothing wired without persisted data and no pass claimed', async () => {
   const db = new DatabaseSync(':memory:');
   db.exec('CREATE TABLE workforce_settings (key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at TEXT NOT NULL)');
   const reader = createV7QualificationEvidenceReader({ db, now: () => NOW });
@@ -177,10 +264,10 @@ test('W564 reader (empty store): status not_run with zero runs, all five pure co
   assert.equal(bundle.version, V7_QUALIFICATION_EVIDENCE_VERSION);
   assert.equal(bundle.readOnly, true);
   assert.equal(bundle.autoApply, false);
-  assert.equal(bundle.scope, 'lifecycle_evidence_gate_only');
+  assert.equal(bundle.scope, V7_QUALIFICATION_EVIDENCE_SCOPE);
   assert.equal(bundle.evaluatedAt, iso(NOW));
   assert.equal(bundle.status, 'not_run');
-  assert.deepEqual(bundle.statusReasons, ['no_lifecycle_runs']);
+  assert.deepEqual(bundle.statusReasons, ['no_lifecycle_runs', 'no_qualification_plans']);
   assert.deepEqual(bundle.summary, {
     lifecycleRunCount: 0, evaluatedRunCount: 0, omittedRunCount: 0, passingRunCount: 0, blockedRunCount: 0,
   });
@@ -188,10 +275,14 @@ test('W564 reader (empty store): status not_run with zero runs, all five pure co
 
   const cores = Object.fromEntries(bundle.cores.map((core) => [core.id, core]));
   assert.deepEqual(Object.keys(cores), ['evidenceGate', 'verificationDossier', 'ownerReadinessReport', 'permissionRehearsal', 'faultLab']);
-  assert.equal(cores.evidenceGate.wired, true);
+  assert.equal(cores.evidenceGate.wired, false, 'no persisted run was evaluated, so wired is false for this response');
   assert.equal(cores.evidenceGate.status, 'not_run');
   assert.equal(cores.evidenceGate.via, 'lifecycleEvidenceAdapter.evaluateLifecycleEvidenceGate');
   assert.deepEqual(cores.evidenceGate.sizes, { domains: 10, bindingFields: 7, verdicts: ['pass', 'blocked'] });
+  assert.equal(cores.ownerReadinessReport.via, 'composeOwnerReadinessReport');
+  assert.equal(cores.ownerReadinessReport.reportDigest, null);
+  assert.equal(cores.ownerReadinessReport.planCount, 0);
+  assert.equal(cores.ownerReadinessReport.corruptionReason, null);
   for (const id of ['verificationDossier', 'ownerReadinessReport', 'permissionRehearsal', 'faultLab']) {
     assert.equal(cores[id].wired, false, `${id} is not wired by this module`);
     assert.equal(cores[id].status, 'not_run', `${id} must be honestly not_run`);
@@ -209,14 +300,32 @@ test('W564 reader (empty store): status not_run with zero runs, all five pure co
 
   assert.deepEqual(bundle.provenance, {
     schema: 'shall.v7QualificationEvidence.provenance.v1',
-    source: 'persisted_v7_lifecycle_runs',
+    source: 'persisted_v7_lifecycle_runs_and_qualification_state',
     store: 'workforce_settings',
     keyPrefix: LIFECYCLE_EVIDENCE_LIFECYCLE_KEY_PREFIX,
     integrationStateKey: 'v7.lifecycle.integration.state',
+    ownerReadinessStateKey: 'v7.qualification.state.v1',
+    ownerReadinessStateSchema: 'shall.v7QualificationRuntime.state.v1',
     clock: 'injected_runtime_clock',
     evaluatedAt: iso(NOW),
     requestReads: [],
     maxRuns: V7_QUALIFICATION_EVIDENCE_MAX_RUNS,
+  });
+  assert.deepEqual(bundle.ownerReadiness, {
+    wired: false,
+    status: 'not_run',
+    statusReasons: ['no_qualification_plans'],
+    source: {
+      key: 'v7.qualification.state.v1',
+      schema: 'shall.v7QualificationRuntime.state.v1',
+      statePresent: false,
+      planCount: 0,
+    },
+    corruptionReason: null,
+    verdict: null,
+    qualificationDays: null,
+    defectRecordCount: null,
+    report: null,
   });
 
   // Deterministic + read-only: identical twice; the empty store stays empty.
@@ -258,7 +367,7 @@ test('W564 reader (real persisted lifecycle run): adapter evaluates through the 
   const reader = createV7QualificationEvidenceReader({ db, now: () => NOW });
   const bundle = reader();
   assert.equal(bundle.status, 'blocked');
-  assert.deepEqual(bundle.statusReasons, ['lifecycle_evidence_blocked']);
+  assert.deepEqual(bundle.statusReasons, ['lifecycle_evidence_blocked', 'no_qualification_plans']);
   assert.equal(bundle.summary.lifecycleRunCount, 1);
   assert.equal(bundle.summary.evaluatedRunCount, 1);
   assert.equal(bundle.summary.omittedRunCount, 0);
@@ -298,11 +407,16 @@ test('W564 reader (real persisted lifecycle run): adapter evaluates through the 
 
   // Evidence core status is real; the other cores stay not wired.
   const cores = Object.fromEntries(bundle.cores.map((core) => [core.id, core]));
+  assert.equal(cores.evidenceGate.wired, true, 'one real persisted run was evaluated');
   assert.equal(cores.evidenceGate.status, 'blocked');
   assert.equal(cores.evidenceGate.evaluatedRunCount, 1);
   assert.equal(cores.evidenceGate.blockedRunCount, 1);
   assert.equal(cores.evidenceGate.passingRunCount, 0);
   assert.equal(cores.verificationDossier.wired, false);
+  assert.equal(cores.ownerReadinessReport.wired, false, 'no persisted qualification plan exists');
+  assert.equal(cores.ownerReadinessReport.status, 'not_run');
+  assert.equal(bundle.ownerReadiness.wired, false);
+  assert.equal(bundle.ownerReadiness.report, null);
 
   // No criterion statement (user text) is copied into the status surface.
   const serialized = JSON.stringify(bundle);
@@ -351,6 +465,181 @@ test('W564 reader: an unreadable run is a visible blocked row with a typed error
   assert.throws(() => createV7QualificationEvidenceReader({ db, now: () => NOW, maxRuns: 501 }), TypeError);
   assert.throws(() => createV7QualificationEvidenceReader({ db }), TypeError);
   assert.throws(() => createV7QualificationEvidenceReader({ now: () => NOW }), TypeError);
+});
+
+// ===========================================================================
+// T3b — W625: ownerReadinessReport composed from real persisted qualification state
+// ===========================================================================
+test('W625 reader (real temp-file DB, real completed qualification window): ownerReadinessReport wired true from sealed persisted state, blocked NO-GO with defects and elapsed accounting, sanitized and read-only', () => {
+  const tmp = createTempQualificationDb();
+  try {
+    const seeded = seedCompletedQualificationRun(tmp.db);
+    assert.equal(seeded.view.plan.status, 'completed', 'the real qualification runtime completed the 30m window');
+    const expectedDays = seeded.runtime.status().qualificationDays;
+    assert.equal(expectedDays, (30 * QUAL_MIN) / (24 * 60 * QUAL_MIN));
+
+    const before = JSON.stringify(workforceSnapshot(tmp.db));
+    const reader = createV7QualificationEvidenceReader({ db: tmp.db, now: () => seeded.clock.now });
+    const bundle = reader();
+    const evaluatedAt = iso(NOW + 30 * QUAL_MIN);
+    assert.equal(bundle.evaluatedAt, evaluatedAt);
+    assert.equal(bundle.status, 'blocked');
+    assert.deepEqual(bundle.statusReasons, ['no_lifecycle_runs', 'owner_readiness_no_go']);
+    assert.equal(bundle.summary.lifecycleRunCount, 0);
+    assert.deepEqual(bundle.lifecycleRuns, []);
+
+    const owner = bundle.ownerReadiness;
+    assert.equal(owner.wired, true, 'ownerReadinessReport was actually composed from persisted rows');
+    assert.equal(owner.status, 'blocked');
+    assert.deepEqual(owner.statusReasons, ['owner_readiness_no_go']);
+    assert.equal(owner.source.key, QUAL_STATE_KEY);
+    assert.equal(owner.source.schema, 'shall.v7QualificationRuntime.state.v1');
+    assert.equal(owner.source.statePresent, true);
+    assert.equal(owner.source.planCount, 1);
+    assert.equal(owner.corruptionReason, null);
+    assert.equal(owner.verdict, 'NO-GO');
+    assert.equal(owner.qualificationDays, expectedDays);
+    assert.equal(owner.defectRecordCount, 2);
+
+    const report = owner.report;
+    assert.equal(report.schema, 'shall.ownerReadinessReport.v1');
+    assert.equal(report.version, 1);
+    assert.equal(report.reportId, 'v7-qualification-owner-readiness');
+    assert.equal(report.asOf, evaluatedAt);
+    assert.equal(report.verdict, 'NO-GO');
+    assert.equal(report.reportStatus, 'blocked');
+    assert.equal(report.reportVerified, true);
+    assert.match(report.digest, /^sha256:[0-9a-f]{64}$/);
+    assert.equal(report.qualification.elapsedDays, expectedDays);
+    assert.equal(report.qualification.requiredDays, 14);
+    assert.equal(report.qualification.met, false);
+    for (const field of ['build', 'provenance', 'tests', 'help.coverage', 'help.search', 'performance', 'scope:sandbox', 'scope:general']) {
+      assert.ok(report.missing.includes(field), `unpersisted required input stays missing: ${field}`);
+    }
+    assert.equal(report.missingCount, report.missing.length);
+    assert.ok(report.blockerCodes.includes('missing:tests'));
+    assert.ok(report.blockerCodes.includes('open_blocking_defects'));
+    assert.equal(report.defects.open.high, 1);
+    assert.equal(report.defects.open.medium, 0);
+    assert.equal(report.defects.closed.medium, 1);
+    assert.equal(report.defects.closed.high, 0);
+    assert.equal(report.defects.recordsReported, 2);
+    assert.equal(report.defects.unknownStatus, 0);
+
+    const cores = Object.fromEntries(bundle.cores.map((core) => [core.id, core]));
+    assert.equal(cores.evidenceGate.wired, false, 'no lifecycle run exists: the adapter evaluated zero runs');
+    assert.equal(cores.evidenceGate.status, 'not_run');
+    assert.equal(cores.ownerReadinessReport.wired, true);
+    assert.equal(cores.ownerReadinessReport.status, 'blocked');
+    assert.equal(cores.ownerReadinessReport.via, 'composeOwnerReadinessReport');
+    assert.equal(cores.ownerReadinessReport.verdict, 'NO-GO');
+    assert.equal(cores.ownerReadinessReport.reportDigest, report.digest);
+    assert.equal(cores.ownerReadinessReport.qualificationDays, expectedDays);
+    assert.equal(cores.ownerReadinessReport.defectRecordCount, 2);
+    assert.equal(cores.verificationDossier.wired, false);
+    assert.equal(cores.permissionRehearsal.wired, false);
+    assert.equal(cores.faultLab.wired, false);
+    assert.equal(bundle.provenance.ownerReadinessStateKey, QUAL_STATE_KEY);
+
+    // Sanitized: no defect text, resolution text, build id, scope label or qualification run id.
+    const serialized = JSON.stringify(bundle);
+    assert.equal(serialized.includes(QUAL_DEFECT_TITLE), false);
+    assert.equal(serialized.includes(QUAL_DEFECT_RESOLUTION), false);
+    assert.equal(serialized.includes(QUAL_BUILD_ID), false);
+    assert.equal(serialized.includes('W625_SCOPE_LABEL_SENTINEL_MUST_NOT_ECHO'), false);
+    assert.equal(serialized.includes(seeded.runId), false);
+
+    // Read-only + deterministic: the sealed qualification row is byte-identical across reads.
+    assert.equal(JSON.stringify(workforceSnapshot(tmp.db)), before);
+    assert.deepEqual(reader(), bundle);
+    assert.equal(JSON.stringify(workforceSnapshot(tmp.db)), before);
+  } finally { tmp.cleanup(); }
+});
+
+test('W625 reader: ownerReadinessReport is not_run when the qualification state is absent and blocked/unwired when it is tampered or malformed; raw state is never echoed and never repaired', () => {
+  const tmp = createTempQualificationDb();
+  try {
+    const absent = createV7QualificationEvidenceReader({ db: tmp.db, now: () => NOW })();
+    assert.equal(absent.status, 'not_run');
+    assert.equal(absent.ownerReadiness.wired, false);
+    assert.equal(absent.ownerReadiness.status, 'not_run');
+    assert.equal(absent.ownerReadiness.report, null);
+    assert.equal(absent.ownerReadiness.corruptionReason, null);
+    assert.deepEqual(absent.ownerReadiness.source, {
+      key: QUAL_STATE_KEY,
+      schema: 'shall.v7QualificationRuntime.state.v1',
+      statePresent: false,
+      planCount: 0,
+    });
+
+    const seeded = seedCompletedQualificationRun(tmp.db);
+    const reader = createV7QualificationEvidenceReader({ db: tmp.db, now: () => seeded.clock.now });
+    const valid = reader();
+    assert.equal(valid.ownerReadiness.wired, true);
+    const validRow = tmp.db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(QUAL_STATE_KEY).value_json;
+
+    // Tamper the sealed state without recomputing the integrity envelope.
+    const tamperedState = JSON.parse(validRow);
+    tamperedState.updatedAtMs += 1;
+    tmp.db.prepare('UPDATE workforce_settings SET value_json = ? WHERE key = ?')
+      .run(JSON.stringify(tamperedState), QUAL_STATE_KEY);
+    const tampered = reader();
+    assert.equal(tampered.status, 'blocked');
+    assert.deepEqual(tampered.statusReasons, ['no_lifecycle_runs', 'qualification_state_unreadable']);
+    assert.equal(tampered.ownerReadiness.wired, false);
+    assert.equal(tampered.ownerReadiness.status, 'blocked');
+    assert.deepEqual(tampered.ownerReadiness.statusReasons, ['qualification_state_unreadable']);
+    assert.equal(tampered.ownerReadiness.corruptionReason, 'state_integrity');
+    assert.equal(tampered.ownerReadiness.report, null);
+    assert.equal(tampered.ownerReadiness.source.statePresent, true);
+    const tamperedCore = tampered.cores.find((core) => core.id === 'ownerReadinessReport');
+    assert.equal(tamperedCore.wired, false);
+    assert.equal(tamperedCore.status, 'blocked');
+    assert.equal(tamperedCore.corruptionReason, 'state_integrity');
+    assert.equal(tamperedCore.reportDigest, null);
+
+    // Malformed JSON is blocked and never treated as a fresh empty state.
+    const rawSentinel = '{W625_RAW_CORRUPT_STATE_SENTINEL';
+    tmp.db.prepare('UPDATE workforce_settings SET value_json = ? WHERE key = ?').run(rawSentinel, QUAL_STATE_KEY);
+    const parsed = reader();
+    assert.equal(parsed.status, 'blocked');
+    assert.equal(parsed.ownerReadiness.wired, false);
+    assert.equal(parsed.ownerReadiness.status, 'blocked');
+    assert.equal(parsed.ownerReadiness.corruptionReason, 'state_parse');
+    assert.equal(parsed.ownerReadiness.report, null);
+    assert.equal(JSON.stringify(parsed).includes(rawSentinel), false);
+    // The corrupt row is left exactly as written (never reset or repaired).
+    assert.equal(tmp.db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(QUAL_STATE_KEY).value_json, rawSentinel);
+  } finally { tmp.cleanup(); }
+});
+
+test('W625 reader (real temp-file DB with both persisted sources): both cores wired true, overall blocked with both reasons; the evidenceGate alone cannot hide an ownerReadiness NO-GO', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-w625-both-'));
+  const db = createLifecycleDb(join(dir, 'runtime.sqlite'));
+  try {
+    const run = seedLifecycleRun(db);
+    assert.ok(run.runId.startsWith('lr_'));
+    const seeded = seedCompletedQualificationRun(db);
+    const before = JSON.stringify(workforceSnapshot(db));
+    const reader = createV7QualificationEvidenceReader({ db, now: () => seeded.clock.now });
+    const bundle = reader();
+    assert.equal(bundle.status, 'blocked');
+    assert.deepEqual(bundle.statusReasons, ['lifecycle_evidence_blocked', 'owner_readiness_no_go']);
+    assert.equal(bundle.summary.lifecycleRunCount, 1);
+    assert.equal(bundle.lifecycleRuns.length, 1);
+    const cores = Object.fromEntries(bundle.cores.map((core) => [core.id, core]));
+    assert.equal(cores.evidenceGate.wired, true);
+    assert.equal(cores.evidenceGate.status, 'blocked');
+    assert.equal(cores.ownerReadinessReport.wired, true);
+    assert.equal(cores.ownerReadinessReport.status, 'blocked');
+    assert.equal(bundle.ownerReadiness.report.verdict, 'NO-GO');
+    assert.equal(JSON.stringify(bundle).includes(SENTINEL), false);
+    assert.equal(JSON.stringify(workforceSnapshot(db)), before);
+    assert.deepEqual(reader(), bundle);
+  } finally {
+    try { db.close(); } catch { /* already closed */ }
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
 });
 
 // ===========================================================================
@@ -630,12 +919,15 @@ test('W564 real app: signed-out 401, signed-in non-owner 403, verified owner 200
     assert.equal(owner.body.actor.source, 'verified_session');
     assert.equal(owner.body.actor.accountId, runtime.bootstrap.owner.account_id ?? runtime.bootstrap.owner.accountId ?? owner.body.actor.accountId);
     assert.equal(owner.body.evidence.status, 'not_run');
-    assert.deepEqual(owner.body.evidence.statusReasons, ['no_lifecycle_runs']);
+    assert.deepEqual(owner.body.evidence.statusReasons, ['no_lifecycle_runs', 'no_qualification_plans']);
     assert.equal(owner.body.evidence.evaluatedAt, iso(clock.now));
     assert.equal(owner.body.evidence.summary.lifecycleRunCount, 0);
     assert.equal(owner.body.evidence.lifecycleRuns.length, 0);
     const cores = Object.fromEntries(owner.body.evidence.cores.map((core) => [core.id, core]));
-    assert.equal(cores.evidenceGate.wired, true);
+    assert.equal(cores.evidenceGate.wired, false, 'no persisted lifecycle run exists in the fresh runtime');
+    assert.equal(cores.ownerReadinessReport.wired, false, 'no persisted qualification plan exists in the fresh runtime');
+    assert.equal(owner.body.evidence.ownerReadiness.report, null);
+    assert.equal(owner.body.evidence.ownerReadiness.status, 'not_run');
     assert.equal(cores.verificationDossier.wired, false);
     assert.equal(cores.permissionRehearsal.status, 'not_run');
 
@@ -694,7 +986,7 @@ test('W564 real app: a real persisted lifecycle run turns the owner GET into blo
     const res = await ownerApi.get(V7_QUALIFICATION_EVIDENCE_ROUTE_PATH);
     assert.equal(res.status, 200, res.text.slice(0, 500));
     assert.equal(res.body.evidence.status, 'blocked');
-    assert.deepEqual(res.body.evidence.statusReasons, ['lifecycle_evidence_blocked']);
+    assert.deepEqual(res.body.evidence.statusReasons, ['lifecycle_evidence_blocked', 'no_qualification_plans']);
     assert.equal(res.body.evidence.summary.lifecycleRunCount, 1);
     assert.equal(res.body.evidence.summary.evaluatedRunCount, 1);
     assert.equal(res.body.evidence.lifecycleRuns.length, 1);
@@ -709,6 +1001,51 @@ test('W564 real app: a real persisted lifecycle run turns the owner GET into blo
     assert.equal(JSON.stringify(res.body).includes(SENTINEL), false);
 
     // Direct reader over the same db/clock produces the identical evidence bundle.
+    const direct = createV7QualificationEvidenceReader({ db, now: () => clock.now })();
+    assert.deepEqual(res.body.evidence, direct);
+  });
+});
+
+test('W625 real app: a persisted qualification plan makes the owner GET compose ownerReadinessReport (wired true, NO-GO); spoofed query cannot change it', async () => {
+  await withRuntime(async ({ runtime, db, bootstrap, ownerApi, clock }) => {
+    const plan = runtime.v7Qualification.createPlan({
+      runId: 'qr_w625_app', windowId: '30m', buildId: QUAL_BUILD_ID, flags: QUAL_FLAGS, scope: QUAL_SCOPE,
+      ownerId: bootstrap.owner.id, readinessSnapshot: qualificationReadySnapshot(clock.now),
+    });
+    assert.equal(plan.plan.status, 'not_started');
+    assert.equal(plan.plan.qualificationDays, 0);
+
+    const res = await ownerApi.get(V7_QUALIFICATION_EVIDENCE_ROUTE_PATH);
+    assert.equal(res.status, 200, res.text.slice(0, 500));
+    assert.equal(res.body.evidence.status, 'blocked');
+    assert.deepEqual(res.body.evidence.statusReasons, ['no_lifecycle_runs', 'owner_readiness_no_go']);
+    assert.equal(res.body.evidence.ownerReadiness.wired, true);
+    assert.equal(res.body.evidence.ownerReadiness.source.planCount, 1);
+    assert.equal(res.body.evidence.ownerReadiness.verdict, 'NO-GO');
+    assert.equal(res.body.evidence.ownerReadiness.qualificationDays, 0);
+    assert.equal(res.body.evidence.ownerReadiness.defectRecordCount, 0);
+    assert.equal(res.body.evidence.ownerReadiness.report.reportVerified, true);
+    assert.equal(res.body.evidence.ownerReadiness.report.qualification.elapsedDays, 0);
+    assert.ok(res.body.evidence.ownerReadiness.report.missing.includes('tests'));
+    const core = res.body.evidence.cores.find((item) => item.id === 'ownerReadinessReport');
+    assert.equal(core.wired, true);
+    assert.equal(core.status, 'blocked');
+    assert.equal(core.verdict, 'NO-GO');
+    assert.match(core.reportDigest, /^sha256:[0-9a-f]{64}$/);
+    assert.equal(res.body.evidence.cores.find((item) => item.id === 'evidenceGate').wired, false);
+
+    // Spoofed request fields still cannot select a plan, status, day count or input.
+    const spoof = await ownerApi.get(
+      `${V7_QUALIFICATION_EVIDENCE_ROUTE_PATH}?status=pass&qualificationDays=14&planCount=99&runId=qr_attacker`,
+      { 'x-qualification-status': 'pass', 'x-qualification-verdict': 'GO' },
+    );
+    assert.equal(spoof.status, 200);
+    assert.deepEqual(spoof.body.evidence, res.body.evidence);
+    assert.equal(spoof.text.includes(QUAL_BUILD_ID), false);
+    assert.equal(spoof.text.includes('qr_w625_app'), false);
+    assert.equal(spoof.text.includes('W625_SCOPE_LABEL_SENTINEL_MUST_NOT_ECHO'), false);
+
+    // Direct reader over the same db/clock composes the identical evidence bundle.
     const direct = createV7QualificationEvidenceReader({ db, now: () => clock.now })();
     assert.deepEqual(res.body.evidence, direct);
   });
@@ -744,7 +1081,10 @@ test('W564 static wiring: app.js imports the helper and registers it once at the
   // The module evaluates only the wired adapter + evidenceGate data path.
   assert.equal(WIRING_MODULE_SOURCE.includes('evaluateLifecycleEvidenceGate('), true);
   assert.equal(WIRING_MODULE_SOURCE.includes('evaluateVerificationDossier('), false);
-  assert.equal(WIRING_MODULE_SOURCE.includes('composeOwnerReadinessReport('), false);
+  assert.equal(WIRING_MODULE_SOURCE.includes('composeOwnerReadinessReport('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('verifyOwnerReadinessReport('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('createV7QualificationRuntime('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('verifyVerificationDossierReport('), false);
   assert.equal(WIRING_MODULE_SOURCE.includes('evaluatePermissionRehearsal('), false);
   assert.equal(WIRING_MODULE_SOURCE.includes('evaluateFaultLabRun('), false);
 });

@@ -1058,8 +1058,23 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
       scope: 'lifecycle_evidence_gate_only',
       evaluatedAt: '2026-12-23T09:00:00.000Z',
       status: 'blocked',
-      statusReasons: ['lifecycle_evidence_blocked'],
+      statusReasons: ['lifecycle_evidence_blocked', 'owner_readiness_no_go'],
       summary: { lifecycleRunCount: 1, evaluatedRunCount: 1, omittedRunCount: 0, passingRunCount: 0, blockedRunCount: 1 },
+      ownerReadiness: {
+        wired: true, status: 'blocked', statusReasons: ['owner_readiness_no_go'],
+        source: { key: 'v7.qualification.state.v1', schema: 'shall.v7QualificationRuntime.state.v1', statePresent: true, planCount: 1 },
+        corruptionReason: null, verdict: 'NO-GO', qualificationDays: 0, defectRecordCount: 1,
+        report: {
+          schema: 'shall.ownerReadiness.report.v1', version: 1, reportId: 'orr_w564_fixture',
+          asOf: '2026-12-23T09:00:00.000Z', verdict: 'NO-GO', reportStatus: 'blocked',
+          digest: 'b'.repeat(64), reportVerified: true, blockerCount: 2,
+          blockerCodes: ['missing_build_inputs', 'missing_scope_verdicts'], missingCount: 5,
+          missing: ['build', 'tests', 'help.coverage', 'performance', 'scopeVerdicts'],
+          issueCount: 1, limitationCount: 1,
+          qualification: { present: true, elapsedDays: 0, requiredDays: 14, met: false },
+          defects: { present: true, source: 'qualification', recordsReported: 1, open: { critical: 0, high: 1, medium: 0, low: 0 }, closed: { critical: 0, high: 0, medium: 0, low: 0 }, unknownSeverity: 0, unknownStatus: 0, complete: true },
+        },
+      },
       lifecycleRuns: [{
         runId: 'lr_w564_fixture', evaluatedAt: '2026-12-23T09:00:00.000Z', verdict: 'blocked', gateVerdict: null,
         lifecycleStatus: 'plan', planRevision: 1, planDigest: 'a'.repeat(64), criterionCount: 1,
@@ -1074,7 +1089,7 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
           schema: 'shall.evidenceGate.report.v1', version: 1, sizes: { domains: 10, bindingFields: 7, verdicts: ['pass', 'blocked'] },
           evaluatedRunCount: 1, passingRunCount: 0, blockedRunCount: 1, note: 'Evaluated for every persisted lifecycle run in this report.' },
         { id: 'verificationDossier', wired: false, status: 'not_run', sizes: { areas: 10 }, note: 'Pure core only.' },
-        { id: 'ownerReadinessReport', wired: false, status: 'not_run', sizes: { capabilities: 16 }, note: 'Pure core only.' },
+        { id: 'ownerReadinessReport', wired: true, status: 'blocked', via: 'composeOwnerReadinessReport', sizes: { capabilities: 16 }, statusReasons: ['owner_readiness_no_go'], verdict: 'NO-GO', reportDigest: 'b'.repeat(64), planCount: 1, qualificationDays: 0, defectRecordCount: 1, corruptionReason: null, note: 'Composed from the verified persisted v7.1 qualification state.' },
         { id: 'permissionRehearsal', wired: false, status: 'not_run', sizes: { scenarios: 68 }, note: 'Pure core only.' },
         { id: 'faultLab', wired: false, status: 'not_run', sizes: { scenarios: 9, criticalCriteria: 31 }, note: 'Pure core only.' },
       ],
@@ -1134,6 +1149,34 @@ test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/
   assert.ok(html.includes('data-v7qe-run="lr_w564_fixture"'));
   assert.ok(html.includes('negativeControls:lifecycle:task-impl:crit-tests'));
   assert.ok(html.includes('not a QA-01 / R04 / R05 / R07 pass'));
+  // SW-627 / SW-625 second slice: the copy is data-driven and the API's
+  // ownerReadiness summary/verdict is displayed without inventing inputs.
+  assert.ok(html.includes('data-v7qo-view="1"'), 'ownerReadiness summary block is displayed');
+  assert.ok(html.includes('data-v7qo-wired="true"'), 'ownerReadiness wired state is read from the response');
+  assert.ok(html.includes('data-v7qo-status="blocked"'), 'ownerReadiness status is displayed');
+  assert.ok(html.includes('data-v7qo-verdict="NO-GO"'), 'ownerReadiness verdict is displayed');
+  assert.ok(html.includes('Owner readiness: NO-GO (report verified).'));
+  assert.ok(html.includes('reasons owner_readiness_no_go'));
+  assert.ok(html.includes('blockers 2'));
+  assert.ok(html.includes('missing mandatory inputs 5'));
+  assert.ok(html.includes('missing build, tests, help.coverage, performance, scopeVerdicts'));
+  assert.ok(html.includes('The server reported the composed report as verified.'));
+  assert.ok(html.includes('wired — evidenceGate (blocked), ownerReadinessReport (blocked)'));
+  assert.ok(html.includes('not wired or not evaluated — verificationDossier (not_run), permissionRehearsal (not_run), faultLab (not_run)'));
+  assert.equal(html.includes('only the lifecycleEvidenceAdapter → evidenceGate path is wired'), false, 'the stale hardcoded first-slice copy is gone');
+  assert.equal(html.includes('other four pure cores are reported not wired'), false, 'the stale note copy is gone');
+  assert.ok(html.includes('a pass requires every wired core to pass'), 'the note is data-driven and states the honest pass rule');
+  assert.ok(html.includes('class="v7-alert" role="note" data-v7qo-view="1"'), 'ownerReadiness is a non-alert read-only note');
+  // Data-driven flip: when the response reports ownerReadinessReport unwired,
+  // the copy follows the response instead of staying hardcoded to the old slice.
+  const savedCores = JSON.parse(JSON.stringify(h.api.settingsV7Ui.qualificationEvidence.cores));
+  h.api.settingsV7Ui.qualificationEvidence.cores = savedCores.map((core) => core.id === 'ownerReadinessReport' ? { ...core, wired: false, status: 'not_run' } : core);
+  html = paintV7Body(h);
+  assert.ok(html.includes('not wired or not evaluated — verificationDossier (not_run), ownerReadinessReport (not_run), permissionRehearsal (not_run), faultLab (not_run)'));
+  assert.equal(html.includes('wired — evidenceGate (blocked), ownerReadinessReport (blocked)'), false);
+  h.api.settingsV7Ui.qualificationEvidence.cores = savedCores;
+  html = paintV7Body(h);
+  assert.ok(html.includes('wired — evidenceGate (blocked), ownerReadinessReport (blocked)'));
   assert.equal(html.includes('"schema":'), false, 'no raw developer JSON dump in the DOM');
   assert.equal(html.includes('data-v7q-view="1"'), false, 'qualification view stays unloaded');
 

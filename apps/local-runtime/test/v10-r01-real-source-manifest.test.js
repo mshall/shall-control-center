@@ -22,6 +22,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 import {
   DEFAULT_EVIDENCE_PATH,
@@ -476,22 +477,49 @@ test('committed real evidence: digest verifies, source manifest re-hashes to the
     channel: manifest.repo.channel,
     evidenceReference: DEFAULT_EVIDENCE_PATH,
   });
+  // Source-controlled facts must reproduce byte-for-byte on every host.
   for (const key of [
     'source',
-    'runtime',
-    'toolchain',
     'dependencies',
     'schemaState',
-    'platforms',
-    'hardware',
     'testProfile',
     'effectiveFlags',
     'artifacts',
     'signing',
-    'buildEnvironment',
     'releaseGates',
   ]) {
     assert.deepEqual(fresh.manifest[key], manifest[key], `real evidence ${key} must match the current checkout`);
+  }
+  // Runtime, toolchain, platform, hardware and build-environment facts are
+  // provenance of the generating host, not source-controlled facts. A local
+  // rebuild on the same host must match them exactly. A fresh rebuild on a
+  // different CI host must instead describe that current host accurately;
+  // comparing macOS Node 24.15 evidence to a Linux Node 24.24 runner was a
+  // false cross-host equality requirement.
+  const hostKeys = ['runtime', 'toolchain', 'platforms', 'hardware', 'buildEnvironment'];
+  const sameHostBuild = hostKeys.every((key) => isDeepStrictEqual(fresh.manifest[key], manifest[key]));
+  if (sameHostBuild) {
+    for (const key of hostKeys) assert.deepEqual(fresh.manifest[key], manifest[key], `real evidence ${key} must match this host`);
+  } else {
+    assert.equal(fresh.manifest.runtime.node, process.version);
+    assert.equal(fresh.manifest.runtime.v8, process.versions.v8);
+    assert.equal(fresh.manifest.runtime.modules, process.versions.modules);
+    assert.equal(fresh.manifest.toolchain.platform, process.platform);
+    assert.equal(fresh.manifest.toolchain.arch, process.arch);
+    assert.deepEqual(fresh.manifest.platforms, [{ os: process.platform, arch: process.arch, support: 'supported' }]);
+    assert.equal(fresh.manifest.buildEnvironment.node, process.version);
+    assert.equal(fresh.manifest.buildEnvironment.v8, process.versions.v8);
+    assert.equal(fresh.manifest.buildEnvironment.platform, process.platform);
+    assert.equal(fresh.manifest.buildEnvironment.arch, process.arch);
+    assert.equal(typeof fresh.manifest.toolchain.os, 'string');
+    assert.equal(fresh.manifest.toolchain.os.length > 0, true);
+    assert.equal(typeof manifest.runtime.node, 'string');
+    assert.match(manifest.runtime.node, /^v\d+\./);
+    assert.match(manifest.toolchain.platform, /^(darwin|linux|win32)$/);
+    assert.match(manifest.toolchain.arch, /^(x64|arm64)$/);
+    assert.equal(Number.isInteger(manifest.hardware.cpuCount) && manifest.hardware.cpuCount > 0, true);
+    assert.equal(Number.isFinite(manifest.hardware.memoryBytes) && manifest.hardware.memoryBytes > 0, true);
+    assert.equal(manifest.buildEnvironment.platform, manifest.toolchain.platform);
   }
   assert.deepEqual(fresh.helpSource, evidence.helpSource);
   assert.deepEqual(fresh.summary.blockCodes, evidence.summary.blockCodes);

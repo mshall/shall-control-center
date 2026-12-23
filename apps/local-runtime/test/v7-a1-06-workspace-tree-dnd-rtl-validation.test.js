@@ -477,10 +477,10 @@ test('SW-615 pure: independent planTreeDrop refuses self/cycle/archived/invalid-
   assert.equal(reorderTreePinKeys(['a', 'b'], 'x', 'a', 'before'), null);
 });
 
-test('SW-615 finding W615-F1 (pure reproducer): equal-position repo/chat siblings make planTreeDrop "before" land after the target in planTreeMove', () => {
+test('SW-616 fix W615-F1: equal-position repo/chat siblings honour the before/after indicator via the shared comparator', () => {
   // Real canonical children carry per-kind default positions: a project's repos
-  // and chats BOTH start at position 0. The visible model sorts ties by label,
-  // while planTreeMove sorts ties by key ('chat:…' before 'repo:…').
+  // and chats BOTH start at position 0. Model, drop planner and planTreeMove
+  // now all sort ties by (position, label, key).
   const snapshot = {
     version: 1, revision: 1, enabledModes: ['chat'],
     windows: { main: { windowId: 'main', workspaceId: 'w', mode: 'chat', selection: { selectedId: null }, expandedIds: ['project:p'], preferences: {} } },
@@ -488,10 +488,10 @@ test('SW-615 finding W615-F1 (pure reproducer): equal-position repo/chat sibling
     items: [
       { key: 'workspace:w', kind: 'workspace', id: 'w', workspaceId: 'w', parentId: null, position: -1, label: 'W' },
       { key: 'project:p', kind: 'project', id: 'p', workspaceId: 'w', parentId: 'workspace:w', position: 0, label: 'P' },
-      { key: 'repo:r1', kind: 'repo', id: 'r1', workspaceId: 'w', parentId: 'project:p', position: 0, label: 'alpha-api' },
+      { key: 'repo:r1', kind: 'repo', id: 'r1', workspaceId: 'w', parentId: 'project:p', position: 0, label: 'alpha-api', projectId: 'p' },
       { key: 'chat:c1', kind: 'chat', id: 'c1', workspaceId: 'w', parentId: 'project:p', position: 0, label: 'zeta chat' },
       { key: 'chat:c2', kind: 'chat', id: 'c2', workspaceId: 'w', parentId: 'project:p', position: 1, label: 'beta chat' },
-      { key: 'repo:r2', kind: 'repo', id: 'r2', workspaceId: 'w', parentId: 'project:p', position: 1, label: 'gamma-api' },
+      { key: 'repo:r2', kind: 'repo', id: 'r2', workspaceId: 'w', parentId: 'project:p', position: 1, label: 'gamma-api', projectId: 'p' },
     ],
   };
   const model = createWorkspaceTreeModel(snapshot, { windowId: 'main' });
@@ -504,9 +504,18 @@ test('SW-615 finding W615-F1 (pure reproducer): equal-position repo/chat sibling
 
   const planned = planTreeMove(snapshot.items, { key: 'repo:r2', targetParentId: 'project:p', targetIndex: drop.targetIndex });
   const actual = planned.items.filter((i) => i.parentId === 'project:p').sort((a, b) => a.position - b.position).map((i) => i.key);
-  // A "before zeta chat" drop should produce [alpha-api, gamma-api, zeta chat, beta chat].
-  assert.deepEqual(actual, ['chat:c1', 'repo:r2', 'repo:r1', 'chat:c2']);
-  assert.notDeepEqual(actual, ['repo:r1', 'repo:r2', 'chat:c1', 'chat:c2']);
+  // The "before zeta chat" line promises [alpha-api, gamma-api, zeta chat, beta chat].
+  assert.deepEqual(actual, ['repo:r1', 'repo:r2', 'chat:c1', 'chat:c2']);
+
+  // Dropping the same repo AFTER the same target must land right below it in
+  // the indicator's order: [alpha-api, zeta chat, gamma-api, beta chat].
+  const dropAfter = planTreeDrop(model, 'repo:r2', 'chat:c1', 0.9);
+  assert.equal(dropAfter.ok, true);
+  assert.equal(dropAfter.position, 'after');
+  assert.equal(dropAfter.targetIndex, 2);
+  const plannedAfter = planTreeMove(snapshot.items, { key: 'repo:r2', targetParentId: 'project:p', targetIndex: dropAfter.targetIndex });
+  const actualAfter = plannedAfter.items.filter((i) => i.parentId === 'project:p').sort((a, b) => a.position - b.position).map((i) => i.key);
+  assert.deepEqual(actualAfter, ['repo:r1', 'chat:c1', 'repo:r2', 'chat:c2']);
 });
 
 // ---------------------------------------------------------------------------
@@ -1064,7 +1073,8 @@ test('SW-615 live Chromium Arabic/RTL: no reload switch, every tree chrome label
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-tree-move-dialog]', { state: 'detached' });
     const staleMenuAfterDialogEscape = await page.locator('[data-tree-menu]').count();
-    t.diagnostic(`W615-F3 observation (pre-existing w580 flow): tree menu DOM still present after Escape-closing a dialog = ${staleMenuAfterDialogEscape}`);
+    assert.equal(staleMenuAfterDialogEscape, 0, 'W615-F3 fixed: Escape-closing the Move dialog leaves no stale menu DOM');
+    assert.equal(await focusTreeKey(page), `project:${p1}`, 'W615-F3 fixed: dialog Escape returns focus to the live row');
 
     // --- Archive impact dialog at 1440 (real active run => keep required) ------
     await page.locator(`#v3-workspace-tree-host [data-tree-more="project:${p1}"]`).click();
@@ -1104,15 +1114,7 @@ test('SW-615 live Chromium Arabic/RTL: no reload switch, every tree chrome label
     await fitsViewport('[data-tree-appearance-dialog]', 1440);
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-tree-appearance-dialog]', { state: 'detached' });
-    // Defensive clean-up for W615-F3 (pre-existing dialog/menu focus-return):
-    // closing a dialog returns focus to the old menu item while the menu DOM
-    // was rendered before the dialog. Re-open + Escape that menu to re-render.
-    if (await page.locator('#v3-workspace-tree-host [data-tree-menu]').count()) {
-      await page.locator(`#v3-workspace-tree-host [data-tree-more="project:${p1}"]`).click();
-      await page.waitForSelector(`[data-tree-menu="project:${p1}"]`, { state: 'visible', timeout: 5000 });
-      await page.keyboard.press('Escape');
-      await page.waitForSelector(`[data-tree-menu="project:${p1}"]`, { state: 'detached', timeout: 5000 });
-    }
+    assert.equal(await page.locator('#v3-workspace-tree-host [data-tree-menu]').count(), 0, 'no stale menu survives any dialog Escape (rename/appearance)');
 
     // --- Mirrored RTL pin drag: drop on the RIGHT half of the first pin => before --
     const pinOrder = async () => page.$$eval('#v3-workspace-tree-host [data-tree-pin]', (els) => els.map((el) => el.dataset.treePin));
@@ -1236,23 +1238,30 @@ test('SW-615 live Chromium Arabic/RTL: no reload switch, every tree chrome label
 });
 
 // ---------------------------------------------------------------------------
-// 6. Live Chromium: reproducible findings (observed current behaviour)
+// 6. Live Chromium: SW-616 regressions for the three W615 findings
 // ---------------------------------------------------------------------------
-test('SW-615 live Chromium finding reproducers: W615-F1 equal-position before-drop lands after the target; W615-F2 repo reparent shows under one project but opens the canonical other project', { skip: SKIP, timeout: 180000 }, async (t) => {
+test('SW-616 live Chromium fixes: W615-F1 equal-position before AND after drops respect the indicator; W615-F2 repo cannot reparent across projects (indicator invalid, 0 writes, canonical ownership + route stay consistent); W615-F3 no stale menu after Move dialog Escape', { skip: SKIP, timeout: 240000 }, async (t) => {
   const ctx = await startRuntime();
   let browser;
   try {
     const ws1 = ctx.bootstrap.workspaceId;
     const pMix = await makeProject(ctx, 'Mixed Project', ws1);
+    const pAfter = await makeProject(ctx, 'After Mixed Project', ws1);
     const pOther = await makeProject(ctx, 'Other Project', ws1);
     const c1 = await makeChat(ctx, pMix, 'zeta chat');
     const c2 = await makeChat(ctx, pMix, 'beta chat');
+    const c3 = await makeChat(ctx, pAfter, 'zeta chat');
+    const c4 = await makeChat(ctx, pAfter, 'beta chat');
     // Deterministic default positions: conversations are ordered by created_at
     // then id, and two creates in the same millisecond can tie on created_at.
     ctx.db.prepare('UPDATE conversations SET created_at = ?, updated_at = ? WHERE id = ?').run('2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', c1);
     ctx.db.prepare('UPDATE conversations SET created_at = ?, updated_at = ? WHERE id = ?').run('2026-01-01T00:00:01.000Z', '2026-01-01T00:00:01.000Z', c2);
+    ctx.db.prepare('UPDATE conversations SET created_at = ?, updated_at = ? WHERE id = ?').run('2026-01-01T00:00:02.000Z', '2026-01-01T00:00:02.000Z', c3);
+    ctx.db.prepare('UPDATE conversations SET created_at = ?, updated_at = ? WHERE id = ?').run('2026-01-01T00:00:03.000Z', '2026-01-01T00:00:03.000Z', c4);
     ctx.db.prepare('INSERT INTO repositories (id, project_id, name, url) VALUES (?,?,?,?)').run('r1', pMix, 'alpha-api', 'https://example.invalid/r1.git');
     ctx.db.prepare('INSERT INTO repositories (id, project_id, name, url) VALUES (?,?,?,?)').run('r2', pMix, 'gamma-api', 'https://example.invalid/r2.git');
+    ctx.db.prepare('INSERT INTO repositories (id, project_id, name, url) VALUES (?,?,?,?)').run('r3', pAfter, 'alpha-api', 'https://example.invalid/r3.git');
+    ctx.db.prepare('INSERT INTO repositories (id, project_id, name, url) VALUES (?,?,?,?)').run('r4', pAfter, 'gamma-api', 'https://example.invalid/r4.git');
 
     const opened = await openTreePage(ctx, { workspaceId: ws1 });
     browser = opened.browser;
@@ -1261,54 +1270,107 @@ test('SW-615 live Chromium finding reproducers: W615-F1 equal-position before-dr
     await page.locator(`#v3-workspace-tree-host [data-tree-toggle="project:${pMix}"]`).click();
     await page.waitForSelector(`#v3-workspace-tree-host [data-tree-open="repo:r1"]`, { state: 'visible', timeout: 8000 });
 
-    const mixChildKeys = [`repo:r1`, `chat:${c1}`, `chat:${c2}`, `repo:r2`];
+    const mixChildKeys = [`repo:r1`, `chat:${c1}`, `chat:${c2}`, 'repo:r2'];
     const mixChildrenInDom = async () => (await visibleTreeKeys(page)).filter((key) => mixChildKeys.includes(key));
+    const afterChildKeys = [`repo:r3`, `chat:${c3}`, `chat:${c4}`, 'repo:r4'];
+    const afterChildrenInDom = async () => (await visibleTreeKeys(page)).filter((key) => afterChildKeys.includes(key));
     assert.deepEqual(await mixChildrenInDom(), ['repo:r1', `chat:${c1}`, `chat:${c2}`, 'repo:r2'], 'fixture proves the model tie-breaks equal positions by label (repo alpha-api first)');
 
-    // W615-F1: drop repo:r2 (gamma-api) BEFORE chat:c1 (zeta chat).
+    // --- W615-F3: more -> Move -> Escape must not leave a stale menu DOM/focus -----
+    await page.locator(`#v3-workspace-tree-host [data-tree-more="project:${pMix}"]`).click();
+    await page.waitForSelector(`[data-tree-menu="project:${pMix}"]`, { state: 'visible', timeout: 5000 });
+    await page.locator(`[data-tree-menu="project:${pMix}"] [data-tree-action="move"]`).click();
+    await page.waitForSelector('[data-tree-move-dialog]', { state: 'visible', timeout: 8000 });
+    assert.equal(await page.locator('[data-tree-menu]').count(), 0, 'F3: menu DOM is cleared before the Move dialog opens');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-tree-move-dialog]', { state: 'detached', timeout: 5000 });
+    assert.equal(await page.locator('[data-tree-menu]').count(), 0, 'F3: no stale menu after Escape closes the dialog');
+    assert.equal(await focusTreeKey(page), `project:${pMix}`, 'F3: focus returns to the live row, not a stale menu item');
+    // A subsequent click must reach the tree, not an invisible menu overlay.
+    await page.locator(`#v3-workspace-tree-host [data-tree-more="project:${pMix}"]`).click();
+    await page.waitForSelector(`[data-tree-menu="project:${pMix}"]`, { state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(`[data-tree-menu="project:${pMix}"]`, { state: 'detached', timeout: 5000 });
+    assert.equal(await focusTreeKey(page), `project:${pMix}`, 'F3: the row can open its menu again after the dialog cycle');
+    t.diagnostic('W616-F3: menu DOM count 0 after Move dialog Escape; focus returns to project row and the row menu reopens');
+
+    // --- W615-F1 (before): drop repo:r2 (gamma-api) BEFORE chat:c1 (zeta chat) -----
     const from = page.locator(`#v3-workspace-tree-host [data-tree-role="tree"] [data-tree-open="repo:r2"]`);
     const to = page.locator(`#v3-workspace-tree-host [data-tree-row="chat:${c1}"]`);
-    assert.equal(await bringPairIntoView(page, from, to), true, 'F1 rows visible together');
+    assert.equal(await bringPairIntoView(page, from, to), true, 'F1 before rows visible together');
     await beginPointerDrag(page, from);
     await moveToRow(page, to, 0.1);
     await page.waitForFunction((key) => document.querySelector(`[data-tree-row="${key}"]`)?.getAttribute('data-tree-drop') === 'before', `chat:${c1}`, { timeout: 5000 });
     await page.mouse.up();
-    await page.waitForFunction(() => (document.querySelector('[data-tree-notice]')?.textContent || '').includes('Reordered'), null, { timeout: 8000 });
-    await sleep(150);
-    const afterF1 = await mixChildrenInDom();
+    await page.waitForFunction(({ pid, expected }) => {
+      const host = document.querySelector(`.wt-item[data-tree-key="project:${pid}"] > .wt-children`);
+      return host && JSON.stringify([...host.children].map((el) => el.dataset.treeKey)) === JSON.stringify(expected);
+    }, { pid: pMix, expected: ['repo:r1', 'repo:r2', `chat:${c1}`, `chat:${c2}`] }, { timeout: 8000 });
+    const afterBeforeDrop = await mixChildrenInDom();
     const snapF1 = await ctx.snapshot(windowId);
-    assert.deepEqual(afterF1, [`chat:${c1}`, 'repo:r2', 'repo:r1', `chat:${c2}`], 'W615-F1 observed: the before-drop moved row now renders AFTER the target (server agrees)');
-    assert.notDeepEqual(afterF1, ['repo:r1', 'repo:r2', `chat:${c1}`, `chat:${c2}`], 'W615-F1: this is NOT the order the before line promised');
+    assert.deepEqual(afterBeforeDrop, ['repo:r1', 'repo:r2', `chat:${c1}`, `chat:${c2}`], 'F1 before: moved repo lands exactly where the before line showed');
+    assert.deepEqual(childKeys(snapF1, `project:${pMix}`), ['repo:r1', 'repo:r2', `chat:${c1}`, `chat:${c2}`], 'F1 before: server order equals the DOM / indicator');
     assert.equal(itemByKey(snapF1, 'repo:r2').parentId, `project:${pMix}`);
-    t.diagnostic(`W615-F1: indicator before chat:${c1}; resulting project children = ${afterF1.join(', ')}`);
+    t.diagnostic(`W616-F1 before: indicator before chat:${c1}; resulting project children = ${afterBeforeDrop.join(', ')}`);
 
-    // W615-F2: drag repo:r1 (alpha-api) INTO Another Project (pOther).
+    // --- W615-F1 (after): same mixed tie set on a fresh project, drop AFTER the target -
+    await page.locator(`#v3-workspace-tree-host [data-tree-toggle="project:${pAfter}"]`).click();
+    await page.waitForSelector(`#v3-workspace-tree-host [data-tree-open="repo:r3"]`, { state: 'visible', timeout: 8000 });
+    assert.deepEqual(await afterChildrenInDom(), ['repo:r3', `chat:${c3}`, `chat:${c4}`, 'repo:r4'], 'second fixture starts as the same mixed equal-position order');
+    const afterFrom = page.locator(`#v3-workspace-tree-host [data-tree-role="tree"] [data-tree-open="repo:r4"]`);
+    const afterTo = page.locator(`#v3-workspace-tree-host [data-tree-row="chat:${c3}"]`);
+    assert.equal(await bringPairIntoView(page, afterFrom, afterTo), true, 'F1 after rows visible together');
+    await beginPointerDrag(page, afterFrom);
+    await moveToRow(page, afterTo, 0.9);
+    await page.waitForFunction((key) => document.querySelector(`[data-tree-row="${key}"]`)?.getAttribute('data-tree-drop') === 'after', `chat:${c3}`, { timeout: 5000 });
+    await page.mouse.up();
+    await page.waitForFunction(({ pid, expected }) => {
+      const host = document.querySelector(`.wt-item[data-tree-key="project:${pid}"] > .wt-children`);
+      return host && JSON.stringify([...host.children].map((el) => el.dataset.treeKey)) === JSON.stringify(expected);
+    }, { pid: pAfter, expected: ['repo:r3', `chat:${c3}`, 'repo:r4', `chat:${c4}`] }, { timeout: 8000 });
+    const afterAfterDrop = await afterChildrenInDom();
+    const snapF1After = await ctx.snapshot(windowId);
+    assert.deepEqual(afterAfterDrop, ['repo:r3', `chat:${c3}`, 'repo:r4', `chat:${c4}`], 'F1 after: moved repo lands exactly where the after line showed');
+    assert.deepEqual(childKeys(snapF1After, `project:${pAfter}`), ['repo:r3', `chat:${c3}`, 'repo:r4', `chat:${c4}`], 'F1 after: server order equals the DOM / indicator');
+    t.diagnostic(`W616-F1 after: indicator after chat:${c3}; resulting project children = ${afterAfterDrop.join(', ')}`);
+
+    // --- W615-F2: drag repo:r1 (alpha-api) INTO Other Project (pOther) must be refused -
+    const revBeforeF2 = snapF1After.revision;
+    const movesBeforeF2 = diag.moves.length;
     const repoFrom = page.locator(`#v3-workspace-tree-host [data-tree-role="tree"] [data-tree-open="repo:r1"]`);
     const otherRow = page.locator(`#v3-workspace-tree-host [data-tree-row="project:${pOther}"]`);
     assert.equal(await bringPairIntoView(page, repoFrom, otherRow), true, 'F2 rows visible together');
     await beginPointerDrag(page, repoFrom);
     await moveToRow(page, otherRow, 0.5);
-    await page.waitForFunction((key) => document.querySelector(`[data-tree-row="${key}"]`)?.getAttribute('data-tree-drop') === 'inside', `project:${pOther}`, { timeout: 5000 });
+    await page.waitForFunction((key) => document.querySelector(`[data-tree-row="${key}"]`)?.getAttribute('data-tree-drop-invalid') === 'true', `project:${pOther}`, { timeout: 5000 });
+    const invalidF2 = await page.evaluate((key) => {
+      const row = document.querySelector(`[data-tree-row="${key}"]`);
+      return { invalid: row?.getAttribute('data-tree-drop-invalid'), drop: row?.getAttribute('data-tree-drop') };
+    }, `project:${pOther}`);
+    assert.equal(invalidF2.invalid, 'true', 'F2: a foreign project shows the invalid drop outline');
+    assert.equal(invalidF2.drop, null, 'F2: no inside/before/after drop indicator is promised for a foreign project');
     await page.mouse.up();
-    await until(async () => itemByKey(await ctx.snapshot(windowId), 'repo:r1')?.parentId === `project:${pOther}`, 'repo r1 moved under Other Project');
-    await page.waitForFunction(() => (document.querySelector('[data-tree-notice]')?.textContent || '').includes('Moved'), null, { timeout: 8000 });
+    await page.waitForFunction(() => (document.querySelector('[data-tree-live]')?.textContent || '').includes('own project'), null, { timeout: 5000 });
+    const liveF2 = await liveText(page);
+    assert.ok(liveF2.includes('own project'), `F2: aria-live explains the refusal (got: ${liveF2})`);
+    assert.equal(diag.moves.length, movesBeforeF2, 'F2: no POST /workspace-tree/move was sent for the refused drop');
     const snapF2 = await ctx.snapshot(windowId);
+    assert.equal(snapF2.revision, revBeforeF2, 'F2: refused drop leaves the revision unchanged');
     const repoNode = itemByKey(snapF2, 'repo:r1');
-    assert.equal(repoNode.parentId, `project:${pOther}`, 'display placement moved to Other Project');
-    assert.equal(repoNode.projectId, pMix, 'canonical membership still says the original project');
-    assert.equal(ctx.db.prepare('SELECT project_id FROM repositories WHERE id = ?').get('r1').project_id, pMix, 'canonical repositories.project_id is unchanged');
-    // An inside drop persists the target's expansion: it must already be open.
-    assert.equal(await page.locator(`#v3-workspace-tree-host [data-tree-toggle="project:${pOther}"]`).getAttribute('aria-expanded'), 'true', 'inside drop expanded Other Project');
-    await page.waitForSelector(`#v3-workspace-tree-host [data-tree-open="repo:r1"]`, { state: 'visible', timeout: 8000 });
-    assert.ok(await page.locator(`#v3-workspace-tree-host .wt-item[data-tree-key="project:${pOther}"] .wt-children [data-tree-key="repo:r1"]`).count() >= 1, 'repo is visibly nested under Other Project');
-    // ...but opening it selects the ORIGINAL canonical project.
+    assert.equal(repoNode.parentId, `project:${pMix}`, 'F2: display placement stays under the canonical project');
+    assert.equal(repoNode.projectId, pMix, 'F2: canonical membership still says the original project');
+    assert.equal(ctx.db.prepare('SELECT project_id FROM repositories WHERE id = ?').get('r1').project_id, pMix, 'F2: canonical repositories.project_id is unchanged');
+    assert.equal(hasExpanded(snapF2, windowId, `project:${pOther}`), false, 'F2: the foreign project was not auto-expanded');
+    assert.ok(await page.locator(`#v3-workspace-tree-host .wt-item[data-tree-key="project:${pMix}"] .wt-children [data-tree-key="repo:r1"]`).count() >= 1, 'F2: repo is still visibly nested under its own project');
+    assert.equal(await focusTreeKey(page), 'repo:r1', 'F2: focus returns to the dragged repo row');
+    // Opening the repo still selects its canonical project.
     await page.locator(`#v3-workspace-tree-host [data-tree-open="repo:r1"]`).click();
     await page.waitForFunction((pid) => new URL(location.href).searchParams.get('projectId') === pid, pMix, { timeout: 10000 });
-    assert.equal(new URL(page.url()).searchParams.get('projectId'), pMix, 'clicking the repo under Other Project opens the original project');
-    t.diagnostic(`W615-F2: repo:r1 rendered under project:${pOther} but projectId=${repoNode.projectId}; click navigated to projectId=${pMix}`);
+    assert.equal(new URL(page.url()).searchParams.get('projectId'), pMix, 'F2: clicking the repo opens its canonical project');
+    t.diagnostic(`W616-F2: foreign-project drop invalid; live="${liveF2.replace(/\s+/g, ' ').trim()}"; parentId=${repoNode.parentId}; projectId=${repoNode.projectId}; 0 move POSTs; route projectId=${pMix}`);
 
-    assert.deepEqual(diag.pageErrors, [], 'no page errors in the finding reproducers');
-    assert.deepEqual(diag.treeFailures, [], 'no workspace-tree HTTP failures in the finding reproducers');
+    assert.deepEqual(diag.pageErrors, [], 'no page errors in the W615-finding regression journey');
+    assert.deepEqual(diag.treeFailures, [], 'no workspace-tree HTTP failures in the W615-finding regression journey');
   } finally {
     try { await browser?.close(); } catch { /* best effort */ }
     await ctx.close();

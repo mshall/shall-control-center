@@ -27,15 +27,15 @@
   ],
   "underTest": {
     "runtimeBuildInfoSha256": "f1ab1e3e312ddaebdd54a4fdebd0a871d4a3c5b6a017536851a5757bebb267a9",
-    "releaseProvenanceAdapterSha256": "bf4b6f56bc5a2ea04c9e9347b01fc07e524a956997fb593349fec6e592d3cc21",
-    "releaseRouteSha256": "b7ad9b10978bbbb13fb51aa8a790c159069ce9340aa19fa9f3788613e0c6230b",
-    "appJsSha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-    "appJsBytes": 1001927,
-    "appJsLines": 16276,
-    "releaseProvenanceCoreSha256": "b279b6637c5cdd8a23242373a9ec0df7e7ddb5deae82b1b8b763a5a47261ba17",
-    "w549TestSha256": "e95eee68f39ee98644837e1147438ffc250a85e353f4adc1e3435f1f278238a5",
+    "releaseProvenanceAdapterSha256": "6b4785d19263f76307c3115db6557637e352d0f1a72f513eff98f0325ac09b2f",
+    "releaseRouteSha256": "1a256ce52921164cb062bcae352bb6da477eba481304476e1fdb314a5a447bd7",
+    "appJsSha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+    "appJsBytes": 1003917,
+    "appJsLines": 16284,
+    "releaseProvenanceCoreSha256": "c1e6acb265d8ddf93314ddb953378ace80409c714f3fe96b13e44f412cee88d8",
+    "w549TestSha256": "51d04c86cd4804f52a64bbc71318cc64070718cb5b89ec394e9f52cb10d3d36e",
     "w549DocSha256": "2de513580cce78f2586630c3025d8976fb9cecaaf0529030c26f442d24a30784",
-    "thisValidationTestSha256": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f",
+    "thisValidationTestSha256": "a513176508b6565f45f604cfbb6484b4abeb08c068625c272bfd641bd55227ca",
     "thisValidationDocSha256": "0136741f34b1ad9f75c62709f24c339bf20b6a28353b9a4755482d9dfaaac92f",
     "preFixAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
     "preFixRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
@@ -381,5 +381,76 @@
     "verdictChanged": false,
     "sourceEdits": 0,
     "doc": "docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md"
+  },
+  "provenanceRefreshW617": {
+    "task": "SW-617/R05",
+    "worker": "w617-final-pins",
+    "branch": "swarm/v7-final-current-validation-pins-0c113267",
+    "worktree": ".worktrees/worker-617-final-pins",
+    "baseCommit": "0c1132672cf3bb7d52c791faf2522634a043c44a",
+    "refreshedAt": "2026-12-23T14:24:00Z",
+    "cause": "SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614's Help v1.4.3 sync changed app.js to 1003465 bytes / 16284 lines; later legitimate merges after W601 also changed releaseProvenanceAdapter.js, releaseRoute.js, releaseProvenance.js, the W549 test and this validation test. The snapshot is refreshed to current bytes/SHA-256.",
+    "method": "Refreshed the underTest SHA-256 values to current bytes, appJsBytes 1001927→1003465, appJsLines 16276→16284, and added provenanceRefreshW617. The 14 validation tests, findings (W554-F1 Low, W554-F2 Low, W554-O1 Info), checks, counts and verdict are unchanged; sourceEdits 0.",
+    "changedUnderTestHashes": [
+      {
+        "field": "releaseProvenanceAdapterSha256",
+        "path": "apps/local-runtime/src/releaseProvenanceAdapter.js",
+        "before": "bf4b6f56bc5a2ea04c9e9347b01fc07e524a956997fb593349fec6e592d3cc21",
+        "after": "6b4785d19263f76307c3115db6557637e352d0f1a72f513eff98f0325ac09b2f"
+      },
+      {
+        "field": "releaseRouteSha256",
+        "path": "apps/local-runtime/src/releaseRoute.js",
+        "before": "b7ad9b10978bbbb13fb51aa8a790c159069ce9340aa19fa9f3788613e0c6230b",
+        "after": "1a256ce52921164cb062bcae352bb6da477eba481304476e1fdb314a5a447bd7"
+      },
+      {
+        "field": "appJsSha256",
+        "path": "apps/local-runtime/src/app.js",
+        "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
+        "after": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+        "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
+      },
+      {
+        "field": "releaseProvenanceCoreSha256",
+        "path": "packages/shall-product/src/releaseProvenance.js",
+        "before": "b279b6637c5cdd8a23242373a9ec0df7e7ddb5deae82b1b8b763a5a47261ba17",
+        "after": "c1e6acb265d8ddf93314ddb953378ace80409c714f3fe96b13e44f412cee88d8"
+      },
+      {
+        "field": "w549TestSha256",
+        "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
+        "before": "e95eee68f39ee98644837e1147438ffc250a85e353f4adc1e3435f1f278238a5",
+        "after": "51d04c86cd4804f52a64bbc71318cc64070718cb5b89ec394e9f52cb10d3d36e"
+      },
+      {
+        "field": "thisValidationTestSha256",
+        "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
+        "before": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f",
+        "after": "a513176508b6565f45f604cfbb6484b4abeb08c068625c272bfd641bd55227ca",
+        "priorAfterAtW617": "71b8079d33728ee2547a214e5d09aa979459ba3c4396715c543aaa30a63b4bcc"
+      }
+    ],
+    "appJsBytesBefore": 1001927,
+    "appJsBytesAfter": 1003465,
+    "appJsLines": 16284,
+    "testsUnchanged": true,
+    "findingsChanged": false,
+    "countsChanged": false,
+    "verdictChanged": false,
+    "sourceEdits": 0,
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
+    "reconciledByW627": {
+      "by": "w627-pwr-live-help-pins",
+      "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+      "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+      "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+      "baseCommit": "5f847405",
+      "reason": "Re-pinned the current W617 underTest snapshot after w620 (app.js 1003465→1003917 bytes, same 16284 lines; validation test changed) and an already-stale releaseProvenanceCore hash. Findings, counts and verdict unchanged.",
+      "changedFields": [
+        "appJsSha256",
+        "thisValidationTestSha256"
+      ]
+    }
   }
 }

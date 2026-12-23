@@ -16,6 +16,11 @@ function fakeHome() {
   mkdirSync(join(home, '.local', 'bin'), { recursive: true });
   writeFileSync(join(home, '.local', 'bin', 'claude'), '#!/bin/sh\nexit 0\n');
   chmodSync(join(home, '.local', 'bin', 'claude'), 0o755);
+  // DeepSeek is detected from its documented `dsh` binary on every platform.
+  // The .app bundle fixture remains for macOS plutil coverage, but the binary
+  // keeps discovery deterministic on hosts without macOS tools.
+  writeFileSync(join(home, '.local', 'bin', 'dsh'), '#!/bin/sh\nexit 0\n');
+  chmodSync(join(home, '.local', 'bin', 'dsh'), 0o755);
   const toolDir = join(home, 'Library', 'Application Support', 'shall-control-center', 'tools', 'ollama');
   mkdirSync(toolDir, { recursive: true });
   writeFileSync(join(toolDir, 'ollama'), '#!/bin/sh\nexit 0\n');
@@ -27,6 +32,7 @@ function fakeHome() {
 }
 
 function fakeRun(cmd, args) {
+  if (cmd.endsWith('/dsh')) return { ok: true, stdout: '0.3.0-rc.3', stderr: '', exitCode: 0 };
   if (cmd.endsWith('/claude')) {
     if (args[0] === '--version') return { ok: true, stdout: '2.1.0 (Claude Code)', stderr: '', exitCode: 0 };
     if (args[0] === 'auth') return { ok: true, stdout: '{"loggedIn":true}', stderr: '', exitCode: 0 };

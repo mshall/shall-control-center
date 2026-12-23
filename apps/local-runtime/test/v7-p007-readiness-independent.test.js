@@ -402,7 +402,7 @@ async function reserveLoopbackPort() {
 // 1. REAL-HOST baseline — no injected facts: OS-derived report, classification,
 //    fail-closed defaults, recheck shape, no fabricated readiness.
 // ===========================================================================
-test('SW-373 independent: default createApp on real OS host facts — no fabricated facts, classified availability, fail-closed readiness', { timeout: 120_000 }, async () => {
+test('SW-373 independent: default createApp on real OS host facts — no fabricated facts, classified availability, fail-closed readiness', { timeout: 120_000, skip: process.platform !== 'darwin' && 'macOS-only real host-facts probe; Linux CI uses synthetic fixtures' }, async () => {
   const ctx = makeRuntime();
   try {
     const bootStateRow = ctx.runtime.db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get('v7.runtime.state.v1');
@@ -596,7 +596,7 @@ test('SW-373 independent: default createApp on real OS host facts — no fabrica
 //    between reads; everything else stays real. An injected v7Now clock makes
 //    the TTL boundary and the true sample age deterministic.
 // ===========================================================================
-test('SW-373 independent finding F1 (fixed SW-401): live host facts refresh after the 5 s TTL; observedAt is the real sample time, not the read clock; probe failure fails closed', { timeout: 120_000 }, async () => {
+test('SW-373 independent finding F1 (fixed SW-401): live host facts refresh after the 5 s TTL; observedAt is the real sample time, not the read clock; probe failure fails closed', { timeout: 120_000, skip: process.platform !== 'darwin' && 'macOS-only real host-facts probe; Linux CI uses synthetic fixtures' }, async () => {
   const originalStatfs = fs.statfsSync;
   const bootBlocks = 800_000_000; const bootAvail = 400_000_000;
   const changedBlocks = 900_000_000; const changedAvail = 100_000_000;
