@@ -1,0 +1,381 @@
+{
+  "schema": "shall.v7.p010ReleaseProvenanceRuntimeValidation.v1",
+  "kind": "v7-p010-release-provenance-runtime-validation",
+  "title": "V7.1 P0-10 release provenance independent runtime validation (SW-378/P0-10/R01) — real owner update routes, temp runtime/SQLite/dataDir + gated loopback IdP; release provenance is not runtime-wired",
+  "task": "SW-378/P0-10/R01",
+  "generatedAt": "2026-12-23T01:55:05Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "branch": "swarm/v7-p010-release-provenance-validation",
+  "baseCommit": "b4810f83ca3b9592e82ff4715a53a5615c0dad27",
+  "baseCommitShort": "b4810f8",
+  "worktree": ".worktrees/worker-378-release-validation",
+  "timeline": "tree-5b69afa374319480",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "verdict": "PARTIAL — 11/11 new independent runtime tests pass; content-update route refusals and honest runtime facts pass, but release provenance is not wired to any runtime route and the content updater has no signature/provenance gate (W378-G1..G4 open gaps). No source edits.",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED_PARTIAL",
+  "sourceEditsByValidation": 0,
+  "scopeFilesAdded": [
+    "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
+    "docs/implementation/workstreams/v7-p010-release-provenance-runtime.md",
+    "reports/evidence/v7-p010-release-provenance-runtime-2026-12-23.json"
+  ],
+  "notModified": "Only the three new files are committed. No source/package/migration/UI/lockfile/shared evidence/app file changed. Full-suite timestamp side effect on reports/evidence/v64-app-bundle-updater-2026-12-22.json was reverted with git checkout --.",
+  "harness": {
+    "sqlite": "fresh temp SQLite FILE through all 67 migrations (schema_migrations.c=67 asserted), temp dataDir",
+    "app": "createApp on each fresh runtime; autoStartScheduler:false; v7HostResourceFacts:()=>({}); authTestIdp provider",
+    "identity": "gated startLoopbackTestIdentityProvider on a random 127.0.0.1 port; verified owner (linkIdentity+signIn); second verified non-owner created in the same tenant plus org/workspace rows, linked identity, signIn test_user=1; signed-out client for 401 checks",
+    "routes": "real owner /api/v1/updates/{status,check,preview,apply,rollback,channel}; GET /api/v1/health, /api/v1/runtime/diagnostics, /api/v1/v7/readiness, /api/v1/auth/status",
+    "updateFixtures": "temp SHALL_UPDATE_ROOT initialized with real initializeInstall 1.0.0/stable; temp SHALL_UPDATE_SOURCE_DIR with synthetic manifest.json + .js content only",
+    "network": "only loopback test IdP; global fetch trapped (throws) during update routes and asserted 0 calls; engine imports no node:http|https|net|dgram|child_process and never calls fetch(",
+    "synthetic": "all bytes/paths/ids are synthetic; no real installed app, owner data, provider, model, codesign, notarytool, Gatekeeper or secret touched",
+    "cleanup": "temp dirs removed; scheduler stopped; DB closed; IdP closed; env restored"
+  },
+  "criteria": [
+    {
+      "id": "C01",
+      "criterion": "temp runtime / temp SQLite through all 67 migrations / temp dataDir / gated loopback IdP owner + real signed-in non-owner",
+      "test": "C01/C02, C12",
+      "result": "PASS",
+      "evidence": "schema_migrations.c=67 asserted; two real IdP sessions; temp dirs removed"
+    },
+    {
+      "id": "C02",
+      "criterion": "current runtime facts honest: health version equals package and CLI, diagnostics runtime_version pass + 67 migrations + bundle untested for source, readiness effective flags all false with source=runtime, no signature/notarization/Developer ID claim for dev",
+      "test": "C01/C02",
+      "result": "PASS",
+      "evidence": "health 0.1.0; diagnostics check details; statusByFlag and provenance[].effectiveValue; diagnostics text has no notarized/developerId"
+    },
+    {
+      "id": "C03",
+      "criterion": "releaseProvenance fed only route-observable facts is Unknown, leaves build/commit/channel/artifact/packageManifest/signing unknown, never Verified; no runtime wiring",
+      "test": "C01/C02",
+      "result": "PASS",
+      "evidence": "candidate_incomplete fields build,commit,channel,artifactSha256,packageManifest.sha256,signing; signing_state_unknown; app.js contains no releaseProvenance/sourceToBuildManifest reference"
+    },
+    {
+      "id": "C04",
+      "criterion": "update check is a local synthetic manifest + artifact only; zero fetch during check/preview/apply/rollback; engine imports no network/child_process module and never calls fetch(",
+      "test": "C03/C04, C05 static",
+      "result": "PASS",
+      "evidence": "trapped global fetch calls=0; static import/call regex assertions"
+    },
+    {
+      "id": "C05",
+      "criterion": "up-to-date check is a genuine no-op",
+      "test": "C03/C04",
+      "result": "PASS",
+      "evidence": "no_change/same, available:false, no staged candidates, install.json and app tree unchanged, no consent/backup, revision 0, only check-rejected audit entry"
+    },
+    {
+      "id": "C06",
+      "criterion": "check -> preview -> explicit consent apply -> confirm rollback works on a synthetic content root; owner data survives, confirmation required, consent one-time/required",
+      "test": "C05",
+      "result": "PASS",
+      "evidence": "revision 0->1->2; backupId; dataPreserved; appliedFiles lib/feature.js; owner data sha unchanged; second rollback no_backup; tokenless apply consent_required/consent_invalid"
+    },
+    {
+      "id": "C07",
+      "criterion": "rollback refuses without confirm, across a data-schema change, and on a tampered backup",
+      "test": "C05b",
+      "result": "PASS",
+      "evidence": "rollback_confirmation_required; incompatible_downgrade; backup_corrupt; version/data intact"
+    },
+    {
+      "id": "C08",
+      "criterion": "macOS app-bundle refusal at status, preview before consent, and apply after a valid consent",
+      "test": "C06",
+      "result": "PASS",
+      "evidence": "unsupported_app_bundle; scope managed_app_tree; reason info_plist; path Contents/Info.plist; requiredCapability signed_app_bundle_updater; consent null; no tree/install/data change"
+    },
+    {
+      "id": "C09",
+      "criterion": "tampered synthetic artifact refused at check, preview and apply",
+      "test": "C07",
+      "result": "PASS",
+      "evidence": "check/preview artifact_sha256_mismatch with same-size payload; apply candidate_integrity_failed cause artifact_sha256_mismatch; no revision/backup/app mutation"
+    },
+    {
+      "id": "C10",
+      "criterion": "wrong-channel refusal + stable/development isolation + channel-switch consent invalidation",
+      "test": "C08",
+      "result": "PASS",
+      "evidence": "channel_mismatch; per-channel stagedCandidates; old token consent_required after switch; development candidate only in development bucket"
+    },
+    {
+      "id": "C11",
+      "criterion": "releaseProvenance evaluator: unsigned Blocked; ad-hoc Limited; cross-signed installed/running and receipt candidate Mismatched on signing; stale observation/receipt Unknown; receipt predating build Mismatched; manifest signing field rejected",
+      "test": "C09/C10/C11",
+      "result": "PASS",
+      "evidence": "signing_unsigned; signing_ad_hoc; installed_running_mismatch fields includes signing; observation_stale; test_receipt_stale; test_receipt_predates_candidate; manifest_schema_invalid unexpected field signing"
+    },
+    {
+      "id": "C12",
+      "criterion": "evaluator channel plan refuses wrong placement and available cross-channel change; beta is channel_unsupported while update engine accepts it",
+      "test": "C08b",
+      "result": "PASS",
+      "evidence": "bundle_id_channel_mismatch/profile_channel_mismatch/port_channel_mismatch; available_channel_mismatch; channel_unsupported for beta"
+    },
+    {
+      "id": "C13",
+      "criterion": "all six update routes owner-only: signed-out 401, real signed-in non-owner 403 authz/route-not-wired, owner reaches handler; non-owner cannot read/stage/switch/rollback",
+      "test": "C12",
+      "result": "PASS",
+      "evidence": "401 for all six anonymous; 403 code authz/route-not-wired for all six non-owner; owner 503 without root (honest handler) and 200 with root; non-owner state unchanged"
+    },
+    {
+      "id": "C14",
+      "criterion": "source-to-build manifest from real checkout facts stays blocked; unknown signing never upgraded; ad-hoc overclaim blocked",
+      "test": "C13",
+      "result": "PASS",
+      "evidence": "releaseGate blocked; blocks artifact_missing + signing_state_unknown; releaseReady false; signing booleans null; signing_overclaim blocked"
+    },
+    {
+      "id": "C15",
+      "criterion": "focused + related + full suite + secret scan",
+      "test": "commands in section 6",
+      "result": "PASS",
+      "evidence": "11/11 new; 124 pass/2 opt-in skipped related; 3761 tests 3702 pass 59 skipped full exit 0; secret scan 1653 files 0 findings"
+    }
+  ],
+  "findings": [
+    {
+      "id": "W378-G1",
+      "severity": "High",
+      "status": "OPEN_GAP",
+      "title": "release provenance is not wired to any runtime route",
+      "observation": "app.js has no releaseProvenance/evaluateReleaseProvenance/sourceToBuildManifest reference and exposes no owner release-provenance route. health only has app/version/dataProfile/time; runtime diagnostics has no signing/notarized/Developer ID fields and reports bundle untested for a source checkout; v7 readiness only carries effective flags and sources. No installed/running/available/tested record, test receipt or Dock pin is collected.",
+      "evidence": "C01/C02 route-fed evaluator=Unknown leaves build,commit,channel,artifactSha256,packageManifest.sha256,signing unknown; diagnostics bundle=untested; static app.js check false for releaseProvenance/sourceToBuildManifest",
+      "impact": "About/Diagnostics cannot show an honest runtime-observed installed/running build/commit/channel/artifact hash/signing/notarized state, and releaseProvenance cannot be Verified from runtime facts. P0-10 is not runtime-complete.",
+      "nextStep": "Add a read-only observer mapping real runtime/package evidence to the four records and receipt without fabricating missing fields, then expose it behind the owner gate."
+    },
+    {
+      "id": "W378-G2",
+      "severity": "High",
+      "status": "OPEN_GAP",
+      "title": "update routes have no signature/notarization/provenance gate",
+      "observation": "The update manifest schema rejects a signing field (manifest_schema_invalid), so a signing claim cannot be expressed. The content updater accepts a plain synthetic candidate through check->preview->apply. Refusals for unsigned/cross-signing/stale provenance exist only in the pure releaseProvenance evaluator. The app-bundle guard is real but narrow: this updater cannot verify or re-sign an app bundle (signed_app_bundle_updater required).",
+      "evidence": "C09/C10/C11 manifest validation with signing -> manifest_schema_invalid; C05 successful apply of an unsigned synthetic content candidate; C06 unsupported_app_bundle refusal text/code",
+      "impact": "stage/apply/rollback refusal for unsigned/cross-signing/stale provenance is not a route-level capability. The update routes validate content integrity/channel/consent/gates, not authenticity.",
+      "nextStep": "Decide the boundary explicitly: add signed-provenance verification with Developer ID identity + notarization for app-bundle-grade updates, or keep the plain-content updater and state that provenance is not enforced there."
+    },
+    {
+      "id": "W378-G3",
+      "severity": "Medium",
+      "status": "OPEN_GAP",
+      "title": "signing model has no signer identity (team/certificate)",
+      "observation": "releaseProvenance normalizes signing to kind/developerId:boolean/notarized:boolean/verified:boolean only. Extra teamIdentifier is ignored; two records with TEAM-A vs TEAM-B both evaluate Verified. Cross-signing is detectable only when kind/booleans differ. Windows Authenticode is not modelled.",
+      "evidence": "C09/C10/C11: Object.keys(roles.installed.signing) == developerId,kind,notarized,verified; teamA/teamB both Verified",
+      "impact": "Two different Developer ID teams signing equivalent developer-id builds cannot be distinguished; cross-signing protection is limited to coarse boolean/kind mismatch.",
+      "nextStep": "Carry a verified certificate/Developer ID team identity (and Windows signer identity when relevant) in the attestation and compare exact signer identity."
+    },
+    {
+      "id": "W378-G4",
+      "severity": "Medium",
+      "status": "OPEN_GAP",
+      "title": "no runtime build/commit/channel/artifact observation; stale-build risk; beta channel mismatch",
+      "observation": "health/diagnostics report version 0.1.0 only (package.json/CLI VERSION). No commit/build id/artifact sha256/package manifest sha256/channel/builtAt/observedAt is exposed. A rebuilt binary with the same version is indistinguishable. The update engine and update center accept stable|beta|development, but releaseProvenance models only stable|development; a beta candidate is channel_unsupported (Mismatched).",
+      "evidence": "C01/C02 missing identity fields build,commit,channel,artifactSha256,packageManifest.sha256; C08b beta assertion; updateCenter UPDATE_CENTER_CHANNELS includes beta",
+      "impact": "Installed/running identity cannot be proven from runtime facts and a stale same-version build cannot be detected; beta cannot be provenance-evaluated.",
+      "nextStep": "Expose build/commit/channel/artifact facts from build/package metadata, and reconcile the beta channel vocabulary with the provenance model before claiming coverage."
+    },
+    {
+      "id": "W378-G5",
+      "severity": "Low",
+      "status": "LIMIT",
+      "title": "validation is fixture-level; no real installed candidate or packaged UI smoke",
+      "observation": "Real health version is 0.1.0 while the temp managed update root is a synthetic 1.0.0. No real installed app/candidate/artifact exists; no packaged UI smoke, real codesign/notarytool/Gatekeeper, real installer/migration or real app-bundle update ran. The update engine is a plain content-file updater; it explicitly cannot update/re-sign an app bundle.",
+      "evidence": "Harness uses temp root from initializeInstall + synthetic candidate source; C13 sparse manifest is blocked artifact_missing; app-bundle refusal messages",
+      "impact": "These are content-updater contract tests, not a release qualification or GO. R01 candidate freeze, real signed/notarized artifacts, Windows host and independent packaged smoke remain outstanding.",
+      "nextStep": "Run the candidate-freeze and real packaged UI/signing/Windows qualification outside this fixture validation."
+    },
+    {
+      "id": "W378-G6",
+      "severity": "Info",
+      "status": "FACT",
+      "title": "dev source run reports its limits honestly and makes no signature claim",
+      "observation": "Diagnostics bundle check is untested (a source checkout cannot prove installed bundle resources); the diagnostics/health payload has no notarized or developerId claim; the evaluator leaves signing Unknown (signing_state_unknown); source-to-build manifest signing_state_unknown is a block and ad-hoc overclaim is rejected.",
+      "evidence": "C01/C02; C13",
+      "impact": "Positive honesty fact, not a defect: no false signature/notarization or Verified claim for the dev checkout.",
+      "nextStep": "Preserve this behavior when wiring provenance; do not default signing to developer-id or verified."
+    }
+  ],
+  "facts": [
+    {
+      "fact": "app name / running version",
+      "observed": "Shall Control Center / 0.1.0",
+      "source": "GET /api/v1/health app,version; equals root package.json version and scripts/shall.mjs VERSION",
+      "status": "ROUTE_FACT"
+    },
+    {
+      "fact": "runtime/package version check",
+      "observed": "pass; observedRuntime=observedPackage=0.1.0",
+      "source": "GET /api/v1/runtime/diagnostics checks.runtime_version.details",
+      "status": "ROUTE_FACT"
+    },
+    {
+      "fact": "temp SQLite migrations",
+      "observed": "67; integrity ok",
+      "source": "SELECT COUNT(*) FROM schema_migrations plus diagnostics database.details.migrations=67",
+      "status": "ROUTE_FACT"
+    },
+    {
+      "fact": "bundle / installed resources",
+      "observed": "untested: a source checkout cannot prove installed bundle resources",
+      "source": "GET /api/v1/runtime/diagnostics checks.bundle",
+      "status": "ROUTE_FACT_GAP"
+    },
+    {
+      "fact": "effective flags",
+      "observed": "6 flags all false, source runtime, observedAt/capturedAt present",
+      "source": "GET /api/v1/v7/readiness statusByFlag + provenance[].effectiveValue/source",
+      "status": "ROUTE_FACT"
+    },
+    {
+      "fact": "signing / Developer ID / notarization",
+      "observed": "not observed, not claimed; evaluator signing_state_unknown",
+      "source": "GET /api/v1/runtime/diagnostics absence of notarized/developerId; evaluator result",
+      "status": "GAP"
+    },
+    {
+      "fact": "build / commit / tree",
+      "observed": "not exposed by any route; git rev-parse HEAD b4810f83... read only for C14 source-to-build manifest",
+      "source": "checkout git (C14); not a runtime-attested running build",
+      "status": "GAP"
+    },
+    {
+      "fact": "channel",
+      "observed": "not exposed by health/diagnostics; RELEASE_CHANNEL_PLAN stable 3995/com.shall.controlcenter.personal/shall-control-center vs development 3996/com.shall.controlcenter.dev/shall-control-center-dev; source default resolveKeychainChannel is the stable profile id",
+      "source": "RELEASE_CHANNEL_PLAN + resolveKeychainChannel; temp update root status reports only its own channel",
+      "status": "GAP_RUNTIME_CHANNEL"
+    },
+    {
+      "fact": "artifact / package manifest hashes",
+      "observed": "not available for a source checkout; no packaged artifact/manifest/installed candidate",
+      "source": "no route; C13 manifest blocked artifact_missing",
+      "status": "GAP"
+    },
+    {
+      "fact": "current app update root",
+      "observed": "none by default -> 503 update_root_not_configured; with temp SHALL_UPDATE_ROOT: synthetic version 1.0.0, channel stable, autoInstall false (not app 0.1.0)",
+      "source": "GET /api/v1/updates/status",
+      "status": "FIXTURE_FACT"
+    },
+    {
+      "fact": "candidate/artifact bytes sha256",
+      "observed": "synthetic manifest.json + payload/feature.js under temp SHALL_UPDATE_SOURCE_DIR; sha256 over test bytes",
+      "source": "C03/C05/C07 candidate fixture; response candidateId/manifestDigest",
+      "status": "FIXTURE_FACT"
+    },
+    {
+      "fact": "app-bundle safety",
+      "observed": "unsupported_app_bundle; scope managed_app_tree; reason info_plist; path Contents/Info.plist; requiredCapability signed_app_bundle_updater; consent null",
+      "source": "GET status.appBundleSafety, POST preview/apply on temp bundle marker",
+      "status": "ROUTE_FACT"
+    },
+    {
+      "fact": "tamper / wrong channel / rollback refusals",
+      "observed": "artifact_sha256_mismatch; candidate_integrity_failed cause artifact_sha256_mismatch; channel_mismatch; rollback_confirmation_required; incompatible_downgrade; backup_corrupt",
+      "source": "real update routes",
+      "status": "ROUTE_FACT"
+    },
+    {
+      "fact": "owner-only auth",
+      "observed": "signed-out 401 all six; signed-in non-owner 403 authz/route-not-wired all six; owner 503 no root / 200 with temp root",
+      "source": "real loopback IdP sessions + real auth gate",
+      "status": "ROUTE_FACT"
+    },
+    {
+      "fact": "source-to-build release gate",
+      "observed": "blocked; artifact_missing, signing_state_unknown; validation releaseReady false; ad-hoc overclaim blocked signing_overclaim",
+      "source": "assembleSourceToBuildManifest / validateSourceToBuildManifest with git/package facts",
+      "status": "PURE_FACT_NOT_RELEASE_READY"
+    }
+  ],
+  "wiring": {
+    "releaseProvenanceInAppJs": false,
+    "evaluateReleaseProvenanceInAppJs": false,
+    "sourceToBuildManifestInAppJs": false,
+    "ownerReleaseProvenanceRoute": null,
+    "note": "app.js text checked statically; no /api/v1 route name carries provenance/release identity (unrelated worktree/lease/budget release endpoints only). Pure module docs say NOT WIRED."
+  },
+  "testResults": {
+    "newFile": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "related": {
+      "command": "node --test --test-reporter=spec packages/shall-product/test/releaseProvenance.test.js packages/shall-product/test/sourceToBuildManifest.test.js apps/local-runtime/test/v64-updates.test.js apps/local-runtime/test/v64-updates-apply-e2e.test.js apps/local-runtime/test/v64-update-center-ui.test.js apps/local-runtime/test/v64-channel-isolation.test.js apps/local-runtime/test/v64-appbundle-refuse.test.js apps/local-runtime/test/v64-bundle-status.test.js",
+      "tests": 126,
+      "pass": 124,
+      "fail": 0,
+      "skipped": 2,
+      "exitCode": 0,
+      "skippedNames": [
+        "V6.4 Stable + Development staged apps run side by side... (SHALL_V64_CHANNEL_ISOLATION=1 opt-in)",
+        "V6.4 §8 updates apply + rollback E2E ... (SHALL_V64_UPDATES_E2E=1 opt-in)"
+      ]
+    },
+    "full": {
+      "command": "npm test",
+      "workspaceSummaries": 26,
+      "tests": 3761,
+      "pass": 3702,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 59,
+      "exitCode": 0
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "files": 1653,
+      "findings": 0,
+      "exitCode": 0
+    }
+  },
+  "commands": [
+    {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
+      "exitCode": 0,
+      "summary": "11 tests, 11 pass, 0 fail, 0 skipped"
+    },
+    {
+      "command": "node --test --test-reporter=spec <8 related releaseProvenance/sourceToBuildManifest/update-center/update-engine/channel/app-bundle test files>",
+      "exitCode": 0,
+      "summary": "126 tests, 124 pass, 0 fail, 2 opt-in skipped"
+    },
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "summary": "26 workspace summaries, 3761 tests, 3702 pass, 0 fail, 59 skipped, 0 cancelled"
+    },
+    {
+      "command": "npm run secret-scan",
+      "exitCode": 0,
+      "summary": "secret scan passed: 1653 tracked text files, 0 findings (current tree only)"
+    }
+  ],
+  "limits": [
+    "Release provenance is NOT wired: no runtime observer/route; About/Diagnostics cannot help this base claim P0-10 completeness.",
+    "Attestations are trusted as supplied; no real codesign/notarytool/Gatekeeper artifact hashing/process/Dock inspection happened. Signing identity is boolean-only (no team/certificate check); Windows Authenticode not modelled.",
+    "No real installed candidate/app bundle: update engine is a plain content updater that cannot update or re-sign an app bundle (unsupported_app_bundle; signed_app_bundle_updater required). The temp update root is synthetic 1.0.0, not the app's 0.1.0.",
+    "Two opt-in live E2E suites (Chromium updates E2E; two-channel packaged app isolation E2E) were skipped by their documented env gates and are not claimed as passing.",
+    "No real network except the loopback IdP; update route fetch calls are trapped and 0. No real signing/notarization/installed app/owner profile/secret touched.",
+    "Build staleness cannot be detected: 0.1.0 has no commit/build/artifact link; a same-version rebuild is indistinguishable; diagnostics bundle=untested for a source checkout.",
+    "Verified is a pure evaluator result for supplied attestations, not independent review, not packaged UI smoke and not a release GO; P0-10/R01 real candidate freeze and release qualification remain outstanding."
+  ],
+  "realTouches": {
+    "realNetwork": false,
+    "realSigning": false,
+    "realNotarization": false,
+    "installedApp": false,
+    "ownerProfile": false,
+    "realSecrets": false,
+    "loopbackIdpOnly": true
+  }
+}
