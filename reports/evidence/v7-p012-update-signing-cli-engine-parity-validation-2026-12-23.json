@@ -1,0 +1,376 @@
+{
+  "schema": "shall-workstream-validation-evidence/v1",
+  "task": "SW-571/P0-10/W378-G2/R05",
+  "kind": "independent_validation_only",
+  "status": "PASS",
+  "verdict": {
+    "label": "VALIDATION_ONLY · INDEPENDENT_FIXTURE_TESTED · PASS",
+    "w378_g2_cli_direct_parity": "validated_at_fixture_tested_boundary",
+    "new_actionable_findings": 0,
+    "source_edits": 0,
+    "go_claimed": false,
+    "notes": "W378-G2 remains without a production trusted key, signed release, codesign/notarization/Authenticode, certificate chain/revocation/TSA or releaseProvenance integration; ledger/matrix update is for the Lead/integrator."
+  },
+  "repo": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter",
+  "worktree": ".worktrees/worker-571-update-cli-audit",
+  "branch": "swarm/v7-p012-update-signing-cli-engine-parity-validation",
+  "base_and_validated_commit": "0065c24ed6422d9aae968ced83c83e1481faa624",
+  "implementing_change": "e88cc8ea",
+  "pre_fix_commit": "d1a4d5c3d9efb6e1134d1c856c86f0efb498931a",
+  "as_of": "2026-12-23T15:22:06+04:00",
+  "new_files": [
+    {
+      "path": "apps/local-runtime/test/v7-p012-update-signing-cli-engine-parity-validation.test.js",
+      "sha256": "d8376f51391b1231ef4da581c5078352de284d4161bc388962b782ddb315754b",
+      "lines": 1174,
+      "bytes": 66270
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-p012-update-signing-cli-engine-parity-validation.md",
+      "sha256": "186e97a83bee0237fa6ffb5807e0239138910f2d8aa3664c96a19a01b49bdfe8",
+      "lines": 92,
+      "bytes": 17888
+    },
+    {
+      "path": "reports/evidence/v7-p012-update-signing-cli-engine-parity-validation-2026-12-23.json",
+      "sha256": null,
+      "lines": null,
+      "bytes": null,
+      "note": "self-referential hash omitted; this evidence file is the third new file"
+    }
+  ],
+  "reviewed_sources": [
+    {
+      "path": "scripts/shall-updates.mjs",
+      "sha256": "aa7560974d130fa770813d9fe6c35ff0c76a20b56fe68a3073c0794af26ce3b4",
+      "lines": 1620
+    },
+    {
+      "path": "apps/local-runtime/src/updateSigningGate.js",
+      "sha256": "f6b6315ae19aeb1d210aeb6b6240bb7224093fd844c09667b8c2d62619b79f3c",
+      "lines": 296
+    },
+    {
+      "path": "apps/local-runtime/src/app.js",
+      "sha256": "29c4287ba3369a66b0f0321571b029fefdd4662086de1261d3aece30a4379e3c",
+      "lines": 16276
+    },
+    {
+      "path": "packages/shall-product/src/updateSigning.js",
+      "sha256": "00a444d583dd015bcec100586c94cc03bfd26565f2e8ea28233dd9a2ee79f0c9",
+      "lines": 220
+    },
+    {
+      "path": "apps/local-runtime/test/v7-p012-update-signing-cli-engine-parity.test.js",
+      "sha256": "d6ca679f643c849ba98bd2d0ebeb2a8fa0c2a06184d79d70a8d87edac5e5afed",
+      "lines": 593
+    },
+    {
+      "path": "apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js",
+      "sha256": "e7c51829c0e834216651545f5bd74b813e04d19365fa1aa677c91e339ff3c8f5",
+      "lines": 1212
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-p012-update-signing-cli-engine-parity.md",
+      "sha256": "f41e601d9a8eb2b9bb9cb68cc25e9ec66ede8a8707cfc0cfde158ee7019bd83b",
+      "lines": 87
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-p012-update-signing-gate-validation.md",
+      "sha256": "abb19cd6702736236fd560c916d45fe305b48a8b430fbc769805fd18de95fbc3",
+      "lines": 151
+    }
+  ],
+  "test_runs": {
+    "independent_suite": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p012-update-signing-cli-engine-parity-validation.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exit_code": 0,
+      "duration_ms_approx": 3071
+    },
+    "targeted_regression_group": {
+      "command": "node --test --test-reporter=spec <16 keychain-free files: independent suite + SW-565 parity/provenance/gate-validation + v64-updates, v64-appbundle-refuse, v64-bundle-ui, v64-update-center-ui, v64-bundle-status, v64-updates-apply-e2e, v65-plugin-update-api, v7-p010-release-provenance-runtime, v7-p010-release-provenance-route, v7-p010-release-route-failclosed, v7-p010-release-route-failclosed-independent, v7-p010-release-route-independent>",
+      "tests": 155,
+      "pass": 153,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "exit_code": 0,
+      "duration_ms_approx": 17873,
+      "skipped_tests": [
+        "D08 live Chromium bundle UI E2E (v64-bundle-ui; opt-in flag unset)",
+        "V6.4 §8 updates apply + rollback E2E live Chromium (v64-updates-apply-e2e; opt-in flag unset)"
+      ],
+      "note": "Skipped are opt-in live Chromium E2E, not passes. No full npm test and no Keychain/SecureStore/credentials test was run."
+    },
+    "secret_scan": {
+      "command": "npm run secret-scan",
+      "result": "passed: 2114 tracked text files, 0 findings (current tree only)",
+      "tracked_text_files": 2114,
+      "findings": 0,
+      "exit_code": 0,
+      "note": "Run after staging all three new files; re-run after final evidence/doc update."
+    }
+  },
+  "independent_case_matrix": [
+    {
+      "id": 1,
+      "case": "static contract",
+      "result": "PASS",
+      "summary": "shared gate import; 3 pre-workspace gates; apply finalCheck and digest re-check; engine has no process.env or skip names; gate imports only read-only fs + crypto/path; 3 route gate calls before engines and route blocks pass no trust; default updateSigningTrust=null; null/{}/[] gate unavailable; no bundled key/PEM/test key in reviewed sources"
+    },
+    {
+      "id": 2,
+      "case": "no/bad trust read-only all three operations",
+      "result": "PASS",
+      "summary": "no-trust check/preview/apply update_signing_unavailable with whole-root unchanged, no lock/backup/version change, consent preserved and same token applies later; status read-only; 9 invalid trusts at check + empty/wrong trusts at preview/apply all refused read-only"
+    },
+    {
+      "id": 3,
+      "case": "env vars + extra skip options ignored; child CLI",
+      "result": "PASS",
+      "summary": "8 signing env vars in process do not supply trust; anonymous allowUnsigned/skipSignatureVerification/skipSigning/unsigned/skipVerify/requireSignature:false cannot bypass; spawned child check/preview/apply with env spoof all unavailable exit 1 read-only; child --allow-unsigned invalid_arguments exit 2; valid trust file + env skip still refuses unsigned update_signature_missing"
+    },
+    {
+      "id": 4,
+      "case": "synthetic valid trust positive direct + spawned CLI",
+      "result": "PASS",
+      "summary": "direct check→preview→apply to 1.1.0, staged sig/manifest byte-identical, app content installed, owner data preserved, 0 fetch calls; spawned child with --trusted-keys file check→preview→apply to 1.1.0, 0 fetch calls; bad JSON/missing/empty trust file unavailable read-only"
+    },
+    {
+      "id": 5,
+      "case": "source binding matrix (22 cases)",
+      "result": "PASS",
+      "summary": "exact code + unavailable:false + whole-root unchanged + empty staged counts + no lock for channel/keyId/signer/team/manifest/version/artifact-digest/metadata/bytes/size/expiry/not-yet-valid/signature cases; see refusal_codes"
+    },
+    {
+      "id": 6,
+      "case": "staged tamper, missing signature, manifest swap, expiry, consent replay",
+      "result": "PASS",
+      "summary": "staged artifact tamper preview artifact_sha256_mismatch / apply candidate_integrity_failed+cause; missing staged sig preview+apply update_signature_missing raw; manifest swap candidate_id_mismatch / candidate_integrity_failed+cause; all read-only with consent intact; restore then expired-clock apply expired read-only; restore clock same token applies once; consumed token replay consent_required with no second backup"
+    },
+    {
+      "id": 7,
+      "case": "one-shot route-shaped receipt, fail-issued and reuse controls",
+      "result": "PASS",
+      "summary": "failed verify leaves no receipt; explicit-trust verify leaves no receipt; gate.verifySource→engine check works once then next check unavailable read-only; wrong-kind receipt not accepted for preview/apply; full verifyPreview→engine preview and verifyApply→engine apply works then no reuse; skipped verifyApply receipt cannot authorize unsigned apply (consent_required, version 1.0.0)"
+    },
+    {
+      "id": 8,
+      "case": "real createApp owner routes with one-shot receipt",
+      "result": "PASS",
+      "summary": "POST check→preview→apply succeeds to 1.1.0 via route gate+engine receipt with app content+owner data; immediate direct no-trust engine replays after each route are update_signing_unavailable read-only; tampered-source route check returns artifact_sha256_mismatch and issues no receipt for following direct check"
+    }
+  ],
+  "refusal_codes": [
+    {
+      "case": "unsigned/missing envelope",
+      "code": "update_signature_missing"
+    },
+    {
+      "case": "malformed envelope JSON",
+      "code": "update_signature_invalid"
+    },
+    {
+      "case": "wrong envelope schema",
+      "code": "update_signature_invalid"
+    },
+    {
+      "case": "wrong envelope algorithm",
+      "code": "update_signature_invalid"
+    },
+    {
+      "case": "unknown keyId",
+      "code": "update_signature_unknown_signer"
+    },
+    {
+      "case": "changed keyId to another trusted key with same identity",
+      "code": "update_signature_invalid"
+    },
+    {
+      "case": "envelope signer id mismatch",
+      "code": "update_signature_unknown_signer"
+    },
+    {
+      "case": "envelope team id mismatch",
+      "code": "update_signature_unknown_signer"
+    },
+    {
+      "case": "envelope channel differs from manifest channel",
+      "code": "update_signature_channel_mismatch"
+    },
+    {
+      "case": "validly signed beta candidate against stable install",
+      "code": "channel_mismatch"
+    },
+    {
+      "case": "manifest notes changed after signing",
+      "code": "update_signature_manifest_mismatch"
+    },
+    {
+      "case": "envelope subject version changed",
+      "code": "update_signature_manifest_mismatch"
+    },
+    {
+      "case": "manifest version changed after signing",
+      "code": "update_signature_manifest_mismatch"
+    },
+    {
+      "case": "envelope subject artifactsDigest changed",
+      "code": "update_signature_artifact_mismatch"
+    },
+    {
+      "case": "artifact metadata target changed and re-signed with stale artifactsDigest",
+      "code": "update_signature_artifact_mismatch"
+    },
+    {
+      "case": "artifact bytes tampered same length",
+      "code": "artifact_sha256_mismatch"
+    },
+    {
+      "case": "artifact size changed",
+      "code": "artifact_size_mismatch"
+    },
+    {
+      "case": "expired envelope",
+      "code": "update_signature_expired"
+    },
+    {
+      "case": "future issuedAt",
+      "code": "update_signature_not_yet_valid"
+    },
+    {
+      "case": "expiresAt not after issuedAt",
+      "code": "update_signature_invalid"
+    },
+    {
+      "case": "forged signature byte",
+      "code": "update_signature_invalid"
+    },
+    {
+      "case": "short signature",
+      "code": "update_signature_invalid"
+    }
+  ],
+  "pre_fix_sensitivity": {
+    "commit": "d1a4d5c3d9efb6e1134d1c856c86f0efb498931a",
+    "git_show_signing_gate_reference_count": 0,
+    "git_show_reference_regex": "updateSigningGate|verifyUpdateSignatureEnvelope|beginSigningGate|updateSigningTrust",
+    "runtime_old_engine_on_unsigned_temp_candidate": {
+      "method": "git archive d1a4d5c3 scripts/shall-updates.mjs packages/shall-product/src/updatePolicy.js packages/shall-product/src/updateSigning.js into temp dir; run old engine initializeInstall→checkForUpdate→previewUpdate→applyUpdate on unsigned candidate",
+      "initOk": true,
+      "checkOk": true,
+      "previewOk": true,
+      "applyOk": true,
+      "toVersion": "1.1.0",
+      "signingGateReferences": 0
+    },
+    "heading_same_shape_refused": "At validated HEAD without trust → update_signing_unavailable read-only; with explicit trust but no signature → update_signature_missing read-only (cases 2,3,5)."
+  },
+  "fixture_assertion_integrity": {
+    "reviewed_diff_range": "d1a4d5c3d9efb6e1134d1c856c86f0efb498931a..0065c24ed6422d9aae968ced83c83e1481faa624",
+    "files": [
+      {
+        "file": "apps/local-runtime/test/v64-updates.test.js",
+        "assertions_before": 393,
+        "assertions_after": 393,
+        "tests_before": 18,
+        "tests_after": 18,
+        "skip_markers_before": 0,
+        "skip_markers_after": 0
+      },
+      {
+        "file": "apps/local-runtime/test/v64-appbundle-refuse.test.js",
+        "assertions_before": 105,
+        "assertions_after": 105,
+        "tests_before": 9,
+        "tests_after": 9,
+        "skip_markers_before": 0,
+        "skip_markers_after": 0
+      },
+      {
+        "file": "apps/local-runtime/test/v64-bundle-ui.test.js",
+        "assertions_before": 326,
+        "assertions_after": 326,
+        "tests_before": 12,
+        "tests_after": 12,
+        "skip_markers_before": 1,
+        "skip_markers_after": 1
+      },
+      {
+        "file": "apps/local-runtime/test/v64-update-center-ui.test.js",
+        "assertions_before": 563,
+        "assertions_after": 563,
+        "tests_before": 22,
+        "tests_after": 22,
+        "skip_markers_before": 0,
+        "skip_markers_after": 0
+      },
+      {
+        "file": "apps/local-runtime/test/v64-bundle-status.test.js",
+        "assertions_before": 80,
+        "assertions_after": 80,
+        "tests_before": 5,
+        "tests_after": 5,
+        "skip_markers_before": 0,
+        "skip_markers_after": 0
+      },
+      {
+        "file": "apps/local-runtime/test/v7-p012-update-signing-provenance-gate.test.js",
+        "assertions_before": 114,
+        "assertions_after": 114,
+        "tests_before": 7,
+        "tests_after": 7,
+        "skip_markers_before": 0,
+        "skip_markers_after": 0
+      },
+      {
+        "file": "apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js",
+        "assertions_before": 210,
+        "assertions_after": 218,
+        "tests_before": 8,
+        "tests_after": 8,
+        "skip_markers_before": 0,
+        "skip_markers_after": 0
+      }
+    ],
+    "notes": [
+      "No test() removed, no skip marker added; assertion counts equal except w495 strengthened from 210 to 218.",
+      "The only removed assertion was w495 residual \"engine.includes(verifyUpdateSignatureEnvelope)===false\", replaced by shared-gate-import + injected-trust checks and stronger no-trust/unsigned refusal asserts in the same case.",
+      "Fixture wrappers add synthetic updateSigningTrust only when caller did not pass one; all existing negative assertions retained; workflow import allowlist extended by the one new local updateSigningGate.js import and exact-matched.",
+      "All 144 unchanged-target tests in the targeted group pass; 2 pre-existing opt-in Chromium tests skip."
+    ]
+  },
+  "findings": [],
+  "observations": [
+    {
+      "severity": "info",
+      "action_required": false,
+      "title": "verifyApply ok:true/skipped still notes an apply receipt, but cannot authorize an unsigned apply",
+      "detail": "When there is no readable/matching pending consent, gate.verifyApply returns ok:true/skipped and notes a receipt; the engine takes it, re-runs the same gate (also skipped), then refuses at its own consent check (consent_required/consent_invalid) without installing or consuming anything. Independent case 7 confirms version stays 1.0.0. With absent/bad trust the path never starts (unavailable before workspace). A valid-trust apply with no pending consent is pre-existing engine consent/audit behavior, not a signing bypass."
+    },
+    {
+      "severity": "info",
+      "action_required": false,
+      "title": "A failed verify does not clear a previously unconsumed successful receipt (code read only; not route-reachable)",
+      "detail": "The gate sets the module-level receipt only on success and the engine takes/clears it on entry. A failed verify does not clear an older unconsumed success receipt. Current owner routes are synchronous: successful verify is immediately followed by the engine call which consumes the receipt (even a later engine verification failure consumes it), so this is not reachable through routes. The engine always re-verifies the on-disk candidate with the same trust, so even a stale receipt cannot accept an invalid candidate. No change requested."
+    }
+  ],
+  "limits": [
+    "Synthetic in-memory Ed25519 keys only; no production trusted key or signed release exists. Default production behavior remains deny (update_signing_unavailable) until trust is injected.",
+    "No Apple codesign/notarytool/Gatekeeper, Windows Authenticode, certificate chain, revocation, transparency log or TSA verification; releaseProvenance is not consulted.",
+    "No real download/network/installer/.app bundle; temp initializeInstall roots + synthetic owner data only.",
+    "Single-process synchronous flows with fixed/injected clocks; no concurrency/TOCTOU race stress, fuzzing or adversarial filesystem mutation during verification; whole-root snapshots and read-only imports are not a race proof. Receipt state is process-local by design.",
+    "No full npm test/workspace baseline was run and no Keychain/SecureStore/credentials test was invoked (keychain stop). Only listed targeted keychain-free files were run; 2 opt-in live Chromium tests skipped, not passed.",
+    "Unrelated evidence/fingerprint tests were not rerun or refreshed. Ledger/matrix rows were not edited by this validation.",
+    "The --trusted-keys file is operator-supplied trust, not authenticated publisher provenance."
+  ],
+  "next_steps": [
+    "Lead/integrator may record SW-571 independent PASS for CLI/direct parity (fixture-tested boundary) in ledger/checkpoint while keeping production-key/codesign/releaseProvenance residuals and no GO.",
+    "Owner/Lead still owns production trusted-key provisioning policy; no default key, env trust or unsigned mode was introduced."
+  ]
+}
