@@ -38,6 +38,12 @@
 // rendered controls — the `Check Project Health` button (hooked, self,
 // diagnostics.check) and the Project `<select>` (unhooked; aria-describedby
 // points at the read-only note, not help). The overall gate stays RED.
+// SW-596 refresh (H04/H08): re-ran the live inventory at base 941e30e5 after
+// v1.4.2 helpIds were wired for the unified Workspace tree, rich responses,
+// shipped Steer and the isolated-restore controls. The tree/restore/Steer UI
+// landed AFTER SW-527, so the denominator grew from 935 to 975 (live fixture
+// key strings vary per run); 27 new per-control hooks were added and the
+// overall gate stays RED (38 missing + routine controls intentionally unmapped).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -446,13 +452,13 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     schema: 'shall.evidence.v1',
     id: 'v10-h08-help-ui-inventory-2026-12-23',
     kind: 'v10-h08-help-ui-inventory',
-    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-527 refresh at 1f0153e8 after the dedicated new-UI help triggers and the Project Health select hook (supersedes the SW-494 snapshot)',
-    task: 'SW-527 / H08 (refresh after v3-client new-UI help triggers + Project Health select hook)',
-    worker: 'w527-help-triggers',
-    branch: 'swarm/v7-help-new-ui-triggers-and-select-hook',
-    baseCommit: '1f0153e8',
-    worktree: '.worktrees/worker-527-help-triggers',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-527', 'H04', 'H08'] },
+    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-596 refresh at 941e30e5 after v1.4.2 helpIds wired for the Workspace tree, rich responses, Steer and isolated restore (supersedes the SW-527 snapshot; counts changed because the tree/restore/Steer UI landed after it)',
+    task: 'SW-596 / H04 / H08 (refresh after workspace-tree + rich-response + Steer + isolated-restore hooks)',
+    worker: 'w596-help-hooks-scroll',
+    branch: 'swarm/v7-a1-06-workspace-rich-help-hooks-scroll',
+    baseCommit: '941e30e5',
+    worktree: '.worktrees/worker-596-help-hooks-scroll',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-596', 'H04', 'H08'] },
     startedAt,
     finishedAt: null,
     ok: false,
@@ -1240,6 +1246,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       'Post-expansion re-run (SW-338): Help Center UI, contextual ? triggers and an expanded per-control data-help-id map exist (real counts above). The overall gate stays RED because routine/low-risk controls remain unhooked; this is not full H04/H08 coverage.',
       'SW-388 re-run: this inventory deliberately does NOT click "Check stop control status". Only the on-demand Stop Control pre-read control (Check stop control status) and its contextual ? were visible at snapshot time and are counted in settings:v7-controls; the loaded Stop Control status/forms/dialogs/reauth/step-up controls are covered separately by the opt-in v10-stop-control-help-hooks live test, not counted here. The 20 baseline v10-help-ui-inventory screenshots were not regenerated in this evidence run (none are referenced as new evidence).',
       'SW-527 refresh: re-run at base 1f0153e8 after v3-client added dedicated contextual help hooks for Release Provenance (open + refresh), Context Quality (refresh) and Project Health (refresh + project select). Each now has a dedicated helpId anchored to the new v1.4.0 articles and a sibling ? trigger; the Project Health select is no longer one of the missing hooks. Loaded-state report disclosures only render after an explicit owner click and are NOT in this denominator. No screenshots were regenerated in this refresh.',
+      'SW-596 refresh: re-run at base 941e30e5 with v1.4.2 helpIds wired for the unified Workspace tree (workspace.tree, .smart-views, .archive, .restore, .move), rich responses (rich.response, .tables, .copy, .columns, .bidi; emitted by @shall/shall-render only when a response has output), shipped Steer (chat.steer/chat.steer.disabled) and isolated restore (existing backup.restore metadata). Rich-response controls are not in this inventory (the synthetic fixture has no completed assistant output in the chat surface); they are covered by the opt-in scroll/rich tests and the new v10-help-hooks-scroll test. Account security has no dedicated helpId/article in v1.4.2 and is deliberately not wired. No screenshots were regenerated in this refresh.',
       'The signed-out/local "Help & connection diagnostics" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.',
       'Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls.',
     ];
