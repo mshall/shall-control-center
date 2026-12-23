@@ -1,0 +1,457 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-offline-outbox-disk-pressure-validation-2026-12-23",
+  "kind": "independent-validation-evidence",
+  "title": "SW-452/P1-04/R05 — independent validation of w442 bounded SQLITE_FULL retry at the owner prompt-create HTTP route and OfflineOutboxService.enqueueWithDiskPressureRetry; F1: HTTP outbox route still synchronous",
+  "task": "SW-452/P1-04/R05",
+  "validatedTask": "SW-442/P1-04/R05",
+  "worker": "w452-disk-validation",
+  "branch": "swarm/v7-offline-outbox-disk-pressure-validation",
+  "worktree": ".worktrees/worker-452-disk-validation",
+  "baseCommit": "cf0175cda6b278f640dfd6b6b22a5f158ca3a92d",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-452/P1-04/R05"
+  },
+  "generatedAt": "2026-12-23T05:26:06Z",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED",
+  "verdict": "PASS_WITH_ONE_OPEN_GAP",
+  "qualificationClaimed": false,
+  "r05PassClaimed": false,
+  "openFindings": [
+    "F1"
+  ],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js",
+      "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-validation.md",
+      "reports/evidence/v7-offline-outbox-disk-pressure-validation-2026-12-23.json"
+    ],
+    "sourceEdits": 0,
+    "trackedDiffAtBase": "empty",
+    "notTouched": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/src/promptQueueOperations.js",
+      "packages/shall-product/src/offlineOutbox.js",
+      "packages/shall-product/src/faultLab.js",
+      "migrations/schema",
+      "lockfiles"
+    ],
+    "readOnlyReferences": [
+      "apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+      "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md",
+      "reports/evidence/v7-offline-outbox-disk-pressure-retry-2026-12-23.json",
+      "apps/local-runtime/src/promptQueueOperations.js",
+      "apps/local-runtime/src/promptQueueRoutes.js",
+      "app.js /api/v1/prompts and /api/v1/outbox routes",
+      "packages/shall-product/src/offlineOutbox.js",
+      "packages/shall-product/src/faultLab.js",
+      "packages/shall-store/src/migrate.js",
+      "packages/shall-store/migrations/0016_command_idempotency.sql"
+    ]
+  },
+  "method": {
+    "database": "disposable temp SQLite FILE per test via createApp or openStore; removed in t.after",
+    "diskPressure": "PRAGMA max_page_count = page_count on the disposable temp DB only; restore PRAGMA max_page_count = 100000 (prompt test restores original)",
+    "sqliteError": {
+      "code": "ERR_SQLITE_ERROR",
+      "errcode": 13,
+      "errstr": "database or disk is full"
+    },
+    "hostDiskFilled": false,
+    "partitionTouched": false,
+    "auth": "gated loopback test IdP; synthetic owner linked via AccountMigrationService.issueOwnerProof/prepareLink/completeLink; real sign-in POST /api/v1/auth/google/start -> loopback authorize 302 -> GET /api/v1/auth/google/callback -> shall_web_session cookie; GET /api/v1/auth/me signedIn:true isInstanceOwner:true principal.userId===bootstrap.owner.id; anonymous POST /api/v1/prompts -> 401",
+    "retryWaits": "no injected sleep: production setTimeout runs the real default [1000,2000] schedule (T1/T2) and [1000] (T3); wall-clock asserted (>=3000 / >=1000 ms)",
+    "noPartialWriteProof": "whole-table row digest (every column, sorted rows) before/after the failed 507; all tables identical except shall_account_sessions, whose only changed columns are the documented auth-gate heartbeat last_seen_at/idle_expires_at; session row count and non-heartbeat fields identical; outbox row/event/attachment counts + get(writeId)===null",
+    "network": "in-process app.request() except the loopback test IdP fetch during owner sign-in"
+  },
+  "observations": {
+    "promptCreateRoute": {
+      "test": "T1",
+      "route": "POST /api/v1/prompts",
+      "idempotencyKey": "w452-owner-idempotency-key",
+      "auth": {
+        "signedIn": true,
+        "isInstanceOwner": true,
+        "principalUserIdMatchesBootstrapOwner": true,
+        "anonymousPostStatus": 401
+      },
+      "failure": {
+        "status": 507,
+        "code": "storage/full",
+        "error": "the local database is full; free disk space and retry this prompt",
+        "retry": {
+          "attempts": 3,
+          "retries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxRetries": 2,
+          "exhausted": true,
+          "escalated": true
+        },
+        "elapsedMsIsolated": 3018,
+        "elapsedMsFullSuite": 3020,
+        "elapsedMsAssertFloor": 3000,
+        "noPromptIdInBody": true,
+        "noConversationIdInBody": true
+      },
+      "afterFailure": {
+        "promptRuns": 0,
+        "conversations": 0,
+        "allTablesByteIdenticalExceptAuthGateSessionHeartbeat": true,
+        "sessionRowCountUnchanged": true,
+        "integrityCheck": "ok",
+        "pageCapStillInForce": true
+      },
+      "recoveredAfterLiftingCapSameKey": {
+        "status": 201,
+        "promptRuns": 1,
+        "conversations": 1,
+        "position": 1,
+        "queuePosition": 1,
+        "promptRowsWithCommandId": 1,
+        "conversationRowsForPrompt": 1
+      },
+      "replaySameKeySameText": {
+        "status": 200,
+        "idempotent": true,
+        "sameId": true,
+        "promptRuns": 1,
+        "conversations": 1
+      },
+      "sameKeyDifferentText": {
+        "status": 409,
+        "code": "queue/command-conflict",
+        "promptRuns": 1,
+        "conversations": 1
+      }
+    },
+    "outboxTerminal": {
+      "test": "T2",
+      "method": "OfflineOutboxService.enqueueWithDiskPressureRetry (no injected sleep; real default timers)",
+      "elapsedMsIsolated": 3004,
+      "elapsedMsFullSuite": 3005,
+      "elapsedMsAssertFloor": 3000,
+      "terminalError": {
+        "name": "OutboxError",
+        "code": "outbox/storage-full",
+        "details": {
+          "exhausted": true,
+          "escalated": true,
+          "terminal": true,
+          "code": "SQLITE_FULL",
+          "errcode": 13,
+          "errorCode": "ERR_SQLITE_ERROR",
+          "attempts": 3,
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 2000
+        }
+      },
+      "faultLabInvariant": {
+        "criterion": "bounded_retry_backoff",
+        "ok": true
+      },
+      "noPartialRow": true,
+      "noPartialEvent": true,
+      "noPartialAttachment": true,
+      "checkpointPreserved": {
+        "state": "pending",
+        "payloadDigestUnchanged": true
+      },
+      "integrityCheck": "ok",
+      "pageCapStillInForceAfterTerminal": true,
+      "checkpointSurvivesCloseReopen": true,
+      "restoredCapacity": {
+        "duplicate": false,
+        "diskPressureRetry": {
+          "retries": 0,
+          "delaysMs": []
+        },
+        "rowsTotal": 2
+      },
+      "dispatch": {
+        "ackedCheckpoint": true,
+        "ackedWrite": true,
+        "effects": 2
+      },
+      "replayAfterAck": {
+        "duplicate": true,
+        "entryByteIdentical": true,
+        "effectsAfterReplay": 2,
+        "dispatchIdle": true
+      }
+    },
+    "outboxRestoreDuringWait": {
+      "test": "T3",
+      "realTimerRestoreAtMs": 300,
+      "elapsedMsIsolated": 1022,
+      "elapsedMsFullSuite": 1024,
+      "elapsedMsAssertFloor": 1000,
+      "diskPressureRetry": {
+        "retries": 1,
+        "delaysMs": [
+          1000
+        ]
+      },
+      "duplicate": false,
+      "rowsTotal": 2,
+      "effects": 2,
+      "replay": {
+        "duplicate": true,
+        "entryByteIdentical": true,
+        "effectsAfterReplay": 2,
+        "dispatchIdle": true
+      }
+    },
+    "httpOutboxRouteGap": {
+      "test": "T4",
+      "route": "POST /api/v1/outbox",
+      "staticRetrySeamReferenceInAppJs": false,
+      "serviceHasEnqueueWithDiskPressureRetry": true,
+      "response": {
+        "status": 500,
+        "bodyIsJson": false,
+        "elapsedMsIsolated": 1,
+        "elapsedMsFullSuite": 2,
+        "retryFactsPresent": false,
+        "boundedRetryWaitObserved": false,
+        "serverLogShowsSqliteFull": true
+      },
+      "outboxRowsAfter": 0,
+      "outboxEventsAfter": 0,
+      "integrityCheck": "ok",
+      "finding": "F1"
+    },
+    "bounds": {
+      "test": "T5",
+      "defaultDelaysMs": [
+        1000,
+        2000
+      ],
+      "invalidSchedulesRejected": [
+        "[2000,1000]",
+        "[0]",
+        "not-an-array"
+      ],
+      "callerOwnedTransaction": {
+        "rawErrcode": 13,
+        "rawCode": "ERR_SQLITE_ERROR",
+        "isOutboxError": false,
+        "sleepCalls": 0,
+        "partialRow": false
+      },
+      "emptySchedule": {
+        "attempts": 1,
+        "retries": 0,
+        "maxRetries": 0,
+        "maxDelayMs": 0,
+        "sleepCalls": 0,
+        "exhausted": true,
+        "escalated": true
+      },
+      "nonStorageError": {
+        "code": "outbox/invalid-command-id",
+        "sleepCalls": 0
+      },
+      "invalidSleepOption": {
+        "rejects": true,
+        "messageMatches": "sleep must be a function"
+      },
+      "restoredCapacityZeroPolicy": {
+        "duplicate": false,
+        "diskPressureRetry": {
+          "retries": 0,
+          "delaysMs": []
+        },
+        "rowsTotal": 1
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "Medium",
+      "state": "open",
+      "title": "HTTP POST /api/v1/outbox still calls synchronous service.enqueue(); a real SQLITE_FULL is an unhandled 500, not 507 with retry facts",
+      "observed": "after PRAGMA max_page_count=page_count on the runtime temp DB, POST /api/v1/outbox with a 16 KiB prompt payload returns 500 (generic non-JSON) in 1-2 ms; server log contains SQLITE_FULL database or disk is full; no outbox row/event; no retry metadata; no 1000+2000 ms bounded wait",
+      "cause": "apps/local-runtime/src/app.js /api/v1/outbox calls service.enqueue({...}) synchronously at base cf0175cd; app.js contains no enqueueWithDiskPressureRetry reference; OUTBOX_HTTP_STATUS has no outbox/storage-full entry (generic outbox/* fallback is 400, so wiring also needs an explicit 507 mapping)",
+      "impact": "the bounded retry/backoff seam has no production caller to the outbox HTTP route; a full-disk outbox enqueue from the route surfaces an opaque 500. w442 handoff section 8 already documents app.js is out of scope; this validation confirms the gap dynamically at base cf0175cd",
+      "fixDirection": "await service.enqueueWithDiskPressureRetry(...) in the POST /api/v1/outbox route; map outbox/storage-full to HTTP 507 with retry facts (add OUTBOX_HTTP_STATUS entry); add a page-capped HTTP route test. Not fixed here (validation only).",
+      "acknowledgedInSourceDoc": "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md section 8 Limits"
+    },
+    {
+      "id": "F2",
+      "severity": "Low",
+      "state": "documented-limitation",
+      "title": "Retry waits happen in-request; no durable retry state across restart; success responses do not report disk retry count",
+      "observed": "T1/T2 measure ~3.0 s inside the request; terminal exhaustion leaves no outbox row/event for the failed write by design; success prompt response has no retry count",
+      "impact": "matches w442 section 8; not a defect for this slice"
+    }
+  ],
+  "verification": {
+    "newTestCommand": "node --test --test-reporter=spec apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js",
+    "newTestResult": "tests 5 · pass 5 · fail 0 · cancelled 0 · skipped 0 · todo 0 · exit 0 · duration_ms 15183.85",
+    "newTestDiagnostics": {
+      "promptRoute507ElapsedMs": 3018,
+      "outboxTerminalElapsedMs": 3004,
+      "restoredDuringWaitElapsedMs": 1022,
+      "httpOutboxStatus": 500,
+      "httpOutboxElapsedMs": 1
+    },
+    "w442TestCommand": "node --test --test-reporter=spec apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+    "w442TestResult": "tests 5 · pass 5 · fail 0 · exit 0 · duration_ms 5947.53",
+    "w436TestCommand": "node --test --test-reporter=spec apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+    "w436TestResult": "tests 6 · pass 6 · fail 0 · exit 0 · duration_ms 3354.95; report digest sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455; disk_pressure 3/3; strict verdict fail",
+    "offlineOutboxTestCommand": "node --test --test-reporter=spec packages/shall-product/test/offlineOutbox.test.js",
+    "offlineOutboxTestResult": "tests 29 · pass 29 · fail 0 · exit 0 · duration_ms 6604.69",
+    "promptSqliteFullTestCommand": "node --test --test-name-pattern='SQLITE_FULL' --test-reporter=spec apps/local-runtime/test/v7-e3-fixes.test.js",
+    "promptSqliteFullTestResult": "tests 1 · pass 1 · fail 0 · exit 0 · duration_ms 7439.85",
+    "fullSuiteCommand": "TMPDIR=$(mktemp -d /tmp/shall-w452-suite.XXXXXX) npm test",
+    "fullSuiteResult": "exit 1 · 26 workspace summaries · tests 4342 · pass 4270 · fail 3 · cancelled 0 · skipped 69 · todo 0",
+    "fullSuiteDurationMsSum": 333280,
+    "fullSuiteLocalRuntimeBlock": "tests 2256 · pass 2186 · fail 3 · skipped 67 · duration_ms 248518.70",
+    "fullSuiteNewTestsPassedInside": true,
+    "fullSuiteNewTestElapsedMs": [
+      6144.97,
+      4865.34,
+      1109.54,
+      1785.73,
+      190.81
+    ],
+    "fullSuiteDiagnostics": {
+      "promptRoute507ElapsedMs": 3020,
+      "outboxTerminalElapsedMs": 3005,
+      "restoredDuringWaitElapsedMs": 1024,
+      "httpOutboxStatus": 500,
+      "httpOutboxElapsedMs": 2
+    },
+    "fullSuiteFailures": [
+      {
+        "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:467",
+        "assertion": "main-generated evidence must be checked on that main branch",
+        "actual": "swarm/v7-offline-outbox-disk-pressure-validation",
+        "expected": "main",
+        "cause": "branch-pinned committed manifest evidence; current branch is the assigned validation branch"
+      },
+      {
+        "test": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js:1058",
+        "assertion": "fingerprint bytes mismatch for apps/local-runtime/src/app.js",
+        "actual": 996764,
+        "expected": 996449,
+        "cause": "stale w436 app.js fingerprint after already-merged w438 route wiring on base cf0175cd; not caused by w442 or this validation"
+      },
+      {
+        "test": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js:710",
+        "assertion": "fingerprint bytes mismatch for apps/local-runtime/src/app.js",
+        "actual": 996764,
+        "expected": 996449,
+        "cause": "same stale w436/w417 app.js fingerprint on base cf0175cd; not caused by w442 or this validation"
+      }
+    ],
+    "baselineReproductionCommand": "git stash push -u -- apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js; node --test --test-reporter=spec apps/local-runtime/test/v10-r01-real-source-manifest.test.js apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js; git stash pop",
+    "baselineReproductionResult": "tests 27 · pass 24 · fail 3 · exit 1 — same 3 failures without the new validation test file",
+    "baselineReproductionLog": "/tmp/w452-baseline-failures.log",
+    "fullSuiteLog": "/tmp/w452-full-suite.log",
+    "secretScanCommand": "npm run secret-scan",
+    "secretScanResult": "secret scan passed: 1862 tracked text files, 0 findings (current tree only), exit 0",
+    "secretScanIncludesUntrackedNewFiles": true,
+    "suiteSideEffectRestored": "reports/evidence/v64-app-bundle-updater-2026-12-22.json restored with git checkout -- after the full suite timestamp churn; not in the scoped commit",
+    "noFailuresWaived": true
+  },
+  "limits": [
+    "Synthetic temp SQLite only: PRAGMA max_page_count = page_count on disposable temp DBs removed in t.after. No host disk fill, partition, real filesystem ENOSPC, power loss, corruption or fsync failure exercised; one host (macOS arm64), Node v24.15.0.",
+    "Validation only: no source edit; F1 (HTTP outbox route still sync) remains open and unfixed here. No merge, rebase, push.",
+    "Not an R05 pass, not live qualification, not a GO: strict R05 verdict remains fail per w436 mapping (3/9 scenarios pass, 6/9 blocked, 20/31 criteria missing).",
+    "Base-scoped at cf0175cd; newer main commits (e.g. w448 watchdog merge) are not in this worktree.",
+    "Sequential idempotency only: failure -> restore -> same-key retry -> 200 replay -> 409 text conflict; concurrent same-key race protected by the existing unique expression index was read but not re-exercised under pressure.",
+    "Real timer asserts cover the default [1000,2000] schedule and the first [1000] wait; custom schedules were checked for validation/boundary behaviour only, not long-run timing.",
+    "w442's deliberately broken faultLab negative-control fixtures were not rebuilt here; its own test passed in the full-suite run and this validation asserts evaluateInvariant('bounded_retry_backoff', observed facts).ok === true.",
+    "Whole-table digest excludes only the documented auth-gate shall_account_sessions heartbeat columns (last_seen_at/idle_expires_at); these are asserted equal modulo those two columns with row count unchanged."
+  ],
+  "references": [
+    "repo:docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md",
+    "repo:docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+    "repo:reports/evidence/v7-offline-outbox-disk-pressure-retry-2026-12-23.json",
+    "repo:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+    "repo:apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+    "repo:packages/shall-product/src/offlineOutbox.js",
+    "repo:apps/local-runtime/src/promptQueueOperations.js",
+    "repo:apps/local-runtime/src/app.js"
+  ],
+  "referencedFileFingerprints": [
+    {
+      "path": "packages/shall-product/src/offlineOutbox.js",
+      "bytes": 74979,
+      "sha256": "38cefd5148e9ea070dbdacb51f76c0125d92726f5387a6326545326d970245ba"
+    },
+    {
+      "path": "apps/local-runtime/src/promptQueueOperations.js",
+      "bytes": 64723,
+      "sha256": "709c0404392cf7cb98603ab6c23956c171d3e71c6aa7d27323fd9f656d3b970b"
+    },
+    {
+      "path": "apps/local-runtime/src/app.js",
+      "bytes": 996764,
+      "sha256": "55a25327c168ff83d0325738401e5e6b4dc5e37464e9389b59651a4945f4fde1"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+      "bytes": 22542,
+      "sha256": "c5b8ca6647e773a1aa6d472be4eaf340da7d352ed2b5acf4bfa44bbbadb95da9"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md",
+      "bytes": 18071,
+      "sha256": "fe5e0f8b21fd72ade4ddee86acc49d7d39b4156b4c28edac03f1374f0d0d0b56"
+    },
+    {
+      "path": "reports/evidence/v7-offline-outbox-disk-pressure-retry-2026-12-23.json",
+      "bytes": 18804,
+      "sha256": "75f5d6af98aeff2a5f82cb28e4c642e919793043c4cc44a21cf49fdcb36f770b"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "bytes": 80334,
+      "sha256": "a4230f396f5c58187da17ca926c71cd8df80b5f5d539d90e9be5260d9f5e539d"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+      "bytes": 27053,
+      "sha256": "62ba5682b286fdec96da960fb055939482780c6bc676efdfd520bea0bfce4c31"
+    },
+    {
+      "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "bytes": 40542,
+      "sha256": "7ad43c55ee98e7f14d51caf6290f4fa937f3ce6976bc8f99ce339f3fffbae6b8"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
+      "bytes": 23729,
+      "sha256": "788942cda7448933a5625fff6bf6c5c5370a2375e4aa52b07e945c5a8e61ed27"
+    },
+    {
+      "path": "packages/shall-store/migrations/0016_command_idempotency.sql",
+      "bytes": 519,
+      "sha256": "aebf26da0759c27b0a3d5210b46f339cf9453b039bdf64c38798913bb35ef691"
+    }
+  ],
+  "validationFiles": [
+    {
+      "path": "apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js",
+      "bytes": 36055,
+      "sha256": "fd6c4c4d35536291d1eca17bc367fe834eb59e98eb81228b9b765c5c38ac9003"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-validation.md",
+      "bytes": 17355,
+      "sha256": "e3d4f9884c9b9812020bd6a4b99e435b797276f7c2ed2ce3728e000dc7232761"
+    }
+  ]
+}
