@@ -9,13 +9,13 @@
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-168271155710",
+      "id": "v10-r01-source-checkout-5eea37cfee0f",
       "version": "0.1.0",
-      "build": "168271155710"
+      "build": "5eea37cfee0f"
     },
     "repo": {
-      "commit": "1682711557101e25ceba7877a52b1145a4edcf36",
-      "tree": "d7460fbfe981ff551ec6963362003d89c0b0b7cd",
+      "commit": "5eea37cfee0f804f5ba897713e15b76d1d6c5fba",
+      "tree": "5c8e9f50d33203f31c654d0d9cf8020c2e3f648f",
       "branch": "swarm/v10-r01-source-manifest-refresh",
       "channel": "development"
     },
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout 1682711557101e25ceba7877a52b1145a4edcf36"
+          "command": "git checkout 5eea37cfee0f804f5ba897713e15b76d1d6c5fba"
         },
         {
           "step": "install",
@@ -3724,7 +3724,7 @@
         {
           "path": "docs/implementation/workstreams/v10-r01-real-source-manifest.md",
           "size": 12685,
-          "sha256": "9f8a45630c682b10502fcf3af9592a926f24438042d5c0cbed88ec0bf782d6d2"
+          "sha256": "5455b4a33f1e68c17ff86b37ab05253f883d4c8a08a3650348205660c52425a0"
         },
         {
           "path": "docs/implementation/workstreams/v10-r01-source-build-manifest.md",
@@ -8142,14 +8142,14 @@
         }
       ]
     },
-    "digest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a"
+    "digest": "sha256:7aaad533b6ece8587ee7423b1fe11a6e957cb233fe8af455e5edf624d1eb37fe"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a",
-    "recomputedDigest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a",
+    "manifestDigest": "sha256:7aaad533b6ece8587ee7423b1fe11a6e957cb233fe8af455e5edf624d1eb37fe",
+    "recomputedDigest": "sha256:7aaad533b6ece8587ee7423b1fe11a6e957cb233fe8af455e5edf624d1eb37fe",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -8279,8 +8279,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a",
-    "recomputedDigest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a",
+    "manifestDigest": "sha256:7aaad533b6ece8587ee7423b1fe11a6e957cb233fe8af455e5edf624d1eb37fe",
+    "recomputedDigest": "sha256:7aaad533b6ece8587ee7423b1fe11a6e957cb233fe8af455e5edf624d1eb37fe",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
