@@ -1,0 +1,441 @@
+{
+  "schema": "shall.v10R05QueueHttpSteerEvidence.v1",
+  "id": "v10-r05-queue-http-steer-fault-evidence-2026-12-23",
+  "kind": "real-http-runtime-slice-evidence",
+  "title": "V10 R05 real queue/HTTP runtime + Stop vs Steer/Send now/cancel/revision-conflict/emergency slice (SW-577)",
+  "task": "SW-577/R05/P0",
+  "worker": "w577-r05-queue-steer-drive",
+  "branch": "swarm/v10-r05-queue-http-steer-fault-evidence",
+  "worktree": ".worktrees/worker-577-r05-queue-steer-drive",
+  "baseCommit": "9eaffc951374da0124fbdb6df48e3f2e2e6eb1e0",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-577/R05/P0"
+  },
+  "generatedAt": "2026-12-23T11:40:00Z",
+  "evidenceLabel": "FIXTURE_TESTED",
+  "qualificationClaimed": false,
+  "r05PassClaimed": false,
+  "unifiedReportIntegrated": false,
+  "scope": {
+    "newFiles": [
+      "packages/shall-product/src/promptSteer.js",
+      "apps/local-runtime/test/v10-r05-queue-http-steer-fault-evidence.test.js",
+      "docs/implementation/workstreams/v10-r05-queue-http-steer-fault-evidence.md",
+      "reports/evidence/v10-r05-queue-http-steer-fault-evidence-2026-12-23.json"
+    ],
+    "modifiedFiles": [
+      "apps/local-runtime/src/stopControlRuntime.js"
+    ],
+    "explicitlyNotEdited": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/src/v3-client.js",
+      "apps/local-runtime/src/v7Runtime.js",
+      "apps/local-runtime/src/v7ContextBackup.js",
+      "restore/account modules",
+      "migrations",
+      "packages/shall-product/src/stopControl.js",
+      "packages/shall-product/src/emergencyControl.js"
+    ]
+  },
+  "steer": {
+    "statusAtBase": "absent: no route, UI, command, keyword or worker hook; help states Steer is unavailable",
+    "backendModule": "packages/shall-product/src/promptSteer.js",
+    "backendWiredIntoApp": false,
+    "httpRouteShipped": false,
+    "uiShipped": false,
+    "evidenceLevelForSteer": "module-level against the same temp runtime SQLite (no HTTP Steer claim)",
+    "wiringContract": "docs/implementation/workstreams/v10-r05-queue-http-steer-fault-evidence.md section 2.2",
+    "semantics": [
+      "owner-only server-derived actor (non-owner 403 steer/owner-only; legacy bootstrap owner when auth is unconfigured)",
+      "expectedRevision must equal prompt_runs.version; stale -> 409 steer/revision-conflict with currentRevision/expectedRevision",
+      "same BEGIN IMMEDIATE transaction: prompt_revisions snapshot + prompt_text guidance block + version bump + metadata_json.steer.guidance",
+      "queued/waiting only; running/claimed -> 409 steer/claimed; tombstoned -> 409 steer/deleted; cancelled/other -> 409 steer/invalid-state",
+      "never touches status/cancel_requested/lease/scheduler and never calls scheduler.kick/claim; optional dispatchBlockers probe reports Stop but does not clear it",
+      "idempotent commandId (or Idempotency-Key) fingerprint+receipt in workforce_settings v7steer:<id>; same payload replays identical result; different payload -> 409 steer/command-conflict"
+    ]
+  },
+  "productionFix": {
+    "id": "W577-F1",
+    "file": "apps/local-runtime/src/stopControlRuntime.js",
+    "finding": "v7StopControl.wrapPromptQueueOperations wrapped createPrompt and retryPrompt but not sendNowPrompt. Under an active stop-control pause barrier with a busy lane, POST /api/v1/prompts/:id/send-now {onBusy:'next'} returned 202 run_next_pending accepted:true and persisted metadata_json.sendNowNext, while the DB gate would never claim the prompt. onBusy:'block' reported only queue/lane-busy with no stop reason.",
+    "fix": "wrapPromptQueueOperations now also wraps sendNowPrompt with the same admitClaim({scope: scopeForPromptRun(row)}) admission check as retry, before any queue marker/lane mutation. Returns 409 stop/claim-revoked with barrierIds/barrierKind. No sendNowNext/sendNowGroom written, no command receipt stored, no claim. Same fail-closed ordering as the existing create idempotency contract (replay while a barrier is active is refused).",
+    "tests": [
+      "T5: send-now onBusy next/replace/block under pause all 409 stop/claim-revoked, row version/status/metadata unchanged, no worker call; after fresh digest-bound resume send-now next 202 accepted and the real scheduler claims it next"
+    ]
+  },
+  "tests": [
+    {
+      "file": "apps/local-runtime/test/v10-r05-queue-http-steer-fault-evidence.test.js",
+      "command": "node --test apps/local-runtime/test/v10-r05-queue-http-steer-fault-evidence.test.js",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 1523
+    },
+    {
+      "files": [
+        "apps/local-runtime/test/v7-p009-stop-runtime.test.js",
+        "apps/local-runtime/test/v7-p009-stop-fixes.test.js",
+        "apps/local-runtime/test/v7-p009-stop-independent-validation.test.js"
+      ],
+      "tests": 32,
+      "passed": 32,
+      "failed": 0
+    },
+    {
+      "files": [
+        "apps/local-runtime/test/v65-goals-queue-api.test.js",
+        "apps/local-runtime/test/v65-concurrency-stress.test.js",
+        "apps/local-runtime/test/v65-queue-recovery.test.js",
+        "apps/local-runtime/test/v65-concurrency-fixes.test.js"
+      ],
+      "tests": 31,
+      "passed": 31,
+      "failed": 0
+    },
+    {
+      "files": [
+        "apps/local-runtime/test/v7-p002-queue-goals-extraction.test.js",
+        "apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js",
+        "apps/local-runtime/test/v10-h03-help-reaudit.test.js"
+      ],
+      "tests": 31,
+      "passed": 31,
+      "failed": 0
+    },
+    {
+      "file": "apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+      "tests": 20,
+      "passed": 20,
+      "failed": 0,
+      "note": "runtime src still contains no Steer word; help still says unavailable; module lives in packages/shall-product"
+    }
+  ],
+  "secretScan": {
+    "command": "npm run secret-scan",
+    "passed": true,
+    "trackedTextFiles": 2138,
+    "findings": 0
+  },
+  "syntaxCheck": "node --check apps/local-runtime/src/stopControlRuntime.js packages/shall-product/src/promptSteer.js apps/local-runtime/test/v10-r05-queue-http-steer-fault-evidence.test.js OK",
+  "fullNpmTestRun": false,
+  "keychainTestsRun": false,
+  "observed": {
+    "realHttp": {
+      "fixture": "temp SQLite file through all migrations + temp dataDir + real createApp/Hono routes + central auth gate + loopback synthetic IdP owner+nonowner + real DurablePromptScheduler claims/leases/finalize + real stop-control ledger/trigger gates + real queue operations; fixed clock; deterministic gated worker; no provider/network/OS kill",
+      "signedOut": {
+        "stopControlStatus": 401,
+        "promptList": 401,
+        "promptCreate": 401
+      },
+      "nonOwnerDenied": {
+        "stopControlStatus": 403,
+        "emergencyRequest": 403,
+        "promptList": 404,
+        "promptCreate": 404,
+        "queueEdit": 404,
+        "sendNow": 404,
+        "cancel": 404,
+        "codeStopFamily": "authz/route-not-wired",
+        "codePromptFamily": "authz/not-found"
+      },
+      "nonOwnerDeniedChangedState": false,
+      "ownerPause": {
+        "status": 201,
+        "viewDisplay": "paused",
+        "viewStopped": false
+      },
+      "pauseSurvivedRestart": true,
+      "afterRestart": {
+        "viewDisplay": "paused",
+        "activeBarrierIdsRestored": true,
+        "newCreateStatus": 409,
+        "newCreateCode": "stop/claim-revoked",
+        "sendNowStatus": 409,
+        "schedulerStartedButPromptStillQueued": true,
+        "workerCallsForQueuedPrompt": 0
+      },
+      "resume": {
+        "previewAllowed": true,
+        "resumeStatus": 200,
+        "viewDisplayAfterResume": "active"
+      },
+      "nextRealClaimAfterResumeReceivedSteerGuidance": true,
+      "nextRealClaimPromptTextContains": [
+        "edited by queue before pause",
+        "[Owner steer guidance] rev 3",
+        "Steer: use only the synthetic fixture"
+      ],
+      "queueEditBeforePause": {
+        "status": 200,
+        "versionFrom": 1,
+        "versionTo": 2
+      },
+      "steerBeforeResume": {
+        "versionTo": 3,
+        "status": "queued",
+        "dispatchBlocked": true,
+        "blockerCode": "stop/claim-revoked"
+      },
+      "steerReplay": {
+        "idempotent": true,
+        "version": 3,
+        "promptRevisionsCount": 2
+      },
+      "steerStaleRevision": {
+        "status": 409,
+        "code": "steer/revision-conflict",
+        "currentRevision": 3,
+        "expectedRevision": 2
+      },
+      "emergency": {
+        "requestStatus": 201,
+        "viewDisplayAfterRequest": "stopping",
+        "stoppedAfterRequest": false,
+        "signalCount": 1,
+        "signalAckState": "acknowledged",
+        "signalHasPid": false,
+        "linkedLegacyStops": 1,
+        "repeatedRequestStatus": 200,
+        "repeatedRequestIdempotent": true,
+        "repeatedRequestSignals": 0,
+        "stubbornInFlightTaskActive": true,
+        "unresolvedTaskIdPresent": true,
+        "createWhileStopped": {
+          "status": 409,
+          "code": "stop/claim-revoked",
+          "barrierKind": "emergency"
+        },
+        "queuedPromptCancelledByLinkedFreeze": true,
+        "retryWhileStopped": {
+          "status": 409,
+          "code": "stop/claim-revoked"
+        },
+        "effectRecorded": {
+          "effectId": "w577-eff-remote-1",
+          "classification": "unknown",
+          "changed": true,
+          "unresolvedEffectIds": [
+            "w577-eff-remote-1"
+          ]
+        },
+        "effectReplay": {
+          "changed": false,
+          "effectsTotalInLedger": 1
+        },
+        "previewBefore": {
+          "allowed": false,
+          "blockerCodes": [
+            "unresolved_tasks",
+            "unresolved_effects"
+          ]
+        },
+        "afterTaskTerminal": {
+          "viewDisplay": "reconciling",
+          "stopped": false,
+          "activeTasks": 0
+        },
+        "blockedResumeBeforeTaskEnd": {
+          "status": 409,
+          "code": "stop/resume-blocked"
+        },
+        "afterReconcile": {
+          "viewDisplay": "stopped",
+          "stopped": true,
+          "reconcileActor": "server-derived owner"
+        },
+        "reconcileReplay": {
+          "status": 409,
+          "code": "stop/effect-already-reconciled"
+        },
+        "staleDigestAfterAllowedPreview": {
+          "status": 409,
+          "code": "stop/reauthorization-stale"
+        },
+        "freshResume": {
+          "status": 200,
+          "resumed": true,
+          "viewDisplay": "active",
+          "linkedLegacyStopResumed": true
+        },
+        "admittedAfterResume": {
+          "status": 201
+        }
+      },
+      "queueCompatibility": {
+        "concurrentQueueEdits": {
+          "requests": 4,
+          "sameExpectedRevision": 1,
+          "status200": 1,
+          "status409": 3,
+          "conflictCode": "queue/revision-conflict",
+          "currentRevision": 2,
+          "promptRevisionsCount": 1
+        },
+        "sameCommandIdQueueEdits": {
+          "requests": 4,
+          "allStatus200": true,
+          "allVersion": 2,
+          "idempotentResponses": 3,
+          "promptRevisionsCount": 1
+        },
+        "commandConflict": {
+          "status": 409,
+          "code": "queue/command-conflict"
+        },
+        "duplicatePromptCreate": {
+          "firstStatus": 201,
+          "replayStatus": 200,
+          "replayIdempotent": true,
+          "rowsWithCommandId": 1,
+          "differentTextStatus": 409,
+          "differentTextCode": "queue/command-conflict"
+        },
+        "sendNow": {
+          "status": 200,
+          "action": "claimed",
+          "sent": true,
+          "workerClaimCount": 1
+        },
+        "sendNowReplayAfterClaim": {
+          "status": 200,
+          "idempotent": true,
+          "workerClaimCount": 1
+        },
+        "sendNowReplayAfterCancel": {
+          "status": 200,
+          "idempotent": true,
+          "workerClaimCount": 1,
+          "promptStatus": "cancelled"
+        },
+        "cancelAfterSendNow": {
+          "status": 202,
+          "cancelling": true
+        },
+        "sendNowOnCancelled": {
+          "status": 409,
+          "code": "queue/invalid-state"
+        },
+        "sendNowVsCancelRace": {
+          "iterations": 5,
+          "allowedOutcomes": [
+            "send 200 claimed + cancel 202 cancelling",
+            "cancel 200 cancelled + send 409 queue/invalid-state"
+          ],
+          "maxWorkerClaimsPerPrompt": 1,
+          "noSendNowMarkersLeft": true
+        }
+      },
+      "steerModuleOnRealDb": {
+        "ownerSteer": {
+          "versionFrom": 1,
+          "versionTo": 2,
+          "guidanceActor": "owner bootstrap user id"
+        },
+        "nonOwnerSteer": {
+          "status": 403,
+          "code": "steer/owner-only",
+          "versionUnchanged": true
+        },
+        "concurrentSteerWriters": {
+          "requests": 4,
+          "sameExpectedRevision": 1,
+          "success": 1,
+          "conflicts": 3,
+          "conflictCode": "steer/revision-conflict",
+          "promptRevisionsCount": 1,
+          "guidanceRecords": 1
+        },
+        "sameCommandIdConcurrentSteer": {
+          "requests": 4,
+          "allVersion": 2,
+          "idempotentResponses": 3,
+          "promptRevisionsCount": 1,
+          "guidanceRecords": 1
+        },
+        "commandConflict": {
+          "status": 409,
+          "code": "steer/command-conflict"
+        },
+        "claimedPrompt": {
+          "status": 409,
+          "code": "steer/claimed",
+          "promptTextUnchanged": true,
+          "versionUnchanged": true,
+          "revisions": 0
+        },
+        "cancelledPrompt": {
+          "status": 409,
+          "code": "steer/invalid-state"
+        },
+        "tombstonedPrompt": {
+          "status": 409,
+          "code": "steer/deleted"
+        },
+        "legacyNoAuthContext": {
+          "success": true,
+          "actor": "bootstrap owner user id"
+        },
+        "missingOwnerIdentity": {
+          "status": 403,
+          "code": "steer/owner-only"
+        },
+        "invalidInputs": [
+          "missing expectedRevision -> 400 steer/invalid-input",
+          "expectedRevision 0 -> 400",
+          "expectedRevision 1.5 -> 400",
+          "blank guidance -> 400",
+          "non-string guidance -> 400"
+        ]
+      }
+    },
+    "sendNowUnderStopBeforeFix": {
+      "observed": "202 run_next_pending accepted:true, metadata_json.sendNowNext persisted under an active pause barrier",
+      "fixedBy": "W577-F1"
+    }
+  },
+  "criteriaCoverage": [
+    {
+      "criterionId": "emergency_stop_blocks_new_work",
+      "status": "observed-real-http",
+      "test": "T3 (emergency) + T2/T5 (pause)",
+      "notes": "create 409 stop/claim-revoked; retry 409; send-now 409; queued prompt cancelled by linked freeze; no claims while barrier active"
+    },
+    {
+      "criterionId": "in_flight_unrecoverable_reported",
+      "status": "observed-real-http",
+      "test": "T3",
+      "notes": "stubborn active task + unknown effect reported via unresolvedTaskIds/unresolvedEffectIds; never Stopped until explicit outcome/reconcile"
+    },
+    {
+      "criterionId": "conflict_reporting",
+      "status": "observed-real-http",
+      "test": "T2/T3/T4/T6",
+      "notes": "queue revision conflict; steer revision conflict; stale digest; blocked resume; no silent overwrite"
+    },
+    {
+      "criterionId": "no_duplicate_side_effect",
+      "status": "observed-real-http",
+      "test": "T3/T4/T6",
+      "notes": "idempotent replays add no revision/claim/effect; send-now cancel race at most one claim; repeated effect/reconcile conflict"
+    },
+    {
+      "criterionId": "safe_checkpoint",
+      "status": "observed-real-http",
+      "test": "T2",
+      "notes": "barrier + prompt revision/guidance survive process-level restart; fresh authorized resume leads to the next real claim using the steered prompt_text"
+    }
+  ],
+  "limits": [
+    "Steer has no HTTP route/UI/worker mid-run hook in this slice; backend module only, tested module-level against the same runtime SQLite; running prompt refused steer/claimed (no mid-turn incorporation).",
+    "Route/UI wiring contract documented for the next slice; app.js/v3-client/v7Runtime/backup/restore/account not edited; help still says Steer unavailable.",
+    "Fixture evidence only (temp SQLite/dataDir, gated loopback IdP, fixed clock, deterministic worker): no live provider/network/OS process kill/physical restart/cross-host writer.",
+    "Not a strict R05 pass; w561 G-W561-3/-4 and unified report integration stay with their owners.",
+    "send-now admission now fails closed before marker mutation; replay of an accepted send-now commandId under an active barrier is refused (same ordering as create idempotency W356-O1).",
+    "release/restoreQueuePrompt are not additionally wrapped by the stop-control admission wrapper; DB claim gate still blocks claims; not claimed as HTTP coverage.",
+    "Steer guidance history capped at 100; prompt_text grows by the guidance block per steer; SHA-256 fingerprint is an unkeyed duplicate-request guard, not authentication.",
+    "No full npm test (critical keychain stop); no Keychain/SecureStore/credentials tests."
+  ]
+}
