@@ -190,6 +190,25 @@ async function signIn(app, { params = {} } = {}) {
   assert.ok(session, 'callback must set a session cookie');
   return { cookie: `shall_web_session=${session.value}` };
 }
+/**
+ * Fake-clock fixture only: sessions are minted with the real clock (authNow),
+ * while qualification readiness/policy time is the injected v7Now clock. Once
+ * the fake clock passes real-now + the 30m idle TTL the readiness identity
+ * check would see an idle-expired session even though the auth gate still
+ * accepts the cookie. A real owner ticking a live window has a live session;
+ * extend the fixture session TTLs so identity stays valid for the whole window.
+ */
+function extendOwnerSessionForFakeClock(ctx) {
+  const far = iso(ctx.clock.now + 365 * DAY);
+  ctx.runtime.db.prepare('UPDATE shall_account_sessions SET idle_ttl_ms = ?, idle_expires_at = ?, absolute_expires_at = ?')
+    .run(365 * DAY, far, far);
+}
+/** Renew the synthetic backup fixture so unattended readiness stays valid across a long fake-clock window. */
+function refreshReadyBackupEvidence(ctx) {
+  const stamp = iso(ctx.clock.now);
+  ctx.runtime.db.prepare('UPDATE backups SET ts = ? WHERE id = ?').run(stamp, 'bk_w376_synthetic');
+  ctx.runtime.db.prepare('UPDATE recovery_tests SET finished_at = ? WHERE id = ?').run(stamp, 'rt_w376_synthetic');
+}
 async function linkIdentity(runtime, { subject, ownerUserId = runtime.bootstrap.owner.id, key }) {
   const service = new AccountMigrationService(runtime.db, {
     verifyIdentity: async (_confirmation, claim) => ({
@@ -257,6 +276,7 @@ async function withReadyOwner(fn, extra = {}, opts = {}) {
         await linkIdentity(ctx.runtime, { subject: OWNER.sub });
         const owner = await signIn(ctx.runtime.app);
         seedReadyBackupEvidence(ctx, opts.backupTs ?? (opts.realClock ? Date.now() : ctx.clock.now));
+        if (!opts.realClock) extendOwnerSessionForFakeClock(ctx);
         return await fn({ ctx, owner, provider });
       } finally { closeRuntime(ctx); }
     });
@@ -1161,14 +1181,14 @@ test('V7.1 qualification independent: a real Date.now short observation records 
 });
 
 // ===========================================================================
-// 13. FINDING SW-376-F1 — unattended readiness is a START-ONLY check.
-//     The runtime never re-evaluates execution readiness on tick: the only
-//     mid-run coupling is equality of the six boolean flags. An 8h unattended
-//     run therefore keeps counting active time and completes after the live
-//     readiness surface has turned unattendedAllowed=false (backup evidence
-//     aged out). This test passes and demonstrates the gap.
+// 13. SW-376-F1 fixed — continuing readiness IS re-evaluated on every tick.
+//     Backup is seeded at t0-7d+30m: readiness is ready at start and at t0+30m
+//     (exact 7d boundary) and its backup check turns Degraded/backup_stale at
+//     t0+35m. The tick at +35m must interrupt, stop active accrual (active
+//     stays 30m), persist the reason and NEVER complete; resume is refused
+//     until readiness is restored fresh, then explicit resume works.
 // ===========================================================================
-test('FINDING SW-376-F1: an 8h unattended run keeps accruing active time and completes after live unattendedAllowed becomes false (backup stale)', async () => {
+test('SW-376-F1 fixed: an 8h unattended run re-evaluates readiness every tick; backup expiry at 30m/35m interrupts, active stops, never completes; resume only after fresh readiness is restored', async () => {
   const t0 = Date.now();
   // Backup is already 7d-30m old at start: readiness is still ready then, and
   // its backup check turns Degraded (backup_stale) at t0+30m.
@@ -1187,19 +1207,18 @@ test('FINDING SW-376-F1: an 8h unattended run keeps accruing active time and com
     let r = await req(app, 'POST', '/api/v1/v7/qualification/start', { runId: 'qr_w376_ready8h', explicit: true }, owner.cookie);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.plan.status, 'running');
-    assert.equal(r.body.summary.startReadiness.unattendedAllowed, true, 'start snapshot (the only one stored) says ready');
+    assert.equal(r.body.summary.startReadiness.unattendedAllowed, true, 'start snapshot says ready');
 
     let liveAt30 = null;
     let liveAt35 = null;
     let liveAt480 = null;
-    let statusAfterExpiry = null;
     let latestTickBody = null;
 
     for (let m = 5; m <= 480; m += 5) {
       ctx.clock.now = t0 + m * MIN;
       r = await req(app, 'POST', '/api/v1/v7/qualification/tick', { runId: 'qr_w376_ready8h' }, owner.cookie);
       assert.equal(r.status, 200, `${m}m tick: ${JSON.stringify(r.body)}`);
-      assert.notEqual(r.body.plan.status, 'completed', `${m}m must not be complete yet`);
+      assert.notEqual(r.body.plan.status, 'completed', `${m}m must not be complete`);
       latestTickBody = r.body;
 
       if (m === 30 || m === 35 || m === 480) {
@@ -1208,60 +1227,115 @@ test('FINDING SW-376-F1: an 8h unattended run keeps accruing active time and com
         if (m === 35) liveAt35 = fresh;
         if (m === 480) liveAt480 = fresh;
       }
+      if (m <= 30) {
+        // Still valid through the exact 7d boundary: the run keeps running and
+        // active time reaches 30m with no gap.
+        assert.equal(r.body.plan.status, 'running', `${m}m must still be running`);
+        assert.equal(r.body.summary.elapsed.activeMs, m * MIN);
+      }
+      if (m === 30) {
+        assert.equal(liveAt30.unattendedAllowed, true);
+        assert.equal(liveAt30.checks.find((c) => c.id === 'backup').status, 'Enabled');
+        assert.equal(r.body.summary.elapsed.sleepGapMs, 0);
+      }
       if (m === 35) {
         // Live readiness is no longer ready for unattended operation ...
         assert.equal(liveAt35.unattendedAllowed, false);
         assert.equal(liveAt35.checks.find((c) => c.id === 'backup').status, 'Degraded');
         assert.equal(liveAt35.checks.find((c) => c.id === 'backup').reasonCode, 'backup_stale');
-        // ... yet the 8h run is still active and the tick above just added 5m.
-        statusAfterExpiry = r.body.plan.status;
-        assert.ok(['running', 'checkpoint_due'].includes(statusAfterExpiry));
-        assert.equal(r.body.summary.elapsed.activeMs, 35 * MIN);
+        // ... so THIS tick interrupts instead of adding 5m of active time.
+        assert.equal(r.body.plan.status, 'interrupted');
+        assert.equal(r.body.plan.statusReason, 'readiness_invalid:backup_stale');
+        assert.equal(r.body.plan.interruptionReason, 'readiness_invalid:backup_stale');
+        assert.equal(r.body.summary.elapsed.wallMs, 35 * MIN);
+        assert.equal(r.body.summary.elapsed.activeMs, 30 * MIN, 'the invalidating interval is not active time');
+        assert.equal(r.body.summary.elapsed.interruptedMs, 5 * MIN);
+        assert.equal(r.body.summary.elapsed.accountingHolds, true);
+        assert.equal(r.body.summary.complete, false);
+        assert.equal(r.body.summary.readinessInvalidations.count, 1);
+        const invalidation = r.body.summary.readinessInvalidations.items[0];
+        assert.equal(invalidation.reasonCode, 'backup_stale');
+        assert.equal(invalidation.blockerId, 'backup');
+        assert.equal(invalidation.blockerStatus, 'Degraded');
+        assert.equal(invalidation.code, 'readiness_invalid:backup_stale');
+        const lastTickEvent = [...r.body.snapshot.events].reverse().find((e) => e.type === 'tick');
+        assert.equal(lastTickEvent.detail.readiness.ok, false);
+        assert.equal(lastTickEvent.detail.readiness.reasonCode, 'backup_stale');
       }
       if (m === 60 || m === 240) {
-        assert.equal(r.body.plan.status, 'checkpoint_due');
+        // Observing while readiness is invalid does not record the checkpoint
+        // and cannot complete: the interrupted snapshot is returned.
         const id = m === 60 ? '8h-cp-01' : '8h-cp-02';
         const obs = await req(app, 'POST', '/api/v1/v7/qualification/observe', { runId: 'qr_w376_ready8h', checkpointId: id }, owner.cookie);
         assert.equal(obs.status, 200, JSON.stringify(obs.body));
+        assert.equal(obs.body.plan.status, 'interrupted');
         assert.equal(obs.body.summary.complete, false);
+        assert.equal(obs.body.snapshot.checkpoints.find((cp) => cp.id === id).status !== 'observed', true,
+          'checkpoint evidence is not accepted while continuing readiness is invalid');
       }
-      if (m === 480) {
-        assert.equal(r.body.plan.status, 'checkpoint_due');
+      if (m > 35) {
+        assert.equal(r.body.plan.status, 'interrupted', `${m}m stays interrupted until an explicit resume`);
+        assert.equal(r.body.summary.elapsed.activeMs, 30 * MIN, `${m}m never adds active time`);
         assert.equal(r.body.summary.complete, false);
-        assert.equal(r.body.summary.elapsed.activeMs, 8 * HOUR);
-        assert.equal(r.body.summary.elapsed.wallMs, 8 * HOUR);
-        assert.equal(r.body.summary.startReadiness.unattendedAllowed, true, 'summary only exposes the old start snapshot');
       }
     }
 
-    // The readiness evidence was valid at t0+30m (exact boundary) and stale at +35m.
-    assert.equal(liveAt30.unattendedAllowed, true);
-    assert.equal(liveAt30.checks.find((c) => c.id === 'backup').status, 'Enabled');
-    assert.equal(liveAt35.unattendedAllowed, false);
     assert.equal(liveAt480.unattendedAllowed, false, 'readiness is still false at the end of the window');
-    assert.equal(latestTickBody.plan.status, 'checkpoint_due');
+    assert.equal(latestTickBody.plan.status, 'interrupted');
+    assert.equal(latestTickBody.summary.elapsed.wallMs, 8 * HOUR);
+    assert.equal(latestTickBody.summary.elapsed.activeMs, 30 * MIN);
+    assert.equal(latestTickBody.summary.elapsed.interruptedMs, 7 * HOUR + 30 * MIN);
+    assert.equal(latestTickBody.summary.elapsed.accountingHolds, true);
 
-    // Final checkpoint observed at +8h -> the run COMPLETES while unattendedAllowed is false.
+    // The final checkpoint observation at +8h is refused by the gate too: no completion.
     r = await req(app, 'POST', '/api/v1/v7/qualification/observe', {
       runId: 'qr_w376_ready8h', checkpointId: '8h-cp-03', note: 'observed while readiness unattendedAllowed=false',
     }, owner.cookie);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(r.body.plan.status, 'completed');
-    assert.equal(r.body.summary.complete, true);
-    assert.equal(r.body.summary.elapsed.wallMs, 8 * HOUR);
-    assert.equal(r.body.summary.elapsed.activeMs, 8 * HOUR);
-    assert.equal(r.body.summary.elapsed.accountingHolds, true);
-    assert.equal(r.body.summary.sleepGaps.count, 0, '5m cadence kept the run active with no gap');
+    assert.equal(r.body.plan.status, 'interrupted');
+    assert.equal(r.body.summary.complete, false);
+    assert.equal(r.body.snapshot.checkpoints.find((cp) => cp.id === '8h-cp-03').status !== 'observed', true);
+    assert.equal(r.body.snapshot.revision, latestTickBody.snapshot.revision + 1);
 
-    // Still false now: the run completed with live unattended readiness false.
-    const finalReadiness = await getReadiness(app, owner.cookie);
-    assert.equal(finalReadiness.unattendedAllowed, false);
+    // Resume is refused while readiness is still invalid: explicit 409 with the blocker.
+    r = await req(app, 'POST', '/api/v1/v7/qualification/resume', { runId: 'qr_w376_ready8h' }, owner.cookie);
+    assert.equal(r.status, 409, JSON.stringify(r.body));
+    assert.equal(r.body.code, 'resume-blocked');
+    assert.ok(Array.isArray(r.body.details.blockers));
+    assert.equal(r.body.details.blockers[0].code, 'backup_stale');
+    assert.equal(r.body.details.blockers[0].blockerId, 'backup');
+    const stillInterrupted = ok(await req(app, 'GET', '/api/v1/v7/qualification/summary?runId=qr_w376_ready8h', undefined, owner.cookie), 'summary');
+    assert.equal(stillInterrupted.summary.status, 'interrupted');
+    assert.equal(stillInterrupted.summary.complete, false);
+
+    // Restore FRESH readiness evidence (a new completed backup at the current
+    // clock) and re-evaluate readiness; only then can the owner resume.
+    ctx.runtime.db.prepare('INSERT INTO backups (id, ts, destination, manifest_json, integrity_hash, status) VALUES (?,?,?,?,?,?)')
+      .run('bk_w376_ready8h_fresh', iso(ctx.clock.now), 'fixture://w376-synthetic-backup', '{"synthetic":true}', 'sha256:w376-fixture', 'completed');
+    const restoredReadiness = await getReadiness(app, owner.cookie);
+    assert.equal(restoredReadiness.unattendedAllowed, true, 'fresh backup evidence restores unattended readiness');
+    assert.equal(restoredReadiness.checks.find((c) => c.id === 'backup').status, 'Enabled');
+
+    r = await req(app, 'POST', '/api/v1/v7/qualification/resume', { runId: 'qr_w376_ready8h' }, owner.cookie);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.plan.status, 'checkpoint_due');
+    assert.equal(r.body.summary.complete, false);
+    assert.equal(r.body.summary.elapsed.activeMs, 30 * MIN, 'resume does not fabricate the interrupted time');
+    assert.equal(r.body.summary.elapsed.interruptedMs, 7 * HOUR + 30 * MIN);
+
+    // Continuing from the resumed point accrues active time again (real tick
+    // increments only) and still cannot complete on 35m of active time.
+    ctx.clock.now = t0 + 8 * HOUR + 5 * MIN;
+    r = await req(app, 'POST', '/api/v1/v7/qualification/tick', { runId: 'qr_w376_ready8h' }, owner.cookie);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.summary.elapsed.activeMs, 35 * MIN);
+    assert.equal(r.body.summary.complete, false);
+    assert.equal(r.body.plan.status, 'checkpoint_due');
+
     const finalStatus = ok(await req(app, 'GET', '/api/v1/v7/qualification/status', undefined, owner.cookie), 'final status');
-    assert.equal(finalStatus.status.currentStatus, 'completed');
-    assert.equal(finalStatus.status.qualificationDays, 8 * HOUR / DAY, 'a completed 8h fixture window is 1/3 qualification day');
-    assert.equal(finalStatus.status.qualificationAccounting.completedRuns, 1);
-    // Note: no outcome was recorded; `completed` is elapsed+checkpoint accounting only.
-    assert.equal(r.body.summary.outcomes.fullyVerified, false);
+    assert.equal(finalStatus.status.currentStatus, 'checkpoint_due');
+    assert.equal(finalStatus.status.qualificationDays, 0, 'an interrupted/unfinished window contributes zero qualification days');
+    assert.equal(finalStatus.status.qualificationAccounting.completedRuns, 0);
   }, { clockStart: t0 }, { backupTs });
 });
 
@@ -1361,7 +1435,7 @@ test('w327 cross-check: all six window durations match P0-12; sample/claimed ela
 //     but the gap was never persisted, so status is still `running` and
 //     resume returns 409 invalid-state. Only a tick persists the interruption.
 // ===========================================================================
-test('FINDING SW-376-F3: pause after a silence gap reports interrupted but does not persist it; the suggested resume is invalid-state until a tick runs', async () => {
+test('SW-376-F3 fixed: pause after a >5m silence persists the sleep gap + interruption before returning; resume works next (no dead-end 409)', async () => {
   await withReadyOwner(async ({ ctx, owner }) => {
     const app = ctx.runtime.app;
     const t0 = ctx.clock.now;
@@ -1375,40 +1449,41 @@ test('FINDING SW-376-F3: pause after a silence gap reports interrupted but does 
     assert.equal(r.status, 200);
     const before = (await req(app, 'GET', '/api/v1/v7/qualification/plans/qr_w376_pausegap', undefined, owner.cookie)).body;
 
-    // 8m since the last observation (>5m gap) — pause request.
+    // 8m since the last observation (>5m gap) — pause request. The detected gap
+    // is committed and the consistent interrupted snapshot is returned.
     ctx.clock.now = t0 + 12 * MIN;
     r = await req(app, 'POST', '/api/v1/v7/qualification/pause', { runId: 'qr_w376_pausegap' }, owner.cookie);
-    assert.equal(r.status, 409);
-    assert.equal(r.body.code, 'interrupted');
-    assert.match(r.body.error, /resume/i);
-    const after = (await req(app, 'GET', '/api/v1/v7/qualification/plans/qr_w376_pausegap', undefined, owner.cookie)).body;
-    assert.equal(after.snapshot.revision, before.snapshot.revision, 'the pause refusal persisted nothing (no gap recorded)');
-    assert.equal(after.plan.status, 'running');
-
-    // Following the error's advice does not work: stored status is still running.
-    r = await req(app, 'POST', '/api/v1/v7/qualification/resume', { runId: 'qr_w376_pausegap' }, owner.cookie);
-    assert.equal(r.status, 409);
-    assert.equal(r.body.code, 'invalid-state');
-
-    // A tick is needed to persist the observation gap; then resume is valid.
-    r = await req(app, 'POST', '/api/v1/v7/qualification/tick', { runId: 'qr_w376_pausegap' }, owner.cookie);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.plan.status, 'interrupted');
-    assert.equal(r.body.summary.elapsed.sleepGapMs, 8 * MIN);
+    assert.equal(r.body.plan.statusReason, 'observation_gap');
     assert.equal(r.body.summary.elapsed.activeMs, 4 * MIN);
+    assert.equal(r.body.summary.elapsed.sleepGapMs, 8 * MIN);
+    assert.equal(r.body.summary.sleepGaps.count, 1);
+    assert.equal(r.body.summary.elapsed.accountingHolds, true);
+    const after = (await req(app, 'GET', '/api/v1/v7/qualification/plans/qr_w376_pausegap', undefined, owner.cookie)).body;
+    assert.equal(after.plan.status, 'interrupted');
+    assert.equal(after.snapshot.sleepGaps.length, 1, 'the detected gap was persisted, not discarded by a refusal');
+    assert.equal(after.snapshot.sleepGaps[0].source, 'observation_gap');
+    assert.equal(after.snapshot.sleepGaps[0].durationMs, 8 * MIN);
+    assert.ok(after.snapshot.revision > before.snapshot.revision);
+
+    // Resume works next (fresh readiness is re-evaluated server-side).
     r = await req(app, 'POST', '/api/v1/v7/qualification/resume', { runId: 'qr_w376_pausegap' }, owner.cookie);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.plan.status, 'checkpoint_due');
+    assert.equal(r.body.summary.elapsed.activeMs, 4 * MIN);
+    assert.equal(r.body.summary.elapsed.interruptedMs, 0);
+    assert.equal(r.body.summary.elapsed.sleepGapMs, 8 * MIN);
   });
 });
 
 // ===========================================================================
-// 15. FINDING SW-376-F2 (Low) — qualificationDays is a raw sum of completed
-//     window durations with no overlap de-duplication. Two plans of the same
-//     window started at the same instant both complete and double-count the
-//     SAME wall-clock interval.
+// 15. SW-376-F2 fixed — qualificationDays is the UNION of completed qualified
+//     (active) intervals, not the sum of window durations. Two plans of the
+//     same window started at the same instant both complete and the SAME 30m
+//     wall-clock interval is counted once (30m, not 60m).
 // ===========================================================================
-test('FINDING SW-376-F2: two 30m plans started at the same instant both complete and qualificationDays double-counts the same 30m of wall time', async () => {
+test('SW-376-F2 fixed: two 30m plans started at the same instant both complete and qualificationDays counts the 30m union once, not 60m', async () => {
   await withReadyOwner(async ({ ctx, owner }) => {
     const app = ctx.runtime.app;
     const t0 = ctx.clock.now;
@@ -1440,12 +1515,16 @@ test('FINDING SW-376-F2: two 30m plans started at the same instant both complete
     const status = ok(await req(app, 'GET', '/api/v1/v7/qualification/status', undefined, owner.cookie), 'status');
     assert.equal(status.status.currentStatus, 'completed');
     assert.equal(status.status.qualificationAccounting.completedRuns, 2);
-    assert.equal(status.status.qualificationAccounting.completedWindowMs, 60 * MIN,
-      'two completed 30m windows count 60m of "qualificationDays" from 30m of wall time');
-    assert.equal(status.status.qualificationDays, 60 * MIN / DAY);
-    // Only 30 real minutes elapsed since the first start, yet 60m is reported.
+    assert.equal(status.status.qualificationAccounting.method, 'qualified_interval_union');
+    assert.equal(status.status.qualificationAccounting.completedDurationMs, 60 * MIN,
+      'the two completed windows still sum to 60m of required duration');
+    assert.equal(status.status.qualificationAccounting.completedWindowMs, 30 * MIN,
+      'the union of the two identical 30m qualified intervals is 30m, counted once');
+    assert.equal(status.status.qualificationAccounting.overlapDedupedMs, 30 * MIN);
+    assert.equal(status.status.qualificationDays, 30 * MIN / DAY);
+    // Only 30 real minutes elapsed since the first start, and only 30m is counted.
     assert.equal(ctx.clock.now - t0, 30 * MIN);
-    assert.ok(status.status.qualificationDays > (ctx.clock.now - t0) / DAY);
+    assert.equal(status.status.qualificationDays, (ctx.clock.now - t0) / DAY);
   });
 });
 
@@ -1481,6 +1560,9 @@ test('V7.1 qualification independent: 14d window cannot complete early from all 
     // Days 1..13: tick + observe one required day checkpoint each; never complete.
     for (let day = 1; day <= 13; day += 1) {
       ctx.clock.now = t0 + day * DAY;
+      // F1 live readiness: the synthetic backup/restore fixture is renewed each
+      // day, as a real 14-day qualification must keep its backup evidence fresh.
+      refreshReadyBackupEvidence(ctx);
       r = await req(app, 'POST', '/api/v1/v7/qualification/tick', { runId: 'qr_w376_14d', note: `fixture day ${day}` }, owner.cookie);
       assert.equal(r.status, 200, `day ${day}: ${JSON.stringify(r.body)}`);
       assert.notEqual(r.body.plan.status, 'completed', `must not complete on day ${day}`);
@@ -1505,6 +1587,7 @@ test('V7.1 qualification independent: 14d window cannot complete early from all 
     // Day 14: the tick reaches the full 14d wall+active, but the last checkpoint
     // is due and not yet observed -> checkpoint_due, still not complete.
     ctx.clock.now = t0 + 14 * DAY;
+    refreshReadyBackupEvidence(ctx);
     r = await req(app, 'POST', '/api/v1/v7/qualification/tick', { runId: 'qr_w376_14d', note: 'fixture day 14' }, owner.cookie);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.plan.status, 'checkpoint_due');

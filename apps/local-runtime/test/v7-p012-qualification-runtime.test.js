@@ -212,6 +212,23 @@ function seedReadyBackupEvidence(ctx) {
     .run('rt_w276_synthetic', 'bk_w276_synthetic', iso(ctx.clock.now - 5000), stamp,
       JSON.stringify({ ok: true, method: 'w276-synthetic-fixture-restore' }));
 }
+/** Renew the synthetic backup fixture so live unattended readiness stays valid across a long fake-clock window. */
+function refreshReadyBackupEvidence(ctx) {
+  const stamp = iso(ctx.clock.now);
+  ctx.runtime.db.prepare('UPDATE backups SET ts = ? WHERE id = ?').run(stamp, 'bk_w276_synthetic');
+  ctx.runtime.db.prepare('UPDATE recovery_tests SET finished_at = ? WHERE id = ?').run(stamp, 'rt_w276_synthetic');
+}
+/**
+ * Fake-clock fixture only: sessions use the real auth clock while readiness
+ * uses the injected v7Now clock. Extend the fixture session TTLs so the
+ * readiness identity check (and the auth gate) stays valid for the whole
+ * simulated window, as a real owner's live session would.
+ */
+function extendOwnerSessionForFakeClock(ctx) {
+  const far = iso(ctx.clock.now + 365 * DAY);
+  ctx.runtime.db.prepare('UPDATE shall_account_sessions SET idle_ttl_ms = ?, idle_expires_at = ?, absolute_expires_at = ?')
+    .run(365 * DAY, far, far);
+}
 
 async function withReadyOwner(fn, extra = {}) {
   const previousIdpFlag = process.env.SHALL_TEST_ONLY_IDP;
@@ -239,6 +256,7 @@ async function withReadyOwner(fn, extra = {}) {
         await linkIdentity(ctx.runtime, { subject: OWNER.sub });
         const owner = await signIn(ctx.runtime.app);
         seedReadyBackupEvidence(ctx);
+        extendOwnerSessionForFakeClock(ctx);
         return await fn({ ctx, owner, provider });
       } finally { closeRuntime(ctx); }
     });
@@ -667,6 +685,9 @@ test('V7.1 qualification runtime: 14d window with all ten cases verified at day 
 
     for (let day = 1; day <= 13; day += 1) {
       ctx.clock.now = t0 + day * DAY;
+      // Live readiness (F1): a real 14-day qualification renews its backup
+      // evidence; refresh the synthetic fixture each day so readiness stays valid.
+      refreshReadyBackupEvidence(ctx);
       r = await req(app, 'POST', '/api/v1/v7/qualification/tick', { runId: 'qr_w276_14d', note: `day ${day} observation` }, owner.cookie);
       assert.equal(r.status, 200, JSON.stringify(r.body));
       const checkpointId = `14d-cp-${String(day).padStart(2, '0')}`;
@@ -685,6 +706,7 @@ test('V7.1 qualification runtime: 14d window with all ten cases verified at day 
     assert.ok(view.summary.completionBlockers.some((item) => item.code === 'checkpoints_outstanding'));
 
     ctx.clock.now = t0 + 14 * DAY;
+    refreshReadyBackupEvidence(ctx);
     r = await req(app, 'POST', '/api/v1/v7/qualification/tick', { runId: 'qr_w276_14d', note: 'day 14 observation' }, owner.cookie);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.plan.status, 'checkpoint_due');

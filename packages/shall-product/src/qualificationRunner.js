@@ -65,6 +65,7 @@ import { createHash } from 'node:crypto';
 export const QUALIFICATION_SCHEMA = 'shall.qualificationRunner.run.v1';
 export const QUALIFICATION_SUMMARY_SCHEMA = 'shall.qualificationRunner.morningSummary.v1';
 export const QUALIFICATION_START_READINESS_SCHEMA = 'shall.qualificationRunner.startReadiness.v1';
+export const QUALIFICATION_READINESS_GATE_SCHEMA = 'shall.qualificationRunner.readinessGate.v1';
 export const QUALIFICATION_VERSION = 1;
 
 const MIN = 60_000;
@@ -365,6 +366,12 @@ export function createQualificationRun(input = {}) {
     defects: [],
     dailyLog: [],
     events: [],
+    // Qualified (active) wall-clock segments credited by this run. The runtime
+    // unions these across completed runs so overlapping qualification windows
+    // never count the same wall-clock instant twice.
+    qualifiedIntervals: [],
+    // Mid-run readiness re-evaluations that stopped active time.
+    readinessInvalidations: [],
     outcomes: QUALIFICATION_CASES.map((item) => ({
       caseId: item.id, title: item.title, outcome: 'pending',
       updatedAt: null, updatedAtMs: null, note: null, evidence: null,
@@ -482,6 +489,105 @@ export function qualificationStartReadiness(state, at) {
   });
 }
 
+/**
+ * Mid-run readiness gate — re-evaluate the continuing requirement of a window
+ * against a fresh Execution Readiness snapshot.
+ *
+ * `qualificationStartReadiness` is the START precondition. This helper is its
+ * continuing counterpart and is used by tickQualification,
+ * observeQualificationCheckpoint and resumeQualification so a readiness
+ * failure mid-window cannot keep accruing active time or complete a window.
+ *
+ * `readiness === undefined` (a pure caller that supplied no snapshot at all)
+ * is handled by the caller and never reaches this helper. A missing record
+ * here therefore means "readiness could not be evaluated" and fails closed.
+ *
+ * Timing: the snapshot must have a valid evaluatedAt that is not in the
+ * future and is no older than policy.maxReadinessAgeMs; its declared
+ * evidenceValidUntil is the last valid instant (the readiness evaluator treats
+ * an observation at exactly its age limit as still Enabled), so the gate only
+ * rejects when validUntil < at. This lets a fresh evaluation taken exactly on
+ * the backup-age boundary continue, and rejects the next observation.
+ *
+ * Conditions: a window that requires unattended operation needs
+ * `unattendedAllowed === true`; every window needs `supervisedReady === true`.
+ * The first blocking check's reasonCode is returned so the caller can persist
+ * a precise reason such as `backup_stale`.
+ */
+export function qualificationReadinessGate(state, readiness, at) {
+  const atMs = requireAt(at, 'qualificationReadinessGate');
+  if (!isRecord(state) || state.schema !== QUALIFICATION_SCHEMA) {
+    throw new QualificationError('invalid-state', 'qualificationReadinessGate: not a qualification run snapshot.');
+  }
+  const requiresUnattended = state.window?.requiresUnattended === true;
+  const evaluatedAtMs = isRecord(readiness)
+    ? (typeof readiness.evaluatedAtMs === 'number' && Number.isFinite(readiness.evaluatedAtMs)
+      ? Math.trunc(readiness.evaluatedAtMs)
+      : qualificationTimeMs(readiness.evaluatedAt))
+    : null;
+  const validUntilMs = isRecord(readiness)
+    ? (typeof readiness.evidenceValidUntilMs === 'number' && Number.isFinite(readiness.evidenceValidUntilMs)
+      ? Math.trunc(readiness.evidenceValidUntilMs)
+      : qualificationTimeMs(readiness.evidenceValidUntil))
+    : null;
+  const base = {
+    schema: QUALIFICATION_READINESS_GATE_SCHEMA,
+    atMs,
+    requiresUnattended,
+    evaluatedAtMs,
+    evidenceValidUntilMs: validUntilMs,
+    blockerId: null,
+    blockerStatus: null,
+  };
+  const fail = (reasonCode, message, extra = {}) => deepFreeze({
+    ...base,
+    ...extra,
+    ok: false,
+    reasonCode,
+    code: `readiness_invalid:${reasonCode}`,
+    message,
+  });
+  if (!isRecord(readiness)) {
+    return fail('readiness_unavailable',
+      'No fresh Execution Readiness snapshot was supplied for this observation; the window cannot be re-confirmed.');
+  }
+  if (evaluatedAtMs === null) {
+    return fail('readiness_time_missing', 'The readiness snapshot has no valid evaluatedAt timestamp.');
+  }
+  if (evaluatedAtMs > atMs) {
+    return fail('readiness_from_future', 'The readiness snapshot is dated after the observation time.');
+  }
+  if (atMs - evaluatedAtMs > state.policy.maxReadinessAgeMs) {
+    return fail('readiness_stale', 'The readiness snapshot is older than policy.maxReadinessAgeMs at this observation.');
+  }
+  if (requiresUnattended && readiness.unattendedAllowed !== true) {
+    const primary = isRecord(readiness.overall?.unattended?.primaryBlocker)
+      ? readiness.overall.unattended.primaryBlocker
+      : (Array.isArray(readiness.checks)
+        ? readiness.checks.find((check) => check?.requiredForUnattended === true && check?.status !== 'Enabled')
+        : null);
+    const reasonCode = cleanString(primary?.reasonCode)
+      ?? cleanString(readiness.unattendedReasonCode)
+      ?? 'unattended_not_allowed';
+    return fail(reasonCode,
+      `This window requires all mandatory protections to be effective; unattendedAllowed is not true${primary?.id ? ` (${primary.id}: ${primary.status ?? 'not Enabled'})` : ''}.`,
+      { blockerId: primary?.id ?? null, blockerStatus: primary?.status ?? null });
+  }
+  if (readiness.supervisedReady !== true) {
+    const blocked = Array.isArray(readiness.overall?.supervised?.blockers)
+      ? readiness.overall.supervised.blockers[0]
+      : null;
+    const reasonCode = cleanString(blocked?.reasonCode) ?? 'supervision_not_ready';
+    return fail(reasonCode, 'Execution readiness reports supervised execution is not ready at this observation.', {
+      blockerId: blocked?.id ?? null, blockerStatus: blocked?.status ?? null,
+    });
+  }
+  if (validUntilMs !== null && validUntilMs < atMs) {
+    return fail('readiness_stale', 'The readiness snapshot evidence-valid-until instant has passed.');
+  }
+  return deepFreeze({ ...base, ok: true, reasonCode: null, code: 'ready', message: null });
+}
+
 function assertMutableRun(draft, fnName, { allowCompleted = false } = {}) {
   if (draft.status === 'not_started') {
     throw new QualificationError('not-started', `${fnName}: the qualification run has not been started.`);
@@ -510,6 +616,69 @@ function commit(draft) {
 function pushEvent(draft, atMs, type, detail = null) {
   draft.eventSeq += 1;
   draft.events.push({ seq: draft.eventSeq, at: qualificationIso(atMs), atMs, type, detail: jsonClone(detail) });
+}
+
+/** Record one qualified (active) segment; adjacent segments are merged. */
+function recordQualifiedInterval(draft, startMs, endMs) {
+  if (!(endMs > startMs)) return;
+  if (!Array.isArray(draft.qualifiedIntervals)) draft.qualifiedIntervals = [];
+  const list = draft.qualifiedIntervals;
+  const last = list[list.length - 1];
+  if (isRecord(last) && Number.isFinite(last.endedAtMs) && startMs <= last.endedAtMs) {
+    last.endedAtMs = Math.max(last.endedAtMs, endMs);
+    last.endedAt = qualificationIso(last.endedAtMs);
+    return;
+  }
+  list.push({
+    startedAtMs: startMs,
+    startedAt: qualificationIso(startMs),
+    endedAtMs: endMs,
+    endedAt: qualificationIso(endMs),
+  });
+}
+
+/**
+ * Stop an actively running window because its continuing readiness failed.
+ * The reason (`readiness_invalid:<check reasonCode>`, e.g.
+ * `readiness_invalid:backup_stale`) is persisted on the snapshot and in the
+ * append-only event log; the whole invalidating interval is unqualified
+ * interrupted time, never active time.
+ */
+function markReadinessInterrupted(draft, atMs, gate) {
+  const code = `readiness_invalid:${gate.reasonCode}`;
+  draft.status = 'interrupted';
+  draft.statusReason = code;
+  draft.interruptionReason = code;
+  draft.interruptedSinceMs = atMs;
+  if (!Array.isArray(draft.readinessInvalidations)) draft.readinessInvalidations = [];
+  const record = {
+    at: qualificationIso(atMs),
+    atMs,
+    code,
+    reasonCode: gate.reasonCode ?? null,
+    message: gate.message ?? null,
+    blockerId: gate.blockerId ?? null,
+    blockerStatus: gate.blockerStatus ?? null,
+    readinessEvaluatedAtMs: gate.evaluatedAtMs ?? null,
+    readinessEvidenceValidUntilMs: gate.evidenceValidUntilMs ?? null,
+  };
+  draft.readinessInvalidations.push(record);
+  pushEvent(draft, atMs, 'readiness_invalid', record);
+}
+
+/**
+ * Shared time-advancing mutation gate. `readiness === undefined` keeps the
+ * pure legacy API (no snapshot supplied by the caller). A failed gate advances
+ * the draft anyway (so the elapsed interval becomes interrupted time, never
+ * active time) and returns the committed interrupted snapshot; the caller must
+ * return it immediately WITHOUT recording the requested mutation.
+ */
+function stopOnReadinessFailure(draft, atMs, readiness) {
+  if (readiness === undefined) return null;
+  const gate = qualificationReadinessGate(draft, readiness, atMs);
+  if (gate.ok) return null;
+  advanceDraft(draft, atMs, { detectGap: true, readinessGate: gate });
+  return commit(draft);
 }
 
 /**
@@ -601,19 +770,25 @@ function refreshCheckpoints(draft, atMs) {
  * detection applies only while actively running/checkpoint_due and not when an
  * explicit sleep is already open or the run is paused/interrupted.
  */
-function advanceDraft(draft, atMs, { detectGap = true } = {}) {
+function advanceDraft(draft, atMs, { detectGap = true, readinessGate = null } = {}) {
   if (atMs < draft.lastObservationAtMs) {
     throw new QualificationError('clock-rollback',
       `The injected clock moved backwards: at ${qualificationIso(atMs)} is before lastObservationAt ${qualificationIso(draft.lastObservationAtMs)}.`);
   }
   const dt = atMs - draft.lastObservationAtMs;
+  const gate = readinessGate && readinessGate.ok === false ? readinessGate : null;
   if (dt === 0) {
     refreshCheckpoints(draft, atMs);
+    if (gate && (draft.status === 'running' || draft.status === 'checkpoint_due')
+        && draft.pausedSinceMs === null && draft.sleepSinceMs === null) {
+      markReadinessInterrupted(draft, atMs, gate);
+    }
     return { gapCreated: false };
   }
 
   const activelyRunning = draft.status === 'running' || draft.status === 'checkpoint_due';
   let gapCreated = false;
+  let readinessInterrupted = false;
   if (detectGap && activelyRunning && draft.pausedSinceMs === null && draft.sleepSinceMs === null
       && dt > draft.policy.maxObservationGapMs) {
     // Unobserved silence: the whole interval is a host sleep/unobserved gap, not active time.
@@ -646,8 +821,15 @@ function advanceDraft(draft, atMs, { detectGap = true } = {}) {
     draft.sleepGapMs += dt;
   } else if (draft.status === 'interrupted') {
     draft.interruptedMs += dt;
+  } else if (activelyRunning && gate) {
+    // Continuing readiness is no longer valid: the elapsed interval is NOT
+    // qualified active time. Bucket it as interrupted and stop the window.
+    draft.interruptedMs += dt;
+    markReadinessInterrupted(draft, atMs, gate);
+    readinessInterrupted = true;
   } else if (activelyRunning) {
     draft.activeMs += dt;
+    recordQualifiedInterval(draft, draft.lastObservationAtMs, atMs);
   } else {
     throw new QualificationError('invalid-state', `advance: unexpected status ${draft.status}.`);
   }
@@ -656,7 +838,7 @@ function advanceDraft(draft, atMs, { detectGap = true } = {}) {
   draft.lastObservationAtMs = atMs;
   draft.lastObservationAt = qualificationIso(atMs);
   refreshCheckpoints(draft, atMs);
-  return { gapCreated };
+  return { gapCreated, readinessInterrupted };
 }
 
 function completionReady(draft) {
@@ -720,7 +902,7 @@ function buildChangeReasons(draft, nextBuildId, nextFlags) {
  * policy.maxObservationGapMs becomes an observation-gap sleep record and
  * `interrupted` status; call resumeQualification to continue.
  */
-export function tickQualification(state, { at, buildId, flags, materialChange, note = null } = {}) {
+export function tickQualification(state, { at, buildId, flags, materialChange, note = null, readiness } = {}) {
   const draft = openDraft(state, 'tickQualification');
   assertMutableRun(draft, 'tickQualification');
   const atMs = requireAt(at, 'tickQualification');
@@ -733,7 +915,10 @@ export function tickQualification(state, { at, buildId, flags, materialChange, n
   const nextBuildId = buildId === undefined ? draft.buildId : buildId;
   const nextFlags = flags === undefined ? null : jsonClone(flags);
 
-  advanceDraft(draft, atMs, { detectGap: true });
+  // undefined = pure caller supplied no readiness snapshot (legacy pure API);
+  // the runtime ALWAYS supplies one (null when it could not be evaluated).
+  const gate = readiness === undefined ? null : qualificationReadinessGate(draft, readiness, atMs);
+  advanceDraft(draft, atMs, { detectGap: true, ...(gate && !gate.ok ? { readinessGate: gate } : {}) });
 
   const reasons = buildChangeReasons(draft, nextBuildId, nextFlags);
   if (reasons.length > 0 && materialChange !== false) {
@@ -769,6 +954,13 @@ export function tickQualification(state, { at, buildId, flags, materialChange, n
 
   pushEvent(draft, atMs, 'tick', {
     note: cleanString(note), buildId: draft.buildId, wallMs: draft.wallMs, activeMs: draft.activeMs, status: draft.status,
+    ...(gate ? {
+      readiness: {
+        ok: gate.ok, code: gate.code, reasonCode: gate.reasonCode ?? null,
+        blockerId: gate.blockerId ?? null, blockerStatus: gate.blockerStatus ?? null,
+        evaluatedAtMs: gate.evaluatedAtMs ?? null, evidenceValidUntilMs: gate.evidenceValidUntilMs ?? null,
+      },
+    } : {}),
   });
   recomputeActiveStatus(draft, atMs);
   return commit(draft);
@@ -843,16 +1035,22 @@ export function reportHostWake(state, { at, note = null } = {}) {
 }
 
 /** Manual owner pause: pauses qualification time; status paused. */
-export function pauseQualification(state, { at, actor = null, reason = null, note = null } = {}) {
+export function pauseQualification(state, { at, actor = null, reason = null, note = null, readiness } = {}) {
   const draft = openDraft(state, 'pauseQualification');
   assertMutableRun(draft, 'pauseQualification');
   const atMs = requireAt(at, 'pauseQualification');
   if (draft.status !== 'running' && draft.status !== 'checkpoint_due') {
     throw new QualificationError('invalid-state', `pauseQualification: cannot pause while ${draft.status}.`);
   }
+  const stopped = stopOnReadinessFailure(draft, atMs, readiness);
+  if (stopped) return stopped;
   advanceDraft(draft, atMs, { detectGap: true });
   if (draft.status === 'interrupted') {
-    throw new QualificationError('interrupted', 'pauseQualification: a silence gap has already interrupted the run; resume or resume from snapshot before pausing.');
+    // A silence gap has already interrupted the run. Do NOT throw away that
+    // detected state: return the consistent interrupted snapshot so the caller
+    // persists the sleep gap + interruption (resume is then valid, no dead-end
+    // 409 invalid-state).
+    return commit(draft);
   }
   draft.pausedSinceMs = atMs;
   draft.status = 'paused';
@@ -869,12 +1067,28 @@ export function pauseQualification(state, { at, actor = null, reason = null, not
 }
 
 /** Manual resume from paused or interrupted. Paused/interrupted time stays unqualified. */
-export function resumeQualification(state, { at, actor = null, note = null } = {}) {
+export function resumeQualification(state, { at, actor = null, note = null, readiness } = {}) {
   const draft = openDraft(state, 'resumeQualification');
   assertMutableRun(draft, 'resumeQualification');
   const atMs = requireAt(at, 'resumeQualification');
   if (draft.status !== 'paused' && draft.status !== 'interrupted') {
     throw new QualificationError('invalid-state', `resumeQualification: only paused or interrupted runs can be resumed (currently ${draft.status}).`);
+  }
+  // Readiness is re-evaluated before any resume: a readiness failure that
+  // interrupted the window must be fixed AND freshly re-observed first.
+  if (readiness !== undefined) {
+    const gate = qualificationReadinessGate(draft, readiness, atMs);
+    if (!gate.ok) {
+      throw new QualificationError('resume-blocked',
+        `resumeQualification: execution readiness is not valid for this window (${gate.code}); restore the required protections, re-evaluate readiness and retry.`,
+        {
+          blockers: [{
+            code: gate.reasonCode, message: gate.message,
+            blockerId: gate.blockerId, blockerStatus: gate.blockerStatus,
+          }],
+          gate,
+        });
+    }
   }
   const wasPaused = draft.status === 'paused';
   advanceDraft(draft, atMs, { detectGap: false });
@@ -909,7 +1123,7 @@ export function resumeQualification(state, { at, actor = null, note = null } = {
  * QualificationError('checkpoint-not-due')); arriving after dueAt is flagged
  * late. Unknown or already-observed ids are rejected.
  */
-export function observeQualificationCheckpoint(state, { at, checkpointId, note = null, evidence = null, actor = null } = {}) {
+export function observeQualificationCheckpoint(state, { at, checkpointId, note = null, evidence = null, actor = null, readiness } = {}) {
   const draft = openDraft(state, 'observeQualificationCheckpoint');
   assertMutableRun(draft, 'observeQualificationCheckpoint');
   const atMs = requireAt(at, 'observeQualificationCheckpoint');
@@ -920,6 +1134,10 @@ export function observeQualificationCheckpoint(state, { at, checkpointId, note =
   if (!cp) {
     throw new QualificationError('unknown-checkpoint', `observeQualificationCheckpoint: no checkpoint "${checkpointId}" in window ${draft.window.id}.`);
   }
+  // Stop active time BEFORE any checkpoint is recorded: a window whose
+  // continuing readiness has failed must never be able to complete here.
+  const stopped = stopOnReadinessFailure(draft, atMs, readiness);
+  if (stopped) return stopped;
   advanceDraft(draft, atMs, { detectGap: true });
   if (cp.status === 'observed') {
     throw new QualificationError('checkpoint-already-observed', `observeQualificationCheckpoint: checkpoint ${cp.id} was already observed at ${cp.observedAt}.`);
@@ -972,7 +1190,7 @@ export function recordQualificationIntervention(state, { at, actor = null, note 
  * window; they are separate accounting. 'safeguards_held' is a valid recorded
  * outcome but is NOT counted as verified or finished.
  */
-export function recordQualificationOutcome(state, { at, caseId, outcome, evidence = null, note = null } = {}) {
+export function recordQualificationOutcome(state, { at, caseId, outcome, evidence = null, note = null, readiness } = {}) {
   const draft = openDraft(state, 'recordQualificationOutcome');
   const atMs = requireAt(at, 'recordQualificationOutcome');
   if (draft.status === 'not_started' || draft.status === 'invalidated' || draft.status === 'failed') {
@@ -987,6 +1205,8 @@ export function recordQualificationOutcome(state, { at, caseId, outcome, evidenc
     throw new QualificationError('invalid-outcome', `recordQualificationOutcome: outcome must be one of ${QUALIFICATION_OUTCOMES.join(', ')}.`);
   }
   if (draft.status !== 'completed') {
+    const stopped = stopOnReadinessFailure(draft, atMs, readiness);
+    if (stopped) return stopped;
     advanceDraft(draft, atMs, { detectGap: true });
     recomputeActiveStatus(draft, atMs);
   } else if (atMs < draft.lastObservationAtMs) {
@@ -1056,7 +1276,7 @@ export function invalidateQualification(state, { at, reason = 'owner_invalidated
 }
 
 /** Record an incident (e.g. safeguard triggered, crash, outage) on the run. */
-export function recordQualificationIncident(state, { at, type, severity = 'warning', detail = null, caseId = null, id = null } = {}) {
+export function recordQualificationIncident(state, { at, type, severity = 'warning', detail = null, caseId = null, id = null, readiness } = {}) {
   const draft = openDraft(state, 'recordQualificationIncident');
   assertMutableRun(draft, 'recordQualificationIncident');
   const atMs = requireAt(at, 'recordQualificationIncident');
@@ -1067,6 +1287,8 @@ export function recordQualificationIncident(state, { at, type, severity = 'warni
   if (caseId !== null && !QUALIFICATION_CASE_IDS.includes(caseId)) {
     throw new QualificationError('unknown-case', `recordQualificationIncident: unknown caseId "${caseId}".`);
   }
+  const stopped = stopOnReadinessFailure(draft, atMs, readiness);
+  if (stopped) return stopped;
   advanceDraft(draft, atMs, { detectGap: true });
   recomputeActiveStatus(draft, atMs);
   const incidentId = cleanString(id) ?? `incident-${draft.incidents.length + 1}`;
@@ -1083,13 +1305,15 @@ export function recordQualificationIncident(state, { at, type, severity = 'warni
   return commit(draft);
 }
 
-export function resolveQualificationIncident(state, { at, id, resolution = null } = {}) {
+export function resolveQualificationIncident(state, { at, id, resolution = null, readiness } = {}) {
   const draft = openDraft(state, 'resolveQualificationIncident');
   assertMutableRun(draft, 'resolveQualificationIncident');
   const atMs = requireAt(at, 'resolveQualificationIncident');
   const incident = draft.incidents.find((item) => item.id === id);
   if (!incident) throw new QualificationError('unknown-incident', `resolveQualificationIncident: no incident "${id}".`);
   if (incident.resolvedAt !== null) throw new QualificationError('already-resolved', `resolveQualificationIncident: incident "${id}" is already resolved.`);
+  const stopped = stopOnReadinessFailure(draft, atMs, readiness);
+  if (stopped) return stopped;
   advanceDraft(draft, atMs, { detectGap: true });
   recomputeActiveStatus(draft, atMs);
   incident.resolvedAt = qualificationIso(atMs);
@@ -1100,7 +1324,7 @@ export function resolveQualificationIncident(state, { at, id, resolution = null 
 }
 
 /** Record a defect found during the qualification window. */
-export function recordQualificationDefect(state, { at, title, severity = 'medium', caseId = null, detail = null, id = null } = {}) {
+export function recordQualificationDefect(state, { at, title, severity = 'medium', caseId = null, detail = null, id = null, readiness } = {}) {
   const draft = openDraft(state, 'recordQualificationDefect');
   assertMutableRun(draft, 'recordQualificationDefect');
   const atMs = requireAt(at, 'recordQualificationDefect');
@@ -1111,6 +1335,8 @@ export function recordQualificationDefect(state, { at, title, severity = 'medium
   if (caseId !== null && !QUALIFICATION_CASE_IDS.includes(caseId)) {
     throw new QualificationError('unknown-case', `recordQualificationDefect: unknown caseId "${caseId}".`);
   }
+  const stopped = stopOnReadinessFailure(draft, atMs, readiness);
+  if (stopped) return stopped;
   advanceDraft(draft, atMs, { detectGap: true });
   recomputeActiveStatus(draft, atMs);
   const defectId = cleanString(id) ?? `defect-${draft.defects.length + 1}`;
@@ -1128,13 +1354,15 @@ export function recordQualificationDefect(state, { at, title, severity = 'medium
   return commit(draft);
 }
 
-export function resolveQualificationDefect(state, { at, id, resolution = null } = {}) {
+export function resolveQualificationDefect(state, { at, id, resolution = null, readiness } = {}) {
   const draft = openDraft(state, 'resolveQualificationDefect');
   assertMutableRun(draft, 'resolveQualificationDefect');
   const atMs = requireAt(at, 'resolveQualificationDefect');
   const defect = draft.defects.find((item) => item.id === id);
   if (!defect) throw new QualificationError('unknown-defect', `resolveQualificationDefect: no defect "${id}".`);
   if (defect.status !== 'open') throw new QualificationError('already-resolved', `resolveQualificationDefect: defect "${id}" is already ${defect.status}.`);
+  const stopped = stopOnReadinessFailure(draft, atMs, readiness);
+  if (stopped) return stopped;
   advanceDraft(draft, atMs, { detectGap: true });
   recomputeActiveStatus(draft, atMs);
   defect.status = 'fixed';
@@ -1165,7 +1393,7 @@ function countValues(draft) {
 }
 
 /** Append a daily owner log entry with the accounting computed at that moment. */
-export function recordQualificationDailyLog(state, { at, note = null, operator = null } = {}) {
+export function recordQualificationDailyLog(state, { at, note = null, operator = null, readiness } = {}) {
   const draft = openDraft(state, 'recordQualificationDailyLog');
   assertMutableRun(draft, 'recordQualificationDailyLog');
   const atMs = requireAt(at, 'recordQualificationDailyLog');
@@ -1173,6 +1401,8 @@ export function recordQualificationDailyLog(state, { at, note = null, operator =
   if (draft.dailyLog.length > 0 && atMs <= draft.dailyLog[draft.dailyLog.length - 1].atMs) {
     throw new QualificationError('daily-log-order', 'recordQualificationDailyLog: each log entry must be later than the previous one.');
   }
+  const stopped = stopOnReadinessFailure(draft, atMs, readiness);
+  if (stopped) return stopped;
   advanceDraft(draft, atMs, { detectGap: true });
   recomputeActiveStatus(draft, atMs);
   const { checkpoints, outcomes } = countValues(draft);
@@ -1340,6 +1570,10 @@ export function buildQualificationMorningSummary(state) {
       bySeverity: bySeverity(state.defects), openBySeverity: bySeverity(defectsOpen), items: state.defects,
     },
     buildChanges: { count: state.buildChanges.length, items: state.buildChanges },
+    readinessInvalidations: {
+      count: Array.isArray(state.readinessInvalidations) ? state.readinessInvalidations.length : 0,
+      items: Array.isArray(state.readinessInvalidations) ? state.readinessInvalidations : [],
+    },
     invalidation: state.invalidation,
     failure: state.failure,
     dailyLog: { count: state.dailyLog.length, last: state.dailyLog.length > 0 ? state.dailyLog[state.dailyLog.length - 1] : null },
