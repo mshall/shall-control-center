@@ -3,19 +3,19 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-23T03:46:00.000Z",
+  "generatedAt": "2026-12-23T03:54:00.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-e27b845c2222",
+      "id": "v10-r01-source-checkout-168271155710",
       "version": "0.1.0",
-      "build": "e27b845c2222"
+      "build": "168271155710"
     },
     "repo": {
-      "commit": "e27b845c22225d129dfb9531fcf481b5be0cc881",
-      "tree": "c22d54ec5402770661cbf566a41982f1e3f6d475",
+      "commit": "1682711557101e25ceba7877a52b1145a4edcf36",
+      "tree": "d7460fbfe981ff551ec6963362003d89c0b0b7cd",
       "branch": "swarm/v10-r01-source-manifest-refresh",
       "channel": "development"
     },
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout e27b845c22225d129dfb9531fcf481b5be0cc881"
+          "command": "git checkout 1682711557101e25ceba7877a52b1145a4edcf36"
         },
         {
           "step": "install",
@@ -554,7 +554,7 @@
     },
     "source": {
       "fileCount": 1494,
-      "totalBytes": 48775246,
+      "totalBytes": 48771687,
       "files": [
         {
           "path": ".github/dependabot.yml",
@@ -3723,8 +3723,8 @@
         },
         {
           "path": "docs/implementation/workstreams/v10-r01-real-source-manifest.md",
-          "size": 16244,
-          "sha256": "a163a58cbc0da844d23a50a74529b2470ddc7504bdee1ee9e90b98c6043ffe82"
+          "size": 12685,
+          "sha256": "9f8a45630c682b10502fcf3af9592a926f24438042d5c0cbed88ec0bf782d6d2"
         },
         {
           "path": "docs/implementation/workstreams/v10-r01-source-build-manifest.md",
@@ -8080,7 +8080,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-23T03:46:00.000Z",
+    "assembledAt": "2026-12-23T03:54:00.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -8142,14 +8142,14 @@
         }
       ]
     },
-    "digest": "sha256:362d25d7517852cb0c87cb3e248d580f5355aceb430d565c57efbea225728685"
+    "digest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:362d25d7517852cb0c87cb3e248d580f5355aceb430d565c57efbea225728685",
-    "recomputedDigest": "sha256:362d25d7517852cb0c87cb3e248d580f5355aceb430d565c57efbea225728685",
+    "manifestDigest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a",
+    "recomputedDigest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -8279,8 +8279,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:362d25d7517852cb0c87cb3e248d580f5355aceb430d565c57efbea225728685",
-    "recomputedDigest": "sha256:362d25d7517852cb0c87cb3e248d580f5355aceb430d565c57efbea225728685",
+    "manifestDigest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a",
+    "recomputedDigest": "sha256:2ee415edf662cea7410702c029d3163fa7c58c8bbcf7efdfbc950aaba9a4018a",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -8320,7 +8320,7 @@
       "dotGit": 0
     },
     "includedFileCount": 1494,
-    "includedTotalBytes": 48775246,
+    "includedTotalBytes": 48771687,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
