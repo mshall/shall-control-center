@@ -71,7 +71,7 @@ test('V7-A1-06 UI static: client imports the tree modules, app.js stays 16276 li
   assert.ok(SOURCE.includes('function handleWorkspaceTreeClick(e)') && SOURCE.includes('function handleWorkspaceTreeKeydown(e)') && SOURCE.includes('function handleWorkspaceTreeContextMenu(e)'), 'pointer/keyboard/context-menu entry points exist');
   assert.ok(SOURCE.includes('function handleWorkspaceTreePointerDown(e)') && SOURCE.includes('500)'), 'mobile long-press timer (~500 ms) exists');
   assert.ok(SOURCE.includes('function workspaceTreeRouteArchived()'));
-  assert.ok(SOURCE.includes("if (workspaceTreeRouteArchived()) { toast('This destination is archived. Restore it before sending new work.'); return; }"), 'send guard blocks archived work');
+  assert.ok(SOURCE.includes("if (workspaceTreeRouteArchived()) { toast(uiText('wtNoticeSendArchived', 'This destination is archived. Restore it before sending new work.')); return; }"), 'send guard blocks archived work (localized via uiText, English fallback kept)');
   assert.ok(SOURCE.includes('saveWindowState') === false, 'the client never calls the store directly (HTTP only)');
   assert.ok(SOURCE.includes("`/api/v1/workspace-tree?windowId=") && SOURCE.includes("`/api/v1/workspace-tree/${operation}`"), 'all client tree traffic goes through the HTTP API');
 

@@ -13,10 +13,18 @@
 //   - status chip = colour (token) + text + icon, no chip when status is null;
 //   - archived rows carry a grey "Archived" chip and are not openable (the
 //     reopen action is offered as Restore, never as execution).
+//
+// SW-610 additions: every chrome string goes through an optional translator
+// `t(key, fallback)` supplied by the client (uiText/UI_TEXT_AR pattern) so the
+// same builders render English or Arabic without a locale global; rows expose
+// pointer-drag state (`data-tree-draggable`, `data-tree-dragging`,
+// `data-tree-drop`, `data-tree-dragover`) and the pure drop planner below
+// keeps cycle / duplicate / archived / cross-scope rules identical to the
+// merged workspaceTree.js `planTreeMove` server contract.
 
 import { TREE_ALLOWED_PARENT_KINDS, WORKSPACE_TREE_MODES } from './workspaceTree.js';
 
-export const WORKSPACE_TREE_UI_VERSION = 1;
+export const WORKSPACE_TREE_UI_VERSION = 2;
 export const WORKSPACE_TREE_PANE_ID = 'v3-workspace-tree';
 
 export const TREE_UI_SMART_VIEW_IDS = Object.freeze([
@@ -24,23 +32,44 @@ export const TREE_UI_SMART_VIEW_IDS = Object.freeze([
 ]);
 export const TREE_UI_VIEW_IDS = Object.freeze(['tree', ...TREE_UI_SMART_VIEW_IDS]);
 
-const SMART_VIEW_LABELS = Object.freeze({
-  all_workspaces: 'All Workspaces',
-  recent: 'Recent',
-  running_now: 'Running Now',
-  needs_attention: 'Needs My Attention',
-  blocked: 'Blocked',
-  favorites: 'Favorites',
-  scheduled: 'Scheduled',
-  archived: 'Archived',
+// [uiText key, English fallback]. The client supplies UI_TEXT_AR[key] for
+// Arabic through the `t` option; with no translator the English fallback is
+// emitted (old call sites and unit tests keep their exact output).
+const SMART_VIEW_TEXT = Object.freeze({
+  all_workspaces: ['wtViewAll', 'All Workspaces'],
+  recent: ['wtViewRecent', 'Recent'],
+  running_now: ['wtViewRunning', 'Running Now'],
+  needs_attention: ['wtViewAttention', 'Needs My Attention'],
+  blocked: ['wtViewBlocked', 'Blocked'],
+  favorites: ['wtViewFavorites', 'Favorites'],
+  scheduled: ['wtViewScheduled', 'Scheduled'],
+  archived: ['wtViewArchived', 'Archived'],
 });
 
 const KIND_ICON = Object.freeze({ workspace: '▦', project: '▸', repo: '⎇', folder: '▸', chat: '▤' });
-const KIND_TEXT = Object.freeze({ workspace: 'Workspace', project: 'Project', repo: 'Repository', folder: 'Folder', chat: 'Chat' });
-const MODE_LABELS = Object.freeze({ chat: 'Chat', code: 'Code', game: 'Game Studio' });
+const KIND_TEXT = Object.freeze({
+  workspace: ['wtKindWorkspace', 'Workspace'],
+  project: ['wtKindProject', 'Project'],
+  repo: ['wtKindRepo', 'Repository'],
+  folder: ['wtKindFolder', 'Folder'],
+  chat: ['wtKindChat', 'Chat'],
+});
+const MODE_TEXT = Object.freeze({
+  chat: ['wtModeChat', 'Chat'],
+  code: ['wtModeCode', 'Code'],
+  game: ['wtModeGame', 'Game Studio'],
+});
 const STATUS_GLYPH = Object.freeze({
   'loader-circle': '↻', 'circle-check': '✓', 'circle-slash': '⊘',
   'circle-dashed': '◌', hand: '✋', 'pause-circle': '⏸',
+});
+const STATUS_TEXT = Object.freeze({
+  in_progress: ['wtStatusInProgress', 'In Progress'],
+  done: ['wtStatusDone', 'Done'],
+  blocked: ['wtStatusBlocked', 'Blocked'],
+  pending: ['wtStatusPending', 'Pending'],
+  action_needed: ['wtStatusActionNeeded', 'Action needed'],
+  paused: ['wtStatusPaused', 'Paused'],
 });
 // Existing theme tokens only (no new CSS custom properties): the frozen
 // design-token baseline counts every `--x:` declaration in v3-style.css.
@@ -50,9 +79,35 @@ const STATUS_COLOR_VAR = Object.freeze({
   paused: 'color-mix(in srgb, var(--accent) 60%, var(--blue))',
 });
 
+/** Drop refusal reasons -> uiText keys (client turns them into notices). */
+export const TREE_DROP_REASON_KEYS = Object.freeze({
+  'self': 'wtDndReasonSelf',
+  'cycle': 'wtDndReasonCycle',
+  'archived': 'wtDndReasonArchived',
+  'source-archived': 'wtDndReasonArchived',
+  'invalid-parent-kind': 'wtDndReasonInvalidParent',
+  'duplicate-target': 'wtDndReasonDuplicate',
+  'cross-scope-unsupported': 'wtDndReasonCrossUnsupported',
+  'workspace-not-movable': 'wtDndReasonWorkspace',
+  'source-missing': 'wtDndReasonGeneric',
+  'target-missing': 'wtDndReasonGeneric',
+});
+
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
 ));
+
+function tx(t, key, fallback, vars) {
+  let out = typeof t === 'function' ? t(key, fallback) : fallback;
+  if (out === undefined || out === null) out = fallback;
+  out = String(out);
+  if (vars) for (const name of Object.keys(vars)) out = out.split(`{${name}}`).join(String(vars[name]));
+  return out;
+}
+const tOf = (ctx) => (ctx && typeof ctx.t === 'function' ? ctx.t : null);
+function pairText(t, pair, vars) { return tx(t, pair[0], pair[1], vars); }
+const kindText = (t, kind) => pairText(t, KIND_TEXT[kind] || [null, kind]);
+const modeText = (t, mode) => pairText(t, MODE_TEXT[mode] || [null, mode]);
 
 /** The tree key of the route's actual destination (chat > project > workspace). */
 export function workspaceTreeActiveKey(route = {}) {
@@ -68,7 +123,7 @@ export function workspaceTreeActiveKey(route = {}) {
  * `sendable` is false when there is no explicit project (the existing
  * sendPrompt guard) or when the destination is archived (no archived work).
  */
-export function workspaceTreeDestination(model, route = {}) {
+export function workspaceTreeDestination(model, route = {}, t = null) {
   const index = (model && model.index) || {};
   const workspaces = (model && model.workspaces) || [];
   const workspaceId = route.workspaceId ?? null;
@@ -77,14 +132,14 @@ export function workspaceTreeDestination(model, route = {}) {
   const chat = route.conversationId ? index[`chat:${route.conversationId}`] : null;
   const archived = Boolean((project && project.archived) || (chat && chat.archived));
   const parts = [];
-  parts.push(workspace ? (workspace.label || workspace.name || workspaceId) : (workspaceId || 'No workspace'));
+  parts.push(workspace ? (workspace.label || workspace.name || workspaceId) : (workspaceId || tx(t, 'wtNoWorkspace', 'No workspace')));
   if (project) parts.push(project.label);
   if (chat) parts.push(chat.label);
-  else if (route.view === 'chat' && route.experience !== 'game') parts.push('New chat');
+  else if (route.view === 'chat' && route.experience !== 'game') parts.push(tx(t, 'wtNewChat', 'New chat'));
   let reason = null;
-  if (!route.workspaceId) reason = 'No workspace selected — choose one before sending.';
-  else if (!route.projectId) reason = 'No project selected — prompts cannot be sent until you open a project.';
-  else if (archived) reason = 'Archived — restore this item before sending new work.';
+  if (!route.workspaceId) reason = tx(t, 'wtDestinationNoWorkspace', 'No workspace selected — choose one before sending.');
+  else if (!route.projectId) reason = tx(t, 'wtDestinationNoProject', 'No project selected — prompts cannot be sent until you open a project.');
+  else if (archived) reason = tx(t, 'wtDestinationArchived', 'Archived — restore this item before sending new work.');
   return {
     workspaceId,
     workspaceName: workspace ? (workspace.label || workspace.name || workspaceId) : null,
@@ -95,69 +150,123 @@ export function workspaceTreeDestination(model, route = {}) {
     archived,
     sendable: Boolean(route.projectId) && !archived,
     reason,
-    label: parts.join(' › '),
+    label: parts.join(tx(t, 'wtCrumbSep', ' › ')),
   };
 }
 
-export function treeStatusChipHtml(status) {
+export function treeStatusChipHtml(status, ctx = {}) {
   if (!status || typeof status !== 'object') return '';
   const id = typeof status.id === 'string' ? status.id : '';
   if (!id) return '';
+  const t = tOf(ctx);
   const glyph = STATUS_GLYPH[status.icon] || '◌';
-  const aria = status.ariaLabel || status.text || id;
+  const pair = STATUS_TEXT[id] || [null, status.text || id];
+  const text = tx(t, pair[0], pair[1]);
+  let aria = status.ariaLabel || status.text || id;
+  if (t) {
+    aria = text;
+    if (id === 'action_needed' && status.responsibleParty) {
+      const party = status.responsibleParty === 'You' ? tx(t, 'wtYou', 'You') : status.responsibleParty;
+      aria = `${text} — ${tx(t, 'wtStatusResponsible', 'responsible')}: ${party}`;
+    }
+  }
   const color = STATUS_COLOR_VAR[id] || 'var(--muted)';
-  return `<span class="wt-status wt-status-${esc(id)}" data-tree-status="${esc(id)}" style="--wt-status-color:${color}" role="img" aria-label="${esc(aria)}" title="${esc(aria)}"><span class="wt-status-icon" data-tree-icon="${esc(status.icon || '')}" aria-hidden="true">${glyph}</span><span class="wt-status-text">${esc(status.text || id)}</span></span>`;
+  return `<span class="wt-status wt-status-${esc(id)}" data-tree-status="${esc(id)}" style="--wt-status-color:${color}" role="img" aria-label="${esc(aria)}" title="${esc(aria)}"><span class="wt-status-icon" data-tree-icon="${esc(status.icon || '')}" aria-hidden="true">${glyph}</span><span class="wt-status-text">${esc(text)}</span></span>`;
 }
 
-export function treeArchivedChipHtml(node) {
+export function treeArchivedChipHtml(node, ctx = {}) {
   if (!node || !node.archived) return '';
-  return `<span class="wt-archived-chip" data-tree-archived-chip="1" title="Archived — restore before new work">Archived</span>`;
+  const t = tOf(ctx);
+  return `<span class="wt-archived-chip" data-tree-archived-chip="1" title="${esc(tx(t, 'wtArchivedTitle', 'Archived — restore before new work'))}">${esc(tx(t, 'wtArchived', 'Archived'))}</span>`;
 }
 
-function treeEntryChipsHtml(entry) {
+function treeEntryChipsHtml(entry, ctx = {}) {
+  const t = tOf(ctx);
   const bits = [];
-  if (entry.pinned) bits.push('<span class="wt-pin-mark" aria-hidden="true" title="Pinned">◆</span>');
-  bits.push(treeStatusChipHtml(entry.status));
-  bits.push(treeArchivedChipHtml(entry));
+  if (entry.pinned) bits.push(`<span class="wt-pin-mark" aria-hidden="true" title="${esc(tx(t, 'wtPinned', 'Pinned'))}">◆</span>`);
+  bits.push(treeStatusChipHtml(entry.status, ctx));
+  bits.push(treeArchivedChipHtml(entry, ctx));
   return bits.join('');
 }
 
 /** Flat entry row (smart views, pins): the same entry builder as tree rows. */
 function flatEntryRowHtml(entry, ctx = {}) {
+  const t = tOf(ctx);
   const selected = ctx.selectedId === entry.key;
   const active = ctx.activeKey === entry.key;
   const icon = KIND_ICON[entry.kind] || '•';
-  const kindText = KIND_TEXT[entry.kind] || entry.kind;
+  const kind = kindText(t, entry.kind);
   const label = entry.label || entry.key;
-  const aria = `${kindText}: ${label}`;
+  const aria = `${kind}: ${label}${entry.archived ? ' ' + tx(t, 'wtArchivedSuffix', '(archived)') : ''}`;
   return `<div class="wt-row wt-flat-row${selected ? ' wt-selected' : ''}${active ? ' wt-active' : ''}${entry.archived ? ' wt-archived' : ''}" role="listitem" data-tree-key="${esc(entry.key)}" data-tree-kind="${esc(entry.kind)}" data-tree-archived="${entry.archived ? 'true' : 'false'}" data-tree-row="${esc(entry.key)}">
     <span class="wt-kind-icon" aria-hidden="true">${esc(icon)}</span>
-    <button type="button" class="wt-label-btn" data-tree-open="${esc(entry.key)}" tabindex="-1" aria-label="${esc(aria)}${entry.archived ? ' (archived)' : ''}"${entry.archived ? ' aria-disabled="true"' : ''}${active ? ' data-tree-current="true"' : ''}><span class="wt-label">${esc(label)}</span>${treeEntryChipsHtml(entry)}</button>
-    <button type="button" class="wt-more" data-tree-more="${esc(entry.key)}" aria-label="More actions for ${esc(label)}" aria-haspopup="menu" aria-expanded="${ctx.menuKey === entry.key}" tabindex="-1">⋯</button>
+    <button type="button" class="wt-label-btn" data-tree-open="${esc(entry.key)}" tabindex="-1" aria-label="${esc(aria)}"${entry.archived ? ' aria-disabled="true"' : ''}${active ? ' data-tree-current="true"' : ''}><span class="wt-label" dir="auto">${esc(label)}</span>${treeEntryChipsHtml(entry, ctx)}</button>
+    <button type="button" class="wt-more" data-tree-more="${esc(entry.key)}" aria-label="${esc(moreActionsLabel(t, label))}" aria-haspopup="menu" aria-expanded="${ctx.menuKey === entry.key}" tabindex="-1">⋯</button>
   </div>`;
 }
 
+function moreActionsLabel(t, label) {
+  return `${tx(t, 'wtMoreActionsFor', 'More actions for')} ${label}`;
+}
+
+// Kept as one helper so the static contract assertion still finds the literal
+// `aria-label="More actions for ` for the no-translator (English) path.
+function moreActionsAttr(t, label) {
+  return t ? `aria-label="${esc(moreActionsLabel(t, label))}"` : `aria-label="More actions for ${esc(label)}"`;
+}
+
+/** Children of a node for display. Preview-expanded (not persisted) nodes have
+ * no `node.children` from the model, so their children are read from `index`. */
+export function treeDisplayChildren(model, node) {
+  if (!node) return [];
+  if (Array.isArray(node.children) && node.children.length) return node.children;
+  const index = (model && model.index) || {};
+  const list = [];
+  for (const key of Object.keys(index)) {
+    const child = index[key];
+    if (child && child.parentId === node.key) list.push(child);
+  }
+  list.sort(compareNodeOrder);
+  return list;
+}
+
+function compareNodeOrder(a, b) {
+  const pa = Number.isFinite(a.position) ? a.position : 0;
+  const pb = Number.isFinite(b.position) ? b.position : 0;
+  if (pa !== pb) return pa - pb;
+  if (a.label !== b.label) return a.label < b.label ? -1 : 1;
+  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+}
+
 function treeNodeHtml(node, ctx) {
+  const t = tOf(ctx);
   const isRoot = node.kind === 'workspace';
   const selected = ctx.selectedId === node.key;
   const active = ctx.activeKey === node.key;
-  const expanded = Boolean(node.expanded);
+  const previewExpanded = Array.isArray(ctx.previewExpanded) && ctx.previewExpanded.includes(node.key);
+  const expanded = Boolean(node.expanded) || previewExpanded;
   const hasChildren = node.childCount > 0;
   const icon = KIND_ICON[node.kind] || '•';
   const label = node.label || node.key;
-  const kindText = KIND_TEXT[node.kind] || node.kind;
+  const kind = kindText(t, node.kind);
   const chevron = (!isRoot && hasChildren)
-    ? `<button type="button" class="wt-chevron" data-tree-toggle="${esc(node.key)}" aria-label="${esc((expanded ? 'Collapse ' : 'Expand ') + label)}" aria-expanded="${expanded}" tabindex="-1">${expanded ? '▾' : '▸'}</button>`
+    ? `<button type="button" class="wt-chevron" data-tree-toggle="${esc(node.key)}" aria-label="${esc(tx(t, expanded ? 'wtCollapse' : 'wtExpand', expanded ? 'Collapse {label}' : 'Expand {label}', { label }))}" aria-expanded="${expanded}" tabindex="-1">${expanded ? '▾' : '▸'}</button>`
     : '<span class="wt-chevron-spacer" aria-hidden="true"></span>';
-  const children = expanded && node.children && node.children.length
-    ? `<div class="wt-children" role="group">${node.children.map((child) => treeNodeHtml(child, ctx)).join('')}</div>`
+  const childNodes = expanded ? treeDisplayChildren(ctx.model || null, node) : [];
+  const children = expanded && childNodes.length
+    ? `<div class="wt-children" role="group">${childNodes.map((child) => treeNodeHtml(child, ctx)).join('')}</div>`
     : '';
-  const aria = `${kindText}: ${label}${node.archived ? ' (archived)' : ''}${node.pinned ? ' · pinned' : ''}`;
-  return `<div class="wt-item${selected ? ' wt-selected' : ''}${active ? ' wt-active' : ''}${node.archived ? ' wt-archived' : ''}" role="treeitem" aria-level="${node.depth + 1}"${hasChildren ? ` aria-expanded="${expanded}"` : ''} aria-selected="${selected}" data-tree-key="${esc(node.key)}" data-tree-kind="${esc(node.kind)}" data-tree-archived="${node.archived ? 'true' : 'false'}">
-    <div class="wt-row" data-tree-row="${esc(node.key)}">
+  const aria = `${kind}: ${label}${node.archived ? ' ' + tx(t, 'wtArchivedSuffix', '(archived)') : ''}${node.pinned ? tx(t, 'wtPinnedSuffix', ' · pinned') : ''}`;
+  const drop = ctx.drop && ctx.drop.key === node.key ? ctx.drop : null;
+  const dropAttr = drop ? (drop.invalid ? ' data-tree-drop-invalid="true"' : ` data-tree-drop="${esc(drop.position || '')}"`) : '';
+  const draggingAttr = ctx.draggingKey === node.key ? ' data-tree-dragging="true"' : '';
+  const draggableAttr = (!isRoot && !node.archived && ctx.dragEnabled !== false) ? ' data-tree-draggable="true"' : '';
+  const dragoverAttr = (previewExpanded && !node.expanded) ? ' data-tree-dragover="1"' : '';
+  return `<div class="wt-item${selected ? ' wt-selected' : ''}${active ? ' wt-active' : ''}${node.archived ? ' wt-archived' : ''}${previewExpanded && !node.expanded ? ' wt-preview-expanded' : ''}" role="treeitem" aria-level="${node.depth + 1}"${hasChildren ? ` aria-expanded="${expanded}"` : ''} aria-selected="${selected}" data-tree-key="${esc(node.key)}" data-tree-kind="${esc(node.kind)}" data-tree-archived="${node.archived ? 'true' : 'false'}"${dragoverAttr}>
+    <div class="wt-row" data-tree-row="${esc(node.key)}"${draggableAttr}${draggingAttr}${dropAttr}>
       ${chevron}
-      <button type="button" class="wt-label-btn" data-tree-open="${esc(node.key)}" data-tree-row-target="${esc(node.key)}" tabindex="${ctx.focusKey === node.key ? '0' : '-1'}" aria-label="${esc(aria)}"${node.archived ? ' aria-disabled="true"' : ''}${active ? ' data-tree-current="true"' : ''}><span class="wt-kind-icon" aria-hidden="true">${esc(icon)}</span><span class="wt-label">${esc(label)}</span>${treeEntryChipsHtml(node)}</button>
-      <button type="button" class="wt-more" data-tree-more="${esc(node.key)}" aria-label="More actions for ${esc(label)}" aria-haspopup="menu" aria-expanded="${ctx.menuKey === node.key}" tabindex="-1">⋯</button>
+      <button type="button" class="wt-label-btn" data-tree-open="${esc(node.key)}" data-tree-row-target="${esc(node.key)}" tabindex="${ctx.focusKey === node.key ? '0' : '-1'}" aria-label="${esc(aria)}"${node.archived ? ' aria-disabled="true"' : ''}${active ? ' data-tree-current="true"' : ''}><span class="wt-kind-icon" aria-hidden="true">${esc(icon)}</span><span class="wt-label" dir="auto">${esc(label)}</span>${treeEntryChipsHtml(node, ctx)}</button>
+      <button type="button" class="wt-more" data-tree-more="${esc(node.key)}" ${moreActionsAttr(t, label)} aria-haspopup="menu" aria-expanded="${ctx.menuKey === node.key}" tabindex="-1">⋯</button>
     </div>${children}</div>`;
 }
 
@@ -181,71 +290,121 @@ export function treeRovingKey(model, ui = {}) {
 }
 
 export function renderWorkspaceTreeSmartViewsHtml(model, ui = {}) {
+  const t = tOf(ui);
   const view = ui.view || 'all_workspaces';
   const smart = new Map((model.smartViews || []).map((entry) => [entry.id, entry]));
   const buttons = TREE_UI_SMART_VIEW_IDS.map((id) => {
-    const entry = smart.get(id) || { id, label: SMART_VIEW_LABELS[id], count: 0 };
-    const label = entry.label || SMART_VIEW_LABELS[id];
-    return `<button type="button" class="wt-smart-view" data-tree-view="${esc(id)}" aria-pressed="${view === id}" title="${esc(label)}: ${esc(entry.count ?? 0)} item${(entry.count ?? 0) === 1 ? '' : 's'}"><span class="wt-smart-label">${esc(label)}</span><span class="wt-smart-count" aria-hidden="true">${esc(entry.count ?? 0)}</span></button>`;
+    const entry = smart.get(id) || { id, label: null, count: 0 };
+    const label = pairText(t, SMART_VIEW_TEXT[id], null) || entry.label || id;
+    const count = entry.count ?? 0;
+    const title = tx(t, 'wtSmartTitle', '{label}: {count} items', { label, count });
+    return `<button type="button" class="wt-smart-view" data-tree-view="${esc(id)}" aria-pressed="${view === id}" title="${esc(title)}"><span class="wt-smart-label">${esc(label)}</span><span class="wt-smart-count" aria-hidden="true">${esc(count)}</span></button>`;
   }).join('');
-  return `<div class="wt-smart" role="group" aria-label="Smart views">${buttons}</div>`;
+  return `<div class="wt-smart" role="group" aria-label="${esc(tx(t, 'wtSmartViews', 'Smart views'))}">${buttons}</div>`;
 }
 
-export function renderWorkspaceTreeDestinationHtml(model, route = {}) {
-  const dest = workspaceTreeDestination(model, route);
+export function renderWorkspaceTreeDestinationHtml(model, route = {}, ui = {}) {
+  const t = tOf(ui);
+  const dest = workspaceTreeDestination(model, route, t);
   const state = dest.archived ? ' archived' : (dest.sendable ? ' sendable' : ' blocked');
-  const note = dest.reason ? `<div class="wt-destination-note" role="status">${esc(dest.reason)}</div>` : '<div class="wt-destination-note">Sending here uses the current project and conversation.</div>';
+  const note = dest.reason
+    ? `<div class="wt-destination-note" role="status">${esc(dest.reason)}</div>`
+    : `<div class="wt-destination-note">${esc(tx(t, 'wtDestinationNote', 'Sending here uses the current project and conversation.'))}</div>`;
   return `<div class="wt-destination${state}" data-tree-destination="1" data-tree-sendable="${dest.sendable ? 'true' : 'false'}" data-tree-archived="${dest.archived ? 'true' : 'false'}">
-    <span class="wt-destination-kicker">Current destination</span>
-    <span class="wt-destination-label" data-tree-destination-label="1">${esc(dest.label)}</span>
+    <span class="wt-destination-kicker">${esc(tx(t, 'wtDestinationKicker', 'Current destination'))}</span>
+    <span class="wt-destination-label" data-tree-destination-label="1" dir="auto">${esc(dest.label)}</span>
     ${note}
   </div>`;
 }
 
 export function renderWorkspaceTreeScopeHtml(model, ui = {}) {
+  const t = tOf(ui);
   const scope = model.workspaceId || '';
-  const options = [`<option value=""${scope ? '' : ' selected'}>All Workspaces</option>`]
+  const options = [`<option value=""${scope ? '' : ' selected'}>${esc(tx(t, 'wtViewAll', 'All Workspaces'))}</option>`]
     .concat((model.workspaces || []).map((workspace) => `<option value="${esc(workspace.id)}"${scope === workspace.id ? ' selected' : ''}>${esc(workspace.name || workspace.label || workspace.id)}</option>`))
     .join('');
-  return `<div class="wt-scope-row"><label class="wt-scope-label" for="wt-scope-select">Tree scope</label><select id="wt-scope-select" class="soft-select wt-scope-select" data-tree-scope="1">${options}</select></div>`;
+  return `<div class="wt-scope-row"><label class="wt-scope-label" for="wt-scope-select">${esc(tx(t, 'wtScopeLabel', 'Tree scope'))}</label><select id="wt-scope-select" class="soft-select wt-scope-select" data-tree-scope="1">${options}</select></div>`;
 }
 
 export function renderWorkspaceTreeModesHtml(model, ui = {}) {
+  const t = tOf(ui);
   const enabled = model.enabledModes || WORKSPACE_TREE_MODES;
   const buttons = WORKSPACE_TREE_MODES.map((mode) => {
     const on = model.mode === mode;
     const allowed = enabled.includes(mode);
-    const label = MODE_LABELS[mode] || mode;
-    const title = allowed ? `Pane mode: ${label}` : `${label} is disabled in Settings — this pane keeps its current mode until you switch it.`;
+    const label = modeText(t, mode);
+    const title = allowed
+      ? tx(t, 'wtModePaneTitle', 'Pane mode: {mode}', { mode: label })
+      : tx(t, 'wtModeDisabledTitle', '{mode} is disabled in Settings — this pane keeps its current mode until you switch it.', { mode: label });
     return `<button type="button" class="wt-mode-btn" data-tree-mode="${esc(mode)}" aria-pressed="${on}"${allowed ? '' : ' aria-disabled="true" disabled'} title="${esc(title)}">${esc(label)}</button>`;
   }).join('');
   const warning = model.modeEnabled === false
-    ? `<div class="wt-mode-warning" role="status">This pane's mode (${esc(MODE_LABELS[model.mode] || model.mode)}) is disabled in Settings. It stays on that mode; switch explicitly to an enabled mode.</div>`
+    ? `<div class="wt-mode-warning" role="status">${esc(tx(t, 'wtModeWarning', "This pane's mode ({mode}) is disabled in Settings. It stays on that mode; switch explicitly to an enabled mode.", { mode: modeText(t, model.mode) }))}</div>`
     : '';
-  return `<div class="wt-mode-row" role="group" aria-label="Pane mode">${buttons}</div>${warning}`;
+  return `<div class="wt-mode-row" role="group" aria-label="${esc(tx(t, 'wtPaneModeAria', 'Pane mode'))}">${buttons}</div>${warning}`;
+}
+
+/** Apply a device-local pin order to the model's pin references (stable). */
+export function orderTreePins(pins, order) {
+  const list = Array.isArray(pins) ? pins.slice() : [];
+  if (!Array.isArray(order) || !order.length) return list;
+  const byKey = new Map(list.map((pin) => [pin.key, pin]));
+  const out = [];
+  const seen = new Set();
+  for (const key of order) {
+    const pin = byKey.get(key);
+    if (pin && !seen.has(key)) { out.push(pin); seen.add(key); }
+  }
+  for (const pin of list) if (!seen.has(pin.key)) { out.push(pin); seen.add(pin.key); }
+  return out;
+}
+
+/** Pure pin reorder: move `key` before/after `overKey` in the key list. */
+export function reorderTreePinKeys(keys, key, overKey, position) {
+  const list = Array.isArray(keys) ? keys.slice() : [];
+  if (!list.includes(key) || !list.includes(overKey) || key === overKey) return null;
+  const without = list.filter((entry) => entry !== key);
+  let index = without.indexOf(overKey);
+  if (index < 0) return null;
+  if (position === 'after') index += 1;
+  without.splice(index, 0, key);
+  return without;
 }
 
 export function renderWorkspaceTreePinsHtml(model, ctx = {}) {
-  const pins = model.pins || [];
+  const t = tOf(ctx);
+  const pins = orderTreePins(model.pins || [], ctx.pinOrder);
   if (!pins.length) return '';
-  const chips = pins.map((pin) => `<button type="button" class="wt-pin-chip" data-tree-open="${esc(pin.key)}" title="${esc(`${KIND_TEXT[pin.kind] || pin.kind}: ${pin.label}`)}" aria-label="Open pinned ${esc(KIND_TEXT[pin.kind] || pin.kind)}: ${esc(pin.label)}">${esc(KIND_ICON[pin.kind] || '•')} ${esc(pin.label)}</button>`).join('');
-  return `<div class="wt-pins" role="group" aria-label="Pinned items — counted once"><span class="wt-pins-title">Pinned <span class="wt-pins-count" aria-hidden="true">${esc(pins.length)}</span></span><div class="wt-pin-list">${chips}</div></div>`;
+  const chips = pins.map((pin) => {
+    const kind = kindText(t, pin.kind);
+    const title = tx(t, 'wtPinChipTitle', '{kind}: {label}', { kind, label: pin.label });
+    const aria = tx(t, 'wtOpenPinned', 'Open pinned {kind}: {label}', { kind, label: pin.label });
+    const unpin = tx(t, 'wtUnpinAria', 'Unpin {label}', { label: pin.label });
+    return `<span class="wt-pin-chip" role="listitem" data-tree-pin="${esc(pin.key)}" data-tree-kind="${esc(pin.kind)}" data-tree-draggable="true">
+      <button type="button" class="wt-pin-open" data-tree-open="${esc(pin.key)}" title="${esc(title)}" aria-label="${esc(aria)}">${esc(KIND_ICON[pin.kind] || '•')} <span class="wt-pin-label" dir="auto">${esc(pin.label)}</span></button>
+      <button type="button" class="wt-pin-unpin" data-tree-unpin="${esc(pin.key)}" aria-label="${esc(unpin)}" title="${esc(unpin)}">×</button>
+    </span>`;
+  }).join('');
+  return `<div class="wt-pins" role="group" aria-label="${esc(tx(t, 'wtPinnedAria', 'Pinned items — counted once'))}"><span class="wt-pins-title">${esc(tx(t, 'wtPinned', 'Pinned'))} <span class="wt-pins-count" aria-hidden="true">${esc(pins.length)}</span></span><div class="wt-pin-list" role="list">${chips}</div></div>`;
 }
 
 function renderTreeRegionHtml(model, ctx) {
+  const t = tOf(ctx);
   const roots = model.tree || [];
   if (!roots.length) {
-    return '<div class="wt-empty muted small" role="status">No workspace is available in this tree scope yet.</div>';
+    return `<div class="wt-empty muted small" role="status">${esc(tx(t, 'wtEmptyTree', 'No workspace is available in this tree scope yet.'))}</div>`;
   }
-  return `<div class="wt-tree" role="tree" aria-label="Workspace tree" data-tree-role="tree">${roots.map((root) => treeNodeHtml(root, ctx)).join('')}</div>`;
+  return `<div class="wt-tree" role="tree" aria-label="${esc(tx(t, 'wtPaneAria', 'Workspace tree'))}" data-tree-role="tree">${roots.map((root) => treeNodeHtml(root, ctx)).join('')}</div>`;
 }
 
 function renderSmartListHtml(model, view, ctx) {
+  const t = tOf(ctx);
   const smart = (model.smartViews || []).find((entry) => entry.id === view);
   if (!smart || !smart.items.length) {
-    return `<div class="wt-empty muted small" role="status">${esc(smart ? `${smart.label}: no items` : 'Smart view unavailable')}</div>`;
+    return `<div class="wt-empty muted small" role="status">${esc(smart ? tx(t, 'wtSmartEmpty', '{label}: no items', { label: pairText(t, SMART_VIEW_TEXT[view] || [null, smart.label], smart.label) }) : tx(t, 'wtSmartUnavailable', 'Smart view unavailable'))}</div>`;
   }
-  return `<div class="wt-list" role="list" aria-label="${esc(smart.label)}" data-tree-smart-list="${esc(view)}">${smart.items.map((entry) => flatEntryRowHtml(entry, ctx)).join('')}</div>`;
+  const label = pairText(t, SMART_VIEW_TEXT[view] || [null, smart.label], smart.label);
+  return `<div class="wt-list" role="list" aria-label="${esc(label)}" data-tree-smart-list="${esc(view)}">${smart.items.map((entry) => flatEntryRowHtml(entry, ctx)).join('')}</div>`;
 }
 
 export function renderWorkspaceTreeBodyHtml(model, ui = {}) {
@@ -255,29 +414,38 @@ export function renderWorkspaceTreeBodyHtml(model, ui = {}) {
     activeKey: ui.activeKey ?? null,
     menuKey: ui.menuKey ?? null,
     focusKey: treeRovingKey(model, ui),
+    model,
+    t: tOf(ui),
+    previewExpanded: Array.isArray(ui.previewExpanded) ? ui.previewExpanded : [],
+    draggingKey: ui.draggingKey || null,
+    drop: ui.drop || null,
+    dragEnabled: view === 'all_workspaces' || view === 'tree',
   };
   if (view === 'all_workspaces' || view === 'tree') return renderTreeRegionHtml(model, ctx);
   return renderSmartListHtml(model, view, ctx);
 }
 
 export function renderWorkspaceTreePaneHtml(model, ui = {}) {
-  if (!model) return '<div class="wt-pane wt-loading" role="status">Loading workspace tree…</div>';
+  const t = tOf(ui);
+  if (!model) return `<div class="wt-pane wt-loading" role="status">${esc(tx(t, 'wtLoading', 'Loading workspace tree…'))}</div>`;
   const view = ui.view || 'all_workspaces';
   const busy = ui.busy ? ' aria-busy="true"' : '';
   const notice = ui.notice ? `<div class="wt-notice" role="status" aria-live="polite" data-tree-notice="1">${esc(ui.notice)}</div>` : '';
   const error = ui.error ? `<div class="wt-error" role="alert" data-tree-error="1">${esc(ui.error)}</div>` : '';
-  const undo = ui.undo && ui.undo.token ? `<div class="wt-undo" role="status" aria-live="polite" data-tree-undo-bar="1"><span>Trashed “${esc(ui.undo.label || 'item')}”.</span> <button type="button" class="btn small" data-tree-undo="${esc(ui.undo.token)}">Undo</button></div>` : '';
+  const undoLabel = ui.undo && ui.undo.label ? ui.undo.label : (t ? tx(t, 'wtItemFallback', 'item') : 'item');
+  const undo = ui.undo && ui.undo.token ? `<div class="wt-undo" role="status" aria-live="polite" data-tree-undo-bar="1"><span>${esc(tx(t, 'wtTrashedItem', 'Trashed “{label}”.', { label: undoLabel }))}</span> <button type="button" class="btn small" data-tree-undo="${esc(ui.undo.token)}">${esc(tx(t, 'wtUndo', 'Undo'))}</button></div>` : '';
   const menu = ui.menu && ui.menuHtml ? ui.menuHtml : '';
-  return `<section class="wt-pane" id="${WORKSPACE_TREE_PANE_ID}" data-tree-pane="1" aria-label="Workspace tree"${busy}>
-    <div class="wt-pane-head"><span class="wt-pane-title">Workspace tree</span><span class="wt-revision muted small" title="Tree content revision">rev ${esc(model.revision ?? 0)}</span><button type="button" class="wt-refresh" data-tree-refresh="1" aria-label="Refresh workspace tree" title="Refresh workspace tree">↻</button></div>
-    ${renderWorkspaceTreeDestinationHtml(model, ui.route || {})}
+  const live = `<div class="sr-only wt-live" role="status" aria-live="polite" aria-atomic="true" data-tree-live="1">${esc(ui.live || '')}</div>`;
+  return `<section class="wt-pane" id="${WORKSPACE_TREE_PANE_ID}" data-tree-pane="1" aria-label="${esc(tx(t, 'wtPaneAria', 'Workspace tree'))}"${busy}>
+    <div class="wt-pane-head"><span class="wt-pane-title">${esc(tx(t, 'wtPaneTitle', 'Workspace tree'))}</span><span class="wt-revision muted small" title="${esc(tx(t, 'wtRevTitle', 'Tree content revision'))}">${esc(tx(t, 'wtRevWord', 'rev'))} ${esc(model.revision ?? 0)}</span><button type="button" class="wt-refresh" data-tree-refresh="1" aria-label="${esc(tx(t, 'wtRefresh', 'Refresh workspace tree'))}" title="${esc(tx(t, 'wtRefresh', 'Refresh workspace tree'))}">↻</button></div>
+    ${renderWorkspaceTreeDestinationHtml(model, ui.route || {}, ui)}
     ${renderWorkspaceTreeScopeHtml(model, ui)}
     ${renderWorkspaceTreeModesHtml(model, ui)}
     ${renderWorkspaceTreeSmartViewsHtml(model, ui)}
     ${notice}${error}
     <div class="wt-body" data-tree-view-body="${esc(view)}">${renderWorkspaceTreeBodyHtml(model, ui)}</div>
     ${renderWorkspaceTreePinsHtml(model, ui)}
-    ${undo}${menu}
+    ${undo}${menu}${live}
   </section>`;
 }
 
@@ -291,31 +459,32 @@ export function renderWorkspaceTreePaneHtml(model, ui = {}) {
  * the preview dialog first.
  */
 export function treeMenuItems(node, options = {}) {
+  const t = tOf(options);
   if (!node) return [];
   const archived = Boolean(node.archived);
   const kind = node.kind;
   const items = [];
   const add = (id, label, extra = {}) => items.push({ id, label, ...extra });
-  if (archived) add('restore', 'Restore', { shortcut: 'R' });
-  else add('open', 'Open', { shortcut: 'Enter', ariaKeyshortcuts: 'Enter' });
+  if (archived) add('restore', tx(t, 'wtMenuRestore', 'Restore'), { shortcut: 'R' });
+  else add('open', tx(t, 'wtMenuOpen', 'Open'), { shortcut: 'Enter', ariaKeyshortcuts: 'Enter' });
   if (!archived) {
-    add('pin', node.pinned ? 'Unpin' : 'Pin', { shortcut: 'P', ariaKeyshortcuts: 'P' });
-    add('favorite', node.favorite ? 'Unfavorite' : 'Favorite', { shortcut: 'F', ariaKeyshortcuts: 'F' });
-    add('rename', 'Rename…', { shortcut: 'F2', ariaKeyshortcuts: 'F2' });
-    add('appearance', 'Change icon / colour…', {});
+    add('pin', tx(t, node.pinned ? 'wtMenuUnpin' : 'wtMenuPin', node.pinned ? 'Unpin' : 'Pin'), { shortcut: 'P', ariaKeyshortcuts: 'P' });
+    add('favorite', tx(t, node.favorite ? 'wtMenuUnfavorite' : 'wtMenuFavorite', node.favorite ? 'Unfavorite' : 'Favorite'), { shortcut: 'F', ariaKeyshortcuts: 'F' });
+    add('rename', tx(t, 'wtMenuRename', 'Rename…'), { shortcut: 'F2', ariaKeyshortcuts: 'F2' });
+    add('appearance', tx(t, 'wtMenuAppearance', 'Change icon / colour…'), {});
   }
-  if (!archived && (kind === 'workspace' || kind === 'folder' || kind === 'project')) add('newFolder', 'New folder here…', {});
-  if (!archived && (kind === 'workspace' || kind === 'folder')) add('newChat', 'New chat here…', {});
-  if (!archived && kind === 'project') add('newProjectChat', 'New project chat…', {});
-  if (kind !== 'workspace') add('move', 'Move to…', { shortcut: 'M', ariaKeyshortcuts: 'M', disabled: archived, reason: archived ? 'Restore the item before moving it.' : undefined });
+  if (!archived && (kind === 'workspace' || kind === 'folder' || kind === 'project')) add('newFolder', tx(t, 'wtMenuNewFolder', 'New folder here…'), {});
+  if (!archived && (kind === 'workspace' || kind === 'folder')) add('newChat', tx(t, 'wtMenuNewChat', 'New chat here…'), {});
+  if (!archived && kind === 'project') add('newProjectChat', tx(t, 'wtMenuNewProjectChat', 'New project chat…'), {});
+  if (kind !== 'workspace') add('move', tx(t, 'wtMenuMove', 'Move to…'), { shortcut: 'M', ariaKeyshortcuts: 'M', disabled: archived, reason: archived ? tx(t, 'wtMoveDisabledArchived', 'Restore the item before moving it.') : undefined });
   if (kind !== 'workspace') {
-    if (archived) add('restore', 'Restore', { shortcut: 'R' });
-    else add('archive', 'Archive…', { destructive: true });
-    if (!archived) add('trash', 'Trash…', { destructive: true });
+    if (archived) add('restore', tx(t, 'wtMenuRestore', 'Restore'), { shortcut: 'R' });
+    else add('archive', tx(t, 'wtMenuArchive', 'Archive…'), { destructive: true });
+    if (!archived) add('trash', tx(t, 'wtMenuTrash', 'Trash…'), { destructive: true });
   } else if (!archived) {
-    add('archive', 'Archive workspace…', { destructive: true });
+    add('archive', tx(t, 'wtMenuArchiveWorkspace', 'Archive workspace…'), { destructive: true });
   }
-  add('copyLink', 'Copy link', {});
+  add('copyLink', tx(t, 'wtMenuCopyLink', 'Copy link'), {});
   void options;
   // The Restore row for archived items is emitted first; drop the later dupe.
   const seen = new Set();
@@ -323,14 +492,94 @@ export function treeMenuItems(node, options = {}) {
 }
 
 export function renderWorkspaceTreeMenuHtml(node, items, opts = {}) {
+  const t = tOf(opts);
   if (!node) return '';
   const rows = items.map((item, index) => {
     const ariaKey = item.ariaKeyshortcuts ? ` aria-keyshortcuts="${esc(item.ariaKeyshortcuts)}"` : '';
     const shortcut = item.shortcut ? `<span class="wt-menu-shortcut" aria-hidden="true">${esc(item.shortcut)}</span>` : '';
-    const disabled = item.disabled ? ` disabled aria-disabled="true" title="${esc(item.reason || 'Unavailable')}"` : '';
-    return `<button type="button" role="menuitem" class="wt-menu-item${item.destructive ? ' wt-menu-destructive' : ''}" data-tree-action="${esc(item.id)}" tabindex="${index === 0 ? '0' : '-1'}"${ariaKey}${disabled}><span class="wt-menu-label">${esc(item.label)}</span>${shortcut}</button>`;
+    const disabled = item.disabled ? ` disabled aria-disabled="true" title="${esc(item.reason || tx(t, 'wtUnavailable', 'Unavailable'))}"` : '';
+    return `<button type="button" role="menuitem" class="wt-menu-item${item.destructive ? ' wt-menu-destructive' : ''}" data-tree-action="${esc(item.id)}" tabindex="${index === 0 ? '0' : '-1'}"${ariaKey}${disabled}><span class="wt-menu-label" dir="auto">${esc(item.label)}</span>${shortcut}</button>`;
   }).join('');
-  return `<div class="wt-menu" role="menu" aria-label="Actions for ${esc(node.label)}" data-tree-menu="${esc(node.key)}" tabindex="-1" aria-keyshortcuts="Escape">${rows}</div>`;
+  return `<div class="wt-menu" role="menu" aria-label="${esc(tx(t, 'wtActionsFor', 'Actions for {label}', { label: node.label }))}" data-tree-menu="${esc(node.key)}" tabindex="-1" aria-keyshortcuts="Escape">${rows}</div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Drag / drop planning (pure; mirrors planTreeMove's refusal rules)
+// ---------------------------------------------------------------------------
+
+function labelKey(value) { return String(value ?? '').trim().toLowerCase(); }
+
+/**
+ * Pure drop planner. `ratio` is (pointerY - rowTop) / rowHeight.
+ * Returns either `{ ok:false, reason }` or the exact same-workspace `move`
+ * request fields the server store expects (targetParentId/targetIndex) plus
+ * `needsPreview` when the drop crosses a workspace boundary.
+ */
+export function planTreeDrop(model, key, targetKey, ratio = 0.5) {
+  const index = (model && model.index) || {};
+  const node = index[key];
+  const target = index[targetKey];
+  if (!node) return { ok: false, reason: 'source-missing' };
+  if (!target) return { ok: false, reason: 'target-missing' };
+  if (node.kind === 'workspace') return { ok: false, reason: 'workspace-not-movable' };
+  if (node.archived) return { ok: false, reason: 'source-archived' };
+  if (node.key === target.key) return { ok: false, reason: 'self' };
+  if (Array.isArray(target.path) && target.path.includes(key)) return { ok: false, reason: 'cycle' };
+  if (target.archived) return { ok: false, reason: 'archived' };
+  const allowed = TREE_ALLOWED_PARENT_KINDS[node.kind] || [];
+  const insideAllowed = allowed.includes(target.kind);
+  const r = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0.5));
+  let position;
+  if (insideAllowed && (target.kind === 'workspace' || (r > 0.25 && r < 0.75))) position = 'inside';
+  else position = r < 0.5 ? 'before' : 'after';
+
+  let targetParentId;
+  let targetIndex;
+  if (position === 'inside') {
+    targetParentId = target.key;
+    targetIndex = Object.keys(index).filter((childKey) => {
+      const child = index[childKey];
+      return child && child.parentId === target.key && child.key !== key;
+    }).length;
+  } else {
+    targetParentId = target.parentId || null;
+    if (!targetParentId) return { ok: false, reason: 'invalid-parent-kind' };
+    const parentNode = index[targetParentId];
+    if (!parentNode) return { ok: false, reason: 'target-missing' };
+    if (parentNode.archived) return { ok: false, reason: 'archived' };
+    if (!allowed.includes(parentNode.kind)) return { ok: false, reason: 'invalid-parent-kind' };
+    const siblings = Object.keys(index)
+      .map((k) => index[k])
+      .filter((child) => child && child.parentId === targetParentId && child.key !== key)
+      .sort(compareNodeOrder);
+    const at = siblings.findIndex((child) => child.key === target.key);
+    if (at < 0) return { ok: false, reason: 'target-missing' };
+    targetIndex = position === 'before' ? at : at + 1;
+  }
+  const parent = index[targetParentId];
+  if (!parent) return { ok: false, reason: 'target-missing' };
+  if (parent.archived) return { ok: false, reason: 'archived' };
+  if (!allowed.includes(parent.kind)) return { ok: false, reason: 'invalid-parent-kind' };
+  const duplicate = Object.keys(index)
+    .map((k) => index[k])
+    .find((child) => child && child.key !== key && child.parentId === targetParentId
+      && child.kind === node.kind && labelKey(child.label) === labelKey(node.label));
+  if (duplicate) return { ok: false, reason: 'duplicate-target', duplicateKey: duplicate.key };
+  const crossWorkspace = parent.workspaceId !== node.workspaceId;
+  if (crossWorkspace && !['project', 'folder', 'chat'].includes(node.kind)) {
+    return { ok: false, reason: 'cross-scope-unsupported' };
+  }
+  return {
+    ok: true,
+    key,
+    targetKey,
+    position,
+    targetParentId,
+    targetIndex,
+    targetWorkspaceId: parent.workspaceId,
+    crossWorkspace,
+    needsPreview: crossWorkspace,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -367,20 +616,21 @@ export function treeMoveTargets(model, key) {
 }
 
 export function renderWorkspaceTreeMoveDialogHtml(model, key, targets, opts = {}) {
+  const t = tOf(opts);
   const node = model.index ? model.index[key] : null;
   if (!node) return '';
   const options = targets.map((target, index) => {
     const selected = opts.selectedTarget === target.key;
-    const kindText = KIND_TEXT[target.kind] || target.kind;
-    const cross = target.crossWorkspace ? ' · another workspace' : '';
-    const current = target.currentParent ? ' · current' : '';
-    return `<button type="button" role="option" class="wt-move-option" id="wt-move-opt-${index}" data-tree-move-target="${esc(target.key)}" aria-selected="${selected}" tabindex="${selected ? '0' : '-1'}"><span class="wt-move-option-label">${esc(target.label)}</span><span class="wt-move-option-kind">${esc(kindText)}${esc(cross)}${esc(current)}</span></button>`;
+    const kind = kindText(t, target.kind);
+    const cross = target.crossWorkspace ? tx(t, 'wtAnotherWorkspace', ' · another workspace') : '';
+    const current = target.currentParent ? tx(t, 'wtCurrentParent', ' · current') : '';
+    return `<button type="button" role="option" class="wt-move-option" id="wt-move-opt-${index}" data-tree-move-target="${esc(target.key)}" aria-selected="${selected}" tabindex="${selected ? '0' : '-1'}"><span class="wt-move-option-label" dir="auto">${esc(target.label)}</span><span class="wt-move-option-kind">${esc(kind)}${esc(cross)}${esc(current)}</span></button>`;
   }).join('');
   return `<div class="wt-dialog wt-move-dialog" data-tree-move-dialog="1">
-    <h2 id="v3-modal-title">Move “${esc(node.label)}” to…</h2>
-    <p class="muted small">Choose a valid parent. Archived items, the item itself and its own subtree are excluded. An impact preview is shown before anything moves.</p>
-    <div class="wt-move-list" role="listbox" aria-label="Move destination" id="wt-move-list">${options || '<p class="muted small">No valid destination.</p>'}</div>
-    <div class="form-actions"><button type="button" class="btn primary" id="wt-move-confirm"${opts.selectedTarget ? '' : ' disabled'}>Move here</button><button type="button" class="btn" id="wt-dialog-cancel">Cancel</button></div>
+    <h2 id="v3-modal-title">${esc(tx(t, 'wtMoveTitle', 'Move “{label}” to…', { label: node.label }))}</h2>
+    <p class="muted small">${esc(tx(t, 'wtMoveDescription', 'Choose a valid parent. Archived items, the item itself and its own subtree are excluded. An impact preview is shown before anything moves.'))}</p>
+    <div class="wt-move-list" role="listbox" aria-label="${esc(tx(t, 'wtMoveDestination', 'Move destination'))}" id="wt-move-list">${options || `<p class="muted small">${esc(tx(t, 'wtMoveNone', 'No valid destination.'))}</p>`}</div>
+    <div class="form-actions"><button type="button" class="btn primary" id="wt-move-confirm"${opts.selectedTarget ? '' : ' disabled'}>${esc(tx(t, 'wtMoveHere', 'Move here'))}</button><button type="button" class="btn" id="wt-dialog-cancel">${esc(tx(t, 'wtCancel', 'Cancel'))}</button></div>
   </div>`;
 }
 
@@ -388,32 +638,37 @@ export function renderWorkspaceTreeMoveDialogHtml(model, key, targets, opts = {}
 // Impact preview dialog
 // ---------------------------------------------------------------------------
 
+export function treeImpactConfirmLabel(action, t = null) {
+  return action === 'trash' ? tx(t, 'wtImpactVerbTrash', 'Trash') : action === 'move' ? tx(t, 'wtImpactVerbMove', 'Move') : tx(t, 'wtImpactVerbArchive', 'Archive');
+}
+
 export function renderWorkspaceTreeImpactDialogHtml(preview, node, opts = {}) {
+  const t = tOf(opts);
   if (!preview) return '';
   const label = preview.target && preview.target.label ? preview.target.label : (node && node.label) || 'item';
   const action = preview.action || 'archive';
-  const verb = action === 'trash' ? 'Trash' : action === 'move' ? 'Move' : 'Archive';
+  const verb = treeImpactConfirmLabel(action, t);
   const active = preview.activeWork || {};
   const busy = opts.busy ? ' disabled' : '';
   const needDecision = preview.requiresActiveWorkDecision === true;
   const decision = opts.decision === true;
   const confirmDisabled = busy || (needDecision && !decision) ? ' disabled' : '';
   const decisionBlock = needDecision
-    ? `<div class="wt-impact-decision"><label for="wt-impact-keep"><input type="checkbox" id="wt-impact-keep" data-tree-keep="1"${decision ? ' checked' : ''} /> <strong>Keep existing active work running</strong></label><p class="muted small">Confirmed: existing runs and schedules keep running unchanged. This does not pause or stop anything. Pause/stop is not wired yet, so “keep” is the only available decision.</p></div>`
-    : '<p class="muted small">No active runs or schedules are counted for this item.</p>';
+    ? `<div class="wt-impact-decision"><label for="wt-impact-keep"><input type="checkbox" id="wt-impact-keep" data-tree-keep="1"${decision ? ' checked' : ''} /> <strong>${esc(tx(t, 'wtImpactDecision', 'Keep existing active work running'))}</strong></label><p class="muted small">${esc(tx(t, 'wtImpactDecisionHelp', 'Confirmed: existing runs and schedules keep running unchanged. This does not pause or stop anything. Pause/stop is not wired yet, so “keep” is the only available decision.'))}</p></div>`
+    : `<p class="muted small">${esc(tx(t, 'wtImpactNoActive', 'No active runs or schedules are counted for this item.'))}</p>`;
   return `<div class="wt-dialog wt-impact-dialog" data-tree-impact-dialog="1" data-tree-impact-action="${esc(action)}">
-    <h2 id="v3-modal-title">${esc(verb)} “${esc(label)}”?</h2>
-    <p class="muted small">This is a real impact preview from the current rows. Nothing has changed yet. Counts: active work, history, memory, permissions, dependencies.</p>
+    <h2 id="v3-modal-title">${esc(tx(t, 'wtImpactTitle', '{verb} “{label}”?', { verb, label }))}</h2>
+    <p class="muted small">${esc(tx(t, 'wtImpactDescription', 'This is a real impact preview from the current rows. Nothing has changed yet. Counts: active work, history, memory, permissions, dependencies.'))}</p>
     ${opts.error ? `<div class="wt-error" role="alert">${esc(opts.error)}</div>` : ''}
     <div class="wt-impact-grid">
-      <div class="wt-impact-card" data-tree-impact-group="active"><h3>Active work</h3><p><strong>${esc(active.runningRuns ?? 0)}</strong> running runs · <strong>${esc(active.queuedRuns ?? 0)}</strong> queued · <strong>${esc(active.activeSchedules ?? preview.schedules ?? 0)}</strong> active schedules</p></div>
-      <div class="wt-impact-card" data-tree-impact-group="history"><h3>History</h3><p><strong>${esc(preview.history ?? 0)}</strong> prompt runs</p></div>
-      <div class="wt-impact-card" data-tree-impact-group="memory"><h3>Memory</h3><p><strong>${esc(preview.memory ?? 0)}</strong> memory entries</p></div>
-      <div class="wt-impact-card" data-tree-impact-group="permissions"><h3>Permissions</h3><p><strong>${esc(preview.permissions ?? 0)}</strong> active grants</p></div>
-      <div class="wt-impact-card" data-tree-impact-group="dependencies"><h3>Dependencies</h3><p><strong>${esc(preview.dependencies ?? 0)}</strong> dependency links</p></div>
+      <div class="wt-impact-card" data-tree-impact-group="active"><h3>${esc(tx(t, 'wtImpactActiveWork', 'Active work'))}</h3><p><strong>${esc(active.runningRuns ?? 0)}</strong> ${esc(tx(t, 'wtImpactRunningRuns', 'running runs'))} · <strong>${esc(active.queuedRuns ?? 0)}</strong> ${esc(tx(t, 'wtImpactQueued', 'queued'))} · <strong>${esc(active.activeSchedules ?? preview.schedules ?? 0)}</strong> ${esc(tx(t, 'wtImpactActiveSchedules', 'active schedules'))}</p></div>
+      <div class="wt-impact-card" data-tree-impact-group="history"><h3>${esc(tx(t, 'wtImpactHistory', 'History'))}</h3><p><strong>${esc(preview.history ?? 0)}</strong> ${esc(tx(t, 'wtImpactPromptRuns', 'prompt runs'))}</p></div>
+      <div class="wt-impact-card" data-tree-impact-group="memory"><h3>${esc(tx(t, 'wtImpactMemory', 'Memory'))}</h3><p><strong>${esc(preview.memory ?? 0)}</strong> ${esc(tx(t, 'wtImpactMemoryEntries', 'memory entries'))}</p></div>
+      <div class="wt-impact-card" data-tree-impact-group="permissions"><h3>${esc(tx(t, 'wtImpactPermissions', 'Permissions'))}</h3><p><strong>${esc(preview.permissions ?? 0)}</strong> ${esc(tx(t, 'wtImpactActiveGrants', 'active grants'))}</p></div>
+      <div class="wt-impact-card" data-tree-impact-group="dependencies"><h3>${esc(tx(t, 'wtImpactDependencies', 'Dependencies'))}</h3><p><strong>${esc(preview.dependencies ?? 0)}</strong> ${esc(tx(t, 'wtImpactDependencyLinks', 'dependency links'))}</p></div>
     </div>
     ${decisionBlock}
-    <div class="form-actions"><button type="button" class="btn primary" id="wt-impact-confirm"${confirmDisabled}>${esc(verb)}</button><button type="button" class="btn" id="wt-dialog-cancel">Cancel</button></div>
+    <div class="form-actions"><button type="button" class="btn primary" id="wt-impact-confirm"${confirmDisabled}>${esc(verb)}</button><button type="button" class="btn" id="wt-dialog-cancel">${esc(tx(t, 'wtCancel', 'Cancel'))}</button></div>
   </div>`;
 }
 
@@ -422,34 +677,34 @@ export function renderWorkspaceTreeImpactDialogHtml(preview, node, opts = {}) {
 // ---------------------------------------------------------------------------
 
 export function renderWorkspaceTreeTextDialogHtml(opts = {}) {
-  const title = opts.title || 'New name';
+  const t = tOf(opts);
+  const title = opts.title || tx(t, 'wtNewName', 'New name');
   const value = opts.value || '';
-  const fieldLabel = opts.fieldLabel || 'Name';
+  const fieldLabel = opts.fieldLabel || tx(t, 'wtNameLabel', 'Name');
   const hint = opts.hint ? `<p class="muted small">${esc(opts.hint)}</p>` : '';
   return `<div class="wt-dialog wt-text-dialog" data-tree-text-dialog="${esc(opts.dialog || 'text')}">
     <h2 id="v3-modal-title">${esc(title)}</h2>${hint}
-    <label class="wt-field" for="wt-dialog-name"><span>${esc(fieldLabel)}</span><input class="input" id="wt-dialog-name" type="text" maxlength="160" value="${esc(value)}" autocomplete="off" /></label>
-    <div class="form-actions"><button type="button" class="btn primary" id="wt-dialog-confirm">${esc(opts.confirmLabel || 'Save')}</button><button type="button" class="btn" id="wt-dialog-cancel">Cancel</button></div>
+    <label class="wt-field" for="wt-dialog-name"><span>${esc(fieldLabel)}</span><input class="input" id="wt-dialog-name" type="text" maxlength="160" value="${esc(value)}" autocomplete="off" dir="auto" /></label>
+    <div class="form-actions"><button type="button" class="btn primary" id="wt-dialog-confirm">${esc(opts.confirmLabel || tx(t, 'wtSave', 'Save'))}</button><button type="button" class="btn" id="wt-dialog-cancel">${esc(tx(t, 'wtCancel', 'Cancel'))}</button></div>
   </div>`;
 }
 
-export function renderWorkspaceTreeAppearanceDialogHtml(node) {
-  const accents = [
-    ['', 'Default'], ['blue', 'Blue'], ['green', 'Green'], ['amber', 'Amber'], ['rose', 'Rose'], ['violet', 'Violet'],
-  ];
+const ACCENT_TEXT = Object.freeze([
+  ['', 'wtAccentDefault', 'Default'], ['blue', 'wtAccentBlue', 'Blue'], ['green', 'wtAccentGreen', 'Green'],
+  ['amber', 'wtAccentAmber', 'Amber'], ['rose', 'wtAccentRose', 'Rose'], ['violet', 'wtAccentViolet', 'Violet'],
+]);
+
+export function renderWorkspaceTreeAppearanceDialogHtml(node, opts = {}) {
+  const t = tOf(opts);
+  const accents = ACCENT_TEXT;
   const currentAccent = node.accent || '';
-  const options = accents.map(([value, label]) => `<option value="${esc(value)}"${currentAccent === value ? ' selected' : ''}>${esc(label)}</option>`).join('');
+  const options = accents.map(([value, key, fallback]) => `<option value="${esc(value)}"${currentAccent === value ? ' selected' : ''}>${esc(tx(t, key, fallback))}</option>`).join('');
   return `<div class="wt-dialog wt-appearance-dialog" data-tree-appearance-dialog="1">
-    <h2 id="v3-modal-title">Icon &amp; colour — ${esc(node.label)}</h2>
-    <p class="muted small">A short lowercase icon token and an accent palette token (or #rrggbb). Leave blank to clear.</p>
-    <label class="wt-field" for="wt-appearance-icon"><span>Icon token</span><input class="input" id="wt-appearance-icon" type="text" maxlength="40" value="${esc(node.icon || '')}" autocomplete="off" /></label>
-    <label class="wt-field" for="wt-appearance-accent"><span>Accent</span><select class="select" id="wt-appearance-accent">${options}</select></label>
-    <label class="wt-field" for="wt-appearance-accent-custom"><span>Custom accent (#rrggbb, optional)</span><input class="input" id="wt-appearance-accent-custom" type="text" maxlength="7" value="${esc(/^#[0-9a-fA-F]{6}$/.test(currentAccent) ? currentAccent : '')}" autocomplete="off" /></label>
-    <div class="form-actions"><button type="button" class="btn primary" id="wt-dialog-confirm">Save appearance</button><button type="button" class="btn" id="wt-dialog-cancel">Cancel</button></div>
+    <h2 id="v3-modal-title">${esc(tx(t, 'wtAppearanceTitle', 'Icon & colour — {label}', { label: node.label }))}</h2>
+    <p class="muted small">${esc(tx(t, 'wtAppearanceDesc', 'A short lowercase icon token and an accent palette token (or #rrggbb). Leave blank to clear.'))}</p>
+    <label class="wt-field" for="wt-appearance-icon"><span>${esc(tx(t, 'wtIconToken', 'Icon token'))}</span><input class="input" id="wt-appearance-icon" type="text" maxlength="40" value="${esc(node.icon || '')}" autocomplete="off" /></label>
+    <label class="wt-field" for="wt-appearance-accent"><span>${esc(tx(t, 'wtAccent', 'Accent'))}</span><select class="select" id="wt-appearance-accent">${options}</select></label>
+    <label class="wt-field" for="wt-appearance-accent-custom"><span>${esc(tx(t, 'wtCustomAccent', 'Custom accent (#rrggbb, optional)'))}</span><input class="input" id="wt-appearance-accent-custom" type="text" maxlength="7" value="${esc(/^#[0-9a-fA-F]{6}$/.test(currentAccent) ? currentAccent : '')}" autocomplete="off" /></label>
+    <div class="form-actions"><button type="button" class="btn primary" id="wt-dialog-confirm">${esc(tx(t, 'wtSaveAppearance', 'Save appearance'))}</button><button type="button" class="btn" id="wt-dialog-cancel">${esc(tx(t, 'wtCancel', 'Cancel'))}</button></div>
   </div>`;
-}
-
-/** Static descriptors the client uses to pick the right confirm label. */
-export function treeImpactConfirmLabel(action) {
-  return action === 'trash' ? 'Trash' : action === 'move' ? 'Move' : 'Archive';
 }
