@@ -1,0 +1,920 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v71-p108-project-graph-route-wired-validation-2026-12-23",
+  "kind": "v71-p108-project-graph-route-wired-validation",
+  "title": "V7.1 P1-08 \u2014 independent validation of the WIRED project-graph GET route (SW-531 wiring)",
+  "workstream": "V7.1 P1-08 \u2014 independent validation of the wired project-graph route (SW-543/P1-08/G2/R05)",
+  "task": "SW-543/P1-08/G2/R05",
+  "timelineTask": "SW-543/P1-08/G2/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w543-graph-route-audit",
+  "branch": "swarm/v71-p108-project-graph-route-wired-validation",
+  "baseCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+  "validatedSourceCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+  "worktree": ".worktrees/worker-543-graph-route-audit",
+  "sourceEditsByValidation": 0,
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T09:53:30.276Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js",
+      "docs/implementation/workstreams/v7-p108-project-graph-route-wired-validation.md",
+      "reports/evidence/v71-p108-project-graph-route-wired-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdits": false,
+    "runtimeCodeModified": false,
+    "validationOnly": true,
+    "independentVerificationOnly": true,
+    "selfCertification": false
+  },
+  "method": {
+    "validationOnly": true,
+    "runtime": "real createApp({dbPath, dataDir, autoStartScheduler:false, authTestIdp:provider, v7Now:()=>clock.now, v7HostResourceFacts:()=>({}), v7WatchdogTickMs:0}); temp dataDir shall-w543-p108-*",
+    "schema": "temp SQLite file through all 67 real migrations; PRAGMA integrity_check ok; PRAGMA foreign_key_check empty; a separate :memory: run also 67",
+    "auth": "real startLoopbackTestIdentityProvider + real /api/v1/auth/google/start -> loopback IdP authorize -> callback -> real shall_web_session cookie; AccountMigrationService.linkIdentity for owner, observer (normalized role observer), same-tenant other-org owner (non-member), foreign-tenant owner",
+    "http": "in-process app.request(\"http://localhost...\") with real first-party session cookies; no listener for the app; the only socket is the loopback test IdP",
+    "authz": "real central gate (authGateAuthorizeRequest -> authorizeProjectGraphGate -> principalAuthz.authorize) + handler principalAuthz.check + real trusted expectedProjectScope resolver",
+    "reader": "real buildProjectGraphFromSqlite(dbPath, {authorizedProjectIds:[projectId]}, null, {now}) for files; real buildProjectGraphBundle(loadProjectGraphSources(db, scope), null, {now}) for :memory:",
+    "clock": "app v7Now injection; +2h moves graph timestamps/digest with exact direct-adapter parity",
+    "snapshots": "all non-sqlite_% tables, every row, count+SHA; only shall_account_sessions.last_seen_at/idle_expires_at (pre-existing auth session slide) removed; compared across 200s/403/404/405/503 and :memory:",
+    "readOnlyProof": "wired handler under SQLite PRAGMA query_only=ON (200, no write); after runtime.db.close() two wired file-reader reads with main DB SHA + WAL data SHA unchanged; read-only handle refuses INSERT",
+    "instrumentedAuthFlow": "wrapped the real principalAuthz authorize/check/accessibleIds methods to record the exact project-read gate -> handler check -> anchor accessibleIds flow",
+    "independentOfOwnerTests": true,
+    "fixturesSyntheticOnly": true
+  },
+  "command": "SHALL_W543_PROJECT_GRAPH_ROUTE_WIRED_VALIDATION_EVIDENCE=reports/evidence/v71-p108-project-graph-route-wired-validation-2026-12-23.json node --test apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js",
+  "evaluations": [
+    {
+      "group": "fixture",
+      "name": "67-migrations-temp-sqlite-dataDir",
+      "ok": true,
+      "detail": {
+        "migrations": 67,
+        "dataDir": "temp"
+      }
+    },
+    {
+      "group": "fixture",
+      "name": "four-loopback-idp-sessions",
+      "ok": true,
+      "detail": {
+        "sessions": 4
+      }
+    },
+    {
+      "group": "fixture",
+      "name": "owner-observer-200-nonmember-foreign-404-signedout-401",
+      "ok": true
+    },
+    {
+      "group": "graph",
+      "name": "owner-200-exact-shape-scope-digest",
+      "ok": true,
+      "detail": {
+        "digest": "0a39d8c9944ed30d144bf752859d95d50ae11eb1af36780eb535ddc7491c4cf3"
+      }
+    },
+    {
+      "group": "graph",
+      "name": "observer-200-same-graph-different-actor",
+      "ok": true
+    },
+    {
+      "group": "graph",
+      "name": "observations-null-honest-empty-graph",
+      "ok": true,
+      "detail": {
+        "supplied": 0,
+        "authorized": 0,
+        "excluded": 0,
+        "withPackageJson": 0,
+        "missingManifest": 0,
+        "invalidManifest": 0,
+        "projectsWithoutObservation": 1
+      }
+    },
+    {
+      "group": "graph",
+      "name": "owner-graph-provenance-deepEqual-direct-adapter",
+      "ok": true
+    },
+    {
+      "group": "graph",
+      "name": "v7Now-clock-moves-graph-and-direct-parity",
+      "ok": true
+    },
+    {
+      "group": "graph",
+      "name": "no-business-table-writes",
+      "ok": true
+    },
+    {
+      "group": "wrongProject",
+      "name": "requested-project-only-isolation",
+      "ok": true
+    },
+    {
+      "group": "wrongProject",
+      "name": "other-project-id-repo-name-absent",
+      "ok": true
+    },
+    {
+      "group": "auth",
+      "name": "signed-out-401-before-authorization",
+      "ok": true
+    },
+    {
+      "group": "auth",
+      "name": "nonmember-foreign-404-indistinguishable",
+      "ok": true
+    },
+    {
+      "group": "auth",
+      "name": "owner-foreign-project-and-missing-404",
+      "ok": true
+    },
+    {
+      "group": "auth",
+      "name": "live-bad-id-400-gate-before-handler-oversized-404",
+      "ok": true
+    },
+    {
+      "group": "auth",
+      "name": "role-without-read-403-restored-200",
+      "ok": true
+    },
+    {
+      "group": "auth",
+      "name": "archived-project-403-restored-200",
+      "ok": true
+    },
+    {
+      "group": "authFlow",
+      "name": "gate-authorize-project-read-then-handler-check",
+      "ok": true
+    },
+    {
+      "group": "authFlow",
+      "name": "anchor-accessibleIds-project-and-workspace-read",
+      "ok": true
+    },
+    {
+      "group": "authFlow",
+      "name": "nonmember-stops-at-gate-no-handler-check",
+      "ok": true
+    },
+    {
+      "group": "authFlow",
+      "name": "non-get-stops-before-handler-authorization",
+      "ok": true
+    },
+    {
+      "group": "methods",
+      "name": "post-put-patch-delete-options-405-allow-get",
+      "ok": true
+    },
+    {
+      "group": "methods",
+      "name": "head-405-allow-get",
+      "ok": true
+    },
+    {
+      "group": "methods",
+      "name": "anonymous-post-401-before-405",
+      "ok": true
+    },
+    {
+      "group": "methods",
+      "name": "nonmember-post-404-before-405",
+      "ok": true
+    },
+    {
+      "group": "methods",
+      "name": "method-failures-no-business-write",
+      "ok": true
+    },
+    {
+      "group": "handler",
+      "name": "bad-ids-400-before-authorization-before-clock",
+      "ok": true
+    },
+    {
+      "group": "handler",
+      "name": "missing-and-invalid-session-401",
+      "ok": true
+    },
+    {
+      "group": "handler",
+      "name": "registered-non-get-405-allow-get",
+      "ok": true
+    },
+    {
+      "group": "handler",
+      "name": "160-char-id-404-not-400",
+      "ok": true
+    },
+    {
+      "group": "handler",
+      "name": "missing-anchor-500-invalid_configuration-zero-clock-read",
+      "ok": true
+    },
+    {
+      "group": "errors",
+      "name": "live-missing-sqlite-503-state_unavailable",
+      "ok": true
+    },
+    {
+      "group": "errors",
+      "name": "restore-file-200",
+      "ok": true
+    },
+    {
+      "group": "errors",
+      "name": "garbage-bytes-real-wiring-reader-503-state_corrupt",
+      "ok": true
+    },
+    {
+      "group": "errors",
+      "name": "503-fixed-body-no-path-no-driver-echo",
+      "ok": true
+    },
+    {
+      "group": "unsafe",
+      "name": "persisted-project-labels-500-no-echo-no-repair",
+      "ok": true
+    },
+    {
+      "group": "unsafe",
+      "name": "persisted-workspace-and-repo-labels-500",
+      "ok": true
+    },
+    {
+      "group": "unsafe",
+      "name": "credential-token-redacted-or-withheld",
+      "ok": true
+    },
+    {
+      "group": "unsafe",
+      "name": "restore-200",
+      "ok": true
+    },
+    {
+      "group": "memory",
+      "name": "memory-67-migrations",
+      "ok": true
+    },
+    {
+      "group": "memory",
+      "name": "owner-observer-200-equal-memory-builder-observations-null",
+      "ok": true
+    },
+    {
+      "group": "memory",
+      "name": "memory-nonmember-404-anonymous-401",
+      "ok": true
+    },
+    {
+      "group": "memory",
+      "name": "memory-no-db-file-no-business-writes",
+      "ok": true
+    },
+    {
+      "group": "readOnly",
+      "name": "wired-handler-succeeds-under-query_only",
+      "ok": true
+    },
+    {
+      "group": "readOnly",
+      "name": "closed-db-reader-main-and-wal-bytes-unchanged",
+      "ok": true
+    },
+    {
+      "group": "readOnly",
+      "name": "read-only-handle-refuses-insert",
+      "ok": true
+    },
+    {
+      "group": "anchor",
+      "name": "owner-observer-exact-db-anchor",
+      "ok": true
+    },
+    {
+      "group": "anchor",
+      "name": "nonmember-foreign-missing-role-removed-anchor-null",
+      "ok": true
+    },
+    {
+      "group": "anchor",
+      "name": "unauthorized-workspace-tamper-404-no-graph",
+      "ok": true
+    },
+    {
+      "group": "anchor",
+      "name": "authorized-workspace-tamper-200-documented-limit",
+      "ok": true
+    },
+    {
+      "group": "anchor",
+      "name": "concurrent-repo-insert-anchor-mismatch-500-invalid_reader_result",
+      "ok": true
+    },
+    {
+      "group": "anchor",
+      "name": "concurrent-workspace-move-anchor-mismatch-500-invalid_reader_result",
+      "ok": true
+    },
+    {
+      "group": "anchor",
+      "name": "after-mismatch-consistent-200",
+      "ok": true
+    },
+    {
+      "group": "share",
+      "name": "nonmember-before-share-404",
+      "ok": true
+    },
+    {
+      "group": "share",
+      "name": "exact-project-share-fallback-200",
+      "ok": true
+    },
+    {
+      "group": "share",
+      "name": "shared-graph-equals-owner-graph",
+      "ok": true
+    },
+    {
+      "group": "share",
+      "name": "revoked-share-404",
+      "ok": true
+    },
+    {
+      "group": "spoof",
+      "name": "query-and-nonidentity-header-spoof-ignored",
+      "ok": true
+    },
+    {
+      "group": "spoof",
+      "name": "self-asserted-identity-headers-400",
+      "ok": true
+    },
+    {
+      "group": "spoof",
+      "name": "no-fetch-and-no-network-imports",
+      "ok": true
+    },
+    {
+      "group": "source",
+      "name": "app-16276-lines-one-gate-one-registration-order",
+      "ok": true
+    },
+    {
+      "group": "source",
+      "name": "helper-memory-null-observations-single-project-readonly",
+      "ok": true
+    },
+    {
+      "group": "source",
+      "name": "base-source-digests-unchanged",
+      "ok": true
+    },
+    {
+      "group": "source",
+      "name": "gate-exact-path-project-read-percent-decode",
+      "ok": true
+    }
+  ],
+  "evaluationSummary": {
+    "total": 64,
+    "passed": 64,
+    "failed": 0
+  },
+  "observed": {
+    "fixture": {
+      "migrationsApplied": 67,
+      "integrityCheck": "ok",
+      "foreignKeyRows": 0,
+      "liveFirstPartySessions": 4,
+      "observerRoles": [
+        "observer"
+      ],
+      "tempDirPrefix": "shall-w543-p108-",
+      "dbIsTempFile": true,
+      "graphTablesAfterMigration": 0,
+      "signedOutStatus": 401,
+      "nonmemberStatus": 404
+    },
+    "graph": {
+      "ownerStatus": 200,
+      "observerStatus": 200,
+      "nodeKinds": [
+        "project",
+        "repository",
+        "workspace"
+      ],
+      "nodeCount": 4,
+      "edgeCount": 0,
+      "projectUnknowns": [
+        "package_manifest_missing"
+      ],
+      "observations": {
+        "supplied": 0,
+        "authorized": 0,
+        "excluded": 0,
+        "withPackageJson": 0,
+        "missingManifest": 0,
+        "invalidManifest": 0,
+        "projectsWithoutObservation": 1
+      },
+      "scope": {
+        "authorizedRepositoryIds": [
+          "repo_w543_a",
+          "repo_w543_b"
+        ],
+        "authorizedWorkspaceIds": [
+          "w_a4925d341652695b"
+        ],
+        "authorizedProjectIds": [
+          "p_0eb5e4ed"
+        ],
+        "ownershipGrantsVisibility": false,
+        "restrictedScopeIdsExposed": false
+      },
+      "digest": "0a39d8c9944ed30d144bf752859d95d50ae11eb1af36780eb535ddc7491c4cf3",
+      "digestMatchesDirectAdapter": true,
+      "graphMatchesDirectAdapter": true,
+      "clockMovedGeneratedAt": "2026-12-23T02:00:00.000Z",
+      "clockMovedDigestChanged": true,
+      "businessRowsUnchanged": true
+    },
+    "wrongProject": {
+      "projectAStatus": 200,
+      "projectBStatus": 200,
+      "aHasB": false,
+      "bHasA": false,
+      "aScopeProjectIds": [
+        "p_468fa945"
+      ],
+      "bScopeProjectIds": [
+        "p_1b09af4f"
+      ],
+      "excludedProjectsA": 2
+    },
+    "auth": {
+      "anonymousStatus": 401,
+      "anonymousCode": "auth/not-signed-in",
+      "forgedCookieStatus": 401,
+      "nonmemberStatus": 404,
+      "foreignStatus": 404,
+      "nonmemberForeignBodiesEqual": true,
+      "ownerForeignStatus": 404,
+      "missingStatus": 404,
+      "liveBlankIdStatus": 400,
+      "liveBlankIdCode": "authz/invalid-request",
+      "liveOversizedIdStatus": 404,
+      "liveEncodedSlashStatus": 404,
+      "roleDeniedStatus": 403,
+      "roleDeniedCode": "authz/forbidden",
+      "archivedStatus": 403,
+      "archivedCode": "authz/resource-archived",
+      "restoredStatus": 200,
+      "nonmemberPostStatus": 404
+    },
+    "authFlow": {
+      "ownerFlow": [
+        {
+          "method": "authorize",
+          "request": {
+            "type": "project",
+            "id": "p_a19ec14b",
+            "action": "read"
+          }
+        },
+        {
+          "method": "check",
+          "request": {
+            "type": "project",
+            "id": "p_a19ec14b",
+            "action": "read"
+          }
+        },
+        {
+          "method": "authorize",
+          "request": {
+            "type": "project",
+            "id": "p_a19ec14b",
+            "action": "read"
+          }
+        },
+        {
+          "method": "accessibleIds",
+          "request": {
+            "type": "project",
+            "action": "read"
+          }
+        },
+        {
+          "method": "accessibleIds",
+          "request": {
+            "type": "workspace",
+            "action": "read"
+          }
+        }
+      ],
+      "ownerAuthorizeCount": 2,
+      "ownerCheckCount": 1,
+      "ownerAccessibleIds": [
+        {
+          "type": "project",
+          "action": "read"
+        },
+        {
+          "type": "workspace",
+          "action": "read"
+        }
+      ],
+      "nonmemberAuthorizeCount": 1,
+      "nonmemberCheckCount": 0,
+      "nonmemberAccessibleCount": 0,
+      "nonGetCheckCount": 0
+    },
+    "methods": {
+      "tested": [
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS",
+        "HEAD"
+      ],
+      "all405AllowGet": true,
+      "observerPostStatus": 405,
+      "anonymousPostStatus": 401,
+      "nonmemberPostStatus": 404,
+      "unchangedBaselineAfter": true
+    },
+    "handler": {
+      "badIdCount": 12,
+      "badIdStatuses": [
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "invalidContextCount": 5,
+      "invalidContextStatus": 401,
+      "missingAuthStatus": 401,
+      "methodStatuses": {
+        "POST": 405,
+        "PUT": 405,
+        "DELETE": 405,
+        "HEAD": 405
+      },
+      "longIdStatus": 404,
+      "authorizationChecksAfterBadIdAndNonGet": 0,
+      "noAnchorStatus": 500,
+      "noAnchorCode": "project_graph_route/invalid_configuration",
+      "noAnchorClockCalls": 0,
+      "noAnchorAuthorizationChecks": 1
+    },
+    "errors": {
+      "unavailableStatus": 503,
+      "unavailableCode": "project_graph_route/state_unavailable",
+      "restoredStatus": 200,
+      "corruptStatus": 503,
+      "corruptCode": "project_graph_route/state_corrupt",
+      "corruptBodyKeys": [
+        "code",
+        "error"
+      ],
+      "corruptEchoesPath": false,
+      "corruptEchoesSqlite": false,
+      "afterCorruptStatus": 200
+    },
+    "unsafe": {
+      "pathFormProbes": [
+        "/workspace/w543-private-label",
+        "/Users/w543-private/leaked",
+        "D:/data/w543-private/label",
+        "~/private-w543-folder"
+      ],
+      "pathFormStatuses": [
+        500,
+        500,
+        500,
+        500
+      ],
+      "projectLabelsNotEchoed": true,
+      "persistedLabelUntouched": true,
+      "workspaceLabelStatus": 500,
+      "repositoryLabelStatus": 500,
+      "tokenStatus": 200,
+      "tokenEchoed": false,
+      "restoredStatus": 200
+    },
+    "memory": {
+      "migrations": 67,
+      "ownerStatus": 200,
+      "observerStatus": 200,
+      "nonmemberStatus": 404,
+      "anonymousStatus": 401,
+      "graphMatchesMemoryBuilder": true,
+      "observations": {
+        "supplied": 0,
+        "authorized": 0,
+        "excluded": 0,
+        "withPackageJson": 0,
+        "missingManifest": 0,
+        "invalidManifest": 0,
+        "projectsWithoutObservation": 1
+      },
+      "sqliteFileCreated": false,
+      "businessRowsUnchanged": true
+    },
+    "readOnly": {
+      "queryOnlyHandlerStatus": 200,
+      "queryOnlyBusinessRowsUnchanged": true,
+      "dbBytesUnchanged": true,
+      "walDataBytesUnchanged": true,
+      "walSizeBefore": 0,
+      "walSizeAfter": 0,
+      "sidecarsAddedAfterClose": [
+        "runtime.sqlite-shm",
+        "runtime.sqlite-wal"
+      ],
+      "readOnlyInsertRefused": true,
+      "repeatedReadsStable": true
+    },
+    "anchor": {
+      "ownerAnchor": {
+        "authorizedWorkspaceIds": [
+          "w_eff45a130d49b9e6"
+        ],
+        "authorizedRepositoryIds": [
+          "repo_w543_anchor_a",
+          "repo_w543_anchor_b"
+        ]
+      },
+      "observerAnchor": {
+        "authorizedWorkspaceIds": [
+          "w_eff45a130d49b9e6"
+        ],
+        "authorizedRepositoryIds": [
+          "repo_w543_anchor_a",
+          "repo_w543_anchor_b"
+        ]
+      },
+      "nonmemberAnchorNull": true,
+      "foreignAnchorNull": true,
+      "missingAnchorNull": true,
+      "roleRemovedAnchorNull": true,
+      "unauthorizedWorkspaceTamperStatus": 404,
+      "authorizedWorkspaceTamperStatus": 200,
+      "authorizedWorkspaceTamperScope": [
+        "w_w543_owner_second"
+      ],
+      "toctouMismatchStatus": 500,
+      "toctouMismatchCode": "project_graph_route/invalid_reader_result",
+      "afterMismatchStatus": 200,
+      "toctouWorkspaceMismatchStatus": 500,
+      "toctouWorkspaceMismatchCode": "project_graph_route/invalid_reader_result",
+      "afterWorkspaceMismatchStatus": 200
+    },
+    "share": {
+      "beforeShareStatus": 404,
+      "afterShareStatus": 200,
+      "afterRevokeStatus": 404,
+      "shareId": "share_<redacted>",
+      "shareActions": [
+        "read"
+      ],
+      "shareeAccessibleProjectIds": [
+        "p_b67545d0"
+      ],
+      "shareeWorkspaceScopeHasOwnerWorkspace": false,
+      "sharedAnchor": {
+        "authorizedWorkspaceIds": [
+          "w_20658420c03e01d5"
+        ],
+        "authorizedRepositoryIds": [
+          "repo_w543_share"
+        ]
+      },
+      "graphMatchesOwner": true
+    },
+    "spoof": {
+      "queryKeys": [
+        "ownerId",
+        "accountId",
+        "userId",
+        "projectId",
+        "workspaceId",
+        "databasePath",
+        "now",
+        "generatedAt",
+        "observations",
+        "authorizedProjectIds",
+        "scope",
+        "action",
+        "role"
+      ],
+      "spoofStatus": 200,
+      "spoofGraphEqualsBaseline": true,
+      "spoofSentinelsAbsent": true,
+      "identityHeaderStatuses": {
+        "x-shall-owner-id": 400,
+        "x-user-id": 400,
+        "x-role": 400
+      },
+      "fetchCallsDuringGraphRequests": 0,
+      "staticNoNetworkImports": true
+    },
+    "source": {
+      "appLines": 16276,
+      "graphRegistrations": 1,
+      "graphGateBranches": 1,
+      "graphPathInPublicApiPaths": false,
+      "baseSourceDigests": {
+        "apps/local-runtime/src/v7ProjectGraphWiring.js": "41fcf16326d08bfe2cd0e464ee2dffeb45cb95b8b326cf4586fe48737110205e",
+        "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
+        "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
+        "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
+        "apps/local-runtime/src/app.js": "3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d"
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "W543-DL1",
+      "severity": "documented-limit",
+      "status": "REOBSERVED_NOT_A_NEW_FINDING",
+      "title": "An authorized-workspace project\u2192workspace tamper is accepted by the trusted anchor (same class as the w450/w531 documented limit)",
+      "observation": "Moving projects.workspace_id to a second workspace the principal can already read yields 200 with the second workspace as the graph scope and its name in the graph. Moving it to a workspace outside the principal read scope yields 403 with no graph. The anchor binds the current server-derived project row plus auth scope, not an immutable historical project\u2192workspace binding.",
+      "evidence": {
+        "anchor": {
+          "ownerAnchor": {
+            "authorizedWorkspaceIds": [
+              "w_eff45a130d49b9e6"
+            ],
+            "authorizedRepositoryIds": [
+              "repo_w543_anchor_a",
+              "repo_w543_anchor_b"
+            ]
+          },
+          "observerAnchor": {
+            "authorizedWorkspaceIds": [
+              "w_eff45a130d49b9e6"
+            ],
+            "authorizedRepositoryIds": [
+              "repo_w543_anchor_a",
+              "repo_w543_anchor_b"
+            ]
+          },
+          "nonmemberAnchorNull": true,
+          "foreignAnchorNull": true,
+          "missingAnchorNull": true,
+          "roleRemovedAnchorNull": true,
+          "unauthorizedWorkspaceTamperStatus": 404,
+          "authorizedWorkspaceTamperStatus": 200,
+          "authorizedWorkspaceTamperScope": [
+            "w_w543_owner_second"
+          ],
+          "toctouMismatchStatus": 500,
+          "toctouMismatchCode": "project_graph_route/invalid_reader_result",
+          "afterMismatchStatus": 200,
+          "toctouWorkspaceMismatchStatus": 500,
+          "toctouWorkspaceMismatchCode": "project_graph_route/invalid_reader_result",
+          "afterWorkspaceMismatchStatus": 200
+        }
+      },
+      "recommendation": "Document as a known anchor limit; no cross-principal leak in the tested scope. An immutable workspace binding needs a separately authorized data model change."
+    },
+    {
+      "id": "W543-DL2",
+      "severity": "documented-limit",
+      "status": "REOBSERVED_NOT_A_NEW_FINDING",
+      "title": "A direct project-read share exposes the parent workspace context the share recipient cannot read via accessibleIds",
+      "observation": "A same-tenant non-member holding only an exact project read share gets 200 with authorizedWorkspaceIds=[owner workspace id] and the workspace name; principalAuthz.accessibleIds(workspace, read) does not include that workspace. The resolver explicitly falls back to the exact project-read share for the anchor (documented in the w531 wiring record).",
+      "evidence": {
+        "share": {
+          "beforeShareStatus": 404,
+          "afterShareStatus": 200,
+          "afterRevokeStatus": 404,
+          "shareId": "share_<redacted>",
+          "shareActions": [
+            "read"
+          ],
+          "shareeAccessibleProjectIds": [
+            "p_b67545d0"
+          ],
+          "shareeWorkspaceScopeHasOwnerWorkspace": false,
+          "sharedAnchor": {
+            "authorizedWorkspaceIds": [
+              "w_20658420c03e01d5"
+            ],
+            "authorizedRepositoryIds": [
+              "repo_w543_share"
+            ]
+          },
+          "graphMatchesOwner": true
+        }
+      },
+      "recommendation": "Keep the documented project-share fallback policy; if workspace context must be hidden from project-share recipients, that is a product/contract decision for a future slice."
+    }
+  ],
+  "result": {
+    "ok": true,
+    "failedEvaluations": [],
+    "verdict": "WIRED_GRAPH_ROUTE_INDEPENDENTLY_VALIDATED_NO_NEW_FINDING",
+    "note": "Independent validation evidence only; NOT a certification, release approval or routing-readiness claim. No source was edited. No new defect was found in the tested scope; two previously documented anchor/share limits were re-observed and recorded."
+  },
+  "limits": [
+    "Validation only: these three NEW files are the only additions; source SHA-256 digests match base 5ff0e8ee before and after the run. No source, test, doc, migration or package export outside the three scope files was modified.",
+    "Synthetic fixtures only: fresh temp SQLite files with all 67 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows; no real owner DB, account, credential, external network or provider was touched. Temp dirs and the loopback IdP are removed in finally.",
+    "The live HTTP path always runs the pre-existing session gate, which slides shall_account_sessions.last_seen_at/idle_expires_at. Whole-table hashes therefore strip exactly those two columns; the strict DB/WAL byte proof is at the wired handler + file-reader boundary with runtime.db closed (and query_only=ON for the open-DB handler call).",
+    "The anchor is a server-derived allowlist from the CURRENT projects.workspace_id row, auth scope, exact project share and repository child rows \u2014 not an immutable historical binding and not a signed claim. Moving a project to another workspace the principal can already read is still accepted (documented limit re-observed).",
+    "A direct project-read share anchors the project plus its persisted parent workspace context; principals that cannot read the workspace via accessibleIds still see the workspace id/name in this graph (documented w531 policy; re-observed).",
+    "graph.digest / provenanceDigest are unkeyed SHA-256: integrity, not authorship. Negative anchor-mismatch probes use a real concurrent repository insert between the anchor query and the read-only reader (injected now callback); a DB writer able to rewrite project rows, auth scope and the bundle consistently would defeat any id anchor.",
+    "Unsafe persisted label probes assert the real adapter+route safety net (fixed 500 unsafe_response, value never echoed, DB value untouched). A credential-shaped token is redacted (200 with [REDACTED]) or withheld; either way never echoed.",
+    "Full local-runtime / repo-wide suites and the secret scan are recorded in externalVerification (attached after the focused evidence run) and in the workstream doc; pre-existing/environment failures are reported, not fixed or suppressed.",
+    "Evidence JSON is written only when SHALL_W543_PROJECT_GRAPH_ROUTE_WIRED_VALIDATION_EVIDENCE is set; the default focused run writes nothing."
+  ],
+  "externalVerification": {
+    "focused": {
+      "command": "SHALL_W543_PROJECT_GRAPH_ROUTE_WIRED_VALIDATION_EVIDENCE=reports/evidence/v71-p108-project-graph-route-wired-validation-2026-12-23.json node --test apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js",
+      "exitCode": 0,
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0,
+      "evaluations": 64,
+      "evaluationsPassed": 64,
+      "evaluationsFailed": 0
+    },
+    "relatedGraphSuite": {
+      "command": "node --test apps/local-runtime/test/v7-p108-project-graph*.test.js",
+      "files": 9,
+      "tests": 117,
+      "pass": 117,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "localRuntimeWorkspace": {
+      "command": "npm test --workspace @shall/local-runtime --if-present",
+      "exitCode": 1,
+      "tests": 2681,
+      "pass": 2604,
+      "fail": 2,
+      "skipped": 75,
+      "failures": [
+        {
+          "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:390",
+          "reason": "pre-existing branch guard: main-generated source manifest expects current branch main; actual swarm/v71-p108-project-graph-route-wired-validation",
+          "causedByThisSlice": false
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p003-egress-consume-once-validation.test.js:977",
+          "reason": "pre-existing worktree environment: requires REPO_ROOT/node_modules symlink in the worktree (no node_modules)",
+          "causedByThisSlice": false
+        }
+      ],
+      "newValidationFileRanInsideSuite": true,
+      "newValidationPassed": 16,
+      "fullSuiteSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten and reverted with git checkout --; not committed"
+    },
+    "repoWide": {
+      "command": "npm test",
+      "exitCode": 1,
+      "workspaceTestScripts": 26,
+      "tests": 4804,
+      "pass": 4725,
+      "fail": 2,
+      "skipped": 77,
+      "allOtherWorkspacesPassed": true,
+      "failuresAreExactlyTheTwoLocalRuntimePreExistingFailures": true
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "passed": true,
+      "trackedTextFiles": 2053,
+      "findings": 0,
+      "note": "run after staging the three new files; synthetic tokens are assembled at runtime"
+    },
+    "gitDiffCheck": "clean",
+    "scopeCheck": "only the three NEW scope files added; existing tracked files unchanged; base source SHA-256 digests unchanged before/after",
+    "workingTreeAfterRevert": "only the three NEW scope files staged for this commit"
+  }
+}
