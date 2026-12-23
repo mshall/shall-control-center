@@ -57,6 +57,7 @@ import { fileURLToPath } from 'node:url';
 import { openStore } from '../../../packages/shall-store/src/migrate.js';
 import {
   OfflineOutboxService,
+  OutboxError,
   canonicalOutboxJson,
   classifyOutboxError,
 } from '../../../packages/shall-product/src/offlineOutbox.js';
@@ -85,7 +86,7 @@ const PLAN_ID = 'v10-r05-remaining-fault-scenarios-mapping';
 const EXPECTED_PLAN_DIGEST = 'sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011';
 // Filled from the first live evaluation of the fixed mappings below and then
 // re-derived on every test run. If a fixture fact changes, the gate fails.
-const EXPECTED_REPORT_DIGEST = 'sha256:3163f1420eaf313e2a22741ce14c1120e996ffc8f7ae8db224312a3bbab6b4b5';
+const EXPECTED_REPORT_DIGEST = 'sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455';
 
 const T0 = '2026-12-23T10:00:00.000Z';
 const T0_MS = Date.parse(T0);
@@ -558,6 +559,45 @@ async function runDiskPressureFixture(t) {
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
     assert.equal(service.get(DISK_CHECKPOINT_ID).payloadDigest, expectedDigest);
 
+    // SW-442 fix: the same SQLITE_FULL pressure is now retried automatically
+    // on the bounded [1000, 2000] ms schedule and ends in an escalated
+    // terminal error; no row is left behind by the failed attempts.
+    const retryDelays = [];
+    let terminalError = null;
+    try {
+      await service.enqueueWithDiskPressureRetry({
+        commandId: DISK_WRITE_ID,
+        kind: 'prompt.create', scopeType: 'project', scopeId: DISK_SCOPE_ID,
+        payload: DISK_WRITE_PAYLOAD, now: at(110),
+      }, { sleep: async (ms) => { retryDelays.push(ms); } });
+    } catch (error) {
+      terminalError = error;
+    }
+    assert.ok(terminalError instanceof OutboxError);
+    assert.equal(terminalError.code, 'outbox/storage-full');
+    assert.deepEqual(retryDelays, [1000, 2000]);
+    assert.equal(terminalError.details.errcode, 13);
+    assert.equal(terminalError.details.attempts, 3);
+    assert.equal(terminalError.details.exhausted, true);
+    assert.equal(terminalError.details.escalated, true);
+    assert.equal(terminalError.details.terminal, true);
+    assert.equal(service.get(DISK_WRITE_ID), null, 'retried full-disk attempt must still leave no row');
+    assert.equal(service.counts().total, 1);
+    assert.equal(service.get(DISK_CHECKPOINT_ID).state, 'pending');
+    assert.equal(service.get(DISK_CHECKPOINT_ID).payloadDigest, expectedDigest);
+    const boundedRetryFacts = {
+      retries: terminalError.details.retries,
+      maxRetries: terminalError.details.maxRetries,
+      delaysMs: retryDelays,
+      maxDelayMs: terminalError.details.maxDelayMs,
+      exhausted: terminalError.details.exhausted,
+      escalated: terminalError.details.escalated,
+    };
+    assert.deepEqual(boundedRetryFacts, {
+      retries: 2, maxRetries: 2, delaysMs: [1000, 2000], maxDelayMs: 2000,
+      exhausted: true, escalated: true,
+    });
+
     // Reopen again: the checkpoint must still be there while capacity is full.
     db.close();
     db = openStore(dbPath);
@@ -592,6 +632,17 @@ async function runDiskPressureFixture(t) {
     assert.equal(checkpointFinal.state, 'acked');
     assert.equal(writeFinal.state, 'acked');
     assert.equal(effects, 2);
+    const replay = service.enqueue({
+      commandId: DISK_WRITE_ID,
+      kind: 'prompt.create', scopeType: 'project', scopeId: DISK_SCOPE_ID,
+      payload: DISK_WRITE_PAYLOAD, now: at(300),
+    });
+    assert.equal(replay.duplicate, true);
+    assert.equal(JSON.stringify(replay.entry), JSON.stringify(writeFinal));
+    const idle = await service.dispatchNext({ now: at(300), executor });
+    assert.equal(idle.dispatched, false);
+    assert.equal(idle.reason, 'idle');
+    assert.equal(effects, 2, 'idempotent replay must not apply another effect');
 
     const positive = {
       safe_checkpoint: {
@@ -605,6 +656,7 @@ async function runDiskPressureFixture(t) {
         reportedLost: 0,
         silentLost: 2 - ((checkpointFinal.state === 'acked' ? 1 : 0) + (writeFinal.state === 'acked' ? 1 : 0)),
       },
+      bounded_retry_backoff: boundedRetryFacts,
     };
     assert.deepEqual(positive.safe_checkpoint, {
       checkpointWritten: true,
@@ -617,6 +669,10 @@ async function runDiskPressureFixture(t) {
       reportedLost: 0,
       silentLost: 0,
     });
+    assert.deepEqual(positive.bounded_retry_backoff, {
+      retries: 2, maxRetries: 2, delaysMs: [1000, 2000], maxDelayMs: 2000,
+      exhausted: true, escalated: true,
+    });
 
     const negative = await runDiskPressureNegativeControls(t);
     return {
@@ -628,6 +684,9 @@ async function runDiskPressureFixture(t) {
         pageLimit: pageCount,
         integrityAfterFailure: 'ok',
         integrityAfterReopen,
+        retryDelaysMs: retryDelays,
+        terminalErrorCode: terminalError.code,
+        terminalEscalated: terminalError.details.escalated,
       },
     };
   } finally {
@@ -729,6 +788,55 @@ async function runDiskPressureNegativeControls(t) {
       assert.deepEqual(facts, { acknowledged: 2, recovered: 1, reportedLost: 0, silentLost: 1 });
       assert.equal(evaluateInvariant('no_silent_loss', facts).ok, false);
       negative.no_silent_loss = facts;
+    } finally {
+      try { db.close(); } catch { /* already closed */ }
+    }
+  }
+
+  // --- bounded_retry_backoff broken fixture: the caller ignores the terminal
+  // outbox/storage-full escalation, waits 1000 ms more and retries manually,
+  // so the observed schedule exceeds the configured retry budget of 2.
+  {
+    const dir = tempDir(t, 'shall-w436-disk-neg-retry-');
+    const dbPath = join(dir, 'outbox.db');
+    const db = openStore(dbPath);
+    try {
+      const service = newOutbox(db);
+      db.exec(`PRAGMA max_page_count = ${db.prepare('PRAGMA page_count').get().page_count}`);
+      const delays = [];
+      let terminal = null;
+      try {
+        await service.enqueueWithDiskPressureRetry({
+          commandId: DISK_WRITE_ID,
+          kind: 'prompt.create', scopeType: 'project', scopeId: DISK_SCOPE_ID,
+          payload: DISK_WRITE_PAYLOAD, now: at(100),
+        }, { sleep: async (ms) => { delays.push(ms); } });
+      } catch (error) {
+        terminal = error;
+      }
+      assert.equal(terminal?.code, 'outbox/storage-full');
+      assert.deepEqual(delays, [1000, 2000]);
+      // The deliberately broken caller ignores the terminal error.
+      delays.push(1000);
+      let extra = null;
+      try {
+        service.enqueue({
+          commandId: DISK_WRITE_ID,
+          kind: 'prompt.create', scopeType: 'project', scopeId: DISK_SCOPE_ID,
+          payload: DISK_WRITE_PAYLOAD, now: at(4000),
+        });
+      } catch (error) { extra = error; }
+      assert.equal(extra?.errcode, 13);
+      const facts = {
+        retries: 3, maxRetries: 2, delaysMs: delays, maxDelayMs: 2000,
+        exhausted: false, escalated: false,
+      };
+      assert.deepEqual(facts, {
+        retries: 3, maxRetries: 2, delaysMs: [1000, 2000, 1000], maxDelayMs: 2000,
+        exhausted: false, escalated: false,
+      });
+      assert.equal(evaluateInvariant('bounded_retry_backoff', facts).ok, false);
+      negative.bounded_retry_backoff = facts;
     } finally {
       try { db.close(); } catch { /* already closed */ }
     }
@@ -1182,6 +1290,15 @@ const MAPPING_SPECS = Object.freeze([
     positiveNote: 'The pre-pressure checkpoint survived; the failed enqueue raised SQLITE_FULL explicitly and left no row. After capacity was restored the same write succeeded and both acknowledged actions reached acked: acknowledged 2, recovered 2, reportedLost 0, silentLost 0.',
     brokenFixture: 'A broken caller swallowed SQLITE_FULL and counted the failed write as acknowledged; the temp DB has no such row, so acknowledged 2 = recovered 1 + reportedLost 0 leaves silentLost 1.',
   },
+  {
+    id: 'disk-bounded-retry-backoff',
+    scenarioId: 'disk_pressure',
+    criterionId: 'bounded_retry_backoff',
+    positiveFixtureId: 'w436-disk-sqlite-full-bounded-retry',
+    negativeFixtureId: 'w436-disk-auto-reset-after-exhaustion-broken',
+    positiveNote: 'A page-capped temp SQLite DB rejected enqueueWithDiskPressureRetry with real SQLITE_FULL (errcode 13). The product seam slept the fixed bounded schedule [1000,2000] ms and then raised terminal outbox/storage-full with exhausted:true, escalated:true, retries:2, maxRetries:2, maxDelayMs:2000, attempts:3. No row remained; the checkpoint survived and, after capacity was restored, the same commandId enqueued/acked once and replayed duplicate:true with zero extra effects.',
+    brokenFixture: 'A broken caller ignored the terminal outbox/storage-full and retried manually after another 1000 ms; observed delays [1000,2000,1000] with retries 3 > maxRetries 2, exhausted:false, escalated:false.',
+  },
 ]);
 
 function buildMappedFacts(live) {
@@ -1291,6 +1408,10 @@ test('disk_pressure: real SQLITE_FULL (errcode 13) on a page-capped temp DB pres
   assert.deepEqual(positive.no_silent_loss, {
     acknowledged: 2, recovered: 2, reportedLost: 0, silentLost: 0,
   });
+  assert.deepEqual(positive.bounded_retry_backoff, {
+    retries: 2, maxRetries: 2, delaysMs: [1000, 2000], maxDelayMs: 2000,
+    exhausted: true, escalated: true,
+  });
   for (const [criterionId, facts] of Object.entries(positive)) {
     assert.equal(evaluateInvariant(criterionId, facts).ok, true, `${criterionId} positive`);
   }
@@ -1303,6 +1424,10 @@ test('disk_pressure: real SQLITE_FULL (errcode 13) on a page-capped temp DB pres
   });
   assert.deepEqual(live.negative.no_silent_loss, {
     acknowledged: 2, recovered: 1, reportedLost: 0, silentLost: 1,
+  });
+  assert.deepEqual(live.negative.bounded_retry_backoff, {
+    retries: 3, maxRetries: 2, delaysMs: [1000, 2000, 1000], maxDelayMs: 2000,
+    exhausted: false, escalated: false,
   });
   for (const [criterionId, facts] of Object.entries(live.negative)) {
     assert.equal(evaluateInvariant(criterionId, facts).ok, false, `${criterionId} negative`);
@@ -1346,12 +1471,12 @@ test('process_loss_during_write: SIGKILL a disposable child that wrote a temp DB
   assert.equal(live.details.effectCountAfterCrash, 1);
 });
 
-test('mapping gate: 10 live observations + 10 executed broken-fixture controls; strict verdict is still fail and disk_pressure/bounded_retry_backoff stays missing', async (t) => {
+test('mapping gate: 11 live observations + 11 executed broken-fixture controls; strict verdict is still fail and disk_pressure passes 3/3 after the SW-442 fix', async (t) => {
   const live = await collectLiveFacts(t);
   const { plan, runner, mapped, report } = buildStrictReport(live);
 
-  assert.equal(mapped.length, 10);
-  assert.equal(new Set(mapped.map((entry) => entry.id)).size, 10);
+  assert.equal(mapped.length, 11);
+  assert.equal(new Set(mapped.map((entry) => entry.id)).size, 11);
   for (const mapping of mapped) {
     resolveRepoReference(mapping.evidenceRef);
     resolveRepoReference(mapping.negativeEvidenceRef);
@@ -1365,31 +1490,31 @@ test('mapping gate: 10 live observations + 10 executed broken-fixture controls; 
   assert.equal(report.verdict, 'fail');
   assert.deepEqual(report.counts, {
     scenarios: 9,
-    scenariosPassed: 2,
+    scenariosPassed: 3,
     scenariosFailed: 0,
-    scenariosBlocked: 7,
+    scenariosBlocked: 6,
     criteria: 31,
-    criteriaPassed: 10,
+    criteriaPassed: 11,
     criteriaFailed: 0,
-    criteriaMissing: 21,
+    criteriaMissing: 20,
     criteriaBlocked: 0,
     criticalCriteria: 31,
-    observations: 10,
-    negativeControls: 10,
+    observations: 11,
+    negativeControls: 11,
     negativeControlsRequired: 31,
-    negativeControlsDetected: 10,
-    negativeControlsMissing: 21,
+    negativeControlsDetected: 11,
+    negativeControlsMissing: 20,
     negativeControlsMissed: 0,
   });
-  assert.equal(report.blockers.length, 42);
+  assert.equal(report.blockers.length, 40);
   const blockerCounts = {};
   for (const blocker of report.blockers) blockerCounts[blocker.code] = (blockerCounts[blocker.code] ?? 0) + 1;
   assert.deepEqual(blockerCounts, {
-    'faultLab/evidence-missing': 21,
-    'faultLab/negative-control-missing': 21,
+    'faultLab/evidence-missing': 20,
+    'faultLab/negative-control-missing': 20,
   });
   assert.ok(report.blockers.every((blocker) => blocker.severity === 'blocking'));
-  assert.equal(report.retestPaths.length, 42);
+  assert.equal(report.retestPaths.length, 40);
 
   const statuses = Object.fromEntries(report.scenarios.map((scenario) => [scenario.scenarioId, {
     status: scenario.status,
@@ -1400,7 +1525,7 @@ test('mapping gate: 10 live observations + 10 executed broken-fixture controls; 
   assert.deepEqual(statuses, {
     process_loss_during_write: { status: 'pass', passed: 4, missing: 0, blocked: 0 },
     network_interruption: { status: 'pass', passed: 4, missing: 0, blocked: 0 },
-    disk_pressure: { status: 'blocked', passed: 2, missing: 1, blocked: 0 },
+    disk_pressure: { status: 'pass', passed: 3, missing: 0, blocked: 0 },
     worker_timeout: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
     model_exhaustion: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
     duplicate_events: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
@@ -1410,14 +1535,14 @@ test('mapping gate: 10 live observations + 10 executed broken-fixture controls; 
   });
 
   const disk = report.scenarios.find((scenario) => scenario.scenarioId === 'disk_pressure');
-  const missingCriterion = disk.criteria.find((criterion) => criterion.criterionId === 'bounded_retry_backoff');
-  assert.equal(missingCriterion.status, 'missing');
-  assert.equal(missingCriterion.evidence, null);
-  assert.equal(missingCriterion.negativeControl.status, 'missing');
+  const diskRetryCriterion = disk.criteria.find((criterion) => criterion.criterionId === 'bounded_retry_backoff');
+  assert.equal(diskRetryCriterion.status, 'passed');
+  assert.equal(diskRetryCriterion.evidence.outcome, 'pass');
+  assert.equal(diskRetryCriterion.negativeControl.status, 'detected');
   assert.equal(
     report.blockers.some((blocker) => blocker.scenarioId === 'disk_pressure'
       && blocker.criterionId === 'bounded_retry_backoff'),
-    true,
+    false,
   );
 
   for (const mapping of mapped) {
@@ -1443,7 +1568,7 @@ test('mapping gate: 10 live observations + 10 executed broken-fixture controls; 
       if (criterion.evidence !== null) observedKeys.add(`${scenario.scenarioId}\u0000${criterion.criterionId}`);
     }
   }
-  assert.equal(observedKeys.size, 10);
+  assert.equal(observedKeys.size, 11);
   assert.equal(report.scenarios.reduce((sum, scenario) => sum + scenario.criteria.length, 0), 31);
   assert.equal(verifyFaultLabReport(report).valid, true);
 
@@ -1480,28 +1605,28 @@ test('evidence JSON validates: refs resolve, mappings equal live fixture facts, 
   assert.equal(evidence.report.digest, EXPECTED_REPORT_DIGEST);
   assert.deepEqual(evidence.report.counts, {
     scenarios: 9,
-    scenariosPassed: 2,
+    scenariosPassed: 3,
     scenariosFailed: 0,
-    scenariosBlocked: 7,
+    scenariosBlocked: 6,
     criteria: 31,
-    criteriaPassed: 10,
+    criteriaPassed: 11,
     criteriaFailed: 0,
-    criteriaMissing: 21,
+    criteriaMissing: 20,
     criteriaBlocked: 0,
     criticalCriteria: 31,
-    observations: 10,
-    negativeControls: 10,
+    observations: 11,
+    negativeControls: 11,
     negativeControlsRequired: 31,
-    negativeControlsDetected: 10,
-    negativeControlsMissing: 21,
+    negativeControlsDetected: 11,
+    negativeControlsMissing: 20,
     negativeControlsMissed: 0,
   });
-  assert.deepEqual(evidence.passedScenarios, ['process_loss_during_write', 'network_interruption']);
+  assert.deepEqual(evidence.passedScenarios, ['process_loss_during_write', 'network_interruption', 'disk_pressure']);
   assert.deepEqual(evidence.blockedScenarios, [
-    'disk_pressure', 'worker_timeout', 'model_exhaustion', 'duplicate_events',
+    'worker_timeout', 'model_exhaustion', 'duplicate_events',
     'stalled_tool', 'partial_backup', 'concurrent_pause_cancel_steer_send_now',
   ]);
-  assert.deepEqual(evidence.missingCriteria, ['disk_pressure/bounded_retry_backoff']);
+  assert.deepEqual(evidence.missingCriteria, []);
 
   // Re-run the live fixtures once and compare every recorded fact with the
   // JSON, so the evidence cannot drift from what the test actually observed.

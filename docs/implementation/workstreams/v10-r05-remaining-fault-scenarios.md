@@ -10,18 +10,45 @@
 > self-certification, not a GO.** No source file was edited; the commit contains
 > exactly the three NEW files in §1.
 
+> **AMENDED 2026-12-23 by `SW-442/P1-04/R05` — G-W436-1 FIXED.** Bounded
+> SQLITE_FULL retry/backoff now exists at the offline-outbox enqueue seam
+> (`OfflineOutboxService.enqueueWithDiskPressureRetry`, default `[1000,2000]`
+> ms then terminal `outbox/storage-full`) and at the atomic prompt-create
+> transaction (`promptQueueOperations.createPrompt`, 507 with `retry` facts
+> after exhaustion). `disk_pressure/bounded_retry_backoff` is now mapped with
+> 1 positive observation + 1 executed broken control. Current counts:
+> **3/9 scenarios pass** (disk_pressure now pass 3/3), **11/31 criteria passed,
+> 20 missing, 11 observations, 11 negative controls detected, 20 missing,
+> 40 blocking blockers**; report digest
+> `sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455`
+> (plan digest unchanged). Strict verdict is still **`fail`**. The w417
+> evidence fingerprint was refreshed to current post-SW-434 bytes. Details:
+> `docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md`.
+> The original w436 narrative below is kept as the historical validation
+> snapshot; counts in §4/§5 are updated to the SW-442 state.
+
 ## 1. Scope — three NEW files only, zero source edits
 
 | File | Change |
 |---|---|
-| `apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js` | **NEW** — 6 `node:test` tests. Safe synthetic network/disk/process-loss fixtures, 10 positive records + 10 deliberately broken controls, a strict faultLab mapping gate, evidence-JSON validation, and baseline/boundary checks. |
+| `apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js` | **NEW** — 6 `node:test` tests. Safe synthetic network/disk/process-loss fixtures, 11 positive records + 11 deliberately broken controls (the 11th disk bounded-retry pair added by SW-442), a strict faultLab mapping gate, evidence-JSON validation, and baseline/boundary checks. |
 | `docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md` | **NEW** — this handoff. |
 | `reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json` | **NEW** — machine-readable facts, provenance, report counts/digest, gaps, limits and file fingerprints. |
 
-No edit to `faultLab.js`, `offlineOutbox.js`, `migrate.js`, routes, UI, schema,
-migrations, manifests, existing tests or existing evidence. No merge, rebase,
-push or worktree change. `node_modules` was not written; tests resolve the
-existing repository workspace install only to run.
+At the original w436 validation there was no edit to `faultLab.js`,
+`offlineOutbox.js`, `migrate.js`, routes, UI, schema, migrations, manifests,
+existing tests or existing evidence. No merge, rebase, push or worktree
+change. `node_modules` was not written; tests resolve the existing repository
+workspace install only to run.
+
+**SW-442 amendment scope (not part of the original w436 validation):**
+`packages/shall-product/src/offlineOutbox.js` and
+`apps/local-runtime/src/promptQueueOperations.js` gained the bounded retry,
+the w436 test/evidence/this doc were minimally refreshed for the new mapping
+and current fingerprints, and three NEW SW-442 files were added
+(`apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js`,
+this SW-442 report `docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md`,
+`reports/evidence/v7-offline-outbox-disk-pressure-retry-2026-12-23.json`).
 
 **Inputs read (read-only):** `packages/shall-product/src/faultLab.js` and its
 tests; `packages/shall-product/src/offlineOutbox.js` and its tests;
@@ -51,6 +78,11 @@ amendment unmapped the now-vacuous `model_exhaustion/bounded_retry_backoff`.
 Neither w400 nor w417 was edited or reused as evidence for these three
 scenarios.
 
+SW-434 (merged after w436) re-pinned w417's fingerprints in that same JSON
+(now 45698 bytes / `sha256:2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb`)
+without changing w417's report digest/counts. w436's referenced fingerprint for
+that file was stale (43388 bytes) and was refreshed by SW-442.
+
 ## 3. Method — safe temp-only synthetic runtime failures
 
 Every DB is created by `mkdtempSync` under the OS temp dir and removed in
@@ -61,7 +93,7 @@ touched, no real socket is opened and no unrelated process is killed.
 | Scenario | Existing unmodified seam | Injected fault (safe, temp-only) | What was actually observed |
 |---|---|---|---|
 | `network_interruption` | `OfflineOutboxService` on a temp SQLite DB; injected executor `execute`/`queryStatus` | An executor throws `AbortError` (`name='AbortError'`, `code='ABORT_ERR'`) to represent a response lost after send; `queryStatus` reports `not_found` or `acked`. No real network is used. | Three attempts at `T0`, `T0+1s`, `T0+3s`; retry gaps `1000, 2000` ms; `maxAttempts=3`; after attempt 3 the entry is `failed`, `nextAttemptAt=null`, `lastErrorCode='ABORT_ERR'`, and blocks its scope. An ambiguous first request applied one effect then AbortError; status reconciliation `reconciled_acked` without a second `execute`. Re-enqueue of the same `commandId`+payload returned the identical acked entry (`duplicate:true`). |
-| `disk_pressure` | `OfflineOutboxService` on a temp SQLite DB (WAL via `openStore`) | `PRAGMA max_page_count = page_count` caps the disposable DB; a 16 KiB `enqueue` then fails with the real SQLite error `ERR_SQLITE_ERROR`, **errcode 13**, `database or disk is full` (`SQLITE_FULL`). No host disk or partition is filled. | The failed INSERT left no row and the transaction rolled back; a previously committed/reopened outbox checkpoint row survived with matching payload digest. `PRAGMA integrity_check` was `ok` after failure and after reopen. After `max_page_count=100000`, the same write enqueued and both actions reached `acked`. |
+| `disk_pressure` | `OfflineOutboxService` on a temp SQLite DB (WAL via `openStore`); after SW-442 also the bounded `enqueueWithDiskPressureRetry` seam | `PRAGMA max_page_count = page_count` caps the disposable DB; a 16 KiB `enqueue` then fails with the real SQLite error `ERR_SQLITE_ERROR`, **errcode 13**, `database or disk is full` (`SQLITE_FULL`). No host disk or partition is filled. | The failed INSERT left no row and the transaction rolled back; a previously committed/reopened outbox checkpoint row survived with matching payload digest. `PRAGMA integrity_check` was `ok` after failure and after reopen. **SW-442:** `enqueueWithDiskPressureRetry` slept the bounded `[1000,2000]` ms schedule and ended in terminal `outbox/storage-full` with `exhausted:true, escalated:true, retries:2, maxRetries:2, attempts:3`; still no row, checkpoint digest intact (reopen). After `max_page_count=100000`, the same write enqueued once and both actions reached `acked`; same-`commandId` replay was `duplicate:true` byte-identical with idle dispatch and 2 effects total. |
 | `process_loss_during_write` | `OfflineOutboxService` in a disposable Node child (`--input-type=module -e`) that writes a temp SQLite DB and a temp effect log | Child: enqueue a durable outbox checkpoint, claim it, apply one effect to the temp log, signal the parent, then wait forever. Parent sends **SIGKILL** to that disposable child only. Parent reopens the temp DB. | After SIGKILL: WAL mode, `integrity_check=ok`, row `inflight`/`attempts=1`, `lease_expires_at=T0+30000`, effect log count 1. `recoverInflight` returns 0 just before the lease deadline and 1 at it → `pending` + `needsReconcile:true`, `lastErrorCode='lease_expired'`. `dispatchNext` calls `queryStatus` (`acked`) and ends `reconciled_acked` with **zero** further `execute` calls; effect count stays 1. Same-`commandId` replay returns the byte-identical acked entry and dispatch is idle. |
 
 No real process fault was injected into a worker/tool/provider, no real network
@@ -73,8 +105,10 @@ Plan: `predeclareFaultLabPlan({planId:'v10-r05-remaining-fault-scenarios-mapping
 over the default nine scenarios at `2026-12-23T09:00:00Z`. Digest
 `sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011`.
 Evaluation at the fixed clock `2026-12-23T10:10:00Z` gives report digest
-`sha256:3163f1420eaf313e2a22741ce14c1120e996ffc8f7ae8db224312a3bbab6b4b5`.
+`sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455`.
 `verifyFaultLabReport(report).valid === true`; two evaluations are byte-identical.
+The plan digest is unchanged (`sha256:4613ef25…`); the report digest changed
+only because SW-442 added the 11th mapping (disk bounded retry/backoff).
 
 ### 4.1 Observations (`outcome:"pass"`) and deliberately broken controls (`outcome:"fail"`)
 
@@ -90,6 +124,7 @@ Evaluation at the fixed clock `2026-12-23T10:10:00Z` gives report digest
 | `network_interruption` | `no_silent_loss` | acknowledged 2, recovered 1, reportedLost 1, silentLost 0 | acknowledged 2, recovered 1, reportedLost 0, silentLost 1 | **passed** |
 | `disk_pressure` | `safe_checkpoint` | written true, verified true, resumable true | written false, verified false, resumable false | **passed** |
 | `disk_pressure` | `no_silent_loss` | acknowledged 2, recovered 2, reportedLost 0, silentLost 0 | acknowledged 2, recovered 1, reportedLost 0, silentLost 1 | **passed** |
+| `disk_pressure` | `bounded_retry_backoff` | retries 2, maxRetries 2, delays [1000,2000], maxDelay 2000, exhausted true, escalated true | retries 3, maxRetries 2, delays [1000,2000,1000], maxDelay 2000, exhausted false, escalated false | **passed** (added by SW-442) |
 
 Every `evidenceRef` is a `repo:` text anchor in the new test file
 (`#W436_ANCHOR <scenarioId> positive|negative`). `resolveRepoReference` checks
@@ -113,6 +148,13 @@ facts fail the same predeclared invariant; each observation fact passes it.
   && resolution===null` — the entry is terminal, visible to the operator and
   blocks its scope until an explicit resolution. There is no separate
   `escalated` API in the outbox.
+- `disk_pressure/bounded_retry_backoff` (SW-442): `retries` is the number of
+  waits actually slept, `maxRetries` is `delaysMs.length` (2), `maxDelayMs` is
+  the largest delay (2000). `exhausted` is `terminalOutboxError.details.exhausted`
+  after the third failed attempt; `escalated` is the terminal
+  `outbox/storage-full` OutboxError (`details.escalated === true`,
+  `details.terminal === true`). A write that never fit has no durable row, so
+  escalation is the terminal error returned to the caller — not a failed row.
 - `no_silent_loss`: `acknowledged` counts successfully enqueued actions;
   `recovered` counts actions that reached `acked`; `reportedLost` counts actions
   ending in the explicit `failed` state with a persisted error code. An enqueue
@@ -136,6 +178,7 @@ facts fail the same predeclared invariant; each observation fact passes it.
 | Operator deletes the terminal failed row + events without reporting | `network_interruption/no_silent_loss` | acknowledged 2 = recovered 1 + reportedLost 0 → silentLost 1 |
 | No checkpoint written before the page-capped SQLITE_FULL | `disk_pressure/safe_checkpoint` | after reopen expected row absent → all three booleans false |
 | Caller swallows `SQLITE_FULL` and counts the failed write as acknowledged | `disk_pressure/no_silent_loss` | failed row absent; acknowledged 2 = recovered 1 + reportedLost 0 → silentLost 1 |
+| Caller ignores terminal `outbox/storage-full` and manually retries after another 1000 ms (SW-442) | `disk_pressure/bounded_retry_backoff` | delays [1000,2000,1000]; retries 3 > maxRetries 2; exhausted/escalated false |
 
 These are deliberately broken harness/caller fixtures, **not** claims that the
 product has those defects. They prove the faultLab negative-control detector
@@ -147,7 +190,7 @@ distinguishes a violated invariant from a satisfied one.
 |---|---|---:|
 | `process_loss_during_write` | **pass** (pure gate only) | 4 / 0 / 0 |
 | `network_interruption` | **pass** (pure gate only) | 4 / 0 / 0 |
-| `disk_pressure` | **blocked** | 2 / 1 / 0 |
+| `disk_pressure` | **pass** (pure gate only, after SW-442) | 3 / 0 / 0 |
 | `worker_timeout` | blocked | 0 / 3 / 0 |
 | `model_exhaustion` | blocked | 0 / 3 / 0 |
 | `duplicate_events` | blocked | 0 / 3 / 0 |
@@ -159,35 +202,39 @@ distinguishes a violated invariant from a satisfied one.
 > mappings and w417's eight mappings are **not merged** into it, so the
 > non-target rows above show 0 here; that is not a statement that those
 > scenarios have zero evidence globally (see §2). This report claims only the
-> 10 new SW-436 mappings.
+> 11 new SW-436 mappings (10 original + 1 added by SW-442).
 
-Counts: 9 scenarios (2 passed, 0 failed, 7 blocked); 31 criteria (10 passed,
-0 failed, 21 missing, 0 blocked); 10 observations, 10 negative controls, 10
-detected, 21 missing, 0 missed; 42 blocking blockers (21 evidence-missing +
-21 negative-control-missing). **Strict verdict: `fail`.** There is no
-aggregate waiver path; the two scenario passes are criterion-level results from
+Counts: 9 scenarios (3 passed, 0 failed, 6 blocked); 31 criteria (11 passed,
+0 failed, 20 missing, 0 blocked); 11 observations, 11 negative controls, 11
+detected, 20 missing, 0 missed; 40 blocking blockers (20 evidence-missing +
+20 negative-control-missing). **Strict verdict: `fail`.** There is no
+aggregate waiver path; the three scenario passes are criterion-level results from
 synthetic fixtures and must not be quoted as an R05 pass or live qualification.
 
-## 5. Findings / gaps (all OPEN; no fixes in this validation)
+## 5. Findings / gaps (G-W436-1 FIXED by SW-442; others open)
 
 | ID | Severity | Gap |
 |---|---|---|
-| G-W436-1 | **High** | **`disk_pressure/bounded_retry_backoff` remains missing.** `OfflineOutboxService` surfaces `SQLITE_FULL` to the caller and does not provide an automatic bounded retry/backoff schedule for storage-full errors; `promptQueueOperations` only returns a storage/full error instructing the user to free disk and retry. No delay/retry/exhaustion/escalation facts were observed for this criterion and none were manufactured. `disk_pressure` stays blocked at 2/3 criteria. |
-| G-W436-2 | **High** | **Strict verdict remains `fail`.** 21/31 criteria missing; 7/9 scenarios blocked; 42 blocking blockers. Only two scenarios pass the pure faultLab gate on synthetic fixture facts. This is not an R05 pass, not a live qualification and not a GO. The six other blocked scenarios have no new mappings here. |
+| G-W436-1 | **High — FIXED by `SW-442/P1-04/R05`** | Bounded automatic retry now exists: `OfflineOutboxService.enqueueWithDiskPressureRetry` retries SQLITE_FULL on `[1000,2000]` ms then raises terminal `outbox/storage-full` with exhausted/escalated facts (no partial row; checkpoint preserved; restored-capacity retry idempotent); `promptQueueOperations.createPrompt` retries its atomic transaction and returns 507 with `retry` metadata after exhaustion. `disk_pressure/bounded_retry_backoff` is mapped (positive + executed broken control) and `disk_pressure` passes 3/3. See `docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md`. |
+| G-W436-2 | **High** | **Strict verdict remains `fail`.** 20/31 criteria missing; 6/9 scenarios blocked; 40 blocking blockers. Three scenarios pass the pure faultLab gate on synthetic fixture facts. This is not an R05 pass, not a live qualification and not a GO. The six other blocked scenarios have no new mappings here. |
 | G-W436-3 | **Medium** | **Synthetic seams, not production faults.** `network_interruption` uses an executor throwing `AbortError` and a status-query seam, not a real socket/fetch; `disk_pressure` uses `PRAGMA max_page_count` on a disposable temp SQLite file, not a full host disk/partition; `process_loss_during_write` SIGKILLs a disposable Node child on a temp DB, not a real worker/scheduler. No app route, scheduler, worker, tool or provider was exercised for these facts. |
-| G-W436-4 | **Medium** | **Local fact mappings.** `escalated` for network backoff is the local terminal-failed-blocking-scope definition; `acknowledged`/`recovered`/`reportedLost` are outbox row accounting, not a product job-ledger audit; the "checkpoint" is a durable outbox row. These choices are documented in §4.2, not hidden in the report. |
+| G-W436-4 | **Medium** | **Local fact mappings.** `escalated` for network backoff is the local terminal-failed-blocking-scope definition; for disk pressure it is the terminal `outbox/storage-full` error after the bounded retries (no durable row exists for a write that never fit); `acknowledged`/`recovered`/`reportedLost` are outbox row accounting, not a product job-ledger audit; the "checkpoint" is a durable outbox row. These choices are documented in §4.2, not hidden in the report. |
 | G-W436-5 | **Medium** | **faultLab remains pure/unwired** (`runtimeWired:false`, `persistence:false`, `evaluatesInjectedEvidenceOnly:true`). No product route, scheduler, worker or UI reads this report; `faultLab.js` was not modified and injected faults only exist in test code. |
-| G-W436-6 | **Info** | All 10 negative controls are deliberately broken harness/caller fixtures, not product-defect claims. They prove the detector rejects violations. |
+| G-W436-6 | **Info** | All 11 negative controls are deliberately broken harness/caller fixtures, not product-defect claims. They prove the detector rejects violations. |
 
 ## 6. Verification
 
 ```bash
-# new validation — 6 tests
+# w442 fix coverage — 5 tests
+node --test --test-reporter=spec \
+  apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js
+
+# refreshed w436 validation — 6 tests
 node --test --test-reporter=spec \
   apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js
 
 # full workspace suite on this worktree
-TMPDIR=$(mktemp -d /tmp/shall-w436-suite.XXXXXX) npm test
+TMPDIR=$(mktemp -d /tmp/shall-w442-suite.XXXXXX) npm test
 
 # tracked + untracked (excluding git-ignored) secret scan
 npm run secret-scan
@@ -195,72 +242,88 @@ npm run secret-scan
 
 | Check | Result |
 |---|---|
-| New test file | `node --test --test-reporter=spec apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js` → **tests 6 · pass 6 · fail 0 · cancelled 0 · skipped 0 · todo 0 · exit 0**; all 6 also passed inside the full suite |
-| Full workspace suite | `TMPDIR=$(mktemp -d /tmp/shall-w436-suite.XXXXXX) npm test` → **26 workspace summary blocks · tests 4210 · pass 4140 · fail 2 · cancelled 0 · skipped 68 · todo 0 · exit 1** |
-| Isolated rerun of the two failing tests | `node --test --test-name-pattern='committed real evidence|evidence JSON validates' apps/local-runtime/test/v10-r01-real-source-manifest.test.js apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js` → **tests 2 · pass 0 · fail 2 · exit 1** (both deterministic) |
-| Secret scan | `npm run secret-scan` → **passed — 1819 tracked text files (includes untracked new files), 0 findings** (current tree only) |
+| New w442 test file | `node --test --test-reporter=spec apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js` → **tests 5 · pass 5 · fail 0 · cancelled 0 · skipped 0 · todo 0 · exit 0**; all 5 also passed inside the full suite |
+| Refreshed w436 test file | `node --test --test-reporter=spec apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js` → **tests 6 · pass 6 · fail 0 · cancelled 0 · skipped 0 · todo 0 · exit 0**; all 6 also passed inside the full suite |
+| Full workspace suite | `TMPDIR=$(mktemp -d /tmp/shall-w442-suite.XXXXXX) npm test` → **26 workspace summary blocks · tests 4268 · pass 4195 · fail 5 · cancelled 0 · skipped 68 · todo 0 · exit 1** (4 stable pre-existing failures at base + 1 transient loopback-IdP ECONNRESET; see below) |
+| Baseline reproduction of the 3 route failures | stash changes → `node --test apps/local-runtime/test/v7-p106-plugin-health-route.test.js` → **tests 14 · pass 11 · fail 3 · exit 1** (same `available !== verified` at lines 400/704/913 on unmodified base `d714c5db`) |
+| Secret scan | `npm run secret-scan` → **passed — 1837 tracked text files (includes untracked new files), 0 findings** (current tree only) |
 
-**Honest suite status:** the full suite exited 1. Both failures are
-pre-existing, deterministic baseline pins in files this change did not touch,
-and both reproduce in the isolated rerun above:
+**Honest suite status:** the final full-suite run exited 1 with five failures:
+four stable pre-existing failures at base `d714c5db` in files this change did
+not touch, plus one transient unrelated loopback-IdP failure. The same tree
+was run twice — the earlier run had **4196 pass / 4 fail** (the transient test
+passed there); the final run had 4195 pass / 5 fail.
 
 1. `apps/local-runtime/test/v10-r01-real-source-manifest.test.js:467` asserts a
    main-generated manifest is checked on branch `main`; this worktree is
-   `swarm/v10-r05-remaining-fault-scenarios`, so it fails with
-   `actual 'swarm/v10-r05-remaining-fault-scenarios' !== 'main'`.
-2. `apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js:1051`
-   (w417 evidence validation) compares its recorded `app.js` fingerprint to the
-   current `apps/local-runtime/src/app.js`: recorded bytes `996449`, current
-   bytes `995342`. The w417 evidence pin is stale at base `9f84ebd6`; this
-   validation made zero source edits and did not edit w417/code to make it pass.
+   `swarm/v7-offline-outbox-disk-pressure-retry`, so it fails with
+   `actual 'swarm/v7-offline-outbox-disk-pressure-retry' !== 'main'`.
+2-4. `apps/local-runtime/test/v7-p106-plugin-health-route.test.js` lines
+   358/694/893 (three SW-432 owner plugin-health route tests) fail with
+   `actual 'available' !== expected 'verified'` at line 400/704/913. The
+   baseline stash run above (our changes absent) reproduces exactly these
+   3 failures (14 tests, 11 pass); this change does not touch that route,
+   its adapter or that test.
+5. `apps/local-runtime/test/v64-owner-migration.test.js:492` (final run) —
+   `TypeError: fetch failed` / `ECONNRESET` from its loopback test identity
+   provider HTTP request. An isolated rerun passes (**1/1, 8.8 s**) and the
+   earlier full-suite run of the same code passed it; transient and unrelated.
 
-The new test file's six tests passed inside the full suite. The full suite also
-rewrote `reports/evidence/v64-app-bundle-updater-2026-12-22.json`; it was
-restored with `git checkout --` before the secret scan and is not part of this
-change. No failures are waived.
+The new w442 tests (5), refreshed w436 tests (6), offline outbox suite (29) and
+the existing prompt SQLITE_FULL test all pass inside the full suite. The full
+suite also rewrote `reports/evidence/v64-app-bundle-updater-2026-12-22.json`;
+it was restored with `git checkout --` before the secret scan and is not part
+of this change. No failures are waived.
 
 ### 6.1 What the evidence JSON validation checks
 
 - Schema, task/worker/branch/base, zero source edits, exact three NEW files.
 - `scope.existingFilesModified` is empty and `sourceEditsByValidation` is 0.
 - Plan digest and report digest equal freshly built values; report counts equal
-  the live strict evaluation (`verdict:"fail"`, 2 scenario passes, 10/31
-  criteria passed, 21 missing, 42 blockers).
+  the live strict evaluation (`verdict:"fail"`, 3 scenario passes, 11/31
+  criteria passed, 20 missing, 40 blockers).
 - Every mapping's observation and negative-control facts equal live fixture
   output; positive facts pass and negative facts fail the same invariant; refs
   and anchors resolve.
 - `referencedFileFingerprints` recompute byte-for-byte and SHA-256 for
   `faultLab.js`, `offlineOutbox.js`, `migrate.js`, this test, this doc, the
-  w400/w417 baseline evidence, and the two read-only v7 SQLITE_FULL tests.
+  w400/w417 baseline evidence, the two read-only v7 SQLITE_FULL tests, and
+  (added by SW-442) `promptQueueOperations.js`, the w442 test/doc/evidence.
 - Baseline assertions: w400 genuinely had zero evidence for the three
   scenarios; w417 left them unmapped; w425/G-W417-5 is present in w417's
   amendments; faultLab capability flags stay pure.
 
 ## 7. Limits
 
-- Validation only: zero source edits and no fixes to any gap. Does not resolve
-  R05, R01/R02/R06/R07 or any candidate qualification. No GO.
+- The original w436 validation made zero source edits and fixed no gap. SW-442
+  separately fixed G-W436-1 in `offlineOutbox.js` + `promptQueueOperations.js`;
+  it does not resolve R05, R01/R02/R06/R07 or any candidate qualification.
+  No GO.
 - Synthetic, temp-only faults only. No real network socket, host disk fill,
   partition, worker, scheduler, tool or provider was exercised.
-- `disk_pressure` is still blocked (missing `bounded_retry_backoff`); the six
-  other non-target scenarios remain unmapped. Only two scenarios pass the pure
-  faultLab gate and only on the synthetic facts above.
+- `disk_pressure` now passes 3/3 with `bounded_retry_backoff` mapped by SW-442;
+  the six other non-target scenarios remain unmapped. Three scenarios pass the
+  pure faultLab gate and only on the synthetic facts above.
 - faultLab facts are a declared contract; passing them is not proof of external
   truth. `evidenceRef`/`fixtureId` are caller strings. The gate does not verify
   provider policy, a real job ledger or a real distributed exactly-once effect.
 - One host (macOS arm64) and Node v24.15.0. No elapsed qualification days.
-- The two processed scenarios' "pass" rows are local gate results over
+- **SW-442 wiring limit:** the outbox HTTP route in `app.js` still calls the
+  synchronous `enqueue()`; the new `enqueueWithDiskPressureRetry` seam is
+  available but not wired there (out of scope). The prompt-create HTTP route
+  does use the new retry path.
+- The three processed scenarios' "pass" rows are local gate results over
   synthetic fixtures; the strict nine-scenario verdict is **`fail`**. Do not
   quote a subset as an R05 pass.
 
 ### Next safe steps (outside this scope)
 
-- If a product owner wants `disk_pressure/bounded_retry_backoff`, add a
-  separately scoped real bounded retry/escalation for storage-full errors and
-  revalidate with a new deliberate negative. Do not manufacture a retry
-  schedule from the manual user-retry message.
+- G-W436-1's fix is recorded in
+  `docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md`.
+  A separately scoped `app.js` edit could make the outbox HTTP route await
+  `enqueueWithDiskPressureRetry` and surface `outbox/storage-full` as 507.
 - Resolve any faultLab mapping semantics (`escalated`, checkpoint meaning) with
-  the faultLab owner before treating the two scenario passes as more than
+  the faultLab owner before treating the three scenario passes as more than
   criterion-level synthetic evidence.
 - Do not merge this as an R05 pass; do not label any subset as live
   qualification.
