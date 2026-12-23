@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -406,6 +406,34 @@ test('route: corrupt and missing persisted state fail closed as 503 JSON errors 
       name: 'tampered-digest.db', code: CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt,
       setup: (path) => writeDb(path, { value: JSON.stringify(tampered) }),
     });
+    // SW-444: a malformed stored digest (not 64 lowercase hex) is corrupt state,
+    // never a 500 internal error.
+    const malformedDigest = JSON.parse(JSON.stringify(document));
+    malformedDigest.digest = 'W444-not-a-64-hex-digest';
+    rows.push({
+      name: 'malformed-digest.db', code: CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt,
+      setup: (path) => writeDb(path, { value: JSON.stringify(malformedDigest) }),
+    });
+    // SW-444: persisted entries/scopes that the pure assessor rejects are also
+    // corrupt persisted state (valid digest over a structurally invalid state).
+    const invalidEntry = JSON.parse(JSON.stringify(document));
+    invalidEntry.managerState.entries[0].status = 'W444-not-a-status';
+    invalidEntry.digest = sha256Hex(contextStableStringify(invalidEntry.managerState));
+    rows.push({
+      name: 'invalid-entry-status.db', code: CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt,
+      setup: (path) => writeDb(path, { value: JSON.stringify(invalidEntry) }),
+    });
+    const duplicateEntry = JSON.parse(JSON.stringify(document));
+    duplicateEntry.managerState.entries[1].id = duplicateEntry.managerState.entries[0].id;
+    duplicateEntry.digest = sha256Hex(contextStableStringify(duplicateEntry.managerState));
+    rows.push({
+      name: 'duplicate-entry-id.db', code: CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt,
+      setup: (path) => writeDb(path, { value: JSON.stringify(duplicateEntry) }),
+    });
+    rows.push({
+      name: 'not-a-database.db', code: CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt,
+      setup: (path) => writeFileSync(path, 'W444 not a SQLite database file'),
+    });
     rows.push({
       name: 'no-settings-table.db', code: CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateUnavailable,
       setup: (path) => writeDb(path, { createTable: false }),
@@ -441,6 +469,10 @@ test('route: injected reader errors map fail-closed by whitelisted code; unknown
   const cases = [
     ['context_quality/state_digest_mismatch', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt],
     ['context_quality/state_invalid_json', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt],
+    ['context_quality/invalid_state_digest', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt],
+    ['contextQuality/invalid-entry', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt],
+    ['contextQuality/duplicate-entry-id', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt],
+    ['contextQuality/invalid-scope', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt],
     ['context_quality/state_not_found', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateUnavailable],
     ['context_quality/sqlite_read_failed', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateUnavailable],
     ['context_quality/sqlite_open_failed', 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateUnavailable],
@@ -459,6 +491,20 @@ test('route: injected reader errors map fail-closed by whitelisted code; unknown
     const text = JSON.stringify(out.body);
     assert.equal(text.includes('SECRET_READER_ERROR'), false);
     assert.equal(text.includes('/tmp/w429'), false);
+  }
+  // SW-444: the adapter keeps the driver text of a corrupt SQLite container
+  // ("file is not a database"). That shape is corrupt state, not unavailable,
+  // and the driver text must not be echoed.
+  for (const code of ['context_quality/sqlite_read_failed', 'context_quality/sqlite_open_failed']) {
+    const handler = createContextQualityRouteHandler({
+      readQuality: () => {
+        throw Object.assign(new Error('file is not a database W444_SECRET_DRIVER_TEXT'), { code });
+      },
+      isOwner,
+    });
+    const out = await handler({ method: 'GET', authContext: OWNER_CONTEXT });
+    assertFailClosed(out, 503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt);
+    assert.equal(JSON.stringify(out.body).includes('W444_SECRET_DRIVER_TEXT'), false);
   }
   const rejecting = createContextQualityRouteHandler({
     readQuality: async () => { throw new Error('SECRET_ASYNC_ERROR'); },

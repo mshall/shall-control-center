@@ -1210,15 +1210,17 @@ test('V7.1 P1-08 independent: assessContextQualityFromSqlite leaves the SQLite d
 });
 
 // ===========================================================================
-// T8 — FINDING: the adapter is not reachable from the runtime or UI at all
+// T8 — SW-396-F1 wording refreshed by SW-444: the owner route IS wired through
+// v7ContextQualityWiring.js; app.js still has no direct adapter symbols and the
+// UI remains absent. The assertions are unchanged (wording only).
 // ===========================================================================
-test('FINDING SW-396-F1: no runtime route or UI imports the contextQualityAdapter; the validated quality path is direct module use only', () => {
+test('SW-396-F1 (wording refreshed SW-444): the owner route is wired via v7ContextQualityWiring; app.js has no direct adapter symbols or route literal, and the UI has no Context Quality client', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const clientSource = readFileSync(new URL('../src/v3-client.js', import.meta.url), 'utf8');
   for (const symbol of ['contextQualityAdapter', 'assessContextQualityFromSqlite', 'buildContextQualityBundle', 'mapContextQualityInput']) {
-    assert.equal(appSource.includes(symbol), false, `runtime app.js unexpectedly imports ${symbol}; update this finding if the adapter is wired`);
+    assert.equal(appSource.includes(symbol), false, `runtime app.js must reach the adapter only through v7ContextQualityWiring.js (direct symbol: ${symbol})`);
   }
-  assert.equal(appSource.includes('/api/v1/v7/context/quality'), false, 'no owner-facing context quality HTTP route exists');
-  assert.equal(clientSource.includes('contextQuality'), false, 'no context quality UI client exists');
-  assert.equal(clientSource.toLowerCase().includes('context quality'), false, 'no context quality UI copy exists');
+  assert.equal(appSource.includes('/api/v1/v7/context/quality'), false, 'the route path literal stays in contextQualityRoute.js; app.js registers via v7ContextQualityWiring.js');
+  assert.equal(clientSource.includes('contextQuality'), false, 'no Context Quality UI client exists');
+  assert.equal(clientSource.toLowerCase().includes('context quality'), false, 'no Context Quality UI copy exists');
 });

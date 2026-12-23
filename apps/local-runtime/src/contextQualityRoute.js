@@ -134,11 +134,23 @@ function validateSessionContext(authContext) {
   };
 }
 
+// Persisted-state failures raised by the read-only adapter and the pure
+// assessor for values that came from persisted state. Every one is corruption
+// of stored context state and fails closed as 503 state_corrupt (never 500).
+// `invalid_state_digest` is a malformed stored digest (not 64 lowercase hex);
+// `state_digest_mismatch` is a well-formed digest that does not match the
+// canonical managerState digest. The core validates persisted entries/scopes
+// that the adapter maps without revalidating them, so those entry-shape errors
+// on this path are corruption too, not route configuration.
 const STATE_CORRUPT_CODES = new Set([
   'context_quality/state_invalid_json',
   'context_quality/state_digest_mismatch',
+  'context_quality/invalid_state_digest',
   'context_quality/unsupported_state_schema',
   'context_quality/invalid_state',
+  'contextQuality/invalid-entry',
+  'contextQuality/duplicate-entry-id',
+  'contextQuality/invalid-scope',
 ]);
 const STATE_UNAVAILABLE_CODES = new Set([
   'context_quality/state_not_found',
@@ -147,6 +159,11 @@ const STATE_UNAVAILABLE_CODES = new Set([
   'context_quality/invalid_db',
   'context_quality/invalid_db_path',
 ]);
+// A corrupt SQLite container surfaces through the adapter as a typed read/open
+// failure whose message keeps the driver text ("file is not a database",
+// "database disk image is malformed", ...). Inspect that text only for this
+// classification; it is never echoed in the response.
+const SQLITE_CORRUPTION_MESSAGE = /not a database|database disk image is malformed|malformed database schema|file is encrypted/i;
 const CONFIGURATION_CODES = new Set([
   'context_quality/invalid_inputs',
   'context_quality/invalid_options',
@@ -156,9 +173,6 @@ const CONFIGURATION_CODES = new Set([
   'contextQuality/invalid-coverage',
   'contextQuality/invalid-requirement',
   'contextQuality/invalid-retrieval',
-  'contextQuality/invalid-entry',
-  'contextQuality/invalid-scope',
-  'contextQuality/duplicate-entry-id',
   'contextQuality/duplicate-requirement-id',
   'contextQuality/invalid-correction',
 ]);
@@ -170,6 +184,10 @@ function readFailureResult(error) {
       'context quality is unavailable: persisted context state failed validation');
   }
   if (STATE_UNAVAILABLE_CODES.has(code)) {
+    if (typeof error?.message === 'string' && SQLITE_CORRUPTION_MESSAGE.test(error.message)) {
+      return errorResult(503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateCorrupt,
+        'context quality is unavailable: persisted context state failed validation');
+    }
     return errorResult(503, CONTEXT_QUALITY_ROUTE_ERROR_CODES.stateUnavailable,
       'context quality is unavailable: persisted context state could not be read');
   }
