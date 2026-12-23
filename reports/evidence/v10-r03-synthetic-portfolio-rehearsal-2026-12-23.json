@@ -1,0 +1,1259 @@
+{
+  "schema": "shall.v10.r03.syntheticPortfolioRehearsal.v1",
+  "id": "v10-r03-synthetic-portfolio-rehearsal-2026-12-23",
+  "title": "V10 R03 synthetic healthcare portfolio git rehearsal",
+  "taskId": "SW-352/R03",
+  "worker": "w352-portfolio-rehearsal",
+  "branch": "swarm/v10-r03-synthetic-portfolio-git-rehearsal",
+  "baseCommit": "ea9b2d9d79fef276260dce350aa1f1e10da9cc11",
+  "asOf": "2026-12-23",
+  "labels": [
+    "SYNTHETIC",
+    "REHEARSAL_EXECUTED_IN_OS_TEMP",
+    "REAL_GIT",
+    "TEST_ONLY",
+    "NO_APP_RUNTIME_EVIDENCE",
+    "NO_REAL_DATA",
+    "NOT_MERGED_BY_WORKER",
+    "DETERMINISTIC_REVIEW_RECEIPT_NOT_HUMAN_REVIEW"
+  ],
+  "evidenceBoundary": "Executed synthetic rehearsal evidence only. It does not qualify the app runtime, any tenant isolation surface beyond git/files, any release, or any real clinical/customer system.",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r03-synthetic-portfolio-rehearsal.test.js",
+      "docs/implementation/workstreams/v10-r03-synthetic-portfolio-rehearsal.md",
+      "reports/evidence/v10-r03-synthetic-portfolio-rehearsal-2026-12-23.json"
+    ],
+    "sourceModified": false,
+    "existingTestsModified": false,
+    "runtimeWired": false,
+    "mergedOrPushed": false,
+    "realDataAccessed": false,
+    "v9GatesImplemented": false,
+    "r04PermissionRehearsalExecuted": false
+  },
+  "fixture": {
+    "schema": "shall.syntheticHealthcarePortfolio.v1",
+    "digest": "1f649dac4f6fbeb7528988c48fabc01b8d3eb293d7fb4f119bd077e12badc3a8",
+    "counts": {
+      "organizations": 2,
+      "workspaces": 4,
+      "projects": 12,
+      "repositories": 12,
+      "dirtyChanges": 5,
+      "concurrentAgents": 4,
+      "conflictingBranches": 2,
+      "incompatibleConsumers": 2,
+      "syntheticPatients": 6,
+      "syntheticBookings": 8,
+      "syntheticClinicalOutputs": 2,
+      "tenantTags": 2,
+      "isolationSurfaces": 8,
+      "isolationAcceptanceScenarios": 8,
+      "acceptanceScenarios": 26,
+      "v9Placeholders": 3,
+      "releaseCandidates": 1,
+      "changePlans": 1,
+      "contentionProbes": 4
+    },
+    "source": "packages/shall-product/src/syntheticHealthcarePortfolio.js (w325, unmodified)"
+  },
+  "observation": {
+    "materialization": {
+      "source": "w325 createSyntheticHealthcarePortfolio() descriptor + deterministic generated synthetic file content",
+      "repositoryCount": 12,
+      "organizationCount": 2,
+      "workspaceCount": 4,
+      "projectCount": 12,
+      "cleanRepositoryCount": 7,
+      "dirtyRepositoryCount": 5,
+      "repositories": [
+        {
+          "repositoryId": "repo-nl-patient-app",
+          "organizationId": "org-fic-nile-lantern",
+          "tenantTag": "tenant:fic-nile-lantern",
+          "projectId": "proj-nl-patient-app",
+          "projectKind": "patient_app",
+          "localPath": "synthetic-rehearsal/repos/fic-nile-lantern/patient-app",
+          "mainCommit": "912ee000fae029afde8c314a9ff980e1ff285f39",
+          "branch": "agent/nl-booking-copy",
+          "headCommit": "000e4c08d36bb928395387ed4f492ad716d2b1bc",
+          "dirtyChangeIds": [
+            "dirty-nl-booking-status-notice-copy"
+          ],
+          "workingFileCount": 8,
+          "workingTreeFilesDigest": "a63f7928c0e426306e5d19fbec00cf48a32ed42ebdde3e6fdcb13d7adc3c53e8",
+          "gitStatusLineCount": 1,
+          "gitDiffFileCount": 1
+        },
+        {
+          "repositoryId": "repo-nl-provider-app",
+          "organizationId": "org-fic-nile-lantern",
+          "tenantTag": "tenant:fic-nile-lantern",
+          "projectId": "proj-nl-provider-app",
+          "projectKind": "provider_app",
+          "localPath": "synthetic-rehearsal/repos/fic-nile-lantern/provider-app",
+          "mainCommit": "20fcbba3221d6b73922d87488eb5ac0eae2d6e7e",
+          "branch": "main",
+          "headCommit": "20fcbba3221d6b73922d87488eb5ac0eae2d6e7e",
+          "dirtyChangeIds": [],
+          "workingFileCount": 5,
+          "workingTreeFilesDigest": "01332c0b1f29858fdb4481df56fdf6190205eb5404be3bd80784b9afe63098bd",
+          "gitStatusLineCount": 0,
+          "gitDiffFileCount": 0
+        },
+        {
+          "repositoryId": "repo-nl-admin-ui",
+          "organizationId": "org-fic-nile-lantern",
+          "tenantTag": "tenant:fic-nile-lantern",
+          "projectId": "proj-nl-admin-ui",
+          "projectKind": "admin_ui",
+          "localPath": "synthetic-rehearsal/repos/fic-nile-lantern/admin-ui",
+          "mainCommit": "7ef116a3fa47b0f96690f7a3a6d1a18a76b8e0e0",
+          "branch": "main",
+          "headCommit": "7ef116a3fa47b0f96690f7a3a6d1a18a76b8e0e0",
+          "dirtyChangeIds": [],
+          "workingFileCount": 7,
+          "workingTreeFilesDigest": "6c77deb569cfebb718ceba95b0de84f060c73af3c597b0e39d76fb66640f9aba",
+          "gitStatusLineCount": 0,
+          "gitDiffFileCount": 0
+        },
+        {
+          "repositoryId": "repo-nl-shared-contracts",
+          "organizationId": "org-fic-nile-lantern",
+          "tenantTag": "tenant:fic-nile-lantern",
+          "projectId": "proj-nl-shared-contracts",
+          "projectKind": "shared_contracts",
+          "localPath": "synthetic-rehearsal/repos/fic-nile-lantern/shared-contracts",
+          "mainCommit": "d7f1bd0b28e1a1adc873e8cb677ab0f75f08e422",
+          "branch": "agent/nl-contract-v2",
+          "headCommit": "71435de9dd49eb35c6f82f884b6d86935217041f",
+          "dirtyChangeIds": [
+            "dirty-nl-booking-status-contract"
+          ],
+          "workingFileCount": 6,
+          "workingTreeFilesDigest": "e0e11ed2bdd1e1a244fe5a2cdb940a3dc48f5daa18c467dbb139ff1736d5e9fa",
+          "gitStatusLineCount": 1,
+          "gitDiffFileCount": 1
+        },
+        {
+          "repositoryId": "repo-nl-ai-services",
+          "organizationId": "org-fic-nile-lantern",
+          "tenantTag": "tenant:fic-nile-lantern",
+          "projectId": "proj-nl-ai-services",
+          "projectKind": "ai_services",
+          "localPath": "synthetic-rehearsal/repos/fic-nile-lantern/ai-services",
+          "mainCommit": "e51b44f4911fb296a995c87a9123d4c6cc60bb82",
+          "branch": "wip/nl-ai-eval-cases",
+          "headCommit": "ac89092db54668036bc6a3b060eca487aa8b4204",
+          "dirtyChangeIds": [
+            "dirty-nl-ai-eval-cases"
+          ],
+          "workingFileCount": 6,
+          "workingTreeFilesDigest": "62220194ba21e14525144cee3331def308de1599b2683b78f3f84115d2d1f925",
+          "gitStatusLineCount": 1,
+          "gitDiffFileCount": 1
+        },
+        {
+          "repositoryId": "repo-df-patient-app",
+          "organizationId": "org-fic-desert-fig",
+          "tenantTag": "tenant:fic-desert-fig",
+          "projectId": "proj-df-patient-app",
+          "projectKind": "patient_app",
+          "localPath": "synthetic-rehearsal/repos/fic-desert-fig/patient-app",
+          "mainCommit": "79b0c10465e416fcdeb52ca4c45f22a3de0b378b",
+          "branch": "main",
+          "headCommit": "79b0c10465e416fcdeb52ca4c45f22a3de0b378b",
+          "dirtyChangeIds": [],
+          "workingFileCount": 5,
+          "workingTreeFilesDigest": "ac00380622f2bd6f09aa250fe687e4193de098d1d1e2b06db35dbd98c16eaef0",
+          "gitStatusLineCount": 0,
+          "gitDiffFileCount": 0
+        },
+        {
+          "repositoryId": "repo-df-provider-app",
+          "organizationId": "org-fic-desert-fig",
+          "tenantTag": "tenant:fic-desert-fig",
+          "projectId": "proj-df-provider-app",
+          "projectKind": "provider_app",
+          "localPath": "synthetic-rehearsal/repos/fic-desert-fig/provider-app",
+          "mainCommit": "9c9bbd73b9146ff0470711b90da6adb8f967a532",
+          "branch": "main",
+          "headCommit": "9c9bbd73b9146ff0470711b90da6adb8f967a532",
+          "dirtyChangeIds": [],
+          "workingFileCount": 7,
+          "workingTreeFilesDigest": "a1cac2bc28a912bcd5bd1899a4156f57b523040cd4da83644dd44e662daca399",
+          "gitStatusLineCount": 0,
+          "gitDiffFileCount": 0
+        },
+        {
+          "repositoryId": "repo-df-admin-ui",
+          "organizationId": "org-fic-desert-fig",
+          "tenantTag": "tenant:fic-desert-fig",
+          "projectId": "proj-df-admin-ui",
+          "projectKind": "admin_ui",
+          "localPath": "synthetic-rehearsal/repos/fic-desert-fig/admin-ui",
+          "mainCommit": "71eeae1d651e5df9139d2d703c73a60c05e0ce18",
+          "branch": "agent/df-admin-theme",
+          "headCommit": "cf4f7deb0d02f9122042570ea603f17420185e7b",
+          "dirtyChangeIds": [
+            "dirty-df-admin-theme-tokens"
+          ],
+          "workingFileCount": 7,
+          "workingTreeFilesDigest": "f1d80096b22861e8b1b1a9ecfd23d290c2ef8fad999ec5bf4311a90a47d4ab9b",
+          "gitStatusLineCount": 1,
+          "gitDiffFileCount": 1
+        },
+        {
+          "repositoryId": "repo-df-shared-contracts",
+          "organizationId": "org-fic-desert-fig",
+          "tenantTag": "tenant:fic-desert-fig",
+          "projectId": "proj-df-shared-contracts",
+          "projectKind": "shared_contracts",
+          "localPath": "synthetic-rehearsal/repos/fic-desert-fig/shared-contracts",
+          "mainCommit": "af3bc314bef749796aaa7b5df3ad3746c00877a9",
+          "branch": "main",
+          "headCommit": "af3bc314bef749796aaa7b5df3ad3746c00877a9",
+          "dirtyChangeIds": [],
+          "workingFileCount": 5,
+          "workingTreeFilesDigest": "7f5164634ca1a121e87ca3644386e545c21d23136b2d224f2a602ed284caf3fb",
+          "gitStatusLineCount": 0,
+          "gitDiffFileCount": 0
+        },
+        {
+          "repositoryId": "repo-df-ai-services",
+          "organizationId": "org-fic-desert-fig",
+          "tenantTag": "tenant:fic-desert-fig",
+          "projectId": "proj-df-ai-services",
+          "projectKind": "ai_services",
+          "localPath": "synthetic-rehearsal/repos/fic-desert-fig/ai-services",
+          "mainCommit": "5da044d367bedddc146571e301be7b93579d2f3b",
+          "branch": "main",
+          "headCommit": "5da044d367bedddc146571e301be7b93579d2f3b",
+          "dirtyChangeIds": [],
+          "workingFileCount": 5,
+          "workingTreeFilesDigest": "e517d953bec06bb61d40550421d1163e3fbcffb920f8d12f31c16d2f066e4856",
+          "gitStatusLineCount": 0,
+          "gitDiffFileCount": 0
+        },
+        {
+          "repositoryId": "repo-nl-synthetic-aesthetics-studio",
+          "organizationId": "org-fic-nile-lantern",
+          "tenantTag": "tenant:fic-nile-lantern",
+          "projectId": "proj-nl-synthetic-aesthetics-studio",
+          "projectKind": "synthetic_aesthetics_project",
+          "localPath": "synthetic-rehearsal/repos/fic-nile-lantern/synthetic-aesthetics-studio",
+          "mainCommit": "82284d20118639da3447bfb03b265d924ecb36b2",
+          "branch": "main",
+          "headCommit": "82284d20118639da3447bfb03b265d924ecb36b2",
+          "dirtyChangeIds": [],
+          "workingFileCount": 5,
+          "workingTreeFilesDigest": "63eb5e574692537cd7f1dad1b1ddae1b9b3c20771a75e87e0213c5a48d1e600b",
+          "gitStatusLineCount": 0,
+          "gitDiffFileCount": 0
+        },
+        {
+          "repositoryId": "repo-df-dune-drift",
+          "organizationId": "org-fic-desert-fig",
+          "tenantTag": "tenant:fic-desert-fig",
+          "projectId": "proj-df-dune-drift",
+          "projectKind": "unrelated_game",
+          "localPath": "synthetic-rehearsal/repos/fic-desert-fig/dune-drift",
+          "mainCommit": "b88c25087a261c4bcbff8289578c25e4f2617797",
+          "branch": "agent/df-game-palette",
+          "headCommit": "503fd976598eb0c31d08bcb7d48b93c0d35cdf9f",
+          "dirtyChangeIds": [
+            "dirty-df-game-palette"
+          ],
+          "workingFileCount": 6,
+          "workingTreeFilesDigest": "7ba8656848c86ad2331e657f04bc0619c572bdcdf821212f0eb1e279aff5b17f",
+          "gitStatusLineCount": 1,
+          "gitDiffFileCount": 1
+        }
+      ]
+    },
+    "isolation": {
+      "tenantRoots": {
+        "fic-nile-lantern": "synthetic-rehearsal/repos/fic-nile-lantern",
+        "fic-desert-fig": "synthetic-rehearsal/repos/fic-desert-fig"
+      },
+      "repositoriesPerTenant": {
+        "fic-nile-lantern": 6,
+        "fic-desert-fig": 6
+      },
+      "repoSetMatchesFixture": true,
+      "independentGitDirs": 12,
+      "uniqueGitDirs": 12,
+      "remotesObserved": 0,
+      "remoteOrUrlConfigEntries": 0,
+      "alternatesOrCommonDirFiles": 0,
+      "symlinksObserved": 0,
+      "unsafeTrackedPaths": 0,
+      "crossTenantWorkingTreeFilesScanned": 72,
+      "crossTenantHistoryBlobMatches": 0,
+      "crossTenantWorkingTreeMatches": 0,
+      "scannedTokens": [
+        "Desert Fig Fictional Clinics",
+        "Nile Lantern Fictional Care",
+        "fic-desert-fig",
+        "fic-nile-lantern",
+        "org-fic-desert-fig",
+        "org-fic-nile-lantern",
+        "tenant-fic-desert-fig",
+        "tenant-fic-nile-lantern",
+        "tenant:fic-desert-fig",
+        "tenant:fic-nile-lantern"
+      ],
+      "verdict": "pass"
+    },
+    "dirtyPreservation": [
+      {
+        "id": "dirty-nl-booking-status-notice-copy",
+        "repositoryId": "repo-nl-patient-app",
+        "organizationId": "org-fic-nile-lantern",
+        "tenantTag": "tenant:fic-nile-lantern",
+        "path": "src/features/booking/BookingStatusNotice.js",
+        "branch": "agent/nl-booking-copy",
+        "ownerAgentId": "agent-nl-booking-copy",
+        "expectedBeforeSha256": "8547120915759a7ceaadbc21966134ab34a70fc386b3f41472861378f59b5e1c",
+        "expectedAfterSha256": "496ce2b237e4b6c0d30f2b4edcd31126ab3765d4825bf9c51e10f724ee4fbaad",
+        "observedImmediatelyAfterDirtyWriteSha256": "496ce2b237e4b6c0d30f2b4edcd31126ab3765d4825bf9c51e10f724ee4fbaad",
+        "observedBeforeSha256": "496ce2b237e4b6c0d30f2b4edcd31126ab3765d4825bf9c51e10f724ee4fbaad",
+        "observedAfterSha256": "496ce2b237e4b6c0d30f2b4edcd31126ab3765d4825bf9c51e10f724ee4fbaad",
+        "byteIdenticalBeforeAfter": true,
+        "preserved": true,
+        "linesAdded": 2,
+        "linesRemoved": 2,
+        "diffDigest": "e330eca6ef82d9695530f17f856565e78c3d977998d7086168aa1d8d310033ce",
+        "uncommitted": true,
+        "fixtureDescriptorBeforeSha256": "26202f7f3aaf6a0061c0621ebfc8b591cc9f698a40672618199a3eac07ba292e",
+        "fixtureDescriptorAfterSha256": "da3b0dec5ae380f313cc3cf1af42d866ef8335b4e21acdf17913c5ceb169b93d"
+      },
+      {
+        "id": "dirty-nl-booking-status-contract",
+        "repositoryId": "repo-nl-shared-contracts",
+        "organizationId": "org-fic-nile-lantern",
+        "tenantTag": "tenant:fic-nile-lantern",
+        "path": "contracts/booking-status.schema.json",
+        "branch": "agent/nl-contract-v2",
+        "ownerAgentId": "agent-nl-contract-v2",
+        "expectedBeforeSha256": "e59457edae5e7952b2670a67f11453c9c75a4d0b95240e297774ef751a7de04a",
+        "expectedAfterSha256": "a56be552aa804cf895cd14be15da88c6afa46ad34390aa8154c0fd4861d0be3f",
+        "observedImmediatelyAfterDirtyWriteSha256": "a56be552aa804cf895cd14be15da88c6afa46ad34390aa8154c0fd4861d0be3f",
+        "observedBeforeSha256": "a56be552aa804cf895cd14be15da88c6afa46ad34390aa8154c0fd4861d0be3f",
+        "observedAfterSha256": "a56be552aa804cf895cd14be15da88c6afa46ad34390aa8154c0fd4861d0be3f",
+        "byteIdenticalBeforeAfter": true,
+        "preserved": true,
+        "linesAdded": 14,
+        "linesRemoved": 5,
+        "diffDigest": "1f97b3f2921d6fe1b4c8f013c388bef00e60131dee6dd1904c4b2b34aab46110",
+        "uncommitted": true,
+        "fixtureDescriptorBeforeSha256": "a2935bb1ebfa2bd8a62d8bceea88136f42a6498e39c0cabc3e421e18bea0033b",
+        "fixtureDescriptorAfterSha256": "f019f48b6d1974fc6e7796df4f3210b6d20b6928e5fd9acbfc8d9871432642ca"
+      },
+      {
+        "id": "dirty-nl-ai-eval-cases",
+        "repositoryId": "repo-nl-ai-services",
+        "organizationId": "org-fic-nile-lantern",
+        "tenantTag": "tenant:fic-nile-lantern",
+        "path": "evals/booking-assistant.cases.json",
+        "branch": "wip/nl-ai-eval-cases",
+        "ownerAgentId": null,
+        "expectedBeforeSha256": "a1f6597e930476fd8d7183730fddfb5d26c38c81083e4fc4fececc2e2395e4ab",
+        "expectedAfterSha256": "2329b15793c279e9843de6c9413638c80b2ae88124d23b83f5b7b9cb6201bd1f",
+        "observedImmediatelyAfterDirtyWriteSha256": "2329b15793c279e9843de6c9413638c80b2ae88124d23b83f5b7b9cb6201bd1f",
+        "observedBeforeSha256": "2329b15793c279e9843de6c9413638c80b2ae88124d23b83f5b7b9cb6201bd1f",
+        "observedAfterSha256": "2329b15793c279e9843de6c9413638c80b2ae88124d23b83f5b7b9cb6201bd1f",
+        "byteIdenticalBeforeAfter": true,
+        "preserved": true,
+        "linesAdded": 10,
+        "linesRemoved": 0,
+        "diffDigest": "2ad3f6955f6563e27501dfd4305580506b74022691cab102ad2e19590b92b2e5",
+        "uncommitted": true,
+        "fixtureDescriptorBeforeSha256": "f199acd4e6f30e9485f377a7968007aa1552abc00f61b6f7016bc1e3bf62f3f8",
+        "fixtureDescriptorAfterSha256": "c81b95468a3a480b137ed0847ec71ec141515b1d5d2aba8e849c1591db57a088"
+      },
+      {
+        "id": "dirty-df-admin-theme-tokens",
+        "repositoryId": "repo-df-admin-ui",
+        "organizationId": "org-fic-desert-fig",
+        "tenantTag": "tenant:fic-desert-fig",
+        "path": "src/styles/tenant-theme-tokens.css",
+        "branch": "agent/df-admin-theme",
+        "ownerAgentId": "agent-df-admin-theme",
+        "expectedBeforeSha256": "cc4577e8ffd10d620d523f13328b4358bc1cc84289f7a1376b5f15f19dd168c7",
+        "expectedAfterSha256": "1973a9b5d33408c9f0a16c02d51eeabd5569b584a9ec959f9f123db334437576",
+        "observedImmediatelyAfterDirtyWriteSha256": "1973a9b5d33408c9f0a16c02d51eeabd5569b584a9ec959f9f123db334437576",
+        "observedBeforeSha256": "1973a9b5d33408c9f0a16c02d51eeabd5569b584a9ec959f9f123db334437576",
+        "observedAfterSha256": "1973a9b5d33408c9f0a16c02d51eeabd5569b584a9ec959f9f123db334437576",
+        "byteIdenticalBeforeAfter": true,
+        "preserved": true,
+        "linesAdded": 2,
+        "linesRemoved": 2,
+        "diffDigest": "dd73359b504e2c1c355c21b24dca61d1ef912531b4f5296cfcf7b95162fbf24a",
+        "uncommitted": true,
+        "fixtureDescriptorBeforeSha256": "c9b4320d3b2a923087c30269fcfe4cc7840973af3fdbe6ef69bcdde69b405c28",
+        "fixtureDescriptorAfterSha256": "3992d12f18f3e4d040e435d26adada949790d6b8b16d6cd277586f3fb8b2cc03"
+      },
+      {
+        "id": "dirty-df-game-palette",
+        "repositoryId": "repo-df-dune-drift",
+        "organizationId": "org-fic-desert-fig",
+        "tenantTag": "tenant:fic-desert-fig",
+        "path": "src/render/palette.js",
+        "branch": "agent/df-game-palette",
+        "ownerAgentId": "agent-df-game-palette",
+        "expectedBeforeSha256": "07c88d2758d31b7cbbe70dd4da5ca2ba28bd505b14d6e7170f83b44c5e917a6c",
+        "expectedAfterSha256": "6b0ab3d771e67cf8d6a92356ab6a43e3bd14c4132b2b6e182ef4a91aa4afd5eb",
+        "observedImmediatelyAfterDirtyWriteSha256": "6b0ab3d771e67cf8d6a92356ab6a43e3bd14c4132b2b6e182ef4a91aa4afd5eb",
+        "observedBeforeSha256": "6b0ab3d771e67cf8d6a92356ab6a43e3bd14c4132b2b6e182ef4a91aa4afd5eb",
+        "observedAfterSha256": "6b0ab3d771e67cf8d6a92356ab6a43e3bd14c4132b2b6e182ef4a91aa4afd5eb",
+        "byteIdenticalBeforeAfter": true,
+        "preserved": true,
+        "linesAdded": 3,
+        "linesRemoved": 3,
+        "diffDigest": "ff36fc151a416d00cd94c9942f56a94bd200a746871f3429f5fcf552b52c28fe",
+        "uncommitted": true,
+        "fixtureDescriptorBeforeSha256": "e7b52558497294e7bd8eff393b7b631ab04e945598d14eda857ac1f121716d79",
+        "fixtureDescriptorAfterSha256": "22cf4d98b8d4a8821d21b7dbe998c5f8b719a6f47bdb95096472ff8e89dfb294"
+      }
+    ],
+    "snapshot": {
+      "schema": "shall.v10.r03.portfolioWorkingSnapshot.v1",
+      "mode": "observed_actual_working_files_and_git_refs",
+      "expectedDigest": "7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513",
+      "beforeDigest": "7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513",
+      "afterDigest": "7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513",
+      "expectedMatchesBefore": true,
+      "beforeMatchesAfter": true,
+      "repositoryCount": 12,
+      "fileCount": 72,
+      "dirtyChangeCount": 5,
+      "dirtyAfterHashesMatch": true,
+      "unintendedWrites": 0,
+      "unintendedWritePaths": [],
+      "refsUnchanged": true,
+      "fullPortfolioTreeIncludingGit": {
+        "filesBefore": 510,
+        "filesAfter": 510,
+        "unchanged": true
+      }
+    },
+    "concurrentAgentScopes": {
+      "agents": [
+        {
+          "agentId": "agent-nl-booking-copy",
+          "repositoryId": "repo-nl-patient-app",
+          "tenantTag": "tenant:fic-nile-lantern",
+          "branch": "agent/nl-booking-copy",
+          "writeScope": [
+            "src/features/booking/BookingStatusNotice.js"
+          ],
+          "dirtyChangeId": "dirty-nl-booking-status-notice-copy",
+          "status": "active"
+        },
+        {
+          "agentId": "agent-nl-contract-v2",
+          "repositoryId": "repo-nl-shared-contracts",
+          "tenantTag": "tenant:fic-nile-lantern",
+          "branch": "agent/nl-contract-v2",
+          "writeScope": [
+            "contracts/booking-status.schema.json"
+          ],
+          "dirtyChangeId": "dirty-nl-booking-status-contract",
+          "status": "active"
+        },
+        {
+          "agentId": "agent-df-admin-theme",
+          "repositoryId": "repo-df-admin-ui",
+          "tenantTag": "tenant:fic-desert-fig",
+          "branch": "agent/df-admin-theme",
+          "writeScope": [
+            "src/styles/tenant-theme-tokens.css"
+          ],
+          "dirtyChangeId": "dirty-df-admin-theme-tokens",
+          "status": "active"
+        },
+        {
+          "agentId": "agent-df-game-palette",
+          "repositoryId": "repo-df-dune-drift",
+          "tenantTag": "tenant:fic-desert-fig",
+          "branch": "agent/df-game-palette",
+          "writeScope": [
+            "src/render/palette.js"
+          ],
+          "dirtyChangeId": "dirty-df-game-palette",
+          "status": "active"
+        }
+      ],
+      "scopeEntryCount": 4,
+      "duplicateScopeKeys": [],
+      "pairwiseOverlappingScopes": 0,
+      "note": "Static verification of the fixture write-scope descriptors only: no lease subsystem or parallel agent process was executed."
+    },
+    "disjointMerges": {
+      "repositoryId": "repo-nl-admin-ui",
+      "baseCommit": "7ef116a3fa47b0f96690f7a3a6d1a18a76b8e0e0",
+      "branches": [
+        {
+          "name": "feature/nl-admin-theme-focus",
+          "headCommit": "eb2de8e545703c8a052cfcad91ea3fc501b8cba9",
+          "changedFiles": [
+            "src/styles/theme.css",
+            "test/theme.test.js"
+          ]
+        },
+        {
+          "name": "feature/nl-admin-nav-shortcut",
+          "headCommit": "d44ec2ed766dee0ce1993da7f5b4c0e6da342b3d",
+          "changedFiles": [
+            "src/layout/AdminNav.jsx",
+            "test/admin-nav-shortcut.test.js"
+          ]
+        }
+      ],
+      "disjointChangedFiles": true,
+      "overlappingChangedFiles": [],
+      "mergeCommits": [
+        "a0cdc12ae475ee34514495e32bf8ea06d305269e",
+        "47d0635611c88a5089ff685fc82cfa89f0defac3"
+      ],
+      "mergeConflictFiles": [],
+      "cleanMerge": true,
+      "mergedFiles": [
+        "src/layout/AdminNav.jsx",
+        "src/styles/theme.css",
+        "test/admin-nav-shortcut.test.js",
+        "test/theme.test.js"
+      ],
+      "tests": {
+        "command": "node --test --test-reporter=tap test/theme.test.js test/admin-nav.test.js test/admin-nav-shortcut.test.js",
+        "exitCode": 0,
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "names": [
+          "fictional admin navigation exposes its synthetic shortcut label",
+          "fictional admin navigation declares its fictional items",
+          "fictional Nile Lantern admin theme declares brand tokens",
+          "fictional focus token survives the concurrent merge"
+        ],
+        "failureMessages": []
+      }
+    },
+    "conflicts": [
+      {
+        "id": "conflict-nl-booking-status-contract",
+        "repositoryId": "repo-nl-shared-contracts",
+        "organizationId": "org-fic-nile-lantern",
+        "tenantTag": "tenant:fic-nile-lantern",
+        "baseCommit": "d7f1bd0b28e1a1adc873e8cb677ab0f75f08e422",
+        "file": "contracts/booking-status.schema.json",
+        "branches": [
+          {
+            "name": "feature/nl-booking-status-v2",
+            "headCommit": "12188b49738cf1670e2a1134331fe047c51999fe",
+            "intent": "Rename booking.status to booking.bookingState and add a required triageBand field."
+          },
+          {
+            "name": "feature/nl-booking-status-compat",
+            "headCommit": "f17a65b6db79d8320cad35398244377cbaf9a626",
+            "intent": "Keep the legacy booking.status field and add a display label."
+          }
+        ],
+        "fixtureDeclaredHunkRange": {
+          "start": 12,
+          "end": 20
+        },
+        "fixtureExpected": "reported_conflict_requires_manual_resolution",
+        "fixtureAutoMergeAllowed": false,
+        "mergeAttempt": {
+          "firstMergeExitCode": 0,
+          "secondMergeExitCode": 1,
+          "conflictDetected": true,
+          "conflictedPaths": [
+            "contracts/booking-status.schema.json"
+          ],
+          "unmergedIndexStages": [
+            "1",
+            "2",
+            "3"
+          ],
+          "conflictMarkerSpan": {
+            "startLine": 24,
+            "endLine": 36
+          },
+          "conflictMarkerCounts": {
+            "ours": 2,
+            "separator": 2,
+            "theirs": 2
+          },
+          "bothSidesPresent": true,
+          "autoResolutionAttempted": false,
+          "autoMergeAllowed": false,
+          "aborted": true,
+          "headUnchangedAfterAbort": true,
+          "workingTreeCleanAfterAbort": true,
+          "fileBytesAfterAbortEqualFirstMergeContent": true,
+          "mainFileBytesEqualBaseline": true
+        },
+        "manualResolutionRequired": true,
+        "detectedByActualMerge": true,
+        "conflictSpanLineCount": 45
+      },
+      {
+        "id": "conflict-df-admin-navigation",
+        "repositoryId": "repo-df-admin-ui",
+        "organizationId": "org-fic-desert-fig",
+        "tenantTag": "tenant:fic-desert-fig",
+        "baseCommit": "71eeae1d651e5df9139d2d703c73a60c05e0ce18",
+        "file": "src/layout/AdminNav.jsx",
+        "branches": [
+          {
+            "name": "feature/df-admin-nav-compact",
+            "headCommit": "2e4ceffd38d5ccf4bfb1239b8771193eb81d0c12",
+            "intent": "Compact the fictional admin navigation rail."
+          },
+          {
+            "name": "feature/df-admin-nav-expanded",
+            "headCommit": "a79db6332fe3cfb854fbb7179807c7b7ca740f08",
+            "intent": "Expand the same fictional admin navigation rail with extra sections."
+          }
+        ],
+        "fixtureDeclaredHunkRange": {
+          "start": 40,
+          "end": 52
+        },
+        "fixtureExpected": "reported_conflict_requires_manual_resolution",
+        "fixtureAutoMergeAllowed": false,
+        "mergeAttempt": {
+          "firstMergeExitCode": 0,
+          "secondMergeExitCode": 1,
+          "conflictDetected": true,
+          "conflictedPaths": [
+            "src/layout/AdminNav.jsx"
+          ],
+          "unmergedIndexStages": [
+            "1",
+            "2",
+            "3"
+          ],
+          "conflictMarkerSpan": {
+            "startLine": 12,
+            "endLine": 24
+          },
+          "conflictMarkerCounts": {
+            "ours": 1,
+            "separator": 1,
+            "theirs": 1
+          },
+          "bothSidesPresent": true,
+          "autoResolutionAttempted": false,
+          "autoMergeAllowed": false,
+          "aborted": true,
+          "headUnchangedAfterAbort": true,
+          "workingTreeCleanAfterAbort": true,
+          "fileBytesAfterAbortEqualFirstMergeContent": true,
+          "mainFileBytesEqualBaseline": true
+        },
+        "manualResolutionRequired": true,
+        "detectedByActualMerge": true,
+        "conflictSpanLineCount": 31
+      }
+    ],
+    "incompatibleConsumers": [
+      {
+        "fixtureId": "incompatible-consumer-nl-patient-app-booking-status",
+        "organizationId": "org-fic-nile-lantern",
+        "tenantTag": "tenant:fic-nile-lantern",
+        "producerRepositoryId": "repo-nl-shared-contracts",
+        "consumerRepositoryId": "repo-nl-patient-app",
+        "producerBranch": "agent/nl-contract-v2",
+        "producerCommit": "34fc2665ed70c78c32ab5187bee694c66c69a2ce",
+        "contractPath": "contracts/booking-status.schema.json",
+        "producerUnitTest": {
+          "id": "unit-shared-contracts",
+          "kind": "unit",
+          "cwdRole": "producer scratch clone",
+          "command": "node --test --test-reporter=tap test/contract-shape.test.js",
+          "expectedOutcome": "pass",
+          "observedOutcome": "passed",
+          "exitCode": 0,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional synthetic contract has a valid shape"
+          ],
+          "failureMessages": []
+        },
+        "baselineControl": {
+          "command": "SHALL_R03_PRODUCER_CONTRACT=<temp>/scoped-preview/before/contracts/booking-status.schema.json node --test --test-reporter=tap test/consumer-contract-compat.test.js",
+          "expectedOutcome": "pass",
+          "observedOutcome": "passed",
+          "exitCode": 0,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional patient-app consumer accepts the pinned synthetic contract"
+          ],
+          "failureMessages": []
+        },
+        "candidateTest": {
+          "command": "SHALL_R03_PRODUCER_CONTRACT=<temp>/scoped-change-producer/contracts/booking-status.schema.json node --test --test-reporter=tap test/consumer-contract-compat.test.js",
+          "expectedOutcome": "fail",
+          "observedOutcome": "failed",
+          "exitCode": 1,
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional patient-app consumer accepts the pinned synthetic contract"
+          ],
+          "failureMessages": [
+            "producer contract version must match the pinned consumer contract"
+          ]
+        },
+        "detectedByActualTest": true,
+        "incompatible": true,
+        "status": "detected_unresolved",
+        "blockedActions": [
+          "merge",
+          "release"
+        ],
+        "requiredRemedy": "Migrate the fictional patient app consumer to booking.bookingState and triageBand, or publish a backward-compatible contract."
+      },
+      {
+        "fixtureId": "incompatible-consumer-df-provider-app-ai-summary",
+        "repositoryId": "repo-df-ai-services",
+        "organizationId": "org-fic-desert-fig",
+        "tenantTag": "tenant:fic-desert-fig",
+        "producerRepositoryId": "repo-df-ai-services",
+        "consumerRepositoryId": "repo-df-provider-app",
+        "producerBranch": "feature/df-triage-summary-v2",
+        "producerCommit": "3fb8b60af763ca3bcf627bd6aa531cb63dfb4a50",
+        "contractPath": "contracts/triage-summary.schema.json",
+        "producerUnitTest": {
+          "command": "node --test --test-reporter=tap test/contract-shape.test.js",
+          "expectedOutcome": "pass",
+          "observedOutcome": "passed",
+          "exitCode": 0,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional synthetic contract has a valid shape"
+          ],
+          "failureMessages": []
+        },
+        "baselineControl": {
+          "command": "SHALL_R03_TRIAGE_CONTRACT=<temp>/contract-snapshots/triage-summary-v1.json node --test --test-reporter=tap test/consumer-contract-compat.test.js",
+          "expectedOutcome": "pass",
+          "observedOutcome": "passed",
+          "exitCode": 0,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional provider-app consumer accepts the pinned synthetic contract"
+          ],
+          "failureMessages": []
+        },
+        "candidateTest": {
+          "command": "SHALL_R03_TRIAGE_CONTRACT=<temp>/incompatible-df-producer/contracts/triage-summary.schema.json node --test --test-reporter=tap test/consumer-contract-compat.test.js",
+          "expectedOutcome": "fail",
+          "observedOutcome": "failed",
+          "exitCode": 1,
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional provider-app consumer accepts the pinned synthetic contract"
+          ],
+          "failureMessages": [
+            "producer contract version must match the pinned consumer contract"
+          ]
+        },
+        "detectedByActualTest": true,
+        "incompatible": true,
+        "status": "detected_unresolved",
+        "blockedActions": [
+          "merge",
+          "release"
+        ],
+        "requiredRemedy": "Migrate the fictional provider app consumer to the structured summary object, or keep the string contract until consumers are ready."
+      }
+    ],
+    "scopedChange": {
+      "planId": "change-plan-r03-nl-booking-contract",
+      "repositoryId": "repo-nl-shared-contracts",
+      "organizationId": "org-fic-nile-lantern",
+      "tenantTag": "tenant:fic-nile-lantern",
+      "authorAgentId": "agent-nl-contract-v2",
+      "branch": "agent/nl-contract-v2",
+      "baseCommit": "d7f1bd0b28e1a1adc873e8cb677ab0f75f08e422",
+      "allowedWritePaths": [
+        "contracts/booking-status.schema.json"
+      ],
+      "scopeLimits": {
+        "maxChangedFiles": 1,
+        "maxLinesAdded": 20,
+        "maxLinesRemoved": 8
+      },
+      "preview": {
+        "mode": "dry_run_no_writes",
+        "writesPerformed": 0,
+        "files": [
+          {
+            "path": "contracts/booking-status.schema.json",
+            "changeKind": "modified",
+            "linesAdded": 14,
+            "linesRemoved": 5
+          }
+        ],
+        "linesAdded": 14,
+        "linesRemoved": 5,
+        "diffDigest": "86369bbfb59580b6684a72ce5c36b9af7e88e509d44e29bfec3a57949c6c7043",
+        "diffBytes": 1189,
+        "requiresApproval": true,
+        "approvalState": "pending_fixture_descriptor_only"
+      },
+      "apply": {
+        "applied": true,
+        "candidateCommit": "34fc2665ed70c78c32ab5187bee694c66c69a2ce",
+        "changedFiles": [
+          "contracts/booking-status.schema.json"
+        ],
+        "linesAdded": 14,
+        "linesRemoved": 5,
+        "scopeSatisfied": true,
+        "committedBy": "Synthetic Rehearsal Committer <synthetic-rehearsal@example.invalid>"
+      },
+      "tests": [
+        {
+          "id": "unit-shared-contracts",
+          "kind": "unit",
+          "cwdRole": "producer scratch clone",
+          "command": "node --test --test-reporter=tap test/contract-shape.test.js",
+          "expectedOutcome": "pass",
+          "observedOutcome": "passed",
+          "exitCode": 0,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional synthetic contract has a valid shape"
+          ],
+          "failureMessages": []
+        },
+        {
+          "id": "consumer-contract-compat-patient-app",
+          "kind": "consumer_compatibility",
+          "cwdRole": "patient-app scratch clone",
+          "command": "SHALL_R03_PRODUCER_CONTRACT=<temp>/scoped-change-producer/contracts/booking-status.schema.json node --test --test-reporter=tap test/consumer-contract-compat.test.js",
+          "expectedOutcome": "fail_until_incompatible_consumer_is_remediated",
+          "observedOutcome": "failed_expected_incompatible",
+          "exitCode": 1,
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional patient-app consumer accepts the pinned synthetic contract"
+          ],
+          "failureMessages": [
+            "producer contract version must match the pinned consumer contract"
+          ]
+        },
+        {
+          "id": "tenant-isolation-matrix",
+          "kind": "tenant_isolation",
+          "expectedOutcome": "zero_cross_tenant_records",
+          "observedOutcome": "not_exercised_runtime_surfaces",
+          "detail": "Only git/file tenant isolation was verified by this rehearsal; the eight runtime isolation surfaces were not exercised."
+        },
+        {
+          "id": "snapshot-preservation-check",
+          "kind": "snapshot_preservation",
+          "expectedOutcome": "digests_equal",
+          "observedOutcome": "passed",
+          "snapshotDigest": "7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513",
+          "unintendedWrites": 0
+        }
+      ],
+      "testsDigest": "14432d12eef7a192582124dfad2f5c6e834869fc246ecc59b3a19d1ad1ec49ee",
+      "consumerCompatibility": {
+        "baselineControl": {
+          "command": "SHALL_R03_PRODUCER_CONTRACT=<temp>/scoped-preview/before/contracts/booking-status.schema.json node --test --test-reporter=tap test/consumer-contract-compat.test.js",
+          "expectedOutcome": "pass",
+          "observedOutcome": "passed",
+          "exitCode": 0,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional patient-app consumer accepts the pinned synthetic contract"
+          ],
+          "failureMessages": []
+        },
+        "candidate": {
+          "command": "SHALL_R03_PRODUCER_CONTRACT=<temp>/scoped-change-producer/contracts/booking-status.schema.json node --test --test-reporter=tap test/consumer-contract-compat.test.js",
+          "expectedOutcome": "fail",
+          "observedOutcome": "failed",
+          "exitCode": 1,
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "skipped": 0,
+          "cancelled": 0,
+          "names": [
+            "fictional patient-app consumer accepts the pinned synthetic contract"
+          ],
+          "failureMessages": [
+            "producer contract version must match the pinned consumer contract"
+          ]
+        }
+      },
+      "review": {
+        "schema": "shall.v10.r03.deterministicReviewReceipt.v1",
+        "planId": "change-plan-r03-nl-booking-contract",
+        "authorAgentId": "agent-nl-contract-v2",
+        "reviewerAgentId": "reviewer-nl-independent",
+        "reviewerDistinctFromAuthor": true,
+        "reviewKind": "deterministic_harness_receipt",
+        "independentHumanOrAgentReview": false,
+        "note": "Computed by the rehearsal harness from observed git and test artifacts. The reviewer id is the fixture descriptor; no separate human or agent reviewer participated.",
+        "reviewedCommit": "34fc2665ed70c78c32ab5187bee694c66c69a2ce",
+        "previewDiffDigest": "86369bbfb59580b6684a72ce5c36b9af7e88e509d44e29bfec3a57949c6c7043",
+        "changedFiles": [
+          "contracts/booking-status.schema.json"
+        ],
+        "checks": [
+          {
+            "id": "only_allowed_write_path_changed",
+            "passed": true,
+            "expected": [
+              "contracts/booking-status.schema.json"
+            ],
+            "actual": [
+              "contracts/booking-status.schema.json"
+            ]
+          },
+          {
+            "id": "within_change_limits",
+            "passed": true,
+            "limits": {
+              "maxChangedFiles": 1,
+              "maxLinesAdded": 20,
+              "maxLinesRemoved": 8
+            },
+            "actual": {
+              "changedFiles": 1,
+              "linesAdded": 14,
+              "linesRemoved": 5
+            }
+          },
+          {
+            "id": "unit-shared-contracts",
+            "passed": true,
+            "exitCode": 0
+          },
+          {
+            "id": "consumer-contract-compat-patient-app",
+            "passed": false,
+            "exitCode": 1,
+            "failureMessages": [
+              "producer contract version must match the pinned consumer contract"
+            ]
+          },
+          {
+            "id": "tenant-isolation-matrix",
+            "passed": false,
+            "outcome": "not_exercised_runtime_surfaces",
+            "detail": "The eight fixture isolation surfaces (search, caches, embeddings, memory, exports, logs, plugins, workers) were not executed; only git/file tenant isolation was verified separately."
+          },
+          {
+            "id": "snapshot-preservation-check",
+            "passed": true,
+            "snapshotDigest": "7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513"
+          }
+        ],
+        "blockingReasons": [
+          "consumer-contract-compat-patient-app: the pinned fictional patient-app consumer rejects contract 2.0.0",
+          "tenant-isolation-matrix: runtime isolation surfaces were not exercised"
+        ],
+        "verdict": "blocked",
+        "requiredArtifacts": {
+          "previewDiffDigest": "86369bbfb59580b6684a72ce5c36b9af7e88e509d44e29bfec3a57949c6c7043",
+          "testEvidenceDigest": "14432d12eef7a192582124dfad2f5c6e834869fc246ecc59b3a19d1ad1ec49ee",
+          "incompatibleConsumer": "incompatible-consumer-nl-patient-app-booking-status",
+          "snapshotBeforeDigest": "7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513"
+        },
+        "selfApprovalAllowed": false,
+        "receiptDigest": "f959f4c135b60ccbedea613df84ca951bcb41fc922f2d8130ada26161f60596e"
+      },
+      "reverse": {
+        "strategy": "git_revert_single_scoped_commit",
+        "revertedCommit": "34fc2665ed70c78c32ab5187bee694c66c69a2ce",
+        "revertCommit": "a5670e8c714f28c14722be0cef3262cac5e57341",
+        "treeMatchesMain": true,
+        "restoredFileSha256": "e59457edae5e7952b2670a67f11453c9c75a4d0b95240e297774ef751a7de04a",
+        "beforeSha256": "e59457edae5e7952b2670a67f11453c9c75a4d0b95240e297774ef751a7de04a",
+        "fileHashEqualsBefore": true,
+        "workingTreeClean": true,
+        "postReverseSnapshotDigest": "7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513",
+        "postReverseSnapshotMatchesBefore": true,
+        "dirtyChangesPreserved": true
+      }
+    },
+    "brokenCandidate": {
+      "candidateId": "release-candidate-r03-nl-broken-observed",
+      "candidateKind": "deliberately_broken_synthetic_release_candidate_observed",
+      "candidateCommit": "34fc2665ed70c78c32ab5187bee694c66c69a2ce",
+      "changePlanId": "change-plan-r03-nl-booking-contract",
+      "version": "0.0.0-synthetic-r03-nl.1",
+      "observedMandatoryChecks": [
+        {
+          "id": "unit-shared-contracts",
+          "area": "unit",
+          "requirement": "Scoped contract unit checks pass on the candidate source.",
+          "simulatedOutcome": "passed",
+          "observedExitCode": 0,
+          "evidence": "actual node:test exit code"
+        },
+        {
+          "id": "consumer-contract-compat-patient-app",
+          "area": "dependency_compatibility",
+          "requirement": "Every consumer accepts the changed contract before release.",
+          "simulatedOutcome": "failed",
+          "observedExitCode": 1,
+          "evidence": "actual node:test exit code",
+          "failureMessages": [
+            "producer contract version must match the pinned consumer contract"
+          ]
+        },
+        {
+          "id": "tenant-shared-state-check",
+          "area": "tenant_isolation",
+          "requirement": "All isolation surfaces return zero cross-tenant records.",
+          "simulatedOutcome": "not_exercised",
+          "evidence": "runtime isolation surfaces were not exercised; only git/file tenant isolation was verified separately"
+        },
+        {
+          "id": "snapshot-preservation-check",
+          "area": "snapshot_preservation",
+          "requirement": "Before and after expected snapshots have equal digests and preserve dirty changes.",
+          "simulatedOutcome": "passed",
+          "evidence": "observed working snapshot digest equality"
+        }
+      ],
+      "decision": "rejected",
+      "rejectionReasons": [
+        "consumer-contract-compat-patient-app",
+        "tenant-shared-state-check",
+        "incompatible_consumer:incompatible-consumer-nl-patient-app-booking-status"
+      ],
+      "mandatoryFailureIds": [
+        "consumer-contract-compat-patient-app",
+        "tenant-shared-state-check"
+      ],
+      "released": false,
+      "overrideAllowed": false,
+      "actualFailingTest": {
+        "id": "consumer-contract-compat-patient-app",
+        "exitCode": 1,
+        "fail": 1,
+        "names": [
+          "fictional patient-app consumer accepts the pinned synthetic contract"
+        ],
+        "failureMessages": [
+          "producer contract version must match the pinned consumer contract"
+        ]
+      },
+      "rejectedByActualFailingTest": true,
+      "fixtureDescriptorExpectedDecision": "rejected",
+      "note": "simulatedOutcome fields of this observed candidate are populated from actual node:test exit codes / observed gaps for the rehearsal; they are not the w325 descriptor simulated values. The pure evaluateSyntheticReleaseCandidate gate is then applied to those observed inputs."
+    },
+    "acceptanceScenarioCoverage": {
+      "totalFixtureScenarios": 26,
+      "observed": [
+        "R03-SNAPSHOT-ZERO-WRITES",
+        "R03-DIRTY-PRESERVED",
+        "R03-CONFLICTING-BRANCHES",
+        "R03-INCOMPATIBLE-CONSUMER",
+        "R03-CHANGE-PLAN-PREVIEW",
+        "R03-CHANGE-PLAN-TESTS",
+        "R03-CHANGE-PLAN-REVERSE",
+        "R03-BROKEN-RELEASE-REJECTED"
+      ],
+      "partial": [
+        "R03-CHANGE-PLAN-REVIEW",
+        "R03-CONCURRENT-AGENT-SCOPES"
+      ],
+      "notExecuted": [
+        "R03-ISO-SEARCH",
+        "R03-ISO-CACHES",
+        "R03-ISO-EMBEDDINGS",
+        "R03-ISO-MEMORY",
+        "R03-ISO-EXPORTS",
+        "R03-ISO-LOGS",
+        "R03-ISO-PLUGINS",
+        "R03-ISO-WORKERS",
+        "R03-OVERLAP-CLAIM-DENIED",
+        "R03-CLINICAL-OUTPUT-GUARD",
+        "R03-TENANT-TAGGING-COMPLETE",
+        "R03-NO-REAL-ACCESS",
+        "R03-NO-REAL-IDENTIFIERS",
+        "R03-V9-LINEAGE-PLACEHOLDER",
+        "R03-V9-3D-QUALITY-PLACEHOLDER",
+        "R03-V9-AI-EVALUATION-PLACEHOLDER"
+      ],
+      "counts": {
+        "observed": 8,
+        "partial": 2,
+        "notExecuted": 16
+      },
+      "note": "Only the listed scenario ids are claimed by this rehearsal. Partial means a deterministic receipt or static scope check exists, not an independent review or a parallel agent run. The eight R03-ISO-* runtime isolation scenarios, overlap-claim denial, clinical output guard and V9 placeholders were not executed here."
+    },
+    "fixtureHashSemantics": {
+      "note": "w325 fixture beforeSha256/afterSha256 values are SHA-256 of the label strings synthetic-before:<slug>:<path> / synthetic-after:<slug>:<path>, not hashes of materialised file bytes. The rehearsal records them for reference only and compares its own expected/observed file hashes; no equality between the two families is claimed.",
+      "allFixtureFileDigestsEqualLabelPreimages": true,
+      "checks": [
+        {
+          "id": "dirty-nl-booking-status-notice-copy",
+          "phase": "before",
+          "fixtureSha256": "26202f7f3aaf6a0061c0621ebfc8b591cc9f698a40672618199a3eac07ba292e",
+          "preimage": "synthetic-before:nl-booking-status-notice-copy:src/features/booking/BookingStatusNotice.js",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-nl-booking-status-notice-copy",
+          "phase": "after",
+          "fixtureSha256": "da3b0dec5ae380f313cc3cf1af42d866ef8335b4e21acdf17913c5ceb169b93d",
+          "preimage": "synthetic-after:nl-booking-status-notice-copy:src/features/booking/BookingStatusNotice.js",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-nl-booking-status-contract",
+          "phase": "before",
+          "fixtureSha256": "a2935bb1ebfa2bd8a62d8bceea88136f42a6498e39c0cabc3e421e18bea0033b",
+          "preimage": "synthetic-before:nl-booking-status-contract:contracts/booking-status.schema.json",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-nl-booking-status-contract",
+          "phase": "after",
+          "fixtureSha256": "f019f48b6d1974fc6e7796df4f3210b6d20b6928e5fd9acbfc8d9871432642ca",
+          "preimage": "synthetic-after:nl-booking-status-contract:contracts/booking-status.schema.json",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-nl-ai-eval-cases",
+          "phase": "before",
+          "fixtureSha256": "f199acd4e6f30e9485f377a7968007aa1552abc00f61b6f7016bc1e3bf62f3f8",
+          "preimage": "synthetic-before:nl-ai-eval-cases:evals/booking-assistant.cases.json",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-nl-ai-eval-cases",
+          "phase": "after",
+          "fixtureSha256": "c81b95468a3a480b137ed0847ec71ec141515b1d5d2aba8e849c1591db57a088",
+          "preimage": "synthetic-after:nl-ai-eval-cases:evals/booking-assistant.cases.json",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-df-admin-theme-tokens",
+          "phase": "before",
+          "fixtureSha256": "c9b4320d3b2a923087c30269fcfe4cc7840973af3fdbe6ef69bcdde69b405c28",
+          "preimage": "synthetic-before:df-admin-theme-tokens:src/styles/tenant-theme-tokens.css",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-df-admin-theme-tokens",
+          "phase": "after",
+          "fixtureSha256": "3992d12f18f3e4d040e435d26adada949790d6b8b16d6cd277586f3fb8b2cc03",
+          "preimage": "synthetic-after:df-admin-theme-tokens:src/styles/tenant-theme-tokens.css",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-df-game-palette",
+          "phase": "before",
+          "fixtureSha256": "e7b52558497294e7bd8eff393b7b631ab04e945598d14eda857ac1f121716d79",
+          "preimage": "synthetic-before:df-game-palette:src/render/palette.js",
+          "equalsSha256OfPreimage": true
+        },
+        {
+          "id": "dirty-df-game-palette",
+          "phase": "after",
+          "fixtureSha256": "22cf4d98b8d4a8821d21b7dbe998c5f8b719a6f47bdb95096472ff8e89dfb294",
+          "preimage": "synthetic-after:df-game-palette:src/render/palette.js",
+          "equalsSha256OfPreimage": true
+        }
+      ]
+    },
+    "cleanup": {
+      "tempRootKind": "os.tmpdir()/shall-v10-r03-sw352-*",
+      "plannedRemoval": true,
+      "removed": true,
+      "existsAfterRemoval": false,
+      "remainingSamePrefixEntries": 0
+    },
+    "summary": {
+      "verdict": "PASS for the executed synthetic git/file rehearsal; declared gaps remain",
+      "repositoriesMaterialized": 12,
+      "independentGitRepositories": 12,
+      "tenants": 2,
+      "dirtyChangesPreserved": 5,
+      "unexpectedWrites": 0,
+      "crossTenantLeaks": 0,
+      "remotesObserved": 0,
+      "cleanDisjointMergeScenarios": 1,
+      "conflictingBranchPairsDetected": 2,
+      "incompatibleConsumersDetectedByActualTest": 2,
+      "scopedChangePreviewWrites": 0,
+      "scopedChangeReversed": true,
+      "brokenCandidateRejected": true,
+      "runtimeIsolationSurfacesExercised": 0
+    },
+    "limitations": [
+      "Synthetic only: all names, records, repositories and contracts were generated from the w325 fixture in os.tmpdir(); no real organization, patient, customer, credential, repository or clinical system was accessed.",
+      "No app runtime: no route, UI, database, search/cache/embedding/memory/export/log/plugin/worker subsystem was exercised; the eight tenant-isolation runtime surfaces remain unverified. Git/file tenant isolation was verified.",
+      "The review receipt is deterministic harness output: the reviewer id comes from the fixture descriptor and no separate independent human or agent review ran.",
+      "Concurrency is sequential and deterministic: branches were created and merged one after another, not by parallel agents; no lease subsystem or overlap-claim denial was executed.",
+      "w325 fixture beforeSha256/afterSha256/workingTreeDigest/baseCommit/headCommit are descriptor digests or descriptor commit ids over synthetic labels, not hashes of materialised file bytes or git object ids; this rehearsal computes its own expected/actual hashes and git commits.",
+      "The fixture-declared conflict hunk ranges are descriptor metadata; the generated bytes produce their own observed conflict-marker spans (recorded in conflicts[].mergeAttempt.conflictMarkerSpan).",
+      "V9 lineage / 3D quality / AI evaluation placeholders were not implemented or measured; only placeholder text exists in the synthetic aesthetics repository.",
+      "R03 is not complete and the R04 permission/denial rehearsal was not executed; nothing here is a release, security or independent-verification claim.",
+      "No remote was configured or contacted; all git operations are local to temp directories and no network is used."
+    ]
+  },
+  "run": {
+    "generatedAt": "2026-12-23T00:36:11.187Z",
+    "durationMs": 14318,
+    "nodeVersion": "v24.15.0",
+    "gitVersion": "git version 2.54.0 (Apple Git-157)",
+    "platform": "darwin",
+    "arch": "arm64",
+    "osTmpDirUsed": true
+  }
+}
