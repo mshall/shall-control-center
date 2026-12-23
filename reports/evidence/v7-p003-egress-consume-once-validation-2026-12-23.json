@@ -1,0 +1,315 @@
+{
+  "schema": "shall.v7.egressConsumeOnceValidation.v1",
+  "kind": "v7-p003-egress-consume-once-validation",
+  "title": "V7.1 P0-05 independent validation — egress approval consume-once (W374-O1) and the W374-O2 honest limit",
+  "task": "SW-518/P0-05/W374-O1/R05",
+  "validatedTask": "SW-514/P0-05 — W374-O1, W374-O2",
+  "validatedFixCommit": "8d9f19061acd5139ea0b66b1e6dc047731a994ac",
+  "validatedFixCommitShort": "8d9f1906",
+  "validatedFixParent": "139107d5c5914a062ddc7c894fad35c39a73b165",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-518/P0-05/W374-O1/R05"
+  },
+  "branch": "swarm/v7-p003-egress-approval-consume-once-validation",
+  "baseCommit": "60bbdf46bf3e0a442a86ac60ddfb08d4fb95b66c",
+  "baseCommitShort": "60bbdf46",
+  "worktree": ".worktrees/worker-518-egress-audit",
+  "generatedAt": "2026-12-23T08:17:11.715Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS, NO BLOCKING FINDINGS",
+  "sourceEditsByValidation": 0,
+  "verdict": "PASS — W374-O1 independently confirmed fixed at base 60bbdf46; W374-O2 remains a recorded honest limit; no blocking/medium/high findings; three non-blocking info observations.",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-p003-egress-consume-once-validation.test.js",
+      "docs/implementation/workstreams/v7-p003-egress-consume-once-validation.md",
+      "reports/evidence/v7-p003-egress-consume-once-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": [],
+    "productSourceFilesModified": [],
+    "note": "NEW files only; sourceEditsByValidation 0; no merge/rebase/push/server/background process."
+  },
+  "inputsRead": [
+    "docs/implementation/workstreams/v7-p003-egress-approval-consume-once.md",
+    "apps/local-runtime/test/v7-p003-egress-approval-consume-once.test.js",
+    "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+    "packages/shall-product/src/egressPolicy.js",
+    "packages/shall-product/test/egressPolicy.test.js",
+    "apps/local-runtime/src/egressRuntime.js",
+    "apps/local-runtime/src/executionBoundaryFacade.js",
+    "docs/implementation/workstreams/v10-r04-scenario-evidence-traceability.md",
+    "git diff 139107d5..8d9f1906 -- packages/shall-product/src/egressPolicy.js apps/local-runtime/src/egressRuntime.js apps/local-runtime/src/executionBoundaryFacade.js",
+    "git show 139107d5:packages/shall-product/src/egressPolicy.js",
+    "git show 139107d5:apps/local-runtime/src/egressRuntime.js"
+  ],
+  "claims": [
+    {
+      "id": "W518-C1",
+      "claim": "An exact egress approval is consumed at allow, bound to approval id + digest + operation + channel, in the same persisted state as the allowed ledger entry.",
+      "result": "pass",
+      "test": "W518-O1 runtime consume-once: exact approval consumed at allow (id+digest+operation+channel), replay denied deny_approval_consumed with exactly one sink call, refreshed approval allows once",
+      "detail": "After the first allow, JSON.parse(workforce_settings['v7.egress.state.v1']) contains one allowed ledger entry with approvalId and the approval with consumedAt=iso(clock), consumedOperationId=operationId, consumedOperationDigest=operationDigest, consumedChannel='dispatch'. The decision and entry both name the exact approval id."
+    },
+    {
+      "id": "W518-C2",
+      "claim": "An identical replay is denied deny_approval_consumed with exactly one sink call and no approval basis in the deny ledger entry.",
+      "result": "pass",
+      "test": "W518-O1 runtime consume-once: exact approval consumed at allow (id+digest+operation+channel), replay denied deny_approval_consumed with exactly one sink call, refreshed approval allows once",
+      "detail": "Replay allowed:false, code deny_approval_consumed (top-level and decision); sink count stays 1; last ledger entry deny/deny_approval_consumed/approvalId:null; consumedAt and binding fields are unchanged."
+    },
+    {
+      "id": "W518-C3",
+      "claim": "A new exact approval for the same digest/channel allows the next dispatch once.",
+      "result": "pass",
+      "test": "W518-O1 runtime consume-once: exact approval consumed at allow (id+digest+operation+channel), replay denied deny_approval_consumed with exactly one sink call, refreshed approval allows once",
+      "detail": "Refreshed approval has a new id and is unconsumed at grant; the next attempt is allowed with that approval id and consumed; the following replay is denied deny_approval_consumed; sink count increments 1 to 2 only."
+    },
+    {
+      "id": "W518-C4",
+      "claim": "Wrong digest / operation / channel / classification / expired / revoked attempts are denied without consuming a valid approval.",
+      "result": "pass",
+      "test": "W518-O1 wrong-scope attempts are denied without consuming a valid approval: wrong digest/operation/channel/classification/expired/revoked",
+      "detail": "Codes: deny_approval_channel_mismatch, deny_approval_digest_mismatch (same operation id mutated content; and a different classified operation), deny_approval_classification_mismatch, deny_approval_expired, deny_approval_revoked. Zero sink calls for each wrong attempt. Valid approvals stay consumedAt:null and the valid dispatch approval later allows exactly once. Expired/revoked telemetry-only approvals coexisted with a valid dispatch approval, which stayed unconsumed."
+    },
+    {
+      "id": "W518-C5",
+      "claim": "Concurrent identical attempts on a fresh temp store allow exactly once (exactly one sink call).",
+      "result": "pass",
+      "test": "W518-O1 concurrency on one fresh temp store: identical attempts get exactly one allow and one sink call (Promise.all, then 6 separate SQLite connections)",
+      "detail": "Promise.all(6): 1 allow, 5 deny_approval_consumed, sink 1. Six worker_threads workers with separate DatabaseSync connections to the same fresh temp DB, busy_timeout=10000 and a SharedArrayBuffer barrier: 1 allow, 5 deny_approval_consumed, exactly one allowed ledger entry, five consumed-deny ledger entries, worker sink sum 1, approval consumed with the exact binding fields."
+    },
+    {
+      "id": "W518-C6",
+      "claim": "The runtime's in-caller-transaction (SAVEPOINT) path consumes at allow and does not commit the caller transaction.",
+      "result": "pass",
+      "test": "W518-O1 savepoint: attemptRemote inside an open caller transaction consumes at allow and the replay is denied after the caller commits",
+      "detail": "With db.isTransaction true (BEGIN IMMEDIATE held by the harness), attemptRemote is allowed with the savepoint branch, db.isTransaction stays true; after the caller COMMIT the replay is deny_approval_consumed, sink count 1 and consumed fields persist."
+    },
+    {
+      "id": "W518-C7",
+      "claim": "Pure decideOutbound is read-only/non-mutating and reusable; consumeApproval is bound+idempotent; recordOutbound consumes only with the explicit runtime opt-in.",
+      "result": "pass",
+      "test": "W518-O1 pure decideOutbound is read-only/repeatable, consumeApproval is bound+idempotent, and recordOutbound consumes only with the explicit runtime opt-in",
+      "detail": "Three decideOutbound calls allow with the same approvalId and leave state and request JSON byte-identical, approval consumedAt null. recordOutbound with consumeApproval:true consumes the selected approval in the same returned state as the allow ledger entry; replay returns deny_approval_consumed; the no-opt-in default remains reusable (documented limit). Wrong digest/channel consumeApproval throws egress_policy/approval_binding_mismatch without mutating; expired/revoked throw; second consume changed:false preserves the first consumption time."
+    },
+    {
+      "id": "W518-C8",
+      "claim": "The execution-policy approval's consume-once behaviour is unchanged.",
+      "result": "pass",
+      "test": "W518-O1 policy approval consume-once unchanged: one allowed local side effect, consumed replay blocked with approval_consumed, model call count stays one",
+      "detail": "requires_approval prompt plus one policy approval completes exactly one local model call; GET /api/v1/v7/policy/approvals lists the approval consumed; resetting prompt_runs to the same revision 1 yields status blocked with approval_consumed and the local call count remains 1."
+    },
+    {
+      "id": "W518-C9",
+      "claim": "The W374-O2 honest limit is recorded and still observed.",
+      "result": "pass",
+      "test": "W518-O2 honest limit observed and recorded: the policy approval is consumed before the egress gate denies (zero provider calls); the next attempt needs a fresh policy approval",
+      "detail": "The SW-514 report section 4 records the limit. Independent fixture: execute-mode prompt requires policy approval; after retry+drain the egress gate denies with zero provider calls while the policy approval is already in the consumed list; the egress ledger code is deny_approval_required or deny_approval_digest_mismatch. A fresh policy approval for operationRevision 2 is required; exact egress approval plus that fresh policy approval then allow one remote runner call and consume the egress approval. O2 is NOT fixed."
+    },
+    {
+      "id": "W518-C10",
+      "claim": "Pre-fix sensitivity: the validation detects the absence of the consume-once fix, using git show of the old files into temp paths only.",
+      "result": "pass",
+      "test": "W518 pre-fix sensitivity (pure): the 139107d5 egressPolicy has no consume-once; its allow is reusable after the runtime opt-in; W518 pre-fix sensitivity (runtime): the same consume-once test FAILS against the 139107d5 egressPolicy/egressRuntime read with git show into a temp tree",
+      "detail": "Pure: the 139107d5 egressPolicy has no consumeApproval and no deny_approval_consumed, ignores consumeApproval:true and returns a second allow. Runtime: the same test file in a temp tree with 139107d5:packages/shall-product/src/egressPolicy.js and 139107d5:apps/local-runtime/src/egressRuntime.js exits 1 on 'W518 replay must be denied deny_approval_consumed'. Temp trees removed; worktree source untouched."
+    }
+  ],
+  "findings": [
+    {
+      "id": "W518-OBS-1",
+      "severity": "Info",
+      "blocking": false,
+      "scopeStatus": "recorded limit; documented by SW-514 section 6; not a new defect",
+      "title": "Pure library default remains reusable; only egressRuntime opts in to consume-once",
+      "detail": "decideOutbound and recordOutbound without consumeApproval:true retain the legacy reusable semantics used by the pure egressPolicy tests. egressRuntime.evaluateAndRecord always passes consumeApproval:true and a repo-wide grep shows no other production caller of recordOutbound/decideOutbound. Any future non-runtime caller must opt in explicitly.",
+      "safetyImpact": "none in the current runtime call graph"
+    },
+    {
+      "id": "W518-OBS-2",
+      "severity": "Info",
+      "blocking": false,
+      "scopeStatus": "non-blocking ordering note; not fixed (validation only)",
+      "title": "consumeApproval's already-consumed idempotent return precedes the digest/channel binding checks",
+      "detail": "consumeApproval returns {changed:false} for an already-consumed approval before validating a supplied digest/channel mismatch. Callers therefore get changed:false, not egress_policy/approval_binding_mismatch, in that narrow case. evaluateApprovals filters consumed approvals out before any decision, so the runtime never selects an already-consumed approval.",
+      "safetyImpact": "none observed; no approval can be selected again"
+    },
+    {
+      "id": "W518-OBS-3",
+      "severity": "Info",
+      "blocking": false,
+      "scopeStatus": "structural note; not a bypass",
+      "title": "Operation binding is transitive through the digest; consumeApproval has no independent expected operationId to compare",
+      "detail": "computeOperationDigest includes the operationId, so approval.operationDigest commits to the operation. consumeApproval records consumedOperationId from the runtime decision but takes no separate expected-operationId parameter. Runtime assert consumedOperationId/consumedOperationDigest/channel all match the allowed decision.",
+      "safetyImpact": "none observed"
+    }
+  ],
+  "limits": [
+    "Fixture only: fresh temp SQLite through all 67 real migrations, temp dataDir, injected fixed clock, legacy synthetic owner, fake counted sink, fake local model and fake provider runner. No network, real provider, owner data, secret, live server or UI.",
+    "Concurrency across connections was exercised with six worker_threads DatabaseSync connections in one process against one WAL temp file (PRAGMA busy_timeout=10000). It is not a multi-host, multi-user, OS-process or HA claim. Promise.all alone is sequential in one Node event loop; the worker case is the stronger SQLite-lock evidence.",
+    "The saveState / commit failure rollback path (fail-closed synthetic denial, zero sink) was not fault-injected; it is code inspection only. All exercised paths committed successfully.",
+    "Enclosing transaction caveat: the savepoint path commits with the caller transaction; a future caller that rolled its enclosing transaction back after a sink side effect would also roll back consumption. No production caller in this scope wraps attemptRemote that way and SW-514 does not change transactional semantics.",
+    "W374-O2 remains an honest limit and is not fixed: the execution-policy approval is consumed before the egress gate denies and the next attempt needs a fresh policy approval.",
+    "The full workspace suite was not run; only the full local-runtime and shall-product package suites, focused files and the secret scan. No workspace-wide green claim.",
+    "The single full local-runtime failure is the branch-only v10-r01-real-source-manifest guard (main-generated evidence must be checked on branch main; actual branch swarm/v7-p003-egress-approval-consume-once-validation). It is the same known guard noted by SW-514 and unrelated to egress.",
+    "Evidence JSON fingerprints are a snapshot at base 60bbdf46 and become stale if later commits touch those files. The validation commit SHA is reported to the Lead because it cannot be embedded in its own tree.",
+    "This is independent fixture validation, not a merge, not full qualification and not self-certification of SW-514."
+  ],
+  "verification": {
+    "newTest": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p003-egress-consume-once-validation.test.js",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 0,
+      "testNames": [
+        "W518-O1 runtime consume-once: exact approval consumed at allow (id+digest+operation+channel), replay denied deny_approval_consumed with exactly one sink call, refreshed approval allows once",
+        "W518-O1 wrong-scope attempts are denied without consuming a valid approval: wrong digest/operation/channel/classification/expired/revoked",
+        "W518-O1 concurrency on one fresh temp store: identical attempts get exactly one allow and one sink call (Promise.all, then 6 separate SQLite connections)",
+        "W518-O1 savepoint: attemptRemote inside an open caller transaction consumes at allow and the replay is denied after the caller commits",
+        "W518-O1 pure decideOutbound is read-only/repeatable, consumeApproval is bound+idempotent, and recordOutbound consumes only with the explicit runtime opt-in",
+        "W518-O1 policy approval consume-once unchanged: one allowed local side effect, consumed replay blocked with approval_consumed, model call count stays one",
+        "W518-O2 honest limit observed and recorded: the policy approval is consumed before the egress gate denies (zero provider calls); the next attempt needs a fresh policy approval",
+        "W518 pre-fix sensitivity (pure): the 139107d5 egressPolicy has no consume-once; its allow is reusable after the runtime opt-in",
+        "W518 pre-fix sensitivity (runtime): the same consume-once test FAILS against the 139107d5 egressPolicy/egressRuntime read with git show into a temp tree"
+      ],
+      "includesPrefixSensitivityTest": true
+    },
+    "regressionFocused": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p003-egress-approval-consume-once.test.js apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js apps/local-runtime/test/v7-p011-egress-runtime.test.js apps/local-runtime/test/v7-boundary-sink-remote.test.js apps/local-runtime/test/v7-execution-boundary-facade.test.js packages/shall-product/test/egressPolicy.test.js",
+      "tests": 54,
+      "pass": 54,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 14600.7265,
+      "note": "includes the 3-test SW-514 regression, the 10-test W374 permission matrix (O1/O2), the 5-test egress runtime file, boundary/facade tests and the 19-test pure egressPolicy contract"
+    },
+    "fullLocalRuntime": {
+      "command": "cd apps/local-runtime && TMPDIR=$(mktemp -d) node --test --test-reporter=spec test/*.test.js",
+      "tests": 2556,
+      "pass": 2480,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 75,
+      "todo": 0,
+      "exitCode": 1,
+      "durationMs": 100727.69475,
+      "includesNewTest": true,
+      "failure": {
+        "test": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+        "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+        "assertion": "main-generated evidence must be checked on that main branch",
+        "actualBranch": "swarm/v7-p003-egress-approval-consume-once-validation",
+        "expectedBranch": "main",
+        "note": "known branch-only evidence guard also noted by SW-514; no egress/W374 test failed"
+      },
+      "sideEffect": "The suite rewrote reports/evidence/v64-app-bundle-updater-2026-12-22.json; restored with git checkout -- and not part of this change."
+    },
+    "fullShallProduct": {
+      "command": "cd packages/shall-product && TMPDIR=$(mktemp -d) node --test --test-reporter=spec test/*.test.js",
+      "tests": 1463,
+      "pass": 1463,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 0,
+      "durationMs": 31564.291458
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "passed": true,
+      "trackedTextFiles": 2010,
+      "findings": 0,
+      "exitCode": 0,
+      "scope": "current tree only",
+      "includesNewScopeFiles": true,
+      "note": "Count measured after writing this evidence file; untracked new files are included by the script (git ls-files --cached --others)."
+    },
+    "preFixSensitivityPure": {
+      "preFixCommit": "139107d5c5914a062ddc7c894fad35c39a73b165",
+      "source": "packages/shall-product/src/egressPolicy.js via git show into a temp .mjs file",
+      "observed": "pre-fix source has no consumeApproval and no deny_approval_consumed; opt-in ignored; two identical recordOutbound calls both allowed; approvals have no consumedAt field. Fixed code denies the second allow with deny_approval_consumed."
+    },
+    "preFixSensitivityRuntime": {
+      "command": "same NEW test copied into a temp tree with git show 139107d5:packages/shall-product/src/egressPolicy.js and git show 139107d5:apps/local-runtime/src/egressRuntime.js; node --test --test-reporter=tap --test-name-pattern='W518-O1 runtime consume-once'",
+      "tests": 1,
+      "pass": 0,
+      "fail": 1,
+      "exitCode": 1,
+      "failure": "AssertionError: W518 replay must be denied deny_approval_consumed (the pre-fix runtime allowed the second identical attempt)",
+      "note": "temp tree removed in finally; worktree source untouched; NODE_TEST_CONTEXT removed from the child env so the nested runner runs; test file imports egressPolicy as a namespace so the pre-fix module loads under --test-name-pattern"
+    },
+    "fullWorkspaceSuite": {
+      "run": false,
+      "note": "Not re-run for this task; the assignment requested full/package tests and secret scan. No workspace-wide green claim."
+    }
+  },
+  "referencedFileFingerprints": [
+    {
+      "path": "packages/shall-product/src/egressPolicy.js",
+      "bytes": 56056,
+      "sha256": "e8cf1d8a49225a5213d4eb7dc4a559aa88a6dde824bc3ef41b946ea62f9b6ac6"
+    },
+    {
+      "path": "apps/local-runtime/src/egressRuntime.js",
+      "bytes": 51126,
+      "sha256": "67b415634e6e3094620e4723504ce9a4a3e44cd838a25827c38800dd2e558b95"
+    },
+    {
+      "path": "apps/local-runtime/src/executionBoundaryFacade.js",
+      "bytes": 26029,
+      "sha256": "e3a98a746c908925cc4811e67710416a536f2d8f35ca2d9ef169609c6bba112a"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-p003-egress-approval-consume-once.test.js",
+      "bytes": 24137,
+      "sha256": "00115f9bb6e1afd7b71c30fcdc451c14d5e5483e8d1a5d72400574c50690b4f2"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-p003-egress-approval-consume-once.md",
+      "bytes": 12934,
+      "sha256": "86d562a64226f9e695557db72d4041dc8b62c4f6fefb391f9c34aa2eb868e071"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "bytes": 90625,
+      "sha256": "b6d070cd5fd2527db5dd6a132d03472dd86440a3573cb91c8f2a59994761cca6"
+    },
+    {
+      "path": "packages/shall-product/test/egressPolicy.test.js",
+      "bytes": 42531,
+      "sha256": "37ceb35841e8b30907f3b685717c8cf5120e3aa3203aa133c986c36fd4745125"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-p003-egress-consume-once-validation.test.js",
+      "bytes": 52734,
+      "sha256": "b511502ab885f7d1d4fb66835c4598d9858b66a5163dd02de674588640b53c93"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-p003-egress-consume-once-validation.md",
+      "bytes": 19061,
+      "sha256": "5ea3a0ef46baa115acd58c801903ed96075bcebbc35416909021eb17cd896d08"
+    }
+  ],
+  "preFixFileFingerprints": [
+    {
+      "path": "packages/shall-product/src/egressPolicy.js",
+      "commit": "139107d5c5914a062ddc7c894fad35c39a73b165",
+      "bytes": 52314,
+      "sha256": "a2147d86b00dbce8dc5372f8c5c04844bdeb41f054f0b55ee7096a40438070bc"
+    },
+    {
+      "path": "apps/local-runtime/src/egressRuntime.js",
+      "commit": "139107d5c5914a062ddc7c894fad35c39a73b165",
+      "bytes": 48449,
+      "sha256": "a338c6542d65f0a5fb1669d93f265c1d8aab0ad032ca4e866b65c66be22d70db"
+    }
+  ]
+}
