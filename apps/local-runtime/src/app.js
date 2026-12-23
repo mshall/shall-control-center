@@ -4876,6 +4876,7 @@ export function createApp({
     if (body.repoPath != null) {
       try { scanRepo(body.repoPath); } catch (error) { return c.json({ error: `repository rejected: ${error.message}` }, 400); }
     }
+    if (v7BoundaryFacadeOn) { const bootstrapScope = v7BoundarySinks.isBootstrapOpen(); const projectGate = await v7SinkGate(c, { kind: 'project_create', operationKey: `${bootstrapScope ? 'bootstrap:' : ''}project-create:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:project', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/projects', workspaceId: ws, nameSha256: v7SinkBodySha256(String(body.name ?? '')), bodySha256: v7SinkBodySha256(body) }, workspaceId: ws, ...(bootstrapScope ? { scope: 'bootstrap' } : {}) }); if (!projectGate.allowed) return v7SinkBlocked(c, projectGate); }
     const id = `p_${randomUUID().slice(0, 8)}`;
     db.prepare('INSERT INTO projects (id, workspace_id, name, kind, description) VALUES (?,?,?,?,?)')
       .run(id, ws, body.name.trim(), body.kind ?? 'greenfield', body.description?.trim() || null);
@@ -4991,7 +4992,7 @@ export function createApp({
   app.post('/api/v1/workspaces', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'workspace_create', operationKey: `workspace-create:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:workspace', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/workspaces', organizationId: typeof body?.organizationId === 'string' ? body.organizationId.slice(0, 120) : null, nameSha256: v7SinkBodySha256(String(body?.name ?? '')), bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
+      if (v7BoundaryFacadeOn) { const bootstrapScope = v7BoundarySinks.isBootstrapOpen(); const gate = await v7SinkGate(c, { kind: 'workspace_create', operationKey: `${bootstrapScope ? 'bootstrap:' : ''}workspace-create:${v7SinkBodySha256(body).slice(0, 24)}`, ...(bootstrapScope ? { scope: 'bootstrap' } : {}), classification: 'internal', destination: { id: 'local:workspace', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/workspaces', organizationId: typeof body?.organizationId === 'string' ? body.organizationId.slice(0, 120) : null, nameSha256: v7SinkBodySha256(String(body?.name ?? '')), bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const workspace = workspaceLifecycle.create({
         ownerId: ownerIdForRequest(c),
         organizationId: body?.organizationId,
@@ -6863,9 +6864,10 @@ export function createApp({
     enabled: v7BoundaryFacadeOn,
     now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
     ownerUserId: bootstrap.owner.id,
-    defaultWorkspaceId: bootstrap.workspaceId,
+    defaultWorkspaceId: bootstrap.workspaceId ?? (db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN org_members m ON m.org_id = o.id WHERE m.user_id = ? ORDER BY w.created_at ASC, w.id ASC LIMIT 1`).get(bootstrap.owner.id)?.id ?? null),
   });
   const v7SinkGate = (c, input) => v7BoundarySinks.gate({ authContext: c.get('authContext') ?? null, ...input });
+  const v7KnowledgeSink = (c, kind, operationKey, scope, details) => v7SinkGate(c, { kind, operationKey, projectId: scope.projectId, classification: db.prepare('SELECT classification FROM knowledge_records WHERE id = ? AND project_id = ?').get(String(details.recordId ?? ''), scope.projectId)?.classification ?? 'internal', destination: { id: 'local:knowledge', locality: 'local' }, details: { version: 1, ...details } });
 
   // V7 C3 Context Manager + C4 encrypted backup runtime wiring. Two additive
   // workforce_settings rows (no migration); see docs/implementation/workstreams/
@@ -10280,7 +10282,7 @@ export function createApp({
   app.post('/api/v1/knowledge', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
-    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    if (scope.error) return c.json({ error: scope.error }, scope.status); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'knowledge_create', operationKey: `knowledge-create:${v7SinkBodySha256(body).slice(0, 24)}`, projectId: scope.projectId, classification: typeof body.classification === 'string' && body.classification ? body.classification : 'internal', destination: { id: 'local:knowledge', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/knowledge', category: typeof body.category === 'string' ? body.category.slice(0, 64) : null, bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       return c.json(knowledge.upsert({
         projectId: scope.projectId, category: body.category, content: body.content,
@@ -10321,7 +10323,7 @@ export function createApp({
     if (scope.error) return c.json({ error: scope.error }, scope.status);
     // A package is bound to the project named in it; refuse to write A's
     // export into B under the guise of an explicit target.
-    if (body.projectId !== scope.projectId) return c.json({ error: 'package projectId must match the explicit projectId' }, 400);
+    if (body.projectId !== scope.projectId) return c.json({ error: 'package projectId must match the explicit projectId' }, 400); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'knowledge_import', operationKey: `knowledge-import:${v7SinkBodySha256(body).slice(0, 24)}`, projectId: scope.projectId, classification: 'internal', destination: { id: 'local:knowledge', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/knowledge/import', bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       return c.json(importKnowledgePackage(db, { projectId: scope.projectId, service: knowledge, pkg: body }));
     } catch (err) {
@@ -10362,7 +10364,7 @@ export function createApp({
   app.patch('/api/v1/knowledge/:id', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
-    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    if (scope.error) return c.json({ error: scope.error }, scope.status); if (v7BoundaryFacadeOn) { const gate = await v7KnowledgeSink(c, 'knowledge_update', `knowledge-update:${c.req.param('id')}:${v7SinkBodySha256(body).slice(0, 24)}`, scope, { route: 'PATCH /api/v1/knowledge/:id', recordId: c.req.param('id'), bodySha256: v7SinkBodySha256(body) }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const editArgs = {
         recordId: c.req.param('id'), projectId: scope.projectId,
@@ -10382,7 +10384,7 @@ export function createApp({
     app.post(`/api/v1/knowledge/:id/${action}`, async (c) => {
       const body = await c.req.json().catch(() => ({}));
       const scope = scopedProject(c, body);
-      if (scope.error) return c.json({ error: scope.error }, scope.status);
+      if (scope.error) return c.json({ error: scope.error }, scope.status); if (v7BoundaryFacadeOn) { const gate = await v7KnowledgeSink(c, `knowledge_${action}`, `knowledge-${action}:${c.req.param('id')}`, scope, { route: `POST /api/v1/knowledge/:id/${action}`, recordId: c.req.param('id') }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
       const actor = c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id;
       try { return c.json(fn(c.req.param('id'), scope.projectId, body, actor)); }
       catch (err) { return knowledgeError(c, err); }
@@ -10391,7 +10393,7 @@ export function createApp({
   app.post('/api/v1/knowledge/:id/delete', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
-    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    if (scope.error) return c.json({ error: scope.error }, scope.status); if (v7BoundaryFacadeOn) { const gate = await v7KnowledgeSink(c, 'knowledge_delete', `knowledge-delete:${c.req.param('id')}:${v7SinkBodySha256(body).slice(0, 24)}`, scope, { route: 'POST /api/v1/knowledge/:id/delete', recordId: c.req.param('id'), reasonSha256: v7SinkBodySha256(String(body.reason ?? '')) }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       return c.json(softDeleteKnowledgeRecord(db, {
         recordId: c.req.param('id'), projectId: scope.projectId,
@@ -10403,7 +10405,7 @@ export function createApp({
   app.post('/api/v1/knowledge/:id/retention', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
-    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    if (scope.error) return c.json({ error: scope.error }, scope.status); if (v7BoundaryFacadeOn) { const gate = await v7KnowledgeSink(c, 'knowledge_retention_set', `knowledge-retention:${c.req.param('id')}:${v7SinkBodySha256(body).slice(0, 24)}`, scope, { route: 'POST /api/v1/knowledge/:id/retention', recordId: c.req.param('id'), bodySha256: v7SinkBodySha256(body) }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       return c.json(setKnowledgeRetention(db, {
         recordId: c.req.param('id'), projectId: scope.projectId,
@@ -10421,7 +10423,7 @@ export function createApp({
   app.post('/api/v1/knowledge/retention/apply', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
-    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    if (scope.error) return c.json({ error: scope.error }, scope.status); if (v7BoundaryFacadeOn) { const gate = await v7KnowledgeSink(c, 'knowledge_retention_apply', `knowledge-retention-apply:${scope.projectId}:${body.dryRun === true ? 'dry' : 'apply'}`, scope, { route: 'POST /api/v1/knowledge/retention/apply', projectId: scope.projectId, dryRun: body.dryRun === true }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       return c.json({ projectId: scope.projectId, ...applyRetention(db, { projectId: scope.projectId, dryRun: body.dryRun === true }) });
     } catch (err) { return knowledgeError(c, err); }
@@ -11110,7 +11112,7 @@ export function createApp({
     return c.json({ installed });
   });
 
-  app.post('/api/v1/models/sync-local', async (c) => {
+  app.post('/api/v1/models/sync-local', async (c) => { if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_sync_local', operationKey: 'model-sync-local', classification: 'internal', destination: { id: 'local:model-runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/models/sync-local' } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     if (!ollamaRuntime) return runtimeUnavailable(c);
     try { return c.json(await modelMarketplace.syncInstalled()); }
     catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
@@ -11162,7 +11164,7 @@ export function createApp({
 
   // Manual "Refresh / Auto-detect": re-reads Ollama's installed list, upserts
   // newly found rows, preserves disabled, then returns the fresh settings view.
-  app.post('/api/v1/settings/models/sync', async (c) => {
+  app.post('/api/v1/settings/models/sync', async (c) => { if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_sync_local', operationKey: 'settings-model-sync', classification: 'internal', destination: { id: 'local:model-runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/settings/models/sync' } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     if (!ollamaRuntime) return runtimeUnavailable(c);
     try {
       const sync = await modelMarketplace.syncInstalled();
@@ -11174,7 +11176,7 @@ export function createApp({
   // the injected spawn seam; the returned jobId is polled on the existing
   // GET /api/v1/models/install/:jobId route. Non-allowlisted names never spawn.
   app.post('/api/v1/settings/models/install', async (c) => {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req.json().catch(() => ({})); if (v7BoundaryFacadeOn) { const modelName = String(body?.name ?? body?.identifier ?? '').trim(); const gate = await v7SinkGate(c, { kind: 'model_install', operationKey: `settings-model-install:${modelName}`, classification: 'internal', destination: v7ModelRegistryDestination('ollama', 'https://registry.ollama.ai'), remote: true, channel: 'tool_call', sourceKind: 'telemetry', sourceType: 'system', details: { version: 1, route: 'POST /api/v1/settings/models/install', name: modelName } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const job = modelMarketplace.installModel(body.name ?? body.identifier);
       if (job.status === 'failed') return c.json({ error: job.error, code: 'models/install-failed', jobId: job.id, job }, 400);
@@ -11189,7 +11191,7 @@ export function createApp({
   // disabled, disabled → active. The handler re-checks the live installed list,
   // so unknown/fake/not-installed models are refused. A successful disable
   // immediately makes the existing invocation checks reject the model id.
-  app.post('/api/v1/settings/models/:name/toggle', async (c) => {
+  app.post('/api/v1/settings/models/:name/toggle', async (c) => { if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_toggle', operationKey: `model-toggle:${c.req.param('name')}`, classification: 'internal', destination: { id: 'local:model-runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/settings/models/:name/toggle', name: c.req.param('name') } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     let name = c.req.param('name');
     try { name = decodeURIComponent(name); } catch { /* keep the raw param and let validation refuse it */ }
     try { return c.json(await modelMarketplace.toggleInstalled(name)); }

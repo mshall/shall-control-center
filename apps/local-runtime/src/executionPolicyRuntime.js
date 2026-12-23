@@ -39,6 +39,7 @@ import {
   computeOperationDigest,
   executionStableStringify,
   EXECUTION_ACTIONS,
+  EXECUTION_APPROVAL_REQUIREMENT_CODES,
   EXECUTION_CLASSIFICATION_RANK,
   EXECUTION_POLICY_DECISION_SCHEMA,
   ExecutionPolicyError,
@@ -49,6 +50,14 @@ export const V7_EXECUTION_POLICY_STATE_KEY = 'v7.executionPolicy.state.v1';
 export const V7_EXECUTION_POLICY_STATE_SCHEMA = 'shall.v7.executionPolicyRuntime.state.v1';
 export const V7_EXECUTION_POLICY_STATE_VERSION = 1;
 export const V7_EXECUTION_POLICY_STATUS_SCHEMA = 'shall.v7.executionPolicyRuntime.status.v1';
+// V7.1 P0-03 SW-355 — the ONE explicit bootstrap policy scope. It exists only
+// so the first local workspace/project can be created behind the facade on a
+// fresh database (zero projects): no project row exists yet to scope policy.
+export const V7_BOOTSTRAP_POLICY_SCOPE = 'bootstrap';
+export const V7_BOOTSTRAP_POLICY_KINDS = Object.freeze({
+  workspace_create: 'local:workspace',
+  project_create: 'local:project',
+});
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const sha256Hex = (text) => createHash('sha256').update(String(text), 'utf8').digest('hex');
@@ -1144,6 +1153,304 @@ export function createV7ExecutionPolicyRuntime({
     });
   }
 
+  /* ------------------------------------------------------------------ */
+  /* V7.1 P0-03 SW-355 — explicit bootstrap scope (first workspace/project)  */
+  /* ------------------------------------------------------------------ */
+  //
+  // On a fresh database there is no project row yet, so the ordinary prompt
+  // operation cannot be scoped (it would deny `project_missing`). The bootstrap
+  // scope is an EXPLICIT, fail-closed exception the sink gate must request and
+  // that the route only requests while the instance has zero projects:
+  //   * only workspace_create / project_create;
+  //   * only while `projects` is empty;
+  //   * only the server-bound instance owner (userId === ownerUserId);
+  //   * only classification 'internal', the kind's own local destination,
+  //     cost included 0, unattended false, and a workspace anchor owned by the
+  //     owner account;
+  //   * no fake project id: projectId stays null everywhere.
+  //
+  // It reuses the pure `evaluateExecution` decision core for every fact it
+  // still has (principal, owner membership, device, classification/destination,
+  // cost, claims, policy rules, exact-digest approval validation) and removes
+  // ONLY the single reason that structurally cannot exist pre-bootstrap
+  // (`project_missing`). Any other deny reason is kept. A bootstrap approval
+  // binds the exact bootstrap operation digest with projectId null and is
+  // consumed once at this final side_effect phase.
+
+  function bootstrapDenyResult(code, message, facts = {}) {
+    const reasons = [{ code, message }];
+    const pd = {
+      schema: EXECUTION_POLICY_DECISION_SCHEMA,
+      decision: 'deny',
+      allowed: false,
+      code,
+      reasons,
+      obligations: [],
+      evaluatedAt: null,
+      boundary: 'api',
+      action: 'execute',
+      category: null,
+      principalId: facts.userId ?? null,
+      accountId: facts.accountId ?? null,
+      workspaceId: facts.workspaceId ?? null,
+      projectId: null,
+      operationId: facts.operationId ?? null,
+      operationRevision: facts.revision ?? 1,
+      operationDigest: null,
+      classification: facts.classification ?? 'internal',
+      destinationId: isRecord(facts.destination) ? (facts.destination.id ?? null) : null,
+      destinationLocality: isRecord(facts.destination) ? (facts.destination.locality ?? null) : null,
+      costBasis: 'included',
+      costAmountMinor: 0,
+      costCeilingMinor: null,
+      unattended: false,
+      grantId: null,
+      grantExpiresAt: null,
+      approvalId: null,
+      approvalExpiresAt: null,
+      toolId: null,
+    };
+    return {
+      active: true,
+      phase: 'side_effect',
+      boundary: 'api',
+      allowed: false,
+      decision: 'deny',
+      code,
+      reasons,
+      approvalRequired: false,
+      approvalConsumed: false,
+      grantId: null,
+      operation: facts.operationId
+        ? { id: facts.operationId, revision: facts.revision ?? 1, details: facts.details ?? {}, digest: null, action: 'execute' }
+        : null,
+      classification: facts.classification ?? 'internal',
+      destination: isRecord(facts.destination) ? facts.destination : null,
+      publicDecision: pd,
+      bootstrap: { scope: V7_BOOTSTRAP_POLICY_SCOPE, kind: facts.kind ?? null },
+    };
+  }
+
+  /**
+   * Explicit bootstrap policy evaluation. Callers (the boundary sink gate) must
+   * have checked their own fail-closed preconditions; this adapter re-checks
+   * the complete bootstrap contract from live DB facts regardless.
+   */
+  function evaluateBootstrapOperation(args = {}) {
+    const input = isRecord(args) ? args : {};
+    const kind = typeof input.kind === 'string' ? input.kind : null;
+    const workspaceId = typeof input.workspaceId === 'string' && input.workspaceId ? input.workspaceId : null;
+    const operationId = typeof input.operationId === 'string' && input.operationId ? input.operationId : null;
+    const revision = Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1;
+    const classification = typeof input.classification === 'string' ? input.classification : 'internal';
+    const destination = isRecord(input.destination) ? input.destination : null;
+    const hasDetails = Object.prototype.hasOwnProperty.call(input, 'details');
+    const details = hasDetails ? input.details : undefined;
+    const userId = typeof input.userId === 'string' && input.userId ? input.userId : ownerUserId;
+    const deviceKind = input.deviceKind === 'local-instance' ? 'local-instance' : 'session';
+    const sessionId = typeof input.sessionId === 'string' && input.sessionId ? input.sessionId : null;
+    const facts = { kind, workspaceId, operationId, revision, classification, destination, details, userId };
+    const deny = (code, message, extra = {}) => bootstrapDenyResult(code, message, { ...facts, ...extra });
+
+    if (!Object.prototype.hasOwnProperty.call(V7_BOOTSTRAP_POLICY_KINDS, kind ?? '')) {
+      return deny('bootstrap_kind_denied', 'bootstrap scope applies only to the first local workspace or project creation');
+    }
+    if (!workspaceId) return deny('bootstrap_workspace_required', 'bootstrap scope requires a workspace scope anchor');
+    if (userId !== ownerUserId) return deny('bootstrap_owner_required', 'bootstrap scope is restricted to the server-bound instance owner');
+    if (classification !== 'internal') {
+      return deny('bootstrap_classification_denied', 'bootstrap scope only permits the internal classification');
+    }
+    if (!destination || destination.locality !== 'local' || destination.id !== V7_BOOTSTRAP_POLICY_KINDS[kind]
+      || destination.providerId !== undefined || destination.maxClassification !== undefined) {
+      return deny('bootstrap_destination_denied', 'bootstrap scope only permits its own local destination');
+    }
+    if (!operationId || !hasDetails) {
+      return deny('bootstrap_operation_required', 'bootstrap scope requires an explicit operation key and details');
+    }
+    let open = false;
+    try { open = Number(db.prepare('SELECT COUNT(*) AS c FROM projects').get()?.c ?? 0) === 0; } catch { open = false; }
+    if (!open) {
+      return deny('bootstrap_closed', 'bootstrap scope is closed once any project exists; normal project scope applies');
+    }
+    if (!workspaceInOwnerScope(workspaceId)) {
+      return deny('bootstrap_workspace_foreign', 'the bootstrap workspace anchor does not belong to the instance owner');
+    }
+
+    const read = readRaw();
+    if (read.corrupt) {
+      return deny('execution_policy/state_corrupt', 'the persisted execution policy state failed integrity validation; fail closed');
+    }
+    const state = read.doc?.pure ?? freshPure();
+    const atMs = nowMs();
+    const atIso = new Date(atMs).toISOString();
+    const account = accountForUser(userId);
+    const accountId = account?.accountId ?? null;
+    if (!account || !accountId) {
+      return deny('bootstrap_owner_account_unavailable', 'the server-bound instance owner account is unavailable');
+    }
+    const principal = {
+      id: userId,
+      accountId,
+      identityVerified: !authOn()
+        ? userId === ownerUserId
+        : Boolean(db.prepare('SELECT 1 AS ok FROM shall_account_identities WHERE account_id = ? AND verified_at IS NOT NULL LIMIT 1').get(accountId)),
+      accountStatus: account.accountStatus === 'active' && account.user?.status === 'active' ? 'active' : String(account.accountStatus ?? 'missing'),
+      accountRoles: account.accountRoles,
+    };
+    let device = null;
+    if (deviceKind === 'local-instance') {
+      if (!authOn() && userId === ownerUserId && accountId) device = localInstanceDevice(accountId);
+    } else if (sessionId && accountId) {
+      device = sessionDevice(accountId, sessionId);
+      if (device && device.accountId !== accountId) device = null;
+    }
+    // The bootstrap workspace's real membership role for the server owner
+    // (never invented: a workspace-level role is mapped from the live
+    // membership row, and an unknown/absent role fails closed in the core).
+    let organizationId = null;
+    try { organizationId = db.prepare('SELECT org_id FROM workspaces WHERE id = ?').get(workspaceId)?.org_id ?? null; } catch { organizationId = null; }
+    const memberRole = (account.memberships ?? [])
+      .filter((row) => row.organization_id === organizationId && row.status === 'active' && !row.revoked_at)
+      .map((row) => ORG_ROLE_TO_EXECUTION_ROLE[row.role])
+      .find(Boolean) ?? null;
+    const membership = {
+      accountId,
+      workspaceId,
+      projectId: null,
+      status: 'active',
+      ...(memberRole ? { role: memberRole } : {}),
+    };
+    let digest = null;
+    try {
+      digest = computeOperationDigest({ action: 'execute', accountId, workspaceId, projectId: null, operationId, revision, details });
+    } catch { digest = null; }
+    let approvalId = null;
+    if (digest) {
+      approvalId = selectApprovalId(state, { accountId, workspaceId, projectId: null, digest, revision, now: atMs });
+    }
+    const resourceKey = `bootstrap-run:${workspaceId}`;
+    const expiresAt = new Date(atMs + 5 * 60 * 1000).toISOString();
+    const request = {
+      now: atIso,
+      boundary: 'api',
+      principal,
+      workspaceId,
+      projectId: null,
+      membership,
+      ...(device ? { device } : {}),
+      action: 'execute',
+      operation: { id: operationId, revision, details },
+      dataClassification: classification,
+      destination,
+      cost: { basis: 'included', amountMinor: 0 },
+      resourceClaims: {
+        required: [resourceKey],
+        held: [{ resourceKey, operationId, accountId, workspaceId, expiresAt }],
+      },
+      unattended: false,
+      ...(approvalId ? { approval: approvalId } : {}),
+    };
+    let evaluated;
+    try {
+      evaluated = evaluateExecution(state, request);
+    } catch (error) {
+      const code = error instanceof ExecutionPolicyError ? (error.code ?? 'invalid_request') : 'execution_policy/evaluation_failed';
+      return deny(code, error?.message ?? 'execution policy evaluation failed', { accountId });
+    }
+
+    // The ONLY waiver: the pure core requires a project for state-changing
+    // actions. Everything else (policy deny / requires_approval, approval
+    // digest/scope/expiry, principal, membership, device, classification,
+    // destination, cost, claims, unattended) is kept exactly as decided.
+    const allReasons = Array.isArray(evaluated.reasons) ? evaluated.reasons : [];
+    const excluded = allReasons.filter((entry) => entry?.code === 'project_missing');
+    const remaining = allReasons.filter((entry) => entry?.code !== 'project_missing');
+    const approvalCodes = new Set(EXECUTION_APPROVAL_REQUIREMENT_CODES);
+    const blocking = remaining.filter((entry) => !approvalCodes.has(entry.code));
+    let decisionName = 'allow';
+    let code = 'allow';
+    if (remaining.length > 0) {
+      if (blocking.length > 0) { decisionName = 'deny'; code = blocking[0].code; }
+      else { decisionName = 'requires_approval'; code = remaining[0].code; }
+    }
+    const obligations = [];
+    if (decisionName === 'allow') {
+      obligations.push({ type: 'revalidate_before_side_effect' });
+      if (evaluated.approvalId) {
+        obligations.push({
+          type: 'bind_approval',
+          approvalId: evaluated.approvalId,
+          accountId,
+          operationDigest: evaluated.operationDigest ?? digest,
+          operationRevision: evaluated.operationRevision ?? revision,
+          expiresAt: evaluated.approvalExpiresAt ?? null,
+        });
+        obligations.push({ type: 'consume_approval', approvalId: evaluated.approvalId });
+      }
+    } else if (decisionName === 'requires_approval') {
+      obligations.push({
+        type: 'obtain_approval',
+        approvalBinding: {
+          accountId,
+          workspaceId,
+          projectId: null,
+          operationDigest: evaluated.operationDigest ?? digest,
+          operationRevision: evaluated.operationRevision ?? revision,
+        },
+      });
+      obligations.push({ type: 'revalidate_before_side_effect' });
+    }
+    let rebuilt = { ...evaluated, decision: decisionName, allowed: decisionName === 'allow', code, reasons: remaining, obligations };
+    let approvalConsumed = false;
+    if (rebuilt.allowed === true && evaluated.approvalId) {
+      try {
+        const next = consumeApproval(state, {
+          approvalId: evaluated.approvalId,
+          operationDigest: evaluated.operationDigest ?? digest,
+          operationRevision: evaluated.operationRevision ?? revision,
+          at: atIso,
+        });
+        const doc = read.doc ?? freshDoc();
+        saveDoc({ ...doc, pure: next });
+        approvalConsumed = true;
+      } catch (error) {
+        const failCode = error instanceof ExecutionPolicyError ? (error.code ?? 'approval_consume_failed') : 'execution_policy/approval_consume_failed';
+        rebuilt = {
+          ...rebuilt,
+          decision: 'deny',
+          allowed: false,
+          code: failCode,
+          reasons: [{ code: failCode, message: error?.message ?? 'the approval could not be consumed; dispatch blocked' }],
+          obligations: [],
+        };
+      }
+    }
+    return {
+      active: true,
+      phase: 'side_effect',
+      boundary: 'api',
+      allowed: rebuilt.allowed === true,
+      decision: rebuilt.decision,
+      code: rebuilt.code,
+      reasons: rebuilt.reasons,
+      approvalRequired: rebuilt.decision === 'requires_approval',
+      approvalConsumed,
+      grantId: rebuilt.grantId ?? null,
+      operation: {
+        id: operationId,
+        revision,
+        details,
+        digest: rebuilt.operationDigest ?? digest ?? null,
+        action: 'execute',
+      },
+      classification,
+      destination,
+      publicDecision: publicDecision(rebuilt),
+      bootstrap: { scope: V7_BOOTSTRAP_POLICY_SCOPE, kind },
+      ...(excluded.length > 0 ? { bootstrapWaivedReasons: ['project_missing'] } : {}),
+    };
+  }
+
   return {
     isEnforced,
     status,
@@ -1158,6 +1465,7 @@ export function createV7ExecutionPolicyRuntime({
     reset,
     evaluatePromptAdmission,
     evaluatePromptDispatch,
+    evaluateBootstrapOperation,
     resolvePromptClassification: resolveClassification,
     // exported seams for tests/diagnostics (never a route)
     _readRaw: readRaw,

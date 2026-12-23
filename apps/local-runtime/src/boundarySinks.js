@@ -43,6 +43,16 @@ const SAFE_KIND_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const sha256Hex = (value) => createHash('sha256').update(String(value ?? ''), 'utf8').digest('hex');
 
+// V7.1 P0-03 SW-355 — the ONE explicit, fail-closed bootstrap scope. It is
+// valid only for these two kinds, only while the instance has zero projects,
+// only for an internal operation on its own local destination, and only for
+// the server-bound instance owner. Any other scope value is denied.
+export const BOUNDARY_SINK_BOOTSTRAP_SCOPE = 'bootstrap';
+export const BOUNDARY_SINK_BOOTSTRAP_KINDS = Object.freeze({
+  workspace_create: 'local:workspace',
+  project_create: 'local:project',
+});
+
 /** Canonical JSON (sorted keys) — the exact bytes the operation digest binds. */
 function canonicalJson(value) {
   if (value === undefined) return 'null';
@@ -92,6 +102,16 @@ export function createBoundarySinkGate({
     return on === true && Boolean(boundary) && typeof boundary.authorizePromptSideEffect === 'function';
   }
 
+  /**
+   * SW-355: the explicit bootstrap scope is open ONLY while the instance has
+   * zero projects. Any unreadable project table fails closed (false).
+   */
+  function isBootstrapOpen() {
+    try {
+      return Number(db.prepare('SELECT COUNT(*) AS c FROM projects').get()?.c ?? 0) === 0;
+    } catch { return false; }
+  }
+
   function nowMs() {
     try {
       const value = typeof now === 'function' ? now() : now;
@@ -123,6 +143,16 @@ export function createBoundarySinkGate({
     const classificationInput = typeof input.classification === 'string' && input.classification
       ? input.classification : 'internal';
     const destination = normalizeDestination(input.destination) ?? localDestination('runtime');
+    // V7.1 P0-03 SW-355: explicit scope. Absent = the normal project-scoped
+    // evaluation. 'bootstrap' = the narrowly scoped first-creation path below.
+    // Anything else is denied (fail closed) without evaluating policy.
+    const requestedScope = input.scope;
+    let scope = null;
+    let invalidScope = false;
+    if (requestedScope !== undefined && requestedScope !== null) {
+      if (requestedScope === BOUNDARY_SINK_BOOTSTRAP_SCOPE) scope = BOUNDARY_SINK_BOOTSTRAP_SCOPE;
+      else invalidScope = true;
+    }
 
     // ---- auth-derived principal / device (never caller-supplied in a body) ----
     const authContext = isRecord(input.authContext) ? input.authContext : null;
@@ -141,19 +171,28 @@ export function createBoundarySinkGate({
     let projectId = typeof input.projectId === 'string' && input.projectId ? input.projectId : null;
     let workspaceId = typeof input.workspaceId === 'string' && input.workspaceId ? input.workspaceId : null;
     let projectRow = null;
-    try {
-      if (projectId) {
-        projectRow = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(projectId) ?? null;
-      }
-      if (!projectRow) {
-        const ws = workspaceId ?? defaultWorkspaceId;
-        if (ws) {
-          projectRow = db.prepare('SELECT id, workspace_id FROM projects WHERE workspace_id = ? ORDER BY created_at ASC, id ASC LIMIT 1').get(ws) ?? null;
-          if (!workspaceId) workspaceId = ws;
+    if (scope !== BOUNDARY_SINK_BOOTSTRAP_SCOPE) {
+      try {
+        if (projectId) {
+          projectRow = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(projectId) ?? null;
         }
-      }
-    } catch { projectRow = null; }
-    const evaluationProjectId = projectId ?? projectRow?.id ?? null;
+        if (!projectId) {
+          const ws = workspaceId ?? defaultWorkspaceId;
+          if (ws) {
+            projectRow = db.prepare('SELECT id, workspace_id FROM projects WHERE workspace_id = ? ORDER BY created_at ASC, id ASC LIMIT 1').get(ws) ?? null;
+            if (!workspaceId) workspaceId = ws;
+          }
+          // SW-355: once ANY project exists, normal project scope applies even
+          // if the resolved/default workspace has none. Anchor to the first
+          // real project row (never a synthetic id); no project at all stays
+          // project_missing / the explicit bootstrap scope is the only allow.
+          if (!projectRow) {
+            projectRow = db.prepare('SELECT id, workspace_id FROM projects ORDER BY created_at ASC, id ASC LIMIT 1').get() ?? null;
+          }
+        }
+      } catch { projectRow = null; }
+    }
+    const evaluationProjectId = scope === BOUNDARY_SINK_BOOTSTRAP_SCOPE ? null : (projectId ?? projectRow?.id ?? null);
     if (projectRow && !input.workspaceId) workspaceId = projectRow.workspace_id;
 
     // ---- normalised, immutable operation descriptor --------------------------
@@ -211,21 +250,80 @@ export function createBoundarySinkGate({
       };
     }
 
+    // V7.1 P0-03 SW-355: explicit bootstrap contract. Every check fails closed
+    // BEFORE any policy allow and before the effect. The bootstrap scope is
+    // the only path that evaluates without a project row.
+    function bootstrapDenial() {
+      if (!Object.prototype.hasOwnProperty.call(BOUNDARY_SINK_BOOTSTRAP_KINDS, kind ?? '')) {
+        return denyFromInput('execution_boundary/bootstrap_kind_denied', 'bootstrap scope applies only to the first local workspace or project creation');
+      }
+      if (!isBootstrapOpen()) {
+        return denyFromInput('execution_boundary/bootstrap_closed', 'bootstrap scope is closed once any project exists; normal project scope applies');
+      }
+      if (input.classification !== 'internal') {
+        return denyFromInput('execution_boundary/bootstrap_classification_denied', 'bootstrap scope only permits the explicit internal classification');
+      }
+      if (input.remote === true || !isRecord(input.destination) || destination.locality !== 'local'
+        || destination.id !== BOUNDARY_SINK_BOOTSTRAP_KINDS[kind ?? '']) {
+        return denyFromInput('execution_boundary/bootstrap_destination_denied', 'bootstrap scope only permits its explicit local destination');
+      }
+      if (typeof ownerUserId !== 'string' || !ownerUserId) {
+        return denyFromInput('execution_boundary/bootstrap_owner_unavailable', 'the server-bound instance owner is unavailable');
+      }
+      if (authContext && (!isRecord(authContext.principal) || typeof authContext.principal.userId !== 'string'
+        || authContext.principal.userId !== ownerUserId)) {
+        return denyFromInput('execution_boundary/bootstrap_owner_required', 'bootstrap scope is restricted to the server-bound instance owner');
+      }
+      if (!(workspaceId ?? defaultWorkspaceId)) {
+        return denyFromInput('execution_boundary/bootstrap_workspace_required', 'bootstrap scope requires a workspace scope anchor');
+      }
+      return null;
+    }
+
+    const claimResourceKey = scope === BOUNDARY_SINK_BOOTSTRAP_SCOPE ? `bootstrap-run:${rowId}` : `prompt-run:${rowId}`;
     let result;
-    if (!kind) {
+    if (invalidScope) {
+      result = denyFromInput('execution_boundary/scope_unknown', 'the requested boundary scope is not supported');
+    } else if (!kind) {
       result = denyFromInput('execution_boundary/sink_invalid_kind', 'the boundary sink kind is missing or invalid');
     } else if (!operationKey) {
       result = denyFromInput('execution_boundary/sink_operation_required', 'the boundary sink requires an immutable operation key');
     } else {
       let combined = null;
       let evaluationError = null;
-      try {
-        combined = boundary.authorizePromptSideEffect(row, destination);
-      } catch (error) {
-        evaluationError = error;
-        combined = null;
+      let bootstrapDenied = null;
+      if (scope === BOUNDARY_SINK_BOOTSTRAP_SCOPE) {
+        bootstrapDenied = bootstrapDenial();
+        if (!bootstrapDenied && typeof boundary.authorizeBootstrapSideEffect !== 'function') {
+          bootstrapDenied = denyFromInput('execution_boundary/bootstrap_unsupported', 'the execution boundary facade does not support an explicit bootstrap scope');
+        }
       }
-      if (!combined || combined.allowed !== true) {
+      if (!bootstrapDenied) {
+        try {
+          if (scope === BOUNDARY_SINK_BOOTSTRAP_SCOPE) {
+            combined = boundary.authorizeBootstrapSideEffect({
+              kind,
+              operationId: `prompt-run:${rowId}`,
+              revision: 1,
+              details: { ...details, scope: BOUNDARY_SINK_BOOTSTRAP_SCOPE, workspaceId: workspaceId ?? defaultWorkspaceId, bootstrap: true },
+              workspaceId: workspaceId ?? defaultWorkspaceId,
+              classification: 'internal',
+              destination,
+              userId,
+              sessionId: device && device.kind === 'session' ? device.sessionId : null,
+              deviceKind: device && device.kind ? device.kind : 'local-instance',
+            });
+          } else {
+            combined = boundary.authorizePromptSideEffect(row, destination);
+          }
+        } catch (error) {
+          evaluationError = error;
+          combined = null;
+        }
+      }
+      if (bootstrapDenied) {
+        result = bootstrapDenied;
+      } else if (!combined || combined.allowed !== true) {
         const code = combined?.code ?? evaluationError?.code ?? 'execution_policy/evaluation_failed';
         const message = combined?.reasons?.[0]?.message ?? evaluationError?.message ?? 'the execution boundary denied this operation';
         const pd = isRecord(combined?.publicDecision) ? combined.publicDecision : {};
@@ -246,9 +344,9 @@ export function createBoundarySinkGate({
             ceilingMinor: pd.costCeilingMinor ?? null,
           },
           claims: {
-            required: [`prompt-run:${rowId}`],
+            required: [claimResourceKey],
             held: [{
-              resourceKey: `prompt-run:${rowId}`,
+              resourceKey: claimResourceKey,
               operationId: `prompt-run:${rowId}`,
               accountId: pd.accountId ?? null,
               workspaceId: pd.workspaceId ?? null,
@@ -299,9 +397,9 @@ export function createBoundarySinkGate({
             ceilingMinor: pd.costCeilingMinor ?? null,
           },
           claims: {
-            required: [`prompt-run:${rowId}`],
+            required: [claimResourceKey],
             held: [{
-              resourceKey: `prompt-run:${rowId}`,
+              resourceKey: claimResourceKey,
               operationId,
               accountId: pd.accountId ?? null,
               workspaceId: pd.workspaceId ?? null,
@@ -373,6 +471,12 @@ export function createBoundarySinkGate({
       }
     }
 
+    if (!isRecord(result)) result = denyFromInput('execution_boundary/result_invalid', 'the boundary produced no decision');
+    result = {
+      ...result,
+      scope: scope === BOUNDARY_SINK_BOOTSTRAP_SCOPE ? 'bootstrap' : (invalidScope ? 'invalid' : 'project'),
+    };
+
     // ---- visible, content-free audit row for EVERY decision ------------------
     const auditOk = appendAudit(result, { atIso, userId, evaluationProjectId, detailsSha256, operationKey, details });
     if (!auditOk && result.allowed === true) {
@@ -395,6 +499,7 @@ export function createBoundarySinkGate({
         ? { id: result.destination.id ?? null, locality: result.destination.locality ?? null } : null;
       const payload = {
         schema: BOUNDARY_SINK_SCHEMA,
+        scope: result.scope ?? null,
         kind: result.kind ?? null,
         decision: result.decision ?? 'deny',
         allowed: result.allowed === true,
@@ -435,7 +540,7 @@ export function createBoundarySinkGate({
     } catch { return false; }
   }
 
-  return { isEnforced, gate, localDestination };
+  return { isEnforced, gate, localDestination, isBootstrapOpen };
 }
 
 /** Content hash used to bind an owner-issued request body without storing it. */
@@ -459,6 +564,7 @@ export function boundarySinkBlockedResponse(c, gate) {
     executionBoundary: {
       schema: gate?.schema ?? BOUNDARY_SINK_SCHEMA,
       kind: gate?.kind ?? null,
+      scope: gate?.scope ?? null,
       decision: gate?.decision ?? 'deny',
       allowed: false,
       boundary: gate?.boundary ?? null,

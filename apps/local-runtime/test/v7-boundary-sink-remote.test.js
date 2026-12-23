@@ -61,7 +61,7 @@ const SHARE_KINDS = ['share_create', 'share_revoke'];
 const DEVICE_KINDS = ['device_pairing_token_create', 'device_enroll', 'device_revoke'];
 const TOKEN_KINDS = ['remote_session_revoke_all', 'compute_node_token_rotate'];
 const WORKSPACE_KINDS = ['workspace_create', 'workspace_update', 'workspace_set_default', 'workspace_archive', 'workspace_restore', 'workspace_delete'];
-const PROJECT_KINDS = ['project_workspace_move', 'project_team_apply', 'project_delete'];
+const PROJECT_KINDS = ['project_create', 'project_workspace_move', 'project_team_apply', 'project_delete'];
 const SCHEDULE_KINDS = ['schedule_create', 'schedule_update', 'schedule_pause', 'schedule_resume', 'schedule_skip', 'schedule_delete'];
 const ALL_KINDS = [...REMOTE_KINDS, ...SHARE_KINDS, ...DEVICE_KINDS, ...TOKEN_KINDS, ...WORKSPACE_KINDS, ...PROJECT_KINDS, ...SCHEDULE_KINDS];
 
@@ -300,7 +300,7 @@ test('V7.1 remote boundary sinks: flag OFF leaves remote-control, share, device,
 // 2. Flag ON allowed: one allow audit per new kind with the normalised
 //    operation facts, and every effect still happens.
 // ===========================================================================
-test('V7.1 remote boundary sinks: flag ON allowed paths cover all 30 new kinds with content-free allow audits', async () => {
+test('V7.1 remote boundary sinks: flag ON allowed paths cover all 31 new kinds with content-free allow audits', async () => {
   await withHarness({ facade: true }, async (h) => {
     const projectId = await createProject(h, 'W346 ON project');
 
