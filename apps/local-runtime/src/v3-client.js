@@ -31,9 +31,51 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const STATUS = {
   in_progress: { label: 'In Progress' }, done: { label: 'Done' }, blocked: { label: 'Blocked' },
-  pending: { label: 'Pending' }, action_required: { label: 'Action Required From Me' },
+  pending: { label: 'Pending' }, action_required: { label: 'Needs action' },
 };
 const RAW_STATUS = { queued: 'Queued', waiting: 'Waiting', running: 'Running', completed: 'Completed', failed: 'Failed', blocked: 'Blocked', cancelled: 'Cancelled', scheduled: 'Scheduled' };
+// SW-406 (W387-F2): the frozen DESIGN_TOKENS status contract, mirrored in the DOM.
+// The CSS class stays st-<category> (existing callers), but every badge carries the
+// canonical token key in data-status and a real element icon (data-icon) so the
+// non-colour cue is a per-state icon, not the old shared ::before dot.
+const STATUS_TOKEN_KEY = {
+  in_progress: 'in_progress', done: 'done', blocked: 'blocked', pending: 'pending',
+  action_required: 'needs_action', needs_action: 'needs_action', paused: 'paused',
+  failed: 'failed', cancelled: 'cancelled', verifying: 'verifying',
+};
+const STATUS_ICON = {
+  in_progress: 'progress', done: 'check', blocked: 'block', pending: 'clock',
+  needs_action: 'alert', paused: 'pause', failed: 'cross', cancelled: 'cancel', verifying: 'verify',
+};
+function statusIconHtml(tokenKey) {
+  return `<span class="status-icon" data-icon="${STATUS_ICON[tokenKey] || 'clock'}" aria-hidden="true"></span>`;
+}
+// Idempotently decorate every .status element (including inline template badges) with
+// its per-state element icon. Safe to run after any re-render/poll.
+function syncStatusBadges(root = document) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  for (const el of root.querySelectorAll('.status')) {
+    if (el.querySelector('.status-icon')) continue;
+    let tokenKey = null;
+    for (const cls of el.classList) {
+      if (cls.startsWith('st-') && STATUS_TOKEN_KEY[cls.slice(3)]) { tokenKey = STATUS_TOKEN_KEY[cls.slice(3)]; break; }
+    }
+    if (!tokenKey) continue;
+    el.setAttribute('data-status', tokenKey);
+    el.insertAdjacentHTML('afterbegin', statusIconHtml(tokenKey));
+  }
+}
+let statusBadgeObserverBound = false;
+function ensureStatusBadges() {
+  if (typeof document === 'undefined' || !document.body) return;
+  try { syncStatusBadges(document); } catch { /* best effort */ }
+  if (typeof MutationObserver === 'undefined' || statusBadgeObserverBound) return;
+  statusBadgeObserverBound = true;
+  // Views replace innerHTML wholesale (queue/sidebar polls, settings); the observer
+  // gives new badges their icon in the same microtask checkpoint, with no timer.
+  const observer = new MutationObserver(() => { try { syncStatusBadges(document); } catch { /* best effort */ } });
+  observer.observe(document.body, { childList: true, subtree: true });
+}
 const VIEW_META = {
   home: ['Home', 'What changed, what is running and what needs you'],
   chat: ['Chat', 'Think, delegate and verify in one calm workspace'],
@@ -345,7 +387,8 @@ function categoryOf(status, openActions = 0) {
 }
 function statusBadge(category, raw) {
   const label = category === 'cancelled' ? (RAW_STATUS[raw] || 'Cancelled') : (STATUS[category]?.label ?? RAW_STATUS[raw] ?? raw ?? 'Pending');
-  return `<span class="status st-${esc(category)}" title="${esc(RAW_STATUS[raw] ?? raw ?? '')}">${esc(label)}</span>`;
+  const tokenKey = STATUS_TOKEN_KEY[category] || null;
+  return `<span class="status st-${esc(category)}"${tokenKey ? ` data-status="${tokenKey}"` : ''} title="${esc(RAW_STATUS[raw] ?? raw ?? '')}">${tokenKey ? statusIconHtml(tokenKey) : ''}${esc(label)}</span>`;
 }
 function rawBadge(raw) { return statusBadge(categoryOf(raw), raw); }
 function fmtTime(iso) {
@@ -2268,7 +2311,7 @@ async function loadHome() {
     <div class="view-title-row"><div><h2>Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}</h2><p>${esc(data.headline)}</p></div>
       <div class="row"><button class="btn small ${state.homePeriod === 'today' ? 'primary' : ''}" data-briefing-period="today">Today</button><button class="btn small ${state.homePeriod === 'week' ? 'primary' : ''}" data-briefing-period="week">This week</button><button class="btn small ${state.homePeriod === 'all' ? 'primary' : ''}" data-briefing-period="all">All time</button></div></div>
     <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
-      ${countCard('Done', data.counts.done, 'done')}${countCard('In Progress', data.counts.inProgress, 'in_progress')}${countCard('Blocked', data.counts.blocked, 'blocked')}${countCard('Pending', data.counts.pending, 'pending')}${countCard('Action Required From Me', data.counts.openActions, 'action_required')}
+      ${countCard('Done', data.counts.done, 'done')}${countCard('In Progress', data.counts.inProgress, 'in_progress')}${countCard('Blocked', data.counts.blocked, 'blocked')}${countCard('Pending', data.counts.pending, 'pending')}${countCard('Needs action', data.counts.openActions, 'action_required')}
     </div>
     <div class="setting-grid" style="margin-top:12px;">
       <div class="card"><h3 style="margin-top:0;font:600 17px/1.25 Georgia, serif;">Waiting for you</h3>${actions}</div>
@@ -2544,7 +2587,11 @@ function queueOrderedItems() {
 const QUEUE_STATUS_CATEGORY = { running: 'in_progress', queued: 'pending', waiting: 'pending' };
 function queueStatusBadge(status) {
   const cat = QUEUE_STATUS_CATEGORY[status] || 'pending';
-  return `<span class="status st-${cat}" data-queue-status="${esc(status)}">${esc(RAW_STATUS[status] || status)}</span>`;
+  const tokenKey = STATUS_TOKEN_KEY[cat] || 'pending';
+  // Visible label follows STATUS_SEMANTICS ("In Progress" / "Pending"); the raw queue
+  // status stays on data-queue-status + title so queued/waiting/running are still known.
+  const label = STATUS[cat]?.label ?? RAW_STATUS[status] ?? status;
+  return `<span class="status st-${cat}" data-status="${tokenKey}" data-queue-status="${esc(status)}" title="${esc(RAW_STATUS[status] || status)}">${statusIconHtml(tokenKey)}${esc(label)}</span>`;
 }
 function queueCountsText(counts) {
   const running = Math.max(0, Number(counts?.running) || 0);
@@ -4239,7 +4286,7 @@ function renderActions() {
     </div></article>`).join('') : `<div class="empty"><h3>Nothing needs your decision</h3><p>Routine engineering decisions are handled within approved policy. New approvals, clarifications and sensitive requests will appear here with context.</p></div>`;
   $('#v3-view').innerHTML = `<div class="view-inner">
     <div class="view-title-row"><div><h2>Action Required</h2><p>${items.length ? `${items.length} open decision${items.length === 1 ? '' : 's'} waiting for the owner` : 'You are clear — no open owner decisions'}</p></div><button class="btn small" data-view="chat">Back to chat</button></div>
-    <div class="filters"><span class="chip active"><span class="status st-action_required" style="border:0;background:transparent;padding:0;">Action Required From Me</span><span class="n">${items.length}</span></span></div>${html}</div>`;
+    <div class="filters"><span class="chip active"><span class="status st-action_required" style="border:0;background:transparent;padding:0;">Needs action</span><span class="n">${items.length}</span></span></div>${html}</div>`;
 }
 async function resolveAction(id, status) {
   const item = state.actions.find((a) => a.id === id); if (!item) return;
@@ -28078,6 +28125,7 @@ async function init() {
   ensureQueueUi();
   ensureComposerGoalButton();
   ensureHelpCenterUi();
+  ensureStatusBadges();
   initTheme(); initFontScale(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); syncQuickControls(); bindStatic(); initUiIntegrations();
   await resolveAccount();
   if (state.auth.locked) { renderLockScreen(); return; }

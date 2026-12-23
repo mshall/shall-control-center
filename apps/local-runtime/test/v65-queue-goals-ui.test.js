@@ -550,7 +550,8 @@ test('V6.5 queue VM: live counts/order/preview/detail render, running rows are r
   await bootChat(h);
   const html = h.getElement('#v3-queue-ui').innerHTML;
   assert.ok(html.includes('1 running · 2 queued · 1 waiting'), 'counts read from the live prompt list');
-  assert.ok(html.includes('data-queue-status="running"') && html.includes('>Running</span>'), 'running status is text, not colour only');
+  assert.ok(html.includes('data-queue-status="running"') && html.includes('>In Progress</span>'), 'running status shows the STATUS_SEMANTICS token label and keeps the raw status on data-queue-status (text, not colour only)');
+  assert.ok(html.includes('data-queue-status="queued"') && html.includes('>Pending</span>'), 'queued rows show the token pending label ("Pending"), raw status stays on data-queue-status');
   assert.equal(count(html, 'data-queue-row='), 3, 'three active rows rendered');
   assert.ok(html.indexOf('Running task') < html.indexOf('Queued one'), 'running row is ordered before queued rows');
   assert.ok(html.indexOf('Queued one') < html.indexOf('Waiting one'), 'queuePosition orders queued/waiting rows');
@@ -561,7 +562,9 @@ test('V6.5 queue VM: live counts/order/preview/detail render, running rows are r
   assert.ok(html.includes('aria-expanded="false"') && html.includes('aria-controls="queue-detail-pr_q1"'), 'rows start collapsed with aria-controls');
   const detailStart = html.indexOf('id="queue-detail-pr_q1"');
   assert.ok(detailStart > 0, 'row detail exists in the DOM behind the disclosure');
-  const detail = html.slice(detailStart, detailStart + 3000);
+  // SW-406: status badges now carry data-status + a per-state icon element, so the
+  // detail block is longer; widen the window without changing what is asserted.
+  const detail = html.slice(detailStart, detailStart + 5000);
   assert.ok(detail.includes('spec.md'), 'attachments listed in detail');
   assert.ok(detail.includes('Goal g1'), 'Goal listed in detail');
   assert.ok(detail.includes('llama-local'), 'model listed in detail');

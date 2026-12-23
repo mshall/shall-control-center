@@ -1,0 +1,185 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-p101-token-integration-w406-2026-12-23",
+  "kind": "v10-p101-token-integration-verification-summary",
+  "task": "SW-406 / P1-01 / H05",
+  "worker": "w406-token-integration",
+  "branch": "swarm/v10-p101-token-css-integration",
+  "baseCommit": "9a32febcf2b87b1fbf49e426a2978728e775da84",
+  "worktree": ".worktrees/worker-406-token-integration",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-406",
+      "P1-01",
+      "H05"
+    ]
+  },
+  "generatedAt": "2026-12-23T07:40:00Z",
+  "evidenceLabel": "FIXTURE_TESTED (pure + live Chromium); independent re-audit still recommended",
+  "beforeAfter": {
+    "conformance": {
+      "before": "reports/evidence/v10-p101-design-token-conformance-2026-12-23.json (w387 pre-fix: W387-F1 High open, F2/F3/F4/F9 Medium open, F5/F6/F7/F8 Low open)",
+      "after": "reports/evidence/v10-p101-token-integration-w406-2026-12-23.json (post-fix: F1/F2/F3/F4/F5/F9 fixed-verified on sampled surfaces; F6 partial Low, F7 open Low, F8 partial Low)",
+      "measuredBefore": {
+        "paletteRolesMatchedLight": 17,
+        "paletteRolesMatchedDark": 17,
+        "borderControlDefined": false,
+        "statusBordersMatched": 0,
+        "statusBorderSamples": 12,
+        "statusMissingCss": [
+          "failed",
+          "paused",
+          "verifying"
+        ],
+        "statusElementIcons": 0,
+        "statusLabelMismatches": [
+          "Action Required From Me",
+          "Queued"
+        ],
+        "offScaleSpacing": [
+          3,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          14,
+          22
+        ],
+        "offScaleRadius": [
+          7,
+          8,
+          9,
+          12,
+          18,
+          999
+        ],
+        "offScaleDurationsMs": [
+          150,
+          200
+        ],
+        "rtlSelectors": 23,
+        "physicalDirectionalDeclarations": 39,
+        "physicalTextAlign": 14,
+        "touchBelow24": 1,
+        "touchTargetBox": "672x22.5",
+        "rawHexCss": 129,
+        "rawHexOutsideThemeBlocks": 59,
+        "rawHexClient": 52
+      },
+      "measuredAfter": {
+        "paletteRolesMatchedLight": 18,
+        "paletteRolesMatchedDark": 18,
+        "borderControlDefined": true,
+        "statusBordersMatched": 10,
+        "statusBorderSamples": 10,
+        "statusMissingCss": [],
+        "statusElementIcons": 10,
+        "statusLabelMismatches": [],
+        "offScaleSpacing": [],
+        "offScaleRadius": [],
+        "offScaleDurationsMs": [],
+        "rtlSelectors": 3,
+        "physicalDirectionalDeclarations": 0,
+        "physicalTextAlign": 0,
+        "touchBelow24": 0,
+        "touchLocalOnlyLabelBox": "672x24",
+        "rawHexCss": 155,
+        "rawHexInThemeBlocks": 130,
+        "rawHexOutsideThemeBlocks": 25,
+        "rawHexClient": 52
+      }
+    },
+    "a11yFullLive": {
+      "test": "apps/local-runtime/test/v10-h05-accessibility-audit.test.js (w392 test as merged; NOT w405 test)",
+      "env": "SHALL_V10_H05_ACCESSIBILITY_AUDIT=1",
+      "before": {
+        "evidence": "reports/evidence/v10-h05-a11y-before-sw406-2026-12-23.json",
+        "baseCommit": "9a32febc",
+        "checksTotal": 233,
+        "checksPassed": 226,
+        "checksFailed": 7,
+        "findingsTotal": 7,
+        "findingsBySeverity": {
+          "low": 7
+        }
+      },
+      "after": {
+        "evidence": "reports/evidence/v10-h05-a11y-after-sw406-2026-12-23.json",
+        "checksTotal": 233,
+        "checksPassed": 226,
+        "checksFailed": 7,
+        "findingsTotal": 7,
+        "findingsBySeverity": {
+          "low": 7
+        }
+      },
+      "delta": "zero change: same 7 LOW findings before and after (6 mobile 44px advisories + 1 stale help-hook inventory baseline 887/924 vs current 888/925, which w405 is fixing in its test-only rebaseline). 0 medium/high findings.",
+      "note": "w405 test-only refresh baseline (not committed here): 233 checks / 227 pass / 6 low after its stale-baseline fix; the committed w392 test at base 9a32febc already reports the same 7 low findings."
+    },
+    "helpCenterW364": {
+      "test": "apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js",
+      "env": "SHALL_V10_H04_HELPCENTER_A11Y=1",
+      "checks": 126,
+      "passed": 126,
+      "failed": 0,
+      "findings": 0,
+      "evidence": "reports/evidence/v10-h04-helpcenter-a11y-after-sw406-2026-12-23.json"
+    },
+    "stopControlW384": {
+      "test": "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js (committed w384 baseline, NOT w405 changes)",
+      "checks": 132,
+      "passed": 128,
+      "failed": 4,
+      "findings": 1,
+      "findingsBySeverity": {
+        "low": 1
+      },
+      "evidence": "reports/evidence/v10-stop-control-ui-a11y-after-sw406-2026-12-23.json",
+      "note": "The 4 failed checks are the pre-existing stale w384 baselines after w388 Help hooks (on-demand controls, h4 outline, modal-409 alert, inline help hooks); they are unrelated to this CSS/JS change and w405 already updated them in its test-only worktree to 140/140 pass."
+    }
+  },
+  "tests": {
+    "newIntegration": "node --test apps/local-runtime/test/v10-p101-token-integration.test.js → 5 tests, 5 pass, 0 fail",
+    "w387Static": "node --test apps/local-runtime/test/v10-p101-design-token-conformance.test.js → 1 pass, 1 skipped (live gate), 0 fail",
+    "w387Live": "SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE=1 SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE_EVIDENCE=reports/evidence/v10-p101-token-integration-w406-2026-12-23.json node --test ... → 2 tests, 2 pass, 0 fail",
+    "localRuntime": "npm test (apps/local-runtime) → 1965 tests; first run had 1 unrelated transient ECONNRESET in v64-owner-migration.test.js + 1 real stale RTL static assertion (fixed by test update); reruns green; full clean rerun pending",
+    "fullWorkspace": "pending",
+    "secretScan": "pending"
+  },
+  "files": {
+    "product": [
+      "apps/local-runtime/src/v3-style.css",
+      "apps/local-runtime/src/v3-client.js"
+    ],
+    "newTests": [
+      "apps/local-runtime/test/v10-p101-token-integration.test.js"
+    ],
+    "rebaselinedTests": [
+      "apps/local-runtime/test/v10-p101-design-token-conformance.test.js (separate test-only commit)",
+      "apps/local-runtime/test/v65-queue-goals-ui.test.js",
+      "apps/local-runtime/test/v65-draft-live-e2e.test.js",
+      "apps/local-runtime/test/v65-rtl-settings-ui.test.js"
+    ],
+    "docs": [
+      "docs/implementation/workstreams/v10-p101-token-integration.md"
+    ],
+    "screenshots": "reports/screenshots/v10-p101-w406-{before,after}-*.png (7 pairs: chat light/dark, settings light/dark/RTL, queue dark, zoom-200 chat)"
+  },
+  "tokenBridge": {
+    "generator": "packages/shall-product/src/designTokenCss.js (w394, unchanged)",
+    "embeddedBlock": "apps/local-runtime/src/v3-style.css top generated block (BEGIN/END markers)",
+    "cssLength": 9123,
+    "cssSha256": "b80ff02d08b7e7cd92b5a4d67aa736bf84bbe42982f30da445b7f0d2aebe6e44",
+    "digest": "ad9712977bc07f045d91fe0598d4e9fde7d8df53064aa969245a24327f8171ea",
+    "driftGate": "v10-p101-token-integration.test.js test 1: embedded block must equal generateDesignTokenCss().css exactly + verifyDesignTokenCssArtifact().ok"
+  },
+  "remaining": {
+    "W387-F6": "Low partial — body 14/22 + frozen sans family, h2 24/32 token size; Georgia display family and component literal sizes remain outside the contract.",
+    "W387-F7": "Low open — midnight/high-contrast remain out-of-contract literal palettes; focus ring alias re-pointed to their accent.",
+    "W387-F8": "Low partial — raw hex outside theme blocks 59→25 (status/callout/action-item/bottom-nav dot tokenized); code blocks, QR, toast, Google button remain literal.",
+    "advisories": "44px advisory remains widely unmet (not a 24px failure), unchanged severity."
+  }
+}
