@@ -1283,12 +1283,12 @@ test('W370 independent: a tampered v7.spending.state.v1 (usage amount changed, o
 });
 
 // ---------------------------------------------------------------------------
-// 14. Direct POST /api/v1/execute/:workItemId does NOT reserve spending.
-//     Finding probe: budget 1 blocks the normal prompt path, yet the direct
-//     execute path dispatches the provider runner with zero reservation.
+// 14. Direct POST /api/v1/execute/:workItemId reserves through the unified
+//     SpendingAuthority. Fixed probe (SW-377): budget 1 blocks the normal
+//     prompt path AND the direct execute path with zero runner calls/effects.
 // ---------------------------------------------------------------------------
 
-test('W370 FINDING PROBE: with a 1-minor unified cap a normal prompt is held budget_exceeded, but direct POST /api/v1/execute/:workItemId dispatches the provider runner with 0 reservations and no receipt', async () => {
+test('W370 FIXED (SW-377): with a 1-minor unified cap a normal prompt is held budget_exceeded and direct POST /api/v1/execute/:workItemId is denied with 0 runner calls, 0 reservations and no receipt', async () => {
   const clock = { now: BASE };
   const ctx = newRuntime({
     clock, autoStartScheduler: false,
@@ -1353,21 +1353,23 @@ test('W370 FINDING PROBE: with a 1-minor unified cap a normal prompt is held bud
     assert.equal(before.operations.callCount, 0, 'control: the held normal prompt made no authority call');
 
     const direct = await request(runtime2.app, 'POST', `/api/v1/execute/${workItemId}`, { projectId });
-    assert.equal(direct.status, 200, JSON.stringify(direct.body));
-    assert.equal(direct.body.status, 'completed');
-    assert.equal(executionCalls.length, 1, 'the provider runner WAS invoked with the 1-minor cap in force');
+    assert.equal(direct.status, 403, JSON.stringify(direct.body));
+    assert.equal(direct.body.code, 'budget_exceeded', JSON.stringify(direct.body));
+    assert.equal(executionCalls.length, 0, 'the provider runner is NOT invoked with the 1-minor cap in force');
 
     const after = await spendingStatus(runtime2);
-    assert.equal(after.operations.callCount, 0, 'direct execute created NO SpendingAuthority call');
-    assert.equal(after.operations.receiptCount, 0, 'direct execute wrote NO settlement receipt');
+    assert.equal(after.operations.callCount, 0, 'the denied direct execute committed NO SpendingAuthority call/reservation');
+    assert.equal(after.operations.receiptCount, 0, 'the denied direct execute wrote NO settlement receipt');
     assert.equal(after.promptReservationCount, 0, 'direct execute created NO prompt reservation');
+    assert.equal(after.executionReservationCount, 0, 'the denied direct execute created NO execution reservation');
     assert.equal(after.budgets[0].windows.daily.amountMinor.used, 0, 'direct execute consumed 0 of the 1-minor cap');
     assert.equal(after.budgets[0].windows.daily.amountMinor.remaining, 1);
     const reservations = await request(runtime2.app, 'GET', '/api/v1/v7/spending/reservations');
     assert.equal(reservations.status, 200);
     assert.equal(reservations.body.reservations.length, 0);
     const dispatchAudit = runtime2.db.prepare("SELECT COUNT(*) AS c FROM audit_events WHERE action = 'execution.dispatched'").get().c;
-    assert.equal(dispatchAudit, 1, 'the execution audit shows the provider really dispatched');
+    assert.equal(dispatchAudit, 0, 'the execution audit shows no provider dispatch for the denied direct execute');
+    assert.equal(runtime2.db.prepare('SELECT COUNT(*) AS c FROM checkpoints').get().c, 0, 'no checkpoint row for the denied direct execute');
   } finally {
     await stopSchedulerAbove(ctx);
     try { ctx.runtime?.db?.close(); } catch { /* closed */ }
@@ -1433,11 +1435,11 @@ test('W370 independent: spending state, status, reservations, receipts, prompt s
 });
 
 // ---------------------------------------------------------------------------
-// 16. Audit parity probe: the legacy gate writes v7.admission_blocked; the
-//     unified gate writes NO audit_events row for the same denial.
+// 16. Audit parity probe: the legacy gate and the unified spending gate both
+//     write a content-free v7.admission_blocked audit row for a denial.
 // ---------------------------------------------------------------------------
 
-test('W370 FINDING PROBE: a legacy budget denial writes one content-free v7.admission_blocked audit row, while the unified spending denial writes none', async () => {
+test('W370 FIXED (SW-377): a legacy budget denial and a unified spending denial each write a content-free v7.admission_blocked audit row', async () => {
   const clock = { now: BASE };
   const CANARY = 'W370-AUDIT-PROBE-CANARY-secret prompt text';
   let legacy = null;
@@ -1477,8 +1479,16 @@ test('W370 FINDING PROBE: a legacy budget denial writes one content-free v7.admi
     promptId = await submitPrompt(unified.runtime, projectId, CANARY);
     await waitFor(() => promptRow(unified.runtime.db, promptId).status === 'waiting', { label: 'unified prompt held' });
     assert.equal(metaOf(promptRow(unified.runtime.db, promptId)).v7SpendingHold?.code, 'budget_exceeded');
-    const unifiedAudits = unified.runtime.db.prepare("SELECT payload_json FROM audit_events WHERE action = 'v7.admission_blocked'").all();
-    assert.equal(unifiedAudits.length, 0, 'FINDING W370-F2: the unified admission denial writes no audit_events row');
+    const unifiedAudits = unified.runtime.db.prepare("SELECT payload_json FROM audit_events WHERE action = 'v7.admission_blocked'").all()
+      .map((row) => JSON.parse(row.payload_json)).filter((payload) => payload.kind === 'spending');
+    assert.ok(unifiedAudits.length >= 1, 'the unified spending admission denial is audited');
+    for (const payload of unifiedAudits) {
+      assert.equal(payload.code, 'budget_exceeded');
+      assert.equal(payload.runId, promptId);
+      assert.equal(payload.projectId, projectId);
+      assert.equal(payload.amountMinor, 60);
+      assert.ok('reservationId' in payload, 'the denial audit carries the reservationId field (null when none was held)');
+    }
     const allAudit = JSON.stringify(unified.runtime.db.prepare('SELECT payload_json FROM audit_events').all());
     assert.equal(allAudit.includes(CANARY), false, 'existing audit surfaces remain content-free');
   } finally {

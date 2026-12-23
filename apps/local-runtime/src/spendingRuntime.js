@@ -29,7 +29,7 @@
 // server-side estimator seam supplies a bounded estimate, otherwise dispatch is
 // denied fail-closed for the opt-in unified path).
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   SpendingAuthority,
   SpendingAuthorityError,
@@ -260,6 +260,7 @@ export function createSpendingRuntime({
   let promptReservations = {};
   let promptHistory = [];
   let nightShiftSessions = {};
+  let executionReservations = {};
 
   const readStateRow = () => db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(V7_SPENDING_STATE_KEY) ?? null;
 
@@ -329,10 +330,27 @@ export function createSpendingRuntime({
         stateError = 'persisted spending state prompt history is malformed';
         return;
       }
+      const persistedExecutions = payload.executionReservations === undefined ? {} : payload.executionReservations;
+      if (!isRecord(persistedExecutions)) {
+        stateError = 'persisted spending state execution reservations are malformed';
+        return;
+      }
+      for (const [executionId, record] of Object.entries(persistedExecutions)) {
+        if (!isRecord(record) || record.executionId !== executionId || typeof record.reservationId !== 'string'
+          || typeof record.operationId !== 'string' || typeof record.status !== 'string') {
+          stateError = `persisted execution reservation mapping "${executionId}" is malformed`;
+          return;
+        }
+        if (!ledgerReservations.has(record.reservationId)) {
+          stateError = `persisted execution reservation mapping "${executionId}" references an unknown reservation`;
+          return;
+        }
+      }
       authority = restored;
       promptReservations = { ...payload.prompts };
       promptHistory = Array.isArray(payload.promptHistory) ? payload.promptHistory : [];
       nightShiftSessions = { ...payload.nightShiftSessions };
+      executionReservations = { ...persistedExecutions };
     } catch (error) {
       authority = null;
       stateError = `persisted spending state is unreadable: ${error?.message ?? error}`;
@@ -354,6 +372,7 @@ export function createSpendingRuntime({
       prompts: promptReservations,
       promptHistory,
       nightShiftSessions,
+      executionReservations,
     };
     const envelope = {
       schema: V7_SPENDING_STATE_SCHEMA,
@@ -365,6 +384,80 @@ export function createSpendingRuntime({
     db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`)
       .run(V7_SPENDING_STATE_KEY, JSON.stringify(envelope), envelope.savedAt);
+  }
+
+  // ---- content-free unified spending audit ---------------------------------
+  // One audit surface for unified admission blocks, reservations, settlements
+  // and releases. Only identifiers/codes/amounts are stored: never prompt or
+  // work-item text. Audit write failures never change a spending decision.
+  function auditSpending(action, payload) {
+    try {
+      db.prepare('INSERT INTO audit_events (id, ts, project_id, work_item_id, action, payload_json) VALUES (?,?,?,?,?,?)')
+        .run(`ae_sp_${randomUUID().slice(0, 12)}`, iso(clock()), payload.projectId ?? null, payload.workItemId ?? null,
+          action, JSON.stringify({ ...payload, at: clock() }));
+    } catch { /* the spending decision stands even when the audit write fails */ }
+  }
+
+  function recordAdmissionBlock(info = {}) {
+    auditSpending('v7.admission_blocked', {
+      kind: 'spending',
+      code: typeof info.code === 'string' ? info.code : 'spending_blocked',
+      reason: typeof info.reason === 'string' ? info.reason.slice(0, 400) : null,
+      runId: info.runId ?? null,
+      executionId: info.executionId ?? null,
+      workItemId: info.workItemId ?? null,
+      projectId: info.projectId ?? null,
+      reservationId: info.reservationId ?? null,
+      amountMinor: info.amountMinor ?? null,
+      metric: info.metric ?? null,
+    });
+  }
+
+  function auditReserved(info = {}) {
+    auditSpending('v7.spending.reserved', {
+      kind: 'spending',
+      code: 'reserved',
+      runId: info.runId ?? null,
+      executionId: info.executionId ?? null,
+      workItemId: info.workItemId ?? null,
+      projectId: info.projectId ?? null,
+      reservationId: info.reservationId ?? null,
+      amountMinor: info.amountMinor ?? null,
+      category: info.category ?? null,
+      channel: info.channel ?? null,
+      source: info.source ?? null,
+    });
+  }
+
+  function auditSettled(info = {}) {
+    auditSpending('v7.spending.settled', {
+      kind: 'spending',
+      code: info.code ?? 'settled',
+      runId: info.runId ?? null,
+      executionId: info.executionId ?? null,
+      workItemId: info.workItemId ?? null,
+      projectId: info.projectId ?? null,
+      reservationId: info.reservationId ?? null,
+      receiptId: info.receiptId ?? null,
+      usageId: info.usageId ?? null,
+      amountMinor: info.amountMinor ?? null,
+      source: info.source ?? null,
+    });
+  }
+
+  function auditReleased(info = {}) {
+    auditSpending('v7.spending.released', {
+      kind: 'spending',
+      code: info.code ?? 'released',
+      runId: info.runId ?? null,
+      executionId: info.executionId ?? null,
+      workItemId: info.workItemId ?? null,
+      projectId: info.projectId ?? null,
+      reservationId: info.reservationId ?? null,
+      amountMinor: info.amountMinor ?? 0,
+      reservedAmountMinor: info.reservedAmountMinor ?? null,
+      reason: typeof info.reason === 'string' ? info.reason.slice(0, 400) : null,
+    });
   }
 
   function ledgerReservations() {
@@ -391,6 +484,23 @@ export function createSpendingRuntime({
       record.status = reservation.status;
       if (reservation.status !== 'reserved') record.finalizedAt = record.finalizedAt ?? clock();
     }
+  }
+
+  function syncExecutionRecordFromLedger(record, reservation) {
+    if (!record || !isRecord(record)) return;
+    if (!reservation) {
+      record.status = 'missing';
+      record.finalizedAt = record.finalizedAt ?? clock();
+      return;
+    }
+    if (reservation.status !== record.status) {
+      record.status = reservation.status;
+      if (reservation.status !== 'reserved') record.finalizedAt = record.finalizedAt ?? clock();
+    }
+  }
+
+  function promptProjectIdFor(runId) {
+    try { return db.prepare('SELECT project_id FROM prompt_runs WHERE id = ?').get(runId)?.project_id ?? null; } catch { return null; }
   }
 
   // ---- prompt estimate / scope / request -----------------------------------
@@ -587,8 +697,23 @@ export function createSpendingRuntime({
     }
     assertHealthy();
     const context = loadPromptContext(runArg);
-    if (context.error) return context.error;
+    if (context.error) {
+      const runId = typeof runArg === 'string' ? runArg : runArg?.id ?? null;
+      let projectId = null;
+      try { projectId = db.prepare('SELECT project_id FROM prompt_runs WHERE id = ?').get(runId)?.project_id ?? null; } catch { projectId = null; }
+      recordAdmissionBlock({ code: context.error.code ?? 'spending_blocked', reason: context.error.reason ?? null, runId, projectId, amountMinor: null });
+      return context.error;
+    }
     const { run } = context;
+    const requestedMinor = context.request.pricing === 'fixed' ? context.request.estimatedMaxMinor : context.request.ceilingMinor;
+    const denyAudit = (gate, reservationId = null) => recordAdmissionBlock({
+      code: gate?.code ?? 'spending_blocked',
+      reason: gate?.reason ?? gate?.message ?? null,
+      runId: run.id, projectId: run.project_id,
+      reservationId: reservationId ?? gate?.reservationId ?? null,
+      amountMinor: gate?.blockedBy?.requested ?? requestedMinor ?? null,
+      metric: gate?.blockedBy?.metric ?? null,
+    });
 
     // One outstanding hold per prompt run: a re-claim after lease recovery or
     // graceful shutdown reuses the same reservation instead of reserving a
@@ -625,23 +750,31 @@ export function createSpendingRuntime({
     try {
       decision = authority.reserve(context.request);
     } catch (error) {
-      return {
+      const gate = {
         allowed: false,
         code: error?.code ?? 'spending_gate_error',
         reason: error?.message ?? String(error),
         ...(error?.details?.unknownUsageIds ? { unknownUsageIds: error.details.unknownUsageIds } : {}),
       };
+      denyAudit(gate);
+      return gate;
     }
-    if (decision.allowed !== true) return summarizeDecision(decision);
+    if (decision.allowed !== true) {
+      const gate = summarizeDecision(decision);
+      denyAudit(gate);
+      return gate;
+    }
 
     const reservation = decision.reservation ?? ledgerReservationById(decision.reservationId);
     if (decision.duplicate === true && (!reservation || reservation.status !== 'reserved')) {
-      return {
+      const gate = {
         allowed: false,
         code: 'spending_already_settled',
         reason: 'this prompt attempt was already settled; refusing a second dispatch on the same attempt identity',
         reservationId: decision.reservationId ?? null,
       };
+      denyAudit(gate, decision.reservationId ?? null);
+      return gate;
     }
 
     const record = {
@@ -672,13 +805,20 @@ export function createSpendingRuntime({
       try {
         authority.releaseReservation(decision.reservationId, { reason: 'v7 spending state could not be persisted', at: clock() });
       } catch { /* best effort rollback of the in-memory hold */ }
-      return {
+      const gate = {
         allowed: false,
         code: 'spending_state_persist_failed',
         reason: error?.message ?? String(error),
         reservationId: null,
       };
+      denyAudit(gate);
+      return gate;
     }
+    auditReserved({
+      runId: run.id, projectId: run.project_id, reservationId: decision.reservationId,
+      amountMinor: reservation?.reserved?.amountMinor ?? null, category: context.category,
+      channel: context.channel, source: context.source ?? null,
+    });
 
     return {
       allowed: true,
@@ -742,6 +882,10 @@ export function createSpendingRuntime({
       record.outcome = 'released';
       record.releaseReason = String(reason).slice(0, 450);
       persist();
+      auditReleased({
+        runId, projectId: promptProjectIdFor(runId), reservationId: record.reservationId,
+        amountMinor: 0, reservedAmountMinor: reservation.reserved?.amountMinor ?? null, reason,
+      });
       return { ok: true, released: true, reservationId: record.reservationId };
     } catch (error) {
       const after = ledgerReservationById(record.reservationId);
@@ -824,6 +968,10 @@ export function createSpendingRuntime({
         record.receiptId = interrupted?.receipt?.id ?? null;
         record.usageId = interrupted?.usageId ?? null;
         persist();
+        auditSettled({
+          code: 'unknown', runId, projectId: promptProjectIdFor(runId), reservationId: record.reservationId,
+          receiptId: record.receiptId, usageId: record.usageId, amountMinor: null, source: 'actual-hook',
+        });
         return {
           ok: true,
           recorded: true,
@@ -917,11 +1065,403 @@ export function createSpendingRuntime({
     if (reconciliation?.overrun) record.overrun = reconciliation.overrun;
     if (reconciliation?.capBreached === true) record.capBreached = true;
     persist();
+    auditSettled({
+      code: kind, runId, projectId: promptProjectIdFor(runId), reservationId: record.reservationId,
+      receiptId: record.receiptId, usageId: record.usageId,
+      amountMinor: kind === 'unpriced' ? null : (actualForAuthority.amountMinor ?? null), source,
+    });
     return {
       ok: true,
       reconciled: true,
       kind,
       source,
+      reservationId: record.reservationId,
+      usageId: reconciliation?.usageId ?? null,
+      receiptId: reconciliation?.receipt?.id ?? null,
+      amountMinor: actualForAuthority.amountMinor ?? null,
+      overrun: reconciliation?.overrun ?? null,
+      capBreached: reconciliation?.capBreached === true,
+      stopDispatch: reconciliation?.stopDispatch === true,
+      warnings: reconciliation?.warnings ?? [],
+    };
+  }
+
+  // ---- direct POST /api/v1/execute/:workItemId spending gate ---------------
+  //
+  // A direct execution has no prompt run. Its stable operation identity is
+  // `execution:<ctx.executionId>` (one immutable execution context per POST),
+  // with the same account -> workspace -> project scope, bounded server-side
+  // estimate, 7-day reservation TTL and measured/estimated settlement rules as
+  // a prompt attempt. A replay of the same executionId reuses an outstanding
+  // hold and is refused once the reservation was settled/released/quarantined.
+  function reserveDirectExecute({ workItemId, executionId, provider = null } = {}) {
+    if (!enforcementEnabled) {
+      return { allowed: true, skipped: true, code: 'unified_spending_disabled', reason: 'unified spending enforcement is opt-in and disabled' };
+    }
+    assertHealthy();
+    let projectId = null;
+    const deny = (gate) => {
+      recordAdmissionBlock({
+        projectId, executionId: executionId ?? null, workItemId: workItemId ?? null, ...gate,
+      });
+      return gate;
+    };
+    if (typeof executionId !== 'string' || !executionId) {
+      return deny({
+        allowed: false, code: 'spending_execution_identity_missing',
+        reason: 'a direct execution needs a stable executionId before spending can be reserved',
+      });
+    }
+    let workItem = null;
+    try { workItem = db.prepare('SELECT * FROM work_items WHERE id = ?').get(workItemId) ?? null; } catch { workItem = null; }
+    if (!workItem) {
+      return deny({ allowed: false, code: 'spending_work_item_missing', reason: `work item "${workItemId}" does not exist` });
+    }
+    projectId = workItem.project_id;
+    let project = null;
+    try { project = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(workItem.project_id) ?? null; } catch { project = null; }
+    if (!project || typeof project.workspace_id !== 'string' || !project.workspace_id) {
+      return deny({
+        allowed: false, code: 'spending_scope_unavailable',
+        reason: `work item project "${workItem.project_id}" has no resolvable workspace`,
+      });
+    }
+    if (typeof ownerUserId !== 'string' || !ownerUserId) {
+      return deny({ allowed: false, code: 'spending_scope_unavailable', reason: 'the instance owner account id is unavailable' });
+    }
+
+    const existing = executionReservations[executionId];
+    if (isRecord(existing) && typeof existing.reservationId === 'string') {
+      const reservation = ledgerReservationById(existing.reservationId);
+      if (reservation && reservation.status === 'reserved') {
+        return {
+          allowed: true,
+          reused: true,
+          idempotent: true,
+          code: 'already_reserved',
+          reason: 'an outstanding spending reservation already exists for this execution; reusing it',
+          reservationId: existing.reservationId,
+          executionId,
+          attempt: existing.attempt,
+          category: existing.category ?? null,
+          channel: existing.channel ?? null,
+          scope: clone(existing.scope),
+          pricing: existing.pricing ?? null,
+          billing: existing.billing ?? null,
+        };
+      }
+      if (reservation) {
+        syncExecutionRecordFromLedger(existing, reservation);
+        persist();
+        return deny({
+          allowed: false, code: 'spending_already_settled',
+          reason: `this execution identity was already ${reservation.status}; refusing a second dispatch (no double execution or charge)`,
+          reservationId: existing.reservationId, reservationStatus: reservation.status,
+          ...(existing.receiptId ? { receiptId: existing.receiptId } : {}),
+        });
+      }
+      delete executionReservations[executionId];
+      persist();
+    }
+
+    const resolved = resolvePromptEstimate({
+      id: `work-item:${workItem.id}`, work_item_id: workItem.id, project_id: workItem.project_id,
+      prompt_text: String(workItem.description ?? workItem.title ?? ''), mode: 'execute',
+      attempts: 1, metadata_json: '{}',
+    }, null);
+    if (resolved.error) {
+      return deny({ allowed: false, code: 'budget_estimate_invalid', reason: `no bounded cost estimate: ${resolved.error}` });
+    }
+    if (!resolved.estimate) {
+      return deny({
+        allowed: false, code: 'unpriced_charge_blocked',
+        reason: 'no bounded cost estimate exists for this direct execution; unpriced usage is never treated as zero (supply a bounded estimate/ceiling)',
+        requiresCeiling: true,
+      });
+    }
+    const scope = contiguousScope({ accountId: ownerUserId, workspaceId: project.workspace_id, projectId: workItem.project_id });
+    if (scope.error) return deny({ allowed: false, code: 'spending_scope_invalid', reason: scope.error });
+    const estimate = resolved.estimate;
+    const operationId = `execution:${executionId}`;
+    const category = typeof estimate.category === 'string' ? estimate.category : 'prompt';
+    const channel = 'manual';
+    const request = {
+      scope: scope.scope,
+      call: { operationId, attempt: 1, channel, idempotencyKey: `${operationId}#attempt:1` },
+      category,
+      pricing: estimate.pricing,
+      estimatedMaxTokens: estimate.estimatedMaxTokens === undefined ? 0 : estimate.estimatedMaxTokens,
+      estimatedMaxTimeMs: estimate.estimatedMaxTimeMs === undefined ? 0 : estimate.estimatedMaxTimeMs,
+      unattended: estimate.unattended === true,
+      usesPaidApi: estimate.usesPaidApi === true,
+      ttlMs: Number.isSafeInteger(estimate.ttlMs) && estimate.ttlMs > 0
+        ? estimate.ttlMs : Math.max(authority.reservationTtlMs, V7_SPENDING_PROMPT_TTL_MS),
+      note: `v7:execution:${executionId}`.slice(0, 500),
+    };
+    if (estimate.estimatedMaxMinor !== undefined) request.estimatedMaxMinor = estimate.estimatedMaxMinor;
+    if (estimate.ceilingMinor !== undefined) request.ceilingMinor = estimate.ceilingMinor;
+    if (estimate.billingPermissionId !== undefined) request.billingPermissionId = estimate.billingPermissionId;
+    if (estimate.subscriptionId !== undefined) request.subscriptionId = estimate.subscriptionId;
+    if (estimate.fallback !== undefined) request.fallback = { allowPaid: estimate.fallback.allowPaid === true };
+    if (estimate.currency !== undefined) request.currency = estimate.currency;
+    if (typeof estimate.profileId === 'string' && estimate.profileId) request.profileId = estimate.profileId;
+
+    const requestedMinor = request.pricing === 'fixed' ? request.estimatedMaxMinor : request.ceilingMinor;
+    let decision;
+    try {
+      decision = authority.reserve(request);
+    } catch (error) {
+      return deny({
+        allowed: false, code: error?.code ?? 'spending_gate_error', reason: error?.message ?? String(error),
+        ...(error?.details?.unknownUsageIds ? { unknownUsageIds: error.details.unknownUsageIds } : {}),
+      });
+    }
+    if (decision.allowed !== true) {
+      const gate = summarizeDecision(decision);
+      recordAdmissionBlock({
+        code: gate.code, reason: gate.reason, executionId, workItemId: workItem.id, projectId: workItem.project_id,
+        reservationId: gate.reservationId ?? null, amountMinor: gate.blockedBy?.requested ?? requestedMinor ?? null,
+        metric: gate.blockedBy?.metric ?? null,
+      });
+      return gate;
+    }
+    const reservation = decision.reservation ?? ledgerReservationById(decision.reservationId);
+    if (decision.duplicate === true && (!reservation || reservation.status !== 'reserved')) {
+      return deny({
+        allowed: false, code: 'spending_already_settled',
+        reason: 'this execution attempt was already settled; refusing a second dispatch on the same identity',
+        reservationId: decision.reservationId ?? null,
+      });
+    }
+    const record = {
+      executionId, operationId, attempt: 1, channel, category,
+      workItemId: workItem.id, projectId: workItem.project_id, provider,
+      reservationId: decision.reservationId,
+      scope: clone(request.scope), pricing: request.pricing, billing: decision.billing ?? null,
+      usesPaidApi: request.usesPaidApi === true, source: resolved.source ?? null,
+      estimate: estimateSummary(estimate), reserved: reservation?.reserved ?? null,
+      createdAt: clock(), status: 'reserved',
+    };
+    executionReservations[executionId] = record;
+    try {
+      persist();
+    } catch (error) {
+      delete executionReservations[executionId];
+      try { authority.releaseReservation(decision.reservationId, { reason: 'v7 spending state could not be persisted', at: clock() }); }
+      catch { /* best effort rollback of the in-memory hold */ }
+      return deny({
+        allowed: false, code: 'spending_state_persist_failed', reason: error?.message ?? String(error),
+        reservationId: null,
+      });
+    }
+    auditReserved({
+      executionId, workItemId: workItem.id, projectId: workItem.project_id, reservationId: decision.reservationId,
+      amountMinor: reservation?.reserved?.amountMinor ?? null, category, channel, source: resolved.source ?? null,
+    });
+    return {
+      allowed: true,
+      code: 'reserved',
+      reason: decision.reason ?? 'reserved the direct execution maximum before dispatch',
+      reservationId: decision.reservationId,
+      executionId,
+      attempt: 1,
+      category,
+      channel,
+      scope: clone(request.scope),
+      pricing: request.pricing,
+      billing: decision.billing ?? null,
+      reserved: reservation?.reserved ?? null,
+      ...(Array.isArray(decision.warnings) && decision.warnings.length ? { warnings: decision.warnings.slice(0, 10) } : {}),
+    };
+  }
+
+  function releaseDirectExecute(executionId, { reason = 'v7 direct execution released before dispatch' } = {}) {
+    if (!enforcementEnabled) return { ok: true, skipped: true };
+    assertHealthy();
+    const record = executionReservations[executionId];
+    if (!isRecord(record) || typeof record.reservationId !== 'string') {
+      return { ok: true, skipped: true, reason: 'no reservation recorded for this execution' };
+    }
+    const reservation = ledgerReservationById(record.reservationId);
+    if (!reservation) {
+      syncExecutionRecordFromLedger(record, null);
+      persist();
+      return { ok: true, missing: true };
+    }
+    if (reservation.status !== 'reserved') {
+      syncExecutionRecordFromLedger(record, reservation);
+      persist();
+      return { ok: true, alreadyFinalized: true, status: reservation.status };
+    }
+    try {
+      authority.releaseReservation(record.reservationId, { reason: String(reason).slice(0, 450), at: clock() });
+      record.status = 'released';
+      record.finalizedAt = clock();
+      record.outcome = 'released';
+      record.releaseReason = String(reason).slice(0, 450);
+      persist();
+      auditReleased({
+        executionId, workItemId: record.workItemId, projectId: record.projectId,
+        reservationId: record.reservationId, amountMinor: 0,
+        reservedAmountMinor: reservation.reserved?.amountMinor ?? null, reason,
+      });
+      return { ok: true, released: true, reservationId: record.reservationId };
+    } catch (error) {
+      const after = ledgerReservationById(record.reservationId);
+      if (after && after.status !== 'reserved') {
+        syncExecutionRecordFromLedger(record, after);
+        persist();
+        return { ok: true, alreadyFinalized: true, status: after.status };
+      }
+      return { ok: false, code: error?.code ?? 'spending_release_failed', reason: error?.message ?? String(error) };
+    }
+  }
+
+  function finalizeDirectExecute(executionId, outcome, { aborted = false } = {}) {
+    if (!enforcementEnabled) return { ok: true, skipped: true };
+    assertHealthy();
+    const record = executionReservations[executionId];
+    if (!isRecord(record) || typeof record.reservationId !== 'string') {
+      return { ok: true, skipped: true, reason: 'no reservation recorded for this execution' };
+    }
+    const reservation = ledgerReservationById(record.reservationId);
+    if (!reservation) {
+      syncExecutionRecordFromLedger(record, null);
+      persist();
+      return { ok: true, missing: true };
+    }
+    if (reservation.status !== 'reserved') {
+      syncExecutionRecordFromLedger(record, reservation);
+      persist();
+      return { ok: true, alreadyFinalized: true, status: reservation.status };
+    }
+    const cancelled = aborted || outcome?.status === 'cancelled';
+    const success = outcome?.status === 'completed' && !cancelled;
+    if (!success) {
+      const status = cancelled ? 'cancelled' : (typeof outcome?.status === 'string' ? outcome.status : 'unknown');
+      return releaseDirectExecute(executionId, { reason: `v7 direct execution ${status}: spending reservation released without invented usage` });
+    }
+
+    let workItem = null;
+    try { workItem = db.prepare('SELECT * FROM work_items WHERE id = ?').get(record.workItemId) ?? null; } catch { workItem = null; }
+    let rawActual = null;
+    if (costActual) {
+      try {
+        rawActual = costActual(workItem ?? { id: record.workItemId, project_id: record.projectId }, outcome, {
+          reservation, estimate: record.estimate, record: clone(record), scope: clone(record.scope),
+          executionId, workItemId: record.workItemId, direct: true,
+        });
+      } catch { rawActual = null; }
+    }
+    if (isRecord(rawActual) && rawActual.kind === 'unknown') {
+      try {
+        const interrupted = authority.markInterrupted(record.reservationId, {
+          at: clock(), reason: 'direct execution completed with an unknown actual cost',
+        });
+        const after = ledgerReservationById(record.reservationId);
+        syncExecutionRecordFromLedger(record, after);
+        record.kind = 'unknown';
+        record.receiptId = interrupted?.receipt?.id ?? null;
+        record.usageId = interrupted?.usageId ?? null;
+        persist();
+        auditSettled({
+          code: 'unknown', executionId, workItemId: record.workItemId, projectId: record.projectId,
+          reservationId: record.reservationId, receiptId: record.receiptId, usageId: record.usageId,
+          amountMinor: null, source: 'actual-hook',
+        });
+        return {
+          ok: true, recorded: true, kind: 'unknown', source: 'actual-hook',
+          reservationId: record.reservationId, usageId: interrupted?.usageId ?? null,
+          receiptId: interrupted?.receipt?.id ?? null, amountMinor: null, amountDisplay: 'Unknown', complete: false,
+        };
+      } catch (error) {
+        const after = ledgerReservationById(record.reservationId);
+        if (after && after.status !== 'reserved') {
+          syncExecutionRecordFromLedger(record, after);
+          persist();
+          return { ok: true, alreadyFinalized: true, status: after.status };
+        }
+        record.status = 'reconcile_failed';
+        record.finalizedAt = clock();
+        record.lastError = error?.code ?? 'spending_interrupt_failed';
+        persist();
+        return { ok: false, code: error?.code ?? 'spending_interrupt_failed', reason: error?.message ?? String(error) };
+      }
+    }
+
+    const actual = normalizeActualUsage(rawActual);
+    let actualForAuthority;
+    let kind;
+    let source;
+    if (actual) {
+      actualForAuthority = actual;
+      kind = actual.kind;
+      source = 'actual-hook';
+    } else if (record.pricing === 'unpriced') {
+      actualForAuthority = { kind: 'unpriced' };
+      kind = 'unpriced';
+      source = 'unpriced-request';
+    } else {
+      actualForAuthority = {
+        kind: 'estimated',
+        amountMinor: reservation.reserved.amountMinor,
+        tokens: reservation.reserved.tokens,
+        timeMs: reservation.reserved.timeMs,
+      };
+      kind = 'estimated';
+      source = 'reserved-estimate';
+    }
+
+    let reconciliation;
+    try {
+      reconciliation = authority.reconcile(record.reservationId, actualForAuthority, {
+        allowOverrun: true,
+        at: clock(),
+        note: source === 'actual-hook'
+          ? 'v7 direct execution reconciled from the actual-usage seam'
+          : source === 'unpriced-request'
+            ? 'v7 unpriced direct execution recorded as amount unknown (never zero)'
+            : 'v7 direct execution reconciled at the reserved estimate',
+      });
+    } catch (error) {
+      const after = ledgerReservationById(record.reservationId);
+      if (after && after.status !== 'reserved') {
+        syncExecutionRecordFromLedger(record, after);
+        persist();
+        return { ok: true, alreadyFinalized: true, status: after.status, code: error?.code ?? null };
+      }
+      record.status = 'reconcile_failed';
+      record.finalizedAt = clock();
+      record.lastError = error?.code ?? 'spending_reconcile_failed';
+      persist();
+      return { ok: false, code: error?.code ?? 'spending_reconcile_failed', reason: error?.message ?? String(error) };
+    }
+    if (reconciliation && reconciliation.reconciled === false) {
+      record.status = 'reconcile_failed';
+      record.finalizedAt = clock();
+      record.lastError = reconciliation.code ?? 'actual_exceeds_reservation';
+      persist();
+      return { ok: false, code: record.lastError, reconciliation };
+    }
+
+    record.status = 'settled';
+    record.finalizedAt = clock();
+    record.outcome = 'completed';
+    record.kind = kind;
+    record.reconcileSource = source;
+    record.receiptId = reconciliation?.receipt?.id ?? null;
+    record.usageId = reconciliation?.usageId ?? null;
+    record.actualAmountMinor = kind === 'unpriced' ? null : (actualForAuthority.amountMinor ?? null);
+    if (reconciliation?.overrun) record.overrun = reconciliation.overrun;
+    if (reconciliation?.capBreached === true) record.capBreached = true;
+    persist();
+    auditSettled({
+      code: kind, executionId, workItemId: record.workItemId, projectId: record.projectId,
+      reservationId: record.reservationId, receiptId: record.receiptId, usageId: record.usageId,
+      amountMinor: record.actualAmountMinor ?? null, source,
+    });
+    return {
+      ok: true, reconciled: true, kind, source,
       reservationId: record.reservationId,
       usageId: reconciliation?.usageId ?? null,
       receiptId: reconciliation?.receipt?.id ?? null,
@@ -1125,6 +1665,10 @@ export function createSpendingRuntime({
       ...clone(reservation),
       promptRunId: Object.values(promptReservations)
         .find((record) => record.reservationId === reservation.id)?.runId ?? null,
+      executionId: Object.values(executionReservations)
+        .find((record) => record.reservationId === reservation.id)?.executionId ?? null,
+      workItemId: Object.values(executionReservations)
+        .find((record) => record.reservationId === reservation.id)?.workItemId ?? null,
     }));
     return {
       at,
@@ -1132,6 +1676,7 @@ export function createSpendingRuntime({
       reservations,
       outstandingCalls: authority.snapshot({ at }).outstandingCalls,
       promptReservations: [...promptHistory, ...Object.values(promptReservations)].slice(-100).map((record) => clone(record)),
+      executionReservations: Object.values(executionReservations).slice(-100).map((record) => clone(record)),
     };
   }
 
@@ -1160,6 +1705,14 @@ export function createSpendingRuntime({
       const reservation = reservationsById.get(record.reservationId) ?? null;
       if (reservation && reservation.status !== 'reserved') {
         syncPromptRecordFromLedger(record, reservation);
+        changed = true;
+      }
+    }
+    for (const record of Object.values(executionReservations)) {
+      if (!isRecord(record) || record.status !== 'reserved') continue;
+      const reservation = reservationsById.get(record.reservationId) ?? null;
+      if (reservation && reservation.status !== 'reserved') {
+        syncExecutionRecordFromLedger(record, reservation);
         changed = true;
       }
     }
@@ -1375,6 +1928,9 @@ export function createSpendingRuntime({
       promptReservationCount: records.length,
       outstandingPromptReservationCount: records.filter((record) => record.status === 'reserved').length,
       promptReservations: records.slice(-100).map((record) => clone(record)),
+      executionReservationCount: Object.keys(executionReservations).length,
+      outstandingExecutionReservationCount: Object.values(executionReservations).filter((record) => record.status === 'reserved').length,
+      executionReservations: Object.values(executionReservations).slice(-100).map((record) => clone(record)),
       nightShiftSessions: clone(nightShiftSessions),
       policy: {
         optIn: true,
@@ -1399,6 +1955,11 @@ export function createSpendingRuntime({
     finalizePromptDispatch,
     releasePromptDispatch,
     sweepPromptReservations,
+    // direct POST /api/v1/execute/:workItemId spending gate
+    reserveDirectExecute,
+    finalizeDirectExecute,
+    releaseDirectExecute,
+    recordAdmissionBlock,
     // Night Shift
     syncNightShiftSession,
     settledPromptCost,

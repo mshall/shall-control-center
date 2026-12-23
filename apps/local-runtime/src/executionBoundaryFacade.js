@@ -449,6 +449,47 @@ export function createExecutionBoundaryFacade({
         egress.recordWorkItemBoundaryDenial({ workItemId: workItem.id, content: promptText, provider, destination, classification });
       } catch { /* the denial stands even if the ledger write fails */ }
     }
+    if (combined.allowed !== true) return combined;
+    // V7.1 P0-04 (SW-377): direct work-item execution reserves through the SAME
+    // unified SpendingAuthority as prompt dispatch BEFORE executor.dispatch.
+    // The identity is execution:<ctx.executionId>; ExecutionService reuses this
+    // hold (idempotent) and refuses a settled replay instead of charging twice.
+    if (spending && spending.enabled === true && typeof spending.reserveDirectExecute === 'function') {
+      const executionId = typeof ctx?.executionId === 'string' ? ctx.executionId : null;
+      let gate = null;
+      if (typeof legacyBudgetGuard === 'function') {
+        try { gate = legacyBudgetGuard(); }
+        catch (error) { gate = { allowed: false, code: 'legacy_budget_guard_error', reason: errorMessage(error) }; }
+      }
+      if (!gate) {
+        try { gate = spending.reserveDirectExecute({ workItemId: workItem.id, executionId, provider }); }
+        catch (error) { gate = { allowed: false, code: errorCode(error, 'spending_gate_error'), reason: errorMessage(error) }; }
+      }
+      if (!gate || gate.allowed !== true) {
+        const code = gate?.code ?? 'spending_blocked';
+        const message = gate?.reason ?? gate?.message ?? 'spending authority refused the reservation';
+        if (gate && typeof spending.recordAdmissionBlock === 'function'
+          && typeof code === 'string' && code.startsWith('legacy_')) {
+          try {
+            spending.recordAdmissionBlock({
+              code, reason: message, executionId, workItemId: workItem.id,
+              projectId: workItem.project_id, amountMinor: null,
+            });
+          } catch { /* best effort audit */ }
+        }
+        return {
+          ...combined,
+          allowed: false,
+          decision: 'deny',
+          code,
+          reasons: [{ code, message: String(message).slice(0, 500) }],
+          obligations: [],
+          spending: gate ?? { allowed: false, code },
+          disposition: 'blocked',
+        };
+      }
+      return { ...combined, spending: gate };
+    }
     return combined;
   }
 

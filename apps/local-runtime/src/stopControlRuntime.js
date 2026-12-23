@@ -376,6 +376,7 @@ export function createV7StopControlRuntime({
 
   /** Per-request observation of a real scheduler cancel (never persisted). */
   const deliveryRecords = new Map();
+  const activeDirectExecutions = new Map();
 
   function promptIdFromTaskId(taskId) {
     if (typeof taskId !== 'string' || !taskId.startsWith(V7_STOP_CONTROL_TASK_PREFIX)) return null;
@@ -390,7 +391,15 @@ export function createV7StopControlRuntime({
 
   function transport(signal) {
     const promptId = promptIdFromTaskId(signal.taskId);
-    if (!promptId) throw new Error(`no cooperative cancel transport for task ${signal.taskId}`);
+    if (!promptId) {
+      const direct = activeDirectExecutions.get(signal.taskId);
+      if (!direct) throw new Error(`no cooperative cancel transport for task ${signal.taskId}`);
+      try { direct.controller.abort(`stop-control:${signal.kind}:${signal.barrierId}`); } catch { /* already aborted */ }
+      deliveryRecords.set(signal.id, {
+        found: true, changed: true, status: 'cancelling', cancelling: true, activeWorker: true,
+      });
+      return;
+    }
     const live = resolveScheduler();
     if (!live || typeof live.cancel !== 'function') throw new Error('the scheduler cooperative cancel transport is unavailable');
     const outcome = live.cancel(promptId, `stop-control:${signal.kind}:${signal.barrierId}`);
@@ -783,6 +792,46 @@ export function createV7StopControlRuntime({
     };
   }
 
+  // ---- direct POST /api/v1/execute/:workItemId (W374-D1) --------------------
+  //
+  // The direct path has no prompt row. It uses the same pure ledger and the
+  // work item's project/workspace/owner-account (+ context agent) scope. An
+  // admitted attempt becomes a ledger task `execution:<executionId>` whose
+  // cooperative cancel aborts the request's AbortController (the runner gets
+  // that signal): no OS process is killed. The real outcome is reported.
+  function beginDirectExecution({ taskId, projectId, agentId = null, label = null } = {}) {
+    expectHealthy();
+    if (typeof taskId !== 'string' || !taskId) failRuntime('stop/invalid-input', 'taskId is required for a direct execution', 400);
+    if (typeof projectId !== 'string' || !projectId) failRuntime('stop/invalid-input', 'projectId is required for a direct execution', 400);
+    const scope = claimScopeForProject(projectId, agentId);
+    const decision = admitClaim({ scope, taskId });
+    if (!decision.admitted) return { admitted: false, ...admissionError(decision) };
+    controller.registerTask({
+      taskId,
+      workerId: V7_STOP_CONTROL_WORKER_ID,
+      scope,
+      label: typeof label === 'string' && label ? label.slice(0, 300) : `direct execution ${taskId}`,
+    });
+    const abort = new AbortController();
+    activeDirectExecutions.set(taskId, { controller: abort });
+    return { admitted: true, taskId, scope, signal: abort.signal, decision };
+  }
+
+  function finishDirectExecution(taskId, result = null) {
+    if (typeof taskId !== 'string' || !taskId) return { ok: false, code: 'stop/invalid-input' };
+    const active = activeDirectExecutions.get(taskId) ?? null;
+    activeDirectExecutions.delete(taskId);
+    const aborted = active?.controller?.signal?.aborted === true;
+    const status = isRecord(result) && typeof result.status === 'string' ? result.status : null;
+    const outcome = aborted || status === 'cancelled' ? 'cancelled' : status === 'completed' ? 'completed' : 'failed';
+    try {
+      controller.reportTaskOutcome({ taskId, workerId: V7_STOP_CONTROL_WORKER_ID, outcome });
+      return { ok: true, outcome };
+    } catch (error) {
+      return { ok: false, outcome, code: error?.code ?? 'stop/outcome-failed' };
+    }
+  }
+
   // ------------------------------------------------------------------ scheduler worker hook
 
   function taskIdForRun(run) {
@@ -987,6 +1036,9 @@ export function createV7StopControlRuntime({
     previewResume,
     resume,
     admitClaim,
+    beginDirectExecution,
+    finishDirectExecution,
+    directExecutionScope: (projectId, agentId = null) => claimScopeForProject(projectId, agentId),
     taskIdForRun,
     scopeForPromptRun,
     wrapPromptQueueOperations,
