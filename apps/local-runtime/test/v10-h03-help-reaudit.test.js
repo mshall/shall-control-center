@@ -125,9 +125,9 @@ function viewMetaKeys(source) {
 // 1. Corpus + exact en/ar parity + translation scan
 // ---------------------------------------------------------------------------
 
-test('re-audit corpus: v1.2.0 has 23 articles, 18 critical, 109 en + 109 ar sections, 60 errorCodes and 262 queries', () => {
+test('re-audit corpus: v1.3.0 has 23 articles, 18 critical, 109 en + 109 ar sections, 60 errorCodes and 262 queries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.2.0');
+  assert.equal(HELP.version, '1.3.0');
   assert.deepEqual(HELP.locales, ['en', 'ar']);
   assert.deepEqual(HELP.requiredLocales, ['en', 'ar']);
   assert.equal(HELP.articles.length, 23);
@@ -434,12 +434,29 @@ test('F-001 re-audit: en+ar schedules/recovery and flag/inventory now describe t
 });
 
 // ---------------------------------------------------------------------------
-// 5. F-002 — no unwired Help search UI is claimed
+// 5. F-002 — wired Help Center runtime/UI is verified and claimed accurately
 // ---------------------------------------------------------------------------
 
-test('F-002 re-audit: help search is described as an unwired offline core, never as a usable UI in any section', () => {
-  // No Help Center / help UI module is imported by the local runtime today.
-  assert.equal(/helpCenter|helpUiController|contextualHelp/.test(APP_SRC), false, 'help UI wiring appeared; re-audit F-002 wording');
+test('F-002 re-audit: Help Center runtime/UI exists and docs claim the wired owner-only in-app search accurately', () => {
+  // The w324 runtime route and the w330 Help Center UI are now actually wired.
+  // Verify that premise instead of the old "no helpCenter/helpUiController" one.
+  const helpRuntime = read('apps/local-runtime/src/helpRuntime.js');
+  assert.match(helpRuntime, /app\.get\('\/api\/v1\/help\/search'/, 'help runtime must expose GET /api/v1/help/search');
+  assert.match(APP_SRC, /import \{ createHelpRuntime, registerHelpRoutes \} from '\.\/helpRuntime\.js'/);
+  assert.match(APP_SRC, /path === '\/api\/v1\/help' \|\| path\.startsWith\('\/api\/v1\/help\/'\)/);
+  assert.match(APP_SRC, /if \(read && authIsInstanceOwner\(ctx\)\) return null;/);
+  assert.match(APP_SRC, /help is read-only and restricted to the instance owner/);
+
+  // Help Center UI has all openers plus palette and F1, and uses the local
+  // owner-only search route with the 403 owner-only fail-closed message.
+  assert.match(CLIENT_SOURCE, /function openhelpcenter\(/);
+  for (const id of ['v3-help-open-header', 'v3-help-open-nav', 'v3-help-open-footer']) {
+    assert.ok(CLIENT_SOURCE.includes(id), `Help Center opener ${id} missing`);
+  }
+  assert.ok(CLIENT_SOURCE.includes('help center — local read-only guide (f1)'), 'command palette Help Center entry missing');
+  assert.ok(CLIENT_SOURCE.includes("if (e.key === 'f1')"), 'F1 handler missing');
+  assert.ok(CLIENT_SOURCE.includes('/api/v1/help/search?${params.tostring()}'), 'Help search UI must call GET /api/v1/help/search');
+  assert.ok(CLIENT_SOURCE.includes('only the instance owner can read help on this runtime'), 'owner-only UI message missing');
 
   const howEn = sectionText('errors-troubleshooting', 'en', 'how');
   const howAr = sectionText('errors-troubleshooting', 'ar', 'how');
@@ -448,17 +465,48 @@ test('F-002 re-audit: help search is described as an unwired offline core, never
   const privacyEn = sectionText('models-privacy-budget', 'en', 'privacy');
   const privacyAr = sectionText('models-privacy-budget', 'ar', 'privacy');
 
-  assert.ok(howEn.includes('not wired into this build'), 'en how must say search is not wired');
-  assert.ok(howEn.includes('read this source directly'), 'en how must point to reading the source directly');
-  assert.ok(howAr.includes('مش موصولة بالإصدار ده'), 'ar how must say the search is not wired');
-  assert.ok(noResultsEn.includes('not in this build yet'), 'en no-results must say search is not in this build');
-  assert.ok(noResultsEn.includes('pure offline core only'), 'en no-results must scope to the pure offline core');
-  assert.ok(noResultsAr.includes('مش موجود في الإصدار ده لسه'), 'ar no-results must say search is not in this build yet');
-  assert.ok(privacyEn.includes('no Help search UI is wired into this build yet'), 'en privacy must say no Help search UI is wired yet');
-  assert.ok(privacyAr.includes('مفيش واجهة بحث مساعدة موصولة بالإصدار ده لسه'), 'ar privacy must say no Help search UI is wired yet');
+  // en + ar claims: in-app Help Center, openers, owner-only local search route,
+  // no external search, and an explicit not-offline-packaged boundary.
+  for (const term of ['Help Center', 'header', 'sidebar', 'command palette', 'F1', 'GET /api/v1/help/search', 'owner-only', 'no external search', 'not offline-packaged']) {
+    assert.ok(howEn.includes(term), `en how missing "${term}"`);
+  }
+  for (const term of ['مركز المساعدة', 'الهيدر', 'السايدبار', 'command palette', 'F1', 'GET /api/v1/help/search', 'للمالك فقط', 'بحث خارجي', 'offline-packaged']) {
+    assert.ok(howAr.includes(term), `ar how missing "${term}"`);
+  }
+  for (const term of ['wired in this build', 'owner-only', 'GET /api/v1/help/search', 'No external search', 'recovery suggestions']) {
+    assert.ok(noResultsEn.includes(term), `en no-results missing "${term}"`);
+  }
+  for (const term of ['موصول في الإصدار ده', 'للمالك فقط', 'GET /api/v1/help/search', 'مفيش بحث خارجي', 'اقتراحات التعافي']) {
+    assert.ok(noResultsAr.includes(term), `ar no-results missing "${term}"`);
+  }
+  for (const term of ['in-app and local-only', 'instance owner', 'owner-only', 'GET /api/v1/help/search', 'no external search', 'not offline-packaged']) {
+    assert.ok(privacyEn.includes(term), `en privacy missing "${term}"`);
+  }
+  for (const term of ['داخل التطبيق', 'للمالك فقط', 'GET /api/v1/help/search', 'مفيش بحث خارجي', 'offline-packaged', 'مش بيقرأ محتوى مساحة العمل']) {
+    assert.ok(privacyAr.includes(term), `ar privacy missing "${term}"`);
+  }
+  assert.equal(articleById('errors-troubleshooting').locales.en.headings[4], 'When Help search finds no results');
+  assert.equal(articleById('errors-troubleshooting').locales.ar.headings[4], 'لما بحث المساعدة ما يلاقيش نتائج');
 
-  // The old affirmative instructions must be gone. "Help search" may remain only
-  // in the explicit not-wired/not-in-this-build disclaimers above.
+  // The old "not wired / not in this build / pure core only / wiring pending"
+  // claims must be gone from the whole help source, in both languages.
+  for (const stale of [
+    'not wired into this build',
+    'search UI not in this build yet',
+    'no Help search UI is wired',
+    'pure offline core only',
+    'Help Center UI wiring pending',
+    'there is no Help Center or Help search screen',
+    'مش موصولة بالإصدار ده',
+    'البحث لسه مش في الإصدار ده',
+    'مش موجود في الإصدار ده لسه',
+    'مفيش واجهة بحث مساعدة موصولة',
+    'نواة محلية offline فقط',
+  ]) {
+    assert.equal(HELP_TEXT.includes(stale), false, `stale Help-search UI claim remains: ${stale}`);
+  }
+
+  // The old pre-wiring instructions/claims must stay gone.
   const oldClaims = [
     'paste it into Help search',
     'If Help search finds nothing',
@@ -473,8 +521,12 @@ test('F-002 re-audit: help search is described as an unwired offline core, never
   const inventoryRow = HELP.inventory.actions.find((row) => row.id === 'help.search-error');
   assert.ok(inventoryRow, 'help.search-error inventory row exists');
   assert.equal(inventoryRow.availability, 'experimental');
-  assert.match(inventoryRow.note, /Pure offline search core exists/);
-  assert.match(inventoryRow.note, /Help Center UI wiring pending/);
+  assert.match(inventoryRow.note, /Help Center UI is wired/);
+  assert.match(inventoryRow.note, /GET \/api\/v1\/help\/search/);
+  assert.match(inventoryRow.note, /owner-only/);
+  assert.match(inventoryRow.note, /no external search/i);
+  assert.match(inventoryRow.note, /not offline-packaged/);
+  assert.doesNotMatch(inventoryRow.note, /wiring pending/i);
 });
 
 // ---------------------------------------------------------------------------
@@ -683,7 +735,7 @@ test('availability spot checks: Steer stays unavailable and absent capabilities 
     assert.equal(HELP_TEXT.includes(term), false, `help mentions ${term}; verify it is labelled unavailable/experimental and covered`);
   }
 
-  // Every API path written in help must exist in runtime/client source (14 after the remediation).
+  // Every API path written in help must exist in runtime/client source (15 after the wired Help search copy).
   const paths = new Set();
   for (const article of HELP.articles) {
     for (const locale of ['en', 'ar']) {
@@ -694,9 +746,10 @@ test('availability spot checks: Steer stays unavailable and absent capabilities 
       }
     }
   }
-  assert.equal(paths.size, 14, 'help API path inventory changed after remediation; re-audit');
+  assert.equal(paths.size, 15, 'help API path inventory changed after the wired Help search copy; re-audit');
   const missing = [...paths].filter((route) => !RUNTIME_SOURCE.includes(route));
   assert.deepEqual(missing, [], `help API paths missing from runtime source: ${missing.join(', ')}`);
+  assert.ok(paths.has('/api/v1/help/search'));
   assert.ok(paths.has('/api/v1/permissions/revoke-all'));
   assert.ok(paths.has('/api/v1/knowledge/:id/verify'));
   // The schedules service has no webhook field (the article's webhook statement stays true).
@@ -804,7 +857,7 @@ test('re-audit evidence report binds the audited help hash, counts, benchmark an
   assert.equal(report.branch, 'swarm/v10-h03-help-reaudit');
   assert.equal(report.auditedSource.path, HELP_PATH);
   assert.equal(report.auditedSource.sha256, HELP_SHA256);
-  assert.equal(report.auditedSource.version, '1.2.0');
+  assert.equal(report.auditedSource.version, '1.3.0');
   assert.equal(report.auditedSource.articleCount, 23);
   assert.equal(report.auditedSource.criticalSafetyArticles, 18);
   assert.equal(report.auditedSource.localizedSections.en, 109);

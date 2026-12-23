@@ -529,7 +529,7 @@ test('help index cache is per process: corrupt on-disk edits are ignored until a
     const first = runtimeA.getStatus();
     assert.equal(first.available, true);
     assert.equal(first.cache.loadCount, 1);
-    assert.equal(first.sourceVersion, '1.2.0');
+    assert.equal(first.sourceVersion, SOURCE.version);
     const digestA = first.generatedBundleHash;
     assert.equal(digestA, BUNDLE.manifest.exportDigest);
 
@@ -537,7 +537,7 @@ test('help index cache is per process: corrupt on-disk edits are ignored until a
     writeFileSync(tempSource, '{ corrupted after load', 'utf8');
     const stillCached = runtimeA.getStatus();
     assert.equal(stillCached.available, true);
-    assert.equal(stillCached.sourceVersion, '1.2.0');
+    assert.equal(stillCached.sourceVersion, SOURCE.version);
     assert.equal(stillCached.generatedBundleHash, digestA);
     assert.equal(stillCached.cache.loadCount, 1);
     assert.equal(runtimeA.search({ q: 'restore backup', locale: 'en' }).results[0].articleId, 'backup-restore');
@@ -552,17 +552,17 @@ test('help index cache is per process: corrupt on-disk edits are ignored until a
     // A valid version change is picked up only by the new runtime; the old
     // cached runtime keeps serving its original version/digest until restart.
     const bumped = JSON.parse(SOURCE_TEXT);
-    bumped.version = '1.2.1';
+    bumped.version = `${SOURCE.version}-cache-test`;
     writeFileSync(tempSource, JSON.stringify(bumped), 'utf8');
     const runtimeC = createHelpRuntime({ sourcePath: tempSource, now: () => fixedNow });
     const next = runtimeC.getStatus();
     assert.equal(next.available, true);
-    assert.equal(next.sourceVersion, '1.2.1');
+    assert.equal(next.sourceVersion, `${SOURCE.version}-cache-test`);
     assert.notEqual(next.generatedBundleHash, digestA);
     assert.equal(next.validation.ok, true);
     assert.equal(next.reviewed, false);
     assert.equal(next.pendingReview, 18);
-    assert.equal(runtimeA.getStatus().sourceVersion, '1.2.0');
+    assert.equal(runtimeA.getStatus().sourceVersion, SOURCE.version);
     assert.equal(runtimeA.getStatus().generatedBundleHash, digestA);
     assert.equal(runtimeA.getStatus().cache.loadCount, 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
