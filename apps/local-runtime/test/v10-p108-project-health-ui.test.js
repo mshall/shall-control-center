@@ -1573,6 +1573,7 @@ test('Project Health rejects malformed and dishonest payloads, escapes untrusted
   xss.report.project.name = '<script>alert(1)</script>';
   xss.report.reasons[0].message = '<svg onload="alert(1)">';
   xss.report.reasons[0].code = '<iframe src=javascript:alert(1)>';
+  xss.report.dimensions.checks.reasonCodes = [xss.report.reasons[0].code];
   xss.report.nextActions[0].action = '<img src=x onerror="alert(1)">';
   xss.limitations[0] = '<em data-x="1">limit</em>';
   xss.provenance.notes = ['<b onmouseover="alert(1)">note</b>'];
@@ -1786,6 +1787,10 @@ test('Project Health retry succeeds after a failure; a later read reflects the n
   second.report.project.name = 'Alpha One v2';
   second.report.evaluatedAt = '2026-12-23T02:00:00.000Z';
   second.report.summary.openRiskCount = 7;
+  second.report.dimensions.risks.counts.open = 7;
+  second.report.dimensions.risks.counts.total = 7;
+  second.report.dimensions.risks.counts.openHigh = 7;
+  second.report.dimensions.risks.counts.ownerlessOpen = 7;
   server.setPayload(second);
   assert.equal(await h.api.loadSettingsV7ProjectHealth(), true);
   const html = paintV7Body(h).innerHTML;

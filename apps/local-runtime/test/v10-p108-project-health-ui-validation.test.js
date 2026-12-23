@@ -27,8 +27,9 @@
 //   - focus returns after repaint, ARIA wiring, measured contrast, RTL,
 //     mobile 390 + 320, dark theme, no external network, no page errors;
 //   - negative controls prove the detectors are not vacuous;
-//   - one finding probe: is a shape-valid, coherent "healthy" status flip
-//     refused by the browser checker (digest is displayed, not re-verified)?
+//   - one finding probe (W491-O1, FIXED by SW-504): a shape-valid "healthy"
+//     status flip that leaves blockers in place is REFUSED by the browser
+//     checker (the digest is still displayed, not re-verified in the browser);
 //
 // Opt-in live gate (default focused run runs the static audit only):
 //   SHALL_V10_P108_PROJECT_HEALTH_UI_VALIDATION=1 \
@@ -1583,28 +1584,24 @@ test('LIVE AUDIT — owner Project Health UI: 0 requests before selection/click 
     }, flipBody.report.digest);
     const flipRejected = flipState.view === false;
     const flipAccepted = flipState.view === true;
-    assert.ok(flipRejected || flipAccepted, 'the coherent status-flip probe produced exactly one outcome');
-    if (flipAccepted) {
-      assert.equal(flipState.error, false);
-      assert.equal(flipState.statusAttr, 'healthy', 'the accepted forged payload is painted with status healthy');
-      assert.equal(flipState.markerPainted, true);
-      assert.equal(flipState.staleDigestDisplayed, true, 'the displayed digest is the stale original digest');
-      assert.ok(flipState.blockerReasonsShown > 0, 'blocker reasons are still shown beside the forged healthy status');
-      evidence.findings.push({
-        id: 'W491-O1', severity: 'Low', status: 'OPEN_OBSERVATION',
-        kind: 'honesty checker / digest not re-verified in the browser',
-        area: 'apps/local-runtime/src/v3-client.js v7PhCheckedPayload + v7PhViewHtml',
-        title: 'A shape-valid "healthy" status flip (healthy:true, severity:none) that leaves blocking reasons in place is accepted and painted as healthy; the displayed report digest is never recomputed in the browser',
-        detail: 'The browser checker validates that healthy===true matches status==="healthy" and severity==="none", provenance not_persisted implies dimension unknown, counts match arrays, etc. It does NOT cross-check the overall status against the summary.blockerCount / blocker reasons, nor recompute the canonical report digest shown in the report (w478 §4 documents that the route, not the UI, verifies the digest). A forged 200 payload with the real report only changing status to healthy, healthy:true, severity:"none" (stale digest and blocker reasons unchanged) is therefore painted as healthy beside blocker reasons. The real route recomputes the digest before returning and would refuse this payload, so this is a defense-in-depth gap in the browser-side honesty checker, not a route compromise. No source was changed by this audit.',
-        recommendation: 'Future source slice: reject an overall healthy status when summary.blockerCount/unknown-indicator reasons contradict it (and/or recompute the documented canonical SHA-256 digest in the browser before painting).',
-        evidence: 'checks.findingProbes.coherentHealthyFlip (accepted:true, statusAttr:"healthy", staleDigestDisplayed:true, blockerReasonsShown>0)',
-      });
-    } else {
-      assert.equal(flipState.error, true);
-      assert.equal(flipState.errorKind, 'invalid');
-      assert.equal(flipState.markerPainted, false);
-    }
-    evidence.checks.findingProbes = { coherentHealthyFlip: { ...flipState, accepted: flipAccepted, rejected: flipRejected, forgedPayloadIsOriginalRealPayloadWithStatusFlip: true, originalDigestStillDisplayed: flipState.staleDigestDisplayed } };
+    assert.equal(flipRejected, true, 'W491-O1 fixed (SW-504): the forged healthy flip with blocker reasons in place is refused');
+    assert.equal(flipAccepted, false);
+    assert.equal(flipState.error, true);
+    assert.equal(flipState.errorKind, 'invalid');
+    assert.equal(flipState.markerPainted, false);
+    assert.equal(flipState.staleDigestDisplayed, false, 'the stale report digest is not painted');
+    assert.equal(flipState.blockerReasonsShown, 0, 'no stale blocker reason survives the refusal');
+    assert.equal(flipState.activeId, 'v3-v7-project-health-refresh', 'focus returns after the refused healthy flip');
+    evidence.findings.push({
+      id: 'W491-O1', severity: 'Low', status: 'FIXED',
+      kind: 'honesty checker / status-agreement cross-check',
+      area: 'apps/local-runtime/src/v3-client.js v7PhCheckedPayload',
+      title: 'FIXED by SW-504: a shape-valid "healthy" status flip (healthy:true, severity:none) that leaves blocking reasons in place is refused by the browser checker',
+      detail: 'The browser checker now derives overall status/severity from the report reasons (blocker -> unhealthy, unknown -> unknown, warning -> degraded, else healthy), rejects a healthy status when blocker/unknown/warning reasons exist, requires each dimension status/severity/counts/reasonCodes to agree with its own reasons, and cross-checks summary coverage/risk/CI/owner/freshness counters against the dimension details. The forged 200 payload with the real report only flipping status/healthy/severity is now rejected with ui/unexpected-shape; the stale digest and blocker reasons are not painted. The browser still does not recompute the canonical SHA-256 digest (route does) — recorded limit.',
+      recommendation: 'None for W491-O1; digest recomputation in the browser remains out of scope (route verifies it).',
+      evidence: 'checks.findingProbes.coherentHealthyFlip (accepted:false, rejected:true, errorKind:"invalid")',
+    });
+    evidence.checks.findingProbes = { coherentHealthyFlip: { ...flipState, accepted: flipAccepted, rejected: flipRejected, forgedPayloadIsOriginalRealPayloadWithStatusFlip: true, originalDigestStillDisplayed: flipState.staleDigestDisplayed, fixedBy: 'SW-504' } };
     forgedBody = null;
 
     // Recover from the finding probe (accepted or rejected) using the REAL route.
@@ -1800,14 +1797,14 @@ test('LIVE AUDIT — owner Project Health UI: 0 requests before selection/click 
       recommendation: 'No change requested in this audit. Opening the panel to non-owner project readers would be a product decision requiring a change to the shared V7 Controls owner-only gate.',
       evidence: 'checks.authMatrix.observerGet=200; checks.nonOwnerBrowsers.observer.directFetch=200 with uiHealthRequests=0 and phDomAny=false; nonmember/foreign 404',
     });
-    evidence.verdict = `INDEPENDENT_AUDIT — ${evidence.findings.some((f) => f.id === 'W491-O1') ? 'PASS WITH ONE LOW DEFENSE-IN-DEPTH OBSERVATION + ONE INHERITED INFO OBSERVATION' : 'PASS'} — every measured functional, authorization, read-only, fail-closed, responsive and accessibility check holds; no source was changed`;
+    evidence.verdict = 'INDEPENDENT_AUDIT — PASS — W491-O1 FIXED by SW-504 (forged healthy flip now refused, stale digest/reasons not painted); only the inherited W491-O2 info observation remains; every measured functional, authorization, read-only, fail-closed, responsive and accessibility check holds';
     evidence.limits = [
       'Headless Chromium desktop 1440x900 + mobile 390x844 + 320x720 viewport emulation only; no physical phone, native WKWebView, screen-reader or Arabic translation certification is claimed.',
       'Text contrast is a measured WCAG 2.x relative-luminance probe over rendered text in light and dark theme with all Project Health details open (AA thresholds 4.5 normal / 3.0 large); it is not a complete accessibility audit. Controls (read button, picker) are measured separately.',
       'The 503 fail-closed step is a REAL corrupt persisted-state response: the temp in-memory runtime workforce_settings row for v7.lifecycle.integration.state is overwritten with invalid JSON, the real route answers 503 project_health_route/state_corrupt, and the untouched row is restored (or deleted if absent) before recovery. No emulated 503 is used.',
       'Wrong-project and dishonest 200 payloads are emulated with Playwright page.route.fulfill (labelled emulatedResponses) from a REAL route payload with one mutation per fresh case; the real route never emits them.',
       'The route grants a read-granting observer 200; the V7 Controls card is owner-only in the client, so the observer browser is blocked and sends zero requests (inherited w478-F3, recorded as W491-O2).',
-      'The coherent healthy-status flip probe (W491-O1) is a defense-in-depth observation about the browser-side checker; the real route recomputes the canonical report digest before serving and refuses such a tampered payload.',
+      'W491-O1 is FIXED by SW-504: the browser checker now refuses the coherent healthy-status flip (status/severity must agree with the report reasons/dimensions and summary counters). The browser still does not recompute the canonical SHA-256 digest; the real route does before serving.',
       'Temp in-memory SQLite runtime plus temp dataDir and loopback test IdP only; no real owner data, provider, credential or external network was used.',
       'The static audit checks the UI source shape; the live audit asserts runtime behaviour only for the one scenario, two real projects and viewports listed here.',
     ];

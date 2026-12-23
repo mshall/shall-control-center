@@ -15850,6 +15850,37 @@ function v7PhSelectedProject() {
   if (typeof id !== 'string' || !id) return null;
   return v7PhProjects().find((project) => project.id === id && project.workspaceId === state.projectsWorkspaceId) || null;
 }
+const V7_PH_SEVERITY_ORDER = Object.freeze({ none: 0, low: 1, medium: 2, unknown: 2, high: 3, critical: 4 });
+// The evaluator derives status/severity strictly from the reason
+// classifications (blocker -> unhealthy, else unknown -> unknown, else
+// warning -> degraded, else healthy) and the highest matching severity. Mirror
+// that derivation so a payload that only flips status/healthy/severity while
+// leaving blocking reasons in place is refused in the browser too.
+function v7PhDerivedStatus(reasons) {
+  let blockers = 0; let unknowns = 0; let warnings = 0;
+  for (const reason of reasons) {
+    if (reason.classification === 'blocker') blockers += 1;
+    else if (reason.classification === 'unknown') unknowns += 1;
+    else if (reason.classification === 'warning') warnings += 1;
+  }
+  if (blockers > 0) return 'unhealthy';
+  if (unknowns > 0) return 'unknown';
+  if (warnings > 0) return 'degraded';
+  return 'healthy';
+}
+function v7PhDerivedSeverity(status, reasons) {
+  if (status === 'healthy') return 'none';
+  if (status === 'unknown') return 'unknown';
+  const classification = status === 'unhealthy' ? 'blocker' : 'warning';
+  let best = 'none';
+  let bestRank = 0;
+  for (const reason of reasons) {
+    if (reason.classification !== classification) continue;
+    const rank = V7_PH_SEVERITY_ORDER[reason.severity] ?? 0;
+    if (rank > bestRank) { best = reason.severity; bestRank = rank; }
+  }
+  return best;
+}
 function v7PhPathFor(projectId) {
   if (typeof projectId !== 'string' || !projectId || projectId.length > 160) return null;
   if (projectId.trim() !== projectId || projectId === '.' || projectId === '..') return null;
@@ -15859,7 +15890,9 @@ function v7PhPathFor(projectId) {
 // Strict shape + honesty checker for the GET /api/v1/v7/projects/:id/health
 // success body. It rejects a report for another project, a non-read-only or
 // executable report, a status/healthy mismatch, a non-persisted dimension
-// claimed as healthy, mismatched summary/array counts and malformed shapes.
+// claimed as healthy, a status/severity that disagrees with the report's own
+// blocker/unknown/warning reasons or dimension details, mismatched
+// summary/array counts and malformed shapes.
 function v7PhCheckedPayload(raw, expectedProjectId) {
   const bad = () => ({ error: v7ShapeError('Project Health') });
   if (typeof expectedProjectId !== 'string' || !expectedProjectId || expectedProjectId.length > 160) return bad();
@@ -15940,6 +15973,32 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
     if (dim.status === 'healthy' && dim.severity !== 'none') return bad();
     if (dim.status === 'unknown' && dim.severity !== 'unknown') return bad();
   }
+  // The overall status/severity must agree with the report's own reasons
+  // (blocker -> unhealthy, unknown -> unknown, warning -> degraded, else
+  // healthy). A "healthy" status is only coherent when blockerCount is zero
+  // and there are no blocker/unknown/warning reasons at all.
+  if (report.reasons.some((reason) => !V7_PH_DIMENSIONS.some(([key]) => key === reason.category))) return bad();
+  const derivedStatus = v7PhDerivedStatus(report.reasons);
+  if (report.status !== derivedStatus) return bad();
+  if (report.severity !== v7PhDerivedSeverity(derivedStatus, report.reasons)) return bad();
+  if (report.status === 'healthy'
+    && (summary.blockerCount > 0 || summary.unknownCount > 0 || summary.warningCount > 0
+      || report.unhealthyReasons.length > 0 || report.unknownReasons.length > 0 || report.warningReasons.length > 0)) return bad();
+  // Each dimension's status/severity/counts/reasonCodes must be the ones its
+  // own reasons produce; an unknown dimension cannot be relabelled healthy.
+  for (const [key] of V7_PH_DIMENSIONS) {
+    const dim = dims[key];
+    const own = report.reasons.filter((reason) => reason.category === key);
+    const ownBlockers = own.filter((reason) => reason.classification === 'blocker');
+    const ownUnknowns = own.filter((reason) => reason.classification === 'unknown');
+    const ownWarnings = own.filter((reason) => reason.classification === 'warning');
+    if (dim.blockerCount !== ownBlockers.length || dim.unknownCount !== ownUnknowns.length
+      || dim.warningCount !== ownWarnings.length) return bad();
+    if (dim.reasonCodes.length !== own.length || dim.reasonCodes.some((code, index) => code !== own[index].code)) return bad();
+    const dimStatus = v7PhDerivedStatus(own);
+    if (dim.status !== dimStatus) return bad();
+    if (dim.severity !== v7PhDerivedSeverity(dimStatus, own)) return bad();
+  }
   const trend = report.trend;
   if (!v7IsRecord(trend) || !['improving', 'stable', 'declining', 'unknown'].includes(trend.direction)
     || typeof trend.comparable !== 'boolean' || !(trend.previous === null || v7IsRecord(trend.previous))
@@ -15949,6 +16008,19 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
     || !Array.isArray(freshness.staleEvidence) || !Array.isArray(freshness.undatedEvidence) || !Array.isArray(freshness.futureEvidence)
     || !v7PhIsCount(freshness.staleCount) || !v7PhIsCount(freshness.undatedCount) || !v7PhIsCount(freshness.futureCount)
     || !v7PhIsCount(freshness.freshEvidenceCount)) return bad();
+  // The summary is derived from the dimension details and freshness; reject
+  // a report whose summary coverage/risks/owner/CI/evidence counters disagree
+  // with those underlying fields.
+  if (!v7IsRecord(dims.ci.counts) || summary.failingMandatoryCiCount !== dims.ci.counts.failedMandatory) return bad();
+  if (!v7IsRecord(dims.checks.counts) || summary.failingMandatoryCheckCount !== dims.checks.counts.failedMandatory) return bad();
+  if (!v7IsRecord(dims.risks.counts) || summary.openRiskCount !== dims.risks.counts.open
+    || summary.openCriticalRiskCount !== dims.risks.counts.openCritical) return bad();
+  if (!v7IsRecord(dims.dependencies.counts) || summary.staleDependencyCount !== dims.dependencies.counts.stale) return bad();
+  if (summary.activeOwnerCount !== dims.ownership.activeOwnerCount) return bad();
+  if (summary.coveragePercent !== dims.coverage.percent) return bad();
+  if (summary.latestDeliveryAt !== dims.delivery.latestDeliveryAt) return bad();
+  if (summary.staleEvidenceCount !== freshness.staleCount || summary.undatedEvidenceCount !== freshness.undatedCount
+    || summary.futureEvidenceCount !== freshness.futureCount) return bad();
 
   const provenance = raw.provenance;
   if (!v7IsRecord(provenance) || provenance.schema !== 'shall.projectHealthAdapter.provenance.v1'
