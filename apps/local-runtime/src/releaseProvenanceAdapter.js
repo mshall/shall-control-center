@@ -333,6 +333,13 @@ function normaliseSource(raw) {
   return out;
 }
 
+// Claim fields a runtime-build-info `packageManifest` may echo (the whitelist
+// in runtimeBuildInfo.js). The adapter's manifest projection also carries
+// signing/source claims, which a build-info can never carry.
+const BUILD_INFO_MANIFEST_CLAIM_FIELDS = Object.freeze([
+  'schema', 'version', 'build', 'channel', 'bundleId', 'profileName', 'port',
+]);
+
 /** Whitelisted package-manifest claims (no file list, no prose, no paths). */
 function normaliseManifestClaims(raw) {
   if (!isRecord(raw)) return null;
@@ -885,6 +892,19 @@ function sameJson(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+// Compare only the whitelisted build-info claim fields BOTH projections
+// declare. The manifest's extra signing/source claims cannot be echoed by a
+// build-info (runtimeBuildInfo whitelists them away) and must not become a
+// false package_manifest_disagreement (W554-F1). Any overlapping field that
+// differs is still a contradiction.
+function manifestClaimsConflict(manifestClaims, buildInfoClaims) {
+  return BUILD_INFO_MANIFEST_CLAIM_FIELDS.some((field) => (
+    Object.hasOwn(manifestClaims, field)
+    && Object.hasOwn(buildInfoClaims, field)
+    && !sameJson(manifestClaims[field], buildInfoClaims[field])
+  ));
+}
+
 function combineSigning(packageInfo, manifest, recordContradiction) {
   const fromManifest = isRecord(manifest?.signing) ? manifest.signing : null;
   let signingClaimsInconsistent = false;
@@ -1194,7 +1214,7 @@ export function mapReleaseProvenanceInput(observations, options = {}) {
   let claims = manifest ? normaliseManifestClaims(manifest) : null;
   const buildInfoClaims = buildInfo?.packageManifest
     ? normaliseManifestClaims(buildInfo.packageManifest) : null;
-  if (claims !== null && buildInfoClaims !== null && !sameJson(claims, buildInfoClaims)) {
+  if (claims !== null && buildInfoClaims !== null && manifestClaimsConflict(claims, buildInfoClaims)) {
     recordContradiction('package_manifest_disagreement', {});
   }
   if (claims === null) claims = buildInfoClaims;

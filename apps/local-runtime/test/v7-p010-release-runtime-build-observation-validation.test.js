@@ -14,12 +14,12 @@
 //   - no network, no child process, no write, no producer/real artifact/signing
 //     claim; W378-G4 remains open.
 //
-// This file also records one latent finding (W554-F1): build-info
-// packageManifest claims are compared against the adapter's manifest claims,
-// whose shape includes source/signing that the build-info whitelist drops, so
-// a matching real manifest still yields package_manifest_disagreement. The
-// probe test asserts the CURRENT behaviour and the finding is documented in
-// docs/implementation/workstreams/v7-p010-release-runtime-build-observation-validation.md.
+// This file also records finding W554-F1 (build-info packageManifest claims
+// compared against the adapter's manifest claims, whose shape includes
+// source/signing that the build-info whitelist drops). That false
+// package_manifest_disagreement was fixed in w556; the probe test below now
+// asserts that a matching realistic manifest is accepted and that a genuine
+// overlapping-claim conflict still becomes package_manifest_disagreement.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -936,7 +936,7 @@ test('W554 HTTP handler still refuses an unobservable runtime root with a conten
 // 11. Finding probe W554-F1: build-info manifest claims vs realistic manifest
 // ---------------------------------------------------------------------------
 
-test('W554-F1 probe: a build-info packageManifest echoing a realistic manifest claim set still produces package_manifest_disagreement because the manifest claims include source/signing that the build-info whitelist strips', (t) => {
+test('W554-F1 probe: a build-info packageManifest echoing a realistic manifest claim set (manifest also carries source/signing) no longer produces a false package_manifest_disagreement; an overlapping conflicting claim still does', (t) => {
   const root = sourceShapedRoot(t);
   const infoBase = rawInfo('beta', {
     packageManifestSha256: undefined,
@@ -992,14 +992,29 @@ test('W554-F1 probe: a build-info packageManifest echoing a realistic manifest c
       now: NOW, runtimeRoot: root, packageManifestPath: manifestPath, runtimeBuildInfo: info,
     });
     const mapped = mapReleaseProvenanceInput(obs, { now: NOW });
-    assert.ok(
-      mapped.contradictions.some((entry) => entry.code === 'package_manifest_disagreement'),
-      `W554-F1: a matching manifest with ${label} yields package_manifest_disagreement (false contradiction)`,
+    assert.equal(
+      mapped.contradictions.some((entry) => entry.code === 'package_manifest_disagreement'), false,
+      `W554-F1 fixed: a matching manifest with ${label} must not yield package_manifest_disagreement`,
     );
     assert.equal(mapped.contradictions.some((entry) => entry.code === 'package_manifest_hash_disagreement'), false,
-      'the manifest hash still matches; only the claim comparison disagrees');
+      'the manifest hash still matches');
+
+    // Control: a genuine conflict on an overlapping whitelisted claim is still
+    // a contradiction (only the whitelisted fields both sides declare compare).
+    const conflictInfo = {
+      ...info,
+      packageManifest: { ...normalised.packageManifest, build: '999' },
+    };
+    const conflictObs = collectReleaseProvenanceObservations({
+      now: NOW, runtimeRoot: root, packageManifestPath: manifestPath, runtimeBuildInfo: conflictInfo,
+    });
+    const conflictMapped = mapReleaseProvenanceInput(conflictObs, { now: NOW });
+    assert.ok(
+      conflictMapped.contradictions.some((entry) => entry.code === 'package_manifest_disagreement'),
+      `W554-F1 control: a conflicting build claim with a realistic ${label} manifest is still package_manifest_disagreement`,
+    );
   }
-  t.diagnostic('W554-F1: build-info packageManifest claims carry no source/signing (runtimeBuildInfo whitelist), while the adapter manifest claims do when present; sameJson -> package_manifest_disagreement even for a matching manifest. Route does not currently pass packageManifestPath, so it is adapter-level (latent).');
+  t.diagnostic('W554-F1 fixed in w556: build-info packageManifest claims carry no source/signing (runtimeBuildInfo whitelist), so the adapter compares only the overlapping whitelisted claim fields; a matching realistic manifest is accepted and a conflicting claim still becomes package_manifest_disagreement. Route does not pass packageManifestPath, so this remains adapter-level.');
 });
 
 // ---------------------------------------------------------------------------
@@ -1065,11 +1080,19 @@ test('W554 static scope: helper is read-only (fs read + path only), route import
   assert.deepEqual(Object.keys(CHANNELS).sort(), ['development', 'stable']);
   assert.throws(() => channelPlan('beta', { version: VERSION }), /unknown channel "beta"/);
 
-  // The core limitation sentence is still stale after w549 (finding W554-F2).
-  assert.ok(
-    RELEASE_PROVENANCE_LIMITS.some((line) => /no runtime route observes its own build, commit, channel or artifact hash/.test(line)),
-    'W554-F2: the pure evaluator limitation text still claims no route observes build info',
+  // W554-F2 fixed in w556: the core limitation sentence now reflects the
+  // server-owned runtime-build-info observation while remaining honest that it
+  // is an unsigned declaration without a producer or real artifact/build proof.
+  const coreLimits = RELEASE_PROVENANCE_LIMITS.join(' ');
+  assert.equal(
+    /no runtime route observes its own build, commit, channel or artifact hash/.test(coreLimits), false,
+    'W554-F2: the stale no-observation sentence is gone',
   );
+  assert.match(coreLimits, /server-owned runtime-build-info observation/i);
+  assert.match(coreLimits, /unsigned declaration only/i);
+  assert.match(coreLimits, /no producer emits a runtime-build-info record/i);
+  assert.match(coreLimits, /verifies no real artifact bytes, build output, signing or install/i);
+  assert.match(coreLimits, /W378-G4 open; partial/);
 });
 
 // ---------------------------------------------------------------------------

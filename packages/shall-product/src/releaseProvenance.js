@@ -112,7 +112,7 @@ export const RELEASE_PROVENANCE_LIMITS = Object.freeze([
   'Signing models macOS Developer ID / ad-hoc / notarization plus caller-attested teamIdentifier/signerId identity; no certificate chain, revocation, timestamp, codesign, notarytool or Gatekeeper verification is performed and Windows Authenticode is not evaluated.',
   'Signer team/signer identifiers are caller-attested strings; policy.trustedTeamIdentifiers/trustedSignerIds is an optional caller-injected allowlist (not a certificate authority). A matching identifier proves only that the attestation matches that allowlist.',
   'The Dock recommendation is the exact installed executable path. Symlink targets and actual Dock contents are not observed; an optional dockPin attestation is compared verbatim.',
-  'The beta channel placement is a declared channel model only: the V6.4 packaging helpers do not yet build a beta artifact, and no runtime route observes its own build, commit, channel or artifact hash. Every channel/placement value remains a caller attestation (W378-G4 open).',
+  'The beta channel placement is a declared channel model only: the V6.4 packaging helpers do not yet build a beta artifact and no producer emits a runtime-build-info record. A server-owned runtime-build-info observation (trusted createApp option or the fixed file below the runtime root) can supply the running build/commit/channel/artifact/manifest/build-time, but it is an unsigned declaration only: it is not produced by the packaging pipeline and verifies no real artifact bytes, build output, signing or install. Every channel/placement value it does not observe remains a caller attestation (W378-G4 open; partial).',
 ]);
 
 export class ReleaseProvenanceError extends Error {
