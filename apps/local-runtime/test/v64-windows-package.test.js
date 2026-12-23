@@ -538,6 +538,20 @@ test('full Windows ZIP build on this machine verifies (opt-in SHALL_WINDOWS_PACK
     const prefix = `${verification.rootDirectory}/`;
     const manifest = JSON.parse(extracted.get(`${prefix}package-manifest.json`).toString('utf8'));
     assert.ok(manifest.limits.some((limit) => limit.includes('UNVERIFIED')));
+    assert.equal(manifest.help.schema, 'shall.help.package.v1');
+    assert.equal(manifest.help.bundle.schema, 'shall.help.bundle.v1');
+    assert.equal(manifest.help.bundle.exportDigest, verification.help?.exportDigest);
+    assert.equal(manifest.help.review.reviewed, false);
+    assert.equal(manifest.help.review.pendingReview, 18);
+    assert.equal(manifest.help.static.pages.length, 2);
+    assert.equal(manifest.help.assets.count, 0);
+    assert.ok(manifest.files.some((entry) => entry.path === 'app/help/help-bundle.json'));
+    assert.ok(manifest.files.some((entry) => entry.path === 'app/help/help-package.json'));
+    assert.ok(manifest.files.some((entry) => entry.path === 'app/help/static/en/index.html'));
+    assert.ok(manifest.files.some((entry) => entry.path === 'app/help/static/ar/index.html'));
+    assert.ok(manifest.files.some((entry) => entry.path === 'app/docs/help/shall-help.v1.json'));
+    assert.ok(extracted.has(`${prefix}app/help/help-bundle.json`));
+    assert.ok(extracted.has(`${prefix}app/docs/help/shall-help.v1.json`));
     for (const entry of extracted.keys()) {
       assert.ok(entry.startsWith(prefix), `entry outside root: ${entry}`);
       assert.equal(entry.includes('/Contents/MacOS/'), false);

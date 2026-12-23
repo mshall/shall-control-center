@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CHANNELS, buildLauncher, channelInfoPlist, channelPlan, hostSourceTransform, serialisePlist,
 } from '../../../scripts/v64-package-helpers.mjs';
+import { verifyHelpPayloadDirectory } from '../../../scripts/build-help-bundle.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../../..');
@@ -360,6 +361,17 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
   assert.equal(manifest.verification.bundleId, 'com.shall.controlcenter.dev');
   assert.deepEqual(manifest.verification.structureMissing, []);
   assert.equal(manifest.verification.noPersonalData, true);
+  assert.equal(manifest.verification.helpBundle, true);
+  assert.equal(manifest.help.schema, 'shall.help.package.v1');
+  assert.equal(manifest.help.bundle.schema, 'shall.help.bundle.v1');
+  assert.equal(manifest.help.review.reviewed, false);
+  assert.equal(manifest.help.review.pendingReview, 18);
+  assert.equal(manifest.help.validation.ok, true);
+  assert.equal(manifest.help.validation.warnings, 20);
+  assert.equal(manifest.help.validation.releaseReady, false);
+  assert.equal(manifest.help.static.pages.length, 2);
+  const helpCheck = verifyHelpPayloadDirectory(join(app, 'Contents/Resources/runtime'), { expected: manifest.help });
+  assert.deepEqual(helpCheck.problems, [], 'the packaged help payload must verify against the manifest help block');
   assert.equal(typeof manifest.source.trackedDirty, 'boolean', 'manifest records whether tracked files were dirty at build time');
   assert.ok(/^[0-9a-f]{40}$/.test(manifest.source.commit || ''), 'manifest records the source commit');
 
@@ -394,6 +406,12 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
     `${runtimePrefix}packages/shall-store/package.json`,
     `${runtimePrefix}packages/shall-router/package.json`,
     `${runtimePrefix}packages/shall-store/migrations/0001_init.sql`,
+    `${runtimePrefix}docs/help/shall-help.v1.json`,
+    `${runtimePrefix}help/help-package.json`,
+    `${runtimePrefix}help/help-bundle.json`,
+    `${runtimePrefix}help/static/manifest.json`,
+    `${runtimePrefix}help/static/en/index.html`,
+    `${runtimePrefix}help/static/ar/index.html`,
   ]) {
     assert.ok(filePaths.has(requiredPath), `bundled payload is missing ${requiredPath}`);
   }
@@ -533,6 +551,25 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
 
     const brand = await (await fetch(`http://127.0.0.1:${port}/api/v1/brand`)).json();
     assert.equal(brand.appName, 'Shall Control Center Dev');
+
+    // The w324 help runtime resolves its default ../../../docs/help path from
+    // its own file inside this temp app; a 200 here proves it found the
+    // bundled source (a missing source would be a structured 503).
+    const helpStatusResponse = await fetch(`http://127.0.0.1:${port}/api/v1/help/status`, { redirect: 'error' });
+    assert.equal(helpStatusResponse.status, 200);
+    const helpStatus = await helpStatusResponse.json();
+    assert.equal(helpStatus.ok, true);
+    assert.equal(helpStatus.available, true);
+    assert.equal(helpStatus.reviewed, false);
+    assert.equal(helpStatus.pendingReview, 18);
+    assert.equal(helpStatus.pendingReviewArticles, 23);
+    assert.equal(helpStatus.releaseReady, false);
+    assert.equal(helpStatus.coverageOk, false);
+    assert.equal(helpStatus.generatedBundleHash, manifest.help.bundle.exportDigest);
+    assert.equal(helpStatus.sourceHash, manifest.help.source.sourceHash);
+    assert.equal(helpStatus.sourceVersion, manifest.help.source.version);
+    assert.equal(helpStatus.validation.ok, true);
+    assert.equal(helpStatus.validation.warnings, 20);
 
     const shellResponse = await fetch(`http://127.0.0.1:${port}/v3`);
     assert.equal(shellResponse.status, 200);
@@ -680,6 +717,12 @@ test('V6.4 Stable staging app keeps the personal bundle id, profile and port 399
   assert.equal(manifest.verification.codesignVerified, true);
   assert.equal(manifest.verification.plistLint, true);
   assert.equal(manifest.verification.noPersonalData, true);
+  assert.equal(manifest.verification.helpBundle, true);
+  assert.equal(manifest.help.schema, 'shall.help.package.v1');
+  assert.equal(manifest.help.review.reviewed, false);
+  assert.equal(manifest.help.review.pendingReview, 18);
+  const stableHelpCheck = verifyHelpPayloadDirectory(join(app, 'Contents/Resources/runtime'), { expected: manifest.help });
+  assert.deepEqual(stableHelpCheck.problems, []);
   assert.ok(existsSync(app));
 
   const plistPath = join(app, 'Contents/Info.plist');
