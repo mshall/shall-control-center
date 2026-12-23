@@ -39,8 +39,9 @@
 //     rejected as an invalid reader result. Types, enums, string/array bounds,
 //     unique ids, derived counts, referential ids and the digest-covered
 //     provenance bounds are re-validated. A final safety net withholds any
-//     response that still contains an absolute filesystem path, a URI, a file
-//     URI, a tilde/drive path or a known credential-shaped token. Errors return
+//     response that still contains an absolute filesystem path (including any
+//     value that begins with "/" and the bare root "/"), a URI, a file URI, a
+//     tilde/drive path or a known credential-shaped token. Errors return
 //     fixed messages/codes only.
 //   - fail closed: every auth, authorization, method, clock, reader and
 //     serialization failure yields a structured JSON error and no partial body.
@@ -944,10 +945,14 @@ function validateAdapterBundle(bundle, projectId, nowIso, expectedScope) {
 
 const UNSAFE_PATTERNS = Object.freeze([
   // Any POSIX-style absolute path with a path segment boundary (two or more
-  // segments). The fixed route path is excluded from the scanned object.
+  // segments) anywhere in a string. A string value that begins with "/" is
+  // rejected outright by containsUnsafeString (below), which covers the bare
+  // root "/" and single-segment well-known roots. The fixed route path is
+  // excluded from the scanned object.
   /(?:^|[^A-Za-z0-9._~-])\/(?:[A-Za-z0-9._~@+-]+\/)+[A-Za-z0-9._~@+-]*/,
-  // Explicit well-known POSIX roots (also catches short single-segment forms).
-  /(?:^|[^A-Za-z0-9._-])\/(?:Users|home|tmp|var|etc|private|opt|Applications|Volumes|root|mnt|srv|proc|sys|workspace|workspaces|data|usr|media|run)\//,
+  // Well-known POSIX roots, with or without a trailing slash (end of string is
+  // also a boundary, so a bare root or one followed by punctuation matches).
+  /(?:^|[^A-Za-z0-9._-])\/(?:Users|home|tmp|var|etc|private|opt|Applications|Volumes|root|mnt|srv|proc|sys|workspace|workspaces|data|usr|media|run)(?:$|[^A-Za-z0-9._~@+-])/,
   // Windows drive-qualified paths (either slash direction) and UNC paths.
   /[A-Za-z]:[\\/]/,
   /\\\\[A-Za-z0-9._-]+\\/,
@@ -977,6 +982,29 @@ const UNSAFE_PATTERNS = Object.freeze([
 function containsUnsafeText(text) {
   for (const pattern of UNSAFE_PATTERNS) {
     if (pattern.test(text)) return true;
+  }
+  return false;
+}
+
+function containsUnsafeString(text) {
+  // Every POSIX absolute path starts with "/", so any string value that does
+  // is withheld: this covers "/", "/workspace", "/Users", "/tmp", "/etc" and
+  // any other single- or multi-segment leading-slash form.
+  if (text.startsWith('/')) return true;
+  return containsUnsafeText(text);
+}
+
+// Scan the response field-by-field (string values and object keys) instead of
+// one serialized JSON blob, so a leading slash is judged per value. Benign
+// mid-string slashes such as "@w460/main" or "acme/main" are left to
+// UNSAFE_PATTERNS and stay allowed. The fixed route.path is not scanned.
+function containsUnsafeValue(value) {
+  if (typeof value === 'string') return containsUnsafeString(value);
+  if (Array.isArray(value)) return value.some((entry) => containsUnsafeValue(entry));
+  if (isRecord(value)) {
+    for (const [key, entry] of Object.entries(value)) {
+      if (containsUnsafeString(key) || containsUnsafeValue(entry)) return true;
+    }
   }
   return false;
 }
@@ -1126,9 +1154,9 @@ export function createProjectGraphRouteHandler(deps = {}) {
           'project graph reader returned an invalid result');
       }
       // The fixed route.path (/api/v1/...) is the only trusted slash-prefixed
-      // value; scan every other field so generic absolute-path detection does
-      // not fire on our own route descriptor.
-      const scan = JSON.stringify({
+      // value; scan every other field (string values and keys) so leading-slash
+      // and absolute-path detection does not fire on our own route descriptor.
+      const scan = {
         schema: body.schema,
         version: body.version,
         readOnly: body.readOnly,
@@ -1138,8 +1166,8 @@ export function createProjectGraphRouteHandler(deps = {}) {
         graph: body.graph,
         provenance: body.provenance,
         limitations: body.limitations,
-      });
-      if (containsUnsafeText(scan)) {
+      };
+      if (containsUnsafeValue(scan)) {
         return errorResult(500, PROJECT_GRAPH_ROUTE_ERROR_CODES.unsafeResponse,
           'project graph response withheld: unsafe content detected');
       }
