@@ -1,0 +1,515 @@
+{
+  "schema": "shall.v10R05.strictUnifiedReportIndependentValidation.v1",
+  "id": "v10-r05-strict-unified-report-independent-validation-2026-12-23",
+  "kind": "independent-validation",
+  "title": "V10 R05 — independent validation of the SW-570 strict unified nine-scenario / 31-criterion faultLab report",
+  "task": "SW-573/R05/P0",
+  "worker": "w573-r05-strict-audit",
+  "branch": "swarm/v10-r05-strict-nine-scenario-report-validation",
+  "worktree": ".worktrees/worker-573-r05-strict-audit",
+  "baseCommit": "3de37c8983c6dbfed9a6a9979834bb75e97f4fbc",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-573/R05/P0"
+  },
+  "generatedAt": "2026-12-23T11:27:09.766Z",
+  "evidenceLabel": "INDEPENDENT_REFERENCE_VALIDATED · FIXTURE_TESTED",
+  "verdict": "pass_with_findings",
+  "subjectStrictFaultLabVerdict": "pass",
+  "subjectArtifactValid": true,
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "sourceEditsByValidation": [],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r05-strict-unified-report-independent-validation.test.js",
+      "docs/implementation/workstreams/v10-r05-strict-unified-report-independent-validation.md",
+      "reports/evidence/v10-r05-strict-unified-report-independent-validation-2026-12-23.json"
+    ],
+    "productionFilesEdited": [],
+    "historicalFilesEdited": []
+  },
+  "underTest": {
+    "evidenceFile": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
+    "evidenceFileSha256": "5e6ca9e79a8516a4b1ca125d402d9309184a9b6b44bcaafe2d58918e9356041f",
+    "files": [
+      {
+        "path": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
+        "bytes": 155739,
+        "sha256": "5e6ca9e79a8516a4b1ca125d402d9309184a9b6b44bcaafe2d58918e9356041f"
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
+        "bytes": 36542,
+        "sha256": "4478004d884d5ee1060b205f7acc57174eb3e2b4555d94b5c7c5bd45d8e8f69f"
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md",
+        "bytes": 17495,
+        "sha256": "7b84fd6a31ad7b3ece79cb1b1bc62fb47903d5a6f74dc0aff732cd75b1897047"
+      }
+    ],
+    "task": "SW-570/R05/P0",
+    "planId": "v10-r05-strict-nine-scenario-unified-mapping",
+    "predeclaredAt": 1798016400000,
+    "evaluatedAt": 1798024560000,
+    "planDigest": "sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa",
+    "reportDigest": "sha256:f765243ed9d19745439edb8910ea76db0defc83520d74ef578f151d6c0d40a86",
+    "strictFaultLabVerdict": "pass"
+  },
+  "checks": [
+    {
+      "id": "W573-C1",
+      "result": "pass",
+      "title": "Sealed unified plan digest and exact catalog recompute independently",
+      "detail": "validateFaultLabPlan accepts; digestFaultLabPlan and the test own canonical SHA-256 equal the pinned plan digest; plan deep-equals a fresh predeclareFaultLabPlan at 09:00:00Z; 9 scenarios, 31 critical criteria, 31 unique pairs equal getFaultLabCatalog()."
+    },
+    {
+      "id": "W573-C2",
+      "result": "pass",
+      "title": "Sealed strict report digest and counts recompute independently",
+      "detail": "verifyFaultLabReport valid; digestFaultLabReport and own canonical SHA-256 equal the pinned report digest; verdict pass; 9/9 scenarios passed; 31/31 criteria passed; 0 failed/missing/blocked; 0 blockers; 0 retestPaths; 31 observations; 31 negative controls required/detected/missing 0/missed 0."
+    },
+    {
+      "id": "W573-C3",
+      "result": "pass",
+      "title": "Committed report deep-equals a fresh rebuild from evidence.plan + all 31 evidence.mappings",
+      "detail": "createFaultLabRunner with injected evaluatedAt clock; every observation and negative control recorded from the committed mapping; evaluate() deep-equals evidence.report. A fresh catalog plan with the same planId/predeclaredAt reproduces it too."
+    },
+    {
+      "id": "W573-C4",
+      "result": "pass",
+      "title": "Composition and supersession: 31 unique authoritative mappings, five w417/w560 overlaps excluded, no duplicate conflict",
+      "detail": "36 source mappings (w436 11, w417 8, w560 9, w561 8) → 31 unique pairs; each of the 31 unified mappings deep-equals its authoritative source; only source overlap is w417∩w560 (5 expected pairs); w417 old mappings are excluded in favor of w560; only model_exhaustion/no_silent_loss facts differ and both old/new satisfy the invariant; no pair has conflicting duplicates."
+    },
+    {
+      "id": "W573-C5",
+      "result": "pass",
+      "title": "Positive facts match template exactly and are non-vacuous; 31 negative controls are deliberately broken, outcome fail and invariant false",
+      "detail": "all positive and negative fact key sets equal faultLabCriterionTemplate(...).facts; positive evaluateInvariant ok true plus independent non-vacuity predicate; negative deliberatelyBroken true, outcome fail, evaluateInvariant ok false with failures, facts and fixtureId differ from positive; negative fields keep positive types; 29 distinct positive/negative fixture pairs."
+    },
+    {
+      "id": "W573-C6",
+      "result": "pass",
+      "title": "All 62 evidenceRef anchors and 62 fixtureIds resolve in the four executed source test files",
+      "detail": "repo:<test>#<anchor> paths are relative, exist and are one of the four R05 source tests; literal anchor present (w561 allows the exact declared W561_ANCHOR template plus actual scenario); every fixtureId is a quoted literal inside an enclosing JS spec object with matching scenarioId and criterionId."
+    },
+    {
+      "id": "W573-C7",
+      "result": "pass",
+      "title": "Historical w417/w436/w560/w561 evidence files are byte-unchanged and their pinned digests/counts rebuild",
+      "detail": "four SHA-256 values equal pinned constants; compact plan summary + recorded planId/predeclaredAt rebuilds the full catalog plan digest; full reports rebuilt from the record mappings at recorded clocks reproduce the pinned report digests (w560 composite from w436 + w417 duplicate_events re-observed at 10:45:09Z plus its 9 mappings); counts and fail verdicts match; all w570 source/referenced fingerprints recompute."
+    },
+    {
+      "id": "W573-C8",
+      "result": "pass",
+      "title": "Tamper and removal negative controls: report/plan tamper invalid; missing observation fails/missing; missing control blocks/fails; violated facts fail",
+      "detail": "one-count report tamper and removed criterion fail verifyFaultLabReport; changed plan field throws plan-tampered even after re-digest; bad digest throws plan-digest-mismatch; dropping one mapping → fail with criteriaPassed 30, criteriaMissing 1, negativeControlsMissing 1, scenariosPassed 8; dropping only observation → fail, 30 passed, 1 missing, 1 evidence-missing blocker; dropping only control → fail, 1 blocked criterion/scenario, 1 negative-control-missing; tampered duplicate_events/dedupe fact dedupedEvents:0 → 1 failed criterion/scenario, faultLab/invariant-violated; fake control using positive facts → negativeControlsMissed 1, blocked criterion, negative-control-missed."
+    },
+    {
+      "id": "W573-C9",
+      "result": "pass_with_stale_wiring_snapshot",
+      "title": "Evidence-level limits are recorded; SW-568 wiring is now merged (w570 limit sentence superseded); Steer/queue/HTTP not driven",
+      "detail": "qualificationClaimed false, releaseGoClaimed false, sourceEditsByValidation [], productionFilesEdited [], historicalFilesEdited [], verification.fullSuiteRun false, keychainTestsRun false; limits record evidence-level/NOT release GO, Steer UI not shipped/not exercised, queue runtime and HTTP routes NOT driven, no Keychain. w570 limits[1] says SW-568 is in progress / not imported; at base 3de37c89 v7Runtime imports createWatchdogRecoveryRuntime from watchdogRecoveryWiring.js and goalPromptWorker uses watchdogRecovery; w568 wiring test 5/5 pass. W573-F2."
+    }
+  ],
+  "catalog": {
+    "scenarios": 9,
+    "criteria": 31,
+    "criticalCriteria": 31,
+    "uniquePairs": 31,
+    "pairsEqualCatalog": true,
+    "scenarioIds": [
+      "process_loss_during_write",
+      "network_interruption",
+      "disk_pressure",
+      "worker_timeout",
+      "model_exhaustion",
+      "duplicate_events",
+      "stalled_tool",
+      "partial_backup",
+      "concurrent_pause_cancel_steer_send_now"
+    ]
+  },
+  "plan": {
+    "planId": "v10-r05-strict-nine-scenario-unified-mapping",
+    "predeclaredAt": 1798016400000,
+    "digest": "sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa",
+    "digestPinned": "sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa",
+    "digestRecomputedByFaultLab": true,
+    "digestRecomputedIndependently": true,
+    "equalsFreshPredeclare": true,
+    "validateFaultLabPlanAccepted": true
+  },
+  "report": {
+    "planId": "v10-r05-strict-nine-scenario-unified-mapping",
+    "planDigest": "sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa",
+    "predeclaredAt": 1798016400000,
+    "evaluatedAt": 1798024560000,
+    "digest": "sha256:f765243ed9d19745439edb8910ea76db0defc83520d74ef578f151d6c0d40a86",
+    "digestPinned": "sha256:f765243ed9d19745439edb8910ea76db0defc83520d74ef578f151d6c0d40a86",
+    "digestRecomputedByFaultLab": true,
+    "digestRecomputedIndependently": true,
+    "verifyFaultLabReportValid": true,
+    "verdict": "pass",
+    "counts": {
+      "scenarios": 9,
+      "scenariosPassed": 9,
+      "scenariosFailed": 0,
+      "scenariosBlocked": 0,
+      "criteria": 31,
+      "criteriaPassed": 31,
+      "criteriaFailed": 0,
+      "criteriaMissing": 0,
+      "criteriaBlocked": 0,
+      "criticalCriteria": 31,
+      "observations": 31,
+      "negativeControls": 31,
+      "negativeControlsRequired": 31,
+      "negativeControlsDetected": 31,
+      "negativeControlsMissing": 0,
+      "negativeControlsMissed": 0
+    },
+    "blockers": 0,
+    "retestPaths": 0,
+    "rebuiltFromEvidencePlanAndMappingsDeepEqual": true,
+    "scenariosAllPass": true
+  },
+  "composition": {
+    "totalSourceMappings": 36,
+    "sourceMappingCounts": {
+      "w436": 11,
+      "w417": 8,
+      "w560": 9,
+      "w561": 8
+    },
+    "retainedCounts": {
+      "w436": 11,
+      "w417": 3,
+      "w560": 9,
+      "w561": 8
+    },
+    "uniquePairs": 31,
+    "duplicateSourcePairs": 5,
+    "supersededCount": 5,
+    "supersededPairs": [
+      "model_exhaustion/idempotency",
+      "model_exhaustion/no_silent_loss",
+      "stalled_tool/bounded_retry_backoff",
+      "stalled_tool/no_duplicate_side_effect",
+      "worker_timeout/no_duplicate_side_effect"
+    ],
+    "onlyFactDifference": {
+      "pair": "model_exhaustion/no_silent_loss",
+      "oldFacts": {
+        "acknowledged": 1,
+        "recovered": 0,
+        "reportedLost": 1,
+        "silentLost": 0
+      },
+      "newFacts": {
+        "acknowledged": 1,
+        "recovered": 1,
+        "reportedLost": 0,
+        "silentLost": 0
+      },
+      "bothInvariantsSatisfied": true,
+      "unifiedUses": "w560"
+    },
+    "unifiedMappingsDeepEqualAuthoritativeSource": true,
+    "conflictingDuplicatePairs": 0
+  },
+  "historicalEvidence": [
+    {
+      "key": "w417",
+      "file": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "task": "SW-417/R05",
+      "bytes": 66617,
+      "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815",
+      "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+      "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+      "counts": {
+        "scenarios": 9,
+        "scenariosPassed": 1,
+        "scenariosFailed": 0,
+        "scenariosBlocked": 8,
+        "criteria": 31,
+        "criteriaPassed": 8,
+        "criteriaFailed": 0,
+        "criteriaMissing": 23,
+        "criteriaBlocked": 0,
+        "criticalCriteria": 31,
+        "observations": 8,
+        "negativeControls": 8,
+        "negativeControlsRequired": 31,
+        "negativeControlsDetected": 8,
+        "negativeControlsMissing": 23,
+        "negativeControlsMissed": 0
+      },
+      "verdict": "fail",
+      "planDigestRebuiltFromCatalogAndRecordedClock": true,
+      "reportDigestRebuiltFromMappings": true,
+      "byteUnchangedFromW570Pin": true
+    },
+    {
+      "key": "w436",
+      "file": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "task": "SW-436/R05",
+      "bytes": 61420,
+      "sha256": "389e841fd79670829431e2cb91a746d1dcfc3716282126d0544b7a4e604e4ad1",
+      "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+      "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+      "counts": {
+        "scenarios": 9,
+        "scenariosPassed": 3,
+        "scenariosFailed": 0,
+        "scenariosBlocked": 6,
+        "criteria": 31,
+        "criteriaPassed": 11,
+        "criteriaFailed": 0,
+        "criteriaMissing": 20,
+        "criteriaBlocked": 0,
+        "criticalCriteria": 31,
+        "observations": 11,
+        "negativeControls": 11,
+        "negativeControlsRequired": 31,
+        "negativeControlsDetected": 11,
+        "negativeControlsMissing": 20,
+        "negativeControlsMissed": 0
+      },
+      "verdict": "fail",
+      "planDigestRebuiltFromCatalogAndRecordedClock": true,
+      "reportDigestRebuiltFromMappings": true,
+      "byteUnchangedFromW570Pin": true
+    },
+    {
+      "key": "w560",
+      "file": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+      "task": "SW-560/R05/P0",
+      "bytes": 24951,
+      "sha256": "b1e739007e7a8a6d502e6cb1194fc1489a58f38b9ee5a6704a5b65ec4e999bff",
+      "planDigest": "sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96",
+      "reportDigest": "sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0",
+      "counts": {
+        "scenarios": 9,
+        "scenariosPassed": 7,
+        "scenariosFailed": 0,
+        "scenariosBlocked": 2,
+        "criteria": 31,
+        "criteriaPassed": 23,
+        "criteriaFailed": 0,
+        "criteriaMissing": 8,
+        "criteriaBlocked": 0,
+        "criticalCriteria": 31,
+        "observations": 23,
+        "negativeControls": 23,
+        "negativeControlsRequired": 31,
+        "negativeControlsDetected": 23,
+        "negativeControlsMissing": 8,
+        "negativeControlsMissed": 0
+      },
+      "verdict": "fail",
+      "planDigestRebuiltFromCatalogAndRecordedClock": true,
+      "reportDigestRebuiltFromMappings": true,
+      "byteUnchangedFromW570Pin": true
+    },
+    {
+      "key": "w561",
+      "file": "reports/evidence/v10-r05-partial-backup-stop-evidence-2026-12-23.json",
+      "task": "SW-561/R05/P0",
+      "bytes": 27603,
+      "sha256": "7e10cf690ed26d86ec9907e0e07b75a7240372afe33c7ea871d9c21b63e19f8b",
+      "planDigest": "sha256:8ae18b66afdc44f19bcf49b10a34eb62d83d24022d08e90037c1f7965beaabb0",
+      "reportDigest": "sha256:5ff2a4a8a7ac3a110f4aaa3ba866be9e291fcaf4499eb88399f04b63448f1d20",
+      "counts": {
+        "scenarios": 9,
+        "scenariosPassed": 2,
+        "scenariosFailed": 0,
+        "scenariosBlocked": 7,
+        "criteria": 31,
+        "criteriaPassed": 8,
+        "criteriaFailed": 0,
+        "criteriaMissing": 23,
+        "criteriaBlocked": 0,
+        "criticalCriteria": 31,
+        "observations": 8,
+        "negativeControls": 8,
+        "negativeControlsRequired": 31,
+        "negativeControlsDetected": 8,
+        "negativeControlsMissing": 23,
+        "negativeControlsMissed": 0
+      },
+      "verdict": "fail",
+      "planDigestRebuiltFromCatalogAndRecordedClock": true,
+      "reportDigestRebuiltFromMappings": true,
+      "byteUnchangedFromW570Pin": true
+    }
+  ],
+  "findings": [
+    {
+      "id": "W573-F1",
+      "severity": "Medium",
+      "status": "open",
+      "title": "R05 historical provenance pins are stale at base 3de37c89 after SW-568 changed v7Runtime.js",
+      "detail": "w570 verification says its 8 targeted files passed 68/68 at its base 55001ff5. At base 3de37c89, w417 evidence test is 7/8 pass and w434 quota validation test is 12/13 pass; each fails only its evidence-JSON fingerprint assertion for apps/local-runtime/src/v7Runtime.js: recorded bytes 98011 vs current 99017. SW-568 commit f40241ab added 15 lines to v7Runtime.js (98011→99017) and changed goalPromptWorker.js (18073→24404); merged at 3de37c89. w568 doc §4 disclosed the failing pins and asked for a dedicated refresh, but no evidence/doc pin refresh landed. w570 itself never pinned v7Runtime.js or goalPromptWorker.js, so its own 8 tests still pass. The sealed w570 plan/report/counts remain valid.",
+      "observed": [
+        {
+          "command": "node --test apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "tests": 8,
+          "pass": 7,
+          "fail": 1,
+          "failingTest": "evidence JSON validates: refs resolve, fixture facts equal the live fixture output, counts and digests match the strict report",
+          "assertion": "fingerprint bytes mismatch for apps/local-runtime/src/v7Runtime.js 98011 !== 99017"
+        },
+        {
+          "command": "node --test apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+          "tests": 13,
+          "pass": 12,
+          "fail": 1,
+          "failingTest": "evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance refresh match the live tree",
+          "assertion": "fingerprint bytes mismatch for apps/local-runtime/src/v7Runtime.js 98011 !== 99017"
+        }
+      ],
+      "impact": "w570 verification table (68 tests, 68 pass) and reproduction line are base-time snapshots only; at HEAD its 8 files yield 66 pass / 2 fail. Do not claim those pin tests pass at HEAD; a separate provenance pin refresh is needed. Historical files were not edited and w570 evidence is not invalidated.",
+      "recommendation": "Dedicated R05 provenance pin-refresh slice; do not fold it into this validation or edit frozen evidence."
+    },
+    {
+      "id": "W573-F2",
+      "severity": "Low",
+      "status": "open",
+      "title": "w570 wiring-limit sentence is superseded by the merged SW-568 wiring",
+      "detail": "w570 limits[1] (doc W570-L2) says watchdogRecovery (SW-568) is in progress and not imported by v7Runtime.js, app.js or goalPromptWorker.js, and that no HTTP/worker path calls the durable methods. At base 3de37c89 SW-568 is merged (f40241ab; merge 3de37c89): v7Runtime.js imports createWatchdogRecoveryRuntime from watchdogRecoveryWiring.js (line 52), creates it per runtime (line 532), exposes watchdogRecovery (line 2079); goalPromptWorker.js references watchdogRecovery (lines 63,179); w568 wiring test is 5/5 pass. The sentence was true at w570 base 55001ff5 and is preserved unchanged as history.",
+      "impact": "No effect on plan/report/counts/digests. w570 referenced fingerprints do not include v7Runtime.js/goalPromptWorker.js, so its own tests still pass. Do not cite the w570 limit sentence as current wiring truth; cite the w568 handoff.",
+      "evidenceFiles": [
+        "docs/implementation/workstreams/v10-r05-watchdog-recovery-wiring.md",
+        "apps/local-runtime/src/watchdogRecoveryWiring.js",
+        "apps/local-runtime/src/v7Runtime.js",
+        "apps/local-runtime/src/goalPromptWorker.js"
+      ]
+    }
+  ],
+  "verification": {
+    "fullSuiteRun": false,
+    "keychainTestsRun": false,
+    "fullSuiteNote": "Not run: critical Keychain stop forbids full npm test; only targeted keychain-free test files were executed.",
+    "targetedTests": [
+      {
+        "command": "node --test packages/shall-product/test/faultLab.test.js",
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "tests": 8,
+        "pass": 7,
+        "fail": 1,
+        "skipped": 0,
+        "exitCode": 1,
+        "note": "W573-F1 v7Runtime pin"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "tests": 13,
+        "pass": 12,
+        "fail": 1,
+        "skipped": 0,
+        "exitCode": 1,
+        "note": "W573-F1 v7Runtime pin"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-strict-unified-report-independent-validation.test.js",
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "note": "this audit (new)"
+      }
+    ],
+    "w570CitedFilesAtHead": {
+      "total": 68,
+      "pass": 66,
+      "fail": 2,
+      "skipped": 0
+    },
+    "withAuditTest": {
+      "total": 77,
+      "pass": 75,
+      "fail": 2,
+      "skipped": 0
+    },
+    "supplementalW568Wiring": {
+      "command": "node --test apps/local-runtime/test/v10-r05-watchdog-recovery-wiring.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed",
+      "trackedTextFiles": 2120,
+      "findings": 0,
+      "note": "pre-commit scan of tracked text files"
+    },
+    "historicalEvidenceDiff": {
+      "command": "git diff --exit-code 7f064c38..HEAD -- <four historical evidence files>",
+      "result": "empty",
+      "exitCode": 0
+    }
+  },
+  "limits": [
+    "Evidence-level only: this validates the w570 evidence artifact and its synthetic fixture facts; it is not a release GO, live qualification, self-certification or proof of production behaviour.",
+    "The unified plan predeclaredAt inherits the earliest source clock (2026-12-23T09:00:00Z) and the unified plan is composed after the source evidence exists; its digest seals canonical content but is not a signature or independent timestamp. w570 W570-L8 documents this.",
+    "Synthetic disposable temp SQLite/profile/state fixtures and pure reducers only; no live provider, worker, network, host-disk fault or credentials; no Keychain/SecureStore touched; no full suite.",
+    "Negative controls are deliberately broken harness/caller fixtures; they prove the invariant evaluator detects breakage, not that the product currently has those defects.",
+    "Steer UI is not shipped in this build; the Steer arm was not exercised. The queue runtime (promptQueueOperations, send-now, revision-conflict) and HTTP routes were not driven; w560/w561 evidence is module-level pure fixtures only. Backup losses are visible on the record/view only, not rendered by the backup UI/restore evidence adapter (as recorded by w561 and checked for the restore adapter at this base).",
+    "Current R05 provenance pins are not clean: see W573-F1. w570 remains internally valid; do not cite its 68/68 reproduction as current.",
+    "Current wiring differs from the w570 snapshot: SW-568 is merged (see W573-F2); use its handoff for current wiring status. Its two-generals/at-least-once caveats remain.",
+    "This audit did not run nested tests from inside the test file and did not regenerate evidence; run counts in the verification block are from the actual targeted commands at base 3de37c89."
+  ]
+}
