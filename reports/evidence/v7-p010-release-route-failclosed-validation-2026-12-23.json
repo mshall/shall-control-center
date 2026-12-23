@@ -1,0 +1,245 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p010-release-route-failclosed-validation-2026-12-23",
+  "kind": "v7-p010-release-route-failclosed-independent-validation",
+  "workstream": "V7.1 P0-10 — independent validation of the SW-443 fail-closed release provenance route hardening",
+  "task": "SW-449/P0-10/R05",
+  "worker": "w449-release-failclosed-audit",
+  "branch": "swarm/v7-p010-release-route-failclosed-validation",
+  "baseCommit": "fd84c2e24b00b3e976e731a3a505c514a37f2af9",
+  "baseCommitShort": "fd84c2e2",
+  "worktree": ".worktrees/worker-449-release-failclosed-audit",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": ["SW-449", "P0-10", "R05"],
+    "note": "no per-leaf ids supplied; assignment task id is SW-449/P0-10/R05"
+  },
+  "generatedAt": "2026-12-23T05:15:37Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "osVersion": "27.0.1",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS; SW-435-F1 and SW-435-F2 verified fixed; no new blocking findings",
+  "verdict": "7/7 new independent exported-handler tests pass; 64/64 P0-10 release tests pass (6 files, including the prior SW-435 real-createApp suite). 13 invalid/unobservable root fixtures × minimal and app-like deps × GET and HEAD answer the exact content-free 503; throwing databaseReadiness/health/readinessLatest functions and throwing dependency getters answer the exact content-free 503; POST/PUT/PATCH/DELETE/OPTIONS answer exact 405 Allow GET, HEAD with zero dependency reads even for an invalid root/throwing Proxy deps; a real temp root with package.json version + scripts/shall.mjs VERSION answers 200 overall Unknown/verified:false (never overall Verified) with no path/secret/raw-block leaks; negative controls show 200 -> 503 -> 200 as root files are broken/restored. Full workspace suite: 26 workspace summaries, 4314 tests, 4238 pass, 7 fail, 69 skipped, 0 cancelled, exit 1; all 7 failures are outside this scope and explained below (r01 branch-gated; r03 two shared-TMPDIR collisions that pass 20/20 with an isolated TMPDIR; three stale r05 evidence fingerprints; one ECONNRESET that passes 14/14 alone). No source edits. Residual documented limit: with a valid root and minimal deps, individual report.checks rows can still read Verified while overall status stays Unknown/verified:false (SW-443 §5).",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p010-release-route-failclosed-independent.test.js",
+    "docs/implementation/workstreams/v7-p010-release-route-failclosed-independent.md",
+    "reports/evidence/v7-p010-release-route-failclosed-validation-2026-12-23.json"
+  ],
+  "scopeNote": "Exactly these three NEW files; no existing source, test, doc, migration, dependency or lockfile was modified. git diff --name-only fd84c2e2 HEAD was empty before adding the new files; after the commit it lists exactly these three paths. The full-suite test side effect on reports/evidence/v64-app-bundle-updater-2026-12-22.json was restored to HEAD. Commit SHA reported in the worker completion message.",
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/releaseRoute.js",
+    "apps/local-runtime/src/releaseProvenanceAdapter.js",
+    "apps/local-runtime/src/app.js",
+    "packages/shall-product/src/releaseProvenance.js",
+    "docs/implementation/workstreams/v7-p010-release-route-failclosed.md",
+    "apps/local-runtime/test/v7-p010-release-route-failclosed.test.js",
+    "apps/local-runtime/test/v7-p010-release-route-independent.test.js",
+    "docs/implementation/workstreams/v7-p010-release-route-independent.md"
+  ],
+  "validationTarget": {
+    "fixTask": "SW-443/P0-10",
+    "fixCommit": "4b6e8cbf2c532cc933221363f85d3f53857b1465",
+    "fixMergeCommit": "fe194db3862ec27fe8329b9f20e02e5cf8867788",
+    "fixDoc": "docs/implementation/workstreams/v7-p010-release-route-failclosed.md",
+    "baseIncludesFix": true,
+    "appJsUnchangedFromBase": true,
+    "releaseRouteUnchangedFromBase": true,
+    "releaseProvenanceAdapterUnchangedFromBase": true,
+    "sourceSha256": {
+      "apps/local-runtime/src/releaseRoute.js": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
+      "apps/local-runtime/src/app.js": "55a25327c168ff83d0325738401e5e6b4dc5e37464e9389b59651a4945f4fde1",
+      "apps/local-runtime/src/releaseProvenanceAdapter.js": "b12deb9318541f746f0b895df5082de0800e30dd5ad018867aa64bd3ecdabcc5"
+    }
+  },
+  "method": {
+    "exportedHandlerOnly": true,
+    "createAppUsed": false,
+    "fakeDeps": true,
+    "realTempRoots": true,
+    "tempRootPattern": "mkdtempSync(join(tmpdir(), 'shall-w449-valid-...' | 'shall-w449-invalid-...')) cleaned in finally",
+    "inProcessHono": true,
+    "network": "none; app.request only, no fetch/sockets",
+    "childProcess": "none",
+    "clock": "fixed 2026-12-23T05:30:00.000Z via deps.now",
+    "invalidRootCaseCount": 13,
+    "invalidRootCases": [
+      "nonexistent root",
+      "empty directory",
+      "regular file as root",
+      "non-runtime directory (even with a valid nested checkout)",
+      "package.json only (no scripts/shall.mjs)",
+      "scripts/shall.mjs only (no package.json)",
+      "versionless package.json (valid CLI version)",
+      "blank package.json version",
+      "non-string package.json version",
+      "malformed package.json JSON",
+      "scripts/shall.mjs without a VERSION literal",
+      "blank scripts/shall.mjs VERSION literal",
+      "package.json path is a directory"
+    ],
+    "invalidRootRequestMatrix": "13 roots x 2 dep compositions (minimal, app-like) x GET+HEAD = 52 requests, all exact 503; plus one query-injection GET on an empty root = 53",
+    "appLikeDeps": "now, runtimeRoot, health ({status, app, version, dataDir with sentinel, extraField sentinel}), databaseReadiness ({ready:true, migrations length 67}), readinessLatest null, runtimeVersion '0.1.0', packageVersion '0.1.0'",
+    "validTempRoot": "package.json {name, version:'0.1.0', description sentinel, privateData.dataDir sentinel} + scripts/shall.mjs export const VERSION='0.1.0' + notes.txt sentinel; not the real repository root",
+    "requestCount": 108,
+    "authTesting": "New file does not re-run createApp/auth. Static test confirms app.js still has one owner gate (authIsInstanceOwner + authz/route-not-wired) and the SOURCE_ROOT registration wiring; earlier SW-435 real-createApp suite rerun inside the 64-test aggregate. No app.js diff vs base."
+  },
+  "verified": [
+    {
+      "id": "W449-1",
+      "result": "PASS",
+      "detail": "F1: 13 invalid/unobservable root fixtures x minimal and app-like deps x GET and HEAD all return the exact 503 body {error, code, readOnly} with cache-control no-store, no Allow, no verdict keys, no Verified text, no sentinel/path/root echo; HEAD 503 body empty. Query injection (runtimeRoot/status=Verified/verified=true/future now) on an empty root cannot rescue it."
+    },
+    {
+      "id": "W449-2",
+      "result": "PASS",
+      "detail": "F2: throwing databaseReadiness, health and readinessLatest functions (Error with path+sentinel, bare string, plain object) return the exact content-free 503 for GET and HEAD. Healthy control still 200 Unknown/verified:false and does not leak health dataDir/extraField sentinels."
+    },
+    {
+      "id": "W449-3",
+      "result": "PASS",
+      "detail": "F2 getters: throwing getter for health, databaseReadiness, readinessLatest, now, runtimeVersion, packageVersion, runtimeRoot each gives exact 503 for GET and HEAD (14 requests)."
+    },
+    {
+      "id": "W449-4",
+      "result": "PASS",
+      "detail": "Method gate: POST/PUT/PATCH/DELETE/OPTIONS -> exact 405 method_not_allowed body and Allow: GET, HEAD with zero reads of a Proxy deps object that throws on get/has/ownKeys; x-http-method-override: GET on POST still 405; GET on the same Proxy reaches deps and is content-free 503. Valid-root positive control: five write methods 405, GET 200 Unknown, HEAD 200 empty."
+    },
+    {
+      "id": "W449-5",
+      "result": "PASS",
+      "detail": "Valid temp root (package.json version + scripts/shall.mjs VERSION) with minimal and app-like fake deps: 200, schema shall.releaseProvenanceRoute.v1, readOnly true, runtimeKind source-checkout, overall status Unknown, verified false, report.status Unknown, report.verified false, exactCandidateMatch false, testReceiptVerified false. No sentinel/root/base/tmpdir()/Users/ or raw dataDir/observations/input/runtime/root/evidence blocks. Repeated GET deterministic after removing capturedAt/evaluatedAt/report.evaluatedAt; query injection ignored; HEAD 200 empty."
+    },
+    {
+      "id": "W449-6",
+      "result": "PASS",
+      "detail": "Negative controls: one handler 200 -> remove package.json 503 -> restore 200 -> remove scripts/shall.mjs 503 -> restore 200 -> remove version 503 -> restore 200; a throwing handler followed by a separate healthy handler still returns 200 Unknown/verified:false."
+    },
+    {
+      "id": "W449-7",
+      "result": "PASS",
+      "detail": "Static: path /api/v1/v7/release/provenance; exactly one app.all registration and one c.req read (c.req.method); no request query/param/header/body read; no write/network/child-process API; single import (adapter); app.js has one registerReleaseRoute call, owner gate (authIsInstanceOwner + authz/route-not-wired), and SOURCE_ROOT/health/databaseReadiness/readinessLatest wiring."
+    }
+  ],
+  "findings": [],
+  "priorFindings": [
+    {
+      "id": "SW-435-F1",
+      "severity": "Medium",
+      "status": "verified-fixed-by-SW-443",
+      "detail": "All 13 invalid/unobservable roots with minimal and app-like deps return the exact content-free 503 for GET and HEAD; no invalid-root 200 Unknown or vacuous per-check Verified response; query cannot rescue; 200 -> 503 -> 200 control proves per-request root checks."
+    },
+    {
+      "id": "SW-435-F2",
+      "severity": "Low",
+      "status": "verified-fixed-by-SW-443",
+      "detail": "Throwing databaseReadiness, health, readinessLatest functions and throwing dependency getters return the exact content-free 503 for GET and HEAD; no sentinel/path/error/stack echo."
+    }
+  ],
+  "residualObservations": [
+    {
+      "id": "SW-449-R1",
+      "severity": "Low",
+      "status": "documented-residual-not-blocking",
+      "title": "Per-check vacuity in the pure evaluator is unchanged: a valid root with only minimal deps can still show individual report.checks rows as Verified while overall status is Unknown/verified:false",
+      "observed": "Probe of a valid temp root (package.json version 0.1.0 + scripts/shall.mjs VERSION 0.1.0): minimal deps response is 200, overall status Unknown, verified false, report.status Unknown, report.verified false, but report.checks identity=Verified, channelIsolation=Verified, database=Verified, source=Verified (observations/testReceipt/signing/update Unknown). App-like deps: only database=Verified; overall Unknown/verified:false.",
+      "note": "Explicitly documented by SW-443 §5 as out of scope (pure evaluator semantics, adapter/evaluator files untouched); not introduced by SW-443 and invalid-root cases now never reach 200. It remains a follow-up if per-check vacuous Verified rows must be eliminated. Does not make the authoritative overall verdict Verified."
+    }
+  ],
+  "tests": {
+    "newIndependent": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-route-failclosed-independent.test.js",
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "p010ReleaseSuites": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js apps/local-runtime/test/v7-p010-release-provenance-route.test.js apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js apps/local-runtime/test/v7-p010-release-route-independent.test.js apps/local-runtime/test/v7-p010-release-route-failclosed.test.js apps/local-runtime/test/v7-p010-release-route-failclosed-independent.test.js",
+      "files": 6,
+      "tests": 64,
+      "pass": 64,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "workspaceSummaries": 26,
+      "tests": 4314,
+      "pass": 4238,
+      "fail": 7,
+      "skipped": 69,
+      "cancelled": 0,
+      "exitCode": 1,
+      "newW449TestsIncludedAndPassed": 7,
+      "newW449TestLines": "all 7 W449 tests appear as pass in the full-suite log",
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "name": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+          "cause": "evidence asserts branch === main; current branch is swarm/v7-p010-release-route-failclosed-validation (branch-gated environmental failure, same as w443/w435 reports).",
+          "rerun": "not rerun"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r03-synthetic-portfolio-rehearsal.test.js",
+          "name": "committed evidence report matches the fresh rehearsal observation (stable projection)",
+          "cause": "shared-TMPDIR collision: concurrent workers were running the same file; evidence comparison differed at cleanup.remainingSamePrefixEntries 0 vs 1 because a live shall-v10-r03-sw352-* directory from another run existed in the shared TMPDIR.",
+          "rerun": "with isolated TMPDIR: 20 tests, 20 pass, 0 fail, exit 0"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r03-synthetic-portfolio-rehearsal.test.js",
+          "name": "evidence report contains no absolute host paths or temp path and temp root is cleaned up",
+          "cause": "same shared-TMPDIR collision (remainingSamePrefixEntries 1 vs 0); not caused by the new validation files.",
+          "rerun": "with isolated TMPDIR: 20 tests, 20 pass, 0 fail, exit 0"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "name": "evidence JSON validates: refs resolve, fixture facts equal the live fixture output, counts and digests match the strict report",
+          "cause": "stale committed app.js fingerprint expectation: 996449 actual != 996764 expected; app.js is untouched on this branch and identical to base fd84c2e2 (same pre-existing failure recorded by SW-443).",
+          "rerun": "not rerun (deterministic stale evidence)"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+          "name": "evidence JSON validates: refs resolve, mappings equal live fixture facts, counts/digests match, and source fingerprints recompute",
+          "cause": "stale committed evidence JSON fingerprint (43388 != 45698), same pre-existing failure recorded by SW-443; no file in this validation scope touches that evidence or source.",
+          "rerun": "not rerun (deterministic stale evidence)"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+          "name": "evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance refresh match the live tree",
+          "cause": "same stale app.js fingerprint (996449 != 996764), pre-existing and unrelated (app.js untouched vs base).",
+          "rerun": "not rerun (deterministic stale evidence)"
+        },
+        {
+          "file": "apps/local-runtime/test/v64-owner-migration.test.js",
+          "name": "V6.4 owner migration: identity collision, missing/expired ticket and verifier failure fail closed",
+          "cause": "transient fetch failed (ECONNRESET) under full-suite concurrent load.",
+          "rerun": "alone: 14 tests, 14 pass, 0 fail, exit 0"
+        }
+      ],
+      "note": "All 7 failures are outside the three new files; the only environment-specific ones (r03 x2 and v64 owner migration) pass when re-run under an isolated TMPDIR / alone. No failing test references the new files. Full-suite side effect: reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by existing tests and restored to HEAD with git restore; git status then showed only the two new files."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "trackedTextFiles": 1853,
+      "findings": 0,
+      "exitCode": 0,
+      "note": "secret scan passed: 1853 tracked text files, 0 findings (current tree only); run after all three new files existed"
+    }
+  },
+  "limits": [
+    "Exported handler only with fake deps + real temp roots: no createApp seam exists for runtimeRoot; invalid roots and throwing sources are exercised through createReleaseProvenanceRouteHandler/registerReleaseProvenanceRoute on a plain Hono app (the same handler app.js registers), not by mutating a real runtime. createApp is not started in the new file.",
+    "Auth was not re-exercised through createApp in the new W449 file; it statically checks app.js keeps the owner gate and SOURCE_ROOT wiring. The prior SW-435 real-createApp auth/read-only suite was rerun inside the 64-test aggregate and passed. No app.js diff vs base.",
+    "Observability is not authenticity: a directory with a readable package.json string version and scripts/shall.mjs quoted VERSION is accepted; no git identity, codesign, notarytool, Gatekeeper, packaged candidate, install, update or network proof is claimed.",
+    "Direct helper buildReleaseProvenanceResponse (outside the handler) still projects an empty root for W428 compatibility; this validation targets the HTTP handler (the production path).",
+    "Observation sources are synchronous; returned promises are not awaited (existing contract). Rejected promises were not tested.",
+    "Requests are in-process app.request() with no real sockets, browser/UI, update engine, signature check, hardware probe or long-running loop. No package/install/update/e2e network test; no release GO, merge or push claim.",
+    "Full suite is not green on this base: 7 failures listed in tests.fullSuite.failures, all outside this scope (r01 branch-gated, r03 shared-TMPDIR collisions passing 20/20 isolated, three stale r05 evidence fingerprints, one ECONNRESET passing 14/14 alone). Full-suite tests ran before the evidence JSON was written (no existing test reads this new file; the new test file and doc were present and the 7 W449 tests passed in that run).",
+    "Residual SW-449-R1: per-check vacuous Verified rows remain possible with a valid root and minimal deps (overall status still Unknown/verified:false); documented SW-443 §5 limit, not fixed here.",
+    "Secret scan is current-tree only, not git history; scope is current workspace state after all three new files exist."
+  ]
+}
