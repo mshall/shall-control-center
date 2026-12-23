@@ -1,0 +1,311 @@
+{
+  "schema": "shall.v10.helpPwrV146.v1",
+  "id": "v7-help-pwr-v146-2026-12-23",
+  "kind": "v7-help-pwr-v146",
+  "title": "PWR-HELP-V146-FIXES — Help v1.4.6 documentation-accuracy fixes for W634-F1/F2/F3 (read-only wording, Remote Control wayfinding, GET reload behaviour); no runtime capability change",
+  "task": "PWR-HELP-V146-FIXES / PWR-10 / H01-H08 / P1",
+  "worker": "w635-help-v146-fixes",
+  "branch": "swarm/v7-pwr-help-v146-fixes",
+  "worktree": ".worktrees/worker-635-help-v146-fixes",
+  "baseCommit": "848c59e74de15935a88ff4ee0cc2be4733adbfcc",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T18:10:44Z",
+  "node": "node (test runner)",
+  "platform": "darwin",
+  "evidenceLabel": "BUILT · FIXTURE_TESTED",
+  "ok": true,
+  "releaseGoClaimed": false,
+  "qualificationClaimed": false,
+  "reviewed": false,
+  "sourceBefore": {
+    "version": "1.4.5",
+    "bytes": 605764,
+    "sha256": "d5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2",
+    "semanticHash": "2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c"
+  },
+  "source": {
+    "path": "docs/help/shall-help.v1.json",
+    "version": "1.4.6",
+    "updatedAt": "2026-12-23",
+    "bytes": 607089,
+    "sha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
+    "semanticHash": "dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa",
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewed": false,
+    "articles": 30,
+    "criticalSafetyArticles": 18,
+    "sectionsEn": 160,
+    "sectionsAr": 160,
+    "examples": 60,
+    "interactiveEntries": 101,
+    "errorCodes": 72,
+    "flags": 20,
+    "benchmarkQueries": 262,
+    "inventoryScreens": 27,
+    "inventoryActions": 80
+  },
+  "article": {
+    "id": "power-recovery",
+    "slug": "power-recovery",
+    "category": "plugins-and-access",
+    "criticalSafety": false,
+    "verifiedAt": null,
+    "labels": [
+      "simulated",
+      "unavailable"
+    ],
+    "anchors": [
+      "what",
+      "readiness",
+      "states",
+      "relay",
+      "capabilities",
+      "thresholds",
+      "transfer",
+      "account-isolation",
+      "intel-matrix",
+      "limits"
+    ],
+    "sectionsEn": 10,
+    "sectionsAr": 10,
+    "examples": 2,
+    "aliasesEn": 57,
+    "aliasesAr": 52
+  },
+  "contextual": {
+    "contents": 46,
+    "helpIds": 101,
+    "pwrContents": 9,
+    "pwrHelpIds": 39,
+    "localizedBlocks": 92,
+    "embeddedHelpIds": 101,
+    "pwrWiredHelpIds": 36,
+    "pwrUnmappedHelpIds": [
+      "power-recovery.account-isolation",
+      "power-recovery.thresholds",
+      "power-recovery.transfer"
+    ],
+    "note": "All 101 pure contextual entries are embedded in v3-client; 36 PWR ids are wired to rendered hooks and 3 PWR ids (thresholds, transfer, account-isolation) have no rendered control in this slice."
+  },
+  "domHooks": {
+    "wired": true,
+    "embeddedHelpIds": 101,
+    "pwrHelpIds": 39,
+    "pwrWiredHelpIds": 36,
+    "pwrUnmappedHelpIds": [
+      "power-recovery.account-isolation",
+      "power-recovery.thresholds",
+      "power-recovery.transfer"
+    ],
+    "pwrHookSpecs": 60,
+    "pwrTriggerSpecs": 37,
+    "pwrDistinctHelpIds": 36,
+    "v3Client": {
+      "sha256": "6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e",
+      "bytes": 2829343,
+      "lines": 33229
+    },
+    "appJs": {
+      "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+      "bytes": 1003917,
+      "lines": 16284
+    },
+    "appJsUnchanged": true,
+    "note": "Read-only owner GET /api/v1/v7/power-recovery/readiness route and Remote Control → Device Power & Recovery panel exist; GET on open, explicit Refresh, and current-view reload (project/workspace or route change, same-view re-entry), with no polling timer; facts server-injected only; absent input leaves all checks untested; no wake/power/lock/sleep/restart/shutdown action and no probe or real device/battery/relay/Intel execution."
+  },
+  "h08": {
+    "totalControls": 1039,
+    "withHelpHook": 997,
+    "missingHelpHooks": 42,
+    "helpHookCoveragePercent": 95.96,
+    "questionMarkTriggerCount": 164,
+    "status": "RED",
+    "surfaceCount": 79,
+    "inventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
+    "note": "w627 live Chromium inventory snapshot unchanged by this content-only slice; no live browser rerun in this slice."
+  },
+  "review": {
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewQueueStatus": "pending-independent-review",
+    "pendingArticles": 30,
+    "pendingCriticalArticles": 18,
+    "pendingCounts": {
+      "articles": 30,
+      "criticalArticles": 18
+    },
+    "criticalVerified": 0,
+    "criticalWithIndependentReview": 0,
+    "independentReview": "0/18",
+    "coverageGate": "RED",
+    "coverageFailures": 18,
+    "coverageByCode": {
+      "missing-critical-verification": 18
+    },
+    "qualityFindings": 37,
+    "qualityCriticalFindings": 36,
+    "qualityByCode": {
+      "missing-critical-verification": 18,
+      "critical-review-missing": 18,
+      "benchmark-unreviewed": 1
+    },
+    "benchmarkReviewed": false,
+    "benchmarkTotal": 262,
+    "benchmarkTop1": 262,
+    "benchmarkCriticalTop1": 30,
+    "benchmarkCriticalTotal": 30,
+    "note": "No review or verifiedAt was fabricated; the 18 existing critical articles remain pending independent review."
+  },
+  "gate": {
+    "coverageOk": false,
+    "coverageFailures": 18,
+    "coverageByCode": {
+      "missing-critical-verification": 18
+    },
+    "qualityOk": false,
+    "qualityFindings": 37,
+    "qualityCriticalFindings": 36,
+    "screensMapped": "27/27",
+    "actionsMapped": "80/80",
+    "structuralBlockers": 0
+  },
+  "limits": {
+    "noRealDevicePowerNetworkAction": true,
+    "noProbes": true,
+    "noCommandAction": true,
+    "noActionControls": true,
+    "noRealDeviceEvidence": true,
+    "noReviewFabricated": true,
+    "noQualificationClaimed": true,
+    "noReleaseGoClaimed": true,
+    "syntheticEvidenceNeverPromotesHardware": true,
+    "notes": [
+      "Read-only owner GET route and Remote Control read-only panel are wired and evaluate server-injected facts only; no wake, AC, lock, sleep, restart, shutdown, diagnostics or transfer endpoint/button exists.",
+      "No OS, network, device, battery, relay or Intel probe or execution; the Intel row and every per-model matrix row stay untested until matching real hardware evidence is injected server-side.",
+      "The live HELP_CONTEXTUAL embed carries all 101 pure entries: 36 PWR ids are wired to rendered hooks and 3 (thresholds, transfer, account-isolation) remain embedded but unmapped.",
+      "Rendered-UI H08 inventory remains RED at 1039 controls / 997 hooked / 42 missing / 95.96% / 164 ? triggers; reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed.",
+      "W634-F1/F2/F3 are documentation-only fixes: pure evaluator sub-reports are frozen server-side but the route HTTP JSON body and browser JSON.parse data are not frozen; the rendered nav label is Remote Control; extra GETs also happen when the current view reloads; no timer/polling.",
+      "No full npm test, Keychain/SecureStore/credentials test, real account/device/network/deployment/spend action or live Chromium run was performed for this slice."
+    ]
+  },
+  "tests": {
+    "command": "node --test (targeted keychain-free Help suites + ledger + validation + CI governance)",
+    "overall": {
+      "files": 24,
+      "tests": 238,
+      "pass": 233,
+      "fail": 0,
+      "skipped": 5,
+      "cancelled": 0
+    },
+    "groups": {
+      "pwrHelp": {
+        "files": 1,
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0
+      },
+      "h03Reaudit": {
+        "files": 1,
+        "tests": 20,
+        "pass": 20,
+        "fail": 0,
+        "skipped": 0
+      },
+      "h08InventoryStatic": {
+        "files": 2,
+        "tests": 12,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 2
+      },
+      "v10HelpFiles": {
+        "files": 10,
+        "tests": 60,
+        "pass": 57,
+        "fail": 0,
+        "skipped": 3
+      },
+      "helpProductPure": {
+        "files": 7,
+        "tests": 114,
+        "pass": 114,
+        "fail": 0,
+        "skipped": 0
+      },
+      "ledger": {
+        "files": 1,
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0
+      },
+      "ledgerValidation": {
+        "files": 1,
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0
+      },
+      "ciGovernance": {
+        "files": 1,
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "notRun": [
+      "full npm test",
+      "workspace-wide npm test",
+      "any Keychain/SecureStore/credentials test",
+      "live Chromium/browser rerun (H08 static pins only)",
+      "real device/power/network/deployment/spend action"
+    ],
+    "notes": "All runs keychain-free and offline; opt-in live browser tests skipped. H08 inventory numbers are the unchanged w627 live snapshot (1039/997/42/95.96%/164, RED)."
+  },
+  "pinRefreshW635": {
+    "by": "w635-help-v146-fixes",
+    "task": "PWR-HELP-V146-FIXES / PWR-10 / H01-H08 / P1",
+    "branch": "swarm/v7-pwr-help-v146-fixes",
+    "worktree": ".worktrees/worker-635-help-v146-fixes",
+    "baseCommit": "848c59e7",
+    "asOf": "2026-12-23",
+    "reason": "Help v1.4.6 documentation-accuracy fixes for W634-F1/F2/F3 (read-only JSON wording; Remote Control nametag; GET on open/Refresh/view reload with no polling); regenerated the changed HELP_CONTEXTUAL EN+AR title/plainAnswer from the pure registry; no runtime capability or UI hook logic change, H08 counts unchanged.",
+    "helpSource": {
+      "beforeVersion": "1.4.5",
+      "version": "1.4.6",
+      "beforeSha256": "d5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2",
+      "afterSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
+      "beforeBytes": 605764,
+      "bytes": 607089,
+      "beforeSemanticHash": "2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c",
+      "afterSemanticHash": "dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa",
+      "articles": 30,
+      "criticalSafetyArticles": 18,
+      "sectionsEn": 160,
+      "sectionsAr": 160,
+      "examples": 60,
+      "interactiveEntries": 101
+    },
+    "v3Client": {
+      "beforeSha256": "aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755",
+      "afterSha256": "6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e",
+      "beforeBytes": 2828948,
+      "bytes": 2829343,
+      "beforeLines": 33225,
+      "lines": 33229
+    },
+    "appJs": {
+      "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+      "unchanged": true
+    },
+    "countsUnchanged": true,
+    "reviewUnchanged": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true,
+    "historicalEvidence": "reports/evidence/v7-help-pwr-v145-2026-12-23.json (v1.4.5) and reports/evidence/v7-help-pwr-v144-2026-12-23.json (v1.4.4) remain frozen historical snapshots."
+  }
+}

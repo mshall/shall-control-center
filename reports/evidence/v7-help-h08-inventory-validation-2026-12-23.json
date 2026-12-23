@@ -69,14 +69,14 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755",
-    "helpSourceSha256": "d5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2",
+    "v3ClientSha256": "6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e",
+    "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
     "h08RefreshDocSha256": "ea030c91d907b7f402dd9309a7ccf0fa33bdd25ea2bb4bc3816a4dc58f36bdab",
     "h08InventoryDocSha256": "f46aeb12540aae65424760c5d7e7a93d4cdaa50c3ec44be4b893cb5d926a09a9",
     "w487AuditDocSha256": "c9e5da5971727df65d841020f2f5f419e00d4f97e5f24249e04fd00570eb5f5d",
-    "helpSourceVersion": "1.4.5",
+    "helpSourceVersion": "1.4.6",
     "helpSourceUpdatedAt": "2026-12-23",
     "helpSourceReviewed": false,
     "helpSourceSourceStatus": "baseline-authored-unreviewed"
@@ -264,7 +264,8 @@
     "pinsRefreshedByW617": "w617-final-pins",
     "pinsRefreshedByW621": "w621-pwr-help",
     "pinsRefreshedByW627": "w627-pwr-live-help-pins",
-    "pinsRefreshedByW633": "w633-pwr-help-v145"
+    "pinsRefreshedByW633": "w633-pwr-help-v145",
+    "pinsRefreshedByW635": "w635-help-v146-fixes"
   },
   "recomputedCounts": {
     "totalControls": 1039,
@@ -688,7 +689,7 @@
   "helpReview": {
     "reviewed": false,
     "sourceStatus": "baseline-authored-unreviewed",
-    "version": "1.4.5",
+    "version": "1.4.6",
     "updatedAt": "2026-12-23",
     "articles": 30,
     "criticalSafetyArticles": 18,
@@ -720,7 +721,7 @@
     "releaseReady": false,
     "selfReviewedByThisValidation": false,
     "verifiedAtSetByThisValidation": 0,
-    "note": "Read-only validation only; no help content or review state was changed. v1.4.4 source identity refreshed by w621 (PWR-10 Help slice); v1.4.5 content-only refresh by w633 (PWR Help wording + regenerated embed; H08 inventory unchanged)."
+    "note": "Read-only validation only; no help content or review state was changed. v1.4.4 source identity refreshed by w621 (PWR-10 Help slice); v1.4.5 content-only refresh by w633 (PWR Help wording + regenerated embed; H08 inventory unchanged). v1.4.6 documentation-accuracy fixes by w635 (W634-F1/F2/F3 wording + regenerated embed; H08 inventory unchanged)."
   },
   "newUiHelpContent": {
     "helpSourceMentionsNewUi": true,
@@ -2025,6 +2026,64 @@
       "examples": 60,
       "interactiveEntries": 101,
       "summary": "PWR content-only wording correction: read-only owner route and My Devices panel are wired; no probes, commands, real device/battery/relay/Intel execution; reviewed:false, 18 critical pending, RED."
+    },
+    "unchangedInputs": [
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": true,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW635": {
+    "by": "w635-help-v146-fixes",
+    "task": "PWR-HELP-V146-FIXES / PWR-10 / H01-H08 / P1",
+    "branch": "swarm/v7-pwr-help-v146-fixes",
+    "worktree": ".worktrees/worker-635-help-v146-fixes",
+    "baseCommit": "848c59e7",
+    "asOf": "2026-12-23",
+    "reason": "Help v1.4.6 documentation-accuracy fixes for W634-F1/F2/F3: remove the false deep-frozen route/panel wording, correct wayfinding to Remote Control → Device Power & Recovery, and document GET on open/Refresh/current-view reload with no polling timer. Regenerated the changed EN+AR title/plainAnswer pairs from pure answers. No UI hook logic change; H08 inventory/counts unchanged (1039/997/42/95.96%/164, RED); review unchanged.",
+    "changedPins": [
+      "v3ClientSha256",
+      "helpSourceSha256",
+      "helpSourceVersion"
+    ],
+    "v3Client": {
+      "beforeSha256": "aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755",
+      "afterSha256": "6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e",
+      "beforeBytes": 2828948,
+      "bytes": 2829343,
+      "beforeLines": 33225,
+      "lines": 33229,
+      "summary": "v1.4.6 pure-answer embed regeneration for the changed EN+AR title/plainAnswer pairs (power-recovery.panel, power-recovery.readiness, power-recovery.account-isolation and their shared entries); 101 entries / 39 PWR ids / 36 wired / 3 unmapped unchanged."
+    },
+    "helpSource": {
+      "beforeVersion": "1.4.5",
+      "version": "1.4.6",
+      "beforeSha256": "d5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2",
+      "afterSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
+      "beforeBytes": 605764,
+      "bytes": 607089,
+      "beforeSemanticHash": "2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c",
+      "afterSemanticHash": "dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa",
+      "articles": 30,
+      "criticalSafetyArticles": 18,
+      "sectionsEn": 160,
+      "sectionsAr": 160,
+      "examples": 60,
+      "interactiveEntries": 101,
+      "summary": "W634-F1/F2/F3 documentation-accuracy wording fixes only; counts, review state and schema unchanged; reviewed:false, 18 critical pending, RED."
     },
     "unchangedInputs": [
       "h08InventorySha256",

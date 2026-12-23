@@ -125,9 +125,9 @@ function sectionCount(locale) {
 // 1. Source identity and aggregate content counts
 // ---------------------------------------------------------------------------
 
-test('SW-525 source — v1.4.5 source is 30 articles / 18 critical / 160 EN + 160 AR sections / 60 examples with no external URLs', () => {
+test('SW-525 source — v1.4.6 source is 30 articles / 18 critical / 160 EN + 160 AR sections / 60 examples with no external URLs', () => {
   assert.equal(HELP_SOURCE.schema, 'shall.help.source.v1');
-  assert.equal(HELP_SOURCE.version, '1.4.5');
+  assert.equal(HELP_SOURCE.version, '1.4.6');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(HELP_SOURCE.reviewed, false);
@@ -137,11 +137,11 @@ test('SW-525 source — v1.4.5 source is 30 articles / 18 critical / 160 EN + 16
   assert.equal(HELP_SOURCE.fallbackLocale, 'en');
 
   // Exact w516 source identity, recomputed independent of its evidence file.
-  assert.equal(Buffer.byteLength(HELP_RAW), 605764);
-  assert.equal(HELP_SHA256, 'd5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2');
+  assert.equal(Buffer.byteLength(HELP_RAW), 607089);
+  assert.equal(HELP_SHA256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(
     helpSourceHash(HELP_SOURCE),
-    '2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c',
+    'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa',
   );
 
   assert.equal(HELP_SOURCE.articles.length, 30);
@@ -645,14 +645,14 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     );
     const built = JSON.parse(build.stdout);
     assert.equal(built.ok, true);
-    assert.equal(built.source.version, '1.4.5');
+    assert.equal(built.source.version, '1.4.6');
     assert.equal(built.source.sha256, HELP_SHA256);
     assert.equal(built.source.sourceHash, helpSourceHash(HELP_SOURCE));
     assert.equal(built.bundle.schema, 'shall.help.bundle.v1');
     assert.equal(built.bundle.version, '1.0.0');
-    assert.equal(built.bundle.bytes, 2323866);
-    assert.equal(built.bundle.sha256, 'a0bc4a6bfa7675e59f91946cd6f04e920d17f89675513bbb4f271fc2616134ed');
-    assert.equal(built.bundle.exportDigest, '0ea5ef0dd5cf7261d331ded79d2dd5d6909283533e72adb20f894c8f943e3f9a');
+    assert.equal(built.bundle.bytes, 2327132);
+    assert.equal(built.bundle.sha256, '1db373a0376217699389e855183e9ba6d3047412d4fc1d248cca64d3605c4663');
+    assert.equal(built.bundle.exportDigest, '99fe2a51e2a7cf6eec0a1c93041fd444bf89ea227638622657e1fcc58b9093e3');
 
     assert.equal(built.validation.ok, true);
     assert.equal(built.validation.failures, 0);
@@ -696,7 +696,7 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
       staticFiles: 3,
     });
     assert.equal(built.static.locales.length, 2);
-    assert.equal(built.static.manifestSha256, '9600b414e66f0eb725be2a22e0a207ff77ade1e73955ed7b74c2adda92897a1a');
+    assert.equal(built.static.manifestSha256, '426dc124d66ab031f6957bf5653ddb3dd12dbf03230a62575b9bbad75677ae5c');
     assert.deepEqual(
       built.static.pages.map((page) => page.path).sort(),
       ['help/static/ar/index.html', 'help/static/en/index.html'],
@@ -718,28 +718,28 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     // Emitted artifacts must be byte-for-byte the w516-temp-build artifacts.
     const expectedArtifacts = {
       'help/help-bundle.json': {
-        bytes: 2323866,
-        sha256: 'a0bc4a6bfa7675e59f91946cd6f04e920d17f89675513bbb4f271fc2616134ed',
+        bytes: 2327132,
+        sha256: '1db373a0376217699389e855183e9ba6d3047412d4fc1d248cca64d3605c4663',
       },
       'help/help-package.json': {
         bytes: 5386,
-        sha256: '482cc546541d7647f01ebfe6dcf90dfdcbdc9ffaf51a17f2b9c3b94f49553702',
+        sha256: '1ee68e5004f965052937f1c8bd1451d36d4f46a175814a0742f9eb24f6275560',
       },
       'help/static/manifest.json': {
         bytes: null,
-        sha256: '9600b414e66f0eb725be2a22e0a207ff77ade1e73955ed7b74c2adda92897a1a',
+        sha256: '426dc124d66ab031f6957bf5653ddb3dd12dbf03230a62575b9bbad75677ae5c',
       },
       'help/static/en/index.html': {
-        bytes: 476237,
-        sha256: '4303071556d76157c2a9ff2ffff6f1c59e9bb8cee81dcd9d4363b038179184f4',
+        bytes: 476641,
+        sha256: '2e2a1c9075a47293c5247fa8ee51bd7396ae3a42d1cddc857b6f7e85920ba406',
       },
       'help/static/ar/index.html': {
-        bytes: 594410,
-        sha256: '53d597eed892c2324b851ae4cb948d99b78ad32438b212e249f2cb31b1976b24',
+        bytes: 595022,
+        sha256: '97aee99e101bd049f0a5bced01a7114d7dcd2c06eecd50af3e81d09d8c972ee6',
       },
       'docs/help/shall-help.v1.json': {
-        bytes: 605764,
-        sha256: 'd5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2',
+        bytes: 607089,
+        sha256: 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2',
       },
     };
     for (const [relativePath, expected] of Object.entries(expectedArtifacts)) {

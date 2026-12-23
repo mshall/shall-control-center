@@ -285,18 +285,25 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha('apps/local-runtime/src/v3-client.js'));
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, sha('reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json'));
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e');
   assert.equal(VALIDATION.pinRefreshW617.v3Client.afterSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinRefreshW627.v3Client.afterSha256, '915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f'); // historical; superseded by w633
   assert.equal(VALIDATION.pinRefreshW627.h08Inventory.afterSha256, VALIDATION.pinnedInputs.h08InventorySha256);
   // PWR-HELP-V145 (Help v1.4.5): the content-only refresh re-pins help source
   // and the regenerated v3-client embed; H08 inventory/counts/hook table unchanged.
-  assert.equal(VALIDATION.pinRefreshW633.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(VALIDATION.pinRefreshW633.v3Client.afterSha256, 'aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755'); // historical; superseded by w635
   assert.equal(VALIDATION.pinRefreshW633.helpSource.version, '1.4.5');
   assert.equal(VALIDATION.pinRefreshW633.h08InventoryUnchanged, true);
   assert.equal(VALIDATION.pinRefreshW633.noUiHookChanges, true);
   assert.equal(VALIDATION.pinRefreshW633.reviewUnchanged.reviewed, false);
+  // PWR-HELP-V146-FIXES (Help v1.4.6): documentation-accuracy wording only; the
+  // generated embed and help source pins move again, H08 counts/hook table stay.
+  assert.equal(VALIDATION.pinRefreshW635.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(VALIDATION.pinRefreshW635.helpSource.version, '1.4.6');
+  assert.equal(VALIDATION.pinRefreshW635.h08InventoryUnchanged, true);
+  assert.equal(VALIDATION.pinRefreshW635.noUiHookChanges, true);
+  assert.equal(VALIDATION.pinRefreshW635.reviewUnchanged.reviewed, false);
   // SW-534 re-pinned after w532; the earlier w527 pin stays historical.
   assert.equal(VALIDATION.pinRefreshW527.v3Client.afterSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
   assert.equal(VALIDATION.pinRefreshW534.v3Client.beforeSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');

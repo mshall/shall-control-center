@@ -588,7 +588,7 @@ test('SW-627 static hook table — 18 original / 384 expanded specs, 384 unique 
 test('SW-527 help review — reviewed:false, 18 critical articles pending / 0 independent, coverage RED and benchmark unreviewed', () => {
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(HELP_SOURCE.version, '1.4.5');
+  assert.equal(HELP_SOURCE.version, '1.4.6');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
   assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');
@@ -637,7 +637,7 @@ test('SW-527 help review — reviewed:false, 18 critical articles pending / 0 in
   const r = VALIDATION.helpReview;
   assert.equal(r.reviewed, false);
   assert.equal(r.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(r.version, '1.4.5');
+  assert.equal(r.version, '1.4.6');
   assert.equal(r.articles, 30);
   assert.equal(r.criticalSafetyArticles, 18);
   assert.equal(r.criticalVerified, 0);
@@ -870,10 +870,10 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
-  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'd5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2');
-  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.5');
+  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
+  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
   assert.equal(VALIDATION.pinnedInputs.helpSourceReviewed, false);
   assert.equal(VALIDATION.pinnedInputs.helpSourceSourceStatus, 'baseline-authored-unreviewed');
 
@@ -1148,6 +1148,40 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w633.reviewUnchanged.coverageGate, 'RED');
   assert.equal(w633.noGoClaimed, true);
   assert.equal(VALIDATION.verdict.pinsRefreshedByW633, 'w633-pwr-help-v145');
+
+  // PWR-HELP-V146-FIXES: Help v1.4.6 documentation-accuracy fixes (W634-F1/F2/F3)
+  // move the source pin and the regenerated pure-answer embed in v3-client;
+  // H08 inventory, hook table, counts and review state stay unchanged.
+  const w635 = VALIDATION.pinRefreshW635;
+  assert.equal(w635.by, 'w635-help-v146-fixes');
+  assert.equal(w635.task, 'PWR-HELP-V146-FIXES / PWR-10 / H01-H08 / P1');
+  assert.equal(w635.branch, 'swarm/v7-pwr-help-v146-fixes');
+  assert.equal(w635.worktree, '.worktrees/worker-635-help-v146-fixes');
+  assert.equal(w635.baseCommit, '848c59e7');
+  assert.deepEqual(w635.changedPins, ['v3ClientSha256', 'helpSourceSha256', 'helpSourceVersion']);
+  assert.equal(w635.v3Client.beforeSha256, 'aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755');
+  assert.equal(w635.v3Client.afterSha256, '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e');
+  assert.equal(w635.v3Client.beforeBytes, 2828948);
+  assert.equal(w635.v3Client.bytes, 2829343);
+  assert.equal(w635.v3Client.beforeLines, 33225);
+  assert.equal(w635.v3Client.lines, 33229);
+  assert.equal(w635.helpSource.beforeVersion, '1.4.5');
+  assert.equal(w635.helpSource.version, '1.4.6');
+  assert.equal(w635.helpSource.beforeSha256, 'd5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2');
+  assert.equal(w635.helpSource.afterSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
+  assert.equal(w635.helpSource.beforeBytes, 605764);
+  assert.equal(w635.helpSource.bytes, 607089);
+  assert.equal(w635.helpSource.beforeSemanticHash, '2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c');
+  assert.equal(w635.helpSource.afterSemanticHash, 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa');
+  assert.deepEqual(w635.unchangedInputs, ['h08InventorySha256', 'w487AuditEvidenceSha256', 'h08RefreshDocSha256', 'h08InventoryDocSha256', 'w487AuditDocSha256']);
+  assert.equal(w635.helpContentEdited, true);
+  assert.equal(w635.noUiHookChanges, true);
+  assert.equal(w635.h08InventoryUnchanged, true);
+  assert.equal(w635.reviewUnchanged.reviewed, false);
+  assert.equal(w635.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w635.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w635.noGoClaimed, true);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW635, 'w635-help-v146-fixes');
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;

@@ -1,5 +1,8 @@
-// HELP-PWR-V145-INDEPENDENT-AUDIT — independent static/wired audit of the
-// Help v1.4.5 Device Power & Recovery (PWR) claims.
+// HELP-PWR-V146-INDEPENDENT-VALIDATION — independent static/wired validation
+// of the Help v1.4.6 Device Power & Recovery (PWR) claims after the w635 fixes
+// for the three Low documentation-accuracy findings raised by the w634 audit.
+// The original w634 audit of v1.4.5 remains historical evidence
+// (reports/evidence/v10-help-pwr-v145-independent-audit-2026-12-23.json).
 //
 // Read-only audit: this file only reads tracked source/evidence and imports
 // pure modules. It starts no server or browser, opens no socket, runs no OS,
@@ -7,7 +10,7 @@
 // Keychain/SecureStore path, and performs no account/device action.
 //
 // What is independently checked (not copied from w633's own suite):
-//   * v1.4.5 source identity, counts and the RED reviewed:false gate;
+//   * v1.4.6 source identity, counts and the RED reviewed:false gate;
 //   * EN + AR power-recovery claims vs the actual route/handler/UI code;
 //   * stale "not wired / مش موصول" absence with a detector negative control;
 //   * contextual registry, embedded HELP_CONTEXTUAL equality + tamper control;
@@ -16,15 +19,20 @@
 //   * handler 401/403/405 + Allow: GET, zero-argument reader, request-spoof
 //     resistance, absent-input all-untested default, no probe/action/polling.
 //
-// It also PINS three Low documentation-accuracy findings found by this audit:
-//   F1 the v1.4.5 "deep-frozen JSON reports" wording is false for the route
-//      response (jsonClone) and the panel's parsed JSON (never frozen);
-//   F2 "My Devices -> Device Power & Recovery" is not the rendered nav path
-//      (the nav label / view heading is "Remote Control");
-//   F3 "another only when you press Refresh" is not an absolute: re-entering
-//      the remote view or changing project/workspace re-runs loadCurrentView.
+// It re-verifies the three W634 Low documentation-accuracy findings are FIXED
+// in Help v1.4.6 (w635), keeping the original code-behaviour invariants and
+// negative controls intact:
+//   F1 the pure evaluator sub-reports are still frozen server-side, but the
+//      route jsonClone response and the browser JSON.parse data are NOT; the
+//      v1.4.6 wording no longer claims a deep-frozen route/panel transport;
+//   F2 the rendered nav label / view heading is "Remote Control" (the panel is
+//      rendered in renderRemote()); the v1.4.6 Help wayfinding is
+//      "Remote Control -> Device Power & Recovery", never "My Devices -> ...";
+//   F3 re-entering the remote view or changing project/workspace re-runs
+//      loadCurrentView, so the v1.4.6 wording says GET on open, explicit
+//      Refresh and current-view reload, with no timer or polling.
 // The tests below assert the ACTUAL code behaviour for those three; they do
-// not weaken any product/help assertion or edit product/help content.
+// not weaken any product/help assertion.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -72,16 +80,17 @@ const MODEL_PATH = 'packages/shall-product/src/powerRecovery.js';
 const CONTEXTUAL_PATH = 'packages/shall-product/src/contextualHelp.js';
 const INVENTORY_PATH = 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json';
 const VALIDATION_PATH = 'reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json';
+const V146_EVIDENCE_PATH = 'reports/evidence/v7-help-pwr-v146-2026-12-23.json';
 const V145_EVIDENCE_PATH = 'reports/evidence/v7-help-pwr-v145-2026-12-23.json';
 const V144_EVIDENCE_PATH = 'reports/evidence/v7-help-pwr-v144-2026-12-23.json';
 
 // Independent pins (proved from the files below, never from a doc claim).
-const SOURCE_BYTES = 605764;
-const SOURCE_SHA = 'd5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2';
-const SOURCE_SEMANTIC = '2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c';
-const V3_SHA = 'aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755';
-const V3_BYTES = 2828948;
-const V3_LINES = 33225;
+const SOURCE_BYTES = 607089;
+const SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2';
+const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
+const V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
+const V3_BYTES = 2829343;
+const V3_LINES = 33229;
 const APP_SHA = 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51';
 const H08_INVENTORY_SHA = '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c';
 const H08_TOTAL = 1039;
@@ -102,6 +111,7 @@ const MODEL = readText(MODEL_PATH);
 const CONTEXTUAL_SRC = readText(CONTEXTUAL_PATH);
 const INVENTORY = JSON.parse(readText(INVENTORY_PATH));
 const VALIDATION = JSON.parse(readText(VALIDATION_PATH));
+const V146_EVIDENCE = JSON.parse(readText(V146_EVIDENCE_PATH));
 const V145_EVIDENCE = JSON.parse(readText(V145_EVIDENCE_PATH));
 const V144_EVIDENCE = JSON.parse(readText(V144_EVIDENCE_PATH));
 const ITEMS = INVENTORY.inventory.items;
@@ -216,9 +226,9 @@ function recomputeH08(items) {
 // ---------------------------------------------------------------------------
 // 1. Source identity, counts, and the unchanged RED review gate
 // ---------------------------------------------------------------------------
-test('AUDIT-01 source identity is Help v1.4.5: bytes / raw sha / semantic hash and counts independently recomputed', () => {
+test('AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash and counts independently recomputed', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.5');
+  assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
   assert.equal(Buffer.byteLength(HELP_RAW), SOURCE_BYTES);
   assert.equal(sha256(HELP_RAW), SOURCE_SHA);
@@ -236,7 +246,7 @@ test('AUDIT-01 source identity is Help v1.4.5: bytes / raw sha / semantic hash a
   assert.equal(HELP.flags.length, 20);
   assert.equal(HELP.benchmark.queries.length, 262);
 
-  // The two client artifacts the claims depend on are the pinned v1.4.5 ones.
+  // The two client artifacts the claims depend on are the pinned v1.4.6 ones.
   assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
@@ -305,8 +315,8 @@ test('AUDIT-03 EN power-recovery article states the wired read-only truth, the 3
   const en = articleText('en');
   for (const term of [
     // route / panel / auth / injection / GET-only truth
-    '/api/v1/v7/power-recovery/readiness', 'owner-only', 'GET', 'My Devices', 'Device Power & Recovery',
-    'read-only', 'Refresh', 'when opened', 'server-injected', '12 checks', '9 capability rows',
+    '/api/v1/v7/power-recovery/readiness', 'owner-only', 'GET', 'Remote Control', 'Remote Control → Device Power & Recovery', 'Device Power & Recovery',
+    'read-only', 'explicit Refresh', 'when opened', 'when the current view reloads', 'same-view re-entry', 'server-injected', '12 checks', '9 capability rows',
     'unreachable', 'all 12 checks untested', 'no polling timer', 'no probe',
     'no scheduler', 'no power command', 'no real device', 'no wake',
     'no real device, battery, relay or Intel execution',
@@ -519,7 +529,7 @@ test('AUDIT-09 H08 inventory recomputed from the 1039 raw rows: 997 hooked / 42 
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, H08_INVENTORY_SHA);
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha256(CLIENT));
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha256(HELP_RAW));
-  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.5');
+  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
   assert.equal(VALIDATION.pinnedInputs.helpSourceReviewed, false);
   assert.equal(VALIDATION.helpReview.reviewed, false);
   assert.equal(VALIDATION.helpReview.criticalPending ?? VALIDATION.helpReview.pendingCriticalArticles, 18);
@@ -533,56 +543,69 @@ test('AUDIT-09 H08 inventory recomputed from the 1039 raw rows: 997 hooked / 42 
   assert.equal(changed.missing, H08_MISSING + 1);
 });
 
-test('AUDIT-10 the v1.4.5 evidence JSON pins the same identity, wiring counts, H08 RED and no-GO limits; v1.4.4 stays frozen', () => {
-  assert.equal(V145_EVIDENCE.schema, 'shall.v10.helpPwrV145.v1');
-  assert.equal(V145_EVIDENCE.reviewed, false);
-  assert.equal(V145_EVIDENCE.releaseGoClaimed, false);
-  assert.equal(V145_EVIDENCE.qualificationClaimed, false);
-  assert.equal(V145_EVIDENCE.source.version, '1.4.5');
-  assert.equal(V145_EVIDENCE.source.bytes, SOURCE_BYTES);
-  assert.equal(V145_EVIDENCE.source.sha256, SOURCE_SHA);
-  assert.equal(V145_EVIDENCE.source.semanticHash, SOURCE_SEMANTIC);
-  assert.equal(V145_EVIDENCE.source.reviewed, false);
-  assert.equal(V145_EVIDENCE.source.articles, 30);
-  assert.equal(V145_EVIDENCE.source.criticalSafetyArticles, 18);
-  assert.equal(V145_EVIDENCE.source.sectionsEn, 160);
-  assert.equal(V145_EVIDENCE.source.sectionsAr, 160);
-  assert.equal(V145_EVIDENCE.source.examples, 60);
-  assert.equal(V145_EVIDENCE.source.interactiveEntries, 101);
-  assert.equal(V145_EVIDENCE.source.errorCodes, 72);
-  assert.equal(V145_EVIDENCE.source.flags, 20);
-  assert.equal(V145_EVIDENCE.contextual.helpIds, 101);
-  assert.equal(V145_EVIDENCE.contextual.pwrHelpIds, 39);
-  assert.equal(V145_EVIDENCE.contextual.pwrWiredHelpIds, 36);
-  assert.deepEqual(uniqueSorted(V145_EVIDENCE.contextual.pwrUnmappedHelpIds), UNMAPPED);
-  assert.equal(V145_EVIDENCE.domHooks.embeddedHelpIds, 101);
-  assert.equal(V145_EVIDENCE.domHooks.pwrHelpIds, 39);
-  assert.equal(V145_EVIDENCE.domHooks.pwrWiredHelpIds, 36);
-  assert.deepEqual(uniqueSorted(V145_EVIDENCE.domHooks.pwrUnmappedHelpIds), UNMAPPED);
-  assert.equal(V145_EVIDENCE.domHooks.pwrHookSpecs, 60);
-  assert.equal(V145_EVIDENCE.domHooks.pwrTriggerSpecs, 37);
-  assert.equal(V145_EVIDENCE.domHooks.pwrDistinctHelpIds, 36);
-  assert.equal(V145_EVIDENCE.domHooks.v3Client.sha256, sha256(CLIENT));
-  assert.equal(V145_EVIDENCE.domHooks.appJs.sha256, sha256(APP));
-  assert.equal(V145_EVIDENCE.h08.totalControls, H08_TOTAL);
-  assert.equal(V145_EVIDENCE.h08.withHelpHook, H08_HOOKED);
-  assert.equal(V145_EVIDENCE.h08.missingHelpHooks, H08_MISSING);
-  assert.equal(V145_EVIDENCE.h08.helpHookCoveragePercent, H08_PERCENT);
-  assert.equal(V145_EVIDENCE.h08.questionMarkTriggerCount, H08_TRIGGERS);
-  assert.equal(V145_EVIDENCE.h08.status, 'RED');
-  assert.equal(V145_EVIDENCE.review.reviewed, false);
-  assert.equal(V145_EVIDENCE.review.pendingCriticalArticles, 18);
-  assert.equal(V145_EVIDENCE.review.independentReview, '0/18');
-  assert.equal(V145_EVIDENCE.review.coverageGate, 'RED');
-  assert.equal(V145_EVIDENCE.review.benchmarkReviewed, false);
-  assert.equal(V145_EVIDENCE.gate.coverageOk, false);
-  assert.equal(V145_EVIDENCE.limits.noRealDevicePowerNetworkAction, true);
-  assert.equal(V145_EVIDENCE.limits.noProbes, true);
-  assert.equal(V145_EVIDENCE.limits.noCommandAction, true);
-  assert.equal(V145_EVIDENCE.limits.noActionControls, true);
-  assert.equal(V145_EVIDENCE.limits.noQualificationClaimed, true);
+test('AUDIT-10 the v1.4.6 evidence JSON pins the same identity, wiring counts, H08 RED and no-GO limits; v1.4.5/v1.4.4 stay frozen', () => {
+  assert.equal(V146_EVIDENCE.schema, 'shall.v10.helpPwrV146.v1');
+  assert.equal(V146_EVIDENCE.reviewed, false);
+  assert.equal(V146_EVIDENCE.releaseGoClaimed, false);
+  assert.equal(V146_EVIDENCE.qualificationClaimed, false);
+  assert.equal(V146_EVIDENCE.source.version, '1.4.6');
+  assert.equal(V146_EVIDENCE.source.bytes, SOURCE_BYTES);
+  assert.equal(V146_EVIDENCE.source.sha256, SOURCE_SHA);
+  assert.equal(V146_EVIDENCE.source.semanticHash, SOURCE_SEMANTIC);
+  assert.equal(V146_EVIDENCE.source.reviewed, false);
+  assert.equal(V146_EVIDENCE.source.articles, 30);
+  assert.equal(V146_EVIDENCE.source.criticalSafetyArticles, 18);
+  assert.equal(V146_EVIDENCE.source.sectionsEn, 160);
+  assert.equal(V146_EVIDENCE.source.sectionsAr, 160);
+  assert.equal(V146_EVIDENCE.source.examples, 60);
+  assert.equal(V146_EVIDENCE.source.interactiveEntries, 101);
+  assert.equal(V146_EVIDENCE.source.errorCodes, 72);
+  assert.equal(V146_EVIDENCE.source.flags, 20);
+  assert.equal(V146_EVIDENCE.contextual.helpIds, 101);
+  assert.equal(V146_EVIDENCE.contextual.pwrHelpIds, 39);
+  assert.equal(V146_EVIDENCE.contextual.pwrWiredHelpIds, 36);
+  assert.deepEqual(uniqueSorted(V146_EVIDENCE.contextual.pwrUnmappedHelpIds), UNMAPPED);
+  assert.equal(V146_EVIDENCE.domHooks.embeddedHelpIds, 101);
+  assert.equal(V146_EVIDENCE.domHooks.pwrHelpIds, 39);
+  assert.equal(V146_EVIDENCE.domHooks.pwrWiredHelpIds, 36);
+  assert.deepEqual(uniqueSorted(V146_EVIDENCE.domHooks.pwrUnmappedHelpIds), UNMAPPED);
+  assert.equal(V146_EVIDENCE.domHooks.pwrHookSpecs, 60);
+  assert.equal(V146_EVIDENCE.domHooks.pwrTriggerSpecs, 37);
+  assert.equal(V146_EVIDENCE.domHooks.pwrDistinctHelpIds, 36);
+  assert.equal(V146_EVIDENCE.domHooks.v3Client.sha256, sha256(CLIENT));
+  assert.equal(V146_EVIDENCE.domHooks.appJs.sha256, sha256(APP));
+  assert.equal(V146_EVIDENCE.h08.totalControls, H08_TOTAL);
+  assert.equal(V146_EVIDENCE.h08.withHelpHook, H08_HOOKED);
+  assert.equal(V146_EVIDENCE.h08.missingHelpHooks, H08_MISSING);
+  assert.equal(V146_EVIDENCE.h08.helpHookCoveragePercent, H08_PERCENT);
+  assert.equal(V146_EVIDENCE.h08.questionMarkTriggerCount, H08_TRIGGERS);
+  assert.equal(V146_EVIDENCE.h08.status, 'RED');
+  assert.equal(V146_EVIDENCE.review.reviewed, false);
+  assert.equal(V146_EVIDENCE.review.pendingCriticalArticles, 18);
+  assert.equal(V146_EVIDENCE.review.independentReview, '0/18');
+  assert.equal(V146_EVIDENCE.review.coverageGate, 'RED');
+  assert.equal(V146_EVIDENCE.review.benchmarkReviewed, false);
+  assert.equal(V146_EVIDENCE.gate.coverageOk, false);
+  assert.equal(V146_EVIDENCE.limits.noRealDevicePowerNetworkAction, true);
+  assert.equal(V146_EVIDENCE.limits.noProbes, true);
+  assert.equal(V146_EVIDENCE.limits.noCommandAction, true);
+  assert.equal(V146_EVIDENCE.limits.noActionControls, true);
+  assert.equal(V146_EVIDENCE.limits.noQualificationClaimed, true);
+  assert.equal(V146_EVIDENCE.pinRefreshW635.by, 'w635-help-v146-fixes');
+  assert.equal(V146_EVIDENCE.pinRefreshW635.helpSource.beforeVersion, '1.4.5');
+  assert.equal(V146_EVIDENCE.pinRefreshW635.helpSource.version, '1.4.6');
+  assert.equal(V146_EVIDENCE.pinRefreshW635.helpSource.afterSha256, SOURCE_SHA);
+  assert.equal(V146_EVIDENCE.pinRefreshW635.v3Client.afterSha256, V3_SHA);
+  assert.equal(V146_EVIDENCE.sourceBefore.version, '1.4.5');
 
-  // The older v1.4.4 PWR evidence snapshot was not rewritten by v1.4.5.
+  // The v1.4.5 audit evidence snapshot was not rewritten by this v1.4.6 pass.
+  assert.equal(V145_EVIDENCE.source.version, '1.4.5');
+  assert.equal(V145_EVIDENCE.source.bytes, 605764);
+  assert.equal(V145_EVIDENCE.source.sha256, 'd5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2');
+  assert.equal(V145_EVIDENCE.source.semanticHash, '2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c');
+  assert.equal(V145_EVIDENCE.domHooks.v3Client.sha256, 'aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755');
+
+  // The older v1.4.4 PWR evidence snapshot was not rewritten by v1.4.5 or v1.4.6.
   assert.equal(V144_EVIDENCE.source.version, '1.4.4');
   assert.equal(V144_EVIDENCE.source.bytes, 601828);
   assert.equal(V144_EVIDENCE.source.sha256, 'c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181');
@@ -815,7 +838,7 @@ test('AUDIT-15 wiring + pure model + app.js + PWR UI slice contain no probe, act
   assert.equal((CLIENT.match(/\bloadPowerRecovery\(\)/g) ?? []).length, 3);
 });
 
-test('AUDIT-16 UI contract: on-open GET, owner-only skip, strict response validation, Refresh only, no polling', () => {
+test('AUDIT-16 UI contract: on-open GET, owner-only skip, strict response validation, explicit Refresh + current-view reload, no polling', () => {
   const fnStart = CLIENT.indexOf('async function loadPowerRecovery() {');
   const fnEnd = CLIENT.indexOf('function refreshPowerRecovery()', fnStart);
   assert.ok(fnStart > 0 && fnEnd > fnStart);
@@ -859,9 +882,9 @@ test('AUDIT-16 UI contract: on-open GET, owner-only skip, strict response valida
 });
 
 // ---------------------------------------------------------------------------
-// 7. Findings pinned against the ACTUAL code — no product/help edit
+// 7. W634 findings — FIXED in Help v1.4.6 (w635); code invariants still pinned
 // ---------------------------------------------------------------------------
-test('FINDING F1 (Low, doc accuracy): pure evaluator report is deep-frozen, but route response and parsed panel JSON are NOT — v1.4.5 says the route/panel return "deep-frozen JSON reports"', async () => {
+test('FINDING F1 FIXED in v1.4.6 (Low, doc accuracy): pure evaluator sub-reports are frozen, route response and parsed panel JSON are NOT — v1.4.6 says read-only JSON reports, not deep-frozen transport', async () => {
   const pure = evaluatePowerReadiness({}, { now: NOW });
   assert.equal(Object.isFrozen(pure), true, 'pure readiness report is frozen');
   assert.equal(Object.isFrozen(pure.checks[0]), true, 'pure readiness nested rows are frozen');
@@ -881,22 +904,26 @@ test('FINDING F1 (Low, doc accuracy): pure evaluator report is deep-frozen, but 
   assert.equal(Object.isFrozen(panelData), false, 'JSON.parse in the browser can never be frozen');
   assert.equal(Object.isFrozen(panelData.readiness), false);
 
-  // The v1.4.5 wording exists and overstates this for the route/panel.
-  for (const locale of ['en', 'ar']) {
-    const effect = CONTEXTUAL_HELP_CONTENT['power-panel'].locales[locale].sections.effect;
-    const frozenWord = locale === 'en' ? 'deep-frozen' : 'مجمّدة';
-    assert.ok(effect.includes(frozenWord), `${locale} power-panel effect claims deep/frozen`);
-    assert.ok(effect.includes(locale === 'en' ? 'route' : 'route'));
-  }
-  assert.ok(CONTEXTUAL_SRC.includes('The read-only panel and route return deep-frozen JSON reports'));
+  // v1.4.6 wording is fixed for both locales.
+  const enEffect = CONTEXTUAL_HELP_CONTENT['power-panel'].locales.en.sections.effect;
+  assert.equal(enEffect.includes('deep-frozen'), false, 'EN power-panel effect no longer claims deep-frozen transport');
+  assert.ok(enEffect.includes('read-only JSON reports'), 'EN effect says read-only JSON reports');
+  assert.ok(enEffect.includes('sub-reports are frozen server-side'), 'EN effect states the frozen pure sub-reports truth');
+  assert.ok(enEffect.includes('HTTP JSON response body is a plain cloned object'), 'EN effect states the route body is plain JSON');
+  assert.ok(enEffect.includes('JSON.parse data is not frozen'), 'EN effect states browser-parsed data is not frozen');
+  const arEffect = CONTEXTUAL_HELP_CONTENT['power-panel'].locales.ar.sections.effect;
+  assert.equal(arEffect.includes('تقارير ⁨JSON⁩ مجمّدة'), false, 'AR power-panel effect no longer claims frozen transport');
+  assert.ok(arEffect.includes('تقارير ⁨JSON⁩ للقراءة فقط'), 'AR effect says read-only JSON reports');
+  assert.ok(arEffect.includes('مجمّدة على السيرفر'), 'AR effect keeps the frozen pure sub-reports truth');
+  assert.ok(arEffect.includes('مش مجمّدة'), 'AR effect states the parsed copy is not frozen');
+  assert.equal(CONTEXTUAL_SRC.includes('The read-only panel and route return deep-frozen JSON reports'), false);
+  assert.ok(CONTEXTUAL_SRC.includes('The read-only panel and route return read-only JSON reports'));
+  // The separate pure-readiness effect still correctly describes the pure evaluator's frozen return.
+  assert.ok(CONTEXTUAL_HELP_CONTENT['power-readiness'].locales.en.sections.effect.includes('deep-frozen JSON report'));
 });
 
-test('FINDING F2 (Low, wayfinding): Help says "My Devices → Device Power & Recovery" but the rendered nav label/heading is "Remote Control" and the panel is rendered by renderRemote()', () => {
-  // Claim text carried by the v1.4.5 contextual answer.
-  assert.ok(CONTEXTUAL_HELP_CONTENT['power-panel'].locales.en.sections.what.includes('My Devices → Device Power & Recovery'));
-  assert.ok(CONTEXTUAL_HELP_CONTENT['power-readiness'].locales.en.sections.prerequisites.includes('Open the report from My Devices → Device Power & Recovery'));
-
-  // Actual rendered labels (v3-client).
+test('FINDING F2 FIXED in v1.4.6 (Low, wayfinding): the rendered nav label/heading is Remote Control and Help now says Remote Control → Device Power & Recovery (EN+AR)', () => {
+  // Rendered labels are unchanged: no rendered "My Devices" nav label exists.
   assert.ok(CLIENT.includes("{ id: 'remote', label: 'Remote Control', icon: '⌁' }"));
   assert.ok(CLIENT.includes('<h2>Remote Control</h2>'));
   assert.equal(CLIENT.includes("label: 'My Devices'"), false, 'no rendered My Devices nav label exists');
@@ -905,18 +932,57 @@ test('FINDING F2 (Low, wayfinding): Help says "My Devices → Device Power & Rec
   assert.ok(renderRemoteStart > 0 && renderRemoteEnd > renderRemoteStart);
   assert.ok(CLIENT.slice(renderRemoteStart, renderRemoteEnd).includes('${powerRecoveryPanelHtml()}'), 'panel is inside renderRemote()');
   assert.ok(CLIENT.includes("else if (state.view === 'remote') { await loadRemote(); loadPowerRecovery().catch(() => {}); }"));
+
+  // v1.4.6 contextual EN+AR wayfinding is corrected.
+  assert.ok(CONTEXTUAL_HELP_CONTENT['power-panel'].locales.en.sections.what.includes('Remote Control → Device Power & Recovery'));
+  assert.ok(CONTEXTUAL_HELP_CONTENT['power-readiness'].locales.en.sections.prerequisites.includes('Open the report from Remote Control → Device Power & Recovery'));
+  assert.equal(CONTEXTUAL_HELP_CONTENT['power-panel'].locales.en.sections.what.includes('My Devices'), false);
+  assert.equal(CONTEXTUAL_HELP_CONTENT['power-readiness'].locales.en.sections.prerequisites.includes('My Devices'), false);
+  assert.ok(stripBidi(CONTEXTUAL_HELP_CONTENT['power-panel'].locales.ar.sections.what).includes('Remote Control'));
+  assert.ok(stripBidi(CONTEXTUAL_HELP_CONTENT['power-readiness'].locales.ar.sections.prerequisites).includes('Remote Control'));
+  assert.equal(stripBidi(CONTEXTUAL_HELP_CONTENT['power-panel'].locales.ar.sections.what).includes('My Devices'), false);
+  assert.equal(stripBidi(CONTEXTUAL_HELP_CONTENT['power-readiness'].locales.ar.sections.prerequisites).includes('My Devices'), false);
+
+  // The article and every PWR contextual set / embedded PWR answer dropped the
+  // stale My Devices wayfinding in EN and AR (other product copy is untouched).
+  for (const locale of ['en', 'ar']) {
+    assert.ok(articleText(locale).includes('Remote Control'));
+    assert.equal(articleText(locale).includes('My Devices'), false, `article/${locale} has no stale My Devices wayfinding`);
+    for (const contentId of PWR_CONTENT_IDS) {
+      assert.equal(contentText(contentId, locale).includes('My Devices'), false, `${contentId}/${locale} has no stale My Devices wayfinding`);
+    }
+    for (const id of PWR_IDS) {
+      assert.equal(embeddedText(id, locale).includes('My Devices'), false, `${id}/${locale} embed has no stale My Devices wayfinding`);
+    }
+  }
+  assert.ok(articleText('en').includes('Remote Control → Device Power & Recovery'));
 });
 
-test('FINDING F3 (Low, absolute wording): "another only when you press Refresh" is not absolute — re-entering the remote view or changing project/workspace re-runs loadCurrentView and issues the GET', () => {
-  // Claim text.
+test('FINDING F3 FIXED in v1.4.6 (Low, absolute wording): GET on open, explicit Refresh and current-view reload — no timer or polling', () => {
   const how = CONTEXTUAL_HELP_CONTENT['power-panel'].locales.en.sections.how;
-  assert.ok(how.includes('another only when you press Refresh'));
+  assert.ok(how.includes('when the current view reloads'));
+  assert.ok(how.includes('explicit Refresh'));
+  assert.equal(how.includes('only when you press Refresh'), false, 'absolute Refresh-only wording is gone');
+  assert.ok(how.includes('no timer or polling'));
+  const howAr = stripBidi(CONTEXTUAL_HELP_CONTENT['power-panel'].locales.ar.sections.how);
+  assert.ok(howAr.includes('العرض الحالي يعيد التحميل'));
+  assert.equal(howAr.includes('مرة تانية بس لما تدوس'), false, 'absolute AR Refresh-only wording is gone');
+  assert.ok(howAr.includes('مفيش مؤقت ولا polling'));
   const articleEn = articleText('en');
-  assert.ok(articleEn.includes('Refresh button re-reads'));
+  assert.ok(articleEn.includes('when the current view reloads'));
+  assert.equal(articleEn.includes('only when you press Refresh'), false);
+  const articleAr = articleText('ar');
+  assert.ok(articleAr.includes('العرض الحالي يعيد التحميل'));
+  for (const contentId of PWR_CONTENT_IDS) {
+    for (const locale of ['en', 'ar']) {
+      const text = contentText(contentId, locale);
+      assert.equal(/only when you press Refresh/i.test(text), false, `${contentId}/${locale} has no absolute Refresh-only claim`);
+    }
+  }
 
-  // Actual code path: applyRouteChange (any accepted route change, including a
-  // project/workspace switch) always calls loadCurrentView; the remote branch
-  // then calls loadPowerRecovery again without any Refresh click.
+  // Actual code path (unchanged): applyRouteChange (any accepted route change,
+  // including a project/workspace switch) always calls loadCurrentView; the
+  // remote branch then calls loadPowerRecovery again without any Refresh click.
   const applyStart = CLIENT.indexOf('async function applyRouteChange(previous, next) {');
   const applyBody = CLIENT.slice(applyStart, CLIENT.indexOf('async function navigateAction(action)', applyStart));
   assert.ok(applyBody.includes('await loadCurrentView();'), 'applyRouteChange reloads the view');
@@ -924,4 +990,11 @@ test('FINDING F3 (Low, absolute wording): "another only when you press Refresh" 
   assert.ok(CLIENT.includes('if (result && !result.changed) await loadCurrentView();'), 're-entering the same view reloads it');
   assert.ok(CLIENT.includes('await applyRouteChange(before.route, next.route);'), 'route changes go through applyRouteChange');
   assert.ok(CLIENT.includes("else if (state.view === 'remote') { await loadRemote(); loadPowerRecovery().catch(() => {}); }"));
+  // Still no polling timer: only the load-on-open branch and explicit Refresh call loadPowerRecovery.
+  assert.equal((CLIENT.match(/\bloadPowerRecovery\(\)/g) ?? []).length, 3);
+  const sliceStart = CLIENT.indexOf('// V10 PWR-01/03/05/09 — My Devices');
+  const sliceEnd = CLIENT.indexOf('async function createPairingCode()', sliceStart);
+  const slice = CLIENT.slice(sliceStart, sliceEnd);
+  assert.equal(slice.includes('setInterval'), false);
+  assert.equal(slice.includes('setTimeout'), false);
 });

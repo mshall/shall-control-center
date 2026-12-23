@@ -127,9 +127,9 @@ function viewMetaKeys(source) {
 // 1. Corpus + exact en/ar parity + translation scan
 // ---------------------------------------------------------------------------
 
-test('re-audit corpus: v1.4.5 has 30 articles, 18 critical, 160 en + 160 ar sections, 72 errorCodes and 262 queries', () => {
+test('re-audit corpus: v1.4.6 has 30 articles, 18 critical, 160 en + 160 ar sections, 72 errorCodes and 262 queries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.5');
+  assert.equal(HELP.version, '1.4.6');
   assert.deepEqual(HELP.locales, ['en', 'ar']);
   assert.deepEqual(HELP.requiredLocales, ['en', 'ar']);
   assert.equal(HELP.articles.length, 30);
@@ -750,7 +750,7 @@ test('availability spot checks: Steer is shipped for queued/waiting prompts and 
       }
     }
   }
-  assert.equal(paths.size, 23, 'help API path inventory after v1.4.5 (v1.4.3 Steer + remote pairing + restore readiness + account security, plus the read-only PWR readiness path); re-audit');
+  assert.equal(paths.size, 23, 'help API path inventory after v1.4.6 (v1.4.3 Steer + remote pairing + restore readiness + account security, plus the read-only PWR readiness path); re-audit');
   const missing = [...paths].filter((route) => !RUNTIME_SOURCE.includes(route));
   assert.deepEqual(missing, [], `help API paths missing from runtime source: ${missing.join(', ')}`);
   assert.ok(paths.has('/api/v1/prompts/:id/steer'));
