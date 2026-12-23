@@ -1,0 +1,370 @@
+{
+  "schema": "shall.v10R05.steerRouteUiValidation.v1",
+  "id": "v10-r05-steer-route-ui-validation-2026-12-23",
+  "kind": "independent-validation",
+  "title": "V10 R05 \u2014 independent validation of the SW-583 owner-only Steer HTTP route + queue UI",
+  "task": "SW-590/R05/P0",
+  "worker": "w590-steer-audit",
+  "branch": "swarm/v10-r05-steer-route-ui-validation",
+  "worktree": ".worktrees/worker-590-steer-audit",
+  "baseCommit": "bab8b14c4f2c13286a39b132fbb76c54e1c0929e",
+  "subjectSliceCommit": "a272488075a44a0a64276ba0971b6c9a01596bce",
+  "preFixCommit": "a90322cd0c22db344356901ce8bdbf35a27cd2d7",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-590/R05/P0"
+  },
+  "generatedAt": "2026-12-23T12:16:04Z",
+  "evidenceLabel": "INDEPENDENT_VALIDATION \u00b7 FIXTURE_TESTED",
+  "verdict": "pass_with_findings",
+  "coreContractIndependentlyVerified": true,
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "sourceEditsByValidation": [],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r05-steer-route-ui-validation.test.js",
+      "docs/implementation/workstreams/v10-r05-steer-route-ui-validation.md",
+      "reports/evidence/v10-r05-steer-route-ui-validation-2026-12-23.json"
+    ],
+    "productionFilesEdited": [],
+    "helpFilesEdited": [],
+    "subjectTestsEdited": false,
+    "fullSuiteRun": false,
+    "keychainTestsRun": false
+  },
+  "underTest": {
+    "task": "SW-583",
+    "contract": "docs/implementation/workstreams/v10-r05-queue-http-steer-fault-evidence.md \u00a72.1/\u00a72.2",
+    "subjectSliceMessage": "feat(v10-r05): SW-583 wire owner-only Steer route + real queue UI",
+    "files": [
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "bytes": 1001314,
+        "sha256": "068c2ef142078c7fed30282fd0517d74997406f8cfcf56430ae0f989366e5f11"
+      },
+      {
+        "path": "apps/local-runtime/src/promptQueueRoutes.js",
+        "bytes": 12011,
+        "sha256": "a6c54e24f0cf0e9ad757e1602b8d454bf41cc95a013946fa43ffac35412e4c94"
+      },
+      {
+        "path": "apps/local-runtime/src/promptSteerRuntime.js",
+        "bytes": 1435,
+        "sha256": "0d095d2db351f25085b29d774edcf41d0dc0b9197f79f9605bc496ac3cff4d31"
+      },
+      {
+        "path": "apps/local-runtime/src/v3-client.js",
+        "bytes": 2614755,
+        "sha256": "6a5f5a9851d3ac44bd30030a3a09498ee40a5e30dd65c7fc88d04461ff6ddec8"
+      },
+      {
+        "path": "apps/local-runtime/src/v3-style.css",
+        "bytes": 189811,
+        "sha256": "00870a1ff0691d2247c5adf511a6197b8f57d7e5d259677033780273c9ef9bfb"
+      },
+      {
+        "path": "packages/shall-product/src/promptSteer.js",
+        "bytes": 15725,
+        "sha256": "d95f3d090da3bad726023a08e95ae0f17d81d93064b664a9ceab9e6bda4fb478"
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-steer-route-ui.test.js",
+        "bytes": 40656,
+        "sha256": "6427cd2cf00afd9e694587fc8a39514bf38311c1c287221560a1ad8d518b7087"
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-steer-browser-e2e.test.js",
+        "bytes": 16772,
+        "sha256": "158c742fc425025f54b715455625181018b579335a1dbb8767ac60a109a22c4a"
+      },
+      {
+        "path": "apps/local-runtime/test/v65-queue-goals-ui.test.js",
+        "bytes": 89852,
+        "sha256": "2ec95666bd92d30dfb6ed2d682fdf1862d8ce7af6c045fe23367ad77612ed8f7"
+      },
+      {
+        "path": "apps/local-runtime/test/v7-p002-queue-goals-extraction.test.js",
+        "bytes": 19741,
+        "sha256": "b0b31c2d797a6cbcd428a0b2ffe68871651f3984b392e7acd32a14fade9ff46a"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "W590-C1",
+      "result": "pass",
+      "title": "Owner-only gate, shared-grant denial, spoof refusal",
+      "detail": "Signed-out POST -> 401; signed-in non-owner without access -> 403/404 authz/*; after owner creates prompt read+write share the second account GET prompt = 200 (grant live) while its POST /steer = 403 steer/owner-only; spoofed x-shall-owner header with owner session -> 400 principal/self-asserted-identity; body actorUserId/ownerUserId/accountId/role/isInstanceOwner/actor = u_attacker ignored and never persisted; guidance.actor and metadata actor equal bootstrap.owner.id; refused calls left version 1 and text unchanged."
+    },
+    {
+      "id": "W590-C2",
+      "result": "pass",
+      "title": "Explicit 405 + Allow: POST for non-POST methods",
+      "detail": "Owner session GET, PUT, PATCH, DELETE, OPTIONS, HEAD -> 405 with Allow: POST; non-HEAD body code steer/method-not-allowed; no row change; signed-out non-POST -> 401 first; POST still 200 (app.all guard does not double-respond)."
+    },
+    {
+      "id": "W590-C3",
+      "result": "pass",
+      "title": "expectedRevision conflict -> 409 with no overwrite",
+      "detail": "Stale expectedRevision 1 after rev2 -> 409 steer/revision-conflict {currentRevision:2, expectedRevision:1, promptStatus:queued}; stale guidance absent from prompt_text; version stays 2; no revision row and no v7steer receipt. Invalid guidance/revision -> 400 steer/invalid-input, zero revision rows."
+    },
+    {
+      "id": "W590-C4",
+      "result": "pass",
+      "title": "Idempotency: same-key replay, different-payload conflict, concurrent races",
+      "detail": "First steer rev1->2 appends [Owner steer guidance] rev 2 block, inserts 1 pre-steer prompt_revisions row (version 1 original text, changed_by owner, fixed-clock created_at), bumps version, records metadata_json.steer and steps_json Steer guidance. Same commandId+payload -> 200 idempotent:true, same guidance id/prompt text, still rev2 and 1 revision. Same key+different guidance or expectedRevision -> 409 steer/command-conflict. Idempotency-Key header works identically (rev3 replay idempotent; diff -> 409). 4 concurrent different-command Steers rev1 -> 1x200 + 3x409 steer/revision-conflict currentRevision2, 1 revision, 1 guidance. 4 concurrent same-command -> 4x200 (three idempotent:true), one guidance id, one revision."
+    },
+    {
+      "id": "W590-C5",
+      "result": "pass",
+      "title": "Only queued/waiting steerable; running/cancelled/tombstoned refused unchanged",
+      "detail": "waiting (queueOnly while lane busy) -> 200 stays waiting, no lease, rev2. running -> 409 steer/claimed promptStatus running; completed -> 409 steer/invalid-state; route-cancelled -> 409 steer/cancelled or invalid-state; cancel_requested=1 queued -> 409 steer/cancelled; tombstoned -> 409 steer/deleted; wrong project -> 404. Every refusal row byte-identical before/after and zero prompt_revisions."
+    },
+    {
+      "id": "W590-C6",
+      "result": "pass",
+      "title": "Stop preserved and no status/lease/scheduler field changed",
+      "detail": "Global pause barrier active -> Steer 200 dispatchBlocked:true, blockedReasons[0].code stop/claim-revoked with active barrierId. Only allowed columns moved: prompt_text, version, metadata_json, steps_json, updated_at; every other prompt_runs column deep-equal (status, lease_owner, lease_expires_at, heartbeat_at, attempts, cancel_requested/cancel_reason, position, priority, scheduled_for, started_at, completed_at, ...). workforce_settings v7.stopControl.state.v1 row and stop_control_gates projection byte-identical after the Steer probe. Stop status still paused with same barrier, stopped:false. No claim in 100ms; POST /api/v1/prompts and POST /send-now -> 409 stop/claim-revoked; row still rev2."
+    },
+    {
+      "id": "W590-C7",
+      "result": "pass",
+      "title": "Restart persistence and next real claim sees the guidance",
+      "detail": "Process-level restart on same SQLite file+dataDir restores active barrier [barrierId], prompt rev2 with guidance block, and the 1 pre-steer revision. Restored barrier still blocks the scheduler. Fresh digest-bound preview-resume/resume unlocks it; the next real scheduler claim promptText contains original text, [Owner steer guidance] rev 2 and the guidance sentence; run completes; later Steer of completed prompt -> 409 steer/invalid-state."
+    },
+    {
+      "id": "W590-C8",
+      "result": "pass",
+      "title": "Real Chromium UI: visibility, explicit confirm, conflict/Reload, Stop preserved, a11y focus",
+      "detail": "Loopback createApp (:memory:, temp dataDir, real scheduler, legacy local mode), real /v3 page, headless Chromium. Exactly 2 [data-queue-steer] buttons (queued+waiting); running has none. Steer\u2026 visible label; aria-label Steer pending prompt <title>: add guidance for its next run; title says no send/stop/resume/clear Stop. Dialog role=dialog aria-modal=true aria-labelledby=v3-modal-title; h2 Steer this pending prompt?; label[for=queue-steer-guidance] Guidance for its next run; aria-describedby=queue-steer-help; focus in textarea; Confirm steer disabled initially and with whitespace-only text, enabled after text; zero POSTs while opening/typing. With real Stop pause: confirm -> 200 dispatchBlocked:true notice; DB rev2 status queued lease null cancel_requested 0; Stop still paused same barrier; create/send-now -> 409. Real out-of-band PATCH queue rev2->3 during open dialog -> real 409, typed guidance preserved, Nothing was overwritten, Reload queue button, after reload notice rev3 and guidance kept, second Confirm 200 rev4, Stop still paused. Escape closes and returns focus to rerendered Steer button; Keep without steering returns focus and sends nothing. Only intentional 409 in browser console/network log; no page errors."
+    },
+    {
+      "id": "W590-C9",
+      "result": "fail",
+      "title": "Existing help availability guard is red at HEAD (W590-F2)",
+      "detail": "node --test apps/local-runtime/test/v10-h03-help-reaudit.test.js -> tests 20, pass 19, fail 1: availability spot checks at test line 728 (assert /\bsteer\b/i.test(APP_SRC) === false, message runtime source now contains Steer; update the help article). At pre-fix a90322cd the same command -> 20/20 pass. contextualHelp 20/20, helpCenter 19/19, help-ui-wire 5 pass + 1 skipped.",
+      "findingId": "W590-F2"
+    },
+    {
+      "id": "W590-C10",
+      "result": "pass",
+      "title": "Pre-fix sensitivity on git archive snapshot a90322cd",
+      "detail": "git archive a90322cd extracted to /tmp/w590-steer-prefix (+ root node_modules symlink), new test copied in: default 5 tests 0 pass 4 fail 1 skipped (HTTP cases stop at 404 \u2014 route unregistered); browser-enabled 0/5 (Chromium times out waiting for Steer controls; pre-fix v3-client/promptQueueRoutes have zero Steer refs); v10-h03-help-reaudit 20/20 pre-fix (W590-F2 caused by SW-583 slice)."
+    },
+    {
+      "id": "W590-C11",
+      "result": "fail",
+      "title": "Steer availability help source/JSON still says Steer is unavailable (W590-F2)",
+      "detail": "contextualHelp.js lines 1552,1554,1555,1558,1568,1801-1818,2202-2204 say Steer unavailable / no Steer button, route, command or hidden keyword; docs/help/shall-help.v1.json flag steer status unavailable (5417-5423), inventory action queue.steer availability unavailable with old 706e94a source-scan note (6043-6050), plus 1117 and 2396. w577 contract \u00a72.2 required updating help availability in the same change that exposes the route. New Steer is pending-prompt guidance (not mid-run), so copy needs accurate rewording.",
+      "findingId": "W590-F2"
+    }
+  ],
+  "findings": [
+    {
+      "id": "W590-F2",
+      "severity": "Medium",
+      "status": "open",
+      "area": "help/availability + existing test",
+      "title": "Steer availability help copy and v10-h03-help-reaudit guard were not updated when the route/UI shipped",
+      "detail": "contextualHelp.js and docs/help/shall-help.v1.json still say Steer is unavailable \u2014 no Steer button, route, command or hidden keyword; steer capability flag and queue.steer inventory action are unavailable; the note cites old 706e94a. w577 doc \u00a72.2 required the help copy update in the same change that exposes the route. ui is pending-prompt guidance, not mid-run, so article wording needs care.",
+      "evidence": [
+        "apps/local-runtime/test/v10-h03-help-reaudit.test.js:728 assertion fails at bab8b14c (20 tests, 19 pass, 1 fail)",
+        "same test 20/20 at pre-fix a90322cd",
+        "packages/shall-product/src/contextualHelp.js:1552-1568,1801-1818,2202-2204",
+        "docs/help/shall-help.v1.json:1117,2396,5417-5423,6043-6050"
+      ],
+      "effect": "User-visible help contradicts the shipped UI; a previously green targeted keychain-free suite is red at integration HEAD. Follow-up slice needed (help registry, generated help JSON, re-audit test text, exclusion comments). No help file edited by this audit."
+    },
+    {
+      "id": "W590-F1",
+      "severity": "Low",
+      "status": "open",
+      "area": "UI accessibility focus",
+      "title": "Focus falls to document.body after a successful Steer confirm",
+      "detail": "confirmQueueSteer calls closeModal() (focus returns to old Steer opener), then awaits reloadQueueAfterAction() -> loadQueueTray() -> renderQueueUi() which replaces #v3-queue-ui innerHTML and detaches that button. closeModal focus-return lines 27900-27906; confirm success lines 4288-4293; renderQueueUi 3838/3844; loadQueueTray 3856.",
+      "evidence": [
+        "real Chromium run: document.activeElement after success notice = {tag:BODY,id:\"\",steer:null} while [data-queue-steer] still exists (1 in DOM)",
+        "Escape and Keep without steering paths return focus to the Steer button (asserted in the new suite)"
+      ],
+      "effect": "Keyboard/screen-reader focus is lost after success (next Tab restarts at top); no data/state correctness impact. Recorded via t.diagnostic, not asserted red in the suite."
+    }
+  ],
+  "observations": [
+    "No w583 handoff doc or evidence JSON exists at bab8b14c \u2014 only commit message + tests (a2724880: 10 files, no docs/ or reports/). Contract read from SW-577 doc \u00a72.1/\u00a72.2 and w583 tests.",
+    "Historical w561/w577 evidence wording saying Steer is not shipped was true at its own base and is not refreshed here."
+  ],
+  "verification": {
+    "fullSuiteRun": false,
+    "keychainTestsRun": false,
+    "keychainNote": "No Keychain/SecureStore/credentials test or module was imported or run; targeted files only; no full npm test.",
+    "targetedTests": [
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-steer-route-ui-validation.test.js",
+        "tests": 5,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 1,
+        "exitCode": 0,
+        "note": "new independent validation; browser case opt-in skipped by default"
+      },
+      {
+        "command": "SHALL_V10_R05_W590_BROWSER=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v10-r05-steer-route-ui-validation.test.js",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "note": "new independent validation incl. real Chromium"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-steer-route-ui.test.js",
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "note": "w583 subject HTTP route test"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v65-queue-goals-ui.test.js",
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "note": "w583 UI VM/static additions + existing queue/goal UI"
+      },
+      {
+        "command": "SHALL_V10_R05_STEER_E2E=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core node --test apps/local-runtime/test/v10-r05-steer-browser-e2e.test.js",
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "note": "w583 subject Chromium e2e"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v7-p002-queue-goals-extraction.test.js",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "note": "22 prompt route manifest"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-queue-http-steer-fault-evidence.test.js",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "note": "w577 subject evidence test"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+        "tests": 20,
+        "pass": 19,
+        "fail": 1,
+        "skipped": 0,
+        "exitCode": 1,
+        "note": "W590-F2: availability spot checks at line 728 fail (runtime source now contains Steer; update the help article)"
+      },
+      {
+        "command": "node --test packages/shall-product/test/contextualHelp.test.js",
+        "tests": 20,
+        "pass": 20,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test packages/shall-product/test/helpCenter.test.js",
+        "tests": 19,
+        "pass": 19,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-help-ui-wire.test.js",
+        "tests": 6,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 1,
+        "exitCode": 0
+      }
+    ],
+    "preFixSensitivity": {
+      "snapshotCommit": "a90322cd0c22db344356901ce8bdbf35a27cd2d7",
+      "how": "git archive a90322cd into /tmp/w590-steer-prefix (read-only copy, root node_modules symlink); new test copied in",
+      "newTestDefault": {
+        "tests": 5,
+        "pass": 0,
+        "fail": 4,
+        "skipped": 1,
+        "exitCode": 1,
+        "note": "all four HTTP cases fail at 404 because /api/v1/prompts/:id/steer is not registered"
+      },
+      "newTestBrowser": {
+        "tests": 5,
+        "pass": 0,
+        "fail": 5,
+        "skipped": 0,
+        "exitCode": 1,
+        "note": "Chromium timeout waiting for Steer controls; pre-fix v3-client/promptQueueRoutes contain zero Steer refs"
+      },
+      "helpReauditPreFix": {
+        "tests": 20,
+        "pass": 20,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "note": "confirms W590-F2 is caused by the SW-583 slice"
+      },
+      "sourceScanPreFix": {
+        "promptQueueRoutesSteerRefs": 0,
+        "v3ClientSteerRefs": 0,
+        "promptSteerRuntimePresent": false
+      }
+    },
+    "sourceChecks": {
+      "nodeCheckNewTest": "OK",
+      "appJsLines": 16276,
+      "appJsUnchanged": true,
+      "gitDiffCheck": "clean",
+      "newSuiteDiagnostic": {
+        "focusAfterSuccess": {
+          "tag": "BODY",
+          "id": "",
+          "steer": null
+        }
+      }
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed",
+      "trackedTextFiles": 2180,
+      "findings": 0,
+      "note": "run after staging the three new files, pre-commit"
+    }
+  },
+  "limits": [
+    "Evidence-level / synthetic only: temp-file + :memory: SQLite, temp dataDir, loopback synthetic IdP, deterministic gated worker body, injected fixed clock. No model/provider/network call, no OS process kill, no production data. Not a release GO or live qualification.",
+    "No full npm test. Targeted keychain-free files only; no Keychain/SecureStore/credentials test or module was run or imported. New browser case is opt-in; default run reports 1 skipped.",
+    "Browser scope: headless Chromium from /tmp/w47-pw/node_modules/playwright-core against localhost @hono/node-server; UI run is legacy local mode (auth unconfigured) on an in-memory DB. Authenticated owner/non-owner/401/403/405 is proven at HTTP level with the real loopback IdP, not clicked in the browser. No RTL/Arabic, mobile layout, actual screen-reader or contrast audit; Tab trap wrapping not separately exercised.",
+    "W590-F2 is confirmed, not fixed: this validation is read-only; help source, help JSON and re-audit test untouched. v10-h03-help-reaudit.test.js is the only targeted file observed red.",
+    "W590-F1 is observed, not asserted red: browser run logs BODY focus via t.diagnostic; suite is 5/5 pass.",
+    "No w583 handoff doc/evidence JSON at base; historical w561/w577 wording saying Steer is not shipped is of its own base. Pre-fix sensitivity used a /tmp git archive snapshot of a90322cd (no repo worktree/branch created).",
+    "Not tested: guidance-history 100-entry cap, guidanceHistory() HTTP (no route), external-process DB lock contention, multi-runtime concurrency, API-token mode combinations, CSRF beyond the central origin/Sec-Fetch fence, large-text/Unicode guidance rendering."
+  ]
+}
