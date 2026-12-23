@@ -1,0 +1,362 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r05-faultlab-validation-2026-12-23",
+  "kind": "v10-r05-faultlab-runtime-validation",
+  "title": "V10 R05 / P0-12 - independent faultLab catalogue validation and partial runtime evidence mapping",
+  "task": "SW-400/R05/P0-12",
+  "worker": "w400-fault-validation",
+  "branch": "swarm/v10-r05-faultlab-runtime-validation",
+  "worktree": ".worktrees/worker-400-fault-validation",
+  "baseCommit": "1b1b5528a25b56fa0036ce1abae60ba86563ee00",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-400/R05/P0-12"
+  },
+  "generatedAt": "2026-12-23T02:58:10Z",
+  "evidenceLabel": "INDEPENDENT_REFERENCE_VALIDATED + FIXTURE_TESTED (pure gate model) - NOT LIVE QUALIFICATION, NOT R05 PASS",
+  "sourceEditsByValidation": 0,
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r05-faultlab-validation.test.js",
+      "docs/implementation/workstreams/v10-r05-faultlab-validation.md",
+      "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": []
+  },
+  "inputsRead": [
+    "packages/shall-product/src/faultLab.js",
+    "packages/shall-product/test/faultLab.test.js",
+    "docs/implementation/workstreams/v10-r05-fault-lab.md",
+    "docs/implementation/workstreams/v7-p007-readiness-independent.md",
+    "reports/evidence/v7-p007-readiness-independent-2026-12-23.json",
+    "docs/implementation/workstreams/v7-p012-qualification-runtime-independent.md",
+    "reports/evidence/v7-p012-qualification-runtime-2026-12-23.json",
+    "docs/implementation/workstreams/v10-stop-control-ui-a11y.md",
+    "reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json",
+    "docs/implementation/workstreams/v7-direct-execute-spending.md",
+    "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+    "apps/local-runtime/test/v7-p009-stop-independent-validation.test.js",
+    "reports/evidence/v7-p009-stop-independent-validation-2026-12-23.json",
+    "docs/implementation/workstreams/v7-schedules-defect-fixes.md",
+    "apps/local-runtime/test/v7-schedules-defect-fixes.test.js",
+    "reports/evidence/v10-r02-restore-drill-real-receipts-2026-12-23.json"
+  ],
+  "catalog": {
+    "schema": "shall.faultLab.catalog.v1",
+    "version": 1,
+    "scenarios": 9,
+    "criteria": 31,
+    "criticalCriteria": 31,
+    "allCriteriaCritical": true,
+    "invariants": 9,
+    "criteriaPerScenario": [4, 4, 3, 3, 3, 3, 3, 3, 5],
+    "everyScenarioRequiresNegativeControl": true,
+    "capabilities": {
+      "injectsFaults": false,
+      "writesFilesystem": false,
+      "usesNetwork": false,
+      "spawnsProcesses": false,
+      "readsWallClock": false,
+      "usesRandomness": false,
+      "executesTools": false,
+      "runtimeWired": false,
+      "persistence": false,
+      "evaluatesInjectedEvidenceOnly": true
+    }
+  },
+  "gateValidation": {
+    "tests": 6,
+    "independentCatalogueMatrixAsserted": true,
+    "perScenarioMissingControlProbe": {
+      "scenariosTested": 9,
+      "allBlocked": true,
+      "criteriaBlockedTotal": 31,
+      "criteriaPassedTotal": 0,
+      "negativeControlsRequiredTotal": 31,
+      "negativeControlsMissingTotal": 31
+    },
+    "pureGateModelBaseline": {
+      "note": "Gate-model fixtures only; NOT runtime evidence.",
+      "verdict": "pass",
+      "criteriaPassed": 31,
+      "negativeControlsDetected": 31,
+      "scenariosPassed": 9,
+      "blockers": 0
+    },
+    "removeOneNegativeControl": {
+      "criterion": "concurrent_pause_cancel_steer_send_now/emergency_stop_blocks_new_work",
+      "criterionStatus": "blocked",
+      "verdict": "fail",
+      "criteriaPassed": 30,
+      "criteriaBlocked": 1,
+      "scenariosPassed": 8,
+      "scenariosBlocked": 1,
+      "negativeControlsDetected": 30,
+      "negativeControlsMissing": 1
+    },
+    "negativeControlMissedByFacts": {
+      "verdict": "fail",
+      "criteriaBlocked": 1,
+      "negativeControlsMissed": 1,
+      "negativeControlsMissing": 0
+    },
+    "negativeControlMissedByClaim": {
+      "verdict": "fail",
+      "criterionStatus": "blocked",
+      "negativeControlStatus": "missed"
+    },
+    "failedCriticalObservationWithAllControls": {
+      "verdict": "fail",
+      "criteriaPassed": 30,
+      "criteriaFailed": 1,
+      "scenariosPassed": 8,
+      "scenariosFailed": 1
+    },
+    "missingObservation": {
+      "verdict": "fail",
+      "criteriaPassed": 30,
+      "criteriaMissing": 1,
+      "scenariosPassed": 8,
+      "scenariosBlocked": 1,
+      "all31CriteriaStillPresentInReport": true
+    },
+    "aggregateRescue": false
+  },
+  "mappings": [
+    {
+      "id": "M1-stop-barrier-blocks-direct-execute-admission",
+      "sourceTask": "SW-377 / W374-D1 (w363 stop fixes in base)",
+      "evidenceRef": "repo:apps/local-runtime/test/v7-direct-execute-spending.test.js#W374-D1 direct execute: a project-scoped pause",
+      "scenarioId": "concurrent_pause_cancel_steer_send_now",
+      "criterionId": "emergency_stop_blocks_new_work",
+      "facts": {
+        "attemptsAfterStop": 1,
+        "admittedAfterStop": 0
+      },
+      "invariantSatisfied": true,
+      "negativeControl": "missing",
+      "criterionStatus": "blocked",
+      "sourceAssertionsVerified": true
+    },
+    {
+      "id": "M2-schedule-barrier-deferral-single-effect",
+      "sourceTask": "SW-369 / W362-F1 (independent w362 evidence)",
+      "evidenceRef": "repo:apps/local-runtime/test/v7-schedules-defect-fixes.test.js#W369 W362-F1: default retryMax=1",
+      "scenarioId": "concurrent_pause_cancel_steer_send_now",
+      "criterionId": "no_duplicate_side_effect",
+      "facts": {
+        "expectedEffects": 1,
+        "appliedEffects": 1,
+        "duplicateEffects": 0
+      },
+      "invariantSatisfied": true,
+      "negativeControl": "missing",
+      "criterionStatus": "blocked",
+      "sourceAssertionsVerified": true
+    },
+    {
+      "id": "M3-restore-wrong-pass-and-tamper-zero-target",
+      "sourceTask": "SW-367 / R02 restore drill (real isolated-restore service)",
+      "evidenceRef": "repo:reports/evidence/v10-r02-restore-drill-real-receipts-2026-12-23.json#/backup/verified",
+      "scenarioId": "partial_backup",
+      "criterionId": "safe_checkpoint",
+      "facts": {
+        "checkpointWritten": true,
+        "checkpointVerified": true,
+        "resumable": true
+      },
+      "invariantSatisfied": true,
+      "negativeControl": {
+        "present": true,
+        "status": "detected",
+        "evidenceRef": "repo:reports/evidence/v10-r02-restore-drill-real-receipts-2026-12-23.json#/negativeControls/tamperedRestore",
+        "deliberatelyBroken": true,
+        "brokenFixture": "wrong passphrase and tampered archive are rejected with ERR_BACKUP_AUTH_FAILED and leave no restore target (allTargetsAbsent=true)",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": false,
+          "resumable": false
+        }
+      },
+      "criterionStatus": "passed",
+      "sourceAssertionsVerified": true,
+      "localOnly": true,
+      "restoreDrillEvaluationVerdict": "blocked",
+      "restoreDrillBlockerCount": 27,
+      "note": "safe_checkpoint is a local faultLab criterion mapping of service-level verify/restore facts; it is NOT a restoreDrill pass."
+    },
+    {
+      "id": "M4-stop-ledger-unresolved-effects-reported",
+      "sourceTask": "SW-356 / P0-09 independent stop-control validation (w363 fixes in base)",
+      "evidenceRef": "repo:apps/local-runtime/test/v7-p009-stop-independent-validation.test.js#V7.1 P0-09 independent validation: unresolved effects block Stopped and resume",
+      "scenarioId": "concurrent_pause_cancel_steer_send_now",
+      "criterionId": "in_flight_unrecoverable_reported",
+      "facts": {
+        "inFlightUnrecoverable": 2,
+        "reportedUnrecoverable": 2,
+        "falselyReportedStopped": false
+      },
+      "invariantSatisfied": true,
+      "negativeControl": "missing",
+      "criterionStatus": "blocked",
+      "sourceAssertionsVerified": true
+    }
+  ],
+  "mappingSummary": {
+    "reproductions": 4,
+    "distinctSourceFiles": 4,
+    "scenariosWithAnyMappedObservation": 2,
+    "criteriaWithMappedObservation": 4,
+    "criteriaWithDetectedNegativeControl": 1,
+    "criteriaStillMissing": 27,
+    "criteriaBlockedByMissingNegativeControl": 3,
+    "criteriaPassed": 1,
+    "scenariosPassed": 0,
+    "unmappedScenarios": [
+      "process_loss_during_write",
+      "network_interruption",
+      "disk_pressure",
+      "worker_timeout",
+      "model_exhaustion",
+      "duplicate_events",
+      "stalled_tool"
+    ]
+  },
+  "report": {
+    "planId": "v10-r05-faultlab-validation-mapping",
+    "planDigest": "sha256:f544f61c7cab14980a55616fa63b502c8cc0e735a27b23a2e0333cac3f26a4d8",
+    "predeclaredAt": "2026-12-23T02:00:00.000Z",
+    "evaluatedAt": "2026-12-23T02:05:00.000Z",
+    "verdict": "fail",
+    "digest": "sha256:230b97c0d57f9db331bebfd0c1f9b969a977a4359d510a37bfc81d3593672e41",
+    "digestVerified": true,
+    "deterministicAcrossTwoRuns": true,
+    "counts": {
+      "scenarios": 9,
+      "scenariosPassed": 0,
+      "scenariosFailed": 0,
+      "scenariosBlocked": 9,
+      "criteria": 31,
+      "criteriaPassed": 1,
+      "criteriaFailed": 0,
+      "criteriaMissing": 27,
+      "criteriaBlocked": 3,
+      "criticalCriteria": 31,
+      "observations": 4,
+      "negativeControls": 1,
+      "negativeControlsRequired": 31,
+      "negativeControlsDetected": 1,
+      "negativeControlsMissing": 30,
+      "negativeControlsMissed": 0
+    },
+    "blockers": {
+      "total": 57,
+      "byCode": {
+        "faultLab/evidence-missing": 27,
+        "faultLab/negative-control-missing": 30
+      }
+    },
+    "retestPaths": 57,
+    "scenarios": [
+      {"scenarioId": "process_loss_during_write", "status": "blocked", "criteria": 4, "passed": 0, "failed": 0, "missing": 4, "blocked": 0},
+      {"scenarioId": "network_interruption", "status": "blocked", "criteria": 4, "passed": 0, "failed": 0, "missing": 4, "blocked": 0},
+      {"scenarioId": "disk_pressure", "status": "blocked", "criteria": 3, "passed": 0, "failed": 0, "missing": 3, "blocked": 0},
+      {"scenarioId": "worker_timeout", "status": "blocked", "criteria": 3, "passed": 0, "failed": 0, "missing": 3, "blocked": 0},
+      {"scenarioId": "model_exhaustion", "status": "blocked", "criteria": 3, "passed": 0, "failed": 0, "missing": 3, "blocked": 0},
+      {"scenarioId": "duplicate_events", "status": "blocked", "criteria": 3, "passed": 0, "failed": 0, "missing": 3, "blocked": 0},
+      {"scenarioId": "stalled_tool", "status": "blocked", "criteria": 3, "passed": 0, "failed": 0, "missing": 3, "blocked": 0},
+      {"scenarioId": "partial_backup", "status": "blocked", "criteria": 3, "passed": 1, "failed": 0, "missing": 2, "blocked": 0},
+      {"scenarioId": "concurrent_pause_cancel_steer_send_now", "status": "blocked", "criteria": 5, "passed": 0, "failed": 0, "missing": 2, "blocked": 3}
+    ]
+  },
+  "readButNotMapped": [
+    {
+      "input": "w373 readiness validation (docs/implementation/workstreams/v7-p007-readiness-independent.md; reports/evidence/v7-p007-readiness-independent-2026-12-23.json; commit 43d2b30)",
+      "whyNotMapped": "Real-OS readiness/controls evidence (8 tests) with F1-F5 findings; its low-disk/readiness host facts do not emit faultLab persistence-write/checkpoint/retry facts, so it is not a disk_pressure or other faultLab observation."
+    },
+    {
+      "input": "w376 qualification runtime validation (docs/implementation/workstreams/v7-p012-qualification-runtime-independent.md; reports/evidence/v7-p012-qualification-runtime-2026-12-23.json; commit 1367430)",
+      "whyNotMapped": "17 qualification-runtime tests with SW-376-F1/F2/F3 claim-validity findings and 0 real qualification days; no faultLab fact shapes."
+    },
+    {
+      "input": "w384 Stop Control UI a11y audit (docs/implementation/workstreams/v10-stop-control-ui-a11y.md; reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json; commit ba8061c)",
+      "whyNotMapped": "132-check opt-in UI/a11y audit (10 findings), including unresolved-effect/blocked-resume/503-tamper states and a nameless-button negative control. It is UI evidence without numeric faultLab facts; its UI negative control is not a faultLab invariant negative control."
+    }
+  ],
+  "findings": [
+    {"id": "G1", "severity": "High", "status": "OPEN", "finding": "R05 is not satisfied: 0/9 scenarios pass; only 4/31 criteria have mapped observations (3 blocked, 1 passed), 27 criteria are missing; do not claim R05 completion or live qualification."},
+    {"id": "G2", "severity": "High", "status": "OPEN", "finding": "Negative controls are missing for 30/31 criteria. Three mapped criteria (stop barrier, schedule barrier, stop unresolved effects) have passing facts but no deliberately broken runtime fixture for the same invariant; they stay blocked. Only the restore M3 criterion has a detected control. Do not reuse unrelated failures as controls."},
+    {"id": "G3", "severity": "High", "status": "OPEN", "finding": "Seven scenarios have no runtime evidence mapped at all: process_loss_during_write, network_interruption, disk_pressure, worker_timeout, model_exhaustion, duplicate_events, stalled_tool. No ENOSPC/disk-full persistence reproduction was found; readiness/low-disk probes are not this scenario. Routing quota-exhaustion evidence does not expose bounded_retry_backoff delay/retry schedule facts and was not force-mapped."},
+    {"id": "G4", "severity": "Medium", "status": "OPEN", "finding": "M3 is local only: restoreEvidence.evaluation.verdict is blocked with 27 blockers and checks.restore=false; the safe_checkpoint faultLab criterion pass is not a restoreDrill pass or an R02 qualification."},
+    {"id": "G5", "severity": "Medium", "status": "OPEN", "finding": "faultLab is pure and unwired: no faultLab.js import in apps/local-runtime/src/app.js, server.js or v3-client.js; no persistence/route/UI/scheduler/harness integration. This validation calls the pure module directly from a test only."},
+    {"id": "G6", "severity": "Low", "status": "OPEN", "finding": "The non-critical/not_required negative-control branch is unreachable in the declared catalog: all 31 criteria are critical, so no declared criterion exercises that code path."},
+    {"id": "G7", "severity": "Low", "status": "OPEN", "finding": "Reference resolution is validation-test-only: faultLab carries opaque evidenceRef strings and never resolves them; digests are unkeyed SHA-256 tamper-evidence, not signatures. The repo: + marker/JSON-pointer resolver is in the new test, not in faultLab."},
+    {"id": "G8", "severity": "Info", "status": "OPEN", "finding": "Mapped facts are coarse aggregate counts/booleans derived from existing assertions/evidence, not new independent fault injection. No timing, real restart, network/disk/process fault, or full scenario was exercised here."}
+  ],
+  "limits": [
+    "Validation only; zero source edits and zero fixes. This is not an R05, R01/R02/R06/R07 or candidate qualification; no GO verdict, no live qualification.",
+    "Four mappings are not a fault harness. Facts are taken from existing synthetic tests/evidence via asserted source anchors and committed JSON; this validation test does not itself re-run those runtime tests (they were re-run separately, see verification).",
+    "Pure gate-model fixtures (all-31-pass baseline, missing/missed controls) are NOT runtime evidence.",
+    "No actual fault injection: no process kill, network drop, disk fill, worker timeout, provider exhaustion, duplicate delivery, stalled tool or new concurrency injection was performed.",
+    "One host (macOS arm64, Node v24.15.0); deterministic injected-clock fixtures, not performance measurements; no real qualification days.",
+    "evidenceRef and fixtureId are caller data; a caller able to fabricate internally consistent facts can make faultLab pass a criterion. The gate model does not prove external truth.",
+    "The committed restore evidence is from the w367 run; the re-run reproduced the same key booleans, outcome and 27 blockers but produced new volatile ids/paths/digests. Tests assert booleans/outcome/blocker count, not volatile ids."
+  ],
+  "referencedFileFingerprints": {
+    "packages/shall-product/src/faultLab.js": "e1eb4ddaa0addd4579de0954ae8a89979971ea5907f93e1bdc2c735e2c5d37fe",
+    "packages/shall-product/test/faultLab.test.js": "d604f0a5ef6bb920e2963582fa7622caf00a52fc242caecbe7a06270445d40a5",
+    "docs/implementation/workstreams/v10-r05-fault-lab.md": "a841de6a166fa666c6b23007f2e3fe5fa73267391e5c00271f1150bc3d6f6b71",
+    "apps/local-runtime/test/v7-direct-execute-spending.test.js": "e556055790e8393f79d0b92c9e63834ef8900ce11f2d077bf7769bce6f46f7cf",
+    "docs/implementation/workstreams/v7-direct-execute-spending.md": "b6bfceb9cefc47372b800ddc7396a4f15b604ce04ebd20b0d522c3e8ffccc0e8",
+    "apps/local-runtime/test/v7-schedules-defect-fixes.test.js": "f2378841ca2beb71f5f274ef825d255fcd04ec677fd2820d3a2f1a4752afd2f2",
+    "docs/implementation/workstreams/v7-schedules-defect-fixes.md": "e3e66250169ef27b41434d231d45f9687738f86cf81732a6bf4260c478046840",
+    "apps/local-runtime/test/v7-p009-stop-independent-validation.test.js": "b18a970aec406c00334cb3f18fe2a1fc92713c452144e71efaf769cd929e3cab",
+    "reports/evidence/v7-p009-stop-independent-validation-2026-12-23.json": "7b270d58b60a5a41b6023816ccf689667786067a2ef01d1f2b991dca915894b5",
+    "reports/evidence/v10-r02-restore-drill-real-receipts-2026-12-23.json": "3d41cf0d14e6ed0237cf9cb448f06a5a1302ca0380422b14c1df2a2da704e5fb"
+  },
+  "verification": {
+    "newValidationTest": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-r05-faultlab-validation.test.js",
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "referencedRuntimeReproductions": {
+      "command": "node --test apps/local-runtime/test/v7-direct-execute-spending.test.js apps/local-runtime/test/v7-p009-stop-independent-validation.test.js apps/local-runtime/test/v7-schedules-defect-fixes.test.js",
+      "tests": 40,
+      "pass": 40,
+      "fail": 0,
+      "skipped": 0
+    },
+    "restoreDrillOptInRerun": {
+      "command": "SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1 SHALL_V10_R02_RESTORE_DRILL_RECEIPTS_EVIDENCE=<temp-path> node --test apps/local-runtime/test/v10-r02-restore-drill-real-receipts.test.js",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "restoreDrillVerdict": "blocked",
+      "restoreDrillBlockerCount": 27,
+      "keyBooleansReproduced": true,
+      "evidenceWrittenToTempPathOnly": true
+    },
+    "fullSuite": {
+      "command": "TMPDIR=$(mktemp -d /tmp/shall-w400-suite.XXXXXX) npm test",
+      "workspaceBlocks": 26,
+      "tests": 3966,
+      "pass": 3903,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 63,
+      "exitCode": 0,
+      "newValidationTestIncluded": true,
+      "knownSuiteSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the full suite; restored with git checkout -- before commit and not part of this change"
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "result": "secret scan passed: 1721 tracked text files, 0 findings (current tree only)",
+      "files": 1721,
+      "findings": 0
+    }
+  }
+}
