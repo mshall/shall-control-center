@@ -1,0 +1,282 @@
+{
+  "kind": "v7-p010-release-provenance-identity-conflict-validation",
+  "task": "SW-540/P0-10/W378-G3/W519-F1-F3/R05",
+  "status": "INDEPENDENT_VALIDATION — W519-F1/F2/F3 verified fixed on cd4fb886 (base 5ff0e8ee); no residual findings in the assigned scope; no source edits",
+  "verdict": "Independent fixtures verify W519-F1 manifest signing inconsistencies are Mismatched manifest_signing_mismatch on all five candidate roles (55/55, never Verified); W519-F2 malformed/conflicting signing identities are Mismatched signing_claim_inconsistent on installed/running/tested/available/testReceipt.candidate (60/60, not Unknown-only/Verified); W519-F3 adapter detects packageInfo/packageManifest/attestation intra-source alias, non-string, empty, over-long and nested conflicts without first-alias collapse (8/8, 7/7, 35/35) and maps them to Mismatched. Valid single-team Verified, matching allowlist Verified, wrong allowlist Mismatched, missing identity Unknown under an allowlist, missing-without-allowlist Verified and cross-team Mismatched are preserved. Pre-fix sensitivity via git show temp modules: old evaluator leaks W519-F1 as Verified 5/5 and W519-F2 as Unknown 8/8; old adapter first-alias collapse is Verified 1/1; fixed code returns Mismatched for the same inputs. No new findings in scope.",
+  "branch": "swarm/v7-p010-release-provenance-identity-conflict-validation",
+  "worktree": ".worktrees/worker-540-g3-lows-audit",
+  "worker": "w540-g3-lows-audit",
+  "timeline": "tree-5b69afa374319480",
+  "baseCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+  "fixCommit": "cd4fb886291b14d7c775a53e63ad178d39897d05",
+  "preFixCommit": "c0e051b6d1d0b43a2542ffd8d7c4b3e7e37df3ec",
+  "asOf": "2026-12-23T09:48:50Z",
+  "sourceEdits": false,
+  "filesNew": [
+    "apps/local-runtime/test/v7-p010-release-provenance-identity-conflict-validation.test.js",
+    "docs/implementation/workstreams/v7-p010-release-provenance-identity-conflict-validation.md",
+    "reports/evidence/v7-p010-release-provenance-identity-conflict-validation-2026-12-23.json"
+  ],
+  "underTest": {
+    "releaseProvenanceSha256": "a2a3ab869bcc9b61e97ff86827c3f46b31f6172075d3bfcec8bf9655d23b3fca",
+    "releaseProvenanceAdapterSha256": "42e2df26f40d69cfd017855599a23570a7384e8674074d95f0c935abf64f7b02",
+    "w526ConflictTestSha256": "9d56d7057d5d6367cf783b7c08d3f00c8ffb788209ab4d7f34fa96dff3932485",
+    "w526ConflictDocSha256": "68c74e9e100cce2595f603c96464bc2c9aace774570c46d48df24d3991f6b918",
+    "w519UpdatedValidationTestSha256": "75dfe38aa27797bb96d67880ae0efbd2d314a7aab64bb9c5b8bd463f2a587eb2",
+    "w519ValidationDocSha256": "ada921651a556cc361d31f1b34803302c59a78da91e1653120d40226f709b7e7",
+    "thisValidationTestSha256": "c65d5548ce6e32ff85f78f69c44c884bcc1526085ef7e557436dc099ac9f34fe",
+    "thisValidationDocSha256": "850255e43bc3a185a360b895e9510330f3657726e667e204c5918f6ca5272ec8",
+    "node": "v24.15.0",
+    "platform": "darwin/arm64"
+  },
+  "method": "Independent fixtures built from the W519 findings and current evaluator/adapter contract (w526 test/doc and w519 record read for scope, not reused as fixtures). Public evaluateReleaseProvenance only; adapter exercised through collectReleaseProvenanceObservations with real temp runtime files, mapReleaseProvenanceInput, and evaluateReleaseProvenanceFromObservations with a complete canonical observation fixture for the Verified control. No private function is imported; readSigningIdentity is exercised via collect. Pre-fix sensitivity loads git show c0e051b6:packages/shall-product/src/releaseProvenance.js into a temp .mjs and the pre-fix adapter through a temp tree of git show c0e051b6 sources (adapter, evaluator, help provenance chain). All identities are synthetic caller-attested strings; no codesign/notarytool/Gatekeeper or certificate chain is run or claimed.",
+  "checks": {
+    "positiveControls": {
+      "consistentSingleTeamVerified": true,
+      "verified": true,
+      "exactCandidateMatch": true,
+      "testReceiptVerified": true,
+      "reportCandidateCarriesTeamAndSigner": true,
+      "consistentEqualAliasManifestVerified": true,
+      "equalAliasManifestHasNoManifestMismatch": true,
+      "missingIdentityWithoutAllowlistVerified": true,
+      "missingIdentityKeysAbsentNotFabricated": true,
+      "trustedAllowlistMatchVerified": true,
+      "wrongTeamAllowlistMismatched": true,
+      "wrongTeamFindingCode": "signing_team_untrusted",
+      "missingIdentityWithAllowlistUnknown": true,
+      "missingIdentityWithAllowlistCode": "signing_team_identity_unknown",
+      "crossTeamRunningMismatched": true,
+      "crossTeamFindingCode": "installed_running_mismatch",
+      "canonicalAdapterObservationsVerified": true,
+      "canonicalAdapterContradictions": 0
+    },
+    "w519F1": {
+      "roles": 5,
+      "shapesPerRole": 11,
+      "cases": 55,
+      "mismatched": 55,
+      "verified": 0,
+      "findingCode": "manifest_signing_mismatch",
+      "identityReasonCode": "manifest_signing_mismatch",
+      "candidateIdentityNeverOverwritten": true,
+      "shapes": [
+        "teamIdentifier/teamId conflict",
+        "signerId/signerID conflict",
+        "non-string teamIdentifier",
+        "whitespace-only teamIdentifier",
+        "over-long signerId (129)",
+        "nested signing.signer.teamId conflict",
+        "nested signing.signer.id conflict",
+        "explicit signing.inconsistent:true marker",
+        "string signing state with conflicting flat aliases",
+        "top-level manifest signer.teamId conflict",
+        "top-level manifest signer.id conflict"
+      ],
+      "consistentEqualAliasManifestStaysVerified": true
+    },
+    "w519F2": {
+      "roles": 5,
+      "roleNames": [
+        "installed",
+        "running",
+        "available",
+        "tested",
+        "testReceipt.candidate"
+      ],
+      "shapesPerRole": 12,
+      "cases": 60,
+      "mismatched": 60,
+      "verified": 0,
+      "unknownOnly": 0,
+      "findingCode": "signing_claim_inconsistent",
+      "identityReasonCode": "signing_claim_inconsistent",
+      "exactCandidateMatchFalse": true,
+      "candidateIncompleteStillPresentAsUnknownNotDominant": true,
+      "conflictedFieldOmittedFromRoleSummary": true,
+      "unaffectedFieldSurvives": true,
+      "noConflictingTeamOrSignerGuessed": true,
+      "allowlistMalformedClaimEmitsSigningTeamIdentityUnknown": false,
+      "shapes": [
+        "teamIdentifier/teamId conflict",
+        "teamIdentifier/teamID conflict",
+        "signerId/signerID conflict",
+        "signerId/signerIdentifier conflict",
+        "non-string teamIdentifier",
+        "array signerId",
+        "empty teamIdentifier",
+        "whitespace-only signerId",
+        "over-long teamIdentifier (129)",
+        "nested signer.teamId conflict",
+        "nested signer.id conflict",
+        "explicit inconsistent:true marker"
+      ],
+      "allowlistMalformedClaimStillMismatched": true
+    },
+    "w519F3": {
+      "packageInfo": {
+        "cases": 8,
+        "flaggedInconsistent": 8,
+        "correctFieldsRecorded": 8,
+        "noFirstAliasChosen": 8,
+        "survivorKept": 8,
+        "contradictionCode": "signing_claim_conflict",
+        "contradictionSource": "packageInfo",
+        "combinedSigningInconsistent": 8,
+        "evaluationsMismatched": 8,
+        "verified": 0,
+        "shapes": [
+          "teamIdentifier/teamId conflict",
+          "teamIdentifier/teamID conflict",
+          "signerId/signerID conflict",
+          "signerId/signerIdentifier conflict",
+          "non-string teamIdentifier",
+          "empty signerId",
+          "over-long teamIdentifier (129)",
+          "nested signer.teamId conflict"
+        ]
+      },
+      "packageManifest": {
+        "conflictCases": 7,
+        "flaggedInconsistent": 7,
+        "correctFieldsRecorded": 7,
+        "noFirstAliasChosen": 7,
+        "cleanPackageInfoCannotMask": 7,
+        "contradictionCode": "signing_claim_conflict",
+        "contradictionSource": "packageManifest",
+        "evaluationsMismatched": 7,
+        "verified": 0,
+        "reportCarriesSigningClaimInconsistent": 7,
+        "reportCarriesManifestSigningMismatch": 7,
+        "reverseDirectionPackageInfoConflictNotMaskedByCleanManifest": true,
+        "reverseEvaluationMismatched": true,
+        "equalAliasesCleanNoFalseConflict": true
+      },
+      "attestations": {
+        "roles": 5,
+        "shapesPerRole": 7,
+        "cases": 35,
+        "flaggedInconsistent": 35,
+        "correctFieldsRecorded": 35,
+        "noFirstAliasChosen": 35,
+        "rawAliasesNotCopied": 35,
+        "mappedSigningInconsistent": 35,
+        "evaluationsMismatched": 35,
+        "verified": 0,
+        "roleAttributedFinding": 35,
+        "cleanCanonicalFixtureVerified": true,
+        "conflictOverlayOnAvailableMismatched": true,
+        "shapes": [
+          "teamIdentifier/teamId conflict",
+          "signerId/signerID conflict",
+          "non-string teamIdentifier",
+          "empty signerId",
+          "over-long teamIdentifier (129)",
+          "nested signer.teamId conflict",
+          "nested signer.id conflict"
+        ]
+      }
+    },
+    "preFixSensitivity": {
+      "gitShowsFixCommitExists": true,
+      "fixParentEqualsPreFix": true,
+      "fixCommitIsAncestorOfHead": true,
+      "oldEvaluatorHasDeclaredInconsistent": false,
+      "fixedEvaluatorHasDeclaredInconsistent": true,
+      "oldEvaluatorW519F1Verified": 5,
+      "oldEvaluatorW519F1Cases": 5,
+      "oldEvaluatorW519F2Unknown": 8,
+      "oldEvaluatorW519F2Cases": 8,
+      "oldAdapterHasIdentityInconsistent": false,
+      "oldAdapterFirstAliasChainPresent": true,
+      "oldAdapterConflictCollapsedTo": "W540-TEAM-ALPHA",
+      "oldAdapterPipelineLeakVerified": true,
+      "oldAdapterPipelineLeakCases": 1,
+      "fixedAdapterEvaluatesMismatched": true,
+      "fixedEvaluatorEvaluatesMismatchedForAllSameInputs": true
+    },
+    "limits": {
+      "reportLimitationsEqualExportedList": true,
+      "adapterLimitationsEqualExportedList": true,
+      "noCertificateChainOrNotarizationClaim": true,
+      "evaluatorSourceImportFreeAndNoFsNetworkProcess": true,
+      "adapterHasNoChildProcessOrFetch": true,
+      "callerAttestedTextOnly": true
+    }
+  },
+  "tests": {
+    "newValidation": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-provenance-identity-conflict-validation.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "focusedProvenanceBatch": {
+      "tests": 145,
+      "pass": 145,
+      "fail": 0,
+      "skipped": 0
+    },
+    "productPackage": {
+      "workspace": "@shall/shall-product",
+      "tests": 1463,
+      "pass": 1463,
+      "fail": 0,
+      "skipped": 0
+    },
+    "localRuntimePackage": {
+      "workspace": "@shall/local-runtime",
+      "tests": 2673,
+      "pass": 2596,
+      "fail": 2,
+      "skipped": 75,
+      "failures": [
+        "v10-r01-real-source-manifest.test.js:467 main-branch guard (branch swarm/v7-p010-release-provenance-identity-conflict-validation vs expected main; environmental, same as w526)",
+        "v7-p003-egress-consume-once-validation.test.js:965 W518 pre-fix shadow tree needs main checkout node_modules (unavailable from this dedicated worktree; same as w526)"
+      ]
+    },
+    "fullWorkspace": {
+      "command": "npm test",
+      "workspaces": 26,
+      "tests": 4796,
+      "pass": 4715,
+      "fail": 4,
+      "skipped": 77,
+      "exitCode": 1,
+      "failures": [
+        "v10-r01-real-source-manifest.test.js:467 main-branch guard (same environmental branch guard as w526)",
+        "v10-r03-synthetic-portfolio-rehearsal.test.js:2803 remainingSamePrefixEntries 1 vs 0 during full concurrent run; rerun standalone passes",
+        "v10-r03-synthetic-portfolio-rehearsal.test.js:2827 temp-root cleanup count 1 vs 0 during full concurrent run; rerun standalone passes",
+        "v7-p003-egress-consume-once-validation.test.js:965 W518 pre-fix shadow tree needs main checkout node_modules"
+      ],
+      "v10R03StandaloneRerun": {
+        "tests": 2,
+        "pass": 2,
+        "fail": 0
+      },
+      "logPath": "/tmp/w540-full-npm-test.log"
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "findings": 0,
+      "count": "2053 tracked text files, 0 findings"
+    },
+    "fullSuiteSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten by the known updater test in package and full runs; reverted with git checkout --; not staged or committed"
+  },
+  "findings": {
+    "newResidualFindingsInScope": 0,
+    "w519F1": "INDEPENDENTLY VERIFIED (fixed): 55/55 manifest-conflict cases Mismatched manifest_signing_mismatch on all five roles, never Verified; old evaluator leaks 5/5 Verified.",
+    "w519F2": "INDEPENDENTLY VERIFIED (fixed): 60/60 malformed/conflicting signing identities across all five roles Mismatched signing_claim_inconsistent, not Unknown-only or Verified; old evaluator Unknown 8/8.",
+    "w519F3": "INDEPENDENTLY VERIFIED (fixed): packageInfo 8/8, packageManifest 7/7 (+ reverse), attestation 35/35 conflicts flagged with no first-alias collapse and Mismatched; old adapter collapses and leaks Verified 1/1.",
+    "limitations": [
+      "Caller-attested synthetic identity text only; no certificate chain, CA, revocation/TSA, codesign, notarytool, Gatekeeper or Apple identity verification; Windows Authenticode not modelled.",
+      "Fixture/static validation only; no live packaged app, HTTP route, browser or packaged runtime. releaseRoute.js/app.js/v3-client.js/help unchanged and not exercised.",
+      "Optional allowlist baseline: consistent single team Verified without allowlist and missing identity Verified without allowlist; only injected allowlists pin identity.",
+      "Pre-fix sensitivity is source-level via git show temp modules; old adapter sensitivity composes collected packageInfo with a synthetic complete canonical observation fixture.",
+      "Full-suite failures are pre-existing/environmental/parallel-run and outside this slice; no test skipped or weakened.",
+      "No release qualification or release GO claim; W519-F1/F2/F3 only."
+    ]
+  }
+}
