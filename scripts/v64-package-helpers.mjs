@@ -21,6 +21,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { buildHelpPayloadInto, verifyHelpPayloadDirectory } from './build-help-bundle.mjs';
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const MIN_NODE = Object.freeze([22, 5, 0]);
@@ -665,6 +666,10 @@ function verifyAppStructure(appDir, plan) {
     'Contents/Resources/runtime/node_modules/@hono/node-server/package.json',
     'Contents/Resources/runtime/node_modules/@shall/shall-store/package.json',
     'Contents/Resources/runtime/packages/shall-store/migrations/0001_init.sql',
+    'Contents/Resources/runtime/docs/help/shall-help.v1.json',
+    'Contents/Resources/runtime/help/help-package.json',
+    'Contents/Resources/runtime/help/help-bundle.json',
+    'Contents/Resources/runtime/help/static/manifest.json',
   ];
   const missing = required.filter((entry) => !existsSync(join(appDir, entry)));
   return { required, missing };
@@ -759,6 +764,12 @@ function assembleApp(options) {
   const runtimeRoot = join(appDir, 'Contents/Resources/runtime');
   copyRuntimePayload(REPO_ROOT, runtimeRoot);
   applyPackagedPathCliPatch(runtimeRoot);
+  let helpMetadata;
+  try {
+    helpMetadata = buildHelpPayloadInto(runtimeRoot, { repoRoot: REPO_ROOT });
+  } catch (error) {
+    fail(`help bundle build failed: ${error?.message || error}`);
+  }
 
   // Development must not present itself as the Stable product in the web UI or
   // in the native host's health identity check. This deterministic one-line
@@ -893,6 +904,12 @@ function assembleApp(options) {
     nodePlatform,
     nodeSha256: sha256File(nodeTarget),
     files: walkPackage(appDir).files.length,
+    help: {
+      bundleVersion: helpMetadata.bundle.version,
+      exportDigest: helpMetadata.bundle.exportDigest,
+      reviewed: helpMetadata.review.reviewed,
+      pendingReview: helpMetadata.review.pendingReview,
+    },
     selfCheck: 'configuration ok',
   };
   process.stdout.write(`${JSON.stringify(summary)}\n`);
@@ -919,6 +936,10 @@ function finalizePackage(options) {
   const packageInfo = JSON.parse(readFileSync(infoPath, 'utf8'));
   const infoHash = files.find((entry) => entry.path === 'Contents/Resources/package-info.json');
   const nodeEntry = files.find((entry) => entry.path === 'Contents/Helpers/node');
+  const runtimeRoot = join(appDir, 'Contents/Resources/runtime');
+  const helpVerification = verifyHelpPayloadDirectory(runtimeRoot);
+  if (!helpVerification.ok) fail(`help payload verification failed during finalize:\n- ${helpVerification.problems.slice(0, 30).join('\n- ')}`);
+  const helpMetadata = helpVerification.metadata;
 
   const verification = {
     plistLint: run('/usr/bin/plutil', ['-lint', join(appDir, 'Contents/Info.plist')]).status === 0,
@@ -928,6 +949,7 @@ function finalizePackage(options) {
     structureMissing: verifyAppStructure(appDir, plan).missing,
     dmgHdiutilVerify: null,
     dmgAttachCheck: options['dmg-mount-verified'] === true ? true : null,
+    helpBundle: helpVerification.ok,
   };
   if (verification.bundleId !== plan.bundleId) fail(`bundle id mismatch during finalize: ${verification.bundleId}`);
   if (!verification.plistLint) fail('plutil -lint failed during finalize');
@@ -971,9 +993,11 @@ function finalizePackage(options) {
       hostBuildScriptSha256: existsSync(join(REPO_ROOT, 'scripts/build-macos-native-host.sh')) ? sha256File(join(REPO_ROOT, 'scripts/build-macos-native-host.sh')) : null,
       packageScriptSha256: existsSync(join(REPO_ROOT, 'scripts/package-macos-dmg.sh')) ? sha256File(join(REPO_ROOT, 'scripts/package-macos-dmg.sh')) : null,
       helpersSha256: sha256File(fileURLToPath(import.meta.url)),
+      helpBuilderSha256: existsSync(join(REPO_ROOT, 'scripts/build-help-bundle.mjs')) ? sha256File(join(REPO_ROOT, 'scripts/build-help-bundle.mjs')) : null,
       packageLockSha256: existsSync(join(REPO_ROOT, 'package-lock.json')) ? sha256File(join(REPO_ROOT, 'package-lock.json')) : null,
       packageInfoSha256: infoHash?.sha256 ?? null,
     },
+    help: helpMetadata,
     app: {
       directory: appDir.split(sep).pop(),
       fileCount: files.length,
@@ -989,6 +1013,8 @@ function finalizePackage(options) {
       'Staging output only; nothing is installed into /Applications by this workflow.',
       'vendor/cezar is an uninitialized submodule in this checkout and is not bundled.',
       'Git-worktree features assume a source checkout; the bundled runtime is not a git repository.',
+      `Help source review status is copied from the validated bundle (reviewed=${helpMetadata.review.reviewed}, pendingReview=${helpMetadata.review.pendingReview}); packaging does not certify review.`,
+      'Help bundle SHA-256 entries are integrity checks written by this build, not a signature. The w324 help runtime still reports offlinePackaged=false/packaged=false metadata because it was not changed in this packaging-only slice.',
     ],
   };
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o644 });
@@ -1001,6 +1027,14 @@ function finalizePackage(options) {
     dmgBytes: dmg?.size ?? null,
     dmgSha256: dmg?.sha256 ?? null,
     verification,
+    help: {
+      bundleVersion: helpMetadata.bundle.version,
+      exportDigest: helpMetadata.bundle.exportDigest,
+      sourceVersion: helpMetadata.source.version,
+      reviewed: helpMetadata.review.reviewed,
+      pendingReview: helpMetadata.review.pendingReview,
+      staticPages: helpMetadata.static.pages.length,
+    },
   })}\n`);
 }
 
@@ -1029,6 +1063,11 @@ function verifyManifest(options) {
   }
   const totalBytes = files.reduce((sum, entry) => sum + entry.size, 0);
   if (totalBytes !== manifest.app.totalBytes) problems.push(`total size changed: manifest ${manifest.app.totalBytes}, disk ${totalBytes}`);
+  if (!manifest.help || typeof manifest.help !== 'object') problems.push('manifest help metadata is missing');
+  const helpCheck = verifyHelpPayloadDirectory(join(appDir, 'Contents/Resources/runtime'), {
+    expected: manifest.help && typeof manifest.help === 'object' ? manifest.help : null,
+  });
+  for (const problem of helpCheck.problems) problems.push(`help: ${problem}`);
   let dmg = null;
   if (manifest.dmg) {
     const dmgPath = join(baseDir, manifest.dmg.file);
@@ -1055,6 +1094,12 @@ function verifyManifest(options) {
     plistLint: plistOk,
     codesignVerified: codesignOk,
     dmg,
+    help: helpCheck.metadata ? {
+      bundleVersion: helpCheck.metadata.bundle?.version ?? null,
+      exportDigest: helpCheck.metadata.bundle?.exportDigest ?? null,
+      reviewed: helpCheck.metadata.review?.reviewed ?? null,
+      pendingReview: helpCheck.metadata.review?.pendingReview ?? null,
+    } : null,
   })}\n`);
 }
 

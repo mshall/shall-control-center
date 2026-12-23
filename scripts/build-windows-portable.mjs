@@ -34,6 +34,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { channelPlan, copyRuntimePayload } from './v64-package-helpers.mjs';
+import { buildHelpPayloadInto, verifyHelpPayloadDirectory, verifyHelpPayloadFiles } from './build-help-bundle.mjs';
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const WINDOWS_CHANNEL_PORTS = Object.freeze({ stable: 3997, development: 3998 });
@@ -574,6 +575,13 @@ export function stageWindowsPackage({ plan, stagingRoot, node, repoRoot = REPO_R
   // The shared payload carries the macOS .icns derivative; a Windows package
   // must not ship macOS-only assets (validated again by verifyPackageContents).
   rmSync(join(runtimeRoot, 'brand', 'shall-53B', 'derivatives', 'macos'), { recursive: true, force: true });
+  let helpMetadata;
+  try {
+    helpMetadata = buildHelpPayloadInto(runtimeRoot, { repoRoot });
+  } catch (error) {
+    fail(`help bundle build failed: ${error?.message || error}`);
+  }
+  log(`built validated offline help bundle ${helpMetadata.bundle.exportDigest} from help source ${helpMetadata.source.version}`);
   log(`staged runtime payload (${plan.channel})`);
 
   const templateHashes = {};
@@ -612,7 +620,7 @@ export function stageWindowsPackage({ plan, stagingRoot, node, repoRoot = REPO_R
   writeFileSync(join(nodeDir, 'node.exe'), node.nodeExe);
   writeFileSync(join(nodeDir, 'LICENSE'), node.license);
 
-  return { root, runtimeRoot, templateDir, templateHashes, icon };
+  return { root, runtimeRoot, templateDir, templateHashes, icon, help: helpMetadata };
 }
 
 function materializeNodeModules(runtimeRoot, log) {
@@ -722,6 +730,11 @@ function fileTable(root) {
  */
 export function writePackageManifest(root, { plan, node, icon, templateHashes = null, repoRoot = REPO_ROOT }) {
   const files = fileTable(root);
+  const helpVerification = verifyHelpPayloadDirectory(join(root, 'app'));
+  if (!helpVerification.ok) {
+    fail(`help payload verification failed while writing the manifest:\n- ${helpVerification.problems.slice(0, 30).join('\n- ')}`);
+  }
+  const helpMetadata = helpVerification.metadata;
   const generatedAt = process.env.SOURCE_DATE_EPOCH
     ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
     : new Date().toISOString();
@@ -746,6 +759,7 @@ export function writePackageManifest(root, { plan, node, icon, templateHashes = 
       git: gitInfo(),
       builderSha256: sha256File(fileURLToPath(import.meta.url)),
       helpersSha256: sha256File(join(repoRoot, 'scripts/v64-package-helpers.mjs')),
+      helpBuilderSha256: sha256File(join(repoRoot, 'scripts/build-help-bundle.mjs')),
       packageJsonSha256: sha256File(join(repoRoot, 'package.json')),
       packageLockSha256: sha256File(join(repoRoot, 'package-lock.json')),
       templateHashes,
@@ -777,10 +791,11 @@ export function writePackageManifest(root, { plan, node, icon, templateHashes = 
       background: '#FFFFFF',
       note: 'White rounded-square 53B tile behind the approved mark, PNG-in-ICO at 16/24/32/48/64/128/256 px (transparent corners; mark colors unchanged). Provided for shortcuts the user creates; the .cmd launchers cannot show a custom Explorer icon.',
     },
+    help: helpMetadata,
     files,
     fileCount: files.length,
     totalBytes: files.reduce((total, entry) => total + entry.size, 0),
-    limits: WINDOWS_LIMITS,
+    limits: [...WINDOWS_LIMITS, ...(helpMetadata.limits || [])],
   };
   writeText(join(root, MANIFEST_NAME), `${JSON.stringify(manifest, null, 2)}\n`);
   const manifestSha = sha256File(join(root, MANIFEST_NAME));
@@ -882,6 +897,15 @@ export function verifyPackageContents({ files, manifest }) {
     if (manifestSha && manifestSha !== realManifestSha) problems.push('package-manifest.json hash changed while verifying');
   }
 
+  // Offline help payload: hashes, pure bundle validation, static export
+  // verification, source/hash linkage, review honesty and metadata agreement.
+  if (!manifest.help || typeof manifest.help !== 'object') problems.push('manifest help metadata is missing');
+  const helpCheck = verifyHelpPayloadFiles(files, {
+    prefix: 'app/',
+    expected: manifest.help && typeof manifest.help === 'object' ? manifest.help : null,
+  });
+  for (const problem of helpCheck.problems) problems.push(`help: ${problem}`);
+
   // Required layout.
   const required = [
     plan.launcherFile, plan.stopLauncherFile, 'README.md', 'windows-channel.json', 'package-manifest.json', SUMS_NAME,
@@ -891,6 +915,8 @@ export function verifyPackageContents({ files, manifest }) {
     'app/package.json', 'app/package-lock.json', 'app/apps/local-runtime/src/server.js',
     ...REQUIRED_MODULES.map((name) => `app/node_modules/${name}`),
     'app/node_modules/@shall/shall-store/src/index.js',
+    'app/help/help-package.json', 'app/help/help-bundle.json', 'app/help/static/manifest.json',
+    'app/docs/help/shall-help.v1.json',
   ];
   for (const path of required) {
     if (typeof path !== 'string' || path.startsWith('undefined')) { problems.push(`manifest executable metadata is incomplete: ${path}`); continue; }
@@ -1082,6 +1108,14 @@ export function verifyWindowsZip(zipPath) {
     result.port = manifest.port;
     result.manifestFileCount = Array.isArray(manifest.files) ? manifest.files.length : 0;
     result.node = manifest.node ? { version: manifest.node.version, target: manifest.node.target, exeSha256: manifest.node.exeSha256, zipSha256: manifest.node.zipSha256, sourceUrl: manifest.node.sourceUrl } : null;
+    result.help = manifest.help ? {
+      bundleVersion: manifest.help.bundle?.version ?? null,
+      exportDigest: manifest.help.bundle?.exportDigest ?? null,
+      sourceVersion: manifest.help.source?.version ?? null,
+      reviewed: manifest.help.review?.reviewed ?? null,
+      pendingReview: manifest.help.review?.pendingReview ?? null,
+      staticPages: Array.isArray(manifest.help.static?.pages) ? manifest.help.static.pages.length : 0,
+    } : null;
     result.totalBytes = [...files.values()].reduce((total, data) => total + data.length, 0);
     result.problems.push(...verifyPackageContents({ files, manifest }));
   } catch (error) {
@@ -1165,7 +1199,10 @@ async function buildChannel({ channel, options, node, outputDir, workDir, log })
   if (options.noZip) {
     const verification = verifyWindowsStagingDirectory(staged.root);
     if (!verification.ok) fail(`staged package failed verification:\n- ${verification.problems.slice(0, 30).join('\n- ')}`);
-    return { channel, appName: plan.appName, version: plan.version, port: plan.port, stagingRoot: staged.root, manifest, verification };
+    return {
+      channel, appName: plan.appName, version: plan.version, port: plan.port, stagingRoot: staged.root, manifest, verification,
+      help: { bundleVersion: manifest.help.bundle.version, exportDigest: manifest.help.bundle.exportDigest, reviewed: manifest.help.review.reviewed, pendingReview: manifest.help.review.pendingReview },
+    };
   }
   const zipPath = join(outputDir, plan.zipFileName);
   const zipEntries = [];
@@ -1201,6 +1238,7 @@ async function buildChannel({ channel, options, node, outputDir, workDir, log })
     entryCount: verification.entryCount,
     manifestFileCount: verification.manifestFileCount,
     node: verification.node,
+    help: verification.help,
     verificationOk: verification.ok,
   };
 }

@@ -6,6 +6,8 @@
 #     Swift source via scripts/build-macos-native-host.sh)
 #   - a bundled Node runtime, bundled runtime source and production dependencies
 #   - approved brand assets, editor assets, game reference assets and migrations
+#   - one validated offline help bundle + static site built from docs/help,
+#     plus the source copy at the runtime's module-relative help path
 #   - channel bundle id / app name / window title / profile directory / port
 # Then wraps the .app with an /Applications symlink into a UDZO DMG via hdiutil
 # and writes a size + sha256 manifest for every staged file and the DMG.
@@ -18,6 +20,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -P "$SCRIPT_DIR/.." && pwd)"
 HELPER="$ROOT/scripts/v64-package-helpers.mjs"
+HELP_BUILDER="$ROOT/scripts/build-help-bundle.mjs"
 
 usage() {
   cat <<'EOF'
@@ -120,6 +123,7 @@ for tool in hdiutil codesign plutil xattr ditto swiftc npm git awk; do
   command -v "$tool" >/dev/null 2>&1 || die "required build tool not found on PATH: $tool"
 done
 [ -f "$HELPER" ] || die "packaging helper missing: $HELPER"
+[ -f "$HELP_BUILDER" ] || die "help bundle builder missing: $HELP_BUILDER"
 
 if [ -n "$NODE_BIN" ]; then
   case "$NODE_BIN" in
@@ -259,6 +263,8 @@ const lines = [
   m.dmg ? `DMG size: ${m.dmg.size} bytes` : null,
   m.dmg ? `DMG SHA-256: ${m.dmg.sha256}` : null,
   `App files: ${m.app.fileCount} (${m.app.totalBytes} bytes), symlinks: ${m.app.symlinkCount}`,
+  m.help ? `Help bundle: v${m.help.bundle.version} from help source ${m.help.source.version} · export digest ${m.help.bundle.exportDigest}` : null,
+  m.help ? `Help review: reviewed=${m.help.review.reviewed}, pendingReview=${m.help.review.pendingReview}, static pages=${m.help.static.pages.length}` : null,
   `Manifest: ${out}/package-manifest.json`,
   `Bundle ID: ${m.bundleId}`,
   `Port: ${m.port} (profile: ${m.profileName})`,

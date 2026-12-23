@@ -1,0 +1,247 @@
+{
+  "schema": "shall.help.package.evidence.v1",
+  "task": "SW-336 / H01 / H08 (H06/H07 context)",
+  "title": "V10 package-time offline help bundle for macOS and Windows",
+  "date": "2026-12-23",
+  "timeZone": "Asia/Dubai",
+  "branch": "swarm/v10-h01-help-package-integration",
+  "worktree": ".worktrees/worker-336-help-package",
+  "base": "a306f0de49d6ee9f8257b8ec0eb6c6b6db96b614",
+  "timelineTree": "tree-5b69afa374319480",
+  "labels": ["BUILT", "FIXTURE_TESTED", "TEMP_PACKAGE_VERIFIED"],
+  "notClaimed": [
+    "not merged",
+    "not independently reviewed",
+    "not H01/H07/H08 completion",
+    "no GUI/native-host/Windows-runtime execution claim",
+    "no release-readiness or signature claim"
+  ],
+  "payload": {
+    "source": {
+      "schema": "shall.help.source.v1",
+      "version": "1.2.0",
+      "sourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6",
+      "bytes": 404507,
+      "sha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "updatedAt": "2026-12-23",
+      "evaluatedAt": "2026-12-23T00:00:00Z",
+      "behaviorBaseline": "f1324b8",
+      "path": "docs/help/shall-help.v1.json"
+    },
+    "bundle": {
+      "schema": "shall.help.bundle.v1",
+      "version": "1.0.0",
+      "path": "help/help-bundle.json",
+      "bytes": 1451849,
+      "sha256": "ab6071455aff2d25150316518bf82386bf8d2ba44bd8b6b7a543f3b78c153bd1",
+      "exportDigest": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+      "generatedAt": null
+    },
+    "static": {
+      "schema": "shall.help.static.export.v1",
+      "version": "1.0.0",
+      "manifestPath": "help/static/manifest.json",
+      "manifestBytes": 2942,
+      "manifestSha256": "c7d66e6f14b96ce439e322edb8593ba4260aa10658f5f15689656907c46fff03",
+      "bundleExportDigest": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+      "pages": [
+        {
+          "path": "help/static/ar/index.html",
+          "locale": "ar",
+          "direction": "rtl",
+          "bytes": 382909,
+          "sha256": "892801308d82068fb47674943f6379be51157558894552d3727354f8eb4100e4"
+        },
+        {
+          "path": "help/static/en/index.html",
+          "locale": "en",
+          "direction": "ltr",
+          "bytes": 310883,
+          "sha256": "70ece868a69c1cf0a38d37cdbe432b3e687b7c073201a16aec3520d7d203404a"
+        }
+      ]
+    },
+    "packageMetadata": {
+      "schema": "shall.help.package.v1",
+      "path": "help/help-package.json",
+      "bytes": 5386,
+      "sha256": "699c1d8cd9b47f495662c93ff90aa51dfa6f4718617002054cdf923f91d93951"
+    },
+    "counts": {
+      "locales": 2,
+      "articlesPerLocale": { "ar": 23, "en": 23 },
+      "sectionsPerLocale": { "ar": 109, "en": 109 },
+      "articleCount": 23,
+      "localizedArticles": 46,
+      "errorCodes": 60,
+      "flags": 20,
+      "searchDocuments": 46,
+      "assets": 0,
+      "screens": 27,
+      "actions": 80,
+      "staticPages": 2,
+      "staticFiles": 3
+    },
+    "assets": {
+      "count": 0,
+      "manifestSha256": "673720f17e742f13601f8b3b8a4f356360491eae659f29bc6a632f95c34aa081",
+      "manifest": []
+    },
+    "review": {
+      "reviewed": false,
+      "pendingReview": 18,
+      "pendingReviewArticles": 23,
+      "selfCertified": false,
+      "qualifies": false,
+      "status": "unreviewed",
+      "coverageOk": false,
+      "coverageStatus": "red",
+      "releaseReady": false,
+      "criticalTotal": 18,
+      "criticalVerified": 0,
+      "criticalUnreviewed": 18,
+      "benchmarkReviewed": false
+    },
+    "validation": {
+      "ok": true,
+      "failures": 0,
+      "warnings": 20,
+      "warningsByCode": {
+        "source-unreviewed": 1,
+        "critical-unreviewed": 18,
+        "benchmark-unreviewed": 1
+      },
+      "criticalUnreviewed": 18,
+      "coverageOk": false,
+      "reviewReady": false,
+      "releaseReady": false
+    }
+  },
+  "packageIntegration": {
+    "macOS": {
+      "pathsRelativeToRuntimeRoot": [
+        "docs/help/shall-help.v1.json",
+        "help/help-package.json",
+        "help/help-bundle.json",
+        "help/static/manifest.json",
+        "help/static/en/index.html",
+        "help/static/ar/index.html"
+      ],
+      "runtimeRoot": "Contents/Resources/runtime",
+      "manifestHelpSection": true,
+      "verificationFlag": "verification.helpBundle",
+      "verifyModeRechecksManifestHelp": true
+    },
+    "windows": {
+      "pathsRelativeToPackageRoot": [
+        "app/docs/help/shall-help.v1.json",
+        "app/help/help-package.json",
+        "app/help/help-bundle.json",
+        "app/help/static/manifest.json",
+        "app/help/static/en/index.html",
+        "app/help/static/ar/index.html"
+      ],
+      "runtimeRoot": "app",
+      "manifestHelpSection": true,
+      "zipAndStagingVerifierUses": "verifyHelpPayloadFiles(files, {prefix:'app/', expected: manifest.help})"
+    },
+    "runtimePath": {
+      "helpRuntimeDefault": "../../../docs/help/shall-help.v1.json relative to apps/local-runtime/src",
+      "runtimeCodeChanged": false,
+      "packagedDevelopmentApiCheck": "/api/v1/help/status returned 200 in the temp Development app",
+      "runtimeMetaRemainingLimitation": "w324 meta.offlinePackaged and meta.packaged remain hard-coded false (no runtime change in this slice)"
+    }
+  },
+  "tests": {
+    "defaultPackagingSuite": {
+      "command": "node --test apps/local-runtime/test/v10-help-package.test.js apps/local-runtime/test/v64-package.test.js apps/local-runtime/test/v64-windows-package.test.js apps/local-runtime/test/v64-stable-package-cold.test.js apps/local-runtime/test/v64-channel-isolation.test.js apps/local-runtime/test/v64-win-icon.test.js",
+      "tests": 32,
+      "pass": 29,
+      "fail": 0,
+      "skipped": 3,
+      "skippedReasons": [
+        "SHALL_V64_CHANNEL_ISOLATION opt-in",
+        "SHALL_V64_COLD_GUI opt-in",
+        "SHALL_WINDOWS_PACKAGE_E2E opt-in"
+      ],
+      "durationMs": 72549.012916
+    },
+    "newPackageHelpTests": {
+      "command": "node --test apps/local-runtime/test/v10-help-package.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    },
+    "pureHelpRegressions": {
+      "command": "node --test packages/shall-product/test/helpBundle.test.js packages/shall-product/test/helpStaticRenderer.test.js apps/local-runtime/test/v10-h01-help-runtime.test.js",
+      "tests": 46,
+      "pass": 46,
+      "fail": 0,
+      "skipped": 0
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed: 1541 tracked text files, 0 findings (current tree only)",
+      "exitCode": 0
+    }
+  },
+  "tempPackageBuilds": {
+    "macOS": {
+      "development": {
+        "built": "staging .app + UDZO DMG",
+        "runtimeStartedViaBundledNode": true,
+        "helpStatusHTTP": 200,
+        "helpStatusDigestMatches": true,
+        "helpStatusReview": { "reviewed": false, "pendingReview": 18, "pendingReviewArticles": 23, "releaseReady": false, "coverageOk": false },
+        "manifestVerify": true,
+        "helpPayloadVerifiedOnDisk": true,
+        "tempRemovedByTest": true
+      },
+      "stable": {
+        "built": "staging .app with --no-dmg",
+        "manifestVerify": true,
+        "helpPayloadVerifiedOnDisk": true,
+        "tempRemovedByTest": true
+      }
+    },
+    "windows": {
+      "stable": {
+        "fileName": "Shall-Control-Center-0.1.0-windows-x64-portable.zip",
+        "bytes": 49011935,
+        "sha256": "8fb2c60ea4739e8b46258dd83fcdfa4ef69a877d6edb6c8099fcc74628348d78",
+        "entryCount": 1893,
+        "manifestFileCount": 1891,
+        "verifyOk": true,
+        "verifyProblems": [],
+        "helpExportDigest": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+        "reviewed": false,
+        "pendingReview": 18,
+        "staticPages": 2
+      },
+      "development": {
+        "fileName": "Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip",
+        "bytes": 49027158,
+        "sha256": "ac3582c73fbf9e3c50f1a5433e9df0a05fb2040057cbcdaaaa10bf1ef26f15cc",
+        "entryCount": 1893,
+        "verifyOk": true,
+        "verifyProblems": [],
+        "helpExportDigest": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+        "reviewed": false,
+        "pendingReview": 18,
+        "staticPages": 2
+      },
+      "runtimeExecuted": false,
+      "tempArtifactsRemovedAfterCapture": true
+    }
+  },
+  "limits": [
+    "Not merged; Lead integrates.",
+    "No app.js/v3-client/docs/help/helpRuntime edits.",
+    "No GUI/native-host/Windows runtime execution proof in this slice.",
+    "w324 runtime metadata still reports offlinePackaged=false and packaged=false.",
+    "Hashes are integrity checks, not signatures or independent review.",
+    "Baseline source has 18 critical articles pending independent review; coverage red; releaseReady=false."
+  ]
+}
