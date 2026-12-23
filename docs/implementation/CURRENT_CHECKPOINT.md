@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-23-328 — Integrated main 3454 green; help UI/static/bundle/HTTP benchmark + QA/release/permission cores merged; My Devices incorporated
+
+**Status: active; Goal rev 20; integrated core 3454/3402/0/52; secret scan 1565 0; 8/8 active.**
+
+- My Devices steer incorporated goal rev 20, crosswalk §18, evidence v10-my-devices-incorporation-2026-12-23.json, Timeline v94-mydev-*; no live account/device changes.
+- Merged since CP-327: w327 performanceEvidence 31; w328 contextQuality adapter 12; w329 permissionRehearsal 19; w330 Help UI wired (27/844 hooks, live 6/6, draft/scroll restore); w331 boundary sinks 10; w332 ownerReadinessReport 24; w333 scorecard adapter 20; w334 offline static help Chromium validation 126 checks; w337 F-002 wired Help copy v1.3.0 reaudit 20/20; w336 help packaging (macOS/Windows manifest; 5 tests; temp packages) merged after generated iOS build removal; w335 lifecycle evidence adapter 14; w339 20 more boundary sinks 10 tests; w341 real HTTP help benchmark 262/262 top1/3, warm p95 7.44ms, auth/no-external/write checks. Also w320 verificationDossier 16, w323 static renderer 18, w324 help API 9, w325 synthetic portfolio 18, w326 a11y audit 166/174 3 medium touch targets forwarded to w338.
+- Integrated full core suite after these merges (before w341 merge; w341 default skip) 3454/3402/0/52; secret scan 1565 files 0. Help critical 18 pending independent review, coverage RED by design; 0 qualification days; 5/40 live plugins.
+- Active 8/8: w338 help hooks/touch targets, w340 mobile negative validation, w342 projectHealth, w343 Help Center a11y audit, w344 onboarding discovery, w345 routing experiment evidence, w346 boundary sinks3 remote, w347 help coverage CI gate.
+
 ## CP-2026-12-23-327 — MY DEVICES steer incorporated at goal rev 20; help UI/static/bundle/evidence and QA cores merged; 8/8 active
 
 **Status: active; Goal revision 20; 8/8 active (harness cap 8 vs owner target up to 20).**
