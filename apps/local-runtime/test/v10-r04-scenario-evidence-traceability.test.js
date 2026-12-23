@@ -1,4 +1,5 @@
-// V10 R04 / SW-385 — deterministic per-scenario evidence traceability audit test.
+// V10 R04 / SW-390 — refreshed deterministic per-scenario evidence traceability audit test
+// (refresh of SW-385/R04 at base 3f8665b on current main).
 //
 // Independent traceability audit only: NO source edits, NO live test authorization.
 // The matrix file is reports/evidence/v10-r04-scenario-evidence-traceability-2026-12-23.json.
@@ -6,6 +7,8 @@
 //   * all 68 permissionRehearsal catalog scenarios present exactly once;
 //   * every evidence ref resolves to a real file + a literal test name in that file;
 //   * counts add up to 68 and agree with the rows;
+//   * the merged w374 permission-matrix and w377 direct-execute spending/stop fixtures
+//     are counted as runtime_fixture evidence (fixture only — never a live pass);
 //   * no scenario is a live pass and no live evidence/authorization exists;
 //   * the matrix digest is deterministic over canonical JSON.
 // It does NOT re-run the cited runtime tests and does NOT certify R04.
@@ -56,22 +59,78 @@ function derivedByArea() {
 }
 
 // ---------------------------------------------------------------------------
-test('traceability matrix: audit-only schema, pinned base 945f81d and untouched live flag', () => {
+test('traceability matrix: audit-only schema, refreshed base 3f8665b and untouched live flag', () => {
   assert.equal(MATRIX.schema, 'shall.v10.r04ScenarioEvidenceTraceability.v1');
   assert.equal(MATRIX.kind, 'v10-r04-scenario-evidence-traceability');
-  assert.equal(MATRIX.task, 'SW-385/R04');
+  assert.equal(MATRIX.task, 'SW-390/R04');
+  assert.equal(MATRIX.previousTask, 'SW-385/R04');
   assert.equal(MATRIX.auditOnly, true);
   assert.equal(MATRIX.sourceEdits, 0);
   assert.equal(MATRIX.liveTestAuthorized, false);
   assert.equal(MATRIX.asOf, '2026-12-23');
-  assert.equal(MATRIX.base.commit, '945f81d3729e34020c7fa163b8f832517f2af7a5');
-  assert.equal(MATRIX.base.commitShort, '945f81d');
-  assert.equal(MATRIX.base.branch, 'swarm/v10-r04-scenario-evidence-traceability');
+  assert.equal(MATRIX.base.commit, '3f8665bff4e13925f3508bb6cd037574b127a5c4');
+  assert.equal(MATRIX.base.commitShort, '3f8665b');
+  assert.equal(MATRIX.base.branch, 'swarm/v10-r04-traceability-refresh');
+  assert.equal(MATRIX.base.mainTipObserved, '53f860b19d0ff3cbaef052a324594d66c1c0cec8');
   assert.equal(MATRIX.base.mainAheadBy, 6);
+  assert.equal(MATRIX.base.previousAuditBase, '945f81d3729e34020c7fa163b8f832517f2af7a5');
+  assert.equal(MATRIX.base.previousAuditBaseShort, '945f81d');
+  assert.equal(MATRIX.base.previousMainAheadBy, 6);
 
   expectFile(DOC_PATH, DOC_REL);
   expectFile(MATRIX_PATH, MATRIX_REL);
   expectFile(path.join(REPO_ROOT, TEST_REL), TEST_REL);
+});
+
+// ---------------------------------------------------------------------------
+test('refresh provenance: w374 permission matrix and w377 direct-execute fixtures are counted as fixture evidence only', () => {
+  assert.equal(MATRIX.refresh.task, 'SW-390/R04');
+  assert.equal(MATRIX.refresh.previousTask, 'SW-385/R04');
+  assert.equal(MATRIX.refresh.previousBaseCommit, '945f81d3729e34020c7fa163b8f832517f2af7a5');
+  assert.equal(MATRIX.refresh.assignedBaseCommit, '3f8665bff4e13925f3508bb6cd037574b127a5c4');
+  assert.equal(MATRIX.refresh.observedMainTip, '53f860b19d0ff3cbaef052a324594d66c1c0cec8');
+  assert.equal(MATRIX.refresh.observedMainAheadBy, 6);
+
+  assert.ok(Array.isArray(MATRIX.refresh.integratedUpstream));
+  assert.equal(MATRIX.refresh.integratedUpstream.length, 2);
+  const up = new Map(MATRIX.refresh.integratedUpstream.map((u) => [u.id, u]));
+  assert.equal(up.get('UP-W374').file, 'apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js');
+  assert.equal(up.get('UP-W374').tests, 10);
+  assert.equal(up.get('UP-W374').pass, 10);
+  assert.equal(up.get('UP-W374').fail, 0);
+  assert.equal(up.get('UP-W377').file, 'apps/local-runtime/test/v7-direct-execute-spending.test.js');
+  assert.equal(up.get('UP-W377').tests, 13);
+  assert.equal(up.get('UP-W377').pass, 13);
+  assert.equal(up.get('UP-W377').fail, 0);
+  for (const u of MATRIX.refresh.integratedUpstream) {
+    expectFile(path.join(REPO_ROOT, u.file), u.file);
+    assert.ok(u.mappedEvidenceIds.length > 0);
+  }
+
+  const w374Evidence = MATRIX.evidenceIndex.filter((e) => e.file === up.get('UP-W374').file);
+  const w377Evidence = MATRIX.evidenceIndex.filter((e) => e.file === up.get('UP-W377').file);
+  assert.equal(w374Evidence.length, 7, '7 genuinely matching w374 tests are indexed');
+  assert.equal(w377Evidence.length, 13, 'all 13 w377 direct-execute spending/stop tests are indexed');
+  for (const ev of [...w374Evidence, ...w377Evidence]) {
+    assert.equal(ev.kind, 'fixture', `${ev.id} must stay fixture evidence`);
+    assert.equal(ev.level, 'runtime', `${ev.id} must be runtime-level`);
+  }
+  for (const id of up.get('UP-W374').mappedEvidenceIds) assert.ok(w374Evidence.some((e) => e.id === id));
+  for (const id of up.get('UP-W377').mappedEvidenceIds) assert.ok(w377Evidence.some((e) => e.id === id));
+
+  // W374-D1 is fixed at this base; the other w374 findings stay recorded as open/observed.
+  assert.match(MATRIX.refresh.upstreamFindings['W374-D1'], /FIXED/);
+  assert.match(MATRIX.refresh.upstreamFindings['W374-F2'], /OPEN/);
+  assert.match(MATRIX.refresh.upstreamFindings['W374-O1'], /OPEN/);
+  assert.match(MATRIX.refresh.upstreamFindings['W374-O2'], /OPEN/);
+  assert.match(MATRIX.refresh.upstreamFindings['W374-O3'], /OPEN/);
+  assert.equal(MATRIX.outOfBaseEvidence.entries.length, 0, 'former out-of-base evidence is now in base and counted');
+  assert.equal(MATRIX.outOfBaseEvidence.mainOnlyCommits.length, 0);
+
+  // The refresh never creates a live claim.
+  assert.equal(MATRIX.liveTestAuthorized, false);
+  assert.equal(MATRIX.liveClaim.liveScenariosPassed, 0);
+  assert.equal(MATRIX.liveClaim.liveScenariosRequired, 68);
 });
 
 // ---------------------------------------------------------------------------
@@ -213,23 +272,34 @@ test('counts: every breakdown sums to 68 and agrees with the 68 scenario rows', 
   assert.equal(c.byExpectedOutcome.allow, 19);
   assert.equal(c.byExpectedOutcome.deny, 49);
 
-  // 24 runtime-fixture rows + 43 pure-unit-only rows + 1 pending = 68.
-  assert.equal(c.byCoverage.runtime_fixture, 24);
-  assert.equal(c.byCoverage.pure_unit_only, 43);
+  // Refreshed counts: 26 runtime-fixture + 41 pure-unit-only + 1 pending = 68.
+  // (w374 adds runtime fixture evidence to 2 owner role rows; effect.background_write
+  // becomes direct; all other scenario intents keep their existing coverage.)
+  assert.equal(c.byCoverage.runtime_fixture, 26);
+  assert.equal(c.byCoverage.pure_unit_only, 41);
   assert.equal(c.byCoverage.pending, 1);
-  assert.equal(c.byMatch.direct, 45);
-  assert.equal(c.byMatch.partial, 22);
+  assert.equal(c.byMatch.direct, 46);
+  assert.equal(c.byMatch.partial, 21);
   assert.equal(c.byMatch.none, 1);
 
   assert.equal(c.evidenceEntries, MATRIX.evidenceIndex.length);
+  assert.equal(c.evidenceEntries, 77);
   assert.equal(c.evidenceLevels.runtime + c.evidenceLevels.pure_unit, c.evidenceEntries);
+  assert.equal(c.evidenceLevels.runtime, 74);
+  assert.equal(c.evidenceLevels.pure_unit, 3);
   assert.equal(c.evidenceKinds.fixture + c.evidenceKinds.live, c.evidenceEntries);
+  assert.equal(c.evidenceKinds.fixture, 77);
   assert.equal(c.evidenceKinds.live, 0);
   assert.equal(
     c.evidenceLevels.runtime,
     MATRIX.evidenceIndex.filter((e) => e.level === 'runtime').length,
   );
   assert.equal(c.scenarioEvidenceRefs, MATRIX.scenarios.reduce((n, s) => n + s.evidenceRefs.length, 0));
+  assert.equal(c.scenarioEvidenceRefs, 140);
+  const scenarioCited = new Set();
+  for (const s of MATRIX.scenarios) for (const ref of s.evidenceRefs) scenarioCited.add(ref);
+  assert.equal(c.citedEvidenceEntries, scenarioCited.size, 'citedEvidenceEntries = distinct evidence ids cited by scenario rows');
+  assert.equal(c.citedEvidenceEntries, 54);
   assert.equal(c.gaps, MATRIX.gaps.length);
   assert.equal(c.highRiskAreas, MATRIX.highRiskAreas.length);
 });
@@ -301,6 +371,9 @@ test('gaps and high-risk areas reference only known scenarios/evidence and cover
   const hrIds = MATRIX.highRiskAreas.map((h) => h.id);
   assert.equal(new Set(hrIds).size, hrIds.length, 'high-risk area ids unique');
   assert.ok(MATRIX.highRiskAreas.length >= 1);
+  for (let n = 1; n <= 10; n += 1) {
+    assert.ok(hrIds.includes(`HR-${String(n).padStart(2, '0')}`), `HR-${String(n).padStart(2, '0')} retained`);
+  }
   for (const h of MATRIX.highRiskAreas) {
     assert.ok(['high', 'medium', 'low'].includes(h.severity));
     assert.equal(typeof h.assessment, 'string');
@@ -316,20 +389,20 @@ test('gaps and high-risk areas reference only known scenarios/evidence and cover
     assert.ok(blob.includes(token), `high-risk areas must mention ${token}`);
   }
 
-  // Out-of-base evidence is clearly separated and never counted.
+  // At the refreshed base nothing is out-of-base: w374/w377 are merged and counted.
   assert.ok(Array.isArray(MATRIX.outOfBaseEvidence.entries));
-  assert.ok(MATRIX.outOfBaseEvidence.entries.some((e) => e.id === 'OUT-W374'));
-  assert.equal(MATRIX.outOfBaseEvidence.mainOnlyCommits.length, 6);
-  for (const sha of MATRIX.outOfBaseEvidence.mainOnlyCommits) assert.match(sha, /^[0-9a-f]{40}$/);
+  assert.equal(MATRIX.outOfBaseEvidence.entries.length, 0);
+  assert.equal(MATRIX.outOfBaseEvidence.mainOnlyCommits.length, 0);
 });
 
 // ---------------------------------------------------------------------------
-test('scope: this audit adds exactly the three NEW files and edits no source (no diff proof; presence + base)', () => {
-  // The two files besides the test must exist. The matrix pins base 945f81d.
+test('scope: this refresh edits exactly the three existing audit files and no source (presence + base)', () => {
+  // The two files besides the test must exist. The matrix pins refreshed base 3f8665b.
   expectFile(DOC_PATH, DOC_REL);
   expectFile(MATRIX_PATH, MATRIX_REL);
   assert.equal(MATRIX.sourceEdits, 0);
   const doc = readFileSync(DOC_PATH, 'utf8');
+  assert.ok(doc.includes('SW-390/R04'));
   assert.ok(doc.includes('SW-385/R04'));
   assert.ok(doc.includes('livePassed: 0') || doc.includes('livePassed** 0') || doc.includes('0 live'));
   assert.ok(doc.includes('runtime_fixture'));
