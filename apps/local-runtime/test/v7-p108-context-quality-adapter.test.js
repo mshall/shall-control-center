@@ -526,7 +526,7 @@ test('adapter: prompt-context metadata (shall.promptContextInjection.v1) becomes
   assert.equal(summary.totals.returnedRefs, 1);
   assert.equal(summary.totals.ignoredRefs, 0);
   assert.equal(summary.totals.tokens, 0, 'prompt metadata carries no token counts and unknown entry estimates are 0');
-  assert.deepEqual(summary.retrievalScopes[0].scope, { projectId: 'p1', workspaceId: 'w1' });
+  assert.deepEqual(summary.retrievalScopes[0].scope, { projectId: 'p1', workspaceId: 'w1', runId: 'prompt-1' });
   assert.equal(summary.byScope[0].scopeKey.includes('"projectId":"p1"'), true);
   assert.equal(bundle.provenance.retrievals.promptContextMetadataAdapted, 1);
   assert.equal(bundle.provenance.retrievals.native, 0);
