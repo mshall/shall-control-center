@@ -13,10 +13,10 @@
 //     source contradiction handling and an end-to-end canonical Verified case;
 //   - negative controls and a git-based pre-fix sensitivity check against the
 //     unfixed 139107d5 source (the W378-G3 fix's parent);
-//   - recorded residual findings W519-F1/F2/F3: malformed/conflicting identity
-//     still leaks as Verified in one manifest path and as Unknown (not
-//     Mismatched) in non-installed roles, and the adapter's small identity
-//     reader drops intra-source conflicts/malformed values before the core.
+//   - W519-F1/F2/F3 residual probes, UPDATED by SW-526 after those Low findings
+//     were fixed: manifest signing conflicts, conflicting non-installed
+//     identities and adapter intra-source conflicts now evaluate Mismatched
+//     (never Verified, never Unknown-only).
 //
 // The synthetic identities are only caller-attested strings. Nothing here runs
 // codesign/notarytool/Gatekeeper or claims a certificate chain is verified.
@@ -932,31 +932,33 @@ test('adapter records packageInfo/packageManifest identity conflicts and attesta
 });
 
 // ---------------------------------------------------------------------------
-// 11a. RECORDED RESIDUAL W519-F1 — manifest identity conflict/malformed ignored.
+// 11a. W519-F1 (FIXED by SW-526) — manifest identity conflict is Mismatched.
 // ---------------------------------------------------------------------------
-test('W519-F1 residual: a conflicting/malformed packageManifest.signing identity is ignored by the pure evaluator and can still be Verified', (t) => {
+test('W519-F1 fixed: a conflicting/malformed packageManifest.signing identity is Mismatched (manifest_signing_mismatch), never Verified', (t) => {
   const manifestSigningCases = [
     ['conflicting team aliases', { ...SIGNED, teamIdentifier: TEAM_A, teamId: TEAM_B, signerId: SIGNER_A }],
     ['conflicting signer aliases', { ...SIGNED, teamIdentifier: TEAM_A, signerId: SIGNER_A, signerID: SIGNER_B }],
     ['non-string teamIdentifier', { ...SIGNED, teamIdentifier: 123, signerId: SIGNER_A }],
   ];
-  let accepted = 0;
+  let mismatched = 0;
   for (const [label, manifestSigning] of manifestSigningCases) {
     const input = provenanceInput();
     input.installed.packageManifest = { sha256: MANIFEST, signing: manifestSigning };
     const report = evaluateReleaseProvenance(input);
-    assert.equal(report.status, 'Verified', label);
-    assert.equal(report.verified, true, label);
-    assert.equal(codes(report, 'identity').includes('manifest_signing_mismatch'), false, label);
-    accepted += 1;
+    assert.equal(report.status, 'Mismatched', label);
+    assert.equal(report.verified, false, label);
+    assert.ok(checkFor(report, 'identity').findings.some(
+      (finding) => finding.code === 'manifest_signing_mismatch' && finding.status === 'Mismatched',
+    ), label);
+    mismatched += 1;
   }
-  t.diagnostic(`W519-F1: ${accepted}/${manifestSigningCases.length} conflicting/malformed manifest identities accepted as Verified`);
+  t.diagnostic(`W519-F1 fixed: ${mismatched}/${manifestSigningCases.length} conflicting/malformed manifest identities are Mismatched, never Verified`);
 });
 
 // ---------------------------------------------------------------------------
-// 11b. RECORDED RESIDUAL W519-F2 — non-installed conflict -> Unknown, not Mismatched.
+// 11b. W519-F2 (FIXED by SW-526) — non-installed conflict -> Mismatched.
 // ---------------------------------------------------------------------------
-test('W519-F2 residual: conflicting/malformed identity on running/tested/available/testReceipt candidate is Unknown, not Mismatched', (t) => {
+test('W519-F2 fixed: conflicting/malformed identity on running/tested/available/testReceipt candidate is Mismatched (signing_claim_inconsistent), not Unknown', (t) => {
   const targets = [
     ['running', (input) => input.running],
     ['tested', (input) => input.tested],
@@ -972,20 +974,24 @@ test('W519-F2 residual: conflicting/malformed identity on running/tested/availab
       const input = provenanceInput();
       target(input).signing = signing;
       const report = evaluateReleaseProvenance(input);
-      assert.equal(report.status, 'Unknown', `${role} ${kind}`);
+      assert.equal(report.status, 'Mismatched', `${role} ${kind}`);
       assert.equal(report.verified, false, `${role} ${kind}`);
-      assert.equal(allCodes(report).includes('signing_claim_inconsistent'), false, `${role} ${kind}`);
+      assert.ok(allCodes(report).includes('signing_claim_inconsistent'), `${role} ${kind}`);
+      assert.ok(checkFor(report, 'identity').findings.some(
+        (finding) => finding.code === 'signing_claim_inconsistent'
+          && finding.status === 'Mismatched' && finding.role === role,
+      ), `${role} ${kind}`);
       assert.ok(allCodes(report).includes('candidate_incomplete')
         || allCodes(report).includes('available_identity_incomplete'), `${role} ${kind}`);
     }
   }
-  t.diagnostic('W519-F2: 8/8 malformed/conflicting non-installed identity claims classified Unknown (never Verified, never Mismatched)');
+  t.diagnostic('W519-F2 fixed: 8/8 malformed/conflicting non-installed identity claims classified Mismatched (never Verified, never Unknown-only)');
 });
 
 // ---------------------------------------------------------------------------
-// 11c. RECORDED RESIDUAL W519-F3 — adapter collapses intra-source conflicts.
+// 11c. W519-F3 (FIXED by SW-526) — adapter preserves intra-source conflicts.
 // ---------------------------------------------------------------------------
-test('W519-F3 residual: adapter first-alias normalization drops intra-source identity conflicts and malformed aliases before the evaluator', (t) => {
+test('W519-F3 fixed: adapter readSigningIdentity preserves intra-source conflicts and malformed aliases; the result stays Mismatched', (t) => {
   const packageConflict = makeRuntimeFixture(t, {
     packageInfo: packageInfoRaw({ teamIdentifier: TEAM_A, teamId: TEAM_B, signerId: SIGNER_A }),
   });
@@ -994,10 +1000,20 @@ test('W519-F3 residual: adapter first-alias normalization drops intra-source ide
     runtimeRoot: packageConflict.dir,
     packageInfoPath: packageConflict.packageInfoPath,
   });
-  assert.equal(packageObserved.packageInfo.teamIdentifier, TEAM_A);
+  assert.equal(Object.hasOwn(packageObserved.packageInfo, 'teamIdentifier'), false);
+  assert.equal(packageObserved.packageInfo.identityInconsistent, true);
+  assert.ok(packageObserved.packageInfo.identityInconsistentFields.includes('teamIdentifier'));
   assert.equal(Object.hasOwn(packageObserved.packageInfo, 'teamId'), false);
   const packageMapped = mapReleaseProvenanceInput(packageObserved, { now: NOW });
-  assert.equal(packageMapped.contradictions.some((entry) => entry.code === 'signing_claim_conflict'), false);
+  assert.ok(packageMapped.contradictions.some(
+    (entry) => entry.code === 'signing_claim_conflict'
+      && entry.field === 'teamIdentifier' && entry.source === 'packageInfo',
+  ));
+  assert.equal(packageMapped.input.installed.signing.inconsistent, true);
+  assert.equal(Object.hasOwn(packageMapped.input.installed.signing, 'teamIdentifier'), false);
+  const packageEvaluated = evaluateReleaseProvenanceFromObservations(packageObserved, { now: NOW });
+  assert.equal(packageEvaluated.status, 'Mismatched');
+  assert.equal(packageEvaluated.verified, false);
 
   const manifestConflict = makeRuntimeFixture(t, {
     packageManifest: packageManifestRaw({
@@ -1014,8 +1030,10 @@ test('W519-F3 residual: adapter first-alias normalization drops intra-source ide
     runtimeRoot: manifestConflict.dir,
     packageManifestPath: manifestConflict.packageManifestPath,
   });
-  assert.equal(manifestObserved.packageManifest.signing.teamIdentifier, TEAM_A);
+  assert.equal(manifestObserved.packageManifest.signing.inconsistent, true);
+  assert.equal(Object.hasOwn(manifestObserved.packageManifest.signing, 'teamIdentifier'), false);
   assert.equal(Object.hasOwn(manifestObserved.packageManifest.signing, 'teamId'), false);
+  assert.equal(evaluateReleaseProvenanceFromObservations(manifestObserved, { now: NOW }).status, 'Mismatched');
 
   const attestationFixture = makeRuntimeFixture(t);
   const attestationObserved = collectReleaseProvenanceObservations({
@@ -1035,17 +1053,19 @@ test('W519-F3 residual: adapter first-alias normalization drops intra-source ide
     },
   });
   const sanitizedSigning = attestationObserved.attestations.available.signing;
-  assert.equal(sanitizedSigning.teamIdentifier, TEAM_A);
+  assert.equal(sanitizedSigning.inconsistent, true);
+  assert.equal(Object.hasOwn(sanitizedSigning, 'teamIdentifier'), false);
   assert.equal(Object.hasOwn(sanitizedSigning, 'teamId'), false);
+  assert.equal(sanitizedSigning.signerId, SIGNER_A);
 
-  // The conflict-bearing raw claim has become a clean TEAM_A signing; using
-  // that sanitized signing in the otherwise complete canonical fixture yields
-  // Verified. This is the leak the adapter-level reader allows.
+  // The conflict-bearing raw claim no longer becomes a clean TEAM_A signing:
+  // using the sanitized signing in the otherwise complete canonical fixture
+  // stays Mismatched and is never Verified.
   const canonical = canonicalObservations();
   canonical.attestations.available.signing = sanitizedSigning;
   const evaluated = evaluateReleaseProvenanceFromObservations(canonical, { now: NOW });
-  assert.equal(evaluated.status, 'Verified');
-  assert.equal(evaluated.verified, true);
+  assert.equal(evaluated.status, 'Mismatched');
+  assert.equal(evaluated.verified, false);
 
   const malformedObserved = collectReleaseProvenanceObservations({
     now: NOW,
@@ -1062,10 +1082,11 @@ test('W519-F3 residual: adapter first-alias normalization drops intra-source ide
       },
     },
   });
+  assert.equal(malformedObserved.attestations.available.signing.inconsistent, true);
   assert.equal(Object.hasOwn(malformedObserved.attestations.available.signing, 'teamIdentifier'), false);
   assert.equal(malformedObserved.attestations.available.signing.signerId, SIGNER_A);
 
-  t.diagnostic('W519-F3: conflicting aliases collapse to the first value (and non-string aliases are dropped) before the pure evaluator can see them');
+  t.diagnostic('W519-F3 fixed: intra-source conflicting/malformed aliases carry the conflict flag through the adapter and evaluate Mismatched');
 });
 
 // ---------------------------------------------------------------------------
