@@ -1,0 +1,3070 @@
+{
+  "schema": "shall.v7.p010.release-ui-nested-forgery-validation.evidence.v1",
+  "id": "v7-p010-release-ui-nested-forgery-validation-2026-12-23",
+  "kind": "v7-p010-release-ui-nested-forgery-independent-validation",
+  "task": "SW-477/P0-10/H05/R05",
+  "worker": "w477-release-forgery-audit",
+  "branch": "swarm/v7-p010-release-ui-nested-forgery-validation",
+  "baseCommit": "b93e035b1aee61d46d9322d8727f34b4bb68caad",
+  "fixCommit": "b6d4f358b8800cb6d0e84a777940b63f817f2f0b",
+  "w468FixParent": "25413db8c6b7c12309c0b7ef49a54181be4e720f",
+  "testedCommit": "b93e035b1aee61d46d9322d8727f34b4bb68caad",
+  "asOf": "2026-12-23T06:20:10.646Z",
+  "timezone": "Asia/Dubai",
+  "node": "v24.15.0",
+  "platform": "darwin/arm64",
+  "envGate": "SHALL_V7_P010_RELEASE_UI_NESTED_FORGERY_VALIDATION=1",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — matrix over the real v3-client.js source + temp runtime + loopback IdP + real headless Chromium; source checkout Unknown/verified:false; not a release qualification",
+  "startedAt": "2026-12-23T06:19:57.150Z",
+  "finishedAt": "2026-12-23T06:20:10.646Z",
+  "ok": true,
+  "browser": {
+    "name": "Chromium",
+    "version": "161.0.8219.4",
+    "headless": true,
+    "via": "playwright-core"
+  },
+  "screenshots": [
+    "w477-p010-release-nested-forgery-idle.png",
+    "w477-p010-release-nested-forgery-desktop-light.png",
+    "w477-p010-release-nested-forgery-mobile-390.png",
+    "w477-p010-release-nested-forgery-forged-rejected.png",
+    "w477-p010-release-nested-forgery-recovered.png"
+  ],
+  "runtime": {
+    "mode": "createApp temp in-memory SQLite through all migrations + fresh temp dataDir + dynamic loopback port + gated loopback test IdP",
+    "port": 52047
+  },
+  "route": {
+    "path": "/api/v1/v7/release/provenance",
+    "method": "GET"
+  },
+  "matrix": {
+    "total": 72,
+    "expectedAccept": 13,
+    "expectedReject": 59,
+    "allPass": true,
+    "failures": [],
+    "byGroup": {
+      "valid-baseline": {
+        "total": 8,
+        "expectedAccept": 8,
+        "expectedReject": 0,
+        "failures": []
+      },
+      "contradiction-cap-valid": {
+        "total": 5,
+        "expectedAccept": 5,
+        "expectedReject": 0,
+        "failures": []
+      },
+      "forged-nested-report": {
+        "total": 10,
+        "expectedAccept": 0,
+        "expectedReject": 10,
+        "failures": []
+      },
+      "check-ok-status": {
+        "total": 8,
+        "expectedAccept": 0,
+        "expectedReject": 8,
+        "failures": []
+      },
+      "report-worst": {
+        "total": 9,
+        "expectedAccept": 0,
+        "expectedReject": 9,
+        "failures": []
+      },
+      "verified-evidence": {
+        "total": 10,
+        "expectedAccept": 0,
+        "expectedReject": 10,
+        "failures": []
+      },
+      "contradiction-cap": {
+        "total": 10,
+        "expectedAccept": 0,
+        "expectedReject": 10,
+        "failures": []
+      },
+      "top-level-verdict": {
+        "total": 12,
+        "expectedAccept": 0,
+        "expectedReject": 12,
+        "failures": []
+      }
+    },
+    "rows": [
+      {
+        "id": "source-checkout-honest-Unknown-false-8-checks",
+        "group": "valid-baseline",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "source-checkout-all-Unknown-consistent",
+        "group": "valid-baseline",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Verified-consistent",
+        "group": "valid-baseline",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Limited-consistent",
+        "group": "valid-baseline",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Unknown-consistent",
+        "group": "valid-baseline",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Mismatched-consistent",
+        "group": "valid-baseline",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Blocked-consistent",
+        "group": "valid-baseline",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Verified-true-all-8-Verified",
+        "group": "valid-baseline",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Verified-report-capped-Mismatched",
+        "group": "contradiction-cap-valid",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Limited-report-capped-Mismatched",
+        "group": "contradiction-cap-valid",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Unknown-report-capped-Mismatched",
+        "group": "contradiction-cap-valid",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Mismatched-report-with-contradiction",
+        "group": "contradiction-cap-valid",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "packaged-Blocked-report-with-contradiction-keeps-Blocked",
+        "group": "contradiction-cap-valid",
+        "expected": "accept",
+        "accepted": true,
+        "pass": true,
+        "errorKind": null,
+        "errorCode": null
+      },
+      {
+        "id": "W454-F1-source-top-Unknown-false-report-Verified-true-all-checks-Verified",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Verified-true-exactCandidateMatch-false",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Verified-true-testReceiptVerified-false",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Verified-verified-false",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Limited-false",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Mismatched-false",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Blocked-false",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Unknown-false-report-Verified-true",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Unknown-false-report-Limited-false",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Unknown-false-report-Blocked-false",
+        "group": "forged-nested-report",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-Unknown-check-ok-true",
+        "group": "check-ok-status",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-Verified-database-check-ok-false",
+        "group": "check-ok-status",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-Limited-check-ok-true",
+        "group": "check-ok-status",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-Mismatched-check-ok-true",
+        "group": "check-ok-status",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-Blocked-check-ok-true",
+        "group": "check-ok-status",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Verified-one-check-ok-false",
+        "group": "check-ok-status",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Blocked-one-check-ok-true",
+        "group": "check-ok-status",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Unknown-all-checks-Verified-ok-true",
+        "group": "check-ok-status",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-all-checks-Verified-report-Unknown",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-all-checks-Verified-report-Limited",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-report-Verified-one-check-Unknown",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-report-Blocked-all-checks-Unknown",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-report-Unknown-one-check-Mismatched",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-report-Limited-one-check-Blocked",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-report-Mismatched-one-check-Blocked",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Unknown-one-check-Mismatched",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-report-Unknown-one-check-Blocked",
+        "group": "report-worst",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Verified-true-exactCandidateMatch-false",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Verified-true-testReceiptVerified-false",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Verified-true-both-flags-false",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-report-verified-true-status-Limited",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-report-verified-true-status-Unknown",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-verified-true-status-Unknown",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-verified-true-status-Limited",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-status-Verified-verified-false-report-Verified-true",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-verified-true-report-verified-false",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-status-Verified-verified-false-and-report-verified-false",
+        "group": "verified-evidence",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "capped-report-top-stays-Verified-true",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "capped-report-top-Mismatched-true",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "capped-report-top-Verified-false",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Verified-no-contradictions-top-Mismatched-false",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Unknown-contradiction-top-left-Unknown-false",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Limited-contradiction-top-left-Limited-false",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-contradiction-top-Mismatched-false",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-no-contradiction-top-Mismatched-false",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Verified-contradiction-top-Blocked-false",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-Limited-contradiction-capped-Mismatched-top-verified-true",
+        "group": "contradiction-cap",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Verified-true-report-Blocked-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Blocked-false-report-Verified-true",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Limited-false-report-Verified-true",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Unknown-false-report-Limited-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Mismatched-false-report-Blocked-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Blocked-false-report-Mismatched-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "packaged-top-Verified-true-report-Unknown-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-top-Verified-true-report-Unknown-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-top-Unknown-true-report-Unknown-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-top-Limited-false-report-Unknown-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-top-Blocked-false-report-Unknown-false",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      },
+      {
+        "id": "source-top-Unknown-false-report-Unknown-true",
+        "group": "top-level-verdict",
+        "expected": "reject",
+        "accepted": false,
+        "pass": true,
+        "errorKind": "invalid",
+        "errorCode": "ui/unexpected-shape"
+      }
+    ]
+  },
+  "preFixSensitivity": {
+    "available": true,
+    "fixCommit": "b6d4f358b8800cb6d0e84a777940b63f817f2f0b",
+    "parent": "25413db8c6b7c12309c0b7ef49a54181be4e720f",
+    "expectedReject": 59,
+    "acceptedByPreFixValidator": 49,
+    "alreadyRejectedByPreFixValidator": 10,
+    "allExpectedRejectRefusedAfterFix": true,
+    "acceptedAfterFix": 0,
+    "samplePreFixAccepted": [
+      "W454-F1-source-top-Unknown-false-report-Verified-true-all-checks-Verified",
+      "source-report-Verified-true-exactCandidateMatch-false",
+      "source-report-Verified-true-testReceiptVerified-false",
+      "source-report-Verified-verified-false",
+      "source-report-Limited-false",
+      "source-report-Mismatched-false",
+      "source-report-Blocked-false",
+      "packaged-top-Unknown-false-report-Verified-true",
+      "packaged-top-Unknown-false-report-Limited-false",
+      "packaged-top-Unknown-false-report-Blocked-false",
+      "source-Unknown-check-ok-true",
+      "source-Verified-database-check-ok-false"
+    ]
+  },
+  "residualObservations": [
+    {
+      "id": "W477-O1",
+      "severity": "low",
+      "status": "open-note",
+      "area": "client payload validation (defense in depth)",
+      "title": "unverified-package with a self-consistent all-Verified report/top-level is accepted by the client shape validator",
+      "detail": "The real adapter always records help_packaging_unverified (a contradiction) for runtimeKind unverified-package, so the real route cannot emit this payload; the validator has no runtimeKind-implied contradiction rule. Requires a dishonest same-origin response. No source change in this validation slice."
+    },
+    {
+      "id": "W477-O2",
+      "severity": "low",
+      "status": "open-note",
+      "area": "client payload validation (defense in depth)",
+      "title": "check count / check id uniqueness are not validated: a packaged Verified/true payload with zero, duplicated, 7 or 9 checks passes",
+      "detail": "The pure evaluator emits 8 checks (9 with a dockPin check); the validator requires only an array. A fully self-consistent fabricated payload is not distinguishable from an honest one by the client; this is the same residual class as any consistent forgery, and is recorded, not fixed."
+    }
+  ],
+  "emulatedResponses": [
+    {
+      "kind": "emulated-forged-nested-report",
+      "how": "Playwright context.route fulfill: real source payload with the nested report flipped to Verified/true + all checks Verified",
+      "why": "W454-F1 fix gate"
+    },
+    {
+      "kind": "emulated-forged-matrix-classes",
+      "how": "Playwright context.route fulfill: check.ok mismatch, report-not-worst, verified-without-exact-match, top-level inconsistency, contradiction-cap violation, top-level source Verified",
+      "why": "validate the whole matrix through the real browser state machine"
+    },
+    {
+      "kind": "emulated-valid-packaged-verified",
+      "how": "Playwright context.route fulfill: a self-consistent packaged Verified/true payload",
+      "why": "control: no over-rejection; not a real packaged candidate"
+    }
+  ],
+  "checks": {
+    "realRoute": {
+      "ownerGet": 200,
+      "nonOwnerGet": 403,
+      "schema": "shall.releaseProvenanceRoute.v1",
+      "runtimeKind": "source-checkout",
+      "status": "Unknown",
+      "verified": false,
+      "reportStatus": "Unknown",
+      "reportVerified": false,
+      "checks": [
+        {
+          "id": "observations",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "identity",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "testReceipt",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "channelIsolation",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "database",
+          "status": "Verified",
+          "ok": true
+        },
+        {
+          "id": "source",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "signing",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "update",
+          "status": "Unknown",
+          "ok": false
+        }
+      ],
+      "remedyCount": 7,
+      "remedyKeys": [
+        "observations:observation_missing",
+        "identity:candidate_incomplete",
+        "testReceipt:test_receipt_missing",
+        "channelIsolation:placement_incomplete",
+        "source:source_state_unknown",
+        "signing:signing_state_unknown",
+        "update:available_missing"
+      ],
+      "missingRecords": [
+        "installed",
+        "available",
+        "tested",
+        "testReceipt"
+      ],
+      "missingRunningFields": [
+        "build",
+        "commit",
+        "channel",
+        "artifactSha256",
+        "packageManifestSha256",
+        "effectiveFlags",
+        "signing"
+      ],
+      "limitationsCount": 10
+    },
+    "zeroRequestsBeforeOwnerClick": {
+      "afterBootSignIn": 0,
+      "afterSettingsOpenV7Load": 0,
+      "afterNav": 0
+    },
+    "idle": {
+      "view": false,
+      "empty": true,
+      "button": true,
+      "buttonLabel": "Check release provenance",
+      "releaseRequests": 0
+    },
+    "firstReadRequest": {
+      "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+      "pathname": "/api/v1/v7/release/provenance",
+      "search": "",
+      "method": "GET",
+      "postData": null,
+      "responseStatus": 200,
+      "delta": 1,
+      "activation": "keyboard-Enter on focused #v3-v7-release-refresh"
+    },
+    "rendered": {
+      "status": "Unknown",
+      "verified": "false",
+      "runtimeKind": "source-checkout",
+      "checkCount": 8,
+      "checkStatuses": {
+        "observations": "Unknown",
+        "identity": "Unknown",
+        "testReceipt": "Unknown",
+        "channelIsolation": "Unknown",
+        "database": "Verified",
+        "source": "Unknown",
+        "signing": "Unknown",
+        "update": "Unknown"
+      },
+      "checkOk": {
+        "observations": "false",
+        "identity": "false",
+        "testReceipt": "false",
+        "channelIsolation": "false",
+        "database": "true",
+        "source": "false",
+        "signing": "false",
+        "update": "false"
+      },
+      "remedyCount": 7,
+      "checkRemedyCount": 7,
+      "missingRecords": [
+        "installed",
+        "available",
+        "tested",
+        "testReceipt"
+      ],
+      "captureEvaluatedMatch": true,
+      "viewButtons": 0,
+      "sectionButtons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "text": "Refresh release provenance",
+          "helpTrigger": null
+        }
+      ],
+      "activeIdAfterLoad": "v3-v7-release-refresh",
+      "verifiedBadgeCount": 1
+    },
+    "accessibility": {
+      "lightContrastPass": true,
+      "darkContrastPass": true,
+      "lightContrastChecked": 195,
+      "darkContrastChecked": 195,
+      "targetsChecked": 9,
+      "targetsUnder24": 0,
+      "mobileTargetsUnder24": 0,
+      "mobileOverflow": false,
+      "rtlOverflow": false,
+      "unresolvedAriaRefs": 0,
+      "namelessControls": 0,
+      "headingLevels": [
+        4,
+        5,
+        5,
+        5
+      ],
+      "detailsCount": 8,
+      "sectionButtons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ]
+    },
+    "forgedFulfilled": [
+      {
+        "id": "W454-F1-forged-nested-report-source-top-Unknown-false",
+        "emulated": true,
+        "responseStatus": 200,
+        "requestDelta": 2,
+        "observed": {
+          "view": false,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorText": "Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.",
+          "hasAlert": true,
+          "status": null,
+          "verified": null,
+          "verifiedBadges": 0,
+          "badgeCount": 0,
+          "checkStatuses": [],
+          "reportKpiText": "",
+          "checksKpiText": "",
+          "stateKpiText": "",
+          "statusKpiText": "",
+          "buttonLabel": "Check release provenance",
+          "activeId": "v3-v7-release-refresh"
+        },
+        "recovered": {
+          "view": true,
+          "rejected": false,
+          "status": "Unknown",
+          "verified": "false",
+          "checkCount": 8,
+          "verifiedBadges": 1
+        }
+      },
+      {
+        "id": "check-ok-status-mismatch-real-source-payload",
+        "emulated": true,
+        "responseStatus": 200,
+        "requestDelta": 2,
+        "observed": {
+          "view": false,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorText": "Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.",
+          "hasAlert": true,
+          "status": null,
+          "verified": null,
+          "verifiedBadges": 0,
+          "badgeCount": 0,
+          "checkStatuses": [],
+          "reportKpiText": "",
+          "checksKpiText": "",
+          "stateKpiText": "",
+          "statusKpiText": "",
+          "buttonLabel": "Check release provenance",
+          "activeId": "v3-v7-release-refresh"
+        },
+        "recovered": {
+          "view": true,
+          "rejected": false,
+          "status": "Unknown",
+          "verified": "false",
+          "checkCount": 8,
+          "verifiedBadges": 1
+        }
+      },
+      {
+        "id": "report-status-not-worst-all-checks-Verified-report-Unknown",
+        "emulated": true,
+        "responseStatus": 200,
+        "requestDelta": 2,
+        "observed": {
+          "view": false,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorText": "Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.",
+          "hasAlert": true,
+          "status": null,
+          "verified": null,
+          "verifiedBadges": 0,
+          "badgeCount": 0,
+          "checkStatuses": [],
+          "reportKpiText": "",
+          "checksKpiText": "",
+          "stateKpiText": "",
+          "statusKpiText": "",
+          "buttonLabel": "Check release provenance",
+          "activeId": "v3-v7-release-refresh"
+        },
+        "recovered": {
+          "view": true,
+          "rejected": false,
+          "status": "Unknown",
+          "verified": "false",
+          "checkCount": 8,
+          "verifiedBadges": 1
+        }
+      },
+      {
+        "id": "verified-true-without-exactCandidateMatch",
+        "emulated": true,
+        "responseStatus": 200,
+        "requestDelta": 2,
+        "observed": {
+          "view": false,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorText": "Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.",
+          "hasAlert": true,
+          "status": null,
+          "verified": null,
+          "verifiedBadges": 0,
+          "badgeCount": 0,
+          "checkStatuses": [],
+          "reportKpiText": "",
+          "checksKpiText": "",
+          "stateKpiText": "",
+          "statusKpiText": "",
+          "buttonLabel": "Check release provenance",
+          "activeId": "v3-v7-release-refresh"
+        },
+        "recovered": {
+          "view": true,
+          "rejected": false,
+          "status": "Unknown",
+          "verified": "false",
+          "checkCount": 8,
+          "verifiedBadges": 1
+        }
+      },
+      {
+        "id": "source-top-level-Verified-true",
+        "emulated": true,
+        "responseStatus": 200,
+        "requestDelta": 2,
+        "observed": {
+          "view": false,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorText": "Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.",
+          "hasAlert": true,
+          "status": null,
+          "verified": null,
+          "verifiedBadges": 0,
+          "badgeCount": 0,
+          "checkStatuses": [],
+          "reportKpiText": "",
+          "checksKpiText": "",
+          "stateKpiText": "",
+          "statusKpiText": "",
+          "buttonLabel": "Check release provenance",
+          "activeId": "v3-v7-release-refresh"
+        },
+        "recovered": {
+          "view": true,
+          "rejected": false,
+          "status": "Unknown",
+          "verified": "false",
+          "checkCount": 8,
+          "verifiedBadges": 1
+        }
+      },
+      {
+        "id": "contradiction-cap-violation-top-stays-Verified-true",
+        "emulated": true,
+        "responseStatus": 200,
+        "requestDelta": 2,
+        "observed": {
+          "view": false,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorText": "Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.",
+          "hasAlert": true,
+          "status": null,
+          "verified": null,
+          "verifiedBadges": 0,
+          "badgeCount": 0,
+          "checkStatuses": [],
+          "reportKpiText": "",
+          "checksKpiText": "",
+          "stateKpiText": "",
+          "statusKpiText": "",
+          "buttonLabel": "Check release provenance",
+          "activeId": "v3-v7-release-refresh"
+        },
+        "recovered": {
+          "view": true,
+          "rejected": false,
+          "status": "Unknown",
+          "verified": "false",
+          "checkCount": 8,
+          "verifiedBadges": 1
+        }
+      }
+    ],
+    "acceptedPackagedControl": {
+      "emulated": true,
+      "view": true,
+      "rejected": false,
+      "errorKind": "",
+      "errorText": "",
+      "hasAlert": false,
+      "status": "Verified",
+      "verified": "true",
+      "verifiedBadges": 10,
+      "badgeCount": 10,
+      "checkStatuses": [
+        {
+          "id": "observations",
+          "status": "Verified",
+          "ok": "true"
+        },
+        {
+          "id": "identity",
+          "status": "Verified",
+          "ok": "true"
+        },
+        {
+          "id": "testReceipt",
+          "status": "Verified",
+          "ok": "true"
+        },
+        {
+          "id": "channelIsolation",
+          "status": "Verified",
+          "ok": "true"
+        },
+        {
+          "id": "database",
+          "status": "Verified",
+          "ok": "true"
+        },
+        {
+          "id": "source",
+          "status": "Verified",
+          "ok": "true"
+        },
+        {
+          "id": "signing",
+          "status": "Verified",
+          "ok": "true"
+        },
+        {
+          "id": "update",
+          "status": "Verified",
+          "ok": "true"
+        }
+      ],
+      "reportKpiText": "Evaluator report status\nVerified\nRaw evaluator report · the top-level status above is authoritative · exactCandidateMatch: true · testReceiptVerified: true",
+      "checksKpiText": "Checks Verified\n8 of 8\nEach check keeps the server status; ok is true only for Verified.",
+      "stateKpiText": "Release qualification\nVerified by server\nNo release is approved, signed or installed from this page.",
+      "statusKpiText": "Release provenance status\nVerified\nAuthoritative server verdict · verified: true",
+      "buttonLabel": "Refresh release provenance",
+      "activeId": "v3-v7-release-refresh"
+    },
+    "releaseRequests": [
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:52047/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      }
+    ],
+    "releaseRequestCount": 15,
+    "allReleaseRequestsExactGetNoQueryNoBody": true,
+    "noV7Writes": true,
+    "nonOwner": {
+      "blocked": true,
+      "blockedText": "Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+      "releaseSection": false,
+      "releaseButton": false,
+      "openAboutLink": true,
+      "aboutEntryLinkClick": {
+        "blocked": true,
+        "releaseSection": false,
+        "releaseButton": false,
+        "heading": false
+      },
+      "releaseRequests": 0,
+      "v7Requests": 0,
+      "v7RequestPaths": []
+    },
+    "noExternalNetwork": true,
+    "noPageErrors": true,
+    "noRequestFailures": true,
+    "noUnexpectedServerOrConsoleErrors": true
+  },
+  "accessibility": {
+    "light": {
+      "missing": false,
+      "theme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "rootDirection": "ltr",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "detailsOpen": {
+      "missing": false,
+      "theme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "rootDirection": "ltr",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 8,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "dark": {
+      "missing": false,
+      "theme": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "rootDirection": "ltr",
+      "rootTextColor": "rgb(241, 233, 220)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "rtlDesktop": {
+      "missing": false,
+      "theme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "rootDirection": "rtl",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "mobile390": {
+      "missing": false,
+      "theme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "rootDirection": "ltr",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 332,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 332,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewScrollWidth": 390,
+        "viewClientWidth": 390,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "methods": {
+      "contrast": "WCAG AA relative luminance over alpha-composited ancestor solid backgrounds; visible direct text nodes in the release section only; large text 3:1 else 4.5:1",
+      "targets": "rendered interactive controls in the release section (button, summary, a[href], inputs, role buttons) measured; 24px WCAG 2.2 AA minimum",
+      "dark": "document.documentElement.dataset.theme=\"dark\" block (computed colour change + contrast)",
+      "rtl": "document.documentElement.dir=\"rtl\" (layout direction proof only; no Arabic translation audit)",
+      "mobile": "viewport 390x844 emulation (no physical device claim)"
+    }
+  },
+  "findings": [
+    {
+      "id": "W477-P1",
+      "status": "pass",
+      "severity": "none",
+      "title": "Independent payload matrix: valid baselines accepted; all forged/inconsistent classes rejected",
+      "detail": "{\"total\":72,\"expectedAccept\":13,\"expectedReject\":59,\"allPass\":true,\"byGroup\":{\"valid-baseline\":{\"total\":8,\"expectedAccept\":8,\"expectedReject\":0,\"failures\":[]},\"contradiction-cap-valid\":{\"total\":5,\"expectedAccept\":5,\"expectedReject\":0,\"failures\":[]},\"forged-nested-report\":{\"total\":10,\"expectedAccept\":0,\"expectedReject\":10,\"failures\":[]},\"check-ok-status\":{\"total\":8,\"expectedAccept\":0,\"expectedReject\":8,\"failures\":[]},\"report-worst\":{\"total\":9,\"expectedAccept\":0,\"expectedReject\":9,\"failures\":[]},\"verified-evidence\":{\"total\":10,\"expectedAccept\":0,\"expectedReject\":10,\"failures\":[]},\"contradiction-cap\":{\"total\":10,\"expectedAccept\":0,\"expectedReject\":10,\"failures\":[]},\"top-level-verdict\":{\"total\":12,\"expectedAccept\":0,\"expectedReject\":12,\"failures\":[]}}}"
+    },
+    {
+      "id": "W477-P2",
+      "status": "pass",
+      "severity": "none",
+      "title": "Pre-fix sensitivity: the pre-W468 validator accepted the same forged rows; the fixed validator rejects them throughout",
+      "detail": "{\"acceptedByPreFixValidator\":49,\"expectedReject\":59,\"acceptedAfterFix\":0,\"sample\":[\"W454-F1-source-top-Unknown-false-report-Verified-true-all-checks-Verified\",\"source-report-Verified-true-exactCandidateMatch-false\",\"source-report-Verified-true-testReceiptVerified-false\",\"source-report-Verified-verified-false\",\"source-report-Limited-false\",\"source-report-Mismatched-false\",\"source-report-Blocked-false\",\"packaged-top-Unknown-false-report-Verified-true\",\"packaged-top-Unknown-false-report-Limited-false\",\"packaged-top-Unknown-false-report-Blocked-false\",\"source-Unknown-check-ok-true\",\"source-Verified-database-check-ok-false\"]}"
+    },
+    {
+      "id": "W477-P3",
+      "status": "pass",
+      "severity": "none",
+      "title": "Real Chromium + temp runtime: zero release requests before owner keyboard activation; exactly one exact GET; real source Unknown/false 8 checks / 7 remedies renders",
+      "detail": "{\"zero\":{\"afterBootSignIn\":0,\"afterSettingsOpenV7Load\":0,\"afterNav\":0},\"firstRead\":{\"url\":\"http://127.0.0.1:52047/api/v1/v7/release/provenance\",\"pathname\":\"/api/v1/v7/release/provenance\",\"search\":\"\",\"method\":\"GET\",\"postData\":null,\"responseStatus\":200,\"delta\":1,\"activation\":\"keyboard-Enter on focused #v3-v7-release-refresh\"},\"rendered\":{\"status\":\"Unknown\",\"verified\":\"false\",\"runtimeKind\":\"source-checkout\",\"checkCount\":8,\"checkStatuses\":{\"observations\":\"Unknown\",\"identity\":\"Unknown\",\"testReceipt\":\"Unknown\",\"channelIsolation\":\"Unknown\",\"database\":\"Verified\",\"source\":\"Unknown\",\"signing\":\"Unknown\",\"update\":\"Unknown\"},\"checkOk\":{\"observations\":\"false\",\"identity\":\"false\",\"testReceipt\":\"false\",\"channelIsolation\":\"false\",\"database\":\"true\",\"source\":\"false\",\"signing\":\"false\",\"update\":\"false\"},\"remedyCount\":7,\"checkRemedyCount\":7,\"missingRecords\":[\"installed\",\"available\",\"tested\",\"testReceipt\"],\"captureEvaluatedMatch\":true,\"viewButtons\":0,\"sectionButtons\":[{\"id\":\"v3-v7-release-refresh\",\"text\":\"Refresh release provenance\",\"helpTrigger\":null}],\"activeIdAfterLoad\":\"v3-v7-release-refresh\",\"verifiedBadgeCount\":1}}"
+    },
+    {
+      "id": "W477-P4",
+      "status": "pass",
+      "severity": "none",
+      "title": "All emulated fulfilled forgeries in Chromium are rejected (invalid alert, 0 badges, no stale text, focus returns); every real read recovers",
+      "detail": "[{\"id\":\"W454-F1-forged-nested-report-source-top-Unknown-false\",\"observed\":{\"view\":false,\"rejected\":true,\"errorKind\":\"invalid\",\"errorText\":\"Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.\",\"hasAlert\":true,\"status\":null,\"verified\":null,\"verifiedBadges\":0,\"badgeCount\":0,\"checkStatuses\":[],\"reportKpiText\":\"\",\"checksKpiText\":\"\",\"stateKpiText\":\"\",\"statusKpiText\":\"\",\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\"},\"recovered\":{\"view\":true,\"rejected\":false,\"status\":\"Unknown\",\"verified\":\"false\",\"checkCount\":8,\"verifiedBadges\":1}},{\"id\":\"check-ok-status-mismatch-real-source-payload\",\"observed\":{\"view\":false,\"rejected\":true,\"errorKind\":\"invalid\",\"errorText\":\"Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.\",\"hasAlert\":true,\"status\":null,\"verified\":null,\"verifiedBadges\":0,\"badgeCount\":0,\"checkStatuses\":[],\"reportKpiText\":\"\",\"checksKpiText\":\"\",\"stateKpiText\":\"\",\"statusKpiText\":\"\",\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\"},\"recovered\":{\"view\":true,\"rejected\":false,\"status\":\"Unknown\",\"verified\":\"false\",\"checkCount\":8,\"verifiedBadges\":1}},{\"id\":\"report-status-not-worst-all-checks-Verified-report-Unknown\",\"observed\":{\"view\":false,\"rejected\":true,\"errorKind\":\"invalid\",\"errorText\":\"Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.\",\"hasAlert\":true,\"status\":null,\"verified\":null,\"verifiedBadges\":0,\"badgeCount\":0,\"checkStatuses\":[],\"reportKpiText\":\"\",\"checksKpiText\":\"\",\"stateKpiText\":\"\",\"statusKpiText\":\"\",\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\"},\"recovered\":{\"view\":true,\"rejected\":false,\"status\":\"Unknown\",\"verified\":\"false\",\"checkCount\":8,\"verifiedBadges\":1}},{\"id\":\"verified-true-without-exactCandidateMatch\",\"observed\":{\"view\":false,\"rejected\":true,\"errorKind\":\"invalid\",\"errorText\":\"Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.\",\"hasAlert\":true,\"status\":null,\"verified\":null,\"verifiedBadges\":0,\"badgeCount\":0,\"checkStatuses\":[],\"reportKpiText\":\"\",\"checksKpiText\":\"\",\"stateKpiText\":\"\",\"statusKpiText\":\"\",\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\"},\"recovered\":{\"view\":true,\"rejected\":false,\"status\":\"Unknown\",\"verified\":\"false\",\"checkCount\":8,\"verifiedBadges\":1}},{\"id\":\"source-top-level-Verified-true\",\"observed\":{\"view\":false,\"rejected\":true,\"errorKind\":\"invalid\",\"errorText\":\"Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.\",\"hasAlert\":true,\"status\":null,\"verified\":null,\"verifiedBadges\":0,\"badgeCount\":0,\"checkStatuses\":[],\"reportKpiText\":\"\",\"checksKpiText\":\"\",\"stateKpiText\":\"\",\"statusKpiText\":\"\",\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\"},\"recovered\":{\"view\":true,\"rejected\":false,\"status\":\"Unknown\",\"verified\":\"false\",\"checkCount\":8,\"verifiedBadges\":1}},{\"id\":\"contradiction-cap-violation-top-stays-Verified-true\",\"observed\":{\"view\":false,\"rejected\":true,\"errorKind\":\"invalid\",\"errorText\":\"Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.\",\"hasAlert\":true,\"status\":null,\"verified\":null,\"verifiedBadges\":0,\"badgeCount\":0,\"checkStatuses\":[],\"reportKpiText\":\"\",\"checksKpiText\":\"\",\"stateKpiText\":\"\",\"statusKpiText\":\"\",\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\"},\"recovered\":{\"view\":true,\"rejected\":false,\"status\":\"Unknown\",\"verified\":\"false\",\"checkCount\":8,\"verifiedBadges\":1}}]"
+    },
+    {
+      "id": "W477-P5",
+      "status": "pass",
+      "severity": "none",
+      "title": "Control: a self-consistent pure packaged Verified/true payload is accepted and painted (no over-rejection); real read restores source Unknown/false",
+      "detail": "{\"emulated\":true,\"view\":true,\"rejected\":false,\"errorKind\":\"\",\"errorText\":\"\",\"hasAlert\":false,\"status\":\"Verified\",\"verified\":\"true\",\"verifiedBadges\":10,\"badgeCount\":10,\"checkStatuses\":[{\"id\":\"observations\",\"status\":\"Verified\",\"ok\":\"true\"},{\"id\":\"identity\",\"status\":\"Verified\",\"ok\":\"true\"},{\"id\":\"testReceipt\",\"status\":\"Verified\",\"ok\":\"true\"},{\"id\":\"channelIsolation\",\"status\":\"Verified\",\"ok\":\"true\"},{\"id\":\"database\",\"status\":\"Verified\",\"ok\":\"true\"},{\"id\":\"source\",\"status\":\"Verified\",\"ok\":\"true\"},{\"id\":\"signing\",\"status\":\"Verified\",\"ok\":\"true\"},{\"id\":\"update\",\"status\":\"Verified\",\"ok\":\"true\"}],\"reportKpiText\":\"Evaluator report status\\nVerified\\nRaw evaluator report · the top-level status above is authoritative · exactCandidateMatch: true · testReceiptVerified: true\",\"checksKpiText\":\"Checks Verified\\n8 of 8\\nEach check keeps the server status; ok is true only for Verified.\",\"stateKpiText\":\"Release qualification\\nVerified by server\\nNo release is approved, signed or installed from this page.\",\"statusKpiText\":\"Release provenance status\\nVerified\\nAuthoritative server verdict · verified: true\",\"buttonLabel\":\"Refresh release provenance\",\"activeId\":\"v3-v7-release-refresh\"}"
+    },
+    {
+      "id": "W477-P6",
+      "status": "pass",
+      "severity": "none",
+      "title": "Real signed-in non-owner: no release section/read control and zero release/V7 requests",
+      "detail": "{\"blocked\":true,\"blockedText\":\"Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry\",\"releaseSection\":false,\"releaseButton\":false,\"openAboutLink\":true,\"aboutEntryLinkClick\":{\"blocked\":true,\"releaseSection\":false,\"releaseButton\":false,\"heading\":false},\"releaseRequests\":0,\"v7Requests\":0,\"v7RequestPaths\":[]}"
+    },
+    {
+      "id": "W477-P7",
+      "status": "pass",
+      "severity": "none",
+      "title": "Prior Release UI flow/a11y unaffected: contrast, names, aria refs, heading order, target sizes, dark/RTL/mobile no overflow",
+      "detail": "{\"lightContrastPass\":true,\"darkContrastPass\":true,\"lightContrastChecked\":195,\"darkContrastChecked\":195,\"targetsChecked\":9,\"targetsUnder24\":0,\"mobileTargetsUnder24\":0,\"mobileOverflow\":false,\"rtlOverflow\":false,\"unresolvedAriaRefs\":0,\"namelessControls\":0,\"headingLevels\":[4,5,5,5],\"detailsCount\":8,\"sectionButtons\":[{\"id\":\"v3-v7-release-refresh\",\"tag\":\"button\",\"type\":\"button\",\"text\":\"Refresh release provenance\",\"ariaLabel\":null,\"helpTrigger\":null,\"ariaDisabled\":null,\"width\":195.9,\"height\":40}]}"
+    },
+    {
+      "id": "W454-F1",
+      "status": "fixed-confirmed",
+      "severity": "none",
+      "title": "W468 nested-report forgery fix independently confirmed: top-level Unknown/false + nested Verified/true is now refused and clears the stale view",
+      "detail": "{\"id\":\"W454-F1-forged-nested-report-source-top-Unknown-false\",\"emulated\":true,\"responseStatus\":200,\"requestDelta\":2,\"observed\":{\"view\":false,\"rejected\":true,\"errorKind\":\"invalid\",\"errorText\":\"Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.\",\"hasAlert\":true,\"status\":null,\"verified\":null,\"verifiedBadges\":0,\"badgeCount\":0,\"checkStatuses\":[],\"reportKpiText\":\"\",\"checksKpiText\":\"\",\"stateKpiText\":\"\",\"statusKpiText\":\"\",\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\"},\"recovered\":{\"view\":true,\"rejected\":false,\"status\":\"Unknown\",\"verified\":\"false\",\"checkCount\":8,\"verifiedBadges\":1}}"
+    },
+    {
+      "id": "W477-O1",
+      "status": "open-low-note",
+      "severity": "low",
+      "title": "Residual boundary: unverified-package + self-consistent Verified/true accepted by the shape validator (real adapter always adds a contradiction)",
+      "detail": "Documented in residualObservations; requires a dishonest same-origin response; no source change."
+    },
+    {
+      "id": "W477-O2",
+      "status": "open-low-note",
+      "severity": "low",
+      "title": "Residual boundary: check count/id uniqueness not validated (zero/duplicate check ids with packaged Verified/true accepted)",
+      "detail": "Documented in residualObservations; same class as any fully self-consistent fabricated payload; no source change."
+    }
+  ],
+  "errors": {
+    "consoleErrors": [
+      {
+        "label": "owner",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "url": "http://127.0.0.1:52047/api/v1/updates/status"
+      },
+      {
+        "label": "nonowner",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:52047/api/v1/auth/migration/status"
+      }
+    ],
+    "pageErrors": [],
+    "serverErrors": [
+      {
+        "label": "owner",
+        "status": 503,
+        "url": "http://127.0.0.1:52047/api/v1/updates/status"
+      },
+      {
+        "label": "nonowner",
+        "status": 403,
+        "url": "http://127.0.0.1:52047/api/v1/auth/migration/status"
+      }
+    ],
+    "requestFailures": [],
+    "externalRequests": [],
+    "origins": [
+      "http://127.0.0.1:52047",
+      "http://127.0.0.1:52049"
+    ],
+    "releaseResponses": [
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      }
+    ],
+    "summary": {
+      "consoleErrorCount": 2,
+      "pageErrorCount": 0,
+      "serverErrorCount": 2,
+      "requestFailureCount": 0,
+      "externalRequestCount": 0,
+      "origins": [
+        "http://127.0.0.1:52047",
+        "http://127.0.0.1:52049"
+      ],
+      "baselineUpdates503": 1,
+      "baselineNonOwnerMigrationStatus403": 1,
+      "toleratedBaselineNote": "owner /api/v1/updates/status 503 is a pre-existing temp-runtime baseline; non-owner GET /api/v1/auth/migration/status 403 migration/owner-required is the documented auth gate. No other error is allowed. The forged release responses are 200 by design.",
+      "toleratedConsole": [
+        {
+          "label": "owner",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "url": "http://127.0.0.1:52047/api/v1/updates/status"
+        },
+        {
+          "label": "nonowner",
+          "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "url": "http://127.0.0.1:52047/api/v1/auth/migration/status"
+        }
+      ]
+    }
+  },
+  "limits": [
+    "Matrix/default tests run in a Node VM over the real v3-client.js source; the live gate uses real headless Chromium over a real temp runtime and loopback IdP.",
+    "The real temp runtime is a source checkout: status Unknown, verified:false. The forged payloads and the pure packaged Verified/true control are explicitly labelled Playwright-fulfilled emulated responses. No real packaged candidate, signature, notarization, installer or release GO exists in this audit.",
+    "Headless Chromium viewport emulation only (1440x900 desktop, 390x844 mobile); no physical phone, native WKWebView, screen-reader certification or Arabic translation audit is claimed. RTL is a layout-direction check.",
+    "Contrast is computed for visible direct text inside the Release Provenance section over alpha-composited solid ancestor backgrounds; text inside closed <details> is not measured. No screenshot pixel audit is claimed.",
+    "No external network, real credential, real installer, codesign/notarytool, owner data or secret is used. The only origins contacted are 127.0.0.1 loopback.",
+    "No source file is changed by this validation; only the new validation test, evidence JSON, handoff doc and optional /tmp screenshots are added.",
+    "The pre-fix sensitivity row reads b6d4f358^:v3-client.js from local git history; skipped gracefully if the history is unavailable.",
+    "The residual boundary observations (W477-O1/O2) are defense-in-depth shape notes requiring a dishonest same-origin response; the authoritative source-checkout verdict stays Unknown/false and no release qualification is implied."
+  ],
+  "status": "INDEPENDENT_FIXTURE_TESTED — PASS (W468 W454-F1 nested-report forgery fix independently confirmed by payload matrix + real Chromium gate); W477-O1/O2 residual low boundary notes; not a release qualification"
+}
