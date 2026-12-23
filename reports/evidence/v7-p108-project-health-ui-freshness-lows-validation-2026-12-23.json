@@ -1,0 +1,432 @@
+{
+  "kind": "v7-p108-project-health-ui-freshness-lows-validation",
+  "task": "SW-541/P1-08/H05/R05",
+  "status": "INDEPENDENT_VALIDATION \u2014 PASS for W524-O1 and W524-O2 (SW-532 fix 45bd57b0) at base 5ff0e8ee; 15/15 new VM/static tests pass; 43/43 pre-fix probes leak on 46310499 and 0/43 on the fixed source; unchanged w478 fixture and 9 real-evaluator scenarios accepted; no source edits",
+  "verdict": "W524-O1 independently verified FIXED: coverage/security freshness is non-null exactly when the dimension carries evidence (coverage.percent is set; security has no security_evidence_missing), the fresh/stale/undated/future observation fields follow the evaluator shape, and CI run current is a strict boolean with only boolean true counted. W524-O2 independently verified FIXED: every stale/undated/future evidence entry is a plain record with exactly the five evaluator fields category/id/observedAt/ageHours/reason in the bucket's allowed category/reason/timestamp/age shape; arbitrary entries (42, {}, arrays, malformed records) are refused and the view uses safe string-only fallbacks with escaping. Two residuals recorded honestly, not fixed: the pre-existing delivery-category undated/future tally over-rejection, and a new Low defense-in-depth observation W541-O1 (CI current is boolean but not tied to latest-per-workflow, so current:false can still hide a stale CI run with a rebalanced tally). The documented browser digest non-recompute and shape-only entry limits remain. Full local-runtime suite exit 1 with 2 failures that are the documented main-branch guard and worktree node_modules environment failures, unrelated to this slice.",
+  "branch": "swarm/v7-p108-project-health-ui-freshness-lows-validation",
+  "worktree": ".worktrees/worker-541-health-lows-audit",
+  "worker": "w541-health-lows-audit",
+  "timeline": "tree-5b69afa374319480",
+  "baseCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+  "fixCommit": "45bd57b015865ea3a9db9f2a1efca4a802f34f82",
+  "fixBaseCommit": "46310499f3951fc0a4348201c060296d07b456ce",
+  "asOf": "2026-12-23T09:55:58Z",
+  "ok": true,
+  "sourceEdits": false,
+  "filesNew": [
+    "apps/local-runtime/test/v10-p108-project-health-ui-freshness-lows-validation.test.js",
+    "docs/implementation/workstreams/v7-p108-project-health-ui-freshness-lows-validation.md",
+    "reports/evidence/v7-p108-project-health-ui-freshness-lows-validation-2026-12-23.json"
+  ],
+  "underTest": {
+    "v3ClientSha256": "6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536",
+    "v3ClientBytes": 2522725,
+    "sw532FreshnessLowsTestSha256": "e0b80c7a74b5b00f212a8b7c5af634ea951dc4ec3650a09f57aa8f19589b52c2",
+    "sw532FreshnessLowsDocSha256": "fd2952971018094d6e9d4c4015b6677d9e3881eace0a5926bcaee8db87341c6f",
+    "thisValidationTestSha256": "02a7ccec7feb0e845b424b5bb6f5aab5b6c427e445eb1a419d605a406524dfac",
+    "thisValidationTestBytes": 56912,
+    "thisValidationDocSha256": "bbea079343690e3b64209875c88263fc771f3ba3fd865655c4bb66317b3d6fc7",
+    "thisValidationDocBytes": 18588,
+    "node": "v24.15.0",
+    "platform": "darwin/arm64"
+  },
+  "method": "This validation test does not import helpers from the SW-532 test or the SW-524 validation test. It loads the REAL Project Health block from apps/local-runtime/src/v3-client.js (and the unfixed 46310499 block via git show) into its own node:vm loader with v7IsRecord/v7ShapeError plus the shipped esc line and tiny render stubs. It uses its own synthetic inputs to the real evaluateProjectHealth evaluator (injected now 2026-12-23T00:00:00.000Z), builds its own response envelope/provenance, extracts the unchanged w478 PH_FIXTURE, and independently recomputes the freshness tally from the dimension observations (current CI runs only, all checks and dependencies, coverage/security only when freshness is non-null) and the freshness state from the finalizeFreshness rule. Mutations are applied to clones of the coherent evaluator reports; rejections must be kind invalid, code ui/unexpected-shape, status 200, message matching 'unexpected payload'. The pre-fix checker receives the same 43 probes.",
+  "checks": {
+    "positiveControls": {
+      "w478FixtureAccepted": true,
+      "w478Fixture": {
+        "status": "unhealthy",
+        "reasonCount": 8,
+        "blockerCount": 1,
+        "unknownCount": 4,
+        "warningCount": 3,
+        "freshEvidenceCount": 2,
+        "freshnessState": "fresh",
+        "viewPaintsFresh2": true
+      },
+      "nineRealEvaluatorScenariosAccepted": true,
+      "scenarioCount": 9,
+      "scenarios": [
+        {
+          "name": "healthy",
+          "status": "healthy",
+          "freshnessState": "fresh",
+          "tally": {
+            "fresh": 5,
+            "stale": 0,
+            "undated": 0,
+            "future": 0
+          }
+        },
+        {
+          "name": "degraded",
+          "status": "degraded",
+          "freshnessState": "fresh",
+          "tally": {
+            "fresh": 5,
+            "stale": 0,
+            "undated": 0,
+            "future": 0
+          }
+        },
+        {
+          "name": "coverage-missing",
+          "status": "unknown",
+          "freshnessState": "fresh",
+          "tally": {
+            "fresh": 4,
+            "stale": 0,
+            "undated": 0,
+            "future": 0
+          }
+        },
+        {
+          "name": "no-evidence",
+          "status": "unknown",
+          "freshnessState": "unknown",
+          "tally": {
+            "fresh": 0,
+            "stale": 0,
+            "undated": 0,
+            "future": 0
+          }
+        },
+        {
+          "name": "stale",
+          "status": "degraded",
+          "freshnessState": "stale",
+          "tally": {
+            "fresh": 4,
+            "stale": 1,
+            "undated": 0,
+            "future": 0
+          }
+        },
+        {
+          "name": "undated",
+          "status": "unknown",
+          "freshnessState": "unknown",
+          "tally": {
+            "fresh": 4,
+            "stale": 0,
+            "undated": 1,
+            "future": 0
+          }
+        },
+        {
+          "name": "future",
+          "status": "unknown",
+          "freshnessState": "stale",
+          "tally": {
+            "fresh": 4,
+            "stale": 0,
+            "undated": 0,
+            "future": 1
+          }
+        },
+        {
+          "name": "mixed-stale-undated",
+          "status": "unhealthy",
+          "freshnessState": "stale",
+          "tally": {
+            "fresh": 3,
+            "stale": 1,
+            "undated": 1,
+            "future": 0
+          }
+        },
+        {
+          "name": "two-ci-runs",
+          "status": "healthy",
+          "freshnessState": "fresh",
+          "tally": {
+            "fresh": 5,
+            "stale": 0,
+            "undated": 0,
+            "future": 0
+          }
+        }
+      ],
+      "twoCiRunsCurrentFlags": [
+        false,
+        true
+      ],
+      "evidenceArraysEqualCounts": true,
+      "summaryMirrorsEqualCounts": true,
+      "everyAcceptedEntryHasExactlyFiveFields": true,
+      "extraEvaluatorEdgeCasesAccepted": [
+        "caller_marked_stale coverage",
+        "caller_marked_stale dependency",
+        "coverage percent 0 is real fresh evidence",
+        "present-but-empty security is undated with security_evidence_undated and no security_evidence_missing",
+        "invalid coverage (percent 150) is percent null + freshness null",
+        "undated security",
+        "future security"
+      ]
+    },
+    "w524O1": {
+      "coverageFreshnessNonNullIffPercentSet": true,
+      "coverageFreshnessRejectionCases": 13,
+      "coverageObservationFieldRejectionCases": 19,
+      "securityFreshnessNonNullIffNoSecurityEvidenceMissing": true,
+      "securityFreshnessRejectionCases": 13,
+      "securityObservationFieldRejectionCases": 15,
+      "ciCurrentStrictBooleanRejectionCases": 8,
+      "totalPayloadLevelRejectionAssertions": 143,
+      "coverageCases": [
+        "original: stale coverage freshness null + stale row/count/summary cleared + state fresh",
+        "stale freshness null with stale counter left",
+        "undated coverage freshness null + undated row/count/summary cleared + state fresh",
+        "future coverage freshness null + future row/count/summary cleared + state fresh",
+        "healthy coverage freshness null with freshEvidenceCount 5->4",
+        "coverage.percent null while freshness still fresh",
+        "coverage evidence removed while dimension still healthy (not honest unknown branch)",
+        "phantom fresh coverage on coverage-missing report (freshEvidenceCount 4->5, state fresh)",
+        "phantom stale coverage on coverage-missing report",
+        "phantom fresh coverage on w478 fixture (freshEvidenceCount 3)",
+        "missing coverage evidence with stale true / observedAt set / ageHours set"
+      ],
+      "securityCases": [
+        "healthy security freshness null (counter left)",
+        "healthy security freshness null with freshEvidenceCount 5->4",
+        "healthy security freshness deleted",
+        "mixed-stale-undated security freshness null + stale row/count/summary cleared + state unknown",
+        "phantom fresh security on no-evidence (freshEvidenceCount 1, state fresh)",
+        "phantom stale security on no-evidence",
+        "missing security evidence with posture passing / criticalFindings 1 / highFindings 1 / secretScan object / stale true / observedAt set / ageHours set"
+      ],
+      "ciCurrentCases": [
+        "string true",
+        "string false",
+        "number 1",
+        "number 0",
+        "null",
+        "object",
+        "array",
+        "deleted"
+      ],
+      "ciOnlyTrueCounts": true
+    },
+    "w524O2": {
+      "staleEntryRejectionCases": 28,
+      "undatedEntryRejectionCases": 23,
+      "futureEntryRejectionCases": 24,
+      "exactFiveFields": [
+        "category",
+        "id",
+        "observedAt",
+        "ageHours",
+        "reason"
+      ],
+      "staleCategoriesAllowed": [
+        "ci",
+        "checks",
+        "dependencies",
+        "coverage",
+        "security"
+      ],
+      "deliveryCategoryRejectedInStale": true,
+      "undatedAndFutureCategoriesAllowed": [
+        "ci",
+        "checks",
+        "dependencies",
+        "coverage",
+        "security",
+        "delivery"
+      ],
+      "staleReasonsAllowed": [
+        "evidence_older_than_policy",
+        "caller_marked_stale"
+      ],
+      "undatedReasonRequired": "timestamp_missing_or_invalid",
+      "futureReasonRequired": "timestamp_in_future",
+      "rejectedPrimitivesAndShapes": [
+        "42",
+        "string",
+        "null",
+        "array",
+        "empty object",
+        "partial forged record",
+        "extra field",
+        "missing field",
+        "invalid category",
+        "numeric category/id",
+        "empty id",
+        "id longer than 160",
+        "wrong reason",
+        "invalid/null observedAt",
+        "null/string/negative/NaN/Infinity ageHours"
+      ],
+      "acceptedShapeBoundaries": [
+        "caller_marked_stale stale reason",
+        "ageHours 0 stale",
+        "160-character id",
+        "all allowed categories per bucket"
+      ],
+      "viewFallback": {
+        "nonRecordPlaceholder": "unrecognized evidence entry",
+        "nonStringCategoryFallback": "evidence",
+        "nonStringIdOmitted": true,
+        "noStringEntryCoercion": true,
+        "noObjectObject": true,
+        "htmlEscaped": true,
+        "realEntriesPainted": true
+      }
+    },
+    "preFixSensitivity": {
+      "preFixCommit": "46310499f3951fc0a4348201c060296d07b456ce",
+      "probes": 43,
+      "preFixLeaks": 43,
+      "fixedLeaks": 0,
+      "preFixAcceptsCoherentW478Baseline": true,
+      "fixedAcceptsCoherentW478Baseline": true,
+      "diagnostic": "pre-fix leaks 43/43; fixed leaks 0/43"
+    },
+    "residuals": {
+      "deliveryCategoryTally": {
+        "status": "OPEN_RESIDUAL \u2014 pre-existing, not caused by SW-532",
+        "evaluatorUndatedDelivery": {
+          "freshnessState": "unknown",
+          "undatedCount": 1,
+          "entryCategory": "delivery",
+          "entryShapeValid": true
+        },
+        "evaluatorFutureDelivery": {
+          "freshnessState": "stale",
+          "futureCount": 1,
+          "entryCategory": "delivery",
+          "entryShapeValid": true
+        },
+        "entryShapeValidatorAcceptsDeliveryEntries": true,
+        "fullReportFixedRejects": true,
+        "fullReportPreFix46310499AlsoRejects": true,
+        "viewRendersDeliveryEntrySafely": true,
+        "cause": "browser tally counts current CI + checks + dependencies + coverage/security only; evaluator finalizeFreshness also adds delivery-category undated/future rows to evidence arrays/counts"
+      },
+      "w541O1": {
+        "status": "OPEN_OBSERVATION \u2014 new Low defense-in-depth residual, not fixed",
+        "summary": "CI current is a strict boolean but not tied to latest-per-workflow; a coherent stale-CI evaluator report is accepted after current:false + stale row/count/summary cleared + state fresh; healthy report with ci.runs=[] and freshEvidenceCount 5->4 also accepted",
+        "evidence": {
+          "staleCiBaseline": {
+            "state": "stale",
+            "staleCount": 1,
+            "reason": "ci_evidence_stale"
+          },
+          "acceptedAfterRelabel": true,
+          "acceptedAfterEmptyRuns": true
+        },
+        "suggestedFollowUp": "derive latest-per-workflow from run timestamps and require exactly one current per workflow; and/or tie current flags to dims.ci.counts.currentRuns/runs.length"
+      },
+      "shapeOnlyLimit": {
+        "status": "documented limit confirmed",
+        "detail": "shape-valid stale entry with category checks and invented id accepted; category/id/observedAt/ageHours are not cross-matched to dimension detail rows and ages are not recomputed"
+      },
+      "digestNonRecompute": "documented unchanged: browser checker does not recompute canonical digest; route recomputes/compares before serving"
+    }
+  },
+  "tests": {
+    "newValidationTest": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "durationMs": 112.711166
+    },
+    "fourFocusedFreshnessCounterFiles": {
+      "tests": 52,
+      "pass": 52,
+      "fail": 0,
+      "skipped": 0
+    },
+    "projectHealthGlob": {
+      "files": 15,
+      "tests": 172,
+      "pass": 170,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "durationMs": 3709.98775
+    },
+    "fullLocalRuntime": {
+      "command": "node --test --test-concurrency=2 test/*.test.js",
+      "exitCode": 1,
+      "tests": 2680,
+      "pass": 2603,
+      "fail": 2,
+      "skipped": 75,
+      "cancelled": 0,
+      "durationMs": 1083468.65125
+    },
+    "allPackageSuites": {
+      "packages": 26,
+      "packageExitZero": 26,
+      "tests": 2110,
+      "pass": 2108,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "summedDurationMs": 33936.9
+    },
+    "fullSuiteFailures": [
+      {
+        "test": "v10-r01-real-source-manifest.test.js \u2014 'committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked'",
+        "cause": "main-generated evidence must be checked on that main branch \u2014 worker branch swarm/v7-p108-project-health-ui-freshness-lows-validation vs main",
+        "classification": "pre-existing main-only guard; documented at SW-532 validation base"
+      },
+      {
+        "test": "v7-p003-egress-consume-once-validation.test.js \u2014 'W518 pre-fix sensitivity (runtime)'",
+        "cause": "main repo node_modules is available for the temp child \u2014 REPO_ROOT/node_modules is not present in a worker worktree",
+        "classification": "pre-existing worktree environment failure; documented at SW-532 validation base"
+      }
+    ],
+    "fullSuiteSideEffectReverted": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten by the updater test; reverted with git checkout -- and not staged",
+    "secretScan": {
+      "status": "passed",
+      "trackedTextFiles": 2053,
+      "findings": 0,
+      "note": "node scripts/secret-scan.mjs after staging the 3 new files; current tree only; exit 0"
+    },
+    "optInLiveChromiumGate": "not run"
+  },
+  "findings": [
+    {
+      "id": "W524-O1",
+      "severity": "Low",
+      "status": "FIXED \u2014 independently verified",
+      "summary": "coverage/security freshness non-null iff evidence; observation field shape; CI current strict boolean and only true counted"
+    },
+    {
+      "id": "W524-O2",
+      "severity": "Low",
+      "status": "FIXED \u2014 independently verified",
+      "summary": "exact five-field evidence-entry shape and enum/timestamp checks; safe string-only view fallback"
+    },
+    {
+      "id": "W541-O1",
+      "severity": "Low (defense-in-depth)",
+      "status": "OPEN_OBSERVATION \u2014 new residual, not fixed in validation-only slice",
+      "summary": "CI current boolean type is not tied to latest-per-workflow; current:false with rebalanced tally can still hide a stale CI run; ci.runs can be emptied"
+    },
+    {
+      "id": "delivery-undated-future-tally",
+      "severity": "Low (over-rejection, pre-existing)",
+      "status": "OPEN_RESIDUAL",
+      "summary": "evaluator delivery-category undated/future rows are shape-valid but the browser tally still rejects the whole report; also present at 46310499, not caused by SW-532"
+    },
+    {
+      "id": "digest-non-recompute",
+      "severity": "Info",
+      "status": "open residual (documented; unchanged)",
+      "summary": "browser checker does not recompute canonical digest; route recomputes and compares"
+    }
+  ],
+  "limits": [
+    "Validation-only: no product source edit; residual findings recorded, not fixed",
+    "Entry validation is shape-only: category/id/observedAt/ageHours are not cross-matched to dimension detail rows and ages/timestamps are not recomputed",
+    "VM/static only: no live Chromium/browser gate was run and no browser proof is claimed",
+    "Fixtures are synthetic: w478 real-shape fixture + real evaluator on synthetic inputs; no real owner data, provider, credential or external network",
+    "Matrices are targeted, not exhaustive fuzzing; route auth and other report validators were out of scope",
+    "W541-O1 is a new adjacent observation, not a re-opening of W524-O1: the stated W524-O1 requirements are met"
+  ]
+}
