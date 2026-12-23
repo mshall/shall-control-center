@@ -132,6 +132,7 @@ import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
 // V7.1 P0-10 G1 (SW-428) — owner-only read-only release provenance route.
 import { registerReleaseProvenanceRoute as registerReleaseRoute } from './releaseRoute.js';
 import { registerV7ContextQualityRoute } from './v7ContextQualityWiring.js'; // V7.1 P1-08 read-only owner route
+import { authorizeProjectHealthGate, registerV7ProjectHealthRoute } from './v7ProjectHealthWiring.js'; // V7.1 P1-08 SW-445 project read
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -3547,13 +3548,13 @@ export function createApp({
       }
       return null;
     }
-
+    const v7HealthGate = authorizeProjectHealthGate(c, ctx, authzRequire);
+    if (v7HealthGate !== undefined) return v7HealthGate;
     // Everything not explicitly wired above keeps legacy behaviour ONLY for the
     // DB instance owner account. Other signed-in accounts fail closed instead
     // of silently executing handlers that still reference bootstrap.owner.
     if (authIsInstanceOwner(ctx)) return null;
-    return authGateDeny(c, 403, 'authz/route-not-wired',
-      'this route is restricted to the instance owner until per-principal authorization is wired');
+    return authGateDeny(c, 403, 'authz/route-not-wired', 'this route is restricted to the instance owner until per-principal authorization is wired');
   };
 
   // --- Explicit project scope (P0-009) ---------------------------------------
@@ -8428,6 +8429,7 @@ export function createApp({
   });
   // V7.1 P1-08 owner-only read-only Context Quality (central gate + handler both recheck owner).
   registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner });
+  registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
 
   // ---- V7.1 P0-11 egress runtime owner routes ------------------------------
   // Strictly instance-owner-only. The central auth gate already returns 401
@@ -10056,7 +10058,6 @@ export function createApp({
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/lease', v7IntPost((runId, body, actor) => v7Integration.lease(runId, body, { actor }))); app.post('/api/v1/v7/lifecycle/runs/:runId/integration/release-resources', v7IntPost((runId, body, actor) => v7Integration.releaseResources(runId, body, { actor })));
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/requeue', v7IntPost((runId, body, actor) => v7Integration.requeue(runId, body, { actor })));
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/reject', v7IntPost((runId, body, actor) => v7Integration.reject(runId, body, { actor })));
-
 
   // V7.1 P0-02 — prompt queue orchestration lives in promptQueueOperations.js
   // (no SQL/HTTP), SQL in promptQueueRepository.js and response shaping in
