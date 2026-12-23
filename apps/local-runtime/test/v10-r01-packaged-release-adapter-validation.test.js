@@ -307,6 +307,7 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
     driver: null,
     cleanPackage: null,
     tamper: null,
+    missingFactsControl: null,
     repoCheckout: null,
     readOnly: null,
     network: null,
@@ -392,15 +393,20 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
     const head = git(['rev-parse', 'HEAD']);
     const branch = git(['branch', '--show-current']);
     const trackedDirtyStart = git(['status', '--porcelain', '--untracked-files=no']);
+    const headSha = head.status === 0 ? head.stdout.trim() : '';
+    const baseIsAncestor = git(['merge-base', '--is-ancestor', BASE_COMMIT, 'HEAD']).status === 0;
     evidence.repository = {
       worktreeVerified: path.basename(REPO_ROOT) === 'worker-415-release-adapter-validation',
-      headAtStart: head.stdout.trim(),
+      headAtStart: headSha,
       branchAtStart: branch.stdout.trim(),
       baseCommit: BASE_COMMIT,
+      baseIsAncestor,
       trackedDirtyAtStart: trackedDirtyStart.stdout.trim().length > 0,
     };
-    evaluate('repository', 'worktree is the assigned branch at base d064e956 with no tracked modifications',
-      head.status === 0 && head.stdout.trim() === BASE_COMMIT
+    evaluate('repository', 'worktree is the assigned branch (base d064e956 is an ancestor) with no tracked modifications',
+      head.status === 0
+        && /^[0-9a-f]{40}$/.test(headSha)
+        && baseIsAncestor
         && branch.stdout.trim() === BRANCH
         && trackedDirtyStart.stdout.trim().length === 0,
       evidence.repository);
@@ -546,7 +552,7 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
         && manifest.build === EXPECTED_BUILD
         && manifest.stagingOnly === true
         && manifest.source?.trackedDirty === false
-        && manifest.source?.commit === BASE_COMMIT
+        && manifest.source?.commit === headSha
         && manifest.source?.branch === BRANCH,
       { channel: manifest.channel, appName: manifest.appName, build: manifest.build, source: manifest.source });
     evaluate('package',
@@ -679,6 +685,10 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
     const packageInfoTamper = JSON.parse(packageInfoText);
     packageInfoTamper.version = '9.9.9';
     writeFileSync(packageInfoTamperPath, `${JSON.stringify(packageInfoTamper, null, 2)}\n`);
+    // Deliberately absent metadata paths: a real packaged runtime + real help
+    // payload + real health, but no package-info/manifest observations at all.
+    const absentPackageInfoPath = path.join(tamperDir, 'absent-package-info.json');
+    const absentPackageManifestPath = path.join(tamperDir, 'absent-package-manifest.json');
 
     const now = new Date().toISOString();
     const policy = { channelPlan: { development: { port } } };
@@ -716,6 +726,15 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
         runtimeRoot,
         packageInfoPath: packageInfoTamperPath,
         packageManifestPath: manifestPath,
+        health,
+        executablePath,
+        policy,
+      },
+      {
+        name: 'packaged-without-package-metadata',
+        runtimeRoot,
+        packageInfoPath: absentPackageInfoPath,
+        packageManifestPath: absentPackageManifestPath,
         health,
         executablePath,
         policy,
@@ -769,12 +788,14 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
     const helpTampered = driverResult.results['help-metadata-tampered'];
     const versionTampered = driverResult.results['runtime-package-json-version-tampered'];
     const packageInfoTampered = driverResult.results['package-info-version-tampered'];
+    const noMeta = driverResult.results['packaged-without-package-metadata'];
     evidence.cleanPackage = scrubValue(clean);
     evidence.tamper = {
       helpMetadata: { originalExportDigest, tamperedExportDigest: '0'.repeat(64), result: scrubValue(helpTampered) },
       runtimePackageJsonVersion: { tamperedVersion: '9.9.9', result: scrubValue(versionTampered) },
       packageInfoVersion: { tamperedVersion: '9.9.9', result: scrubValue(packageInfoTampered) },
     };
+    evidence.missingFactsControl = scrubValue(noMeta);
 
     // ---- 6. Clean-package expectations ------------------------------------
     evaluate('clean-package', 'runtimeKind is packaged and help is packaged=true / verified with no problems',
@@ -966,6 +987,44 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
         status: packageInfoTampered.status,
         verified: packageInfoTampered.verified,
       });
+
+    // ---- 7b. Missing package metadata stays missing (no invented facts) ---
+    evaluate('missing-facts',
+      'real packaged runtime without package-info/manifest: build/commit/channel/artifact/signing/test receipt stay missing (installed absent)',
+      noMeta.observations.runtimeKind === 'packaged'
+        && noMeta.observations.help.packaged === true
+        && noMeta.observations.packageInfo === null
+        && noMeta.observations.packageManifest === null
+        && noMeta.observations.packageManifestSha256 === null
+        && noMeta.observations.artifact.sha256 === null
+        && noMeta.observations.artifact.manifestDmgSha256 === null
+        && noMeta.mapped.input.installed === undefined
+        && ['build', 'commit', 'channel', 'artifactSha256', 'packageManifestSha256', 'databaseMigrationVersion', 'effectiveFlags', 'signing']
+          .every((field) => (noMeta.mapped.missing.fields.running ?? []).includes(field))
+        && ['installed', 'available', 'tested', 'testReceipt'].every((role) => noMeta.mapped.missing.records.includes(role))
+        && noMeta.mapped.input.testReceipt === undefined
+        && noMeta.mapped.input.available === undefined
+        && noMeta.mapped.input.tested === undefined
+        && noMeta.mapped.contradictions.length === 0,
+      {
+        runtimeKind: noMeta.observations.runtimeKind,
+        helpPackaged: noMeta.observations.help.packaged,
+        versionFacts: noMeta.versionFacts,
+        missing: noMeta.mapped.missing,
+        contradictions: noMeta.mapped.contradictions,
+        inputKeys: Object.keys(noMeta.mapped.input),
+      });
+    evaluate('missing-facts',
+      'the missing-metadata packaged case is Unknown / verified=false and has no version_disagreement',
+      noMeta.versionFacts.packageJson === EXPECTED_VERSION
+        && noMeta.versionFacts.cli === EXPECTED_VERSION
+        && noMeta.versionFacts.health === EXPECTED_VERSION
+        && noMeta.versionFacts.packageInfo === null
+        && noMeta.versionFacts.packageManifest === null
+        && noMeta.mapped.contradictions.every((entry) => entry.code !== 'version_disagreement')
+        && noMeta.status === 'Unknown'
+        && noMeta.verified === false,
+      { versionFacts: noMeta.versionFacts, status: noMeta.status, verified: noMeta.verified });
 
     // ---- 8. Repo-checkout observer (source-checkout / Unknown) -----------
     const repoNow = new Date().toISOString();
