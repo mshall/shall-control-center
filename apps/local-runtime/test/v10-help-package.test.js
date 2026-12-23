@@ -406,7 +406,9 @@ test('V10 packaged help verification detects bundle, static, source, metadata an
 
 test('V10 Windows staging adds the validated help payload and manifest hashes verify it', (t) => {
   const base = makeTemp(t, 'shall-help-windows-stage-');
-  const plan = windowsChannelPlan('stable', { version: '3.1.0' });
+  const runtimeVersion = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).version;
+  const plan = windowsChannelPlan('stable');
+  assert.equal(plan.version, runtimeVersion);
   const pe = syntheticPeX64();
   const license = Buffer.from('synthetic test license fixture\n');
   const peInfo = inspectPeX64(pe);
@@ -459,6 +461,14 @@ test('V10 Windows staging adds the validated help payload and manifest hashes ve
   const manifest = writePackageManifest(staged.root, {
     plan, node: node.info, icon: staged.icon, templateHashes: staged.templateHashes, repoRoot: REPO,
   });
+  assert.equal(manifest.version, runtimeVersion);
+  assert.equal(JSON.parse(readFileSync(join(staged.runtimeRoot, 'package.json'), 'utf8')).version, runtimeVersion);
+  assert.equal(JSON.parse(readFileSync(join(staged.root, 'windows-channel.json'), 'utf8')).version, runtimeVersion);
+  assert.deepEqual(
+    manifest.help,
+    JSON.parse(readFileSync(join(staged.runtimeRoot, 'help', 'help-package.json'), 'utf8')),
+    'manifest.help must be the exact on-disk help metadata (help content versions are not the app version)',
+  );
   assert.equal(manifest.help.schema, HELP_PACKAGE_SCHEMA);
   assert.equal(manifest.help.bundle.exportDigest, staged.help.bundle.exportDigest);
   assert.equal(manifest.help.review.reviewed, false);

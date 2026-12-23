@@ -35,7 +35,9 @@ Options:
                                   Default: a fresh temp directory (mktemp -d).
   --port <1..65535>               Preferred loopback port baked into the profile.
                                   Default: stable 3995, development 3996.
-  --version <x.y.z>               CFBundleShortVersionString (default 3.1.0).
+  --version <x.y.z>               Package version override. Must match the runtime
+                                  source version (default: derived from package.json,
+                                  scripts/shall.mjs VERSION and the runtime health version).
   --build <integer>               CFBundleVersion (default 301).
   --node <path>                   Node >=22.5 binary to bundle (default: node on PATH).
   --no-dmg                        Assemble and validate the staging .app only.
@@ -61,7 +63,8 @@ die() {
 CHANNEL="stable"
 OUTPUT_DIR=""
 PORT=""
-VERSION="3.1.0"
+VERSION=""
+VERSION_SET=0
 BUILD="301"
 NODE_BIN=""
 MAKE_DMG=1
@@ -84,8 +87,8 @@ while [ "$#" -gt 0 ]; do
     --port=*) PORT="${1#--port=}"; shift ;;
     --version)
       [ "$#" -ge 2 ] || die "--version needs a value"
-      VERSION="$2"; shift 2 ;;
-    --version=*) VERSION="${1#--version=}"; shift ;;
+      VERSION="$2"; VERSION_SET=1; shift 2 ;;
+    --version=*) VERSION="${1#--version=}"; VERSION_SET=1; shift ;;
     --build)
       [ "$#" -ge 2 ] || die "--build needs a value"
       BUILD="$2"; shift 2 ;;
@@ -107,6 +110,9 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 [ "$#" -eq 0 ] || die "unexpected argument: $1 (see --help)"
+if [ "$VERSION_SET" = "1" ] && [ -z "$VERSION" ]; then
+  die "--version needs a non-empty value"
+fi
 
 if ! command -v node >/dev/null 2>&1; then
   die "node was not found on PATH (build-time tool; the packaged app bundles its own runtime)"
@@ -135,7 +141,8 @@ else
 fi
 [ -x "$NODE_BIN" ] || die "--node is not an executable file: $NODE_BIN"
 
-PLAN_ARGS=(plan --channel "$CHANNEL" --version "$VERSION" --build "$BUILD")
+PLAN_ARGS=(plan --channel "$CHANNEL" --build "$BUILD")
+if [ "$VERSION_SET" = "1" ]; then PLAN_ARGS+=(--version "$VERSION"); fi
 if [ -n "$PORT" ]; then PLAN_ARGS+=(--port "$PORT"); fi
 plan_field() { "$BUILD_NODE" "$HELPER" "${PLAN_ARGS[@]}" --field "$1"; }
 
@@ -203,7 +210,8 @@ BUILT_APP="$WORK_DIR/host-build/Shall Control Center.app"
 
 # --- 2. assemble the channel .app (runtime, node, launcher, metadata) --------
 printf '==> Assembling staging app: %s\n' "$APP_DIR" >&2
-ASSEMBLE_ARGS=(assemble-app --channel "$CHANNEL" --built-app "$BUILT_APP" --app "$APP_DIR" --node "$NODE_BIN" --version "$VERSION" --build "$BUILD" --work-root "$WORK_DIR")
+ASSEMBLE_ARGS=(assemble-app --channel "$CHANNEL" --built-app "$BUILT_APP" --app "$APP_DIR" --node "$NODE_BIN" --build "$BUILD" --work-root "$WORK_DIR")
+if [ "$VERSION_SET" = "1" ]; then ASSEMBLE_ARGS+=(--version "$VERSION"); fi
 if [ -n "$PORT" ]; then ASSEMBLE_ARGS+=(--port "$PORT"); fi
 APP_SUMMARY="$("$BUILD_NODE" "$HELPER" "${ASSEMBLE_ARGS[@]}")"
 
@@ -240,7 +248,8 @@ fi
 
 # --- 4. manifest: every file size + sha256, DMG hash and verification results --
 printf '==> Writing manifest + validation ...\n' >&2
-FINAL_ARGS=(finalize --output-dir "$OUTPUT_DIR" --app "$APP_DIR" --channel "$CHANNEL" --version "$VERSION" --build "$BUILD")
+FINAL_ARGS=(finalize --output-dir "$OUTPUT_DIR" --app "$APP_DIR" --channel "$CHANNEL" --build "$BUILD")
+if [ "$VERSION_SET" = "1" ]; then FINAL_ARGS+=(--version "$VERSION"); fi
 if [ -n "$PORT" ]; then FINAL_ARGS+=(--port "$PORT"); fi
 if [ "$MAKE_DMG" -eq 1 ]; then FINAL_ARGS+=(--dmg "$DMG_PATH" --dmg-mount-verified); fi
 FINAL_SUMMARY="$("$BUILD_NODE" "$HELPER" "${FINAL_ARGS[@]}")"

@@ -33,7 +33,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { channelPlan, copyRuntimePayload } from './v64-package-helpers.mjs';
+import { channelPlan, copyRuntimePayload, runtimeSourceVersion } from './v64-package-helpers.mjs';
 import { buildHelpPayloadInto, verifyHelpPayloadDirectory, verifyHelpPayloadFiles } from './build-help-bundle.mjs';
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -88,10 +88,17 @@ export function sha256File(filePath) {
 }
 
 function repoVersion() {
+  // Same source of truth as the macOS packager: package.json, the CLI VERSION
+  // and the runtime health literal must agree, otherwise throw instead of
+  // writing a manifest whose version differs from the bundled runtime.
+  return runtimeVersionAt(REPO_ROOT);
+}
+
+function runtimeVersionAt(repoRoot) {
   try {
-    return String(JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).version || '0.1.0');
-  } catch {
-    return '0.1.0';
+    return runtimeSourceVersion(repoRoot);
+  } catch (error) {
+    fail(error?.message || String(error));
   }
 }
 
@@ -563,6 +570,10 @@ function copyTemplate(templateDir, relativePath, destination) {
  * the packaging/windows templates. Returns paths and input hashes for the manifest.
  */
 export function stageWindowsPackage({ plan, stagingRoot, node, repoRoot = REPO_ROOT, log = () => {} }) {
+  const runtimeVersion = runtimeVersionAt(repoRoot);
+  if (plan.version !== runtimeVersion) {
+    fail(`Windows package version "${plan.version}" does not match runtime source version "${runtimeVersion}" (refusing mismatched package metadata)`);
+  }
   const templateDir = join(repoRoot, TEMPLATE_DIR_RELATIVE);
   for (const name of ['launch.ps1', 'stop.ps1', 'launcher-host.mjs', 'launch.cmd', 'stop.cmd', 'README.md']) {
     if (!existsSync(join(templateDir, name))) fail(`packaging template is missing: ${TEMPLATE_DIR_RELATIVE}/${name}`);
@@ -730,6 +741,22 @@ function fileTable(root) {
  */
 export function writePackageManifest(root, { plan, node, icon, templateHashes = null, repoRoot = REPO_ROOT }) {
   const files = fileTable(root);
+  const runtimeVersion = runtimeVersionAt(repoRoot);
+  if (plan.version !== runtimeVersion) {
+    fail(`package manifest version "${plan.version}" does not match runtime source version "${runtimeVersion}" (refusing mismatched package metadata)`);
+  }
+  const stagedPackagePath = join(root, 'app', 'package.json');
+  if (existsSync(stagedPackagePath)) {
+    let stagedVersion = null;
+    try {
+      stagedVersion = JSON.parse(readFileSync(stagedPackagePath, 'utf8')).version;
+    } catch (error) {
+      fail(`staged runtime app/package.json is not valid JSON: ${error?.message || error}`);
+    }
+    if (stagedVersion !== plan.version) {
+      fail(`staged runtime app/package.json version "${stagedVersion}" does not match the packaging version "${plan.version}"`);
+    }
+  }
   const helpVerification = verifyHelpPayloadDirectory(join(root, 'app'));
   if (!helpVerification.ok) {
     fail(`help payload verification failed while writing the manifest:\n- ${helpVerification.problems.slice(0, 30).join('\n- ')}`);
@@ -934,6 +961,14 @@ export function verifyPackageContents({ files, manifest }) {
       if (channelInfo.icon !== plan.iconFile) problems.push('windows-channel.json icon mismatch');
     } catch (error) {
       problems.push(`windows-channel.json is not valid JSON: ${error.message}`);
+    }
+  }
+  if (files.has('app/package.json')) {
+    try {
+      const runtimePackage = JSON.parse(text('app/package.json'));
+      if (runtimePackage.version !== plan.version) problems.push(`app/package.json version ${runtimePackage.version} does not match manifest version ${plan.version}`);
+    } catch (error) {
+      problems.push(`app/package.json is not valid JSON: ${error.message}`);
     }
   }
 
