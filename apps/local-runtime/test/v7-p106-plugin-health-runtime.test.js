@@ -3,8 +3,9 @@
 // Scope: validation only. This file, its handoff doc and its evidence JSON are
 // the ONLY new files; no source, route, UI, migration or existing test is edited.
 // SW-399 update: the F1 assertion block alone was flipped to expect the fix in
-// packages/shall-plugins/src/connection-lifecycle.js (SW-382-F1 is now fixed);
-// F2 remains open and out of scope for SW-399.
+// packages/shall-plugins/src/connection-lifecycle.js (SW-382-F1 is now fixed).
+// SW-424 update: the F2 assertion block alone was flipped to expect the fix in
+// apps/local-runtime/src/v3-client.js (SW-382-F2 is now fixed).
 //
 // It boots its own temp runtime with a temp SQLite DB, a temp dataDir and a
 // loopback IdP (signed-in owner + signed-in non-owner), then reads the REAL
@@ -1644,13 +1645,13 @@ test('SW-382-F1 / SW-399 regression (credential redaction): a token-shaped OAuth
 });
 
 // ===========================================================================
-// FINDING F2 — the real client's Authentication Expired check omits the
-// credentialExpiresAt timestamp and the revoked markers that the canonical
-// evaluator honours. A runtime Connected record whose credential has already
-// expired is therefore "Authentication Expired" in the core but "Verified" in
-// the real Health Center client.
+// FINDING F2 — FIXED by SW-424: the real v3-client Health Center now derives
+// the chosen connection with the canonical expiry/revoked/reauth rules. A
+// runtime Connected record with a past credentialExpiresAt and revoked-marker
+// variants report "Authentication Expired" in both the canonical evaluator and
+// the real client (never Verified).
 // ===========================================================================
-test('SW-382/P1-06 FINDING F2 (open, credential validity): canonical evaluator reports Authentication Expired for a runtime Connected record with a past credentialExpiresAt and for revoked markers, while the real v3-client Health Center still reports Verified', async () => {
+test('SW-382/P1-06 FINDING F2 (fixed by SW-424): canonical evaluator and the real v3-client Health Center both report Authentication Expired for a past credentialExpiresAt and for revoked markers', async () => {
   const verify = fixtureVerify();
   verify.github = async ({ flow }) => ({
     identity: { subject: 'w382-p106-github-subject', displayName: 'W382 P106 GitHub Owner', username: 'w382-p106-github' },
@@ -1683,8 +1684,15 @@ test('SW-382/P1-06 FINDING F2 (open, credential validity): canonical evaluator r
 
     const expiredUi = createUiHarness(surface, { workspaceId: surface.workspaceId, isInstanceOwner: true });
     const expiredModel = await expiredUi.openHealthCenter();
-    // OBSERVED DEFECT: the real client ignores credentialExpiresAt while status is Connected.
-    assert.equal(expiredModel.rows.find((r) => r.id === 'github').state, 'verified', 'client still reports the expired credential as Verified');
+    // FIXED by SW-424: the real client uses the canonical derivation, so the
+    // past credentialExpiresAt is Authentication Expired, never Verified.
+    const expiredUiRow = expiredModel.rows.find((r) => r.id === 'github');
+    assert.equal(expiredUiRow.state, 'expired', 'client now reports the expired credential as Authentication Expired');
+    assert.equal(expiredUiRow.stateLabel, 'Authentication Expired');
+    assert.equal(expiredUiRow.connectionState?.state, 'expired');
+    assert.equal(expiredUiRow.connectionState?.reason, 'credential_expired');
+    assert.equal(expiredUiRow.verification.live, false, 'expired is never live verified');
+    assert.equal(expiredModel.liveVerifiedCount, 5, 'an expired credential does not change the retained 5/40 catalog live receipts');
 
     // Revoked markers recognised by the canonical evaluator (same real record shape).
     const variants = {
@@ -1701,8 +1709,12 @@ test('SW-382/P1-06 FINDING F2 (open, credential validity): canonical evaluator r
       assert.equal(coreRow.state, 'expired', `canonical evaluator honours revoked marker ${name}`);
       const ui = createUiHarness({ ...surface, connections }, { workspaceId: surface.workspaceId, isInstanceOwner: true });
       const model = await ui.openHealthCenter();
-      assert.equal(model.rows.find((r) => r.id === 'github').state, 'verified', `real client ignores revoked marker ${name}`);
-      variantObserved[name] = { coreState: coreRow.state, coreReason: coreRow.reason, uiState: model.rows.find((r) => r.id === 'github').state };
+      const uiRow = model.rows.find((r) => r.id === 'github');
+      assert.equal(uiRow.state, 'expired', `real client honours revoked marker ${name} (never Verified)`);
+      assert.equal(uiRow.connectionState?.state, 'revoked', `canonical revoked state exposed for ${name}`);
+      assert.equal(uiRow.connectionState?.label, 'Access Revoked', `honest canonical label for ${name}`);
+      assert.equal(model.liveVerifiedCount, 5, `revoked marker ${name} does not change the 5/40 live receipts`);
+      variantObserved[name] = { coreState: coreRow.state, coreReason: coreRow.reason, uiState: uiRow.state, uiConnectionState: uiRow.connectionState?.state, uiLabel: uiRow.connectionState?.label };
     }
     assert.equal(expiredRow.liveVerification.verified, false);
     assert.equal(expiredReport.summary.liveVerifiedCount, 5);
@@ -1710,17 +1722,18 @@ test('SW-382/P1-06 FINDING F2 (open, credential validity): canonical evaluator r
     EVIDENCE.observations.credentialValidityDivergence = {
       runtimeRecord: { status: gh.status, credentialExpiresAt: gh.credentialExpiresAt, expiryInPast: true },
       canonical: { state: expiredRow.state, reason: expiredRow.reason },
-      ui: { state: expiredModel.rows.find((r) => r.id === 'github').state },
+      ui: { state: expiredUiRow.state, stateLabel: expiredUiRow.stateLabel, connectionState: expiredUiRow.connectionState?.state, reason: expiredUiRow.connectionState?.reason },
       revokedVariants: variantObserved,
+      fixedBy: 'SW-424 — v3-client derives the chosen connection with the canonical state contract',
     };
     EVIDENCE.findings.push({
       id: 'SW-382-F2',
       severity: 'medium',
-      title: 'Health Center UI ignores credentialExpiresAt and revoked markers that the canonical evaluator maps to Authentication Expired',
-      evidence: 'A runtime-produced Connected GitHub record with credentials.expiresIn:0 -> credentialExpiresAt already in the past is state=expired (reason credential_expired) in evaluatePluginHealth with an explicit now, but state=verified in the real v3-client Health Center VM. Cloned real-shape records with credentialState:revoked, errorCode:credential_revoked or revoked:true are also expired in the core and verified in the UI. pluginHealthConnectionExpired() checks only status Reconnect required, needsReconnect, credentialState expired/missing/removed and four error codes; it ignores credentialExpiresAt and the revoked markers.',
-      impact: 'After a credential TTL elapses while the lifecycle has not yet refreshed/marked Reconnect required, the Health Center can show a green Verified state for an expired credential. Revoked records (not currently emitted by the runtime lifecycle but supported by the canonical evaluator and persisted hydration) would also be shown Verified.',
-      remedy: 'Use one shared state derivation (wire the canonical evaluatePluginHealth output into Health Center) or add credentialExpiresAt <= now (with injected clock) and revoked/credential_revoked checks to pluginHealthConnectionExpired. Decide explicitly whether a timestamp-past Connected record is Authentication Expired.',
-      status: 'OPEN — validation-only task, no source edited',
+      title: 'FIXED by SW-424 — Health Center UI now honours credentialExpiresAt and revoked markers via the canonical connection state',
+      evidence: 'After SW-424: a runtime-produced Connected GitHub record with credentialExpiresAt in the past is state=expired (reason credential_expired) in evaluatePluginHealth and now state=expired (connectionState.state=expired, stateLabel Authentication Expired) in the real v3-client Health Center VM. Cloned revoked-marker records (credentialState:revoked, errorCode:credential_revoked, revoked:true) are expired in the core and now expired in the UI with connectionState.state=revoked / label Access Revoked. Retained catalog live receipts stay 5/40 in all cases.',
+      impact: 'Before the fix, after a credential TTL elapsed while the lifecycle had not yet refreshed/marked Reconnect required, the Health Center could show a green Verified state for an expired credential.',
+      remedy: 'Fixed by SW-424 in apps/local-runtime/src/v3-client.js: derivePluginHealthRow now uses the canonical connection-state rules (expiry inclusive boundary, revoked, reauth, missing/invalid/unclocked expiry -> Unknown) and never falls through to Verified. Regression asserted by this test and v10-p106-plugin-health-ui-canonical.test.js.',
+      status: 'FIXED by SW-424 — regression assertions now expect Authentication Expired / revoked (never Verified)',
     });
   } finally { try { ctx.runtime.db.close(); } catch { /* closed */ } }
 });

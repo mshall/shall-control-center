@@ -6097,25 +6097,366 @@ function pluginHealthConnectionsFor(id) {
   const records = d.connections && Array.isArray(d.connections.connections) ? d.connections.connections : [];
   return records.filter((record) => record && typeof record === 'object' && record.providerId === id);
 }
+function pluginHealthNowMs() {
+  // Explicit clock read at derive time. A non-finite value degrades to null,
+  // which the canonical contract treats as "clock required" (Unknown), never
+  // as a valid credential.
+  try { const now = Date.now(); return Number.isFinite(now) ? now : null; } catch { return null; }
+}
+
+// >>> pluginHealth canonical connection-state mirror (keep in lockstep with
+// packages/shall-product/src/pluginConnectionState.js; differential parity
+// coverage: apps/local-runtime/test/v10-p106-plugin-health-ui-canonical.test.js).
+//
+// v3-client is served as one explicit /v3 asset and the browser only receives
+// the module paths listed in app.js, so the canonical ESM module cannot be
+// imported without a route edit (out of scope for SW-424). The rules are
+// mirrored in behavior exactly — state, reason, label, marker precedence,
+// inclusive expiry boundary and the whitelisted 13-field result — and the
+// parity test compares this function with the canonical module over the full
+// marker/expiry matrix so the copies cannot drift silently.
+const PLUGIN_HEALTH_CS_REVOKED_STATUS = new Set(['revoked', 'access revoked', 'credential revoked', 'authorization revoked', 'grant revoked']);
+const PLUGIN_HEALTH_CS_REAUTH_STATUS = new Set(['reconnect required', 'reauthentication required', 'reauth required', 'reauthorization required', 're authorization required', 'authorization required']);
+const PLUGIN_HEALTH_CS_EXPIRED_STATUS = new Set(['expired', 'authentication expired', 'credential expired', 'token expired']);
+const PLUGIN_HEALTH_CS_LIMITED_STATUS = new Set(['connected limited', 'limited', 'limited access']);
+const PLUGIN_HEALTH_CS_CONFIG_STATUS = new Set(['configuration required', 'config required', 'not configured', 'unconfigured']);
+const PLUGIN_HEALTH_CS_UNAVAILABLE_STATUS = new Set(['unavailable', 'not available', 'blocked', 'not implemented', 'unsupported', 'not supported', 'service unavailable', 'provider unavailable']);
+const PLUGIN_HEALTH_CS_REAUTH_STATES = new Set(['missing', 'removed']);
+const PLUGIN_HEALTH_CS_REAUTH_ERRORS = new Set(['credential missing', 'reconnect required', 'refresh failed', 'invalid grant', 'unauthorized']);
+const PLUGIN_HEALTH_CS_EXPIRED_ERRORS = new Set(['credential expired', 'token expired']);
+const PLUGIN_HEALTH_CS_LABELS = Object.freeze({
+  verified: 'Verified', expired: 'Authentication Expired', revoked: 'Access Revoked',
+  reauth_required: 'Reauthentication Required', limited: 'Limited Access', available: 'Available',
+  config_required: 'Configuration Required', unavailable: 'Unavailable', unknown: 'Unknown',
+});
+const PLUGIN_HEALTH_CS_REMEDIES = Object.freeze({
+  verified: 'none', expired: 'reconnect', revoked: 'reconnect', reauth_required: 'reconnect',
+  limited: 'permission', available: 'connect', config_required: 'configure', unavailable: 'configure', unknown: 'recheck',
+});
+const PLUGIN_HEALTH_CS_MAX_DATE_MS = 8.64e15;
+
+function pluginHealthCsIsRecord(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+function pluginHealthCsEpochMs(value) {
+  if (value instanceof Date) {
+    const ms = value.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && value.trim()) {
+    const ms = Date.parse(value.trim());
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return null;
+}
+function pluginHealthCsIso(ms) {
+  if (ms === null || !Number.isFinite(ms) || Math.abs(ms) > PLUGIN_HEALTH_CS_MAX_DATE_MS) return null;
+  return new Date(ms).toISOString();
+}
+function pluginHealthCsOptionalIso(...values) {
+  for (const value of values) {
+    const ms = pluginHealthCsEpochMs(value);
+    if (ms !== null) return pluginHealthCsIso(ms);
+  }
+  return null;
+}
+function pluginHealthCsTextKey(value) {
+  if (typeof value !== 'string') return '';
+  return value.trim().toLowerCase().replace(/[\u00b7_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function pluginHealthCsCodeReason(errorKey) {
+  return `credential_error_${errorKey.replace(/ /g, '_')}`;
+}
+function pluginHealthCsExpiryFacts(record, nowMs) {
+  const raw = record.credentialExpiresAt ?? record.expiresAt
+    ?? (pluginHealthCsIsRecord(record.credentials) ? record.credentials.expiresAt : undefined)
+    ?? (pluginHealthCsIsRecord(record.credential) ? record.credential.expiresAt : undefined);
+  const present = raw !== undefined && raw !== null && raw !== '';
+  if (present) {
+    const ms = pluginHealthCsEpochMs(raw);
+    if (ms === null) return { status: 'invalid', expiresAt: null };
+    const expiresAt = pluginHealthCsIso(ms);
+    if (expiresAt === null) return { status: 'invalid', expiresAt: null };
+    if (nowMs === null) return { status: 'unchecked', expiresAt };
+    return { status: nowMs >= ms ? 'expired' : 'valid', expiresAt };
+  }
+  const hasExpiresIn = record.expiresIn !== undefined && record.expiresIn !== null && record.expiresIn !== '';
+  if (hasExpiresIn) {
+    const seconds = typeof record.expiresIn === 'number' ? record.expiresIn : Number(record.expiresIn);
+    if (!Number.isFinite(seconds) || seconds < 0) return { status: 'invalid', expiresAt: null };
+    let anchorMs = null;
+    for (const value of [record.credentialIssuedAt, record.issuedAt, record.verifiedAt, record.lastRefreshedAt, record.identityVerifiedAt]) {
+      anchorMs = pluginHealthCsEpochMs(value);
+      if (anchorMs !== null) break;
+    }
+    if (anchorMs === null && seconds === 0) {
+      if (nowMs === null) return { status: 'unchecked', expiresAt: null };
+      return { status: 'expired', expiresAt: null };
+    }
+    if (anchorMs === null) return { status: 'unanchored', expiresAt: null };
+    const expiryMs = anchorMs + Math.floor(seconds * 1000);
+    const expiresAt = pluginHealthCsIso(expiryMs);
+    if (expiresAt === null) return { status: 'invalid', expiresAt: null };
+    if (nowMs === null) return { status: 'unchecked', expiresAt };
+    return { status: nowMs >= expiryMs ? 'expired' : 'valid', expiresAt };
+  }
+  return { status: 'missing', expiresAt: null };
+}
+function pluginHealthCsMissingScopeCount(record) {
+  const missing = new Set();
+  if (Array.isArray(record.missingScopes)) {
+    for (const scope of record.missingScopes) {
+      if (typeof scope !== 'string') continue;
+      const s = scope.trim();
+      if (s) missing.add(s);
+    }
+  }
+  if (Array.isArray(record.requestedScopes) && Array.isArray(record.grantedScopes)) {
+    const granted = new Set(record.grantedScopes.filter((s) => typeof s === 'string').map((s) => s.trim()));
+    for (const scope of record.requestedScopes) {
+      if (typeof scope !== 'string') continue;
+      const s = scope.trim();
+      if (s && !granted.has(s)) missing.add(s);
+    }
+  }
+  return missing.size;
+}
+function pluginHealthCsProviderConfigured(record, options) {
+  for (const value of [record?.providerConfigured, record?.configured, options.providerConfigured, options.configured]) {
+    if (typeof value === 'boolean') return value;
+  }
+  return null;
+}
+function pluginHealthCsIdentityVerified(record) {
+  if (record.identityVerified === false) return false;
+  if (record.identityVerified === true) return true;
+  return pluginHealthCsEpochMs(record.verifiedAt) !== null || pluginHealthCsEpochMs(record.identityVerifiedAt) !== null;
+}
+function pluginHealthCsDerive(record, options = {}) {
+  if (options === null || options === undefined) options = {};
+  if (!pluginHealthCsIsRecord(options)) throw new TypeError('derivePluginConnectionState options must be an object');
+
+  let nowMs = null;
+  let evaluatedAt = null;
+  if (options.now !== undefined && options.now !== null) {
+    nowMs = pluginHealthCsEpochMs(options.now);
+    if (nowMs === null) throw new TypeError('options.now must be a valid date/time, epoch milliseconds or Date');
+    evaluatedAt = pluginHealthCsIso(nowMs);
+  }
+
+  const validRecord = pluginHealthCsIsRecord(record);
+  const safeRecord = validRecord ? record : {};
+  const configured = pluginHealthCsProviderConfigured(safeRecord, options);
+  const statusKey = pluginHealthCsTextKey(safeRecord.status);
+  const credentialStateKey = pluginHealthCsTextKey(safeRecord.credentialState);
+  const errorCodeKey = pluginHealthCsTextKey(safeRecord.errorCode);
+
+  const exp = pluginHealthCsExpiryFacts(safeRecord, nowMs);
+  const base = {
+    revoked: false,
+    expiresAt: exp.expiresAt,
+    expiryStatus: exp.status,
+    evaluatedAt,
+    verifiedAt: pluginHealthCsOptionalIso(safeRecord.verifiedAt, safeRecord.identityVerifiedAt),
+    lastCheckedAt: pluginHealthCsOptionalIso(safeRecord.lastCheckedAt, safeRecord.checkedAt),
+  };
+
+  const emit = (state, reason, detail, canReconnect, remedy = PLUGIN_HEALTH_CS_REMEDIES[state], extra = {}) => ({
+    state,
+    label: PLUGIN_HEALTH_CS_LABELS[state],
+    reason,
+    detail,
+    canReconnect,
+    remedy,
+    provisional: state === 'unknown',
+    ...base,
+    ...extra,
+  });
+
+  if (!validRecord) {
+    if (configured === true) {
+      return emit('available', 'provider_configured_no_account',
+        'Available — the provider connection flow is configured, but no account is connected yet.',
+        false, 'connect');
+    }
+    if (configured === false) {
+      return emit('config_required', 'provider_not_configured',
+        'Configuration Required — the provider is not configured in this runtime.',
+        false, 'configure');
+    }
+    if (record === null || record === undefined) {
+      return emit('unknown', 'connection_record_missing',
+        'Unknown — no connection record was supplied; missing data is never shown as Available.', false, 'recheck');
+    }
+    return emit('unknown', 'connection_record_invalid',
+      'Unknown — the connection record was not an object.', false, 'recheck');
+  }
+
+  const revoked = safeRecord.revoked === true
+    || (safeRecord.revokedAt !== undefined && safeRecord.revokedAt !== null && safeRecord.revokedAt !== '')
+    || PLUGIN_HEALTH_CS_REVOKED_STATUS.has(statusKey)
+    || credentialStateKey === 'revoked'
+    || errorCodeKey === 'credential revoked';
+  if (revoked) {
+    return emit('revoked', 'credential_revoked',
+      'Access Revoked — the credential or authorization was revoked and cannot be used. Reconnect to authorize the account again; a revoked credential is never shown as Verified.',
+      true, 'reconnect', { revoked: true });
+  }
+
+  if (statusKey === 'disconnected') {
+    if (configured === true) {
+      return emit('available', 'provider_configured_no_account',
+        'Available — the provider connection flow is configured, but no account is connected yet.',
+        false, 'connect');
+    }
+    if (configured === false) {
+      return emit('config_required', 'provider_not_configured',
+        'Configuration Required — the provider is not configured in this runtime.',
+        false, 'configure');
+    }
+    return emit('unknown', 'no_active_connection',
+      'Unknown — the connection is disconnected and no provider configuration fact was supplied.', false, 'recheck');
+  }
+
+  if (safeRecord.needsReconnect === true || PLUGIN_HEALTH_CS_REAUTH_STATUS.has(statusKey)
+    || errorCodeKey === 'reconnect required') {
+    return emit('reauth_required', 'reconnect_required',
+      'Reauthentication Required — the connection requires reconnection before the credential can be used.',
+      true, 'reconnect');
+  }
+
+  if (credentialStateKey === 'expired') {
+    return emit('expired', `credential_state_${credentialStateKey}`,
+      'Authentication Expired — the stored credential is marked expired.', true, 'reconnect');
+  }
+  if (PLUGIN_HEALTH_CS_REAUTH_STATES.has(credentialStateKey)) {
+    return emit('reauth_required', `credential_state_${credentialStateKey}`,
+      `Reauthentication Required — the stored credential is ${credentialStateKey}.`, true, 'reconnect');
+  }
+  if (PLUGIN_HEALTH_CS_EXPIRED_ERRORS.has(errorCodeKey)) {
+    return emit('expired', pluginHealthCsCodeReason(errorCodeKey),
+      'Authentication Expired — the connection reports a credential error that requires reconnection.', true, 'reconnect');
+  }
+  if (PLUGIN_HEALTH_CS_REAUTH_ERRORS.has(errorCodeKey)) {
+    return emit('reauth_required', pluginHealthCsCodeReason(errorCodeKey),
+      'Reauthentication Required — the connection reports a credential error that requires reconnection.', true, 'reconnect');
+  }
+  if (safeRecord.credentialPresent === false) {
+    return emit('reauth_required', 'credential_missing',
+      'Reauthentication Required — no stored credential is present for this connection.', true, 'reconnect');
+  }
+  if (PLUGIN_HEALTH_CS_EXPIRED_STATUS.has(statusKey)) {
+    return emit('expired', 'connection_status_expired',
+      'Authentication Expired — the connection reports an expired credential.', true, 'reconnect');
+  }
+
+  if (PLUGIN_HEALTH_CS_CONFIG_STATUS.has(statusKey)) {
+    return emit('config_required', 'connection_status_configuration_required',
+      'Configuration Required — the connection reports missing configuration.', false, 'configure');
+  }
+  if (PLUGIN_HEALTH_CS_UNAVAILABLE_STATUS.has(statusKey)) {
+    return emit('unavailable', 'connection_status_unavailable',
+      'Unavailable — the connection reports that this integration is not available.', false, 'configure');
+  }
+
+  if (!statusKey) {
+    if (configured === true) {
+      return emit('available', 'provider_configured_no_account',
+        'Available — the provider connection flow is configured, but no account is connected yet.',
+        false, 'connect');
+    }
+    if (configured === false) {
+      return emit('config_required', 'provider_not_configured',
+        'Configuration Required — the provider is not configured in this runtime.',
+        false, 'configure');
+    }
+    return emit('unknown', 'connection_status_missing',
+      'Unknown — the connection record has no status; account state cannot be determined.', false, 'recheck');
+  }
+
+  const activeStatus = statusKey === 'connected' || PLUGIN_HEALTH_CS_LIMITED_STATUS.has(statusKey);
+  if (!activeStatus) {
+    return emit('unknown', 'connection_status_unrecognized',
+      'Unknown — the connection record has an unrecognized status; account state cannot be determined.', false, 'recheck');
+  }
+
+  if (exp.status === 'invalid') {
+    return emit('unknown', 'credential_expiry_invalid',
+      'Unknown — the credential expiry value could not be read.', false, 'recheck');
+  }
+  if (exp.status === 'unanchored') {
+    return emit('unknown', 'credential_expiry_unanchored',
+      'Unknown — expiresIn was reported without a timestamp to anchor it; it cannot be treated as a permanent credential lifetime.',
+      false, 'recheck');
+  }
+  if (exp.status === 'missing') {
+    return emit('unknown', 'credential_expiry_missing',
+      'Unknown — an active connection has no reported credential expiry, so current validity cannot be confirmed. This is not a permanent state; re-evaluate when expiry information is available.',
+      false, 'recheck');
+  }
+  if (exp.status === 'unchecked') {
+    return emit('unknown', 'clock_required_for_expiry',
+      'Unknown — the credential has an expiry timestamp and must be evaluated against an explicit now.',
+      false, 'recheck');
+  }
+  if (exp.status === 'expired') {
+    return emit('expired', 'credential_expired',
+      'Authentication Expired — the credential expiry time has passed.', true, 'reconnect');
+  }
+
+  const missingScopes = pluginHealthCsMissingScopeCount(safeRecord);
+  if (PLUGIN_HEALTH_CS_LIMITED_STATUS.has(statusKey) || missingScopes > 0) {
+    if (missingScopes > 0) {
+      return emit('limited', 'missing_scopes',
+        `Limited Access — ${missingScopes} requested scope${missingScopes === 1 ? ' was' : 's were'} not granted.`,
+        true, 'permission');
+    }
+    return emit('limited', 'limited_grant',
+      'Limited Access — the connection reports a partial grant.', true, 'permission');
+  }
+
+  if (pluginHealthCsIdentityVerified(safeRecord)) {
+    return emit('verified', 'identity_verified',
+      'Verified — the OAuth account identity is verified, the credential is present and its expiry is in the future. This is an identity fact, not live capability verification.',
+      false, 'none');
+  }
+  return emit('available', 'identity_not_verified',
+    'Available — a connection record exists with a currently valid credential, but account identity verification was not confirmed.',
+    true, 'connect');
+}
+// <<< pluginHealth canonical connection-state mirror
+
 function pluginHealthConnectionExpired(connection) {
-  if (!connection) return false;
-  if (String(connection.status || '') === 'Reconnect required') return true;
-  if (connection.needsReconnect === true) return true;
-  const credentialState = String(connection.credentialState || '').toLowerCase();
-  if (credentialState === 'expired' || credentialState === 'missing' || credentialState === 'removed') return true;
-  const code = String(connection.errorCode || '').toLowerCase();
-  if (code === 'credential_expired' || code === 'credential_missing' || code === 'reconnect_required' || code === 'refresh_failed') return true;
-  return false;
+  // Kept as a thin compatibility wrapper for older callers: derives the
+  // canonical state and reports the expired/revoked/reauth class only.
+  const derived = pluginHealthCsDerive(connection, { now: Date.now() });
+  return derived.state === 'expired' || derived.state === 'revoked' || derived.state === 'reauth_required';
 }
 function pluginHealthChooseConnection(records) {
-  const active = records.filter((record) => record && record.status !== 'Disconnected');
+  // Same selection order as pluginHealth.chooseConnection: isDefault ->
+  // connected/limited status -> limited -> reconnect-required -> first active.
+  const active = records.filter((record) => record
+    && String(record.status ?? '').trim().toLowerCase() !== 'disconnected');
   if (!active.length) return null;
+  const facts = (record) => {
+    const key = pluginHealthCsTextKey(record.status);
+    const limited = PLUGIN_HEALTH_CS_LIMITED_STATUS.has(key);
+    return {
+      connected: key === 'connected' || limited,
+      limited,
+      needsReconnect: record.needsReconnect === true
+        || PLUGIN_HEALTH_CS_REAUTH_STATUS.has(key)
+        || pluginHealthCsTextKey(record.errorCode) === 'reconnect required',
+    };
+  };
   return active.find((record) => record.isDefault === true)
-    || active.find((record) => record.status === 'Connected')
-    || active.find((record) => record.status === 'Connected · Limited')
-    || active.find((record) => record.status === 'Reconnect required')
+    || active.find((record) => facts(record).connected)
+    || active.find((record) => facts(record).limited)
+    || active.find((record) => facts(record).needsReconnect)
     || active[0] || null;
 }
+
 function pluginHealthLatestOperation(id, localRecord) {
   const fromClient = pluginLastOperations && pluginLastOperations[id] && typeof pluginLastOperations[id] === 'object' ? pluginLastOperations[id] : null;
   const fromRecord = localRecord && localRecord.lastOperation && typeof localRecord.lastOperation === 'object' ? localRecord.lastOperation : null;
@@ -6143,6 +6484,7 @@ function pluginHealthFallbackRow(entry) {
     steps: ['Recheck all sources.', 'Confirm /api/v1/plugins/catalog, /api/v1/plugins/adapters/status and /api/v1/plugins/connections respond for this account.', 'Recheck again; no credential was changed.'],
     prerequisites: [], limitations: [], docs: [], capabilities: [], actionInfo: null,
     verification: { live: false, label: 'Unknown — not live verified', detail: 'No usable verification data.' },
+    connectionState: null,
     implementation: { label: 'Unknown', detail: 'Implementation could not be determined.' },
     account: { label: '', status: '', identityVerified: null, identityDate: '', note: 'Unknown — account data unavailable.' },
     grantedScopes: null, missingScopes: null, lastSuccess: null, latestFailure: null,
@@ -6189,30 +6531,52 @@ function derivePluginHealthRow(entry) {
   let state = 'unknown';
   let summary = '';
   let remedy = '';
+  // The canonical connection-state result (13 whitelisted fields) for the
+  // chosen account, or null for local/catalog/provider-only rows. It carries
+  // the precise label/reason (Access Revoked / Reauthentication Required)
+  // while row.state keeps the nine canonical pluginHealth state ids.
+  let connectionState = null;
 
   if (chosen) {
-    if (pluginHealthConnectionExpired(chosen)) {
-      state = 'expired';
-      summary = 'Authentication Expired — this account must be re-authorized before it can be used again.';
-      remedy = 'Open Connections and reconnect this account, then Recheck.';
-    } else if (chosenStatus === 'Connected · Limited' || (missingScopes && missingScopes.length > 0)) {
+    // V7.1 P1-06 / SW-424 (SW-382-F2): ONE canonical derivation decides the
+    // credential state. `now` is read explicitly at derive time (never cached,
+    // never a module constant). Missing, invalid, unanchored or unclocked
+    // expiry is Unknown; revoked / reauth_required / expired never reach
+    // Verified. Mapping matches packages/shall-product/src/pluginHealth.js.
+    const derived = pluginHealthCsDerive(chosen, { now: pluginHealthNowMs() });
+    connectionState = derived;
+    if (derived.state === 'verified') {
+      state = 'verified';
+      summary = derived.detail;
+      remedy = 'Use Discover for read-only actions, or manage this account in Connections.';
+    } else if (derived.state === 'limited') {
       state = 'limited';
-      summary = `Limited Access — connected${missingScopes && missingScopes.length ? ` with ${missingScopes.length} missing requested scope${missingScopes.length === 1 ? '' : 's'}` : ''}.`;
+      summary = derived.detail;
       remedy = 'Open Connections to review the missing permissions, or reconnect and grant all requested scopes.';
-    } else if (chosenStatus === 'Connected') {
-      if (chosen.identityVerified === true) {
-        state = 'verified';
-        summary = 'Connected and identity verified for the active account.';
-        remedy = 'Use Discover for read-only actions, or manage this account in Connections.';
-      } else {
-        state = 'connected';
-        summary = 'Connected, but identity verification was not confirmed by the connection record.';
-        remedy = 'Open Connections to review the account and verification state.';
-      }
-    } else {
+    } else if (derived.state === 'expired' || derived.state === 'revoked' || derived.state === 'reauth_required') {
+      state = 'expired';
+      summary = derived.detail;
+      remedy = 'Open Connections and reconnect this account, then Recheck.';
+    } else if (derived.state === 'available' && derived.reason === 'identity_not_verified') {
       state = 'connected';
-      summary = 'A connection record is present; its status was not one of the recognized states.';
-      remedy = 'Open Connections to review this account and reconnect if needed.';
+      summary = 'Connected — an account record exists, but identity verification was not confirmed.';
+      remedy = 'Open Connections to review the account and verification state.';
+    } else if (derived.state === 'available') {
+      state = 'available';
+      summary = derived.detail;
+      remedy = 'Open Connections, choose this provider and begin the real authorization flow.';
+    } else if (derived.state === 'config_required') {
+      state = 'configuration-required';
+      summary = derived.detail;
+      remedy = 'Open Connections to review this account’s configuration, then Recheck. Never paste a client secret here.';
+    } else if (derived.state === 'unavailable') {
+      state = 'unavailable';
+      summary = derived.detail;
+      remedy = 'Open Connections to review this account; no live action is claimed while it is unavailable.';
+    } else {
+      state = 'unknown';
+      summary = derived.detail;
+      remedy = 'Recheck the connection source; this stays Unknown until the credential facts (status, expiry, identity) can be read.';
     }
   } else if (isLocal) {
     if (!statusLoaded) {
@@ -6265,14 +6629,21 @@ function derivePluginHealthRow(entry) {
     summary = 'Unknown — connection status could not be read for this provider.';
     remedy = 'Recheck the connection source. No account or availability claim is made while it is unavailable.';
   } else if (provider) {
+    // Same provider-only rules as derivePluginConnectionState(null, ...):
+    // configured:true -> Available, configured:false -> Configuration Required,
+    // a missing/non-boolean configured flag -> Unknown (never a guess).
     if (provider.configured === true) {
       state = 'available';
       summary = 'Available — an OAuth connection flow is configured in this runtime, but no account is connected yet.';
       remedy = 'Open Connections, choose this provider and begin the real authorization flow.';
-    } else {
+    } else if (provider.configured === false) {
       state = 'configuration-required';
       summary = 'Configuration Required — this provider has a connection flow, but it is not configured in this runtime.';
       remedy = 'Add the provider’s public OAuth client ID and redirect URI to SHALL_PLUGIN_CONNECTION_FLOWS, restart the runtime, then Recheck. Never paste a client secret here.';
+    } else {
+      state = 'unknown';
+      summary = 'Unknown — the provider flow was reported without a valid configured flag.';
+      remedy = 'Recheck the connection source; no availability claim is made until the provider configuration is readable.';
     }
   } else {
     if (verification.state === 'configuration-required') {
@@ -6451,6 +6822,7 @@ function derivePluginHealthRow(entry) {
     capabilities: pluginHealthSafeList(entry.capabilities, 8, 60),
     docs, actionInfo,
     verification: { live: verification.live, label: verificationLabel, detail: verificationDetail },
+    connectionState,
     implementation, account, grantedScopes, missingScopes, lastSuccess, latestFailure,
     lastChecked: checkedAt, healthOk, checked: Boolean(localRecord),
     isLocal, hasProvider: Boolean(provider), providerConfigured: provider ? provider.configured === true : null,
@@ -6613,12 +6985,20 @@ function pluginHealthRowHtml(row) {
         <p class="muted small">This guide never opens a connection or stores a credential itself. Use the existing Installed / Connections screen for real actions.</p>
       </div>`
     : '';
-  return `<article class="ph-row ph-row--${esc(row.tone)}" data-plugin-health-id="${esc(row.id)}" data-plugin-health-state="${esc(row.state)}" data-plugin-health-group="${esc(row.group)}" data-plugin-health-wave="${row.wave}" aria-labelledby="ph-name-${esc(row.id)}">
+  const canonicalState = row.connectionState && typeof row.connectionState === 'object' ? row.connectionState : null;
+  // Show the precise canonical label only where it adds meaning to the coarse
+  // pluginHealth row class: revoked and reauth-required both render the
+  // Authentication Expired row label but have their own honest label.
+  const canonicalLabel = canonicalState
+    && (canonicalState.state === 'revoked' || canonicalState.state === 'reauth_required')
+    ? `<span class="ph-canonical-label muted small" data-plugin-health-canonical-label="${esc(canonicalState.label)}">${esc(canonicalState.label)}</span>` : '';
+  return `<article class="ph-row ph-row--${esc(row.tone)}" data-plugin-health-id="${esc(row.id)}" data-plugin-health-state="${esc(row.state)}" data-plugin-health-canonical-state="${esc(canonicalState ? canonicalState.state : '')}" data-plugin-health-reason="${esc(canonicalState ? canonicalState.reason : '')}" data-plugin-health-group="${esc(row.group)}" data-plugin-health-wave="${row.wave}" aria-labelledby="ph-name-${esc(row.id)}">
     <div class="ph-row-head">
       <div class="ph-title-wrap">
         <span class="ph-catalog-id muted small" aria-hidden="true">${esc(row.catalogId || '—')}</span>
         <h3 id="ph-name-${esc(row.id)}">${esc(row.name)}</h3>
         <span class="ph-state ph-state--${esc(row.tone)}" data-plugin-health-state-chip>${esc(row.stateLabel)}</span>
+        ${canonicalLabel}
       </div>
       <div class="ph-tags muted small">
         <span>${esc(row.groupLabel || row.group || 'Other')}</span>
@@ -6726,7 +7106,7 @@ function pluginHealthCenterHtml() {
       ${clearButton}
     </div>
     <div class="ph-list" data-plugin-health-list>${rowsHtml}</div>
-    <p class="ph-note muted small" data-plugin-health-legend>States: Available, Enabled, Connected, Verified, Limited Access, Authentication Expired, Configuration Required, Unavailable, Unknown. Verified means the OAuth account identity is verified; it is separate from the catalog's live-verification column.</p>
+    <p class="ph-note muted small" data-plugin-health-legend>States: Available, Enabled, Connected, Verified, Limited Access, Authentication Expired, Configuration Required, Unavailable, Unknown. Verified requires a credential with a valid future expiry at check time and a verified OAuth account identity; expired, revoked, reauthentication-required, missing-expiry or unreadable-expiry credentials never show Verified. It is separate from the catalog's live-verification column.</p>
   </section>`;
 }
 
