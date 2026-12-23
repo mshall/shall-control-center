@@ -15,8 +15,11 @@
 //  - plan/validate and all remote subcommands require capacity-gate allow
 //    (busy/tight/unknown/stale => defer exit 2, no remote call);
 //  - record-* only mutate local state; state is written only after success;
-//  - merge requires green PR checks and a green main `ci` push run for the
-//    merge commit; never pushes to main.
+//  - merge requires green PR checks, the reviewed PR head (headRefOid must be
+//    present and equal the checked head) and a green main `ci` push run for the
+//    exact resolved merge commit; record-merged requires the explicit merge
+//    SHA (--merge-sha or manifest.mergeSha) and binds the run to it; never
+//    pushes to main. A missing merge SHA never clears the open train.
 //
 // Exit codes: 0 allow, 2 defer (including invalid admission), 1 usage/IO error.
 import { createHash } from 'node:crypto';
@@ -449,19 +452,32 @@ export function applyRecordUpdate(state, { manifest, trainId, now, pr = {} } = {
   return { ok: true, idempotent: false, state: current };
 }
 
-/** Close the open train only after a green main push `ci` run for the merge. */
+/**
+ * Close the open train only after a green main push `ci` run for the exact
+ * merge commit. `mergeSha` is required: a missing value fails closed with
+ * `merge-sha-required` and never clears openTrain.
+ */
 export function applyRecordMerged(state, { trainId, now, mainRun, mergeSha } = {}) {
   const current = clone({ ...initialTrainState(), ...(isPlainObject(state) ? state : {}) });
   const nowMs = toMs(now);
   if (nowMs === null) return { ok: false, errors: [{ code: 'invalid-now', detail: 'now must be a timestamp' }] };
+  const expectedSha = typeof mergeSha === 'string' ? mergeSha.trim() : '';
+  if (!expectedSha) {
+    return { ok: false, errors: [{ code: 'merge-sha-required', detail: 'mergeSha must be the exact merge commit SHA (pass --merge-sha or set manifest.mergeSha)' }] };
+  }
   const id = trainId || '';
   if (!isPlainObject(current.openTrain)) {
     const closed = Array.isArray(current.history) ? current.history.find((item) => item && item.id === id && item.mergedAt) : null;
-    if (closed) return { ok: true, idempotent: true, state: current };
+    if (closed) {
+      if (closed.mergeSha && String(closed.mergeSha).toLowerCase() !== expectedSha.toLowerCase()) {
+        return { ok: false, errors: [{ code: 'merge-sha-mismatch', detail: `the closed train was recorded with merge sha ${closed.mergeSha}` }] };
+      }
+      return { ok: true, idempotent: true, state: current };
+    }
     return { ok: false, errors: [{ code: 'no-open-train', detail: 'no open train to mark merged' }] };
   }
   if (current.openTrain.id !== id) return { ok: false, errors: [{ code: 'train-mismatch', detail: `open train is ${current.openTrain.id}, not ${id}` }] };
-  const verdict = evaluateMainRun(mainRun, { mergeSha });
+  const verdict = evaluateMainRun(mainRun, { mergeSha: expectedSha });
   if (!verdict.green) return { ok: false, errors: verdict.reasons.map((code) => ({ code, detail: 'main run is not verified green' })), mainRun: verdict };
   const time = iso(nowMs);
   current.openTrain = null;
@@ -515,10 +531,15 @@ export function evaluatePrChecks(rollup) {
 
 /**
  * Verify the post-merge main push verification: completed, success, event=push,
- * branch main, workflow ci, and head_sha === mergeSha (when known).
+ * branch main, workflow ci, and head_sha === mergeSha. `mergeSha` is required:
+ * a missing/blank value fails closed with `merge-sha-required` so that a green
+ * run for an arbitrary commit can never stand in for the merge commit's run.
  */
 export function evaluateMainRun(run, { mergeSha } = {}) {
-  if (!isPlainObject(run)) return { green: false, reasons: ['main-run-missing'], sha: null };
+  const expected = typeof mergeSha === 'string' ? mergeSha.trim() : '';
+  if (!isPlainObject(run)) {
+    return { green: false, reasons: ['main-run-missing', ...(expected ? [] : ['merge-sha-required'])], sha: null };
+  }
   const reasons = [];
   const status = String(run.status || '').toLowerCase();
   const conclusion = String(run.conclusion || '').toLowerCase();
@@ -531,8 +552,9 @@ export function evaluateMainRun(run, { mergeSha } = {}) {
   if (conclusion !== 'success') reasons.push('main-run-not-green');
   if (event !== 'push') reasons.push('main-run-not-main-push');
   if (branch !== 'main') reasons.push('main-run-not-main');
-  if (mergeSha && sha !== String(mergeSha)) reasons.push('main-run-sha-mismatch');
+  if (!expected) reasons.push('merge-sha-required');
   if (!sha) reasons.push('main-run-missing-sha');
+  if (expected && sha && sha.toLowerCase() !== expected.toLowerCase()) reasons.push('main-run-sha-mismatch');
   const isCi = name === 'ci' || file === '.github/workflows/ci.yml' || file.endsWith('/.github/workflows/ci.yml');
   if (!isCi) reasons.push('main-run-not-ci');
   return { green: reasons.length === 0, reasons, sha: sha || null, status, conclusion, event, branch, name };
@@ -767,11 +789,16 @@ export async function runPrTrainCli(argv = [], deps = {}) {
       const mainRun = readJsonFile(String(args['main-run']), 'main-run-unreadable');
       const stateInfo = loadTrainState(statePath);
       if (stateInfo.error) return defer({ action: command, trainId: manifestResult.trainId, reasons: [stateInfo.error] });
+      // The merge SHA is the binding between the verified main `ci` run and
+      // the actual merge commit. Accept it explicitly (--merge-sha first, then
+      // manifest.mergeSha); no value => applyRecordMerged fails closed.
+      const cliMergeSha = typeof args['merge-sha'] === 'string' ? args['merge-sha'].trim() : '';
+      const manifestMergeSha = typeof manifest.mergeSha === 'string' ? manifest.mergeSha.trim() : '';
       const result = applyRecordMerged(stateInfo.state, {
         trainId: manifestResult.trainId,
         now: nowMs,
         mainRun,
-        mergeSha: args['merge-sha'] || manifest.mergeSha,
+        mergeSha: cliMergeSha || manifestMergeSha,
       });
       if (!result.ok) {
         return defer({ action: command, trainId: manifestResult.trainId, reasons: [...new Set(result.errors.map((error) => error.code))], errors: result.errors, mainRun: result.mainRun });
@@ -839,19 +866,28 @@ export async function runPrTrainCli(argv = [], deps = {}) {
         emit({ ok: false, decision: 'defer', action: 'merge', trainId: plan.trainId, reasons: ['pr-view-failed'], prNumber });
         return TRAIN_EXIT.error;
       }
-      if (view.state && String(view.state).toUpperCase() !== 'OPEN') {
+      // Fail closed on a partial/malformed view: state and the reviewed head
+      // must be present, not merely "checked when truthy".
+      const prState = typeof view.state === 'string' ? view.state.trim().toUpperCase() : '';
+      const headRefOid = typeof view.headRefOid === 'string' ? view.headRefOid.trim() : '';
+      if (!prState) {
+        return defer({ action: 'merge', trainId: plan.trainId, prNumber, reasons: ['pr-state-missing'], headRefOid: headRefOid || null });
+      }
+      if (prState !== 'OPEN') {
         return defer({ action: 'merge', trainId: plan.trainId, prNumber, reasons: ['pr-not-open'], prState: view.state });
       }
       const prChecks = evaluatePrChecks(view.statusCheckRollup);
       const reasons = [];
       if (!prChecks.green) reasons.push(...prChecks.reasons);
-      if (view.headRefOid && plan.checks.headSha && view.headRefOid !== plan.checks.headSha) reasons.push('pr-head-mismatch');
+      if (!headRefOid) reasons.push('pr-head-missing');
+      else if (!plan.checks.headSha || headRefOid !== plan.checks.headSha) reasons.push('pr-head-mismatch');
       if (String(view.mergeable || '').toUpperCase() === 'CONFLICTING') reasons.push('pr-conflicting');
       if (reasons.length > 0) {
-        return defer({ action: 'merge', trainId: plan.trainId, prNumber, reasons: [...new Set(reasons)], prChecks, headRefOid: view.headRefOid || null });
+        return defer({ action: 'merge', trainId: plan.trainId, prNumber, reasons: [...new Set(reasons)], prChecks, headRefOid: headRefOid || null });
       }
-      const mergeArgs = ['pr', 'merge', String(prNumber), '--squash'];
-      if (view.headRefOid) mergeArgs.push('--match-head-commit', String(view.headRefOid));
+      // A non-empty headRefOid equal to the checked head is required above, so
+      // the exact reviewed head is always pinned on the merge call.
+      const mergeArgs = ['pr', 'merge', String(prNumber), '--squash', '--match-head-commit', headRefOid];
       const mergeRes = await gh(mergeArgs, env);
       if (!mergeRes || !mergeRes.ok) {
         emit({ ok: false, decision: 'defer', action: 'merge', trainId: plan.trainId, prNumber, reasons: ['gh-merge-failed'], gh: mergeRes ? { status: mergeRes.status, stderr: String(mergeRes.stderr || '').slice(0, 500) } : null });
@@ -862,7 +898,8 @@ export async function runPrTrainCli(argv = [], deps = {}) {
       for (let attempt = 0; attempt < 6; attempt += 1) {
         const shaRes = await gh(['pr', 'view', String(prNumber), '--json', 'mergeCommit,state'], env);
         const parsed = parseGhJson(shaRes);
-        if (parsed?.mergeCommit?.oid) { mergeSha = String(parsed.mergeCommit.oid); break; }
+        const candidate = typeof parsed?.mergeCommit?.oid === 'string' ? parsed.mergeCommit.oid.trim() : '';
+        if (candidate) { mergeSha = candidate; break; }
         await sleep(1000);
       }
       if (!mergeSha) return defer({ action: 'merge', trainId: plan.trainId, prNumber, reasons: ['merge-commit-missing'] });

@@ -39,9 +39,15 @@ GET /repos/{repo}/actions/runs/{run_id}/attempts/{run_attempt}/jobs?per_page=100
 ```
 
 - Pagination follows the response `total_count` until all items are obtained.
-  If fewer items than `total_count` arrive (short page, empty page or the page
-  cap), the repo is `complete:false` with `runs-truncated` / `jobs-truncated`
-  - never silently truncated data.
+  Every requested page's `total_count` is compared with the first page's: if
+  it changes mid-pagination (new boundary-second runs/jobs can be counted while
+  the window ends at `now`), the repo is `complete:false` with
+  `runs-truncated` / `jobs-truncated` even if enough items happened to arrive.
+  A full page (page length == `per_page`) is always followed by the next page
+  regardless of the first page's `total_count`; only a short/empty page (or a
+  no-progress page / the page cap) ends the list. If fewer items than
+  `total_count` arrive the repo is `complete:false` with the same structured
+  errors - never silently truncated data.
 - Requests are GET-only in the injected request function as well: a non-GET
   method raises `read-only-get-only` before any fetch.
 - **Concurrency** is bounded: default 2 in-flight requests and a hard cap of
@@ -408,8 +414,9 @@ here.
   times to whole seconds. An after window should be equal length and not
   overlap the baseline.
 - **Fail-closed on partial data.** A short page, empty page while
-  `total_count` is larger, malformed payload, HTTP error, or exhausted
-  rate limit produces `complete:false` and a structured fixed error code.
+  `total_count` is larger, a `total_count` that changes between pages,
+  malformed payload, HTTP error, or exhausted rate limit produces
+  `complete:false` and a structured fixed error code.
   Such snapshots may contain partial metrics for diagnosis but `compare`
   rejects them. Re-run after resolving the cause; do not hand-edit counts.
 - **Workflow naming.** Counts use GitHub's `run.name`, falling back to

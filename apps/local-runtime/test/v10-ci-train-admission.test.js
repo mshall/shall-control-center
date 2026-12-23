@@ -1043,7 +1043,7 @@ test('train state: one open train, rolling hour for NEW trains, updates to the o
   assert.equal(blocked.decision, 'defer');
   assert.ok(blocked.reasons.includes('train-already-open'));
 
-  const merged = applyRecordMerged(opened.state, { trainId: 'train-test-1', now: TRAIN_NOW + 60_000, mainRun: greenMainRun() });
+  const merged = applyRecordMerged(opened.state, { trainId: 'train-test-1', now: TRAIN_NOW + 60_000, mainRun: greenMainRun(), mergeSha: MERGE });
   assert.equal(merged.ok, true);
   assert.equal(merged.state.openTrain, null);
   const tooEarly = otherPlan(merged.state, TRAIN_NOW + 3_600_000 - 1);
@@ -1073,25 +1073,31 @@ test('train state: one open train, rolling hour for NEW trains, updates to the o
   assert.ok(wrongUpdate.errors.some((error) => error.code === 'train-mismatch'));
 });
 
-test('train state: merging requires a green main ci push run for the merge; pending/red leaves the train open', () => {
+test('train state: merging requires the exact merge sha and a green main ci push run for it; pending/red/missing leaves the train open', () => {
   const manifest = validManifest();
   const opened = applyRecordOpen(initialTrainState(), { manifest, trainId: 'train-test-1', now: TRAIN_NOW }).state;
-  const failed = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mainRun: greenMainRun({ conclusion: 'failure' }) });
+  const failed = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mainRun: greenMainRun({ conclusion: 'failure' }), mergeSha: MERGE });
   assert.equal(failed.ok, false);
   assert.ok(failed.errors.some((error) => error.code === 'main-run-not-green'));
-  const pending = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mainRun: greenMainRun({ status: 'in_progress', conclusion: null }) });
+  const pending = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mainRun: greenMainRun({ status: 'in_progress', conclusion: null }), mergeSha: MERGE });
   assert.equal(pending.ok, false);
-  const missing = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000 });
+  const missing = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mergeSha: MERGE });
   assert.equal(missing.ok, false);
+  const noSha = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mainRun: greenMainRun() });
+  assert.equal(noSha.ok, false);
+  assert.ok(noSha.errors.some((error) => error.code === 'merge-sha-required'));
+  const wrongSha = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mainRun: greenMainRun(), mergeSha: 'c'.repeat(40) });
+  assert.equal(wrongSha.ok, false);
+  assert.ok(wrongSha.errors.some((error) => error.code === 'main-run-sha-mismatch'));
   assert.equal(opened.openTrain.id, 'train-test-1');
   assert.equal(opened.lastOpenedAt, new Date(TRAIN_NOW).toISOString());
 
-  const good = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mainRun: greenMainRun() });
+  const good = applyRecordMerged(opened, { trainId: 'train-test-1', now: TRAIN_NOW + 1000, mainRun: greenMainRun(), mergeSha: MERGE });
   assert.equal(good.ok, true);
   assert.equal(good.state.openTrain, null);
   assert.equal(good.state.lastOpenedAt, opened.lastOpenedAt, 'merge does not reset the hour window');
   assert.equal(good.state.history.find((item) => item.id === 'train-test-1').mergedAt, new Date(TRAIN_NOW + 1000).toISOString());
-  const repeat = applyRecordMerged(good.state, { trainId: 'train-test-1', now: TRAIN_NOW + 2000, mainRun: greenMainRun() });
+  const repeat = applyRecordMerged(good.state, { trainId: 'train-test-1', now: TRAIN_NOW + 2000, mainRun: greenMainRun(), mergeSha: MERGE });
   assert.equal(repeat.ok, true);
   assert.equal(repeat.idempotent, true);
 });
@@ -1154,6 +1160,9 @@ test('merge helpers: PR checks and the main run must be green; skipped-only/empt
     assert.ok(verdict.reasons.includes(reason), `expected ${reason}`);
   }
   assert.equal(evaluateMainRun(undefined).green, false);
+  const unnamed = evaluateMainRun(run);
+  assert.equal(unnamed.green, false, 'no merge sha is never accepted as "any green main run"');
+  assert.ok(unnamed.reasons.includes('merge-sha-required'));
 });
 
 test('pr-train CLI: plan allow/defer; busy capacity makes publish exit 2 without calling the fake gh or touching state', () => {
@@ -1271,16 +1280,21 @@ test('pr-train CLI: publish is gated, records the open train after a successful 
     const noRun = runTrain(['record-merged', '--manifest', files.manifest, '--state', files.state, '--now', laterNow]);
     assert.equal(noRun.status, 2);
     assert.equal(JSON.parse(readFileSync(files.state, 'utf8')).openTrain.id, 'train-test-1');
+    // Without an explicit merge sha even a green main run is refused.
+    const greenRunPath = path.join(dir, 'main-green.json');
+    writeFileSync(greenRunPath, JSON.stringify(greenMainRun()));
+    const noSha = runTrain(['record-merged', '--manifest', files.manifest, '--state', files.state, '--now', laterNow, '--main-run', greenRunPath]);
+    assert.equal(noSha.status, 2);
+    assert.ok(JSON.parse(noSha.stdout).reasons.includes('merge-sha-required'));
+    assert.equal(JSON.parse(readFileSync(files.state, 'utf8')).openTrain.id, 'train-test-1');
     // A red main run is refused too.
     const redRunPath = path.join(dir, 'main-red.json');
     writeFileSync(redRunPath, JSON.stringify(greenMainRun({ conclusion: 'failure' })));
-    const redMerged = runTrain(['record-merged', '--manifest', files.manifest, '--state', files.state, '--now', laterNow, '--main-run', redRunPath]);
+    const redMerged = runTrain(['record-merged', '--manifest', files.manifest, '--state', files.state, '--now', laterNow, '--main-run', redRunPath, '--merge-sha', MERGE]);
     assert.equal(redMerged.status, 2);
     assert.equal(JSON.parse(readFileSync(files.state, 'utf8')).openTrain.id, 'train-test-1');
     // Green main run closes the train.
-    const greenRunPath = path.join(dir, 'main-green.json');
-    writeFileSync(greenRunPath, JSON.stringify(greenMainRun()));
-    const greenMerged = runTrain(['record-merged', '--manifest', files.manifest, '--state', files.state, '--now', laterNow, '--main-run', greenRunPath]);
+    const greenMerged = runTrain(['record-merged', '--manifest', files.manifest, '--state', files.state, '--now', laterNow, '--main-run', greenRunPath, '--merge-sha', MERGE]);
     assert.equal(greenMerged.status, 0, greenMerged.stderr);
     const closed = JSON.parse(readFileSync(files.state, 'utf8'));
     assert.equal(closed.openTrain, null);

@@ -788,6 +788,12 @@ export async function collectSnapshot({
         throw new CiMetricsError('runs-malformed');
       }
       if (totalCount === null) totalCount = data.total_count;
+      else if (data.total_count !== totalCount) {
+        // The window can end at "now", so GitHub may count new boundary-second
+        // runs between pages. A total_count that moves mid-pagination means the
+        // collected set is not a consistent snapshot: never mark it complete.
+        throw new CiMetricsError('runs-truncated', { expected: data.total_count, got: runs.length });
+      }
       const before = runs.length;
       for (const run of data.workflow_runs) {
         if (!isPlainObject(run)) throw new CiMetricsError('runs-malformed');
@@ -798,10 +804,13 @@ export async function collectSnapshot({
         runs.push(run);
       }
       if (data.workflow_runs.length === 0) break;
-      if (runs.length >= totalCount) break;
       // A page that adds nothing new (e.g. an API ignoring ?page) must not spin
       // to maxPages; treat it as a short result and fail closed below.
       if (runs.length === before) break;
+      // Do not stop on runs.length >= totalCount: that count was reported by an
+      // earlier page. Only a short/empty page (or no progress) ends the list; a
+      // full page is always followed by the next page, whose total_count is
+      // re-checked above.
       if (data.workflow_runs.length < pageSize) break;
     }
     if (totalCount === null) totalCount = 0;
@@ -825,6 +834,9 @@ export async function collectSnapshot({
         throw new CiMetricsError('jobs-malformed');
       }
       if (totalCount === null) totalCount = data.total_count;
+      else if (data.total_count !== totalCount) {
+        throw new CiMetricsError('jobs-truncated', { expected: data.total_count, got: jobs.length });
+      }
       const before = jobs.length;
       for (const job of data.jobs) {
         if (!isPlainObject(job)) throw new CiMetricsError('jobs-malformed');
@@ -835,7 +847,6 @@ export async function collectSnapshot({
         jobs.push(job);
       }
       if (data.jobs.length === 0) break;
-      if (jobs.length >= totalCount) break;
       if (jobs.length === before) break;
       if (data.jobs.length < pageSize) break;
     }

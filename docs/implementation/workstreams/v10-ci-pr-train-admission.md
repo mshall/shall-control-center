@@ -357,10 +357,14 @@ All failures produce `decision: "defer"`, exit 2.
   successful remote `gh pr create` followed by successful state recording
   (or an explicit successful `record-open`) sets `lastOpenedAt`. A rejected
   manifest/check/capacity never writes state.
-* `record-merged` requires a green main run (see 6.5); it clears `openTrain`,
-  sets `lastMergedAt`, and updates the history entry's `mergedAt` without
-  changing `lastOpenedAt`. Repeating it for the already-merged id is
-  idempotent.
+* `record-merged` requires a green main run for the exact merge commit (see
+  6.5/6.6): pass the merge SHA explicitly with `--merge-sha <sha>` (or set
+  `mergeSha` in the manifest). A missing SHA → `merge-sha-required`, a
+  different run `head_sha` → `main-run-sha-mismatch`; both defer (exit 2) and
+  leave `openTrain` unchanged. On success it clears `openTrain`, sets
+  `lastMergedAt`, and updates the history entry's `mergedAt`/`mergeSha`
+  without changing `lastOpenedAt`. Repeating it for the already-merged id
+  with the same merge SHA is idempotent.
 * A corrupt/unreadable state file is `state-malformed` → defer; it is not
   silently reset. Missing state = initial empty state.
 
@@ -386,10 +390,10 @@ Exit codes: **0 allow**, **2 defer** (including any invalid admission),
 | `validate` / `plan` | none | full admission decision (manifest, checks, state, capacity); exit 0 only if allow |
 | `record-open` | none | local state only: records an opened train after the PR exists (`--pr`); enforces one open train + rolling hour; validates manifest (and checks/capacity too if `--checks`/`--capacity` are supplied); idempotent for the same open id |
 | `record-update` | none | local state only: updates the open train's entries/updatedAt/pr; requires matching open id; allowed inside the hour; never touches `lastOpenedAt`; validates manifest/checks/capacity when supplied |
-| `record-merged` | none | local state only: requires `--main-run <json>` that passes `evaluateMainRun` (green main push `ci` run for the merge); clears the open train; idempotent repeat |
+| `record-merged` | none | local state only: requires `--main-run <json>` and the explicit merge SHA (`--merge-sha <sha>`, else `manifest.mergeSha`) that equals the green main push `ci` run's `head_sha`; missing → `merge-sha-required`, mismatched → `main-run-sha-mismatch`, both defer exit 2 with the open train unchanged; clears the open train on success; idempotent repeat with the same merge SHA |
 | `status` | none | prints state + state path |
 | `publish` | gated `gh pr create` | full plan must be `allow` and mode `new`; refuses `--branch main|master`; `--dry-run` prints the `gh` args without executing; after `gh pr create` succeeds it parses the PR number/URL and `record-open`s (state written only then). If `gh` fails/unparseable → non-zero, no state change |
-| `merge` | gated `gh pr view`/`gh pr merge`/`gh run list` | full plan must be `allow`, open train + PR number required; reads PR checks and requires all green (≥1 real SUCCESS, no pending/failing), `headRefOid === plan.checks.headSha`, not conflicting; then `gh pr merge --squash --match-head-commit <head>`; then resolves the merge commit and polls `gh run list --branch main --event push` for the `ci` run at that sha (default up to 1800s) — only a green completed push run records the merge; otherwise defer exit 2 and the train stays open |
+| `merge` | gated `gh pr view`/`gh pr merge`/`gh run list` | full plan must be `allow`, open train + PR number required; reads PR checks and requires all green (≥1 real SUCCESS, no pending/failing), present `state: OPEN` (`pr-state-missing` / `pr-not-open` otherwise), present `headRefOid === plan.checks.headSha` (`pr-head-missing` / `pr-head-mismatch` otherwise), not conflicting; then always `gh pr merge --squash --match-head-commit <headRefOid>`; then resolves the merge commit (`gh pr view --json mergeCommit`) and polls `gh run list --branch main --event push` for the `ci` run whose `head_sha` is exactly that merge SHA (default up to 1800s) — only a green completed push run for that merge SHA records the merge; otherwise defer exit 2 and the train stays open |
 
 `publish`/`merge` take the same `--manifest --checks --capacity --state
 --now` arguments as `plan`. The remote command is never invoked before the
@@ -407,9 +411,11 @@ this coordinator pushes to `main`.
   failed checks; empty/missing/all-skipped is not green.
 * `evaluateMainRun(run, {mergeSha})`: completed, conclusion success,
   `event: push`, `head_branch: main`, workflow `ci` (name or
-  `.github/workflows/ci.yml`), and `head_sha === mergeSha` when a merge sha
-  is known. Anything else (pending, red, other branch/event/workflow/sha)
-  fails closed. `record-merged` refuses while the train stays open.
+  `.github/workflows/ci.yml`), and `head_sha === mergeSha`. `mergeSha` is
+  **required**: missing/blank → `merge-sha-required`, a different `head_sha` →
+  `main-run-sha-mismatch`. Anything else (pending, red, other
+  branch/event/workflow/sha) fails closed. `record-merged` refuses while the
+  train stays open.
 
 ### 6.7 How the lead uses the train (local, in order)
 
@@ -442,9 +448,11 @@ node scripts/ci/pr-train.mjs record-update --manifest manifest.json --state <git
 node scripts/ci/pr-train.mjs merge \
   --manifest manifest.json --checks checks.json --capacity <git-dir>/shall-capacity-snapshot.json \
   --state <git-dir>/shall-pr-train-state.json --pr <number>
-# later (if merge polling timed out): save the main run JSON and
+# later (if merge polling timed out): save the main run JSON, resolve the merge
+# commit sha and pass it EXPLICITLY (missing/mismatching sha => defer, train open)
+#   SHA=$(gh pr view <number> --json mergeCommit --jq .mergeCommit.oid)
 node scripts/ci/pr-train.mjs record-merged --manifest manifest.json --main-run main-run.json \
-  --state <git-dir>/shall-pr-train-state.json
+  --merge-sha <merge-commit-sha> --state <git-dir>/shall-pr-train-state.json
 
 # 7) Inspect local state
 node scripts/ci/pr-train.mjs status --state <git-dir>/shall-pr-train-state.json
@@ -554,8 +562,10 @@ push-cancelling concurrency regex and the old `test needs changes` regex
   is no remote `update` command here and no direct push to main anywhere.
 * **Polling timing.** `merge` polls main-run status with `gh run list`
   (default 1800s wait, 15s poll); if it times out, the merge has happened
-  but the train stays open until `record-merged --main-run` is run with a
-  green main run JSON. Main-run verification depends on the main push
+  but the train stays open until `record-merged --main-run ... --merge-sha
+  <merge-commit-sha>` is run with the green main run JSON for that exact
+  merge commit (`manifest.mergeSha` is the alternative to the flag).
+  Main-run verification depends on the main push
   concurrency fix: every main push run has its own unique group and is
   preserved.
 * **`gh` CLI is required for the gated remote subcommands.** Tests inject a

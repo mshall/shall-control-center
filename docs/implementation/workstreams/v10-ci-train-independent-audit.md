@@ -2,6 +2,11 @@
 
 **Verdict: PASS_WITH_FINDINGS**
 
+> **Fix addendum (CI-TRAIN-AUDIT-FIXES, worker w643):** F1, F2 and F3 in §3
+> were **FIXED** on branch `swarm/v10-ci-train-audit-fixes`; see §8 for the
+> fix, the updated regression tests and residuals. The §3 text below is the
+> preserved historical record of the audited HEAD `7431bb2b`.
+
 **Task:** `CI-TRAIN-INDEPENDENT-AUDIT` · **Worker:** `w642-ci-train-audit`
 **Repo:** `/Users/shall/Documents/Peraonal/Work/ShallControlCenter`, worktree
 `.worktrees/worker-642-ci-train-audit`
@@ -277,3 +282,101 @@ push/PR/merge was used. The tests inject every GitHub request / gh answer.
   outside the heavy lease, voluntary local coordinator, branch-protection
   namespace, duplicate-release TOCTOU, and the true 48h after measurement
   (NOT MEASURED here).
+
+## 8. Fix addendum — CI-TRAIN-AUDIT-FIXES (worker w643)
+
+**Status: F1, F2 and F3 are FIXED locally (FIXTURE_TESTED).** The §3 findings
+above are preserved unchanged as the record of the audited HEAD `7431bb2b`.
+
+Branch: `swarm/v10-ci-train-audit-fixes`; base:
+`7bcf8bb2b5b8e9b065e8bd721469c6fbb11fd215` (`7431bb2b` + independent audit
+`w642`). Local-only work: no push, PR, merge, remote GitHub call, full
+`npm test`, Keychain, browser or live network write was used. The tests inject
+every `gh` answer / GitHub request.
+
+### 8.1 What changed
+
+| Finding | Fix |
+|---|---|
+| F1 | `evaluateMainRun(run, {mergeSha})` now requires a non-blank `mergeSha`: missing → `merge-sha-required`, a different `head_sha` → `main-run-sha-mismatch`. `applyRecordMerged` rejects a missing/mismatching SHA before any state transition (`openTrain` is never cleared); an idempotent repeat of an already-merged train must also supply the same SHA. The `merge` command resolves the merge commit (`gh pr view --json mergeCommit`) and records only the green main `ci` push run whose `head_sha` equals that exact SHA. `record-merged` takes an explicit `--merge-sha <sha>` (or `manifest.mergeSha`); a missing SHA defers exit 2 and the state file stays byte-identical. Docs §6.3/6.5/6.6/6.7/§8 were updated: the recovery invocation now includes `--merge-sha`, with `gh pr view <number> --json mergeCommit --jq .mergeCommit.oid` shown as the operator-run read to resolve it. |
+| F2 | `merge` fails closed when `gh pr view --json ...` omits `headRefOid` or `state`: `pr-head-missing` / `pr-state-missing`, exit 2, only the read-only view call, no `gh pr merge`, state untouched. A present `headRefOid` must equal `plan.checks.headSha` (`pr-head-mismatch`); the merge call is always `gh pr merge <n> --squash --match-head-commit <headRefOid>`. |
+| F3 | Runs and jobs pagination re-check `total_count` on every requested page: any change vs page 1 → `runs-truncated` / `jobs-truncated` (`expected` = latest total, `got` = collected count), repo `complete:false`; a runs-stage failure leaves that repo's metrics `null` and `compareSnapshots` refuses the snapshot (`baseline-incomplete` / `after-incomplete`). A full page (length == `per_page`) now advances to the next page even when `runs.length >= totalCount` from an earlier page; only a short/empty/no-progress page (or the page cap) ends the list. Stable normal pagination behaviour and call counts are unchanged (`paginatedFixture` / `--no-jobs` / empty-window assertions still pass untouched). |
+
+Files changed:
+
+- `scripts/ci/pr-train.mjs`
+- `scripts/ci/ci-metrics.mjs`
+- `apps/local-runtime/test/v10-ci-train-independent-audit.test.js`
+- `apps/local-runtime/test/v10-ci-train-admission.test.js`
+- `docs/implementation/workstreams/v10-ci-pr-train-admission.md`
+- `docs/implementation/workstreams/v10-ci-metrics-baseline-after.md`
+- `docs/implementation/workstreams/v10-ci-train-independent-audit.md` (this addendum)
+
+Not edited: ledger/CP/README/R01/existing evidence payloads.
+
+### 8.2 Finding pins now assert fixed behaviour
+
+The three characterization tests were renamed `AUDIT-F1/F2/F3 (fixed)` and now
+assert the fail-closed contract (regression assertions; all other invariants and
+negative controls kept):
+
+- **AUDIT-F1**: missing SHA → `merge-sha-required`; green run for `cccc…` with
+  expected `MERGE` → `main-run-sha-mismatch` and state not cleared; CLI
+  without `--merge-sha` → exit 2 + byte-identical state; CLI with wrong
+  `--merge-sha` → exit 2; CLI with `--merge-sha MERGE` and the green `MERGE`
+  run → exit 0 and `history.mergeSha === MERGE`; `manifest.mergeSha`
+  alternative also works.
+- **AUDIT-F2**: missing/blank `headRefOid` → exit 2 `pr-head-missing`, 1 gh
+  call, no `gh pr merge`, state byte-identical; missing `state` → exit 2
+  `pr-state-missing`, no merge; present mismatching head → `pr-head-mismatch`
+  (control); present matching head → merge with `--match-head-commit HEAD`
+  and merged state.
+- **AUDIT-F3**: full page 1 (`per_page: 2`, `total_count: 2`, 2 runs) → page 2
+  is requested and reports `total_count: 3` → `complete:false`,
+  `runs-truncated` expected 3 got 2, metrics null, `compareSnapshots` refuses;
+  jobs variant (full page 1, page 2 total 2) → `jobs-truncated`, incomplete;
+  stable pagination → `complete:true` with all runs.
+
+The authors' admission test file was updated for the new contract: it passes
+`mergeSha` in the state-transition helpers, asserts `merge-sha-required` for a
+missing SHA and `main-run-sha-mismatch` for a wrong one, pins the CLI
+missing-`--merge-sha` defer with byte-identical state, and passes
+`--merge-sha MERGE` for its red/green CLI cases. A new helper assertion pins
+that `evaluateMainRun(run)` without a merge SHA is not green.
+
+### 8.3 Verification (actually run)
+
+Same targeted, keychain-free, network-free command as §6:
+
+```bash
+node --test \
+  apps/local-runtime/test/v10-ci-train-independent-audit.test.js \
+  apps/local-runtime/test/v10-ci-train-admission.test.js \
+  apps/local-runtime/test/v10-ci-governance.test.js \
+  apps/local-runtime/test/v10-ci-metrics.test.js
+# tests 88, pass 88, fail 0, cancelled 0, skipped 0, todo 0
+#   = 66 pre-existing tests + 22 independent audit tests (count unchanged)
+```
+
+`git diff --check` and the repository secret scan were run on the final tree;
+the local commit SHA is reported to the lead.
+
+### 8.4 Residuals (unchanged)
+
+- **AUDIT-L5 duplicate-release TOCTOU is NOT fixed** (out of scope, unsafe to
+  change here). GitHub REST has no compare-and-delete; AUDIT-L5 still reproduces
+  the interleaving and remains a known-residual characterization. §4.5 stands.
+- All other §4 residual notes stand as written: Dependabot/fork read-only
+  token, light gates outside the heavy lease, voluntary local coordinator,
+  branch-protection namespace, per-record provenance optional, merge polling
+  timeout leaves the train open, and the true 48h after-window measurement
+  remains NOT MEASURED.
+- Scope note: `record-merged` is local-state-only and does not call `gh`; the
+  merge SHA is explicit input (`--merge-sha`, else `manifest.mergeSha`; the
+  flag wins when both are supplied). `merge` still resolves it from
+  `gh pr view --json mergeCommit`.
+- F3 boundary note: the per-page `total_count` re-check sees the total on
+  pages that are actually requested. A short/empty page still ends the list
+  (GitHub's pagination contract, request counts unchanged for normal
+  snapshots), so no look-ahead request is added for single-page results; the
+  fixed path is a full page followed by a later page whose total grew.

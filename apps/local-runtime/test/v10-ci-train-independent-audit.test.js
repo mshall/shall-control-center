@@ -6,11 +6,11 @@
 // GitHub git-data API, its own virtual clock and its own fixture manifests.
 // No network, no Keychain, no browser, no `gh`, no real GitHub token is used.
 //
-// Some tests below are CHARACTERIZATION tests for findings recorded in
-// docs/implementation/workstreams/v10-ci-train-independent-audit.md: they pin
-// the currently observed (non-fail-closed) behaviour so a future fix changes
-// the assertion and forces the doc/finding to be revisited. Each one is
-// labelled AUDIT-F<number>.
+// The AUDIT-F<number> tests below started as CHARACTERIZATION tests for the
+// findings recorded in docs/implementation/workstreams/v10-ci-train-independent-audit.md.
+// They were updated by CI-TRAIN-AUDIT-FIXES to assert the fixed fail-closed
+// behaviour (see the document's §8 addendum); the other tests keep pinning the
+// original invariants and negative controls. No network, no token, no `gh`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -942,45 +942,119 @@ test('AUDIT-T3 gap: per-record sha and checkedAt are optional, so every entry ca
   }, { now: NOW }).ok, true);
 });
 
-test('AUDIT-F1 (finding) record-merged without a merge sha accepts a green main push for an unrelated commit and closes the train', async () => {
+test('AUDIT-F1 (fixed) record-merged requires the exact merge sha and refuses a green main run for another commit', async () => {
   const manifest = auditManifest(); // no manifest.mergeSha
   const opened = openedTrainState(manifest);
   const unrelatedSha = 'c'.repeat(40);
   const unrelatedRun = greenMainRun({ head_sha: unrelatedSha });
+  const correctRun = greenMainRun({ head_sha: MERGE });
 
-  // With the merge sha supplied the same run is correctly refused: this is
-  // the check that the documented record-merged recovery command omits.
+  // The main-run verdict is bound to the supplied merge sha. Omitting the sha
+  // is itself a failure, never "any green main push run".
+  assert.equal(evaluateMainRun(correctRun, { mergeSha: MERGE }).green, true);
   assert.equal(evaluateMainRun(unrelatedRun, { mergeSha: MERGE }).green, false);
-  assert.equal(evaluateMainRun(unrelatedRun, { mergeSha: MERGE }).reasons.includes('main-run-sha-mismatch'), true);
+  assert.ok(evaluateMainRun(unrelatedRun, { mergeSha: MERGE }).reasons.includes('main-run-sha-mismatch'));
+  const noShaVerdict = evaluateMainRun(unrelatedRun);
+  assert.equal(noShaVerdict.green, false, 'F1: no merge sha => fail closed');
+  assert.ok(noShaVerdict.reasons.includes('merge-sha-required'));
+  assert.equal(evaluateMainRun(correctRun).green, false, 'even the right commit run is not accepted without a sha');
+  assert.ok(evaluateMainRun(correctRun, { mergeSha: '   ' }).reasons.includes('merge-sha-required'));
 
-  // Current actual behaviour: no mergeSha -> any green main push ci run passes.
-  const merged = applyRecordMerged(opened, { trainId: manifest.id, now: new Date(NOW + 60_000).toISOString(), mainRun: unrelatedRun });
-  assert.equal(merged.ok, true, 'F1: unrelated green main push is accepted when no merge sha is passed');
-  assert.equal(merged.state.openTrain, null, 'F1: the train is cleared without verifying the merge commit');
-  assert.equal(merged.state.history.find((item) => item.id === manifest.id).mergeSha, unrelatedSha);
+  // Pure state transition: a mismatched or missing sha leaves openTrain intact.
+  const wrong = applyRecordMerged(opened, {
+    trainId: manifest.id, now: new Date(NOW + 60_000).toISOString(), mainRun: unrelatedRun, mergeSha: MERGE,
+  });
+  assert.equal(wrong.ok, false);
+  assert.ok(wrong.errors.some((error) => error.code === 'main-run-sha-mismatch'));
+  assert.equal(wrong.state, undefined, 'a refused merge produces no cleared state');
+  assert.equal(opened.openTrain.id, manifest.id, 'a refused merge does not clear the open train');
 
-  // The same defect is reachable through the CLI recovery path in doc §6.7:
-  // record-merged --manifest ... --main-run ... (no --merge-sha, no manifest.mergeSha).
+  const missing = applyRecordMerged(opened, {
+    trainId: manifest.id, now: new Date(NOW + 60_000).toISOString(), mainRun: correctRun,
+  });
+  assert.equal(missing.ok, false, 'F1: missing mergeSha is refused even with the right green run');
+  assert.ok(missing.errors.some((error) => error.code === 'merge-sha-required'));
+  assert.equal(opened.openTrain.id, manifest.id, 'missing mergeSha must not clear openTrain');
+
+  const merged = applyRecordMerged(opened, {
+    trainId: manifest.id, now: new Date(NOW + 60_000).toISOString(), mainRun: correctRun, mergeSha: MERGE,
+  });
+  assert.equal(merged.ok, true, JSON.stringify(merged.errors));
+  assert.equal(merged.state.openTrain, null);
+  assert.equal(merged.state.history.find((item) => item.id === manifest.id).mergeSha, MERGE, 'the recorded merge sha is the verified run sha');
+
+  // CLI recovery path (doc §6.7): the explicit --merge-sha is mandatory, and
+  // only the green main run at exactly that commit clears the train.
   const dir = tempDir('shall-audit-f1-');
   try {
     const files = writeTrainFixture(dir, { manifest, state: opened });
-    const runPath = path.join(dir, 'main-run.json');
-    writeFileSync(runPath, JSON.stringify(unrelatedRun));
-    const cli = await runTrainCli([
-      'record-merged', '--manifest', files.manifest, '--state', files.state,
-      '--now', new Date(NOW + 60_000).toISOString(), '--main-run', runPath,
-    ], { cwd: dir });
-    assert.equal(cli.code, 0, 'F1: CLI accepts the unrelated main run and exits 0');
-    assert.equal(cli.json.decision, 'allow');
+    const unrelatedPath = path.join(dir, 'main-run-unrelated.json');
+    writeFileSync(unrelatedPath, JSON.stringify(unrelatedRun));
+    const correctPath = path.join(dir, 'main-run-correct.json');
+    writeFileSync(correctPath, JSON.stringify(correctRun));
+    const before = readFileSync(files.state, 'utf8');
+    const baseArgs = ['record-merged', '--manifest', files.manifest, '--state', files.state, '--now', new Date(NOW + 60_000).toISOString()];
+
+    const cliMissingSha = await runTrainCli([...baseArgs, '--main-run', correctPath], { cwd: dir });
+    assert.equal(cliMissingSha.code, 2, 'F1: CLI without --merge-sha defers even for a green main run');
+    assert.ok(cliMissingSha.json.reasons.includes('merge-sha-required'));
+    assert.equal(readFileSync(files.state, 'utf8'), before, 'missing merge sha leaves state byte-identical');
+
+    const cliWrongRun = await runTrainCli([...baseArgs, '--main-run', unrelatedPath, '--merge-sha', MERGE], { cwd: dir });
+    assert.equal(cliWrongRun.code, 2, 'F1: CLI refuses a green run for a different commit');
+    assert.ok(cliWrongRun.json.reasons.includes('main-run-sha-mismatch'));
+    assert.equal(readFileSync(files.state, 'utf8'), before);
+
+    const cliWrongSha = await runTrainCli([...baseArgs, '--main-run', correctPath, '--merge-sha', unrelatedSha], { cwd: dir });
+    assert.equal(cliWrongSha.code, 2, 'F1: CLI refuses a mismatching --merge-sha');
+    assert.ok(cliWrongSha.json.reasons.includes('main-run-sha-mismatch'));
+    assert.equal(readFileSync(files.state, 'utf8'), before);
+
+    const cliCorrect = await runTrainCli([...baseArgs, '--main-run', correctPath, '--merge-sha', MERGE], { cwd: dir });
+    assert.equal(cliCorrect.code, 0, JSON.stringify(cliCorrect.json));
     const stateAfter = JSON.parse(readFileSync(files.state, 'utf8'));
-    assert.equal(stateAfter.openTrain, null);
-    assert.equal(stateAfter.history[0].mergeSha, unrelatedSha);
+    assert.equal(stateAfter.openTrain, null, 'the train closes only for the exact merge sha + its green main run');
+    assert.equal(stateAfter.history[0].mergeSha, MERGE);
+
+    // manifest.mergeSha is the documented explicit alternative.
+    writeFileSync(files.state, JSON.stringify(opened));
+    const manifestWithSha = path.join(dir, 'manifest-with-sha.json');
+    writeFileSync(manifestWithSha, JSON.stringify({ ...manifest, mergeSha: MERGE }));
+    const cliManifestSha = await runTrainCli([
+      'record-merged', '--manifest', manifestWithSha, '--state', files.state,
+      '--now', new Date(NOW + 60_000).toISOString(), '--main-run', correctPath,
+    ], { cwd: dir });
+    assert.equal(cliManifestSha.code, 0, 'manifest.mergeSha is an accepted explicit merge sha');
+    assert.equal(JSON.parse(readFileSync(files.state, 'utf8')).openTrain, null);
+
+    // The merge command binds the post-merge main run to the merge commit it
+    // resolved: a green main `ci` run for another commit never records it.
+    writeFileSync(files.state, JSON.stringify(opened));
+    const wrongRunGh = async (args) => {
+      const joined = args.join(' ');
+      if (joined.startsWith('pr view 42 --json statusCheckRollup')) {
+        return { ok: true, status: 0, stdout: JSON.stringify({ state: 'OPEN', mergeable: 'MERGEABLE', headRefOid: HEAD, statusCheckRollup: [{ __typename: 'CheckRun', name: 'ci', status: 'COMPLETED', conclusion: 'SUCCESS' }] }), stderr: '' };
+      }
+      if (joined.startsWith('pr merge 42 ')) return { ok: true, status: 0, stdout: 'merged', stderr: '' };
+      if (joined.startsWith('pr view 42 --json mergeCommit')) return { ok: true, status: 0, stdout: JSON.stringify({ mergeCommit: { oid: MERGE }, state: 'MERGED' }), stderr: '' };
+      if (joined.startsWith('run list --branch main --event push ')) {
+        return { ok: true, status: 0, stdout: JSON.stringify([{ databaseId: 9100, headSha: unrelatedSha, status: 'completed', conclusion: 'success', workflowName: 'ci', event: 'push', headBranch: 'main' }]), stderr: '' };
+      }
+      return { ok: false, status: 1, stdout: '', stderr: `unexpected gh ${joined}` };
+    };
+    const wrongMainRun = await runTrainCli([
+      'merge', '--manifest', files.manifest, '--checks', files.checks, '--capacity', files.snapshot,
+      '--state', files.state, '--now', new Date(NOW).toISOString(), '--pr', '42', '--wait-seconds', '0', '--poll-seconds', '0',
+    ], { cwd: dir, gh: wrongRunGh });
+    assert.equal(wrongMainRun.code, 2);
+    assert.ok(wrongMainRun.json.reasons.includes('main-run-not-observed'));
+    assert.equal(JSON.parse(readFileSync(files.state, 'utf8')).openTrain.id, manifest.id, 'a green main run at another sha never clears the open train');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('AUDIT-F2 (finding) merge skips PR-head pinning when gh pr view omits headRefOid; a present mismatching head is refused (control)', async () => {
+test('AUDIT-F2 (fixed) merge fails closed when gh pr view omits headRefOid or state; the reviewed head is always pinned', async () => {
   const manifest = auditManifest();
   const dir = tempDir('shall-audit-f2-');
   try {
@@ -1009,12 +1083,32 @@ test('AUDIT-F2 (finding) merge skips PR-head pinning when gh pr view omits headR
     };
 
     const greenRollup = [{ __typename: 'CheckRun', name: 'ci', status: 'COMPLETED', conclusion: 'SUCCESS' }];
+    const before = readFileSync(files.state, 'utf8');
     const missingHead = makeGh({ state: 'OPEN', mergeable: 'MERGEABLE', statusCheckRollup: greenRollup });
     const cliMissing = await runTrainCli(common, { cwd: dir, gh: missingHead.gh });
-    assert.equal(cliMissing.code, 0, 'F2: merge proceeds when headRefOid is absent from the view payload');
-    assert.ok(missingHead.calls.includes('pr merge 42 --squash'), 'F2: gh pr merge is invoked without --match-head-commit');
-    assert.ok(!missingHead.calls.some((call) => call.includes('--match-head-commit')));
-    assert.equal(JSON.parse(readFileSync(files.state, 'utf8')).openTrain, null);
+    assert.equal(cliMissing.code, 2, 'F2: missing headRefOid defers');
+    assert.ok(cliMissing.json.reasons.includes('pr-head-missing'));
+    assert.equal(missingHead.calls.length, 1, 'only the read-only gh pr view is made');
+    assert.ok(!missingHead.calls.some((call) => call.startsWith('pr merge ')), 'F2: no gh pr merge without a pinned head');
+    assert.equal(readFileSync(files.state, 'utf8'), before, 'state stays open and byte-identical');
+    assert.equal(JSON.parse(before).openTrain.id, manifest.id);
+
+    // A blank headRefOid is treated exactly like a missing one.
+    writeFileSync(files.state, JSON.stringify(openedTrainState(manifest)));
+    const blankHead = makeGh({ state: 'OPEN', mergeable: 'MERGEABLE', headRefOid: '   ', statusCheckRollup: greenRollup });
+    const cliBlank = await runTrainCli(common, { cwd: dir, gh: blankHead.gh });
+    assert.equal(cliBlank.code, 2);
+    assert.ok(cliBlank.json.reasons.includes('pr-head-missing'));
+    assert.ok(!blankHead.calls.some((call) => call.startsWith('pr merge ')));
+
+    // Missing state also fails closed (it was previously checked only when truthy).
+    writeFileSync(files.state, JSON.stringify(openedTrainState(manifest)));
+    const missingState = makeGh({ headRefOid: HEAD, mergeable: 'MERGEABLE', statusCheckRollup: greenRollup });
+    const cliMissingState = await runTrainCli(common, { cwd: dir, gh: missingState.gh });
+    assert.equal(cliMissingState.code, 2);
+    assert.ok(cliMissingState.json.reasons.includes('pr-state-missing'));
+    assert.equal(missingState.calls.length, 1);
+    assert.ok(!missingState.calls.some((call) => call.startsWith('pr merge ')));
 
     // Control: when headRefOid is present and differs from the checked head,
     // the merge is refused after the single gh pr view and before gh pr merge.
@@ -1025,6 +1119,15 @@ test('AUDIT-F2 (finding) merge skips PR-head pinning when gh pr view omits headR
     assert.ok(cliMismatch.json.reasons.includes('pr-head-mismatch'));
     assert.equal(mismatched.calls.length, 1, 'only the read-only gh pr view is made for a mismatching head');
     assert.ok(!mismatched.calls.some((call) => call.startsWith('pr merge ')));
+
+    // Fixed path: a matching, present headRefOid pins the merge to that exact
+    // commit and only then records the merge.
+    writeFileSync(files.state, JSON.stringify(openedTrainState(manifest)));
+    const matching = makeGh({ state: 'OPEN', mergeable: 'MERGEABLE', headRefOid: HEAD, statusCheckRollup: greenRollup });
+    const cliMatching = await runTrainCli(common, { cwd: dir, gh: matching.gh });
+    assert.equal(cliMatching.code, 0, JSON.stringify(cliMatching.json));
+    assert.ok(matching.calls.includes(`pr merge 42 --squash --match-head-commit ${HEAD}`));
+    assert.equal(JSON.parse(readFileSync(files.state, 'utf8')).openTrain, null);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -1203,37 +1306,95 @@ test('AUDIT-M2 compare refuses incomplete/mismatched snapshots', () => {
   }
 });
 
-test('AUDIT-F3 (finding) metrics pagination does not re-check total_count: growth after page 1 yields complete:true with fewer runs', async () => {
+test('AUDIT-F3 (fixed) metrics pagination re-checks total_count on every page: growth after a full page 1 is incomplete and compare refuses', async () => {
   const run = (id) => ({
     id, name: 'ci', status: 'completed', conclusion: 'success',
     created_at: '2026-12-22T00:00:00Z', run_started_at: '2026-12-22T00:00:00Z', updated_at: '2026-12-22T00:01:00Z',
   });
+  const job = (id) => ({
+    id, name: 'test', status: 'completed', conclusion: 'success',
+    created_at: '2026-12-22T00:00:00Z', started_at: '2026-12-22T00:00:10Z', completed_at: '2026-12-22T00:01:00Z',
+  });
+  const pageOf = (url) => Number(/[?&]page=(\d+)/.exec(url)[1]);
+  const windowInput = {
+    repos: [{ repo: 'example/repo', role: 'primary' }],
+    since: '2026-12-21T00:00:00Z',
+    until: '2026-12-23T00:00:00Z',
+    delayMs: 0,
+    now: NOW,
+  };
+
+  // Page 1 is full (2 == per_page), so pagination MUST continue to page 2 even
+  // though page 1's total_count (2) was already reached. Page 2 reports a
+  // larger total_count (3) => the run listing is not a consistent snapshot.
   const requested = [];
   const request = async ({ method, url }) => {
     assert.equal(method, 'GET');
     requested.push(url);
     if (url.includes('/actions/runs?')) {
-      const page = Number(/[?&]page=(\d+)/.exec(url)[1]);
+      const page = pageOf(url);
       if (page === 1) return { status: 200, data: { total_count: 2, workflow_runs: [run(1), run(2)] } };
       if (page === 2) return { status: 200, data: { total_count: 3, workflow_runs: [run(3)] } };
+      return { status: 200, data: { total_count: 3, workflow_runs: [] } };
     }
     if (url.includes('/jobs?')) return { status: 200, data: { total_count: 0, jobs: [] } };
     return { status: 404, data: null };
   };
-  const snapshot = await collectSnapshot({
-    repos: [{ repo: 'example/repo', role: 'primary' }],
-    since: '2026-12-21T00:00:00Z',
-    until: '2026-12-23T00:00:00Z',
-    request,
-    includeJobs: true,
-    delayMs: 0,
-    now: NOW,
-  });
-  // A later page would report total_count 3 and run 3 (the fake proves the
-  // pagination path exists), but the first page's total_count 2 is retained
-  // and the loop stops as soon as 2 runs are collected.
-  assert.equal(snapshot.complete, true, 'F3: snapshot is marked complete although a later page reports more data');
-  assert.equal(snapshot.repos[0].metrics.runs.total, 2);
-  assert.equal(requested.filter((url) => url.includes('/actions/runs?')).length, 1, 'no page=2 request is ever made');
-  assert.equal(requested.some((url) => /[?&]page=2\b/.test(url)), false);
+  const snapshot = await collectSnapshot({ ...windowInput, request, includeJobs: true, perPage: 2 });
+  assert.equal(requested.some((url) => /[?&]page=2\b/.test(url)), true, 'page 2 is requested after a full page 1');
+  assert.equal(snapshot.complete, false, 'F3: total_count growth makes the snapshot incomplete');
+  assert.equal(snapshot.repos[0].complete, false);
+  assert.equal(snapshot.repos[0].metrics, null, 'no partial metrics are presented as a measured snapshot');
+  const runsError = snapshot.errors.find((item) => item.stage === 'runs');
+  assert.ok(runsError, 'a structured runs error is present');
+  assert.equal(runsError.code, 'runs-truncated');
+  assert.equal(runsError.expected, 3);
+  assert.equal(runsError.got, 2);
+  assert.equal(compareSnapshots(snapshot, snapshot, { now: NOW }).ok, false);
+  const completeBaseline = metricsSnapshot(summarizeRepoMetrics({ runs: [metricRun(1, 'success')], jobs: [] }));
+  assert.equal(compareSnapshots(completeBaseline, snapshot, { now: NOW }).error.code, 'after-incomplete');
+
+  // Jobs: the same per-page total_count re-check applies to a run's jobs list.
+  const requestedJobPages = [];
+  const jobRequest = async ({ method, url }) => {
+    assert.equal(method, 'GET');
+    if (url.includes('/actions/runs?')) {
+      const page = pageOf(url);
+      if (page === 1) return { status: 200, data: { total_count: 1, workflow_runs: [run(9)] } };
+      return { status: 200, data: { total_count: 1, workflow_runs: [] } };
+    }
+    if (url.includes('/jobs?')) {
+      const page = pageOf(url);
+      requestedJobPages.push(page);
+      if (page === 1) return { status: 200, data: { total_count: 1, jobs: [job(1)] } };
+      if (page === 2) return { status: 200, data: { total_count: 2, jobs: [job(2)] } };
+      return { status: 200, data: { total_count: 2, jobs: [] } };
+    }
+    return { status: 404, data: null };
+  };
+  const jobSnapshot = await collectSnapshot({ ...windowInput, request: jobRequest, includeJobs: true, perPage: 1 });
+  assert.ok(requestedJobPages.includes(2), 'a full jobs page is followed by page 2');
+  assert.equal(jobSnapshot.complete, false);
+  const jobsError = jobSnapshot.errors.find((item) => item.stage === 'jobs');
+  assert.ok(jobsError, 'a structured jobs error is present');
+  assert.equal(jobsError.code, 'jobs-truncated');
+  assert.equal(compareSnapshots(jobSnapshot, jobSnapshot, { now: NOW }).ok, false);
+
+  // Normal case unchanged: a stable total_count over a full page 1 + empty
+  // page 2 is still complete:true with all items.
+  const normalPages = [];
+  const normalRequest = async ({ method, url }) => {
+    assert.equal(method, 'GET');
+    normalPages.push(url);
+    if (url.includes('/actions/runs?')) {
+      const page = pageOf(url);
+      if (page === 1) return { status: 200, data: { total_count: 2, workflow_runs: [run(1), run(2)] } };
+      return { status: 200, data: { total_count: 2, workflow_runs: [] } };
+    }
+    return { status: 200, data: { total_count: 0, jobs: [] } };
+  };
+  const normal = await collectSnapshot({ ...windowInput, request: normalRequest, includeJobs: false, perPage: 2 });
+  assert.equal(normal.complete, true);
+  assert.equal(normal.repos[0].metrics.runs.total, 2);
+  assert.equal(normalPages.filter((url) => url.includes('/actions/runs?')).length, 2);
 });
