@@ -6,6 +6,7 @@
 > **Branch:** `swarm/v7-help-new-ui-triggers-and-select-hook` · **Worktree:** `.worktrees/worker-527-help-triggers` · **Base:** `1f0153e860a9c1ea938fa669a5ec96cd25606da7` (`1f0153e8`)
 > **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · Headless Chromium 161.0.8219.4
 > **Evidence:** `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json` (SW-527 refresh), `reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json` (SW-527 re-pin), `reports/evidence/v7-help-new-ui-anchors-audit-2026-12-23.json` (archived w487/SW-494 snapshot, NOT rewritten).
+> **Superseded for current pins (SW-534, after w532):** this w527 record stays historical — w532 (`45bd57b0`, merged `d06b9077`) changed only the Project Health freshness payload checker in `v3-client.js`, moving its sha256 from `fe9ccad8…` to `6430b63c…` (2,522,725 B: +77/-5). No DOM control, help hook spec, help id or help source changed, so H08 stays **935 / 898 / 37 / 96.04% RED / 102 `?` triggers**. The pin table below is the w527 snapshot; current pins and the new `pinRefreshW534` block are in `v7-help-h08-pins-after-w532.md`.
 
 ---
 
@@ -77,7 +78,7 @@ Executed with the unmodified opt-in harness `SHALL_V10_HELP_UI_INVENTORY=1` agai
 - **w507/w522 pin blocks stay historical** in the validation evidence (`pinRefresh` v3-client `6ca115a9…`; `pinRefreshFinal` `fd841b17…`, help source v1.4.0). New `pinRefreshW527` records the SW-527 change: `changedPins: [v3ClientSha256, h08InventorySha256]`, before/after hashes, 5 new helpIds/specs/entries, hook-table before/after, hook counts before/after.
 - Top-level `pinnedInputs` re-pinned to the current actual bytes for all seven recorded inputs:
 
-| Key | Current actual sha256 |
+| Key | Current actual sha256 (w527 pin snapshot; superseded by SW-534 after w532 for `v3ClientSha256` only) |
 |---|---|
 | `v3ClientSha256` (`apps/local-runtime/src/v3-client.js`, 2,518,540 B) | `fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70` |
 | `helpSourceSha256` (v1.4.0) | `b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a` |
