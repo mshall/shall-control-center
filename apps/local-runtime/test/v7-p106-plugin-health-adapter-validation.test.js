@@ -8,8 +8,9 @@
 // Findings F1-F6 and gaps G1-G4 are recorded in
 // docs/implementation/workstreams/v7-p106-plugin-health-adapter-validation.md
 // and reports/evidence/v7-p106-plugin-health-adapter-validation-2026-12-23.json.
-// The "finding Fn" tests assert the CURRENT (unfixed) behaviour: update them
-// when the lead fixes the underlying source.
+// SW-427 fixed F1-F6; the "finding Fn" tests below now assert the FIXED
+// behaviour of apps/local-runtime/src/pluginHealthAdapter.js (SW-427 notes in
+// docs/implementation/workstreams/v7-p106-plugin-health-adapter-fixes.md).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -214,14 +215,15 @@ const MAIN_CONNECTION_CASES = [
 ];
 
 // canonical state/reason from derivePluginConnectionState(record, {now, providerConfigured:true})
-// and the health row state/reason the adapter actually produces at base d12e41fa.
+// and the health row state/reason the adapter produces after the SW-427 fixes
+// (unknown rows now carry the precise canonical reason).
 const MAIN_EXPECTED = {
   github: { canonical: 'verified', canonicalReason: 'identity_verified', row: 'verified', rowReason: 'identity_verified' },
-  gitlab: { canonical: 'unknown', canonicalReason: 'credential_expiry_invalid', row: 'unknown', rowReason: 'connection_status_unrecognized' },
+  gitlab: { canonical: 'unknown', canonicalReason: 'credential_expiry_invalid', row: 'unknown', rowReason: 'credential_expiry_invalid' },
   gmail: { canonical: 'expired', canonicalReason: 'credential_expired', row: 'expired', rowReason: 'credential_expired' },
   slack: { canonical: 'revoked', canonicalReason: 'credential_revoked', row: 'expired', rowReason: 'credential_revoked' },
   dropbox: { canonical: 'reauth_required', canonicalReason: 'reconnect_required', row: 'expired', rowReason: 'reconnect_required' },
-  'google-drive': { canonical: 'unknown', canonicalReason: 'credential_expiry_missing', row: 'unknown', rowReason: 'connection_status_unrecognized' },
+  'google-drive': { canonical: 'unknown', canonicalReason: 'credential_expiry_missing', row: 'unknown', rowReason: 'credential_expiry_missing' },
   linear: { canonical: 'available', canonicalReason: 'identity_not_verified', row: 'connected', rowReason: 'identity_not_verified' },
   onedrive: { canonical: 'config_required', canonicalReason: 'provider_not_configured', row: 'configuration-required', rowReason: 'provider_not_configured' },
 };
@@ -939,10 +941,10 @@ test('SW-419 validation: missing SQLite path is a typed error; missing plugins t
 });
 
 // ---------------------------------------------------------------------------
-// 10. FINDINGS — current (unfixed) behaviour probes, reported not repaired.
+// 10. FINDINGS — F1-F6 fixed by SW-427; these probes assert the fixed behaviour.
 // ---------------------------------------------------------------------------
 
-test('finding F1 (open): persisted record.scope is not checked against the selected scope — a tampered record from another scope is included', (t) => {
+test('finding F1 (fixed): persisted record.scope must match its outer scope entry; mismatched and scope-less records are dropped with connection_scope_mismatch', (t) => {
   const { dir, dbPath } = tempRuntime(t);
   createPluginDb(dbPath, [['git', 1]]);
   // Outer scope matches OWNER/WORKSPACE, but the record carries another principal's scope.
@@ -959,25 +961,38 @@ test('finding F1 (open): persisted record.scope is not checked against the selec
     providers: makeProviders(),
   });
   assert.equal(Array.isArray(sources.connections), true);
-  assert.equal(sources.connections.length, 1, 'CURRENT: record with mismatching record.scope is kept');
-  assert.equal(sources.connections[0].scope.userKey, 'victim-owner-w419');
+  assert.equal(sources.connections.length, 0, 'FIXED: record with mismatching record.scope is dropped');
+  assert.ok(sources.observed.connectionStoreWarnings.includes('connection_scope_mismatch'));
+  // The runtime hydration filter (app.js pluginConnectionFilterStateToScope)
+  // also requires record.scope.userKey/workspaceId === the selected scope.
   const bundle = buildPluginHealthBundle(sources, { now: NOW });
-  assert.equal(rowOf(bundle, 'github').state, 'verified', 'CURRENT: foreign-scoped record can yield a Verified row');
-  assert.equal(rowOf(bundle, 'github').account.label, 'victim synthetic account');
-  // Runtime hydration (app.js pluginConnectionFilterStateToScope) requires
-  // record.scope.userKey/workspaceId === the selected scope and would drop this
-  // record; the adapter does not mirror that filter.
-  // A record with no record.scope is likewise kept (CURRENT):
+  assert.notEqual(rowOf(bundle, 'github').state, 'verified', 'FIXED: foreign-scoped record can never yield Verified');
+  assert.notEqual(rowOf(bundle, 'github').account?.label, 'victim synthetic account');
+  assert.equal(bundle.report.summary.stateCounts.verified, 0);
+
+  // A record with no record.scope is likewise dropped (FIXED).
   const noScopeRecord = mkConnection('github', { id: 'conn_github_no_scope_w419' });
   delete noScopeRecord.scope;
   writeStore(dir, [scopeEntry('github', [noScopeRecord])]);
   const noScopeSources = loadPluginHealthSources({
     dataDir: dir, scope: { userKey: OWNER, workspaceId: WORKSPACE },
   });
-  assert.equal(noScopeSources.connections.length, 1, 'CURRENT: record without scope is kept');
+  assert.equal(noScopeSources.connections.length, 0, 'FIXED: record without scope is dropped');
+  assert.ok(noScopeSources.observed.connectionStoreWarnings.includes('connection_scope_mismatch'));
+  assert.equal(buildPluginHealthBundle(noScopeSources, { now: NOW }).report.summary.stateCounts.verified, 0);
+
+  // Positive control: record.scope matching its outer scope entry is retained.
+  writeStore(dir, [scopeEntry('github', [mkConnection('github')])]);
+  const matching = loadPluginHealthSources({
+    dataDir: dir,
+    scope: { userKey: OWNER, workspaceId: WORKSPACE },
+    providers: makeProviders(),
+  });
+  assert.equal(matching.connections.length, 1);
+  assert.equal(rowOf(buildPluginHealthBundle(matching, { now: NOW }), 'github').state, 'verified');
 });
 
-test('finding F2 (open): chooseConnection parity gap for the canonical "Limited Access" status can select a Verified record where the evaluator selects Limited', () => {
+test('finding F2 (fixed): Limited Access and reauth aliases select the same record as the evaluator', () => {
   const limited = mkConnection('github', {
     id: 'conn_github_limited_w419',
     isDefault: false,
@@ -990,16 +1005,43 @@ test('finding F2 (open): chooseConnection parity gap for the canonical "Limited 
   const connections = { connections: [limited, connected], providers: [{ providerId: 'github', configured: true }] };
 
   const bundle = buildPluginHealthBundle({ connections }, { now: NOW });
-  assert.equal(canonicalOf(bundle, 'github').connectionId, 'conn_github_connected_w419', 'CURRENT: adapter skips the Limited Access record');
-  assert.equal(rowOf(bundle, 'github').state, 'verified', 'CURRENT: adapter row is Verified');
+  assert.equal(canonicalOf(bundle, 'github').connectionId, 'conn_github_limited_w419', 'FIXED: adapter selects the Limited Access record');
+  assert.equal(canonicalOf(bundle, 'github').state, 'limited');
+  assert.equal(rowOf(bundle, 'github').state, 'limited', 'FIXED: adapter row is Limited, not Verified');
+  assert.equal(rowOf(bundle, 'github').reason, 'missing_scopes');
 
   const direct = evaluatePluginHealth({ catalog: CATALOG_ENTRIES, now: NOW, connections });
   assert.equal(direct.rows.find((row) => row.id === 'github').state, 'limited', 'the evaluator itself selects the Limited Access record first');
   assert.equal(limited.status, 'Limited Access');
   assert.equal(derivePluginConnectionState(limited, { now: NOW, providerConfigured: true }).state, 'limited');
+
+  // Reauth aliases: the evaluator treats unusable first records as lower
+  // priority than needsReconnect aliases; the adapter now agrees (before the
+  // fix it fell through to active[0], the unrecognized record).
+  for (const alias of ['Reauthentication Required', 'Reauthorization Required', 'Reauth Required', 'Reconnect-Required']) {
+    const unknown = mkConnection('github', { id: 'conn_github_unknown_first_w419', isDefault: false, status: 'Pending Review' });
+    const reauth = mkConnection('github', { id: 'conn_github_reauth_w419', isDefault: false, status: alias });
+    const rawConnections = { connections: [unknown, reauth], providers: [{ providerId: 'github', configured: true }] };
+    const fixed = buildPluginHealthBundle({ connections: rawConnections }, { now: NOW });
+    assert.equal(canonicalOf(fixed, 'github').connectionId, 'conn_github_reauth_w419', `${alias}: adapter selects the reauth record`);
+    assert.equal(canonicalOf(fixed, 'github').state, 'reauth_required', alias);
+    assert.equal(rowOf(fixed, 'github').state, 'expired', alias);
+    assert.equal(rowOf(fixed, 'github').reason, 'reconnect_required', alias);
+    const evaluated = evaluatePluginHealth({ catalog: CATALOG_ENTRIES, now: NOW, connections: rawConnections });
+    assert.equal(evaluated.rows.find((row) => row.id === 'github').state, 'expired', `${alias}: evaluator parity`);
+  }
+
+  // errorCode reconnect_required is a selection alias in the evaluator too.
+  const unknownFirst = mkConnection('github', { id: 'conn_github_unknown_w419', isDefault: false, status: 'Pending Review' });
+  const errorAlias = mkConnection('github', { id: 'conn_github_error_alias_w419', isDefault: false, errorCode: 'reconnect_required' });
+  const byError = buildPluginHealthBundle({
+    connections: { connections: [unknownFirst, errorAlias], providers: [{ providerId: 'github', configured: true }] },
+  }, { now: NOW });
+  assert.equal(canonicalOf(byError, 'github').connectionId, 'conn_github_error_alias_w419');
+  assert.equal(canonicalOf(byError, 'github').state, 'reauth_required');
 });
 
-test('finding F3 (open): a chosen record with no status and providerConfigured:true is canonical available/provider_configured_no_account but the row is projected Connected', () => {
+test('finding F3 (fixed): a chosen status-less record with providerConfigured:true stays canonical Available/provider_configured_no_account', () => {
   const noStatus = mkConnection('github', { credentialExpiresAt: FUTURE });
   delete noStatus.status;
   const bundle = buildPluginHealthBundle({
@@ -1011,12 +1053,17 @@ test('finding F3 (open): a chosen record with no status and providerConfigured:t
 
   assert.equal(canonicalOf(bundle, 'github').state, 'available');
   assert.equal(canonicalOf(bundle, 'github').reason, 'provider_configured_no_account');
-  assert.equal(rowOf(bundle, 'github').state, 'connected', 'CURRENT: projectChosenConnection assumes every chosen available record is identity_not_verified');
-  assert.equal(rowOf(bundle, 'github').reason, 'identity_not_verified');
-  assert.equal(rowOf(bundle, 'github').account.label !== 'Account', true);
+  const row = rowOf(bundle, 'github');
+  assert.equal(row.state, 'available', 'FIXED: projected as Available, not Connected');
+  assert.equal(row.reason, 'provider_configured_no_account', 'FIXED: canonical reason preserved in the row');
+  assert.equal(row.connectionState.state, 'available');
+  assert.equal(row.connectionState.reason, 'provider_configured_no_account');
+  assert.notEqual(row.state, 'verified');
+  assert.equal(row.liveVerification.verified, false);
+  assert.notEqual(row.account?.label, 'github synthetic account', 'no active account is shown for provider_configured_no_account');
 });
 
-test('finding F4 (open): canonical-unknown rows show the re-derived projection reason connection_status_unrecognized, not the precise canonical reason', () => {
+test('finding F4 (fixed): canonical-Unknown rows keep the precise canonical reason, detail and source issue', () => {
   for (const [name, overrides, canonicalReason] of [
     ['missing expiry', { credentialExpiresAt: null }, 'credential_expiry_missing'],
     ['invalid expiry', { credentialExpiresAt: 'not-a-timestamp' }, 'credential_expiry_invalid'],
@@ -1030,30 +1077,68 @@ test('finding F4 (open): canonical-unknown rows show the re-derived projection r
     assert.equal(canonical.state, 'unknown', name);
     assert.equal(canonical.reason, canonicalReason, name);
     assert.equal(row.state, 'unknown', name);
-    assert.equal(row.reason, 'connection_status_unrecognized', `${name}: CURRENT row reason`);
-    assert.equal(row.connectionState.reason, 'connection_status_unrecognized', `${name}: CURRENT row.connectionState reason`);
-    assert.equal(row.sourceIssue.message, 'The connection status was not recognized.', `${name}: CURRENT sourceIssue`);
-    assert.match(row.summary, /unrecognized status/, `${name}: CURRENT summary`);
-    assert.notEqual(row.connectionState.reason, canonical.reason, `${name}: row.connectionState is a re-derivation, not the precise canonical entry`);
+    assert.equal(row.reason, canonicalReason, `${name}: FIXED row reason`);
+    assert.equal(row.connectionState.state, 'unknown', name);
+    assert.equal(row.connectionState.reason, canonicalReason, `${name}: FIXED row.connectionState reason`);
+    assert.equal(row.connectionState.detail, canonical.detail, `${name}: detail parity`);
+    assert.equal(row.summary, canonical.detail, `${name}: summary is the canonical detail`);
+    assert.equal(row.sourceIssue.source, 'connections', name);
+    assert.notEqual(row.sourceIssue.message, 'The connection status was not recognized.', `${name}: FIXED sourceIssue`);
+    assert.equal(row.liveVerification.verified, false, name);
+    assert.equal(bundle.report.summary.stateCounts.verified, 0, name);
   }
+
+  // Status-less (configured:null) and unrecognized status reasons are preserved too.
+  const missingStatus = mkConnection('github');
+  delete missingStatus.status;
+  const statusMissingBundle = buildPluginHealthBundle({
+    connections: { connections: [missingStatus] },
+  }, { now: NOW });
+  assert.equal(canonicalOf(statusMissingBundle, 'github').reason, 'connection_status_missing');
+  assert.equal(rowOf(statusMissingBundle, 'github').reason, 'connection_status_missing');
+  assert.equal(rowOf(statusMissingBundle, 'github').connectionState.reason, 'connection_status_missing');
+  assert.equal(rowOf(statusMissingBundle, 'github').sourceIssue.message, 'The connection status was missing.');
+
+  const unrecognizedBundle = buildPluginHealthBundle({
+    connections: { connections: [mkConnection('github', { status: 'Mystery Status' })] },
+  }, { now: NOW });
+  assert.equal(canonicalOf(unrecognizedBundle, 'github').reason, 'connection_status_unrecognized');
+  assert.equal(rowOf(unrecognizedBundle, 'github').reason, 'connection_status_unrecognized');
+  assert.equal(rowOf(unrecognizedBundle, 'github').connectionState.reason, 'connection_status_unrecognized');
 });
 
-test('finding F5 (open): receipt kind/outcome are sliced but not redacted in mapPluginHealthInput output (bundle/report stay clean)', () => {
+test('finding F5 (fixed): receipt kind/outcome are redacted in mapPluginHealthInput output', () => {
   const token = ['ghp', '_', 'AbCdEfGhIjKlMnOpQrStUvWxYz555'].join('');
   const sources = {
     receipts: [liveReceipt({ id: 'r-w419-kind-secret', kind: token, outcome: token })],
   };
   const mapped = mapPluginHealthInput(sources, { now: NOW });
-  assert.equal(JSON.stringify(mapped.input.liveEvidence).includes(token), true, 'CURRENT: token survives in mapped input kind/outcome');
+  assert.equal(JSON.stringify(mapped.input.liveEvidence).includes(token), false, 'FIXED: token cannot survive in mapped input kind/outcome');
+  const mappedReceipt = mapped.input.liveEvidence.receipts[0];
+  assert.equal(mappedReceipt.kind, '[redacted]');
+  assert.equal(mappedReceipt.outcome, '[redacted]');
   const bundle = buildPluginHealthBundle(sources, { now: NOW });
   assert.equal(JSON.stringify(bundle).includes(token), false, 'bundle/report do not carry kind/outcome');
   assert.equal(bundle.report.summary.acceptedLiveReceipts, 0);
   for (const rejected of bundle.report.summary.rejectedLiveReceipts) {
     assert.equal(JSON.stringify(rejected).includes(token), false);
   }
+  // An explicit valid receipt is still accepted (redaction does not break the explicit path).
+  const accepted = buildPluginHealthBundle({ receipts: [liveReceipt()] }, { now: NOW });
+  assert.equal(accepted.report.summary.acceptedLiveReceipts, 1);
 });
 
-test('finding F6 (open): provider snapshot entries for non-OAuth catalog ids can mark a credential-gated row Available (oauth_flow_configured)', () => {
+test('finding F6 (fixed): provider snapshot entries for non-OAuth catalog ids are ignored; only flow ids carry configuration', () => {
+  const mapped = mapPluginHealthInput({
+    connections: {
+      connections: [],
+      providers: [{ providerId: 'github', configured: true }, { providerId: 'aws', configured: true }],
+    },
+  }, { now: NOW });
+  assert.equal(mapped.input.connections.providers.some((entry) => entry.providerId === 'aws'), false, 'FIXED: aws provider fact is not mapped');
+  assert.equal(mapped.canonical.providers.some((entry) => entry.providerId === 'aws'), false, 'FIXED: no canonical entry for aws');
+  assert.equal(mapped.input.connections.providers.some((entry) => entry.providerId === 'github'), true);
+
   const bundle = buildPluginHealthBundle({
     connections: {
       connections: [],
@@ -1061,9 +1146,10 @@ test('finding F6 (open): provider snapshot entries for non-OAuth catalog ids can
     },
   }, { now: NOW });
   assert.equal(rowOf(bundle, 'aws').implementation.kind, 'credential-gated');
-  assert.equal(rowOf(bundle, 'aws').state, 'available', 'CURRENT: provider fact makes aws Available');
-  assert.equal(rowOf(bundle, 'aws').reason, 'oauth_flow_configured');
-  assert.equal(canonicalOf(bundle, 'aws').reason, 'provider_configured_no_account');
+  assert.equal(rowOf(bundle, 'aws').state, 'configuration-required', 'FIXED: credential-gated aws falls back to its catalog state');
+  assert.notEqual(rowOf(bundle, 'aws').reason, 'oauth_flow_configured');
+  assert.equal(rowOf(bundle, 'github').state, 'available');
+  assert.equal(rowOf(bundle, 'github').reason, 'oauth_flow_configured');
   assert.equal(rowOf(bundle, 'aws').liveVerification.verified, false);
 });
 

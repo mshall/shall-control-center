@@ -104,6 +104,8 @@ export const PLUGIN_HEALTH_ADAPTER_LIMITATIONS = Object.freeze([
   'No secret material is copied: account labels, scopes, error strings, receipt ids/evidence/source and health messages are passed through redactSecrets; raw records, config, tokens and unrecognised fields are dropped. Redaction is a display safeguard, not a substitute for never persisting credentials.',
 ]);
 
+const PROVIDER_FLOW_IDS = Object.freeze(Object.keys(PROVIDER_FLOW_CONFIGS));
+const INVALID_EXPIRY_PROJECTION = 'invalid-expiry-timestamp';
 const MAX_SCOPES = 500;
 const MAX_RECORDS = 500;
 const MAX_RECORDS_PER_PROVIDER = 200;
@@ -333,7 +335,10 @@ function sanitizeProviderEntries(rawProviders) {
     const providerId = typeof item.providerId === 'string'
       ? item.providerId
       : (typeof item.id === 'string' ? item.id : '');
-    if (!providerId || seen.has(providerId)) continue;
+    // Only an OAuth-flow id may carry a provider-configuration fact. A
+    // credential-gated/local catalog id (for example 'aws') is never made
+    // Available by a caller-supplied provider snapshot entry (F6).
+    if (!providerId || seen.has(providerId) || !PROVIDER_FLOW_IDS.includes(providerId)) continue;
     seen.add(providerId);
     const entry = { providerId };
     if (typeof item.configured === 'boolean') entry.configured = item.configured;
@@ -375,9 +380,9 @@ function sanitizeReceipt(raw) {
   if (typeof raw.integrationId === 'string') out.integrationId = cleanString(raw.integrationId, 160);
   if (typeof raw.pluginId === 'string') out.pluginId = cleanString(raw.pluginId, 160);
   if (typeof raw.actionId === 'string') out.actionId = cleanString(raw.actionId, 100);
-  if (typeof raw.kind === 'string') out.kind = raw.kind.slice(0, 40);
+  if (typeof raw.kind === 'string') out.kind = cleanString(raw.kind, 40);
   if (typeof raw.live === 'boolean') out.live = raw.live;
-  if (typeof raw.outcome === 'string') out.outcome = raw.outcome.slice(0, 40);
+  if (typeof raw.outcome === 'string') out.outcome = cleanString(raw.outcome, 40);
   if (typeof raw.fixture === 'boolean') out.fixture = raw.fixture;
   if (typeof raw.simulated === 'boolean') out.simulated = raw.simulated;
   if (typeof raw.mock === 'boolean') out.mock = raw.mock;
@@ -464,7 +469,9 @@ export function flattenPersistedConnectionStore(input, options = {}) {
     validScopes.push({ userKey, workspaceId, providerId, connections: state.connections });
   }
 
-  // Which user/workspace pairs actually carry connection records?
+  // Which user/workspace pairs carry connection-bearing scope entries?
+  // (Ambiguity is decided on the outer scope entries before per-record
+  // validation so two principals are never silently merged.)
   const pairs = new Set();
   for (const sc of validScopes) {
     if (sc.connections.some((record) => isRecord(record))) {
@@ -492,6 +499,13 @@ export function flattenPersistedConnectionStore(input, options = {}) {
       }
       if (record.providerId !== sc.providerId) {
         warnings.push('connection_provider_mismatch');
+        continue;
+      }
+      const recordScope = isRecord(record.scope) ? record.scope : null;
+      if (!recordScope
+        || recordScope.userKey !== sc.userKey
+        || recordScope.workspaceId !== sc.workspaceId) {
+        warnings.push('connection_scope_mismatch');
         continue;
       }
       records.push(record);
@@ -648,14 +662,34 @@ export function loadPluginHealthSources(options = {}) {
 
 function statusKeyOf(record) {
   if (!isRecord(record) || typeof record.status !== 'string') return '';
-  return record.status.trim().toLowerCase().replace(/[_\s]+/g, ' ').trim();
+  return record.status.trim().toLowerCase()
+    .replace(/[\u00b7_\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-function isLimitedStatusKey(statusKey) {
-  return statusKey === 'limited'
-    || statusKey === 'connected · limited'
-    || statusKey === 'connected limited'
-    || statusKey === 'connected-limited';
+/**
+ * Mirrors pluginHealth.connectionStatusFacts exactly: the selection facts only
+ * (status aliases, limited status, reconnect/reauth aliases and errorCode).
+ * Credential validity/expiry/identity still come from the canonical derivation.
+ */
+function connectionSelectionFacts(record) {
+  const statusKey = statusKeyOf(record);
+  const errorCode = isRecord(record) && typeof record.errorCode === 'string'
+    ? record.errorCode.trim().toLowerCase()
+    : '';
+  const limitedStatus = statusKey === 'limited'
+    || statusKey === 'limited access'
+    || statusKey === 'connected limited';
+  const needsReconnect = isRecord(record) && (record.needsReconnect === true
+    || ['reconnect required', 'reauthentication required', 'reauth required',
+      'reauthorization required', 're authorization required', 'authorization required'].includes(statusKey)
+    || errorCode === 'reconnect_required');
+  return {
+    connectedStatus: statusKey === 'connected' || limitedStatus,
+    limitedStatus,
+    needsReconnect,
+  };
 }
 
 /** Mirrors evaluatePluginHealth.chooseConnection (evaluator vocabulary). */
@@ -666,15 +700,7 @@ function chooseConnection(records) {
     return status !== 'disconnected';
   });
   if (active.length === 0) return null;
-  const facts = (record) => {
-    const statusKey = statusKeyOf(record);
-    const limited = isLimitedStatusKey(statusKey);
-    return {
-      connectedStatus: statusKey === 'connected' || limited,
-      limitedStatus: limited,
-      needsReconnect: record.needsReconnect === true || statusKey === 'reconnect required',
-    };
-  };
+  const facts = (record) => connectionSelectionFacts(record);
   return active.find((record) => record.isDefault === true)
     || active.find((record) => facts(record).connectedStatus)
     || active.find((record) => facts(record).limitedStatus)
@@ -694,6 +720,9 @@ function projectChosenConnection(providerId, chosen, canonical) {
   if (typeof chosen.id === 'string' && chosen.id.trim()) out.id = cleanString(chosen.id.trim(), 100);
   if (chosen.isDefault === true) out.isDefault = true;
   const state = canonical.state;
+  // Both flags are adjusted by the available/unknown branches below.
+  let copyScopes = state !== 'unknown';
+  let copyAccount = true;
 
   if (state === 'verified') {
     out.status = 'Connected';
@@ -734,34 +763,63 @@ function projectChosenConnection(providerId, chosen, canonical) {
     out.needsReconnect = true;
     if (canonical.expiresAt) out.credentialExpiresAt = canonical.expiresAt;
     if (typeof chosen.identityVerified === 'boolean') out.identityVerified = chosen.identityVerified;
-  } else if (state === 'available') {
-    // The only active-record available path is identity_not_verified (canonical).
+  } else if (state === 'available' && canonical.reason === 'identity_not_verified') {
     out.status = 'Connected';
     out.credentialState = 'valid';
     out.credentialPresent = true;
     out.identityVerified = false;
     if (canonical.expiresAt) out.credentialExpiresAt = canonical.expiresAt;
     if (canonical.verifiedAt) out.identityVerifiedAt = canonical.verifiedAt;
+  } else if (state === 'available' && canonical.reason === 'provider_configured_no_account') {
+    // A status-less chosen record is not an active account (F3): carry only the
+    // provider-configuration fact so the evaluator re-derives
+    // Available/provider_configured_no_account instead of Connected.
+    out.providerConfigured = true;
+    copyScopes = false;
+    copyAccount = false;
+  } else if (state === 'unknown') {
+    // Keep the minimal canonical facts needed for evaluatePluginHealth's own
+    // derivePluginConnectionState call to repeat the SAME precise Unknown
+    // reason (F4). Probes: missing/invalid/unanchored expiry, missing status,
+    // unrecognized status. Default stays the evaluator's Unknown branch.
+    if (canonical.reason === 'credential_expiry_missing') {
+      out.status = 'Connected';
+      out.credentialState = 'valid';
+      out.credentialPresent = true;
+    } else if (canonical.reason === 'credential_expiry_invalid') {
+      out.status = 'Connected';
+      out.credentialState = 'valid';
+      out.credentialPresent = true;
+      out.credentialExpiresAt = INVALID_EXPIRY_PROJECTION;
+    } else if (canonical.reason === 'credential_expiry_unanchored') {
+      out.status = 'Connected';
+      out.credentialState = 'valid';
+      out.credentialPresent = true;
+      const seconds = typeof chosen.expiresIn === 'number' ? chosen.expiresIn : Number(chosen.expiresIn);
+      out.expiresIn = Number.isFinite(seconds) && seconds >= 0 ? seconds : 1;
+    } else if (canonical.reason === 'connection_status_missing') {
+      // Leave status absent: the evaluator derives connection_status_missing.
+    } else {
+      out.status = 'Unknown';
+    }
   } else {
-    // canonical unknown: force the evaluator's Unknown branch; before any
-    // scope/connected decision (status 'unknown' is not a connected status).
     out.status = 'Unknown';
   }
 
   // Scopes are display/limited facts. Unknown must not be turned into Limited
   // by the evaluator's scopes.partial branch, so it carries no scope lists.
-  if (state !== 'unknown') {
+  if (copyScopes) {
     for (const key of ['requestedScopes', 'grantedScopes', 'missingScopes']) {
       const list = sanitizeScopeList(chosen[key]);
       if (list !== undefined) out[key] = list;
     }
   }
-  const account = sanitizeAccount(chosen);
-  if (account) out.account = account;
+  if (copyAccount) {
+    const account = sanitizeAccount(chosen);
+    if (account) out.account = account;
+  }
   return out;
 }
-
-const PROVIDER_FLOW_IDS = Object.freeze(Object.keys(PROVIDER_FLOW_CONFIGS));
 
 function providerEntryFor(map, providerId) {
   let entry = map.get(providerId);
@@ -826,7 +884,7 @@ function mapConnectionsSource(sources, catalogEntries, nowValue) {
 
   const providers = new Map();
   for (const entry of sanitizeProviderEntries(rawProviders)) {
-    if (!catalogIds.has(entry.providerId)) continue;
+    if (!catalogIds.has(entry.providerId) || !PROVIDER_FLOW_IDS.includes(entry.providerId)) continue;
     providers.set(entry.providerId, entry);
   }
   const providerSnapshotIds = new Set(providers.keys());

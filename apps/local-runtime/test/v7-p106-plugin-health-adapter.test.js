@@ -512,7 +512,10 @@ test('SW-413 persisted connection metadata: real writer/reader shape, scope filt
     updatedAt: new Date(NOW).toISOString(),
     scopes: [
       storeDocument([validRecord]).scopes[0],
-      storeDocument([mkConnection('github', { credentialExpiresAt: FUTURE })], {
+      storeDocument([mkConnection('github', {
+        credentialExpiresAt: FUTURE,
+        scope: { userKey: 'synthetic-other-owner', workspaceId: 'synthetic-other-workspace' },
+      })], {
         userKey: 'synthetic-other-owner', workspaceId: 'synthetic-other-workspace',
       }).scopes[0],
     ],
