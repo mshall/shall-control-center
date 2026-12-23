@@ -1,11 +1,12 @@
-// SW-621 / PWR-10 / H01-H08 / P1 — Device Power & Recovery bilingual Help v1.4.4.
+// PWR-HELP-V145 — Device Power & Recovery bilingual Help v1.4.5 content refresh.
+// (This file started as the v1.4.4 / SW-621 PWR Help test; it now pins v1.4.5.)
 //
 // Keychain-free static validation only: no server, browser, network, device,
 // power, battery, relay or credentials action is performed. The assertions
-// bind the v1.4.4 source identity, the EN+AR power-recovery article claims,
-// the 39 metadata-only contextual helpIds over 9 content sets, the unchanged
-// 18-critical / reviewed:false / RED gate, and the absence of DOM hooks
-// (app.js and v3-client.js are untouched; w620 moves v3-client next).
+// bind the v1.4.5 source identity, the EN+AR power-recovery article claims,
+// the 39 contextual helpIds over 9 content sets, the 36 PWR ids wired to
+// rendered hooks + 3 embedded-but-unmapped ids, the unchanged 18-critical /
+// reviewed:false / RED gate, and the honest read-only route/panel limits.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,14 +32,19 @@ import {
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const HELP_PATH = join(REPO_ROOT, 'docs/help/shall-help.v1.json');
-const EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v7-help-pwr-v144-2026-12-23.json');
+const EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v7-help-pwr-v145-2026-12-23.json');
+const V144_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v7-help-pwr-v144-2026-12-23.json');
 const CLIENT_PATH = join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
 const APP_PATH = join(REPO_ROOT, 'apps/local-runtime/src/app.js');
 const NOW = '2026-12-23T00:00:00Z';
 
-const SOURCE_SHA = 'c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181';
-const SOURCE_SEMANTIC = '12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27';
-const SOURCE_BYTES = 601828;
+const SOURCE_SHA = 'd5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2';
+const SOURCE_SEMANTIC = '2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c';
+const SOURCE_BYTES = 605764;
+const V3_SHA = 'aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755';
+const V3_BYTES = 2828948;
+const V3_LINES = 33225;
+const APP_SHA = 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51';
 
 const HELP_RAW = readFileSync(HELP_PATH, 'utf8');
 const HELP = JSON.parse(HELP_RAW);
@@ -47,6 +53,7 @@ const CLIENT = readFileSync(CLIENT_PATH, 'utf8');
 const APP = readFileSync(APP_PATH, 'utf8');
 const article = HELP.articles.find((entry) => entry.id === 'power-recovery');
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
+const lineCount = (text) => text.split('\n').length - 1;
 
 const NEW_CONTENT_IDS = [
   'power-panel', 'power-readiness', 'power-capabilities', 'power-thresholds',
@@ -63,10 +70,12 @@ const NEW_HELP_IDS = [
   'power-recovery.state.login_or_filevault_required', 'power-recovery.state.ready',
   'power-recovery.state.confirmed_off',
 ];
+const UNMAPPED_PWR_IDS = ['power-recovery.account-isolation', 'power-recovery.thresholds', 'power-recovery.transfer'];
+const STALE_WIRING = /not wired|model-only|nothing is wired|no route|no panel|no UI panel|planned My Devices|metadata-only contextual/i;
 
-test('v1.4.4 source identity — 601828 bytes / c4a50834…, semantic 12a655a3…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
+test('v1.4.5 source identity — 605764 bytes / d5ea50aa…, semantic 2565a683…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.4');
+  assert.equal(HELP.version, '1.4.5');
   assert.equal(HELP.updatedAt, '2026-12-23');
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
@@ -84,10 +93,19 @@ test('v1.4.4 source identity — 601828 bytes / c4a50834…, semantic 12a655a3�
   assert.equal(HELP.benchmark.queries.length, 262);
 });
 
-test('power-recovery article exists in EN+AR with the readiness, state, relay, gate, threshold, transfer, isolation, Intel-matrix and limits anchors', () => {
+test('v1.4.5 client identity — v3-client 33225 lines / 2828948 B / aa84a921…; app.js unchanged', () => {
+  assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
+  assert.equal(lineCount(CLIENT), V3_LINES);
+  assert.equal(sha256(CLIENT), V3_SHA);
+  assert.equal(sha256(APP), APP_SHA);
+  assert.match(APP, /registerV7PowerRecoveryRoute\(app/);
+  assert.equal(/https?:\/\//i.test(HELP_RAW), false, 'help source has no external URL');
+});
+
+test('power-recovery article exists in EN+AR with corrected read-only wired wording and honest limits', () => {
   assert.ok(article, 'power-recovery article exists');
   assert.equal(article.slug, 'power-recovery');
-  assert.equal(article.criticalSafety, false, 'the new article does not change the 18 critical articles');
+  assert.equal(article.criticalSafety, false, 'the article does not change the 18 critical articles');
   assert.equal(article.verifiedAt, null);
   assert.equal(article.verifiedBaseline, null);
   assert.equal(article.sourceStatus, 'baseline-authored-unreviewed');
@@ -104,6 +122,7 @@ test('power-recovery article exists in EN+AR with the readiness, state, relay, g
     assert.deepEqual(block.body.map((section) => section.id), article.anchors);
     assert.ok(article.examples.some((example) => example.locale === locale && example.synthetic === true));
   }
+
   const en = [article.locales.en.title, ...article.locales.en.headings, ...article.locales.en.body.map((s) => s.text)].join('\n');
   for (const term of [
     'issuer+subject', 'one-time', 'offline unlink', 'MacBookPro16,1', 'x86_64', 'hardware evidence',
@@ -115,19 +134,38 @@ test('power-recovery article exists in EN+AR with the readiness, state, relay, g
     'is not a cold boot', 'no power source', 'explicit opt-in', 'step-up', 'completed drain',
     'expiry', 'Dedupe and replay', 'audit', 'rate limits', 'delayed or non-immediate',
     'checkpoint', 'watchdog', 'reconnect', 'safe_resume', 'eligible', 'fencing', 'reconcil',
-    'never duplicates', 'public ports', 'trusted', '70 rows', 'synthetic', 'not wired', 'No real device',
+    'never duplicates', 'public ports', 'trusted', '70 rows', 'synthetic',
+    // v1.4.5 read-only wired truth
+    '/api/v1/v7/power-recovery/readiness', 'owner-only', 'My Devices → Device Power & Recovery',
+    'read-only', 'Refresh button re-reads', 'server-injected', 'all 12 checks untested',
+    '36 of the 39 PWR', 'unmapped', 'thresholds, transfer, account-isolation',
+    '1039 controls / 997 hooked / 42 missing', '95.96%', '164 ? triggers',
+    'reviewed:false', '18 critical', '0 independent reviews',
+    // honest limits still present
+    'no live probes', 'no scheduler', 'no power command', 'no real device', 'no wake', 'Intel row remains untested',
   ]) assert.ok(en.includes(term), `EN article states: ${term}`);
+  for (const stale of ['not wired', 'model-only', 'not wired to a route or panel', 'no route, no UI panel', 'planned My Devices']) {
+    assert.equal(en.includes(stale), false, `EN article no longer says: ${stale}`);
+  }
+
   const ar = [article.locales.ar.title, ...article.locales.ar.headings, ...article.locales.ar.body.map((s) => s.text)]
     .join('\n').replace(/[\u2066\u2067\u2068\u2069]/g, '');
   for (const term of [
     'تعافي الطاقة', 'عزل الحساب', 'إقران', 'أحادي الاستخدام', 'دون اتصال', 'MacBookPro16,1', 'x86_64',
     'دليل عتاد', 'untested', 'unreachable', 'wake_requested', 'login_or_filevault_required',
     'confirmed_off', 'authenticated:true, ok:true', 'cold boot', 'منافذ عامة', '70 صف', 'اصطناعي',
-    'مش موصول', 'step-up', 'drain', 'opt-in صريح', 'checkpoint',
+    'step-up', 'drain', 'opt-in صريح', 'checkpoint',
+    // v1.4.5 read-only wired truth
+    '/api/v1/v7/power-recovery/readiness', 'موصول', 'للقراءة فقط', 'Refresh', 'السيرفر',
+    '1039 كنترول / 997 موصول / 42 ناقص', '95.96%', '164', 'reviewed:false', '18 مقال',
+    'مفيش فحص حي', 'مفيش إيقاظ',
   ]) assert.ok(ar.includes(term), `AR article states: ${term}`);
+  for (const stale of ['مش موصول', 'المخططة', 'موديل بس ومش موصول', 'نموذج اصطناعي نقي بس: مفيش لوحة']) {
+    assert.equal(ar.includes(stale), false, `AR article no longer says: ${stale}`);
+  }
 });
 
-test('contextual registry adds 39 metadata-only PWR-10 helpIds over 9 content sets and every model-emitted power helpId resolves', () => {
+test('contextual registry holds 39 PWR-10 helpIds over 9 content sets and every model-emitted power helpId resolves', () => {
   assert.equal(Object.keys(CONTEXTUAL_HELP_CONTENT).length, 46);
   assert.equal(CONTEXTUAL_HELP_ENTRIES.length, 101);
   for (const contentId of NEW_CONTENT_IDS) {
@@ -144,6 +182,29 @@ test('contextual registry adds 39 metadata-only PWR-10 helpIds over 9 content se
       assert.ok(block.examples.length > 0, `${contentId} ${locale} example`);
     }
   }
+
+  // v1.4.5: the PWR content no longer claims the panel/route are unwired.
+  for (const contentId of NEW_CONTENT_IDS) {
+    for (const locale of ['en', 'ar']) {
+      const block = CONTEXTUAL_HELP_CONTENT[contentId].locales[locale];
+      const text = [block.title, block.plainAnswer, ...Object.values(block.sections), ...block.examples.map((e) => `${e.title} ${e.body}`)].join('\n');
+      if (locale === 'en') assert.equal(STALE_WIRING.test(text), false, `${contentId}/en no stale wiring claim`);
+      else {
+        for (const stale of ['مش موصول', 'المخططة', 'موديل بس ومش موصول', 'مفيش لوحة ولا ⁨route⁩']) {
+          assert.equal(text.includes(stale), false, `${contentId}/ar no stale wiring claim: ${stale}`);
+        }
+      }
+    }
+  }
+  for (const contentId of ['power-panel', 'power-readiness']) {
+    for (const locale of ['en', 'ar']) {
+      const block = CONTEXTUAL_HELP_CONTENT[contentId].locales[locale];
+      assert.ok(block.plainAnswer.includes('/api/v1/v7/power-recovery/readiness'), `${contentId}/${locale} states the read-only route`);
+      assert.ok(block.plainAnswer.includes(locale === 'en' ? 'wired' : 'موصول'), `${contentId}/${locale} states wired`);
+      assert.ok(block.sections.when.includes(locale === 'en' ? 'no action' : 'مفيش') || block.sections.prerequisites.length > 0);
+    }
+  }
+
   const pwrEntries = CONTEXTUAL_HELP_ENTRIES.filter((entry) => entry.contentId.startsWith('power-'));
   assert.equal(pwrEntries.length, 39);
   const pwrIds = new Set(pwrEntries.map((entry) => entry.helpId));
@@ -179,7 +240,7 @@ test('contextual registry adds 39 metadata-only PWR-10 helpIds over 9 content se
     assert.ok(pwrIds.has(helpId), `state helpId ${helpId}`);
     assert.equal(answerContextualHelp({ helpId }).ok, true);
   }
-  // The same 39 metadata-only ids are declared in the help source interactive entries.
+  // The same 39 ids are declared in the help source interactive entries.
   const interactive = new Map(HELP.interactiveEntries.map((entry) => [entry.helpId, entry]));
   for (const id of pwrIds) {
     const entry = interactive.get(id);
@@ -192,12 +253,12 @@ test('contextual registry adds 39 metadata-only PWR-10 helpIds over 9 content se
   }
 });
 
-test('SW-627 live sync — v3-client HELP_CONTEXTUAL embeds all 101 pure v1.4.4 helpIds incl. 39 PWR ids and the PWR DOM hooks/triggers are wired', () => {
+test('SW-627 live sync — v3-client HELP_CONTEXTUAL embeds all 101 pure v1.4.5 helpIds incl. 39 PWR ids; 36 wired + 3 embedded unmapped', () => {
   const start = CLIENT.indexOf('const HELP_CONTEXTUAL = {');
   assert.ok(start > 0);
   const end = CLIENT.indexOf('\n};', start);
   const embedded = JSON.parse(CLIENT.slice(CLIENT.indexOf('{', start), end + 2));
-  assert.equal(Object.keys(embedded).length, 101, 'v3-client embed is synced to all 101 pure v1.4.4 helpIds');
+  assert.equal(Object.keys(embedded).length, 101, 'v3-client embed is synced to all 101 pure v1.4.5 helpIds');
   for (const id of NEW_HELP_IDS) assert.equal(Object.prototype.hasOwnProperty.call(embedded, id), true, `${id} is embedded`);
   for (const e of listContextualHelpEntries()) {
     const en = answerContextualHelp({ helpId: e.helpId, locale: 'en' });
@@ -207,7 +268,21 @@ test('SW-627 live sync — v3-client HELP_CONTEXTUAL embeds all 101 pure v1.4.4 
     assert.equal(embedded[e.helpId]?.ar.title, ar.title, `${e.helpId} AR title`);
     assert.equal(embedded[e.helpId]?.ar.answer, ar.plainAnswer, `${e.helpId} AR answer`);
   }
-  // PWR hooks exist in the client; the metadata-only claim is false after w620/SW-627.
+  // The embedded PWR answers carry the refreshed wired wording, not stale claims.
+  for (const contentId of NEW_CONTENT_IDS) {
+    for (const id of CONTEXTUAL_HELP_ENTRIES.filter((entry) => entry.contentId === contentId).map((entry) => entry.helpId)) {
+      const entry = embedded[id];
+      assert.ok(entry, `${id} embedded`);
+      assert.equal(STALE_WIRING.test(`${entry.en.title}\n${entry.en.answer}`), false, `${id} embedded EN has no stale claim`);
+      assert.equal(`${entry.ar.title}\n${entry.ar.answer}`.includes('مش موصول'), false, `${id} embedded AR has no stale claim`);
+    }
+  }
+  for (const id of ['power-recovery.panel', 'power-recovery.readiness']) {
+    assert.ok(embedded[id].en.answer.includes('/api/v1/v7/power-recovery/readiness'), `${id} embedded answer names the read-only owner route`);
+    assert.ok(embedded[id].en.answer.includes('wired'), `${id} embedded answer says wired`);
+    assert.ok(embedded[id].ar.answer.includes('موصول'), `${id} embedded AR answer says wired`);
+  }
+  // PWR hooks exist in the client; 36 ids wired / 3 embedded-but-unmapped.
   const hookStart = CLIENT.indexOf('const HELP_HOOK_SPECS_EXPANDED = [');
   const hookEnd = CLIENT.indexOf('\n];\n', hookStart);
   const hookText = CLIENT.slice(hookStart, hookEnd);
@@ -215,14 +290,14 @@ test('SW-627 live sync — v3-client HELP_CONTEXTUAL embeds all 101 pure v1.4.4 
   assert.equal(pwrIds.length, 39, '39 PWR metadata ids');
   const wired = pwrIds.filter((id) => hookText.includes(`helpId: '${id}'`));
   assert.equal(wired.length, 36, '36 PWR ids wired to rendered hooks; thresholds/transfer/account-isolation have no control in this slice');
-  assert.deepEqual(pwrIds.filter((id) => !wired.includes(id)).sort(), ['power-recovery.account-isolation', 'power-recovery.thresholds', 'power-recovery.transfer'], 'three PWR ids have no rendered control in this slice');
+  assert.deepEqual(pwrIds.filter((id) => !wired.includes(id)).sort(), UNMAPPED_PWR_IDS, 'three PWR ids have no rendered control in this slice');
   assert.ok(hookText.includes("'[data-power-recovery-refresh]'"), 'PWR refresh hooked');
   assert.ok(hookText.includes("'[data-power-recovery-limits] > summary'"), 'PWR Limits disclosure hooked');
   assert.ok(hookText.includes('[data-power-recovery-check="architecture"]'), 'readiness row hooked');
   assert.ok(hookText.includes('[data-power-recovery-capability="wake"]'), 'capability row hooked');
   assert.ok(hookText.includes('[data-power-recovery-state="unreachable"]'), 'state row hooked');
   assert.ok(hookText.includes('power-recovery.matrix.intel'), 'Intel matrix row hooked');
-  // app.js (owned by w620) now registers the read-only PWR route; it carries no help hook source.
+  // app.js (owned by w620) registers the read-only PWR route; it carries no help hook source.
   assert.match(APP, /registerV7PowerRecoveryRoute\(app/);
   assert.equal(APP.includes('data-help-trigger=power-recovery'), false, 'app.js carries no PWR help trigger markup');
 });
@@ -259,7 +334,7 @@ test('gate stays honest — reviewed:false, 18 critical pending / 0 independent,
   assert.equal(quality.summary.benchmark.criticalTop1Hit, 30);
 });
 
-test('search — the new article is reachable in English and Arabic with no locale fallback', () => {
+test('search — the article is reachable in English and Arabic with no locale fallback', () => {
   for (const [query, locale] of [['power recovery', 'en'], ['تعافي الطاقة', 'ar']]) {
     const result = searchHelp(INDEX, query, { locale });
     assert.equal(result.fallback.used, false);
@@ -268,14 +343,18 @@ test('search — the new article is reachable in English and Arabic with no loca
   }
 });
 
-test('evidence binds the v1.4.4 identity, counts, contextual metadata and limits', () => {
+test('evidence binds the v1.4.5 identity, wired read-only truth and honest limits; v1.4.4 snapshot stays historical', () => {
   const evidence = JSON.parse(readFileSync(EVIDENCE_PATH, 'utf8'));
-  assert.equal(evidence.schema, 'shall.v10.helpPwrV144.v1');
-  assert.equal(evidence.task, 'SW-621 / PWR-10 / H01-H08 / P1');
-  assert.equal(evidence.worker, 'w621-pwr-help');
+  assert.equal(evidence.schema, 'shall.v10.helpPwrV145.v1');
+  assert.equal(evidence.task, 'PWR-HELP-V145 / PWR-10 / H01-H08 / P1');
+  assert.equal(evidence.worker, 'w633-pwr-help-v145');
+  assert.equal(evidence.branch, 'swarm/v7-pwr-help-v145');
+  assert.equal(evidence.worktree, '.worktrees/worker-633-pwr-help-v145');
+  assert.equal(evidence.baseCommit, '462b253ce20d0c28980823c008b65835960b1e75');
   assert.equal(evidence.releaseGoClaimed, false);
+  assert.equal(evidence.qualificationClaimed, false);
   assert.equal(evidence.reviewed, false);
-  assert.equal(evidence.source.version, '1.4.4');
+  assert.equal(evidence.source.version, '1.4.5');
   assert.equal(evidence.source.bytes, SOURCE_BYTES);
   assert.equal(evidence.source.sha256, SOURCE_SHA);
   assert.equal(evidence.source.semanticHash, SOURCE_SEMANTIC);
@@ -289,47 +368,70 @@ test('evidence binds the v1.4.4 identity, counts, contextual metadata and limits
   assert.equal(evidence.source.flags, 20);
   assert.equal(evidence.contextual.contents, 46);
   assert.equal(evidence.contextual.helpIds, 101);
-  assert.equal(evidence.contextual.newContents, 9);
-  assert.equal(evidence.contextual.newHelpIds.length, 39);
-  assert.equal(new Set(evidence.contextual.newHelpIds).size, 39);
-  assert.equal(evidence.contextual.localizedBlocks, 92);
-  assert.equal(evidence.domHooks.wired, false);
-  assert.equal(evidence.domHooks.v3ClientEdited, false);
-  assert.equal(evidence.domHooks.embeddedHelpIds, 62);
-  assert.equal(evidence.domHooks.appJsEdited, false);
-  assert.equal(evidence.domHooks.v3ClientSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718', 'w621 snapshot hash stays historical');
-  assert.equal(evidence.domHooks.appJsSha256, '4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52', 'w621 snapshot hash stays historical');
+  assert.equal(evidence.contextual.pwrHelpIds, 39);
+  assert.equal(evidence.contextual.pwrWiredHelpIds, 36);
+  assert.deepEqual(evidence.contextual.pwrUnmappedHelpIds, UNMAPPED_PWR_IDS);
+  assert.equal(evidence.domHooks.wired, true);
+  assert.equal(evidence.domHooks.embeddedHelpIds, 101);
+  assert.equal(evidence.domHooks.pwrHelpIds, 39);
+  assert.equal(evidence.domHooks.pwrWiredHelpIds, 36);
+  assert.deepEqual(evidence.domHooks.pwrUnmappedHelpIds, UNMAPPED_PWR_IDS);
+  assert.equal(evidence.domHooks.pwrHookSpecs, 60);
+  assert.equal(evidence.domHooks.pwrTriggerSpecs, 37);
+  assert.equal(evidence.domHooks.pwrDistinctHelpIds, 36);
+  assert.deepEqual(evidence.domHooks.v3Client, { sha256: V3_SHA, bytes: V3_BYTES, lines: V3_LINES });
+  assert.equal(evidence.domHooks.v3Client.sha256, sha256(CLIENT));
+  assert.equal(evidence.domHooks.appJs.sha256, sha256(APP));
+  assert.equal(evidence.domHooks.appJsUnchanged, true);
+  assert.equal(evidence.h08.totalControls, 1039);
+  assert.equal(evidence.h08.withHelpHook, 997);
+  assert.equal(evidence.h08.missingHelpHooks, 42);
+  assert.equal(evidence.h08.helpHookCoveragePercent, 95.96);
+  assert.equal(evidence.h08.questionMarkTriggerCount, 164);
+  assert.equal(evidence.h08.status, 'RED');
   assert.equal(evidence.review.reviewed, false);
   assert.equal(evidence.review.pendingCriticalArticles, 18);
   assert.equal(evidence.review.independentReview, '0/18');
   assert.equal(evidence.review.coverageGate, 'RED');
   assert.equal(evidence.review.benchmarkReviewed, false);
+  assert.equal(evidence.gate.coverageOk, false);
+  assert.equal(evidence.limits.noRealDevicePowerNetworkAction, true);
+  assert.equal(evidence.limits.noProbes, true);
+  assert.equal(evidence.limits.noCommandAction, true);
+  assert.equal(evidence.limits.noActionControls, true);
+  assert.equal(evidence.limits.noQualificationClaimed, true);
   assert.equal(evidence.article.id, 'power-recovery');
   assert.equal(evidence.article.criticalSafety, false);
   assert.deepEqual(evidence.article.anchors, article.anchors);
-  assert.equal(evidence.limits.syntheticPureModelOnly, true);
-  assert.equal(evidence.limits.noRealDevicePowerNetworkAction, true);
-  assert.equal(evidence.limits.noDomHooks, true);
-  // SW-627 refreshed the current pins without rewriting the w621 historical snapshot.
-  const w627 = evidence.pinRefreshW627;
-  assert.equal(w627.by, 'w627-pwr-live-help-pins');
-  assert.equal(w627.task, 'SW-627 / PWR-10 / H08 / H04 / current-validation');
-  assert.equal(w627.baseCommit, '5f847405');
-  assert.equal(w627.domHooksWired, true);
-  assert.equal(w627.embeddedHelpIds, 101);
-  assert.equal(w627.pwrHelpIds, 39);
-  assert.equal(w627.pwrHookSpecs, 60);
-  assert.equal(w627.pwrTriggerSpecs, 37);
-  assert.equal(w627.pwrDistinctHelpIds, 36);
-  assert.equal(w627.v3Client.sha256, sha256(readFileSync(CLIENT_PATH)));
-  assert.equal(w627.appJs.sha256, sha256(readFileSync(APP_PATH)));
-  assert.equal(w627.helpSource.sha256, SOURCE_SHA);
-  assert.equal(w627.helpSource.version, '1.4.4');
-  assert.equal(w627.helpSource.semanticHash, SOURCE_SEMANTIC);
-  assert.equal(w627.helpSource.bytes, SOURCE_BYTES);
-  assert.equal(w627.helpContentEdited, false);
-  assert.equal(w627.reviewed, false);
-  assert.equal(w627.criticalSafetyArticles, 18);
-  assert.equal(w627.independentReview, '0/18');
-  assert.equal(w627.coverageGate, 'RED');
+
+  const w633 = evidence.pinRefreshW633;
+  assert.equal(w633.by, 'w633-pwr-help-v145');
+  assert.equal(w633.baseCommit, '462b253c');
+  assert.equal(w633.helpSource.beforeVersion, '1.4.4');
+  assert.equal(w633.helpSource.version, '1.4.5');
+  assert.equal(w633.helpSource.beforeSha256, 'c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181');
+  assert.equal(w633.helpSource.afterSha256, SOURCE_SHA);
+  assert.equal(w633.helpSource.beforeBytes, 601828);
+  assert.equal(w633.helpSource.bytes, SOURCE_BYTES);
+  assert.equal(w633.helpSource.beforeSemanticHash, '12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27');
+  assert.equal(w633.helpSource.afterSemanticHash, SOURCE_SEMANTIC);
+  assert.equal(w633.v3Client.beforeSha256, '915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f');
+  assert.equal(w633.v3Client.afterSha256, V3_SHA);
+  assert.equal(w633.v3Client.beforeBytes, 2823579);
+  assert.equal(w633.v3Client.bytes, V3_BYTES);
+  assert.equal(w633.v3Client.beforeLines, 33223);
+  assert.equal(w633.v3Client.lines, V3_LINES);
+  assert.equal(w633.countsUnchanged, true);
+  assert.equal(w633.reviewUnchanged, true);
+  assert.equal(w633.h08InventoryUnchanged, true);
+  assert.equal(w633.noGoClaimed, true);
+  assert.equal(w633.appJs.unchanged, true);
+
+  // The v1.4.4 PWR Help snapshot is frozen history and was NOT rewritten.
+  const old = JSON.parse(readFileSync(V144_EVIDENCE_PATH, 'utf8'));
+  assert.equal(old.schema, 'shall.v10.helpPwrV144.v1');
+  assert.equal(old.source.version, '1.4.4');
+  assert.equal(old.source.bytes, 601828);
+  assert.equal(old.source.sha256, 'c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181');
+  assert.equal(old.source.semanticHash, '12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27');
 });
