@@ -129,6 +129,8 @@ import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7R
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
 import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
+// V7.1 P0-10 G1 (SW-428) — owner-only read-only release provenance route.
+import { registerReleaseProvenanceRoute as registerReleaseRoute } from './releaseRoute.js';
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -2193,6 +2195,15 @@ export function createApp({
     if (path === '/api/v1/help' || path.startsWith('/api/v1/help/')) {
       if (read && authIsInstanceOwner(ctx)) return null;
       return authGateDeny(c, 403, 'authz/forbidden', 'help is read-only and restricted to the instance owner');
+    }
+
+    // ---- V7.1 P0-10 G1 release provenance (owner-only, read-only) -----------
+    // GET/HEAD only (the route module answers 405 for any other method). The
+    // response is derived server-side; no request-supplied path or identity is
+    // consulted. Signed-out callers already got 401 from the session gate.
+    if (path === '/api/v1/v7/release/provenance') {
+      if (authIsInstanceOwner(ctx)) return null;
+      return authGateDeny(c, 403, 'authz/route-not-wired', 'release provenance is restricted to the instance owner');
     }
 
     // ---- V6.4 §9 U04 capture consent (explicit Finder/screenshot preview) ---
@@ -16222,6 +16233,12 @@ self.addEventListener('fetch', (e) => {
       v7WatchdogTimer.unref?.();
     }
   }
+  // V7.1 P0-10 G1 — owner-only read-only release provenance route (see releaseRoute.js).
+  registerReleaseRoute(app, {
+    now: () => new Date().toISOString(), runtimeRoot: SOURCE_ROOT, health: runtimeHealthIdentity,
+    databaseReadiness: readDatabaseReadiness, readinessLatest: () => v7Readiness.latest(),
+    runtimeVersion: SHALL_RUNTIME_VERSION, packageVersion: APP_PACKAGE_VERSION,
+  });
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
