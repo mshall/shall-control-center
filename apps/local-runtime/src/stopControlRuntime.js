@@ -98,34 +98,68 @@ function parseJson(value, fallback) {
 // stop-control barrier the schema is inert.
 // ---------------------------------------------------------------------------
 
-const GATE_MATCH = `
+const sqlLiteral = (value) => `'${String(value).replace(/'/g, "''")}'`;
+
+/**
+ * The claim predicate. `alias` is the prompt_runs row reference: `NEW` for the
+ * INSERT / UPDATE triggers, `r` for the scheduler's candidate SELECT (D1).
+ *
+ * W356-D2: in a fresh legacy runtime there is no shall_accounts /
+ * shall_account_memberships row yet, but the pure controller's admission scope
+ * already carries the deterministic owner account id `acc_<ownerUserId>`.
+ * Match that id against the owner's legacy org_members -> workspaces ->
+ * projects relation, so an account-scoped barrier blocks the DB claim before
+ * any normalization (without creating an account row). Normalized accounts
+ * keep using their active membership rows.
+ *
+ * W356-D3: a task scope also matches the ledger task id
+ * `prompt:<runId>:<attempt>` (the UPDATE that claims an attempt has already
+ * incremented NEW.attempts). The old prompt-run-id match is kept as a
+ * fail-closed alias. The pure core's view/resume matching is aligned in
+ * stopControl.js.
+ */
+function gateMatchSql(alias = 'NEW', legacyOwnerUserId = null, attemptExpr = `${alias}.attempts`) {
+  const legacyAccountClause = legacyOwnerUserId == null ? '' : `
+       OR (g.scope_type = 'account' AND g.scope_id = ${sqlLiteral(`acc_${legacyOwnerUserId}`)}
+             AND EXISTS (
+               SELECT 1 FROM org_members om
+               JOIN workspaces w2 ON w2.org_id = om.org_id
+               JOIN projects p3 ON p3.workspace_id = w2.id
+               WHERE om.user_id = ${sqlLiteral(legacyOwnerUserId)}
+                 AND p3.id = ${alias}.project_id))`;
+  return `
   EXISTS (
     SELECT 1 FROM stop_control_gates g
     WHERE g.scope_type = 'global'
-       OR (g.scope_type = 'project' AND g.scope_id = NEW.project_id)
+       OR (g.scope_type = 'project' AND g.scope_id = ${alias}.project_id)
        OR (g.scope_type = 'workspace' AND g.scope_id = (
-             SELECT p.workspace_id FROM projects p WHERE p.id = NEW.project_id))
+             SELECT p.workspace_id FROM projects p WHERE p.id = ${alias}.project_id))
        OR (g.scope_type = 'task' AND (
-             g.scope_id = NEW.id
-             OR (NEW.work_item_id IS NOT NULL AND g.scope_id = NEW.work_item_id)))
+             g.scope_id = 'prompt:' || ${alias}.id || ':' || ${attemptExpr}
+             OR g.scope_id = ${alias}.id
+             OR (${alias}.work_item_id IS NOT NULL AND g.scope_id = ${alias}.work_item_id)))
        OR (g.scope_type = 'agent' AND (
-             COALESCE(json_extract(NEW.context_json, '$.agentId'),
-                      json_extract(NEW.metadata_json, '$.agentId')) = g.scope_id
+             COALESCE(json_extract(${alias}.context_json, '$.agentId'),
+                      json_extract(${alias}.metadata_json, '$.agentId')) = g.scope_id
              OR EXISTS (
                SELECT 1 FROM agent_assignments aa
                WHERE aa.agent_id = g.scope_id AND aa.status = 'assigned'
-                 AND (aa.task_ref = NEW.id
-                      OR (NEW.work_item_id IS NOT NULL AND aa.task_ref = NEW.work_item_id)))
+                 AND (aa.task_ref = ${alias}.id
+                      OR (${alias}.work_item_id IS NOT NULL AND aa.task_ref = ${alias}.work_item_id)))
            ))
        OR (g.scope_type = 'account' AND EXISTS (
              SELECT 1 FROM shall_account_memberships am
              JOIN workspaces w ON w.org_id = am.organization_id
              JOIN projects p2 ON p2.workspace_id = w.id
              WHERE am.account_id = g.scope_id AND am.status = 'active'
-               AND p2.id = NEW.project_id))
+               AND p2.id = ${alias}.project_id))${legacyAccountClause}
   )`;
+}
 
-const STOP_CONTROL_RUNTIME_SQL = `
+/** The trigger SQL is rebuilt on every boot so upgraded definitions take effect. */
+function stopControlRuntimeSql(legacyOwnerUserId = null) {
+  const gateMatch = gateMatchSql('NEW', legacyOwnerUserId);
+  return `
 CREATE TABLE IF NOT EXISTS stop_control_gates (
   barrier_id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
@@ -135,20 +169,25 @@ CREATE TABLE IF NOT EXISTS stop_control_gates (
 CREATE INDEX IF NOT EXISTS idx_stop_control_gates_scope ON stop_control_gates(scope_type, scope_id);
 
 -- New work may not be admitted into the queue while a barrier covers it.
-CREATE TRIGGER IF NOT EXISTS trg_stop_control_prompt_insert_v1
+DROP TRIGGER IF EXISTS trg_stop_control_prompt_insert_v1;
+CREATE TRIGGER trg_stop_control_prompt_insert_v1
 BEFORE INSERT ON prompt_runs
-WHEN ${GATE_MATCH}
+WHEN ${gateMatch}
 BEGIN SELECT RAISE(ABORT, 'stop control barrier active'); END;
 
 -- An unmodified DurablePromptScheduler claim (queued -> running) is blocked.
-CREATE TRIGGER IF NOT EXISTS trg_stop_control_prompt_claim_v1
+DROP TRIGGER IF EXISTS trg_stop_control_prompt_claim_v1;
+CREATE TRIGGER trg_stop_control_prompt_claim_v1
 BEFORE UPDATE OF status ON prompt_runs
 WHEN NEW.status = 'running' AND OLD.status <> 'running'
-  AND ${GATE_MATCH}
+  AND ${gateMatch}
 BEGIN SELECT RAISE(ABORT, 'stop control barrier active'); END;
 `;
+}
 
-export const V7_STOP_CONTROL_RUNTIME_SQL = STOP_CONTROL_RUNTIME_SQL;
+export const V7_STOP_CONTROL_RUNTIME_SQL = stopControlRuntimeSql();
+
+const SCHEDULER_CLAIM_GUARD = Symbol('shall.stopControl.schedulerClaimGuard');
 
 export function v7StopControlErrorStatus(error) {
   if (error instanceof StopControlRuntimeError && Number.isInteger(error.status)) return error.status;
@@ -228,7 +267,7 @@ export function createV7StopControlRuntime({
     throw new Error('createV7StopControlRuntime requires the instance owner user id');
   }
 
-  db.exec(STOP_CONTROL_RUNTIME_SQL);
+  db.exec(stopControlRuntimeSql(ownerUserId));
 
   const resolveScheduler = () => (typeof scheduler === 'function' ? scheduler() : scheduler);
   const resolveEmergency = () => (typeof emergencyControl === 'function' ? emergencyControl() : emergencyControl);
@@ -844,6 +883,95 @@ export function createV7StopControlRuntime({
       return result;
     };
   }
+
+  // ------------------------------------------------------------------ scheduler claim guard
+  //
+  // W356-D1 — a scoped barrier must not starve out-of-scope queued work. The
+  // scheduler's candidate SELECT is gate-blind, so the blocked candidate is
+  // re-selected after every trigger abort (scheduler.tick_failed spin).
+  // DurablePromptScheduler is outside this workstream's file scope, so once a
+  // stop-control trigger abort is observed we add the SAME gate predicate to
+  // the scheduler's candidate SELECT through the shared SQLite handle: blocked
+  // candidates are skipped and an eligible out-of-scope candidate is claimed
+  // in the same tick. The gate table is the single source of truth, so
+  // releasing a barrier makes its rows claimable again with no further state.
+  // The trigger still aborts a blocked claim (the fail-closed floor and the
+  // scheduler.tick_failed evidence).
+  //
+  // W356-D4 — a tampered ledger must fail closed at claim time, without a
+  // preceding stop-control route call. Every guarded tick validates the
+  // durable ledger BEFORE the scheduler's claim transaction; a corrupt /
+  // missing / diverged state installs the fail-closed global gate first, so
+  // the unmodified scheduler's UPDATE is rejected by the trigger instead of
+  // claiming (and later cancelling) the first queued prompt.
+
+  const CLAIM_CANDIDATE_SELECT = 'SELECT r.id, r.project_id FROM prompt_runs r';
+  const CLAIM_CANDIDATE_ANCHOR = "WHERE r.status = 'queued' AND r.cancel_requested = 0";
+  let claimGateFilterActive = false;
+  let claimQueryGateInstalled = false;
+
+  function gateAwareCandidateSql(sql) {
+    if (typeof sql !== 'string' || !sql.includes(CLAIM_CANDIDATE_SELECT)) return null;
+    if (!sql.includes(CLAIM_CANDIDATE_ANCHOR)) return null;
+    // The claim's attempt number AFTER the UPDATE is attempts + 1 (the trigger
+    // sees the already-incremented NEW.attempts), so the candidate SELECT uses
+    // the same prospective attempt for the ledger taskId.
+    const predicate = gateMatchSql('r', ownerUserId, '(r.attempts + 1)');
+    return sql.replace(CLAIM_CANDIDATE_ANCHOR, `${CLAIM_CANDIDATE_ANCHOR}\n          AND NOT ${predicate}`);
+  }
+
+  function installClaimQueryGate() {
+    if (claimQueryGateInstalled) return;
+    claimQueryGateInstalled = true;
+    const basePrepare = db.prepare;
+    db.prepare = function stopControlGateAwarePrepare(sql, ...rest) {
+      if (claimGateFilterActive) {
+        const rewritten = gateAwareCandidateSql(sql);
+        if (rewritten) return basePrepare.call(this, rewritten, ...rest);
+      }
+      return basePrepare.call(this, sql, ...rest);
+    };
+  }
+
+  function stopBarrierTickFailureCount() {
+    try {
+      return Number(db.prepare(
+        "SELECT COUNT(*) AS c FROM audit_events WHERE action = 'scheduler.tick_failed' AND payload_json LIKE '%stop control barrier active%'",
+      ).get()?.c ?? 0);
+    } catch { return 0; }
+  }
+
+  function installSchedulerClaimGuard() {
+    const live = resolveScheduler();
+    if (!live || typeof live.tick !== 'function' || live[SCHEDULER_CLAIM_GUARD] === true) return;
+    installClaimQueryGate();
+    const schedulerTick = live.tick;
+    const guardedTick = function stopControlClaimGuardTick() {
+      // W356-D4: validate the durable ledger before the claim transaction.
+      // expectHealthy installs the global __state_corrupt__ gate when the
+      // persisted state is not trusted; the trigger then rejects the claim.
+      try { expectHealthy(); }
+      catch (error) {
+        if (error?.code !== 'stop_control/state_corrupt') throw error;
+      }
+      const failedBefore = stopBarrierTickFailureCount();
+      const result = schedulerTick.call(this);
+      const failedAfter = stopBarrierTickFailureCount();
+      if (failedAfter > failedBefore && !claimGateFilterActive) {
+        // W356-D1: the trigger rejected a gate-blocked candidate (audited).
+        // Make the candidate SELECT gate-aware and retry this tick once so an
+        // eligible out-of-scope row is claimed without another poll and the
+        // blocked row is never reselected in a tight tick_failed loop.
+        claimGateFilterActive = true;
+        schedulerTick.call(this);
+      }
+      return result;
+    };
+    live.tick = guardedTick;
+    live[SCHEDULER_CLAIM_GUARD] = true;
+  }
+
+  installSchedulerClaimGuard();
 
   return {
     stateKey: V7_STOP_CONTROL_STATE_KEY,
