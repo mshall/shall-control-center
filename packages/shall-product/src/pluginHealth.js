@@ -12,6 +12,11 @@
 //   rows that depend on it; every other row is still evaluated.
 // - "Verified" means the OAuth account identity is verified. It is NOT a claim
 //   that the integration capability has been verified live.
+// - Connection credential state comes from the shared pure contract in
+//   pluginConnectionState.js (SW-408). Revoked, expired and reauth markers
+//   never verify; expiry is inclusive at an explicit now; missing, invalid,
+//   unanchored or unchecked expiry is Unknown, never Verified. The
+//   receipt-backed live-verification tier stays independent of this state.
 // - Live verified is computed ONLY from explicit, action-scoped live evidence
 //   receipts whose kind is "live" and outcome is "passed". The catalog's
 //   snapshot claim, a connected account, a local health probe and any fixture
@@ -51,6 +56,8 @@
 // error string or {message}) is an explicit source failure: dependent rows
 // become Unknown with a redacted sourceIssue. A missing source behaves the
 // same way for rows that need it.
+
+import { derivePluginConnectionState } from './pluginConnectionState.js';
 
 export const PLUGIN_HEALTH_SCHEMA_VERSION = 1;
 export const PLUGIN_HEALTH_KIND = 'shall.plugin-health';
@@ -549,45 +556,26 @@ const RECONNECT_ERROR_CODES = new Set([
   'token_expired', 'invalid_grant', 'credential_revoked', 'unauthorized',
 ]);
 
-function connectionFacts(connection) {
-  const statusRaw = cleanText(connection.status, 80);
-  const statusLower = statusRaw.toLowerCase();
-  const statusKey = statusLower.replace(/[_\s]+/g, ' ').trim();
+// Selection/scope facts only. Credential validity, expiry, revocation and
+// identity decisions come from the shared canonical derivation below so the
+// two implementations cannot drift apart again.
+function connectionStatusFacts(connection) {
+  const statusKey = lowerText(connection.status)
+    .replace(/[\u00b7_\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const credentialState = lowerText(connection.credentialState);
   const errorCode = lowerText(connection.errorCode);
-  const revoked = connection.revoked === true
-    || statusKey === 'revoked'
-    || credentialState === 'revoked'
-    || errorCode === 'credential_revoked';
   const needsReconnect = connection.needsReconnect === true
-    || statusKey === 'reconnect required'
+    || ['reconnect required', 'reauthentication required', 'reauth required',
+      'reauthorization required', 're authorization required', 'authorization required'].includes(statusKey)
     || errorCode === 'reconnect_required';
-  const badCredential = ['expired', 'missing', 'removed'].includes(credentialState)
-    || RECONNECT_ERROR_CODES.has(errorCode)
-    || connection.credentialPresent === false;
-  const rawExpiry = connection.credentialExpiresAt ?? connection.expiresAt
-    ?? (isRecord(connection.credentials) ? connection.credentials.expiresAt : undefined)
-    ?? (isRecord(connection.credential) ? connection.credential.expiresAt : undefined);
-  const expiryPresent = rawExpiry !== undefined && rawExpiry !== null && rawExpiry !== '';
-  const expiryMs = expiryPresent ? epochMs(rawExpiry) : null;
-  const expiryInvalid = expiryPresent && expiryMs === null;
   const limitedStatus = statusKey === 'limited'
-    || statusKey === 'connected · limited'
-    || statusKey === 'connected limited'
-    || statusKey === 'connected-limited';
+    || statusKey === 'limited access'
+    || statusKey === 'connected limited';
   return {
-    statusRaw,
-    statusLower,
-    statusKey,
     credentialState,
-    errorCode,
-    revoked,
     needsReconnect,
-    badCredential,
-    credentialPresent: connection.credentialPresent,
-    expiryPresent,
-    expiryMs,
-    expiryInvalid,
     limitedStatus,
     connectedStatus: statusKey === 'connected' || limitedStatus,
   };
@@ -597,7 +585,7 @@ function chooseConnection(records) {
   if (!records.length) return null;
   const active = records.filter((record) => isRecord(record) && lowerText(record.status) !== 'disconnected');
   if (!active.length) return null;
-  const facts = (record) => connectionFacts(record);
+  const facts = (record) => connectionStatusFacts(record);
   return active.find((record) => record.isDefault === true)
     || active.find((record) => facts(record).connectedStatus)
     || active.find((record) => facts(record).limitedStatus)
@@ -621,7 +609,7 @@ function scopeFacts(entry, connection, providerRecord) {
   if (requested && granted) {
     for (const scope of requested) if (!granted.includes(scope)) add(scope);
   }
-  const statusLimited = connectionFacts(connection).limitedStatus;
+  const statusLimited = connectionStatusFacts(connection).limitedStatus;
   const partial = mergedMissing.length > 0 || statusLimited;
   return {
     requested,
@@ -630,6 +618,32 @@ function scopeFacts(entry, connection, providerRecord) {
     partial,
     status: partial ? 'partial' : (granted !== null ? 'full' : 'unknown'),
   };
+}
+
+// Source diagnostics for the canonical Unknown reasons. Messages are static;
+// raw connection text is never echoed into the result.
+function connectionUnknownIssue(derived) {
+  if (!derived) return null;
+  switch (derived.reason) {
+    case 'clock_required_for_expiry':
+      return { source: 'clock', message: 'An explicit now was not supplied to evaluate credential expiry.' };
+    case 'credential_expiry_invalid':
+      return { source: 'connections', message: 'The credential expiry timestamp was invalid.' };
+    case 'credential_expiry_unanchored':
+      return { source: 'connections', message: 'The credential reported a duration without an issuance timestamp to anchor it.' };
+    case 'credential_expiry_missing':
+      return { source: 'connections', message: 'The active connection did not report a credential expiry.' };
+    case 'connection_status_unrecognized':
+      return { source: 'connections', message: 'The connection status was not recognized.' };
+    case 'connection_status_missing':
+      return { source: 'connections', message: 'The connection status was missing.' };
+    case 'connection_record_missing':
+    case 'connection_record_invalid':
+    case 'no_active_connection':
+      return { source: 'connections', message: 'No usable active connection record was supplied.' };
+    default:
+      return null;
+  }
 }
 
 function buildAccount(connection) {
@@ -964,8 +978,14 @@ function evaluateRow(entry, ctx) {
   };
 
   const health = healthFacts(healthRecord);
-  const scopes = scopeFacts(entry, isLocal ? null : chooseConnection(connectionRecords), providerRecord);
   const chosenConnection = isLocal ? null : chooseConnection(connectionRecords);
+  const scopes = scopeFacts(entry, chosenConnection, providerRecord);
+  // ONE canonical derivation for the chosen connection's credential state.
+  // `ctx.nowMs` is null when the caller gave no explicit time; the canonical
+  // contract then returns Unknown for any expiry rather than reading a clock.
+  const derivedConnection = chosenConnection
+    ? derivePluginConnectionState(chosenConnection, { now: ctx.nowMs })
+    : null;
   let state = 'unknown';
   let reason = 'unknown';
   let summary = 'Unknown — no usable health, connection or catalog evidence was supplied for this integration.';
@@ -1069,66 +1089,48 @@ function evaluateRow(entry, ctx) {
         state = fallback.state; reason = fallback.reason; summary = fallback.summary;
       }
     } else if (chosenConnection) {
-      const cf = connectionFacts(chosenConnection);
-      let expired = cf.revoked || cf.needsReconnect || cf.badCredential;
-      let expReason = 'credential_invalid';
-      if (cf.revoked) expReason = 'credential_revoked';
-      else if (cf.needsReconnect) expReason = 'reconnect_required';
-      else if (cf.badCredential) {
-        if (['expired', 'missing', 'removed'].includes(cf.credentialState)) expReason = `credential_state_${cf.credentialState}`;
-        else if (cf.errorCode) expReason = `credential_error_${cf.errorCode.replace(/[^a-z0-9_]+/g, '_')}`;
-        else if (cf.credentialPresent === false) expReason = 'credential_missing';
-      }
-
-      if (!expired && cf.expiryPresent) {
-        if (cf.expiryInvalid) {
-          // Leave state Unknown: an unreadable expiry is not evidence of a
-          // valid credential.
-          state = 'unknown';
-          reason = 'credential_expiry_invalid';
-          summary = 'Unknown — the credential expiry timestamp could not be read.';
-          sourceIssue = { source: 'connections', message: 'The credential expiry timestamp was invalid.' };
-        } else if (ctx.nowMs === null) {
-          state = 'unknown';
-          reason = 'clock_required_for_expiry';
-          summary = 'Unknown — the credential has an expiry timestamp and must be evaluated against an explicit now.';
-          sourceIssue = { source: 'clock', message: 'An explicit now was not supplied to evaluate credential expiry.' };
-        } else if (cf.expiryMs <= ctx.nowMs) {
-          expired = true;
-          expReason = 'credential_expired';
-        }
-      }
-
-      if (state === 'unknown' && (reason === 'credential_expiry_invalid' || reason === 'clock_required_for_expiry')) {
-        // The expiry check already decided Unknown; do not overwrite it below.
-      } else if (expired) {
-        state = 'expired';
-        reason = expReason;
-        const detail = cf.revoked ? 'The credential was revoked.'
-          : (cf.needsReconnect ? 'The account requires reconnection.'
-            : (expReason === 'credential_expired' ? 'The credential expiry time has passed.' : 'The stored credential is no longer usable.'));
-        summary = `Authentication Expired — ${detail}`;
-      } else if (scopes?.partial) {
+      // Map the canonical nine-state credential result onto the pluginHealth
+      // row vocabulary. pluginHealth keeps its own catalog/receipt states; the
+      // canonical revoked and reauth_required states share the honest
+      // Authentication Expired class and can never reach Verified.
+      const connectionState = derivedConnection.state;
+      if (connectionState === 'available' && derivedConnection.reason === 'identity_not_verified') {
+        state = 'connected';
+        reason = derivedConnection.reason;
+        summary = 'Connected — an account record exists, but identity verification was not confirmed.';
+      } else if (connectionState === 'available') {
+        state = 'available';
+        reason = derivedConnection.reason;
+        summary = derivedConnection.detail;
+        availableKind = 'oauth';
+      } else if (connectionState === 'verified') {
+        state = 'verified';
+        reason = derivedConnection.reason;
+        summary = derivedConnection.detail;
+      } else if (connectionState === 'limited') {
         state = 'limited';
-        reason = scopes.missing.length ? 'missing_scopes' : 'limited_grant';
-        summary = scopes.missing.length
-          ? `Limited Access — ${scopes.missing.length} requested scope${scopes.missing.length === 1 ? ' was' : 's were'} not granted.`
-          : 'Limited Access — the connection reports a partial grant.';
-      } else if (cf.statusKey === 'connected') {
-        if (chosenConnection.identityVerified === true) {
-          state = 'verified';
-          reason = 'identity_verified';
-          summary = 'Verified — the OAuth account identity is verified for this connection. This is an identity fact, not live capability verification.';
-        } else {
-          state = 'connected';
-          reason = 'identity_not_verified';
-          summary = 'Connected — an account record exists, but identity verification was not confirmed.';
-        }
+        reason = derivedConnection.reason;
+        summary = derivedConnection.detail;
+      } else if (connectionState === 'expired' || connectionState === 'revoked'
+        || connectionState === 'reauth_required') {
+        state = 'expired';
+        reason = derivedConnection.reason;
+        summary = derivedConnection.detail;
+      } else if (connectionState === 'config_required') {
+        state = 'configuration-required';
+        reason = derivedConnection.reason;
+        summary = derivedConnection.detail;
+      } else if (connectionState === 'unavailable') {
+        state = 'unavailable';
+        reason = derivedConnection.reason;
+        summary = derivedConnection.detail;
       } else {
+        // Unknown (missing/invalid/unanchored/unchecked expiry, missing or
+        // unrecognized status): never fall back to Verified/Available.
         state = 'unknown';
-        reason = cf.statusRaw ? 'connection_status_unrecognized' : 'connection_status_missing';
-        summary = `Unknown — the connection record has ${cf.statusRaw ? 'an unrecognized status' : 'no status'}; account state cannot be determined.`;
-        sourceIssue = { source: 'connections', message: cf.statusRaw ? `Unrecognized connection status: ${cleanText(cf.statusRaw, 80)}` : 'The connection status was missing.' };
+        reason = derivedConnection.reason;
+        summary = derivedConnection.detail;
+        sourceIssue = connectionUnknownIssue(derivedConnection);
       }
     } else if (providerRecord) {
       if (providerRecord.configured === true) {
@@ -1169,13 +1171,16 @@ function evaluateRow(entry, ctx) {
   });
 
   const chosen = isLocal ? null : chooseConnection(connectionRecords);
-  const cf = chosen ? connectionFacts(chosen) : null;
-  const credential = chosen ? {
+  const cf = chosen ? connectionStatusFacts(chosen) : null;
+  const credential = chosen && derivedConnection ? {
     state: cf.credentialState || null,
-    expiresAt: cf.expiryMs !== null ? new Date(cf.expiryMs).toISOString() : null,
-    expired: Boolean(cf.revoked || cf.needsReconnect || cf.badCredential || (cf.expiryMs !== null && ctx.nowMs !== null && cf.expiryMs <= ctx.nowMs)),
-    revoked: cf.revoked,
-    needsReconnect: cf.needsReconnect,
+    expiresAt: derivedConnection.expiresAt,
+    expired: Boolean(derivedConnection.expiryStatus === 'expired'
+      || derivedConnection.state === 'expired'
+      || derivedConnection.state === 'revoked'
+      || derivedConnection.state === 'reauth_required'),
+    revoked: derivedConnection.revoked,
+    needsReconnect: derivedConnection.state === 'reauth_required',
   } : null;
 
   const catalogVerificationRaw = isRecord(entry.verification) ? entry.verification : null;
@@ -1216,6 +1221,7 @@ function evaluateRow(entry, ctx) {
     connectionCount: sources.connections.status === 'ok' ? (connectionRecords.length) : null,
     scopes,
     credential,
+    connectionState: derivedConnection,
     installed,
     health: buildHealth(health),
     lastSuccess: buildLastSuccess(opRecord),
@@ -1310,6 +1316,7 @@ export function evaluatePluginHealth(input = {}) {
         connectionCount: null,
         scopes: null,
         credential: null,
+        connectionState: null,
         installed: { installed: null, enabled: null },
         health: null,
         lastSuccess: null,
