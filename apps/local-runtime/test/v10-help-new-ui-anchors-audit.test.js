@@ -1,6 +1,14 @@
 // V7 H01-H08 — SW-487 independent, read-only Help-anchor audit for the two
 // newly added owner UIs: Release Provenance (w439) and Context Quality (w457).
 //
+// SW-527 refresh: the archived w487 audit evidence stays HISTORICAL (it still
+// records diagnostics.check data-only hooks, F1/F2 OPEN at its base). This test
+// now checks the CURRENT live hook map after SW-527: five dedicated ui.v7.*
+// helpIds (Release Provenance open/refresh, Context Quality refresh, Project
+// Health refresh, Project Health select) with sibling ? triggers anchored to
+// the dedicated v1.4.0 articles. The independent w500 validation pins and the
+// new v10-help-new-ui-triggers.test.js carry the current counts.
+//
 // Always-on static + Node-VM checks only (no browser, no network, no source
 // edits). The audit verifies:
 //   1. the 3 rendered controls of the two new UIs resolve through the real
@@ -97,9 +105,16 @@ const HOOK_SPECS = parseHookSpecs();
 const HOOK_SPECS_EXPANDED = parseExpandedHookSpecs();
 const KNOWN_HELP_IDS = new Set([...Object.keys(HELP_CONTEXTUAL), ...Object.keys(HELP_EXTRA_ENTRIES), 'help.center']);
 
-const NEW_UI_SELECTOR = /data-v7(?:release-(?:open|refresh)|cq-refresh)/;
+const NEW_UI_SELECTOR = /data-v7(?:release-(?:open|refresh)|cq-refresh|ph-(?:refresh|project))/;
 const NEW_UI_SPECS = HOOK_SPECS_EXPANDED.filter((spec) => NEW_UI_SELECTOR.test(spec.selector));
-const NEW_UI_ATTRS = ['data-v7release-open', 'data-v7release-refresh', 'data-v7cq-refresh'];
+const NEW_UI_ATTRS = ['data-v7release-open', 'data-v7release-refresh', 'data-v7cq-refresh', 'data-v7ph-refresh', 'data-v7ph-project'];
+const NEW_UI_HELP_IDS = Object.freeze({
+  'data-v7release-open': ['ui.v7.releaseProvenance.open', 'release-provenance', 'what'],
+  'data-v7release-refresh': ['ui.v7.releaseProvenance.refresh', 'release-provenance', 'read'],
+  'data-v7cq-refresh': ['ui.v7.contextQuality.refresh', 'context-quality', 'read'],
+  'data-v7ph-refresh': ['ui.v7.projectHealth.refresh', 'project-health', 'read'],
+  'data-v7ph-project': ['ui.v7.projectHealth.project', 'project-health', 'read'],
+});
 
 function assertAnchorExists(slug, anchor, label) {
   const article = getHelpArticle(HELP_INDEX, slug, 'en');
@@ -163,60 +178,52 @@ function createClientVm() {
 // 1. Selector/hook reality for the 3 new controls
 // ---------------------------------------------------------------------------
 
-test('SW-487 static — the 3 Release Provenance / Context Quality controls resolve through live selectors to diagnostics.check', () => {
-  assert.equal(NEW_UI_SPECS.length, 2, 'exactly the two hook specs touch the two new UIs');
+test('SW-527 static — the 5 new-UI controls resolve through live selectors to dedicated ui.v7.* helpIds and each injects a contextual ? trigger', () => {
+  assert.equal(NEW_UI_SPECS.length, 5, 'five hook specs cover the five new-UI controls');
   for (const attr of NEW_UI_ATTRS) {
+    const [helpId, slug, anchor] = NEW_UI_HELP_IDS[attr];
     const matches = NEW_UI_SPECS.filter((spec) => spec.selector.includes(`[${attr}]`));
     assert.equal(matches.length, 1, `one hook spec matches ${attr}`);
-    assert.equal(matches[0].helpId, 'diagnostics.check', `${attr} is mapped to the existing diagnostics.check helpId`);
-    assert.ok(!matches[0].trigger, `${attr} has no contextual ? trigger (data-only mapping)`);
-    // The selector is live only because the real client markup renders this
-    // exact attribute inside a <button> open tag.
-    const escaped = attr.replace(/-/g, '\\-');
-    assert.match(CLIENT, new RegExp(`<button[^>]*${escaped}`), `${attr} is really rendered on a <button> in v3-client.js`);
+    assert.equal(matches[0].helpId, helpId, `${attr} maps to its dedicated helpId`);
+    assert.equal(matches[0].trigger, true, `${attr} has a contextual ? trigger`);
+    const entry = HELP_EXTRA_ENTRIES[helpId];
+    assert.ok(entry, `${helpId} has an embedded contextual entry`);
+    assert.equal(entry.slug, slug, `${helpId} slug`);
+    assert.equal(entry.anchor, anchor, `${helpId} anchor`);
+    assert.equal(entry.tier, 'routine');
+    assert.ok(entry.en.title && entry.en.answer && entry.ar.title && entry.ar.answer, `${helpId} is EN+AR`);
+    assertAnchorExists(slug, anchor, helpId);
   }
-  // The release spec covers both of its controls in one selector list.
-  const releaseSpec = NEW_UI_SPECS.find((spec) => spec.selector.includes('data-v7release-refresh'));
-  assert.ok(releaseSpec.selector.includes('[data-v7release-open]'), 'release spec also covers the About "Open Release Provenance" control');
-  assert.equal(releaseSpec.helpId, 'diagnostics.check');
-  assert.equal(NEW_UI_SPECS.find((spec) => spec.selector.includes('data-v7cq-refresh')).helpId, 'diagnostics.check');
+  // The old combined generic spec still covers the three pre-existing refresh
+  // controls only — it no longer prescribes the new-UI help ids.
+  const generic = HOOK_SPECS_EXPANDED.find((spec) => spec.helpId === 'diagnostics.check' && /data-v7-readiness-refresh/.test(spec.selector));
+  assert.ok(generic && !/data-v7release|data-v7cq|data-v7ph/.test(generic.selector), 'generic v7 refresh spec is separate from the new-UI specs');
 
   // The controls carry real ids/labels (the audit's live inventory rows).
   assert.match(CLIENT, /id="v3-v7-release-refresh"[^>]*data-v7release-refresh/);
   assert.match(CLIENT, /id="v3-v7-context-quality-refresh"[^>]*data-v7cq-refresh/);
   assert.match(CLIENT, /data-v7release-open="1"[^>]*>Open Release Provenance \(owner only\)</);
 
-  // No legacy spec already (re)maps these controls, and the new-UI specs do
-  // not accidentally hook a whole container: every [] token is a control attr.
-  assert.equal(HOOK_SPECS.some((spec) => /data-v7(?:release|cq)/.test(String(spec.control || spec.selector || ''))), false);
+  // No legacy spec (re)maps these controls, and every selector token is a
+  // rendered control attribute (never a section/container/row).
+  assert.equal(HOOK_SPECS.some((spec) => /data-v7(?:release|cq|ph)/.test(String(spec.control || spec.selector || ''))), false);
   const selectorAttrs = new Set();
   for (const spec of NEW_UI_SPECS) {
     for (const m of spec.selector.matchAll(/\[([a-z0-9-]+)\]/g)) selectorAttrs.add(m[1]);
   }
-  // The release spec shares its selector list with 3 pre-existing v7 refresh
-  // controls; every attribute it names is a rendered <button> attribute
-  // (never a section/container/row), and the 3 new-UI attributes are all present.
-  assert.deepEqual([...selectorAttrs].sort(), [
-    'data-v7-readiness-refresh', 'data-v7-refresh', 'data-v7cq-refresh',
-    'data-v7q-refresh', 'data-v7release-open', 'data-v7release-refresh',
-  ], 'the new-UI specs name only rendered control attributes (no container/row hook)');
-  for (const attr of NEW_UI_ATTRS) assert.ok(selectorAttrs.has(attr), `the new-UI attribute ${attr} is part of the selector map`);
-  for (const attr of selectorAttrs) assert.match(CLIENT, new RegExp(`<button[^>]*${attr.replace(/-/g, '\\-')}`), `${attr} attribute is rendered on a <button>`);
+  assert.deepEqual([...selectorAttrs].sort(), [...NEW_UI_ATTRS].sort(), 'the new-UI specs name only the five new-UI control attributes');
+  for (const attr of ['data-v7release-open', 'data-v7release-refresh', 'data-v7cq-refresh', 'data-v7ph-refresh']) {
+    assert.match(CLIENT, new RegExp(`<button[^>]*${attr.replace(/-/g, '\\-')}`), `${attr} attribute is rendered on a <button>`);
+  }
+  assert.match(CLIENT, /<select[^>]*data-v7ph-project/, 'data-v7ph-project is rendered on the real <select>');
 
-  // The runtime selector table is not stale: the static counts are pinned.
+  // The runtime selector table at the SW-527 base: 3 generic specs split into
+  // 6 (the old combined release spec plus the cq/ph specs), +5 triggers, +5 ids.
   assert.equal(HOOK_SPECS.length, 18, 'original hook specs unchanged');
-  assert.equal(HOOK_SPECS_EXPANDED.length, 261, 'expanded hook specs at this base (w487 260 + w478 Project Health 1)');
-  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.selector)).size, 261, 'every expanded selector is unique');
-  assert.equal(HOOK_SPECS_EXPANDED.filter((spec) => spec.trigger).length, 58, 'expanded trigger specs');
-  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId)).size, 117, 'distinct expanded helpIds');
-  // SW-494 refresh: w478's Project Health UI added one data-only spec, mapped
-  // to the same existing generic diagnostics.check id (no new helpId).
-  const phSpecs = HOOK_SPECS_EXPANDED.filter((spec) => /data-v7ph-/.test(String(spec.selector)));
-  assert.equal(phSpecs.length, 1, 'one hook spec covers the w478 Project Health control');
-  assert.equal(phSpecs[0].selector, '[data-v7ph-refresh]');
-  assert.equal(phSpecs[0].helpId, 'diagnostics.check');
-  assert.ok(!phSpecs[0].trigger, 'Project Health control has no contextual ? trigger (data-only mapping)');
-  assert.match(CLIENT, /<button[^>]*data-v7ph-refresh/, 'data-v7ph-refresh is rendered on a <button> in v3-client.js');
+  assert.equal(HOOK_SPECS_EXPANDED.length, 264, 'expanded hook specs at this base (261 + 5 dedicated specs - 2 removed combined targets)');
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.selector)).size, 264, 'every expanded selector is unique');
+  assert.equal(HOOK_SPECS_EXPANDED.filter((spec) => spec.trigger).length, 63, 'expanded trigger specs');
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId)).size, 122, 'distinct expanded helpIds');
 });
 
 // ---------------------------------------------------------------------------
@@ -248,9 +255,9 @@ test('SW-487 anchor — diagnostics.check resolves to a real errors-troubleshoot
   const enSection = enArticle.body.find((body) => body.id === 'recovery');
   assert.match(enSection.heading, /read-only diagnostics/i, 'the anchor is the real "Run read-only diagnostics" section');
   assert.match(enSection.text, /read-only checks/i);
-  // No dead anchor anywhere in the expanded selector map (117 distinct ids).
+  // No dead anchor anywhere in the expanded selector map (122 distinct ids).
   const ids = [...new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId))];
-  assert.equal(ids.length, 117);
+  assert.equal(ids.length, 122);
   for (const id of ids) {
     assert.ok(KNOWN_HELP_IDS.has(id), `expanded hook helpId ${id} has a contextual entry`);
     const e = HELP_EXTRA_ENTRIES[id] || HELP_CONTEXTUAL[id];
@@ -326,102 +333,62 @@ test('SW-487 offline — diagnostics.check contextual help resolves from embedde
 // 4. Inventory counts current
 // ---------------------------------------------------------------------------
 
-test('SW-494 inventory refresh — committed 931/893/38 (95.92%, RED) at 45713ed2 includes the 3 w487-audited controls and the 2 w478 Project Health controls', () => {
+test('SW-527 inventory refresh — committed 935/898/37 (96.04%, RED) at 1f0153e8 includes the five new-UI controls with dedicated ? triggers; the archived w487 snapshot stays historical', () => {
   const c = COMMITTED_INVENTORY.counts;
-  assert.equal(COMMITTED_INVENTORY.baseCommit, '45713ed2', 'committed inventory is the SW-494 refresh at this base');
-  assert.equal(COMMITTED_INVENTORY.worker, 'w494-help-inventory-refresh');
-  assert.equal(COMMITTED_INVENTORY.task, 'SW-494 / H08 (refresh of SW-388 H04/H08 inventory)');
-  assert.equal(COMMITTED_INVENTORY.branch, 'swarm/v7-help-h08-inventory-refresh');
+  assert.equal(COMMITTED_INVENTORY.worker, 'w527-help-triggers');
+  assert.equal(COMMITTED_INVENTORY.task, 'SW-527 / H08 (refresh after v3-client new-UI help triggers + Project Health select hook)');
+  assert.equal(COMMITTED_INVENTORY.branch, 'swarm/v7-help-new-ui-triggers-and-select-hook');
+  assert.equal(COMMITTED_INVENTORY.baseCommit, '1f0153e8');
+  assert.equal(COMMITTED_INVENTORY.worktree, '.worktrees/worker-527-help-triggers');
   assert.equal(COMMITTED_INVENTORY.timeline.treeId, 'tree-5b69afa374319480');
-  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks], [931, 893, 38]);
+  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks], [935, 898, 37]);
   assert.equal(c.status, 'RED');
   assert.equal(c.ok, false);
-  assert.equal(c.helpHookCoveragePercent, 95.92);
-  assert.equal(COMMITTED_INVENTORY.inventory.items.length, 931);
+  assert.equal(c.helpHookCoveragePercent, 96.04);
+  assert.equal(COMMITTED_INVENTORY.inventory.items.length, 935);
   assert.equal(COMMITTED_INVENTORY.inventory.surfaces.length, 74);
-  assert.equal(COMMITTED_INVENTORY.helpUi.questionMarkTriggerCount, 98);
-  assert.equal(COMMITTED_INVENTORY.helpUi.dataHelpIdElementsInFinalDom, 384);
+  assert.equal(COMMITTED_INVENTORY.helpUi.questionMarkTriggerCount, 102);
+  assert.equal(COMMITTED_INVENTORY.helpUi.dataHelpIdElementsInFinalDom, 390);
   assert.equal(COMMITTED_INVENTORY.helpUi.ariaDescribedByControls, 9);
   assert.equal(COMMITTED_INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
 
-  // The refreshed inventory contains all 3 w487-audited controls, all
-  // self-hooked data-help-id -> diagnostics.check.
-  assert.deepEqual(
-    COMMITTED_INVENTORY.inventory.items.filter((item) => ['data-v7release-open=1', 'data-v7release-refresh', 'data-v7cq-refresh'].includes(item.action)).map((item) => item.action),
-    ['data-v7release-open=1', 'data-v7release-refresh', 'data-v7cq-refresh']
-  );
-  for (const action of ['data-v7release-open=1', 'data-v7release-refresh', 'data-v7cq-refresh']) {
-    const row = COMMITTED_INVENTORY.inventory.items.find((item) => item.action === action);
-    assert.ok(row, `refreshed inventory includes ${action}`);
-    assert.equal(row.helpId, 'diagnostics.check');
-    assert.equal(row.helpHookKind, 'data-help-id');
-    assert.equal(row.helpHookVia, 'self');
+  // The 5 new-UI controls: self-hooked to dedicated helpIds, each with a ? trigger.
+  for (const [attr, [helpId]] of Object.entries(NEW_UI_HELP_IDS)) {
+    const rows = COMMITTED_INVENTORY.inventory.items.filter((item) => String(item.action) === `${attr.replace(/^data-/, 'data-')}` || item.dataAttributes[attr] != null);
+    const control = rows.find((item) => item.helpId === helpId && item.helpHookKind === 'data-help-id' && item.helpHookVia === 'self');
+    assert.ok(control, `inventory has the ${attr} control self-hooked to ${helpId}`);
+    const trigger = COMMITTED_INVENTORY.inventory.items.find((item) => item.action === `data-help-trigger=${helpId}`);
+    assert.ok(trigger, `inventory has the ? trigger for ${helpId}`);
+    assert.equal(trigger.helpId, helpId);
+    assert.equal(trigger.helpHookKind, 'data-help-id');
+    assert.equal(trigger.label.startsWith('Help: '), true, 'trigger has an accessible label');
   }
-  // ... and the 2 w478 Project Health controls: hooked button + unhooked select.
-  const phRows = COMMITTED_INVENTORY.inventory.items.filter((item) => /^data-v7ph-/.test(String(item.action || '')));
-  assert.equal(phRows.length, 2, 'w478 Project Health adds 2 rendered controls');
-  const phRefresh = phRows.find((item) => item.action === 'data-v7ph-refresh');
-  assert.equal(phRefresh.surfaceId, 'settings:v7-controls');
-  assert.equal(phRefresh.helpId, 'diagnostics.check');
-  assert.equal(phRefresh.helpHookKind, 'data-help-id');
-  assert.equal(phRefresh.helpHookVia, 'self');
-  const phProject = phRows.find((item) => item.action === 'data-v7ph-project');
-  assert.equal(phProject.surfaceId, 'settings:v7-controls');
-  assert.equal(phProject.helpId, null, 'Project Health project <select> is honestly unhooked');
-  assert.equal(phProject.helpHookKind, null);
-  assert.deepEqual(phProject.ariaDescribedBy, ['v3-v7-project-health-note'], 'select only references the read-only note (not help)');
+  const triggerRows = COMMITTED_INVENTORY.inventory.items.filter((item) => String(item.action).startsWith('data-help-trigger=ui.v7.'));
+  assert.equal(triggerRows.length, 5, 'exactly five new-UI ? triggers rendered');
+  const missing = COMMITTED_INVENTORY.inventory.items.filter((item) => !item.helpHookKind);
+  assert.equal(missing.length, 37);
+  assert.equal(missing.some((item) => item.action === 'data-v7ph-project'), false, 'the Project Health select is no longer missing');
+  assert.equal(COMMITTED_INVENTORY.inventory.surfaces.find((surface) => surface.surfaceId === 'settings:v7-controls').missingHelpHooks, 0);
 
+  // The archived w487/SW-494 snapshot (AUDIT evidence) stays historical and is
+  // NOT rewritten: 931/893/38, 98 ?, F1/F2 OPEN, 0 new-UI ? triggers.
   const cur = AUDIT_EVIDENCE.inventory.currentLiveRerun;
-  assert.deepEqual([cur.totalControls, cur.withHelpHook, cur.missingHelpHooks], [931, 893, 38]);
-  assert.equal(cur.status, 'RED');
-  assert.equal(cur.ok, false);
+  assert.deepEqual([cur.totalControls, cur.withHelpHook, cur.missingHelpHooks], [931, 893, 38], 'archived w487/SW-494 snapshot kept intact');
   assert.equal(cur.helpHookCoveragePercent, 95.92);
-  assert.equal(cur.surfacesEnumerated, 74);
-  assert.equal(cur.surfacesWithControls, 73);
-  assert.equal(cur.surfacesWithAnyHelpHook, 69);
   assert.equal(cur.questionMarkTriggerCount, 98);
-  assert.equal(cur.dataHelpIdElementsInFinalDom, 384);
-  assert.equal(cur.ariaDescribedByControls, 9);
-  assert.equal(cur.ariaDescribedByHelpControls, 0);
-  assert.equal(cur.helpHookKinds.dataHelpId, 893);
-  assert.equal(cur.helpHookKinds.ariaDescribedByToHelp, 0);
-  assert.equal(cur.consequential, 155);
-  assert.equal(cur.disabled, 19);
-  // 893 + 38 = 931; missing is the prior 37 + the Project Health select.
-  assert.equal(cur.withHelpHook + cur.missingHelpHooks, cur.totalControls);
-  const missingBySurfaceSum = Object.values(cur.missingBySurface).reduce((sum, n) => sum + n, 0);
-  assert.equal(missingBySurfaceSum, 38, 'the 38 missing controls by surface sum to 38');
-  assert.equal(cur.missingBySurface['settings:appearance'], 10, 'largest missing surface unchanged (appearance)');
-  assert.equal(cur.missingBySurface['settings:v7-controls'], 1, 'the one missing control in settings:v7-controls is the Project Health select');
-  assert.equal(cur.missingBySurface['settings:build'] === undefined, true, 'settings:build has no missing hook');
-  assert.equal(cur.missingHelpHookSurfaceIds.includes('settings:v7-controls'), true);
+  assert.equal(AUDIT_EVIDENCE.inventory.priorLiveRerunAt487Base.totalControls, 928);
+  assert.equal(AUDIT_EVIDENCE.newUiAnchorMap.staticRegistryCounts.expandedHookSpecs, 261, 'archived static counts stay historical');
+  assert.equal(AUDIT_EVIDENCE.inventory.freshness.committedIsStale, false, 'freshness flag describes the archived w494 snapshot only');
+  assert.equal(AUDIT_EVIDENCE.findings.find((f) => f.id === 'SW-487-F2').status, 'OPEN', 'archived F2 stays OPEN at its snapshot');
 
-  // Delta from the original w487 rerun (928/891/37): the 2 Project Health
-  // controls (+1 hooked, +1 missing) plus the documented ±1 fixture
-  // plugin-health variance (one extra hooked row + its ? trigger).
+  // Delta from the archived w487 rerun (928/891/37, 97 ?): +5 new-UI ?
+  // triggers, the select hooked, and the documented ±1 plugin-health fixture.
   const prior = AUDIT_EVIDENCE.inventory.priorLiveRerunAt487Base;
   assert.deepEqual([prior.totalControls, prior.withHelpHook, prior.missingHelpHooks], [928, 891, 37]);
-  assert.equal(prior.helpHookCoveragePercent, 96.01);
-  assert.equal(prior.questionMarkTriggerCount, 97);
-  assert.equal(cur.totalControls - prior.totalControls, 3);
-  assert.equal(cur.withHelpHook - prior.withHelpHook, 2);
-  assert.equal(cur.missingHelpHooks - prior.missingHelpHooks, 1);
-  assert.equal(AUDIT_EVIDENCE.inventory.deltaCommittedToCurrent.totalControls, 3);
-  assert.equal(AUDIT_EVIDENCE.inventory.deltaCommittedToCurrent.withHelpHook, 2);
-  assert.equal(AUDIT_EVIDENCE.inventory.deltaCommittedToCurrent.missingHelpHooks, 1);
-
-  // Static selector/table counts match the evidence's pinned source counts.
-  const staticCounts = AUDIT_EVIDENCE.newUiAnchorMap.staticRegistryCounts;
-  assert.equal(staticCounts.expandedHookSpecs, HOOK_SPECS_EXPANDED.length);
-  assert.equal(staticCounts.expandedHookSpecs, 261);
-  assert.equal(staticCounts.uniqueExpandedSelectors, new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.selector)).size);
-  assert.equal(staticCounts.expandedTriggerSpecs, HOOK_SPECS_EXPANDED.filter((spec) => spec.trigger).length);
-  assert.equal(staticCounts.expandedDistinctHelpIds, new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId)).size);
-  // Honest freshness flag: the commit refresh resolved the stale inventory,
-  // and SW-487-F3 is closed by it (F1/F2 stay open).
-  assert.equal(AUDIT_EVIDENCE.inventory.freshness.committedIsStale, false);
-  const f3 = AUDIT_EVIDENCE.findings.find((f) => f.id === 'SW-487-F3');
-  assert.equal(f3.status, 'RESOLVED_BY_SW-494_REFRESH');
+  assert.equal(c.totalControls - prior.totalControls, 7, '+5 triggers + the documented ±1 fixture row');
+  assert.equal(c.withHelpHook - prior.withHelpHook, 7);
+  assert.equal(c.missingHelpHooks - prior.missingHelpHooks, 0, 'the select hook and the fixture row leave 37 missing');
+  assert.equal(COMMITTED_INVENTORY.helpUi.questionMarkTriggerCount - prior.questionMarkTriggerCount, 5, '98→102 at this fixture variant (+5 new-UI ?)');
 });
 
 // ---------------------------------------------------------------------------
@@ -522,26 +489,24 @@ test('SW-487 honesty — help is reviewed:false with 18 critical articles pendin
 // 6. A11y / contextual-help reachability for the new controls
 // ---------------------------------------------------------------------------
 
-test('SW-487 a11y — the 3 new controls have accessible names but only data-help-id (no ? trigger, no aria-describedby-to-help)', () => {
-  // No help trigger is attached to the new controls: their specs are data-only.
-  assert.equal(NEW_UI_SPECS.some((spec) => spec.trigger === true), false, 'new-UI hook specs are data-only');
-  // Contextual help only opens from data-help-trigger (and openers).
+test('SW-527 a11y — each new-UI control has an accessible name, a dedicated data-help-id and a sibling ? button with an accessible aria-label', () => {
+  assert.equal(NEW_UI_SPECS.length, 5);
+  assert.equal(NEW_UI_SPECS.every((spec) => spec.trigger === true), true, 'all five new-UI hook specs inject a contextual ? trigger');
+  // Contextual help opens from the data-help-trigger click handler.
   assert.match(CLIENT, /const trigger = t\.closest\('\[data-help-trigger\]'\);\s*\n\s*if \(trigger\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); openHelpContextual\(/);
-  // There is no .disabled variant for diagnostics.check, so the aria-disabled
-  // loading state of the two check buttons would not get a disabled-state answer.
-  assert.equal(Object.prototype.hasOwnProperty.call(HELP_EXTRA_ENTRIES, 'diagnostics.check.disabled'), false);
-  assert.equal(Object.prototype.hasOwnProperty.call(HELP_CONTEXTUAL, 'diagnostics.check.disabled'), false);
-  // aria-describedby on the two check buttons points at the read-only note,
-  // never at help content (live inventory: ariaDescribedByHelpControls = 0).
+  // The trigger is a real <button type=button> with an accessible name.
+  assert.match(CLIENT, /function helpMakeTrigger\(helpId\) \{[\s\S]*?btn\.type = 'button';[\s\S]*?btn\.setAttribute\('data-help-trigger', helpId\);[\s\S]*?btn\.setAttribute\('aria-label', label\);[\s\S]*?btn\.textContent = '\?';/);
+  assert.match(CLIENT, /function helpTriggerLabel\(helpId\) \{[\s\S]*?Help: /, 'trigger label has a readable prefix');
+  // Existing aria-describedby stays on the read-only notes (not a help hook).
   assert.match(CLIENT, /id="v3-v7-release-refresh"[^>]*aria-describedby="v3-v7-release-note"/);
   assert.match(CLIENT, /id="v3-v7-context-quality-refresh"[^>]*aria-describedby="v3-v7-context-quality-note"/);
-  assert.equal(AUDIT_EVIDENCE.a11y.ariaDescribedByHelpControls, 0);
-  assert.equal(AUDIT_EVIDENCE.a11y.dataHelpIdIsNotAnAriaRelationship, true);
-  assert.equal(AUDIT_EVIDENCE.a11y.contextualTriggerInjectedForNewControls, false);
-  // The audit records it as an open Low help/a11y finding, not as a pass.
+  assert.match(CLIENT, /id="v3-v7-project-health-project"[^>]*data-v7ph-project aria-describedby="v3-v7-project-health-note"/);
+  assert.match(CLIENT, /id="v3-v7-project-health-refresh"[^>]*data-v7ph-refresh aria-describedby="v3-v7-project-health-note"/);
+  // The archived w487 findings stay as recorded history: F2 OPEN at that base.
   const f2 = AUDIT_EVIDENCE.findings.find((f) => f.id === 'SW-487-F2');
   assert.ok(f2 && f2.status === 'OPEN' && /data-help-id-only/i.test(f2.title));
-  // Inherited w469 observations stay visible (not fixed silently by this audit).
+  assert.equal(AUDIT_EVIDENCE.a11y.contextualTriggerInjectedForNewControls, false, 'archived a11y snapshot stays historical');
+  // Inherited w469 observations stay visible.
   const inherited = AUDIT_EVIDENCE.a11y.inheritedOpenObservations.map((obs) => obs.id).sort();
   assert.deepEqual(inherited, ['W469-O1', 'W469-O2']);
 });

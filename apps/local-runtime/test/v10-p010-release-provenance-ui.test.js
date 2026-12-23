@@ -564,15 +564,17 @@ test('Release provenance UI static: additive read-only section, one GET with no 
     assert.equal(block.includes(forbidden), false, `verdict block never supplies request option ${forbidden}`);
   }
 
-  assert.ok(SOURCE.includes("[data-v7release-refresh], [data-v7release-open]', helpId: 'diagnostics.check'"), 'help hook uses the real diagnostics.check anchor');
+  // SW-527: dedicated ui.v7.* helpIds with ? triggers, anchored to the
+  // dedicated release-provenance article (v1.4.0), not the generic diagnostics id.
+  assert.ok(SOURCE.includes("{ selector: '[data-v7release-open]', helpId: 'ui.v7.releaseProvenance.open', trigger: true }"), 'open control has a dedicated help hook + trigger');
+  assert.ok(SOURCE.includes("{ selector: '[data-v7release-refresh]', helpId: 'ui.v7.releaseProvenance.refresh', trigger: true }"), 'read control has a dedicated help hook + trigger');
+  assert.ok(SOURCE.includes('"ui.v7.releaseProvenance.open": {"slug":"release-provenance","anchor":"what"'), 'open contextual entry points at release-provenance#what');
+  assert.ok(SOURCE.includes('"ui.v7.releaseProvenance.refresh": {"slug":"release-provenance","anchor":"read"'), 'read contextual entry points at release-provenance#read');
   const helpDoc = JSON.parse(readFileSync(new URL('../../../docs/help/shall-help.v1.json', import.meta.url), 'utf8'));
-  const hasHelpId = (node) => {
-    if (!node || typeof node !== 'object') return false;
-    if (Array.isArray(node)) return node.some(hasHelpId);
-    if (node.id === 'diagnostics.check') return true;
-    return Object.values(node).some(hasHelpId);
-  };
-  assert.ok(hasHelpId(helpDoc), 'diagnostics.check really exists in the shipped help source');
+  const releaseArticle = helpDoc.articles.find((article) => article.id === 'release-provenance');
+  assert.ok(releaseArticle, 'dedicated release-provenance article exists in the shipped help source');
+  assert.ok(releaseArticle.anchors.includes('what') && releaseArticle.anchors.includes('read'), 'release-provenance has the what + read anchors');
+  assert.equal(releaseArticle.verifiedAt, null, 'the article stays unreviewed');
 
   const cssStart = CSS.indexOf('V7.1 P0-10 Release Provenance');
   const cssEnd = CSS.indexOf('V7 Data & Memory', cssStart);

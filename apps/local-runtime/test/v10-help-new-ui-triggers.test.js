@@ -1,0 +1,302 @@
+// V7.1 H04/H08 — SW-527: real contextual `?` help triggers for the new owner
+// UIs. Release Provenance (open + refresh), Context Quality (refresh) and
+// Project Health (refresh + project select, the former 38th missing hook) now
+// carry dedicated ui.v7.* helpIds and sibling `?` buttons anchored to the
+// dedicated v1.4.0 EN+AR articles (release-provenance, context-quality,
+// project-health). No external URL, no network needed to open the card.
+//
+// This test is always-on static + Node VM; it also re-checks the committed
+// H08 inventory snapshot (935/898/37, 96.04%, RED) and the SW-527 validation
+// pins. Help review state is unchanged: reviewed:false, 18 critical / 0
+// independent, coverage RED, benchmark unreviewed — never a release claim.
+//
+// Run: node --test --test-reporter=spec apps/local-runtime/test/v10-help-new-ui-triggers.test.js
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { buildHelpIndex, getHelpArticle } from '../../../packages/shall-product/src/helpCenter.js';
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const CLIENT_PATH = join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
+const HELP_SOURCE_PATH = join(REPO_ROOT, 'docs/help/shall-help.v1.json');
+const INVENTORY_PATH = join(REPO_ROOT, 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json');
+const VALIDATION_PATH = join(REPO_ROOT, 'reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json');
+const CLIENT = readFileSync(CLIENT_PATH, 'utf8');
+const HELP_SOURCE = JSON.parse(readFileSync(HELP_SOURCE_PATH, 'utf8'));
+const HELP_INDEX = buildHelpIndex(HELP_SOURCE);
+const INVENTORY = JSON.parse(readFileSync(INVENTORY_PATH, 'utf8'));
+const VALIDATION = JSON.parse(readFileSync(VALIDATION_PATH, 'utf8'));
+
+const NEW_UI = Object.freeze([
+  { action: 'data-v7release-open=1', attr: 'data-v7release-open', helpId: 'ui.v7.releaseProvenance.open', slug: 'release-provenance', anchor: 'what', surface: 'settings:build' },
+  { action: 'data-v7release-refresh', attr: 'data-v7release-refresh', helpId: 'ui.v7.releaseProvenance.refresh', slug: 'release-provenance', anchor: 'read', surface: 'settings:v7-controls' },
+  { action: 'data-v7cq-refresh', attr: 'data-v7cq-refresh', helpId: 'ui.v7.contextQuality.refresh', slug: 'context-quality', anchor: 'read', surface: 'settings:v7-controls' },
+  { action: 'data-v7ph-refresh', attr: 'data-v7ph-refresh', helpId: 'ui.v7.projectHealth.refresh', slug: 'project-health', anchor: 'read', surface: 'settings:v7-controls' },
+  { action: 'data-v7ph-project', attr: 'data-v7ph-project', helpId: 'ui.v7.projectHealth.project', slug: 'project-health', anchor: 'read', surface: 'settings:v7-controls' },
+]);
+
+function parseArray(name) {
+  const start = CLIENT.indexOf(`const ${name} = [`);
+  assert.ok(start > 0, `${name} exists`);
+  const end = CLIENT.indexOf('\n];\n', start);
+  assert.ok(end > start, `${name} terminates`);
+  return vm.runInNewContext(`(${CLIENT.slice(CLIENT.indexOf('[', start), end + 2)})`, {});
+}
+function parseExtraEntries() {
+  const start = CLIENT.indexOf('const HELP_EXTRA_ENTRIES = ');
+  assert.ok(start > 0);
+  const brace = CLIENT.indexOf('{', start);
+  const end = CLIENT.indexOf('\n};\n', brace);
+  const raw = CLIENT.slice(brace, end + 2);
+  return { entries: vm.runInNewContext(`(${raw})`, {}), raw, start, end: end + 2 };
+}
+
+const HOOK_SPECS_EXPANDED = parseArray('HELP_HOOK_SPECS_EXPANDED');
+const EXTRA = parseExtraEntries();
+const ENTRIES = EXTRA.entries;
+
+function makeElement(noop) {
+  return {
+    innerHTML: '', textContent: '', value: '', dataset: {}, hidden: false,
+    style: { setProperty: noop, getPropertyValue: () => '' },
+    classList: { add: noop, remove: noop, toggle: () => false, contains: () => false },
+    setAttribute: noop, getAttribute: () => null, removeAttribute: noop,
+    addEventListener: noop, removeEventListener: noop, appendChild: () => {},
+    querySelector: () => null, querySelectorAll: () => [], closest: () => null,
+    focus: noop, click: noop, scrollIntoView: noop,
+  };
+}
+function createClientVm() {
+  const noop = () => {};
+  const document = {
+    documentElement: Object.assign(makeElement(noop), { lang: 'en', dir: 'ltr', clientWidth: 1200, clientHeight: 800 }),
+    body: makeElement(noop), head: makeElement(noop), activeElement: null,
+    getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+    addEventListener: noop, removeEventListener: noop, createElement: () => makeElement(noop),
+  };
+  const location = { search: '', pathname: '/', hash: '', href: 'http://127.0.0.1/' };
+  const history = { replaceState: noop, pushState: noop };
+  const navigator = { languages: ['en'] };
+  const window = {
+    addEventListener: noop, removeEventListener: noop,
+    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+    location, history, navigator, innerWidth: 1200, innerHeight: 800,
+    setTimeout, clearTimeout, setInterval: () => 0, clearInterval: noop,
+    requestAnimationFrame: () => 0,
+  };
+  const fetchCalls = [];
+  const context = vm.createContext({
+    console, URL, URLSearchParams, document,
+    localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+    location, history, navigator, window,
+    fetch: async (url) => { fetchCalls.push(String(url)); throw new Error('no network in the static help UI VM test'); },
+    setTimeout, clearTimeout, setInterval: () => 0, clearInterval: noop,
+    requestAnimationFrame: () => 0, matchMedia: window.matchMedia,
+    confirm: () => true, prompt: () => null, alert: noop,
+    innerWidth: 1200, innerHeight: 800, renderShallLogo: () => '',
+  });
+  const start = CLIENT.indexOf('// Shall Control Center V3.0 browser shell.');
+  const stop = CLIENT.lastIndexOf('init().catch(');
+  assert.ok(start > 0 && stop > start, 'client source boundaries found');
+  vm.runInContext(CLIENT.slice(start, stop), context, { filename: 'v3-client.js' });
+  return { context, fetchCalls };
+}
+
+test('SW-527 static — five dedicated ui.v7.* hook specs with trigger:true cover the five new-UI controls; all ids resolve to real EN+AR anchors', () => {
+  for (const ui of NEW_UI) {
+    const spec = HOOK_SPECS_EXPANDED.find((entry) => entry.selector === `[${ui.attr}]`);
+    assert.ok(spec, `hook spec for [${ui.attr}] exists`);
+    assert.equal(spec.helpId, ui.helpId);
+    assert.equal(spec.trigger, true);
+    const entry = ENTRIES[ui.helpId];
+    assert.ok(entry, `${ui.helpId} is in HELP_EXTRA_ENTRIES`);
+    assert.equal(entry.slug, ui.slug);
+    assert.equal(entry.anchor, ui.anchor);
+    assert.equal(entry.tier, 'routine');
+    assert.ok(entry.en && entry.en.title && entry.en.answer && entry.ar && entry.ar.title && entry.ar.answer, `${ui.helpId} bilingual`);
+    assert.notEqual(entry.en.title, entry.ar.title, `${ui.helpId} is localized`);
+    for (const loc of ['en', 'ar']) {
+      const article = getHelpArticle(HELP_INDEX, ui.slug, loc);
+      assert.ok(article, `${ui.slug} exists in ${loc}`);
+      assert.ok((article.body || []).some((part) => part && part.id === ui.anchor), `${ui.slug}#${ui.anchor} is a real ${loc} section`);
+    }
+  }
+  // The previous combined selector no longer covers any new-UI control.
+  const generic = HOOK_SPECS_EXPANDED.find((entry) => entry.helpId === 'diagnostics.check' && /data-v7-readiness-refresh/.test(entry.selector));
+  assert.ok(generic && !/data-v7release|data-v7cq|data-v7ph/.test(generic.selector), 'generic v7 refresh spec is separated from the new-UI controls');
+  // Exact table pins at the SW-527 base.
+  assert.equal(HOOK_SPECS_EXPANDED.length, 264);
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((entry) => entry.selector)).size, 264);
+  assert.equal(HOOK_SPECS_EXPANDED.filter((entry) => entry.trigger).length, 63);
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((entry) => entry.helpId)).size, 122);
+  assert.equal(parseArray('HELP_HOOK_SPECS').length, 18, 'original hook specs unchanged');
+  // Every new-UI selector attribute is rendered on a real control in the client.
+  for (const attr of ['data-v7release-open', 'data-v7release-refresh', 'data-v7cq-refresh', 'data-v7ph-refresh']) {
+    assert.match(CLIENT, new RegExp(`<button[^>]*${attr}`), `${attr} rendered on a <button>`);
+  }
+  assert.match(CLIENT, /<select[^>]*data-v7ph-project/, 'data-v7ph-project rendered on a <select>');
+  // No duplicate element ids among the five new-UI control ids (and they are unique strings in the source).
+  const ids = ['v3-v7-release-refresh', 'v3-v7-context-quality-refresh', 'v3-v7-project-health-project', 'v3-v7-project-health-refresh'];
+  for (const id of ids) assert.equal((CLIENT.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} id appears once`);
+});
+
+test('SW-527 VM — hook application adds data-help-id to each new control and one sibling ? button with an accessible aria-label; idempotent', () => {
+  const { context } = createClientVm();
+  const attrs = new Map();
+  const makeFake = (tag) => {
+    const a = new Map();
+    return {
+      tagName: tag.toUpperCase(), parentNode: null, _nextSibling: null, children: [], type: '', textContent: '', className: '', disabled: false,
+      get nextSibling() { return this._nextSibling; },
+      getAttribute(k) { return a.has(k) ? a.get(k) : null; },
+      setAttribute(k, v) { a.set(k, String(v)); },
+      removeAttribute(k) { a.delete(k); },
+      hasAttribute(k) { return a.has(k); },
+      closest() { return null; }, querySelectorAll() { return []; },
+      appendChild(node) { this.insertBefore(node, null); return node; },
+      insertBefore(node, ref) {
+        const i = ref ? this.children.indexOf(ref) + 1 : this.children.length;
+        node.parentNode = this; this.children.splice(i, 0, node);
+        for (let j = 0; j < this.children.length; j += 1) this.children[j]._nextSibling = this.children[j + 1] || null;
+        return node;
+      },
+    };
+  };
+  const created = [];
+  context.document.createElement = (tag) => { const el = makeFake(tag); created.push(el); return el; };
+  for (const ui of NEW_UI) {
+    const control = makeFake(ui.attr === 'data-v7ph-project' ? 'select' : 'button');
+    const parent = makeFake('div');
+    parent.children = [control]; parent.insertBefore = parent.insertBefore.bind(parent);
+    control.parentNode = parent;
+    context.document.querySelectorAll = (sel) => (sel === `[${ui.attr}]` ? [control] : []);
+    context.helpApplyExpandedHooks();
+    assert.equal(control.getAttribute('data-help-id'), ui.helpId, `${ui.attr} gets data-help-id`);
+    assert.equal(control.getAttribute('data-help-hooked'), `x:${ui.helpId}`);
+    assert.equal(parent.children.length, 2, `${ui.attr} gets exactly one ? sibling`);
+    const trig = parent.children[1];
+    assert.equal(trig.tagName, 'BUTTON');
+    assert.equal(trig.type, 'button');
+    assert.equal(trig.getAttribute('data-help-trigger'), ui.helpId);
+    assert.equal(trig.getAttribute('data-help-id'), ui.helpId);
+    assert.equal(trig.textContent, '?');
+    assert.equal(trig.getAttribute('aria-label'), `Help: ${ENTRIES[ui.helpId].en.title}`);
+    assert.equal(trig.getAttribute('title'), trig.getAttribute('aria-label'));
+    assert.equal(attrs.has(ui.helpId), false);
+    attrs.set(ui.helpId, trig);
+    // Idempotent second sweep: no duplicate trigger.
+    context.helpApplyExpandedHooks();
+    assert.equal(parent.children.length, 2, `${ui.attr} second sweep adds no duplicate`);
+  }
+  // Trigger labels localize when the document is Arabic.
+  context.document.documentElement.lang = 'ar';
+  for (const ui of NEW_UI) {
+    const label = context.helpTriggerLabel(ui.helpId);
+    assert.ok(label.startsWith('مساعدة: '), `${ui.helpId} Arabic trigger label`);
+    assert.ok(label.includes(ENTRIES[ui.helpId].ar.title));
+  }
+});
+
+test('SW-527 VM — contextual help opens each new article anchor from embedded data with zero network and no external URL', () => {
+  assert.equal(/https?:\/\//.test(EXTRA.raw), false, 'embedded contextual registry has no external URL');
+  assert.equal(/\bfetch\s*\(|XMLHttpRequest|WebSocket/.test(EXTRA.raw), false, 'embedded registry makes no network call');
+  const { context, fetchCalls } = createClientVm();
+  vm.runInContext("HELP_UI_STATE.open = true; HELP_UI_STATE.locale = 'en'; HELP_UI_STATE.view = 'home'; HELP_UI_STATE.stack = []; HELP_UI_STATE.contextual = null; HELP_UI_STATE.error = null;", context);
+  for (const ui of NEW_UI) {
+    context.openHelpContextual(ui.helpId);
+    const state = JSON.parse(vm.runInContext("JSON.stringify({ view: HELP_UI_STATE.view, helpId: HELP_UI_STATE.contextual.helpId, slug: HELP_UI_STATE.contextual.entry.slug, anchor: HELP_UI_STATE.contextual.entry.anchor })", context));
+    assert.deepEqual(state, { view: 'contextual', helpId: ui.helpId, slug: ui.slug, anchor: ui.anchor });
+    assert.equal(fetchCalls.length, 0, `${ui.helpId} opens with zero fetch calls`);
+    const html = context.helpContextualHtml();
+    assert.ok(html.includes(`data-help-context-id="${ui.helpId}"`));
+    assert.ok(html.includes(`data-help-context-article="${ui.slug}#${ui.anchor}"`), `${ui.helpId} links to the real article anchor`);
+    assert.ok(html.includes(ENTRIES[ui.helpId].en.title), `${ui.helpId} renders its EN title`);
+    assert.equal(/https?:\/\//.test(html), false, 'rendered card has no external URL');
+  }
+  // Arabic renders the AR title from embedded data, still zero fetch.
+  vm.runInContext("HELP_UI_STATE.locale = 'ar';", context);
+  context.openHelpContextual('ui.v7.projectHealth.project');
+  const ar = context.helpContextualHtml();
+  assert.ok(ar.includes(ENTRIES['ui.v7.projectHealth.project'].ar.title));
+  assert.equal(fetchCalls.length, 0);
+  // The click handler dispatches data-help-trigger buttons to openHelpContextual.
+  assert.match(CLIENT, /const trigger = t\.closest\('\[data-help-trigger\]'\);\s*\n\s*if \(trigger\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); openHelpContextual\(/);
+});
+
+test('SW-527 rendered inventory — committed H08 evidence is 935/898/37 (96.04%, RED) with 102 ? triggers and the new-UI rows hooked; 5 new ? triggers', () => {
+  const c = INVENTORY.counts;
+  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks, c.helpHookCoveragePercent, c.status, c.ok], [935, 898, 37, 96.04, 'RED', false]);
+  assert.equal(INVENTORY.worker, 'w527-help-triggers');
+  assert.equal(INVENTORY.baseCommit, '1f0153e8');
+  assert.equal(INVENTORY.inventory.items.length, 935);
+  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 102);
+  assert.equal(INVENTORY.helpUi.dataHelpIdElementsInFinalDom, 390);
+  assert.equal(INVENTORY.helpUi.ariaDescribedByControls, 9);
+  assert.equal(INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
+  const items = INVENTORY.inventory.items;
+  for (const ui of NEW_UI) {
+    const row = items.find((item) => item.action === ui.action);
+    assert.ok(row, `inventory row ${ui.action}`);
+    assert.equal(row.surfaceId, ui.surface);
+    assert.equal(row.helpId, ui.helpId);
+    assert.equal(row.helpHookKind, 'data-help-id');
+    assert.equal(row.helpHookVia, 'self');
+    assert.equal(row.dataAttributes['data-help-id'], ui.helpId);
+    const trigger = items.find((item) => item.action === `data-help-trigger=${ui.helpId}`);
+    assert.ok(trigger, `rendered ? trigger for ${ui.helpId}`);
+    assert.equal(trigger.helpId, ui.helpId);
+    assert.equal(trigger.role, 'button');
+    assert.equal(trigger.label, `Help: ${ENTRIES[ui.helpId].en.title}`);
+    assert.equal(trigger.ariaLabel, `Help: ${ENTRIES[ui.helpId].en.title}`);
+    assert.equal(trigger.title, trigger.ariaLabel);
+  }
+  assert.equal(items.filter((item) => String(item.action).startsWith('data-help-trigger=ui.v7.')).length, 5);
+  const missing = items.filter((item) => !item.helpHookKind);
+  assert.equal(missing.length, 37);
+  assert.equal(missing.some((item) => item.action === 'data-v7ph-project'), false, 'the former 38th missing hook (Project select) is hooked');
+  assert.equal(INVENTORY.inventory.surfaces.find((surface) => surface.surfaceId === 'settings:v7-controls').missingHelpHooks, 0);
+  const ids = items.map((item) => item.elementId).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length, 'no duplicate rendered element ids');
+  assert.equal(INVENTORY.negativeControl.baseline.status, 'RED');
+  assert.equal(INVENTORY.negativeControl.oneSyntheticHook.withHelpHook, 899);
+  assert.equal(INVENTORY.negativeControl.allSyntheticHooks.status, 'GREEN');
+});
+
+test('SW-527 pins — validation evidence re-pins the changed hashes; help review state stays unreviewed / RED / no release claim; archived w487 snapshot untouched', () => {
+  const sha = (rel) => createHash('sha256').update(readFileSync(join(REPO_ROOT, rel))).digest('hex');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha('apps/local-runtime/src/v3-client.js'));
+  assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, sha('reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json'));
+  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
+  assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78');
+  assert.deepEqual(VALIDATION.recomputedCounts, INVENTORY.counts);
+  assert.equal(VALIDATION.staticHookTable.expandedHookSpecs, 264);
+  assert.equal(VALIDATION.staticHookTable.expandedTriggerSpecs, 63);
+  assert.equal(VALIDATION.staticHookTable.expandedDistinctHelpIds, 122);
+  assert.equal(VALIDATION.verdict.releaseGoClaimed, false);
+  assert.equal(VALIDATION.verdict.selfReviewed, false);
+  assert.equal(VALIDATION.verdict.helpReviewed, false);
+  assert.equal(VALIDATION.verdict.independentReviewComplete, false);
+  assert.equal(VALIDATION.verdict.coverageGateRed, true);
+  assert.equal(VALIDATION.verdict.benchmarkUnreviewed, true);
+  const help = VALIDATION.helpReview;
+  assert.equal(help.reviewed, false);
+  assert.equal(help.criticalSafetyArticles, 18);
+  assert.equal(help.criticalWithIndependentReview, 0);
+  assert.equal(help.coverageOk, false);
+  assert.equal(help.releaseReady, false);
+  assert.equal(HELP_SOURCE.reviewed, false);
+  assert.equal(HELP_SOURCE.benchmark.reviewed, false);
+  assert.equal(HELP_SOURCE.articles.filter((article) => article.verifiedAt).length, 0, 'no article has verifiedAt');
+  assert.equal(HELP_SOURCE.articles.filter((article) => article.criticalSafety === true).length, 18);
+  // Archived w487 audit evidence is frozen history, not re-pinned.
+  const audit = JSON.parse(readFileSync(join(REPO_ROOT, 'reports/evidence/v7-help-new-ui-anchors-audit-2026-12-23.json'), 'utf8'));
+  assert.equal(audit.pinnedInputs.v3ClientSha256, '394c596939a1ae00c516dddc2cf356363eed21fb5d7d6dc6a325119c45787244');
+  assert.equal(audit.inventory.currentLiveRerun.totalControls, 931);
+  assert.equal(audit.findings.find((entry) => entry.id === 'SW-487-F2').status, 'OPEN');
+});

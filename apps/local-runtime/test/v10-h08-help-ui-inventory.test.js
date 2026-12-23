@@ -33,7 +33,7 @@
 // SW-338 expansion: per-control data-help-id hooks now cover the main surfaces;
 // the opt-in assertions were tightened (>=250 hooked, >=30 surfaces, >=50%) and
 // now also require per-row plugin actions to be hooked on the button itself.
-// SW-494 refresh (H08): re-ran the unmodified live inventory at base 45713ed2
+// SW-527 refresh (H08): re-ran the live inventory at base 1f0153e8 after new-UI help triggers
 // after the w478 Project Health UI merged into Settings V7 Controls. It adds 2
 // rendered controls — the `Check Project Health` button (hooked, self,
 // diagnostics.check) and the Project `<select>` (unhooked; aria-describedby
@@ -446,13 +446,13 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     schema: 'shall.evidence.v1',
     id: 'v10-h08-help-ui-inventory-2026-12-23',
     kind: 'v10-h08-help-ui-inventory',
-    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-494 H08 refresh at 45713ed2 after the w478 Project Health UI (supersedes the w388 snapshot)',
-    task: 'SW-494 / H08 (refresh of SW-388 H04/H08 inventory)',
-    worker: 'w494-help-inventory-refresh',
-    branch: 'swarm/v7-help-h08-inventory-refresh',
-    baseCommit: '45713ed2',
-    worktree: '.worktrees/worker-494-help-inventory-refresh',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-494', 'H04', 'H08'] },
+    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-527 refresh at 1f0153e8 after the dedicated new-UI help triggers and the Project Health select hook (supersedes the SW-494 snapshot)',
+    task: 'SW-527 / H08 (refresh after v3-client new-UI help triggers + Project Health select hook)',
+    worker: 'w527-help-triggers',
+    branch: 'swarm/v7-help-new-ui-triggers-and-select-hook',
+    baseCommit: '1f0153e8',
+    worktree: '.worktrees/worker-527-help-triggers',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-527', 'H04', 'H08'] },
     startedAt,
     finishedAt: null,
     ok: false,
@@ -1161,17 +1161,19 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       && ['open', 'primary'].includes(item.dataAttributes['data-pd-action']));
     assert.ok(discoverActions.length >= 70, `Plugin discover per-card action count (got ${discoverActions.length})`);
     assert.ok(discoverActions.every((item) => item.helpHookVia === 'self' && item.helpId), 'every per-card Plugin discover open/primary action carries its own data-help-id');
-    // SW-494 refresh: the w478 Project Health UI is in the rendered inventory.
-    // Its refresh button is self-hooked to diagnostics.check; the Project
-    // <select> is honestly still unhooked (aria-describedby -> the read-only
-    // note, not help content) and stays in the RED missing denominator.
+    // SW-527: the w478 Project Health controls now carry dedicated helpIds and a
+    // contextual ? sibling; the select is no longer in the missing denominator.
     const projectHealthControls = inventoryItems.filter((item) => /^data-v7ph-/.test(String(item.action || '')));
     assert.equal(projectHealthControls.length, 2, `Project Health adds exactly 2 rendered controls (got ${projectHealthControls.length})`);
     const phRefresh = projectHealthControls.find((item) => item.action === 'data-v7ph-refresh');
-    assert.ok(phRefresh && phRefresh.helpId === 'diagnostics.check' && phRefresh.helpHookVia === 'self' && phRefresh.helpHookKind === 'data-help-id', 'Project Health refresh button is self-hooked to diagnostics.check');
+    assert.ok(phRefresh && phRefresh.helpId === 'ui.v7.projectHealth.refresh' && phRefresh.helpHookVia === 'self' && phRefresh.helpHookKind === 'data-help-id', 'Project Health refresh button is self-hooked to its dedicated helpId');
     const phProject = projectHealthControls.find((item) => item.action === 'data-v7ph-project');
-    assert.ok(phProject && phProject.helpId === null && phProject.helpHookKind === null, 'Project Health project <select> is recorded as missing a help hook');
-    assert.ok((phProject.ariaDescribedBy || []).includes('v3-v7-project-health-note'), 'Project Health select only references the read-only note (not help)');
+    assert.ok(phProject && phProject.helpId === 'ui.v7.projectHealth.project' && phProject.helpHookVia === 'self' && phProject.helpHookKind === 'data-help-id', 'Project Health project <select> is self-hooked to its dedicated helpId');
+    assert.ok((phProject.ariaDescribedBy || []).includes('v3-v7-project-health-note'), 'Project Health select still references the read-only note');
+    for (const helpId of ['ui.v7.releaseProvenance.open', 'ui.v7.releaseProvenance.refresh', 'ui.v7.contextQuality.refresh', 'ui.v7.projectHealth.refresh', 'ui.v7.projectHealth.project']) {
+      assert.ok(inventoryItems.some((item) => item.helpHookKind === 'data-help-id' && item.helpId === helpId), `SW-527 rendered hook for ${helpId}`);
+      assert.ok(inventoryItems.some((item) => item.action === `data-help-trigger=${helpId}`), `SW-527 ? trigger for ${helpId}`);
+    }
     assert.ok(dataHelpIdMatches.length > 0);
     assert.ok(finalDomDataHelpIdCount > 0, 'rendered DOM contains data-help-id hooks');
     assert.ok(dataHelpIdOccurrences > 0, 'v3-client source contains data-help-id hooks');
@@ -1237,7 +1239,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       'Source scan is supporting evidence only (five runtime client files) and is not a substitute for the rendered inventory.',
       'Post-expansion re-run (SW-338): Help Center UI, contextual ? triggers and an expanded per-control data-help-id map exist (real counts above). The overall gate stays RED because routine/low-risk controls remain unhooked; this is not full H04/H08 coverage.',
       'SW-388 re-run: this inventory deliberately does NOT click "Check stop control status". Only the on-demand Stop Control pre-read control (Check stop control status) and its contextual ? were visible at snapshot time and are counted in settings:v7-controls; the loaded Stop Control status/forms/dialogs/reauth/step-up controls are covered separately by the opt-in v10-stop-control-help-hooks live test, not counted here. The 20 baseline v10-help-ui-inventory screenshots were not regenerated in this evidence run (none are referenced as new evidence).',
-      'SW-494 refresh: re-run at base 45713ed2 after the w478 Project Health UI merged. Project Health adds 2 rendered controls in settings:v7-controls: the "Check Project Health" button is self-hooked to diagnostics.check; the Project <select> is NOT hooked (aria-describedby -> v3-v7-project-health-note, a read-only note) and is counted in the 38 missing. The Project Health report only renders after an explicit owner click ("Check Project Health"); this inventory does not click it, so loaded Project Health report/unknowns/provenance/limitations content is not in this denominator (covered by the w478 UI tests). No screenshots were regenerated in this refresh.',
+      'SW-527 refresh: re-run at base 1f0153e8 after v3-client added dedicated contextual help hooks for Release Provenance (open + refresh), Context Quality (refresh) and Project Health (refresh + project select). Each now has a dedicated helpId anchored to the new v1.4.0 articles and a sibling ? trigger; the Project Health select is no longer one of the missing hooks. Loaded-state report disclosures only render after an explicit owner click and are NOT in this denominator. No screenshots were regenerated in this refresh.',
       'The signed-out/local "Help & connection diagnostics" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.',
       'Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls.',
     ];
