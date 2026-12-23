@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 59388,
-      "sha256": "d7cc20598157d749be15198eb5b4546a08dcafdfdd572b07247d8aa62801ddbe"
+      "bytes": 62378,
+      "sha256": "35d7017bd87cb3b0eade4ba4c25fe6757c39b8912c94ae4d7b49578650466d3a"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -891,8 +891,8 @@
     },
     {
       "path": "packages/shall-execute/src/runWatchdog.js",
-      "bytes": 44741,
-      "sha256": "315c711c77c72cc1c2d415b77593d3c9489e16e6a787a4732c44e0a0b9055b37"
+      "bytes": 45352,
+      "sha256": "61daf23a3feda2a81d4a697ed696edd6ae8d6a91fed864cebcd0b06dc2a6e44b"
     },
     {
       "path": "packages/shall-router/src/failover.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 996449,
-      "sha256": "1daea79681ea424d98a44f36d71c744b6034bc3b20c15c575a21f701ac412941"
+      "bytes": 997349,
+      "sha256": "c47bc27295b2c5c299c00a32a427d8af4aecf26a20f1449ad1063b4e137e51c6"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1047,5 +1047,59 @@
     "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
     "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
     "doc": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md"
+  },
+  "fingerprintRefreshW471": {
+    "task": "SW-471/R05",
+    "worker": "w471-fault-evidence-refresh",
+    "branch": "swarm/v10-r05-fault-evidence-fingerprints-refresh",
+    "worktree": ".worktrees/worker-471-fault-evidence-refresh",
+    "baseCommit": "bfcfeeace7b6a01f9282ffa6a4e6df9891b172f6",
+    "refreshedAt": "2026-12-23T05:51:00Z",
+    "cause": "SW-448 (c81f31af) and SW-459 (7e35e6f6) changed packages/shall-execute/src/runWatchdog.js, and SW-461/SW-445/SW-428 changed apps/local-runtime/src/app.js after the SW-434 refresh. On base bfcfeeac this evidence test failed only fingerprint bytes assertions (runWatchdog.js 44741 !== 45352; app.js 996449 !== 997349); fixture facts, mappings, plan/report digests and counts still matched.",
+    "method": "Minimal re-pin to actual current bytes/SHA-256 of runWatchdog.js, app.js and this test file (its provenance assertion update changed its own bytes). SW-426 and SW-434 after values stay recorded as history; this block carries the chain to current bytes via before -> after. No fixture fact, mapping, invariant, plan/report digest, count or verdict was changed.",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 59388,
+          "sha256": "d7cc20598157d749be15198eb5b4546a08dcafdfdd572b07247d8aa62801ddbe"
+        },
+        "after": {
+          "bytes": 62378,
+          "sha256": "35d7017bd87cb3b0eade4ba4c25fe6757c39b8912c94ae4d7b49578650466d3a"
+        }
+      },
+      {
+        "path": "packages/shall-execute/src/runWatchdog.js",
+        "before": {
+          "bytes": 44741,
+          "sha256": "315c711c77c72cc1c2d415b77593d3c9489e16e6a787a4732c44e0a0b9055b37"
+        },
+        "after": {
+          "bytes": 45352,
+          "sha256": "61daf23a3feda2a81d4a697ed696edd6ae8d6a91fed864cebcd0b06dc2a6e44b"
+        }
+      },
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 996449,
+          "sha256": "1daea79681ea424d98a44f36d71c744b6034bc3b20c15c575a21f701ac412941"
+        },
+        "after": {
+          "bytes": 997349,
+          "sha256": "c47bc27295b2c5c299c00a32a427d8af4aecf26a20f1449ad1063b4e137e51c6"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 6,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "doc": "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md"
   }
 }

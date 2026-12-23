@@ -37,6 +37,14 @@
 // The SW-426 after values are kept as history; fingerprintRefreshW434 records
 // the chain to the current bytes. See
 // docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md.
+//
+// SW-471/R05 (branch swarm/v10-r05-fault-evidence-fingerprints-refresh, base
+// bfcfeeac): provenance-only refresh after SW-448/SW-459 changed
+// runWatchdog.js and SW-461/SW-445/SW-428 changed app.js. The SW-426 and
+// SW-434 `after` values stay recorded as history; fingerprintRefreshW471
+// records the chain to current bytes. Fixture facts, plan/report digests,
+// counts and the strict fail verdict are unchanged. See
+// docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -1105,17 +1113,57 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
     'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js',
     'apps/local-runtime/src/app.js',
   ]);
+  // SW-471 refresh provenance: SW-448/SW-459 changed runWatchdog.js and
+  // SW-461/SW-445/SW-428 changed app.js after SW-434. The historical W426 and
+  // W434 values stay; W471 carries the chain to the current file bytes.
+  const refreshW471 = evidence.fingerprintRefreshW471;
+  assert.equal(refreshW471.task, 'SW-471/R05');
+  assert.equal(refreshW471.worker, 'w471-fault-evidence-refresh');
+  assert.equal(refreshW471.branch, 'swarm/v10-r05-fault-evidence-fingerprints-refresh');
+  assert.equal(refreshW471.baseCommit, 'bfcfeeace7b6a01f9282ffa6a4e6df9891b172f6');
+  assert.equal(refreshW471.factsChanged, false);
+  assert.equal(refreshW471.countsChanged, false);
+  assert.equal(refreshW471.planDigestUnchanged, true);
+  assert.equal(refreshW471.reportDigestUnchanged, true);
+  assert.equal(refreshW471.sourceEdits, 0);
+  assert.equal(refreshW471.unchangedFingerprintCount, 6);
+  assert.equal(refreshW471.planDigest,
+    'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac');
+  assert.equal(refreshW471.reportDigest,
+    'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c');
+  assert.deepEqual(refreshW471.changedFingerprints.map((entry) => entry.path), [
+    'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js',
+    'packages/shall-execute/src/runWatchdog.js',
+    'apps/local-runtime/src/app.js',
+  ]);
+  for (const changed of refreshW471.changedFingerprints) {
+    const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
+    assert.ok(current, `SW-471 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.equal(changed.after.bytes, current.bytes);
+    assert.equal(changed.after.sha256, current.sha256);
+    assert.notEqual(changed.before.sha256, changed.after.sha256);
+  }
+  const watchdogRefresh = refreshW471.changedFingerprints.find((entry) => (
+    entry.path === 'packages/shall-execute/src/runWatchdog.js'));
+  assert.equal(watchdogRefresh.before.bytes, 44741);
+  assert.equal(watchdogRefresh.before.sha256,
+    '315c711c77c72cc1c2d415b77593d3c9489e16e6a787a4732c44e0a0b9055b37');
   for (const changed of refresh.changedFingerprints) {
     const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
     const next = refreshW434.changedFingerprints.find((entry) => entry.path === changed.path);
+    const last = refreshW471.changedFingerprints.find((entry) => entry.path === changed.path);
     assert.ok(current, `refresh entry ${changed.path} must have a recorded fingerprint`);
     assert.ok(next, `SW-434 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.ok(last, `SW-471 refresh entry ${changed.path} must have a recorded fingerprint`);
     assert.equal(next.before.bytes, changed.after.bytes);
     assert.equal(next.before.sha256, changed.after.sha256);
-    assert.equal(next.after.bytes, current.bytes);
-    assert.equal(next.after.sha256, current.sha256);
+    assert.equal(last.before.bytes, next.after.bytes);
+    assert.equal(last.before.sha256, next.after.sha256);
+    assert.equal(last.after.bytes, current.bytes);
+    assert.equal(last.after.sha256, current.sha256);
     assert.notEqual(changed.before.sha256, changed.after.sha256);
     assert.notEqual(next.before.sha256, next.after.sha256);
+    assert.notEqual(last.before.sha256, last.after.sha256);
   }
 
   // The w400 baseline really reports zero evidence for the seven gaps, and
