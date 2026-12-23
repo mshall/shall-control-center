@@ -1,0 +1,294 @@
+{
+  "kind": "v7-p010-release-provenance-team-identity-validation",
+  "task": "SW-519/P0-10/W378-G3/R05",
+  "status": "INDEPENDENT_VALIDATION — core W378-G3 contract verified; 3 residual Low findings (W519-F1/W519-F2/W519-F3) OPEN_OBSERVATION; no source edits",
+  "verdict": "W378-G3 main paths independently verified at base 60bbdf46 (w517 fix b3ec010f): alias normalization, installed malformed/conflicting Mismatched, cross-team/signer role and available comparisons, optional trusted allowlists (match Verified / wrong Mismatched / missing Unknown), consistent single-team developer-id+notarized Verified, adapter pass-through and cross-source conflicts, no certificate-chain/codesign claim, negative controls, and pre-fix sensitivity (old Verified leaks 6/8 vs fixed Mismatched 8/8). Residual Low gaps remain and are NOT fixed: W519-F1 conflicting/malformed packageManifest.signing identity can stay Verified; W519-F2 malformed/conflicting non-installed identity is Unknown not Mismatched; W519-F3 adapter first-alias normalization collapses intra-source conflicts / drops malformed aliases before the evaluator (can reach Verified in a canonical complete fixture).",
+  "branch": "swarm/v7-p010-release-provenance-team-identity-validation",
+  "worktree": ".worktrees/worker-519-release-g3-audit",
+  "worker": "w519-release-g3-audit",
+  "timeline": "tree-5b69afa374319480",
+  "baseCommit": "60bbdf46bf3e0a442a86ac60ddfb08d4fb95b66c",
+  "fixCommit": "b3ec010fa049e80b898b726c6e8be0c87efb677d",
+  "preFixCommit": "139107d5c5914a062ddc7c894fad35c39a73b165",
+  "asOf": "2026-12-23T08:18:48Z",
+  "sourceEdits": false,
+  "suitePass": true,
+  "residualFindings": 3,
+  "filesNew": [
+    "apps/local-runtime/test/v7-p010-release-provenance-team-identity-validation.test.js",
+    "docs/implementation/workstreams/v7-p010-release-provenance-team-identity-validation.md",
+    "reports/evidence/v7-p010-release-provenance-team-identity-validation-2026-12-23.json"
+  ],
+  "underTest": {
+    "releaseProvenanceSha256": "0958e23ccb49824c94b61ec93372f45bc14b70193e4f0dc23338966ff6dd7641",
+    "releaseProvenanceAdapterSha256": "d2a3d14608464e5c787aadf58e2618dd959faf5a10c20f6526ecc32a4d19f0c7",
+    "w517TestSha256": "3b203b641ead43b7f0d18d81dde37f9b02e862869f206889fe4bd419174ad49e",
+    "w517DocSha256": "8964afd0c5214c790097559e635034740719ce95024ad184d48a645c2483b7c6",
+    "thisValidationTestSha256": "130f40a7ae64fa80475008b506c8edacfb4f272e0b1936b21b3c7e11b7d7a689",
+    "thisValidationDocSha256": "ada921651a556cc361d31f1b34803302c59a78da91e1653120d40226f709b7e7",
+    "node": "v24.15.0",
+    "platform": "darwin/arm64"
+  },
+  "method": "Independent fixtures built from the W378-G3 contract (w517 test/doc read, not reused as fixtures). Public evaluateReleaseProvenance / createReleaseProvenanceEvaluator only for evaluator behavior; public collectReleaseProvenanceObservations / mapReleaseProvenanceInput / evaluateReleaseProvenanceFromObservations with temp runtime files and a canonical packaged-observation fixture for adapter behavior. Pre-fix sensitivity loads git show 139107d5:packages/shall-product/src/releaseProvenance.js into a temp .mjs and runs the same inputs against old and fixed sources. All identities are synthetic caller-attested strings; no codesign/notarytool/Gatekeeper run.",
+  "checks": {
+    "positiveControl": {
+      "consistentSingleTeamDeveloperIdNotarizedVerified": true,
+      "verified": true,
+      "exactCandidateMatch": true,
+      "testReceiptVerified": true,
+      "reportSummaryCarriesTeamAndSigner": true,
+      "missingIdentityOptionalBaselineVerified": true,
+      "missingIdentityKeysAbsentNotFabricated": true,
+      "consistentOtherSingleTeamWithoutAllowlistVerified": true,
+      "whitespaceTrimmedAndEqualTrimmedAliasesAccepted": true
+    },
+    "aliases": {
+      "cases": 15,
+      "accepted": 15,
+      "spellings": [
+        "signing.teamIdentifier/signing.signerId",
+        "signing.teamID/signing.signerID",
+        "signing.teamId/signing.signerIdentifier",
+        "signing.signingTeamIdentifier/signing.signerId",
+        "signing.signer.teamIdentifier/signing.signer.id",
+        "signing.signer.teamID/signing.signer.signerId",
+        "signing.signer.teamId/signing.signer.id",
+        "flat teamIdentifier/signerId",
+        "flat teamID/signerID",
+        "flat teamId/signerIdentifier",
+        "flat signingTeamIdentifier/signerIdentifier",
+        "top-level signer.teamIdentifier/signer.id",
+        "top-level signer.teamID/signer.signerId",
+        "top-level signer.teamId/signer.id",
+        "mixed nested signing identity + equal flat aliases"
+      ]
+    },
+    "malformedInstalled": {
+      "cases": 13,
+      "mismatched": 13,
+      "verified": 0,
+      "findingCode": "signing_claim_inconsistent",
+      "forms": [
+        "empty teamIdentifier",
+        "whitespace teamIdentifier",
+        "129-char teamIdentifier",
+        "numeric teamIdentifier",
+        "boolean signerId",
+        "array teamIdentifier",
+        "object teamIdentifier",
+        "conflicting teamIdentifier/teamId",
+        "conflicting signerId/signerID",
+        "conflicting nested signer.teamId",
+        "conflicting nested signer.id",
+        "conflicting flat teamId",
+        "conflicting flat signerID"
+      ],
+      "boundary128CharAcceptedVerified": true,
+      "noGuessedConflictingValue": true
+    },
+    "crossIdentity": {
+      "roleCases": 6,
+      "roleCasesMismatched": 6,
+      "roles": ["running", "tested", "testReceipt.candidate"],
+      "variants": ["team", "signer"],
+      "availableSameVersionCases": 2,
+      "availableSameVersionMismatched": 2,
+      "availableUpgradeCases": 2,
+      "availableUpgradeMismatched": 2,
+      "availableMissingUpgradeCases": 2,
+      "availableMissingUpgradeUnknown": 2,
+      "findingCodes": [
+        "installed_running_mismatch",
+        "installed_tested_mismatch",
+        "installed_receipt_candidate_mismatch",
+        "available_signing_identity_mismatch",
+        "available_signing_identity_unknown",
+        "same_version_different_artifact"
+      ],
+      "upgradeNoLongerMerelyLimited": true
+    },
+    "trustedAllowlists": {
+      "teamMatchVerified": true,
+      "teamWrongMismatched": true,
+      "teamMissingUnknown": true,
+      "signerMatchVerified": true,
+      "signerWrongMismatched": true,
+      "signerMissingUnknown": true,
+      "bothListsMatchVerified": true,
+      "emptyTeamListPresentMismatched": true,
+      "emptyTeamListMissingUnknown": true,
+      "caseSensitiveComparison": true,
+      "policyEntriesTrimmedDedupedSorted": true,
+      "availableTeamWrongCode": "available_signing_team_untrusted",
+      "availableTeamMissingCode": "available_signing_team_identity_unknown",
+      "availableSignerWrongCode": "available_signing_signer_untrusted",
+      "availableSignerMissingCode": "available_signing_signer_identity_unknown",
+      "invalidPolicyShapeAssertions": 20,
+      "invalidPolicyCode": "release-provenance/invalid-policy",
+      "defaultsNull": true,
+      "injectedEvaluatorAcceptedAllowlist": true,
+      "injectedEvaluatorRejectedWrongTeam": true,
+      "injectedEvaluatorClockCallsPerEvaluate": 1,
+      "injectedPolicyConflictCode": "release-provenance/policy-conflict",
+      "injectedClockConflictCode": "release-provenance/clock-conflict"
+    },
+    "adapter": {
+      "collectCopiedTeamAndSigner": {
+        "packageInfoFlatAliases": "teamId/signerIdentifier -> teamIdentifier/signerId",
+        "packageManifestNestedSigning": "signing.signer.teamID/signing.signer.signerId -> teamIdentifier/signerId",
+        "attestationFlat": "teamID/signerId -> teamIdentifier/signerId",
+        "attestationNested": "signing.signer.teamIdentifier/signing.signer.signerId -> teamIdentifier/signerId",
+        "attestationNestedSigning": "signing.teamId/signing.signerIdentifier -> teamIdentifier/signerId"
+      },
+      "mapPolicyPassthrough": true,
+      "canonicalObservationsMapContradictions": 0,
+      "canonicalObservationsEvaluate": "Verified",
+      "canonicalObservationsVerified": true,
+      "trustedMatchEvaluate": "Verified",
+      "trustedWrongEvaluate": "Mismatched",
+      "trustedWrongFindings": ["signing_team_untrusted", "signing_signer_untrusted"],
+      "packageManifestTeamConflict": {
+        "contradictionCode": "signing_claim_conflict",
+        "field": "teamIdentifier",
+        "identityAbsentNotChosen": true,
+        "adapterVerdict": "Mismatched",
+        "verified": false
+      },
+      "packageManifestSignerConflict": {
+        "contradictionCode": "signing_claim_conflict",
+        "field": "signerId",
+        "identityAbsentNotChosen": true,
+        "adapterVerdict": "Mismatched",
+        "verified": false
+      },
+      "attestationConflict": {
+        "contradictionCode": "attestation_conflict",
+        "role": "installed",
+        "field": "signing",
+        "mappedInstalledSigningUndefined": true,
+        "adapterVerdict": "Mismatched",
+        "verified": false
+      }
+    },
+    "noClaims": {
+      "evaluatorImportFree": true,
+      "evaluatorNoFsNetworkProcess": true,
+      "adapterNoChildProcessOrFetch": true,
+      "evaluatorLimitsMentionNoCertificateChain": true,
+      "evaluatorLimitsMentionCodesignNotarytoolGatekeeperNotPerformed": true,
+      "evaluatorLimitsMentionNotCertificateAuthority": true,
+      "evaluatorLimitsMentionAuthenticodeNotEvaluated": true,
+      "adapterLimitsMentionVerbatimCallerFacts": true,
+      "adapterLimitsMentionNoCodesignRun": true,
+      "adapterLimitsMentionNoCertificateIdentityCheck": true,
+      "adapterLimitsMentionNoCertificateChain": true,
+      "reportHasNoCertificateVerificationClaimKeys": true,
+      "reportLimitationsEqualExportedList": true,
+      "syntheticCallerAttestedIdentityCanBeVerified": true
+    },
+    "negativeControls": {
+      "invalidSignatureBlocked": true,
+      "invalidSignatureWithUntrustedTeamStillBlocked": true,
+      "notarizationMissingLimited": true,
+      "adHocLimitedWithTrustedTeamPresentButNotDowngradedByAllowlist": true,
+      "unsignedBlocked": true
+    },
+    "preFixSensitivity": {
+      "fixParentIsRecordedPreFix": true,
+      "preFixEvaluatorHasNoTeamIdentifier": true,
+      "currentEvaluatorHasTeamIdentifier": true,
+      "preFixAdapterHasNoTeamIdentifier": true,
+      "preFixAdapterHasNoCertificateChain": true,
+      "currentAdapterHasCertificateChainLimit": true,
+      "baselineOldVerified": true,
+      "baselineOldNoTeamProperty": true,
+      "baselineNewVerified": true,
+      "matrixCases": 8,
+      "oldVerifiedLeaks": 6,
+      "oldLimitedUpgradeCases": 2,
+      "fixedMismatched": 8,
+      "fixedVerified": 0,
+      "oldTrustedPolicyThrowsInvalidPolicy": true,
+      "fixedTrustedPolicyVerified": true
+    }
+  },
+  "findings": [
+    {
+      "id": "W519-F1",
+      "severity": "Low",
+      "status": "OPEN_OBSERVATION",
+      "title": "Conflicting/malformed packageManifest.signing identity is ignored by the pure evaluator and can still be Verified",
+      "detail": "releaseProvenance.js:802-819 normalizes manifest signing but compares only non-null kind/developerId/notarized/teamIdentifier/signerId and never checks manifestSigning.inconsistent. Conflicting team aliases, conflicting signer aliases and a non-string teamIdentifier each leave the manifest identity null, skip the comparison, and the report stays Verified.",
+      "evidence": "new test W519-F1 residual: 3/3 cases accepted as Verified; no manifest_signing_mismatch finding",
+      "recommendation": "Treat manifestSigning.inconsistent as a manifest_signing_mismatch (Mismatched)."
+    },
+    {
+      "id": "W519-F2",
+      "severity": "Low",
+      "status": "OPEN_OBSERVATION",
+      "title": "Malformed/conflicting signing identity on running/tested/available/testReceipt candidate is Unknown, not Mismatched",
+      "detail": "signing_claim_inconsistent is created only by assessSigning (releaseProvenance.js:986-994), and assessSigning is invoked for installed (:1522) plus available during an upgrade (:1651). For the other roles signing.complete=false makes identityDiff skip the signing key; the result is Unknown via candidate_incomplete/available_identity_incomplete, never Verified but also never Mismatched as w517 §2.1 states.",
+      "evidence": "new test W519-F2 residual: 8/8 (4 roles x conflict/non-string) are Unknown; no signing_claim_inconsistent anywhere",
+      "recommendation": "Add signing.inconsistent as a Mismatched candidate identity issue for every role, including available and receipt candidate."
+    },
+    {
+      "id": "W519-F3",
+      "severity": "Low",
+      "status": "OPEN_OBSERVATION",
+      "title": "Adapter readSigningIdentity collapses intra-source identity conflicts and drops malformed aliases before the core evaluator",
+      "detail": "releaseProvenanceAdapter.js:127-146 uses a nullish-coalescing alias chain plus text(): a first alias wins on an intra-source conflict and a non-string/empty value becomes null without contradiction. This affects normaliseSigning (:233-254), normaliseManifestClaims (:269), normalisePackageInfo (:315) and normalisePackageManifest (:344). Cross-source packageInfo vs packageManifest conflicts are correctly handled by combineSigning (:811-824).",
+      "evidence": "new test W519-F3 residual: conflicting raw packageInfo and packageManifest teamIdentifier/teamId normalize to TEAM_A with no signing_claim_conflict; a conflicting available attestation becomes a clean TEAM_A signing that yields Verified in the canonical complete fixture; non-string teamIdentifier is dropped from the attestation signing",
+      "scopeNote": "Current releaseRoute.js does not supply available/tested/testReceipt or an allowlist and cannot reach Verified today; helper/adapter-boundary gap.",
+      "recommendation": "Use a conflict-aware identity reader or preserve contradiction flags/raw aliases for the core evaluator."
+    }
+  ],
+  "tests": {
+    "new": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-provenance-team-identity-validation.test.js",
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    "focusedProvenance": {
+      "tests": 126,
+      "pass": 126,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0,
+      "note": "10 files: product releaseProvenance.test.js + new validation test + w517 team-identity + adapter + route + runtime + independent route + route fail-closed + fail-closed-independent + w495 signing-gate validation"
+    },
+    "fullWorkspace": {
+      "command": "npm test",
+      "workspaces": 26,
+      "tests": 4686,
+      "pass": 4608,
+      "fail": 1,
+      "skipped": 77,
+      "cancelled": 0,
+      "exitCode": 1,
+      "failingTest": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:467 'main-generated evidence must be checked on that main branch' — actual branch swarm/v7-p010-release-provenance-team-identity-validation vs expected main",
+      "failingTestNote": "Existing branch-environment guard failure, same as recorded by w517; not caused by this validation slice. All package suites pass; @shall/shall-product 1463/1463 passed.",
+      "log": "/tmp/w519-npm-test.log",
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten by the known updater test; reverted with git checkout -- before staging"
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "filesScanned": "2010",
+      "findings": 0,
+      "exitCode": 0
+    }
+  },
+  "limits": [
+    "Caller-attested strings only: no certificate chain, certificate authority, revocation/TSA, codesign, notarytool, Gatekeeper or Apple identity verification; Windows Authenticode not modelled.",
+    "Allowlist is optional and default null; without it a consistent single team or missing identity can stay Verified. Runtime route does not inject a trusted team set; no route/app.js change in this validation.",
+    "No live packaged app/UI, installed artifact, HTTP route or browser exercise; adapter uses temp runtime files plus canonical observations. w518 egress, w513 app.js, w515 v3-client and w516 help are parallel/out-of-scope and were not validated.",
+    "Residual findings W519-F1/F2/F3 are open and not fixed; new tests pin current residual behavior as evidence.",
+    "Pre-fix sensitivity loads source from the recorded git parent 139107d5 into a temp .mjs; no live unfixed service was run. Git required and present.",
+    "This is fixture/static validation of the release-provenance signer/team identity slice, not a package build, release GO, W378-G1/G2/G4 or independent certificate/notarization verification."
+  ],
+  "commit": "reported to Lead (new files only on the validation branch; SHA is the branch tip after commit)"
+}
