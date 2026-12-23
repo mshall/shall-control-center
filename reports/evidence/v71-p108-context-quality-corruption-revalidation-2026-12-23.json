@@ -1,0 +1,293 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v71-p108-context-quality-corruption-revalidation-2026-12-23",
+  "kind": "v71-p108-context-quality-corruption-revalidation",
+  "workstream": "V7.1 P1-08 — independent revalidation of SW-444 corrupt-state classification and SW-446 findings (SW-451 / P1-08 / R05)",
+  "task": "SW-451/P1-08/R05",
+  "worker": "w451-context-revalidation",
+  "branch": "swarm/v71-p108-context-quality-corruption-revalidation",
+  "baseCommit": "a9b60d5361704e409eec722003f3197ff5f7f0c7",
+  "baseCommitShort": "a9b60d53",
+  "worktree": ".worktrees/worker-451-context-revalidation",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": ["SW-451", "P1-08", "R05"],
+    "note": "task id supplied by the lead as SW-451/P1-08/R05; no per-leaf timeline ids supplied"
+  },
+  "generatedAt": "2026-12-23T05:20:12Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "osVersion": "27.0.1",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS",
+  "verdict": "8/8 new independent tests pass. SW-446-F1 fixed by w444 and independently verified: a non-64-hex persisted digest emits context_quality/invalid_state_digest and owner GET returns 503 context_quality_route/state_corrupt with the exact fixed body (never 500 internal_error), no report/provenance, no path/SQL echo, no repair write, restore 200. Six persisted tamper shapes (malformed JSON, non-64-hex digest, valid-64-hex wrong digest, invalid entry status, duplicate id, unknown/invalid scope — all entry shapes rehashed) plus a malformed SQLite file all return 503 state_corrupt with exact fixed body, state row byte-identical and all non-session tables unchanged; signed-out 401 and owner POST 405 still precede the read; restore 200. F2 persisted-state-only remains documented and observed; F3 header behavior confirmed (x-owner-id alone 400, x-workspace-id alone 200 ignored, both 400). Memory mode passes. No new functional/security finding; one residual doc-only carry-over: w438 handoff still groups x-workspace-id with x-owner-id as rejected. Full suite and secret scan run; scoped commit contains three NEW files only.",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p108-context-quality-corruption-revalidation.test.js",
+    "docs/implementation/workstreams/v71-p108-context-quality-corruption-revalidation.md",
+    "reports/evidence/v71-p108-context-quality-corruption-revalidation-2026-12-23.json"
+  ],
+  "scopeNote": "Exactly these three NEW files; no existing source, test, doc, migration, dependency or lockfile was modified (git diff empty). The commit contains only these three new files. The commit SHA is reported to the lead in the completion message (not embedded to avoid self-reference). No merge, rebase or push.",
+  "readOnlyReviewed": [
+    "commit 42131c5bdf82c95ad93c05f1af1a070663293290 (SW-444)",
+    "docs/implementation/workstreams/v71-p108-context-quality-corruption-codes.md",
+    "docs/implementation/workstreams/v71-p108-context-quality-route-validation.md",
+    "apps/local-runtime/test/v7-p108-context-quality-route-validation.test.js",
+    "reports/evidence/v71-p108-context-quality-route-validation-2026-12-23.json",
+    "docs/implementation/workstreams/v71-p108-context-quality-route-wired.md",
+    "apps/local-runtime/src/contextQualityRoute.js",
+    "apps/local-runtime/src/contextQualityAdapter.js",
+    "apps/local-runtime/src/v7ContextQualityWiring.js",
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/src/contextPrompt.js",
+    "apps/local-runtime/src/v7ContextBackup.js",
+    "packages/shall-product/src/contextQuality.js",
+    "packages/shall-product/src/contextManager.js",
+    "packages/shall-product/src/accountMigration.js",
+    "packages/shall-product/src/authIdentity.js",
+    "apps/local-runtime/test/v7-p108-context-quality-route-wired.test.js",
+    "apps/local-runtime/test/v7-p108-context-quality-route.test.js"
+  ],
+  "fixUnderTest": {
+    "task": "SW-444/P1-08",
+    "commit": "42131c5bdf82c95ad93c05f1af1a070663293290",
+    "commitShort": "42131c5b",
+    "doc": "docs/implementation/workstreams/v71-p108-context-quality-corruption-codes.md",
+    "summary": "STATE_CORRUPT_CODES gains context_quality/invalid_state_digest plus the three persisted-entry core codes (contextQuality/invalid-entry, duplicate-entry-id, invalid-scope); those three moved out of CONFIGURATION_CODES; new SQLITE_CORRUPTION_MESSAGE regex classifies typed sqlite_open_failed/sqlite_read_failed carrying driver corruption text as state_corrupt. Auth order, fixed response bodies, no-store and response allowlist unchanged."
+  },
+  "method": {
+    "tempRuntime": true,
+    "runtimeFactory": "createApp from apps/local-runtime/src/app.js (real registered route; in-process app.request)",
+    "tempSqliteThroughAllMigrations": true,
+    "migrations": 67,
+    "tempDataDirPerTest": true,
+    "loopbackIdp": "startLoopbackTestIdentityProvider with two synthetic users on an ephemeral loopback port; SHALL_TEST_ONLY_IDP=1 only around start; owner linked through AccountMigrationService.issueOwnerProof/prepareLink/completeLink; real POST /api/v1/auth/google/start -> loopback authorize (302) -> GET /api/v1/auth/google/callback -> shall_web_session cookie.",
+    "observer": "Second tenant user linked as legacy org_owner (identity-link flow requirement), then downgraded to the documented read-only role 'observer' in users.role, org_members.org_role and normalized shall_account_membership_roles BEFORE sign-in. GET /api/v1/auth/me proves signedIn:true, isInstanceOwner:false, principal.userId=u_w451_observer, principal.roles=['observer']. Owner auth/me isInstanceOwner:true.",
+    "realContextEntries": "Project via POST /api/v1/projects; ctx-w451-outdated (past reviewAt + reviewIntervalDays), ctx-w451-missing-topic (no topic), ctx-w451-r1-memory (topic R1, conflicting content) via POST /api/v1/v7/context/entries as the owner session.",
+    "realPromptRequirement": "Prompt via POST /api/v1/prompts; requirement R1 via POST /api/v1/prompts/:id/requirements; server-authoritative record derived with promptCurrentRequirements(db, {authorized:true, ...}) and asserted (topic R1, authorized, owner wording).",
+    "clock": "Injected app clock v7Now fixed at 2026-12-23T00:00:00.000Z; repeated reads deterministic. No request clock accepted.",
+    "network": "Loopback IdP only during sign-in; all route requests are in-process app.request(); no provider/browser/external network.",
+    "tamperMethod": "After seeding through real owner HTTP routes, update only workforce_settings.value_json for key v7.context.state.v1 in the real app SQLite DB. For each shape, first call assessContextQualityFromSqlite(dbPath, {}, {now}) directly and assert the exact typed adapter error code; then assert the real owner GET response. Entry-shape tampers recompute digest with sha256(contextStableStringify(managerState)) so only the pure-assessor validation can reject them.",
+    "malformedSqliteMethod": "The runtime dbPath is a symlink to a real SQLite file. After boot/seeding the symlink is retargeted to a garbage non-SQLite file. The running app keeps its already-open connection to the original inode (session auth still resolves), while the adapter's fresh DatabaseSync(path,{readOnly:true}) resolves to the garbage file and throws sqlite_read_failed with driver text 'file is not a database' -> w444 SQLITE_CORRUPTION_MESSAGE classification -> 503 state_corrupt. Retargeting the symlink back restores 200. Garbage file SHA-256 is identical before/after the request.",
+    "readOnlyProof": "workforce_settings snapshot + state row (value_json, updated_at, byte string) + every non-session table's full row digest before/after owner corrupt GETs; shall_account_sessions singled out for the pre-existing auth-gate last_seen_at/idle_expires_at heartbeat (normalized rows separately proven identical). After closing app db, two wired-reader calls on a corrupt row throw the typed adapter code and DB + non-empty WAL SHA-256 are unchanged; malformed garbage file bytes are unchanged across the real authenticated request and across a direct adapter read.",
+    "leakScan": "Every response text scanned for context body/title sentinels, requirement wording, tamper values, temp dataDir/db paths, malformed-file marker/driver text, internal state key/table names, private owner email/name, IdP client id/secret and SQLite text. Synthetic IdP secret assembled from parts; no real secret.",
+    "noSourceEdits": true
+  },
+  "tamperMatrix": [
+    {
+      "shape": "malformed JSON (value_json = {not-valid-json-W451)",
+      "adapterCode": "context_quality/state_invalid_json",
+      "ownerGetStatus": 503,
+      "routeCode": "context_quality_route/state_corrupt"
+    },
+    {
+      "shape": "digest = W451-not-a-64-hex-digest (non-64-hex; SW-446 F1)",
+      "adapterCode": "context_quality/invalid_state_digest",
+      "ownerGetStatus": 503,
+      "routeCode": "context_quality_route/state_corrupt",
+      "note": "was 500 internal_error before w444"
+    },
+    {
+      "shape": "digest = valid 64-hex SHA-256 that does not match canonical managerState digest",
+      "adapterCode": "context_quality/state_digest_mismatch",
+      "ownerGetStatus": 503,
+      "routeCode": "context_quality_route/state_corrupt"
+    },
+    {
+      "shape": "entry status = W451-not-an-entry-status (canonical digest rehashed)",
+      "adapterCode": "contextQuality/invalid-entry",
+      "ownerGetStatus": 503,
+      "routeCode": "context_quality_route/state_corrupt",
+      "note": "pre-w444 500 invalid_configuration"
+    },
+    {
+      "shape": "two entries share an id (canonical digest rehashed)",
+      "adapterCode": "contextQuality/duplicate-entry-id",
+      "ownerGetStatus": 503,
+      "routeCode": "context_quality_route/state_corrupt",
+      "note": "pre-w444 500 invalid_configuration"
+    },
+    {
+      "shape": "entry scope = null (unknown/invalid scope; canonical digest rehashed)",
+      "adapterCode": "contextQuality/invalid-scope",
+      "ownerGetStatus": 503,
+      "routeCode": "context_quality_route/state_corrupt",
+      "note": "pre-w444 500 invalid_configuration"
+    },
+    {
+      "shape": "runtime db path points at a garbage non-SQLite file (symlink retargeted after boot)",
+      "adapterCode": "context_quality/sqlite_read_failed (driver text: file is not a database)",
+      "ownerGetStatus": 503,
+      "routeCode": "context_quality_route/state_corrupt",
+      "note": "pre-w444 503 state_unavailable"
+    }
+  ],
+  "expectedStateCorruptBody": {
+    "error": "context quality is unavailable: persisted context state failed validation",
+    "code": "context_quality_route/state_corrupt"
+  },
+  "verified": [
+    {
+      "id": "W451-1",
+      "result": "PASS",
+      "test": "W451 negative control: intact state owner GET 200 (11-key allowlist, adapter parity, hints, no-store, no writes); signed-out 401, real observer 403, owner POST 405; a legitimate real context write still returns a fresh 200 report",
+      "detail": "Intact state: owner GET 200 exact 11-key allowlist; schema/version/route/readOnly/autoApply/limitations/actor checks; report/provenance/correctionRoutes deep-equal assessContextQualityFromSqlite(dbPath, {}, {now:clock.now}); review_overdue + missing_topic corrections and 1:1 hints; no markers; state row + all settings + non-session tables unchanged. Signed-out 401 auth/not-signed-in; real signed-in observer 403 authz/route-not-wired for GET and POST; owner POST 405 method_not_allowed + allow GET + exact {code,error}; auth/me confirms observer role and non-owner. A legitimate new context entry POSTed through the real owner route (digest recomputed by ContextManager) still yields a fresh 200 report with summary.entries+1 (not 503)."
+    },
+    {
+      "id": "W451-2",
+      "result": "PASS",
+      "test": "W451 corrupt state matrix: malformed JSON, non-64-hex digest, valid-hex wrong digest, invalid entry status, duplicate id and unknown scope (rehashed) all -> owner GET 503 state_corrupt exact fixed body, no path/report leak, state row bytes unchanged, 401/405 precedence, restore 200",
+      "detail": "For each of the six state shapes: exact typed adapter code asserted first; owner GET 503 with exact fixed {error,code}, no-store, JSON; only code+error keys; no report/provenance/correctionRoutes/limitations; no sentinel/tamper/temp path/state key/table/SQLite/digest/managerState/driver text echo. State row value_json+updated_at and SHA-256 of value_json unchanged; workforce_settings snapshot identical; all non-session table full-row digests identical; session rows identical except documented heartbeat columns. Signed-out GET stays 401, owner POST stays 405 + allow GET with no report. Restore exact original row -> 200 with report/provenance/hints/actor deep-equal the pre-tamper healthy response."
+    },
+    {
+      "id": "W451-3",
+      "result": "PASS",
+      "test": "W451 F1 fixed: non-64-hex persisted digest emits context_quality/invalid_state_digest, STATE_CORRUPT_CODES includes it, owner GET -> 503 state_corrupt (not 500 internal_error), exact fixed body, no digest echo, no write, restore 200",
+      "detail": "Non-64-hex digest -> adapter code context_quality/invalid_state_digest; READ live route source confirms STATE_CORRUPT_CODES contains state_invalid_json, state_digest_mismatch, invalid_state_digest, unsupported_state_schema, invalid_state, invalid-entry, duplicate-entry-id, invalid-scope; the three entry codes are absent from CONFIGURATION_CODES; SQLITE_CORRUPTION_MESSAGE regex present. Owner GET 503 state_corrupt, explicitly not 500 internal_error; exact fixed body; digest text not echoed; state row byte-unchanged; restore 200 deep-equal baseline report."
+    },
+    {
+      "id": "W451-4",
+      "result": "PASS",
+      "test": "W451 malformed SQLite file: retargeted runtime DB path (not a database) -> owner GET 503 state_corrupt exact fixed body, no path/driver-text leak, corrupt file bytes unchanged, 401/403/405 still precede the read, retarget back restores 200",
+      "detail": "After boot/seeding with dbPath as a symlink to the real SQLite file, the symlink is retargeted to a garbage non-SQLite file. Owner GET 503 exact state_corrupt body; no 'not a database'/SQLite/malformed/temp dir/db path/key/sentinel/secret echo; garbage file SHA-256 unchanged; state row + all non-session tables unchanged; signed-out 401 auth/not-signed-in, observer 403 authz/route-not-wired, owner POST 405 + allow GET still work from the original open inode connection; symlink back to the original file -> 200 with baseline report."
+    },
+    {
+      "id": "W451-5",
+      "result": "PASS",
+      "test": "W451 F2 documented persisted-state-only: real prompt requirement exists (promptCurrentRequirements=1) but owner GET report has currentRequirements [] / requirements.total 0 and no override contradiction; direct adapter with the requirement does; w438/w446 docs still document persisted-state-only",
+      "detail": "Real requirement R1 created via real prompt routes; promptCurrentRequirements(authorized:true) returns 1 record. Owner GET report: currentRequirements [], ignoredRequirements [], provenance.requirements.total 0, no current_requirement_overrides_memory, no overridden_by_current_requirement, requirement wording absent from response. Same adapter WITH {currentRequirements: current}: currentRequirements length 1, provenance.requirements.total 1, contradiction kind current_requirement_overrides_memory with winnerId requirement id, correction overridden_by_current_requirement for ctx-w451-r1-memory. w438 + w446 docs contain 'persisted-state-only'; wiring passes {} on both branch calls."
+    },
+    {
+      "id": "W451-6",
+      "result": "PASS",
+      "test": "W451 F3 header wording: x-owner-id alone -> 400 principal/self-asserted-identity; x-workspace-id alone -> 200 with report/provenance/hints/actor deep-equal to plain GET and value never echoed; both -> 400; w446 doc records the accurate wording",
+      "detail": "x-owner-id alone 400 principal/self-asserted-identity with no report; x-workspace-id alone 200 with deep-equal report/provenance/correctionRoutes/actor and value never echoed (header ignored); both headers 400. State unchanged. w446 findings text contains the accurate 'x-workspace-id alone -> 200' and 'x-owner-id alone -> 400' wording. Residual: older w438 handoff still says x-owner-id / x-workspace-id self-asserted headers are rejected (400) — doc-only, no security effect."
+    },
+    {
+      "id": "W451-7",
+      "result": "PASS",
+      "test": "W451 memory mode: dbPath :memory: owner GET 200 equals the in-memory adapter bundle, auth 401/403/405 hold; malformed JSON, non-64-hex digest, wrong digest, invalid status, duplicate id and unknown scope all -> 503 state_corrupt with unchanged state row; restore 200",
+      "detail": "Owner GET 200; no-store; readOnly true; autoApply false; provenance.state.digestVerified true; limitations fixed; report/provenance/hints deep-equal buildContextQualityBundle(loadPersistedContextState(db).document, {}, {now}); no markers; state row unchanged. Observer 403, signed-out 401, owner POST 405 allow GET. All six corrupt shapes in :memory: -> 503 exact fixed body, state row unchanged (no repair); restore -> 200."
+    },
+    {
+      "id": "W451-8",
+      "result": "PASS",
+      "test": "W451 corrupt reads are byte read-only: after closing the app DB, two wired-reader calls on a corrupt state row throw the typed adapter code and leave SQLite file + WAL bytes identical; malformed SQLite file bytes also stay identical across direct reads",
+      "detail": "After closing runtime db with state digest non-64-hex, two createV7ContextQualityReader({databasePath, db:null, now}) calls both throw context_quality/invalid_state_digest; SQLite file SHA-256 and non-empty WAL SHA-256 unchanged; reopening read-only shows the tampered state row bytes still present (no repair). Direct assessContextQualityFromSqlite(garbagePath) throws typed sqlite_open_failed or sqlite_read_failed and garbage file bytes unchanged."
+    }
+  ],
+  "sw446FindingsStatus": {
+    "SW-446-F1": {
+      "severity": "Low",
+      "status": "FIXED_BY_W444_VERIFIED",
+      "detail": "Non-64-hex persisted digest now maps to 503 state_corrupt (not 500 internal_error). Adapter code context_quality/invalid_state_digest; code is in STATE_CORRUPT_CODES; exact fixed body; no report, no echo, no write; restore 200. Verified by W451-T3 and the matrix in W451-T2."
+    },
+    "SW-446-F2": {
+      "severity": "Low",
+      "status": "OPEN_BY_DESIGN_DOCUMENTED_LIMITATION",
+      "detail": "HTTP route remains persisted-state-only: real prompt requirement exists but the route report has currentRequirements [] and provenance.requirements.total 0; direct adapter with the requirement produces the override contradiction. w438 + w446 docs still document persisted-state-only; wiring still passes {}. No regression; no requirement wording leaks."
+    },
+    "SW-446-F3": {
+      "severity": "Low",
+      "status": "BEHAVIOR_CONFIRMED__W446_DOC_ACCURATE__W438_WORDING_RESIDUAL",
+      "detail": "x-owner-id alone 400, x-workspace-id alone 200 and completely ignored (deep-equal report/provenance/hints/actor, value never echoed), both 400. w446 findings accurately record this. The older w438 handoff still groups both headers as rejected (400); that document was not changed by w444/w446 and is outside this validation slice's write scope. No security effect."
+    }
+  },
+  "newFindings": [],
+  "residualFindings": [
+    {
+      "id": "SW-451-O1",
+      "severity": "Low",
+      "status": "doc-only carry-over of SW-446-F3",
+      "title": "w438 route-wiring handoff still says x-owner-id / x-workspace-id self-asserted headers are rejected (400)",
+      "detail": "Observed wording in docs/implementation/workstreams/v71-p108-context-quality-route-wired.md lines ~84 and ~158: 'also rejects self-asserted x-owner-id / x-workspace-id headers (400)' and 'x-owner-id/x-workspace-id self-asserted headers are rejected by the existing w58 guard (400, no report)'. Actual: only x-owner-id alone is 400; x-workspace-id alone is 200 and ignored. w446 findings record the accurate behavior; this older handoff was not edited by w444/w446 and was not edited by this validation (scope: new files only).",
+      "impact": "Documentation accuracy only; no security effect for the zero-argument read route (header ignored, report identical, value not echoed).",
+      "fixDirection": "At integration, correct the w438 handoff sentence (or fix the shared guard if policy changes). SW-446-F3's separate finding text is already accurate."
+    }
+  ],
+  "tests": {
+    "newIndependent": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p108-context-quality-corruption-revalidation.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    "relatedContextQualitySuite": {
+      "command": "node --test apps/local-runtime/test/v7-p108-context-quality-corruption-revalidation.test.js apps/local-runtime/test/v7-p108-context-quality-route-validation.test.js apps/local-runtime/test/v7-p108-context-quality-route-wired.test.js apps/local-runtime/test/v7-p108-context-quality-route.test.js apps/local-runtime/test/v7-p108-context-quality-runtime.test.js apps/local-runtime/test/v7-p108-context-quality-adapter.test.js apps/local-runtime/test/v7-p108-context-quality-hints-fix.test.js",
+      "tests": 59,
+      "pass": 59,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "workspaceSummaries": 26,
+      "tests": 4340,
+      "pass": 4267,
+      "fail": 4,
+      "skipped": 69,
+      "cancelled": 0,
+      "exitCode": 1,
+      "newW451TestsIncludedAndPassed": 8,
+      "localRuntimeSummary": {
+        "tests": 2254,
+        "pass": 2183,
+        "fail": 4,
+        "skipped": 67,
+        "cancelled": 0
+      },
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "name": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+          "cause": "committed evidence asserts branch === main; current branch is swarm/v71-p108-context-quality-corruption-revalidation. Pre-existing baseline/environmental, unrelated to this slice.",
+          "rerunAlone": "fails (branch assertion)"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "name": "evidence JSON validates: refs resolve, fixture facts equal the live fixture output, counts and digests match the strict report",
+          "cause": "stale evidence fingerprint for apps/local-runtime/src/app.js: actual 996449 vs expected 996764 (w438 route wiring changed app.js on this base). Pre-existing at base; unrelated to this slice.",
+          "rerunAlone": "fails (fingerprint)"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+          "name": "evidence JSON validates: refs resolve, mappings equal live fixture facts, counts/digests match, and source fingerprints recompute",
+          "cause": "stale fingerprint for reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json: actual 43388 vs expected 45698 (cascading snapshot mismatch). Pre-existing at base; unrelated.",
+          "rerunAlone": "fails (fingerprint)"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+          "name": "evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance refresh match the live tree",
+          "cause": "stale evidence fingerprint for apps/local-runtime/src/app.js: actual 996449 vs expected 996764. Pre-existing at base; unrelated.",
+          "rerunAlone": "fails (fingerprint)"
+        }
+      ]
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "result": "passed: 1859 tracked text files, 0 findings (current tree only)",
+      "exitCode": 0,
+      "note": "secret scan includes the three NEW files via git ls-files --cached --others --exclude-standard; unrelated reports/evidence/v64-app-bundle-updater-2026-12-22.json timestamp churn from the full suite was restored to HEAD before the scoped commit"
+    }
+  },
+  "limits": [
+    "Validation only: exactly three NEW files; no source or existing-doc edit, no merge/rebase/push. The w438 F3 wording carry-over was not fixed here (scope).",
+    "Route-only closure: v3-client.js still has no Context Quality UI surface; this validates HTTP route + adapter classification.",
+    "Persisted-state-only report: no current requirements, retrieval metadata or coverage observations are composed by the wired closure (documented; SW-446-F2).",
+    "Auth-mode whole-DB bytes: the central auth gate heartbeats shall_account_sessions.last_seen_at/idle_expires_at on authenticated requests (pre-existing auth behavior). In-request table snapshots skip only that table and separately prove normalized session rows identical; state row and every other table row-identical. Post-close direct reader calls prove SQLite file + non-empty WAL bytes unchanged with no auth heartbeat; garbage malformed-file bytes unchanged across the real authenticated request.",
+    "Malformed SQLite setup is a test fixture: runtime db path is a symlink retargeted after boot to a garbage non-SQLite file so the real route reaches the adapter fresh read-only open while session auth still resolves from the original inode. It exercises the production sqlite_read_failed + driver-text classification path; it is not a claim about disk-error handling, recovery tooling or a production corruption scenario.",
+    "Requests are in-process app.request() (the only socket is the loopback IdP during sign-in). No browser/UI, provider, external network, packaged app or long-running loop tested; no server/watcher left running.",
+    "Observer account is linked as legacy org_owner (identity-link flow requirement) then downgraded to observer in legacy + normalized role rows before sign-in; /api/v1/auth/me confirms the real role and isInstanceOwner:false.",
+    "App clock is fixed through the injected v7Now seam (same seam production wiring uses); no request clock is accepted.",
+    "Inherited adapter limits (unkeyed SHA-256 state/content hashes, unknown token estimates, no snapshot lock, pure correction hints) carry through unchanged.",
+    "Full-suite failures are the four pre-existing baseline/environmental failures listed: 1 branch-name manifest + 3 stale evidence fingerprints (app.js 996449 vs 996764; cascade 43388 vs 45698). The 8 W451 tests and all 59 related tests passed inside the full run; previously flaky plugin-health tests passed this run.",
+    "w444 fixture-level SQLite coverage: w444's route test covers a non-SQLite file through its handler; this slice adds the real-runtime owner GET / auth path proof (W451-T4).",
+    "Not tested: auth-unconfigured legacy runtime (route intentionally 401), real Google IdP, non-loopback network, browser UI."
+  ]
+}
