@@ -1,0 +1,743 @@
+{
+  "schemaVersion": 1,
+  "kind": "v7-full-suite-baseline-audit",
+  "task": "SW-485/R05/Q",
+  "title": "V7 full-suite baseline audit on clean base c2a23416 (read-only)",
+  "generatedAt": "2026-12-23T06:30:01.924Z",
+  "verdict": {
+    "status": "COMPLETE — BASELINE NOT GREEN",
+    "ok": false,
+    "summary": "npm test exit 1 at c2a23416: 26 workspaces, 4563 tests / 4485 pass / 4 fail / 74 skipped / 0 cancelled / 0 todo. All 4 failures are deterministic in isolated single-file retries with fresh TMPDIR (0 load flakes observed). No source/test edits."
+  },
+  "assignment": {
+    "taskId": "SW-485/R05/Q",
+    "parentTree": "tree-5b69afa374319480",
+    "mode": "read-only baseline audit; new files only (docs + evidence JSON)",
+    "scope": [
+      "docs/implementation/workstreams/v7-full-suite-baseline-audit.md",
+      "reports/evidence/v7-full-suite-baseline-audit-2026-12-23.json"
+    ]
+  },
+  "repo": {
+    "repository": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter",
+    "worktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-485-suite-baseline",
+    "branch": "swarm/v7-full-suite-baseline-audit",
+    "baseCommit": "c2a2341601473e36350ca41fbe6d4aceed49df57",
+    "baseTree": "7dfbe9092586b75fcdb9f5357e33636c125c0b2d",
+    "baseSubject": "merge(v10): R05 refresh fault evidence pins after w473 app.js change — 27 tests green; facts/digests/mappings unchanged; chain extended SW-482 from w482",
+    "baseCommitDate": "2026-12-23T10:21:34+04:00",
+    "headAtRunStart": "c2a2341601473e36350ca41fbe6d4aceed49df57",
+    "workingTreeBeforeRun": "clean (git status --porcelain empty)",
+    "workingTreeAfterRestore": "clean (git status --porcelain empty)"
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "npm": "11.12.1",
+    "os": "macOS 27.0.1 (sw_vers -productVersion)",
+    "cpuCount": 18,
+    "availableParallelism": 18,
+    "memBytes": 68719476736,
+    "ambientSHALLEnvVars": 0,
+    "concurrencyContext": "Shared host with concurrent swarm activity. Post-run observation at 10:28 local (Asia/Dubai, about 1 minute after the run): load averages 22.08 / 32.85 / 37.17 on 18 cores; 489 git worktrees registered (486 worker-* worktrees). Load was not sampled at run start; these are nearest-observed limits, not a quiet-host benchmark."
+  },
+  "preparation": {
+    "command": "npm ci --ignore-scripts --no-audit --no-fund --prefer-offline",
+    "cwd": "assigned worktree root",
+    "exitCode": 0,
+    "result": "added 65 packages in 2s",
+    "note": "node_modules is gitignored and was installed only in the assigned worktree; package-lock.json unchanged; git status remained clean."
+  },
+  "fullSuite": {
+    "command": "npm test",
+    "cwd": "assigned worktree root",
+    "tmpEnv": "TMPDIR=TMP=TEMP=/tmp/w485-full-5o5Ncy/tmp (fresh empty dir created by mktemp -d before the run)",
+    "ambientSHALLEnvVars": 0,
+    "startedAt": "2026-12-23T06:23:12Z",
+    "finishedAt": "2026-12-23T06:27:22Z",
+    "wallDurationMs": 250000,
+    "wallDurationEvidence": "date -u before/after 06:23:12Z -> 06:27:22Z (second resolution); full.log birth 1798006992, mtime 1798007242 (250 s)",
+    "exitCode": 1,
+    "workspaceCount": 26,
+    "workspacesWithoutTestScript": [
+      "@shall/shall-collab",
+      "@shall/shall-workforce"
+    ],
+    "totals": {
+      "tests": 4563,
+      "suites": 0,
+      "pass": 4485,
+      "fail": 4,
+      "cancelled": 0,
+      "skipped": 74,
+      "todo": 0,
+      "durationMs": 247607.92587500004
+    },
+    "sumWorkspaceDurationMs": 247607.926,
+    "reconciliation": "4485 pass + 4 fail + 74 skipped = 4563 tests; 0 cancelled; 0 todo",
+    "failingWorkspaces": [
+      "@shall/local-runtime"
+    ],
+    "perWorkspace": [
+      {
+        "name": "@shall/shall-agents",
+        "tests": 33,
+        "pass": 33,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 755.118
+      },
+      {
+        "name": "@shall/shall-artifacts",
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 246.461
+      },
+      {
+        "name": "@shall/shall-backlog",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 806.544
+      },
+      {
+        "name": "@shall/shall-backup",
+        "tests": 65,
+        "pass": 65,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 6782.407
+      },
+      {
+        "name": "@shall/shall-benchmarks",
+        "tests": 12,
+        "pass": 12,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 819.087
+      },
+      {
+        "name": "@shall/shall-classification",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 56.653
+      },
+      {
+        "name": "@shall/shall-cloud",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 193.822
+      },
+      {
+        "name": "@shall/shall-device",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 791.501
+      },
+      {
+        "name": "@shall/shall-execute",
+        "tests": 149,
+        "pass": 148,
+        "fail": 0,
+        "skipped": 1,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 10230.067
+      },
+      {
+        "name": "@shall/shall-flow",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 569.717
+      },
+      {
+        "name": "@shall/shall-identity",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 446.221
+      },
+      {
+        "name": "@shall/shall-inference",
+        "tests": 33,
+        "pass": 33,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 158.783
+      },
+      {
+        "name": "@shall/shall-knowledge",
+        "tests": 18,
+        "pass": 18,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 1605.581
+      },
+      {
+        "name": "@shall/shall-model-discovery",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 196.836
+      },
+      {
+        "name": "@shall/shall-onboard",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 1090.279
+      },
+      {
+        "name": "@shall/shall-outcomes",
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 393.344
+      },
+      {
+        "name": "@shall/shall-plugins",
+        "tests": 73,
+        "pass": 72,
+        "fail": 0,
+        "skipped": 1,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 5296.495
+      },
+      {
+        "name": "@shall/shall-policy",
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 401.817
+      },
+      {
+        "name": "@shall/shall-product",
+        "tests": 1463,
+        "pass": 1463,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 16799.674
+      },
+      {
+        "name": "@shall/shall-providers",
+        "tests": 42,
+        "pass": 42,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 661.483
+      },
+      {
+        "name": "@shall/shall-remote",
+        "tests": 31,
+        "pass": 31,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 324.126
+      },
+      {
+        "name": "@shall/shall-render",
+        "tests": 45,
+        "pass": 45,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 87.337
+      },
+      {
+        "name": "@shall/shall-router",
+        "tests": 58,
+        "pass": 58,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 2031.471
+      },
+      {
+        "name": "@shall/shall-store",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 592.102
+      },
+      {
+        "name": "@shall/local-runtime",
+        "tests": 2440,
+        "pass": 2364,
+        "fail": 4,
+        "skipped": 72,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 194736.832
+      },
+      {
+        "name": "@shall/remote-relay",
+        "tests": 26,
+        "pass": 26,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "durationMs": 1534.168
+      }
+    ],
+    "logRetainedAt": "/tmp/w485-full-5o5Ncy/full.log",
+    "logNote": "Run artifacts are in a temporary directory outside the repo; all counts and failure texts are copied into this evidence file and the workstream doc.",
+    "failureCount": 4,
+    "isolatedLoadFlakesObserved": 0
+  },
+  "failures": [
+    {
+      "id": "F1",
+      "workspace": "@shall/local-runtime",
+      "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+      "testLine": 390,
+      "testName": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+      "fullRun": {
+        "outcome": "fail",
+        "durationMs": 280.438333,
+        "assertionLine": 467,
+        "error": "AssertionError [ERR_ASSERTION]: main-generated evidence must be checked on that main branch",
+        "actual": "swarm/v7-full-suite-baseline-audit",
+        "expected": "main"
+      },
+      "isolatedRetry": {
+        "command": "node --test test/v10-r01-real-source-manifest.test.js",
+        "cwd": "apps/local-runtime (assigned worktree)",
+        "privateTmpDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/w485-retry-v10-r01-real-source-manifest-vkR0kW",
+        "freshTmpDir": true,
+        "startedAt": "2026-12-23T06:28:00.709Z",
+        "endedAt": "2026-12-23T06:28:04.188Z",
+        "wallDurationMs": 3479.111,
+        "nodeDurationMs": 3447.263333,
+        "exitCode": 1,
+        "summary": {
+          "tests": 6,
+          "pass": 5,
+          "fail": 1,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "nodeDurationMs": 3447.263333
+        },
+        "sameFailureAsFullRun": true,
+        "assertionLine": 467,
+        "error": "AssertionError [ERR_ASSERTION]: main-generated evidence must be checked on that main branch",
+        "actual": "swarm/v7-full-suite-baseline-audit",
+        "expected": "main",
+        "fileSummary": {
+          "tests": 6,
+          "pass": 5,
+          "fail": 1,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "nodeDurationMs": 3447.263333
+        }
+      },
+      "classification": "deterministic",
+      "loadFlake": false,
+      "knownAtAssignment": true,
+      "productRegression": false,
+      "rootCause": "stale committed R01 evidence fixture, checked on a topic branch",
+      "details": [
+        "The committed reports/evidence/v10-r01-real-source-manifest-2026-12-23.json records manifest.repo.branch=\"main\" and manifest.repo.commit=af52946e6b00b95fef67cc6ae76b77eb07788998 (generatedAt 2026-12-23T08:15:00.000Z). This audit runs on the assigned topic branch swarm/v7-full-suite-baseline-audit, so the test fails its branch guard at test line 467 before reaching its source-rehash assertions.",
+        "Read-only probe using buildSourceManifestEvidence at c2a23416: manifest.source DIFFERS from the recorded snapshot. Recorded 1521 files / 49,761,445 bytes; fresh 1634 files / 53,491,025 bytes; 113 added, 0 removed, 20 changed. So the source manifest is also stale at this base and the \"source\" deepEqual would fail on main too. 116 commits separate af52946e from HEAD.",
+        "All other compared recorded fields are equal at this base: runtime, toolchain, dependencies, schemaState, platforms, hardware, testProfile, effectiveFlags, artifacts, signing, buildEnvironment, releaseGates; helpSource equal; summary.blockCodes equal.",
+        "No source, test or fixture was changed. This is recorded as a pre-existing deterministic red test."
+      ]
+    },
+    {
+      "id": "F2",
+      "workspace": "@shall/local-runtime",
+      "file": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+      "testLine": 998,
+      "testName": "W458 content safety: normal 200 leaks no dataDir/path/secret; /Users label -> 500 unsafe_response, a ghp_ label is redacted/withheld; FINDING F4 remains open for /workspace, D:/, ~/ and file: labels",
+      "fullRun": {
+        "outcome": "fail",
+        "durationMs": 1166.99325,
+        "assertionLine": 1051,
+        "error": "/workspace/w458-private/persisted-label: {\"error\":\"project health response withheld: unsafe content detected\",\"code\":\"project_health_route/unsafe_response\"}",
+        "actual": 500,
+        "expected": 200,
+        "currentCode": "project_health_route/unsafe_response"
+      },
+      "isolatedRetry": {
+        "command": "node --test test/v7-p108-project-health-route-wired-validation.test.js",
+        "cwd": "apps/local-runtime (assigned worktree)",
+        "privateTmpDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/w485-retry-v7-p108-project-health-route-wired-validation-T9ROOX",
+        "freshTmpDir": true,
+        "startedAt": "2026-12-23T06:28:04.231Z",
+        "endedAt": "2026-12-23T06:28:09.797Z",
+        "wallDurationMs": 5564.856,
+        "nodeDurationMs": 5523.705625,
+        "exitCode": 1,
+        "summary": {
+          "tests": 16,
+          "pass": 13,
+          "fail": 3,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "nodeDurationMs": 5523.705625
+        },
+        "sameFailureAsFullRun": true,
+        "assertionLine": 1051,
+        "sameFailure": true
+      },
+      "classification": "deterministic",
+      "loadFlake": false,
+      "knownAtAssignment": true,
+      "productRegression": false,
+      "rootCause": "stale W458 pre-w455 defect probe (F4) expects the old open behavior",
+      "details": [
+        "The probe sets a project name to \"/workspace/w458-private/persisted-label\" and expects HTTP 200 plus echo, i.e. the pre-fix F4 behavior. At this base the merged w455 path-safety fix returns 500 project_health_route/unsafe_response and withholds the body.",
+        "The test comment itself says a handler fix would fail the test and require updating this validation record; the w474 refresh lane is not merged at c2a23416."
+      ]
+    },
+    {
+      "id": "F3",
+      "workspace": "@shall/local-runtime",
+      "file": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+      "testLine": 1063,
+      "testName": "W458 FINDING F3 (open) through the wired runtime: out-of-range finite clock -> 500 internal_error not invalid_configuration; invalid clock string is invalid_configuration; restore 200",
+      "fullRun": {
+        "outcome": "fail",
+        "durationMs": 954.074625,
+        "assertionLine": 1075,
+        "error": "AssertionError [ERR_ASSERTION]: F3 current behaviour: RangeError escapes to the outer internal_error",
+        "actual": "project_health_route/invalid_configuration",
+        "expected": "project_health_route/internal_error"
+      },
+      "isolatedRetry": {
+        "command": "node --test test/v7-p108-project-health-route-wired-validation.test.js",
+        "cwd": "apps/local-runtime (assigned worktree)",
+        "privateTmpDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/w485-retry-v7-p108-project-health-route-wired-validation-T9ROOX",
+        "freshTmpDir": true,
+        "startedAt": "2026-12-23T06:28:04.231Z",
+        "endedAt": "2026-12-23T06:28:09.797Z",
+        "wallDurationMs": 5564.856,
+        "nodeDurationMs": 5523.705625,
+        "exitCode": 1,
+        "summary": {
+          "tests": 16,
+          "pass": 13,
+          "fail": 3,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "nodeDurationMs": 5523.705625
+        },
+        "sameFailureAsFullRun": true,
+        "assertionLine": 1075,
+        "sameFailure": true
+      },
+      "classification": "deterministic",
+      "loadFlake": false,
+      "knownAtAssignment": true,
+      "productRegression": false,
+      "rootCause": "stale W458 pre-w455 defect probe (F3) expects the old open behavior",
+      "details": [
+        "The probe sets clock.now to out-of-range finite values (8_640_000_000_000_001 and 1e20) and expects 500 project_health_route/internal_error (the old escaped RangeError). At this base the merged w455 clock-range fix returns project_health_route/invalid_configuration."
+      ]
+    },
+    {
+      "id": "F4",
+      "workspace": "@shall/local-runtime",
+      "file": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+      "testLine": 1100,
+      "testName": "W458 FINDING F1/F2 (open) still reproduce at the framework-free handler boundary; the wired createApp path uses the real adapter so HTTP 200 recomputes its digest and is bound to the path project",
+      "fullRun": {
+        "outcome": "fail",
+        "durationMs": 2770.86775,
+        "assertionLine": 1146,
+        "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 500 !== 200",
+        "actual": 500,
+        "expected": 200
+      },
+      "isolatedRetry": {
+        "command": "node --test test/v7-p108-project-health-route-wired-validation.test.js",
+        "cwd": "apps/local-runtime (assigned worktree)",
+        "privateTmpDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/w485-retry-v7-p108-project-health-route-wired-validation-T9ROOX",
+        "freshTmpDir": true,
+        "startedAt": "2026-12-23T06:28:04.231Z",
+        "endedAt": "2026-12-23T06:28:09.797Z",
+        "wallDurationMs": 5564.856,
+        "nodeDurationMs": 5523.705625,
+        "exitCode": 1,
+        "summary": {
+          "tests": 16,
+          "pass": 13,
+          "fail": 3,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "nodeDurationMs": 5523.705625
+        },
+        "sameFailureAsFullRun": true,
+        "assertionLine": 1146,
+        "sameFailure": true
+      },
+      "classification": "deterministic",
+      "loadFlake": false,
+      "knownAtAssignment": true,
+      "productRegression": false,
+      "rootCause": "stale W458 pre-w455 defect probe (F1/F2) expects the old open behavior",
+      "details": [
+        "The framework-free handler-boundary probe tampers report.status while keeping a format-valid digest and expects the old status 200 (F1 open). At this base the merged w455 recompute-digest/binding fix returns 500 at test line 1146 (const f1 = await callHandler(tampered, projectOne); assert.equal(f1.status, 200))."
+      ]
+    }
+  ],
+  "isolatedRetries": [
+    {
+      "label": "v10-r01-real-source-manifest",
+      "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+      "command": "node --test test/v10-r01-real-source-manifest.test.js",
+      "cwd": "apps/local-runtime (assigned worktree)",
+      "privateTmpDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/w485-retry-v10-r01-real-source-manifest-vkR0kW",
+      "freshTmpDir": true,
+      "startedAt": "2026-12-23T06:28:00.709Z",
+      "endedAt": "2026-12-23T06:28:04.188Z",
+      "wallDurationMs": 3479.111,
+      "nodeDurationMs": 3447.263333,
+      "exitCode": 1,
+      "summary": {
+        "tests": 6,
+        "pass": 5,
+        "fail": 1,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "nodeDurationMs": 3447.263333
+      },
+      "sameFailureAsFullRun": true,
+      "failingTests": 1,
+      "testNames": [
+        "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked"
+      ],
+      "classification": "deterministic",
+      "loadFlake": false
+    },
+    {
+      "label": "v7-p108-project-health-route-wired-validation",
+      "file": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+      "command": "node --test test/v7-p108-project-health-route-wired-validation.test.js",
+      "cwd": "apps/local-runtime (assigned worktree)",
+      "privateTmpDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/w485-retry-v7-p108-project-health-route-wired-validation-T9ROOX",
+      "freshTmpDir": true,
+      "startedAt": "2026-12-23T06:28:04.231Z",
+      "endedAt": "2026-12-23T06:28:09.797Z",
+      "wallDurationMs": 5564.856,
+      "nodeDurationMs": 5523.705625,
+      "exitCode": 1,
+      "summary": {
+        "tests": 16,
+        "pass": 13,
+        "fail": 3,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0,
+        "nodeDurationMs": 5523.705625
+      },
+      "sameFailureAsFullRun": true,
+      "failingTests": 3,
+      "testNames": [
+        "W458 content safety: normal 200 leaks no dataDir/path/secret; /Users label -> 500 unsafe_response, a ghp_ label is redacted/withheld; FINDING F4 remains open for /workspace, D:/, ~/ and file: labels",
+        "W458 FINDING F3 (open) through the wired runtime: out-of-range finite clock -> 500 internal_error not invalid_configuration; invalid clock string is invalid_configuration; restore 200",
+        "W458 FINDING F1/F2 (open) still reproduce at the framework-free handler boundary; the wired createApp path uses the real adapter so HTTP 200 recomputes its digest and is bound to the path project"
+      ],
+      "classification": "deterministic (3/3 same failures)",
+      "loadFlake": false
+    }
+  ],
+  "loadFlakeAssessment": {
+    "observedLoadFlakes": 0,
+    "deterministicFailures": 4,
+    "statement": "All 4 full-run failures reproduce in an isolated single-file run with a fresh private TMPDIR, with the same assertions and line numbers. No failure is classified as a load/concurrency flake in this sample. Known transient failures reported by earlier workers (e.g. v64-owner-migration ECONNRESET, readiness/watchdog timeouts) did not occur in this run; a single clean sample does not prove they cannot recur under other loads."
+  },
+  "staleProbeContext": {
+    "healthTestFile": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+    "healthTestFileLastCommit": "0e917353 test(v7.1-p108): SW-458 independent validation of wired project health route — 16 real createApp runtime tests (67 migrations, file+memory, loopback-IdP owner/observer/nonmember/foreign, encoded path gate, snapshot minus session heartbeat, corrupt 503, bytes unchanged); F1–F4 carried open",
+    "fixCommit": "61eb5410 merge(v7.1): P1-08 fix project health route F1-F4 — recompute digest, bind bundle/path projectId, clock range, path safety; 5 tests from w455",
+    "fixValidationCommit": "c7ec1259 merge(v7.1): P1-08 independent project health fixes validation — 5 tests, 92 related; digest tamper/projectId binding/clock/path safety confirmed fixed; no findings from w462",
+    "unmergedRefreshLane": {
+      "evidence": "git worktree list (at audit time) shows .worktrees/worker-474-health-wire-revalidation on branch swarm/v71-p108-project-health-wired-fixes-validation at a3a8a204; git log --all --grep=w474 returned no commits; the health test file has only the w458 commit in its history.",
+      "mergedAtBase": false
+    },
+    "note": "w455 fixes are merged in the base ancestry; the w458 validation file still asserts the old open behavior. w474 owns the probe refresh; it is not merged at c2a23416."
+  },
+  "sourceManifestProbe": {
+    "readOnly": true,
+    "evidenceFile": "reports/evidence/v10-r01-real-source-manifest-2026-12-23.json",
+    "recordedAtCommit": "af52946e6b00b95fef67cc6ae76b77eb07788998",
+    "recordedBranch": "main",
+    "recordedTree": "cfff2c06342d6f548483501b8510a7bdd97455be",
+    "recordedGeneratedAt": "2026-12-23T08:15:00.000Z",
+    "freshAtCommit": "c2a2341601473e36350ca41fbe6d4aceed49df57",
+    "freshTree": "7dfbe9092586b75fcdb9f5357e33636c125c0b2d",
+    "freshBranch": "swarm/v7-full-suite-baseline-audit",
+    "recordedSource": {
+      "fileCount": 1521,
+      "totalBytes": 49761445
+    },
+    "freshSource": {
+      "fileCount": 1634,
+      "totalBytes": 53491025
+    },
+    "sourceDiff": {
+      "equal": false,
+      "added": 113,
+      "removed": 0,
+      "changed": 20,
+      "addedSample": [
+        "apps/local-runtime/src/contextQualityRoute.js",
+        "apps/local-runtime/src/pluginHealthRoute.js",
+        "apps/local-runtime/src/projectGraphRoute.js",
+        "apps/local-runtime/src/projectHealthRoute.js",
+        "apps/local-runtime/src/releaseRoute.js",
+        "apps/local-runtime/src/v7ContextQualityWiring.js",
+        "apps/local-runtime/src/v7OutboxHttpWiring.js",
+        "apps/local-runtime/src/v7PluginActionWiring.js",
+        "apps/local-runtime/src/v7ProjectHealthWiring.js",
+        "apps/local-runtime/test/v10-p010-release-provenance-ui-validation.test.js",
+        "apps/local-runtime/test/v10-p010-release-provenance-ui.test.js",
+        "apps/local-runtime/test/v10-p010-release-ui-nested-forgery-validation.test.js"
+      ],
+      "changedPaths": [
+        "README.md",
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/src/pluginHealthAdapter.js",
+        "apps/local-runtime/src/projectGraphAdapter.js",
+        "apps/local-runtime/src/promptQueueOperations.js",
+        "apps/local-runtime/src/v3-client.js",
+        "apps/local-runtime/src/v3-style.css",
+        "apps/local-runtime/test/v10-high-findings-ledger.test.js",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js",
+        "apps/local-runtime/test/v7-p106-plugin-health-adapter-validation.test.js",
+        "apps/local-runtime/test/v7-p106-plugin-health-adapter.test.js",
+        "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+        "apps/local-runtime/test/v7-p106-plugin-health.test.js",
+        "apps/local-runtime/test/v7-p108-context-quality-runtime.test.js",
+        "docs/implementation/CURRENT_CHECKPOINT.md",
+        "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
+        "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+        "packages/shall-execute/src/runWatchdog.js",
+        "packages/shall-product/src/offlineOutbox.js"
+      ]
+    },
+    "otherManifestKeys": {
+      "source": "DIFF",
+      "runtime": "equal",
+      "toolchain": "equal",
+      "dependencies": "equal",
+      "schemaState": "equal",
+      "platforms": "equal",
+      "hardware": "equal",
+      "testProfile": "equal",
+      "effectiveFlags": "equal",
+      "artifacts": "equal",
+      "signing": "equal",
+      "buildEnvironment": "equal",
+      "releaseGates": "equal"
+    },
+    "helpSourceEqual": true,
+    "blockCodesEqual": true,
+    "commitsSinceRecordedSnapshot": 116,
+    "conclusion": "At c2a23416 the committed source manifest is stale: a fresh build differs only in manifest.source (113 added, 0 removed, 20 changed; 1521 -> 1634 files). The test fails the branch guard first on this audit branch; on main the source deepEqual would still fail."
+  },
+  "sideEffects": {
+    "trackedFilesModifiedByFullRun": [
+      "reports/evidence/v64-app-bundle-updater-2026-12-22.json"
+    ],
+    "diffStat": "1 file changed, 14 insertions(+), 14 deletions(-)",
+    "diffSha256": "c575f193db4caf0946d867d25b99edb7ace878fa8fd8e8f23615e4278beed754",
+    "restoreCommand": "git checkout -- reports/evidence/v64-app-bundle-updater-2026-12-22.json",
+    "restored": true,
+    "gitStatusAfterRestore": "clean (empty porcelain)",
+    "otherEffects": "Isolated retries and the read-only probe left the working tree clean. No other tracked file was modified by the suite."
+  },
+  "secretScan": {
+    "command": "node scripts/secret-scan.mjs",
+    "when": "run after both new files were written, immediately before commit",
+    "status": "passed",
+    "exitCode": 0,
+    "output": "secret scan passed: 1944 tracked text files, 0 findings (current tree only)",
+    "scannedTextFiles": 1944,
+    "findings": 0,
+    "preWriteBaseline": {
+      "output": "secret scan passed: 1942 tracked text files, 0 findings (current tree only)",
+      "exitCode": 0
+    }
+  },
+  "limits": [
+    "Shared-host concurrency: other swarm workers may run tests; post-run load average 22.08 / 32.85 / 37.17 on 18 cores; 486 worker-* worktrees registered. Timings are under that load and are not a quiet-host benchmark.",
+    "One full sample plus one isolated retry per failing file (no repeated loop). \"Deterministic\" means the same failure reproduced in the isolated single-file run with fresh TMPDIR; it does not prove infinite repeatability.",
+    "The v10-r01 branch-guard failure is branch-dependent: it fails on any non-main checkout. The separate read-only probe records that the source manifest is stale at this base as well.",
+    "No product, test, fixture, lockfile, migration or UI file was changed. Failures are documented only; nothing was fixed or weakened.",
+    "The recorded fresh manifest probe compares a fresh build at c2a23416 with the committed evidence; it does not regenerate or commit evidence.",
+    "All directories TMPDIR/TMP/TEMP were fresh for the full run and for each isolated retry; ambient SHALL_* env vars were 0."
+  ],
+  "newFiles": [
+    "docs/implementation/workstreams/v7-full-suite-baseline-audit.md",
+    "reports/evidence/v7-full-suite-baseline-audit-2026-12-23.json"
+  ]
+}
