@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkHelpCoverage, buildHelpIndex, searchHelp } from '../../../packages/shall-product/src/helpCenter.js';
 import { auditHelpQuality } from '../../../packages/shall-product/src/helpQuality.js';
-import { answerContextualHelp, CONTEXTUAL_HELP_ENTRIES, CONTEXTUAL_HELP_CONTENT } from '../../../packages/shall-product/src/contextualHelp.js';
+import { answerContextualHelp, CONTEXTUAL_HELP_ENTRIES, CONTEXTUAL_HELP_CONTENT, listContextualHelpEntries } from '../../../packages/shall-product/src/contextualHelp.js';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const HELP_PATH = join(REPO_ROOT, 'docs/help/shall-help.v1.json');
@@ -130,12 +130,23 @@ test('W607 F01-F07 fixes are in the source: live rich wiring, steer/claimed + co
   assert.equal(HELP_TEXT.includes('w232'), false);
 });
 
-test('SW-614 resolved the recorded embedded-contextual gap — v3-client HELP_CONTEXTUAL mirrors pure v1.4.3 (62 ids) including rich.response* live wording and the 7 account-security ids', () => {
+test('SW-627 resolved the recorded embedded-contextual gap — v3-client HELP_CONTEXTUAL mirrors pure v1.4.4 (101 ids) including rich.response* live wording, the 7 account-security ids and the 39 PWR-10 ids', () => {
   const start = CLIENT.indexOf('const HELP_CONTEXTUAL = {');
   assert.ok(start > 0, 'HELP_CONTEXTUAL constant exists');
   const end = CLIENT.indexOf('\n};', start);
   const embedded = JSON.parse(CLIENT.slice(CLIENT.indexOf('{', start), end + 2));
-  assert.equal(Object.keys(embedded).length, 62, 'all 62 pure-registry helpIds are embedded');
+  assert.equal(Object.keys(embedded).length, 101, 'all 101 pure-registry helpIds are embedded');
+  for (const entry of listContextualHelpEntries()) {
+    const en = answerContextualHelp({ helpId: entry.helpId, locale: 'en' });
+    const ar = answerContextualHelp({ helpId: entry.helpId, locale: 'ar' });
+    assert.equal(embedded[entry.helpId]?.en.title, en.title, `${entry.helpId} EN title = pure v1.4.4`);
+    assert.equal(embedded[entry.helpId]?.en.answer, en.plainAnswer, `${entry.helpId} EN answer = pure v1.4.4`);
+    assert.equal(embedded[entry.helpId]?.ar.title, ar.title, `${entry.helpId} AR title = pure v1.4.4`);
+    assert.equal(embedded[entry.helpId]?.ar.answer, ar.plainAnswer, `${entry.helpId} AR answer = pure v1.4.4`);
+  }
+  for (const id of listContextualHelpEntries().filter((e) => e.contentId.startsWith('power-')).map((e) => e.helpId)) {
+    assert.equal(embedded[id]?.slug, 'power-recovery', `${id} is embedded against the power-recovery article`);
+  }
   for (const id of ['rich.response', 'rich.response.tables', 'rich.response.copy', 'rich.response.columns', 'rich.response.bidi']) {
     const pure = answerContextualHelp({ helpId: id, locale: 'en' });
     assert.equal(embedded[id].en.answer, pure.plainAnswer, `${id} EN answer matches pure v1.4.3 registry`);

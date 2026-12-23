@@ -601,11 +601,12 @@ test('every referenced file exists and all 48 current fingerprints match file by
     assert.equal(w480PinnedPaths.has(change.path), true,
       `w480 W601: ${change.path} must be one of its 15 recorded pins`);
   }
-  // SW-617 refresh: SW-614's Help v1.4.3 sync changed app.js (1001927→1003465
-  // bytes, 16276→16284 lines) after the W601 pins, cascading through the three
-  // R05 evidence JSONs, their tests and this test. Historical W601 after values
-  // stay recorded; W617 carries the chain to current bytes. Facts, counts,
-  // digests and the strict fail verdicts are unchanged.
+  // SW-617 refresh block (current-pin block, re-pinned in place by SW-627 after
+  // w620 changed app.js to 1003917 bytes at the same 16284 lines, cascading
+  // through the three R05 evidence JSONs, their tests and this test). W601
+  // after values stay recorded; W617.before is unchanged and its after values
+  // now carry the SW-627 current pins. Facts, counts, digests and the strict
+  // fail verdicts are unchanged.
   assert.equal(w480RefreshW617.task, 'SW-617/R05');
   assert.equal(w480RefreshW617.worker, 'w617-final-pins');
   assert.equal(w480RefreshW617.branch, 'swarm/v7-final-current-validation-pins-0c113267');

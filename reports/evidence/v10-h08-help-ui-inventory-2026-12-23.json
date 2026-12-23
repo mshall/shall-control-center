@@ -2,23 +2,23 @@
   "schema": "shall.evidence.v1",
   "id": "v10-h08-help-ui-inventory-2026-12-23",
   "kind": "v10-h08-help-ui-inventory",
-  "workstream": "V10 H08 rendered-UI help-hook inventory — SW-614 refresh at 3d6c355d after the v1.4.3 account-security helpIds were wired for the Settings Account security card and its explicit confirmation dialogs (supersedes the SW-596 snapshot; the account-security controls were rendered after the last snapshot and are not a Settings nav destination)",
-  "task": "SW-614 / H01-H08 / R02 / H04 / H08",
-  "worker": "w614-help-live-embeds",
-  "branch": "swarm/v7-help-v143-live-embeds-terminal-lows",
-  "baseCommit": "3d6c355d",
-  "worktree": ".worktrees/worker-614-help-live-embeds",
+  "workstream": "V10 H08 rendered-UI help-hook inventory — SW-627 refresh at 5f847405 after the Help v1.4.4 PWR-10 embed sync and Device Power & Recovery contextual hooks (supersedes the SW-614 snapshot; adds the owner-only routed remote view surface incl. the read-only Device Power & Recovery panel)",
+  "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+  "worker": "w627-pwr-live-help-pins",
+  "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+  "baseCommit": "5f847405",
+  "worktree": ".worktrees/worker-627-pwr-live-help-pins",
   "timeline": {
     "treeId": "tree-5b69afa374319480",
     "tasks": [
-      "SW-614",
-      "H04",
+      "SW-627",
+      "PWR-10",
       "H08",
-      "R02"
+      "H04"
     ]
   },
-  "startedAt": "2026-12-23T14:07:10.668Z",
-  "finishedAt": "2026-12-23T14:08:01.523Z",
+  "startedAt": "2026-12-23T15:10:06.074Z",
+  "finishedAt": "2026-12-23T15:10:57.827Z",
   "ok": true,
   "optInEnv": "SHALL_V10_HELP_UI_INVENTORY=1",
   "command": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
@@ -33,7 +33,7 @@
     "colorScheme": "light"
   },
   "runtime": {
-    "port": 61709,
+    "port": 55912,
     "db": "temp SQLite file (real migrations)",
     "dbIsTemp": true,
     "dataDirIsTemp": true,
@@ -51,22 +51,22 @@
     "syntheticOnly": true,
     "projectId": "prj_w303_synthetic_help_inventory",
     "projectName": "W303 Synthetic Inventory Project",
-    "goalId": "goal_39efb3b0e8b7b210b8",
-    "queuedPromptId": "pr_3eb33669",
+    "goalId": "goal_98f3e1024b2de851d0",
+    "queuedPromptId": "pr_4bf5119b",
     "seededVia": "same-origin fetch with the signed-in owner cookie",
     "queuedPromptStatus": "queued"
   },
   "counts": {
-    "totalControls": 995,
-    "withHelpHook": 957,
-    "missingHelpHooks": 38,
-    "helpHookCoveragePercent": 96.18,
+    "totalControls": 1039,
+    "withHelpHook": 997,
+    "missingHelpHooks": 42,
+    "helpHookCoveragePercent": 95.96,
     "helpHookKinds": {
-      "dataHelpId": 957,
+      "dataHelpId": 997,
       "ariaDescribedByToHelp": 0
     },
-    "surfacesWithControls": 77,
-    "surfacesWithAnyHelpHook": 73,
+    "surfacesWithControls": 78,
+    "surfacesWithAnyHelpHook": 74,
     "surfacesAllMissing": [
       "settings:experience-mode",
       "settings:appearance",
@@ -76,6 +76,7 @@
     "missingHelpHookSurfaceIds": [
       "sidebar",
       "shell:header",
+      "view:remote",
       "settings:nav",
       "settings:account",
       "settings:experience-mode",
@@ -86,14 +87,14 @@
       "settings:canonical-registry",
       "dialog:account-menu"
     ],
-    "consequential": 177,
+    "consequential": 179,
     "disabled": 20,
     "ok": false,
     "status": "RED"
   },
   "inventory": {
     "schema": "shall.v10.help-ui-inventory.v1",
-    "generatedAt": "2026-12-23T14:08:01.469Z",
+    "generatedAt": "2026-12-23T15:10:57.784Z",
     "fields": [
       "surfaceId",
       "label",
@@ -112,19 +113,19 @@
       "consequential": "heuristic flag from a side-effect verb in the label/action/id or danger class; not a semantic proof",
       "disabled": "HTML disabled or aria-disabled=true"
     },
-    "surfaceCount": 78,
-    "controlCount": 995,
+    "surfaceCount": 79,
+    "controlCount": 1039,
     "coverage": {
-      "totalControls": 995,
-      "withHelpHook": 957,
-      "missingHelpHooks": 38,
-      "helpHookCoveragePercent": 96.18,
+      "totalControls": 1039,
+      "withHelpHook": 997,
+      "missingHelpHooks": 42,
+      "helpHookCoveragePercent": 95.96,
       "helpHookKinds": {
-        "dataHelpId": 957,
+        "dataHelpId": 997,
         "ariaDescribedByToHelp": 0
       },
-      "surfacesWithControls": 77,
-      "surfacesWithAnyHelpHook": 73,
+      "surfacesWithControls": 78,
+      "surfacesWithAnyHelpHook": 74,
       "surfacesAllMissing": [
         "settings:experience-mode",
         "settings:appearance",
@@ -134,6 +135,7 @@
       "missingHelpHookSurfaceIds": [
         "sidebar",
         "shell:header",
+        "view:remote",
         "settings:nav",
         "settings:account",
         "settings:experience-mode",
@@ -144,7 +146,7 @@
         "settings:canonical-registry",
         "dialog:account-menu"
       ],
-      "consequential": 177,
+      "consequential": 179,
       "disabled": 20,
       "ok": false,
       "status": "RED"
@@ -583,6 +585,21 @@
         "withHelpHook": 2,
         "missingHelpHooks": 0,
         "consequential": 0,
+        "disabled": 0
+      },
+      {
+        "surfaceId": "view:remote",
+        "kind": "view",
+        "label": "Remote Control · Device Power & Recovery",
+        "title": "Remote Control",
+        "view": "remote",
+        "tab": null,
+        "settingsKey": null,
+        "screenshot": null,
+        "controlCount": 44,
+        "withHelpHook": 40,
+        "missingHelpHooks": 4,
+        "consequential": 2,
         "disabled": 0
       },
       {
@@ -2011,7 +2028,7 @@
         "surfaceId": "sidebar",
         "label": "Workspace: Default",
         "role": "button",
-        "action": "data-tree-open=workspace:w_b32021daf4fbda4d",
+        "action": "data-tree-open=workspace:w_9e5a030d04843987",
         "helpId": "workspace.tree",
         "consequential": false,
         "disabled": false,
@@ -2027,8 +2044,8 @@
         "className": "wt-label-btn",
         "href": null,
         "dataAttributes": {
-          "data-tree-open": "workspace:w_b32021daf4fbda4d",
-          "data-tree-row-target": "workspace:w_b32021daf4fbda4d",
+          "data-tree-open": "workspace:w_9e5a030d04843987",
+          "data-tree-row-target": "workspace:w_9e5a030d04843987",
           "data-help-id": "workspace.tree"
         },
         "consequentialSignals": []
@@ -2037,7 +2054,7 @@
         "surfaceId": "sidebar",
         "label": "More actions for Default",
         "role": "button",
-        "action": "data-tree-more=workspace:w_b32021daf4fbda4d",
+        "action": "data-tree-more=workspace:w_9e5a030d04843987",
         "helpId": "workspace.tree",
         "consequential": false,
         "disabled": false,
@@ -2053,7 +2070,7 @@
         "className": "wt-more",
         "href": null,
         "dataAttributes": {
-          "data-tree-more": "workspace:w_b32021daf4fbda4d",
+          "data-tree-more": "workspace:w_9e5a030d04843987",
           "data-help-id": "workspace.tree",
           "data-help-hooked": "x:workspace.tree"
         },
@@ -3294,7 +3311,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "W303 synthetic queued prompt",
         "role": "button",
-        "action": "data-queue-expand=pr_3eb33669",
+        "action": "data-queue-expand=pr_4bf5119b",
         "helpId": "surface.queue",
         "consequential": false,
         "disabled": false,
@@ -3310,7 +3327,7 @@
         "className": "queue-row-toggle",
         "href": null,
         "dataAttributes": {
-          "data-queue-expand": "pr_3eb33669",
+          "data-queue-expand": "pr_4bf5119b",
           "data-help-id": "surface.queue"
         },
         "consequentialSignals": []
@@ -3319,7 +3336,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "Edit",
         "role": "button",
-        "action": "data-queue-edit=pr_3eb33669",
+        "action": "data-queue-edit=pr_4bf5119b",
         "helpId": "queue.edit",
         "consequential": false,
         "disabled": false,
@@ -3335,7 +3352,7 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-queue-edit": "pr_3eb33669",
+          "data-queue-edit": "pr_4bf5119b",
           "data-help-id": "queue.edit",
           "data-help-hooked": "queue.edit"
         },
@@ -3370,7 +3387,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "Steer pending prompt W303 synthetic queued prompt: add guidance for its next run",
         "role": "button",
-        "action": "data-queue-steer=pr_3eb33669",
+        "action": "data-queue-steer=pr_4bf5119b",
         "helpId": "chat.steer",
         "consequential": true,
         "disabled": false,
@@ -3386,7 +3403,7 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-queue-steer": "pr_3eb33669",
+          "data-queue-steer": "pr_4bf5119b",
           "data-help-id": "chat.steer",
           "data-help-hooked": "x:chat.steer"
         },
@@ -3423,7 +3440,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "Send now",
         "role": "button",
-        "action": "data-queue-send-now=pr_3eb33669",
+        "action": "data-queue-send-now=pr_4bf5119b",
         "helpId": "queue.send-now",
         "consequential": true,
         "disabled": false,
@@ -3439,7 +3456,7 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-queue-send-now": "pr_3eb33669",
+          "data-queue-send-now": "pr_4bf5119b",
           "data-help-id": "queue.send-now",
           "data-help-hooked": "queue.send-now"
         },
@@ -3478,7 +3495,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "Delete",
         "role": "button",
-        "action": "data-queue-delete=pr_3eb33669",
+        "action": "data-queue-delete=pr_4bf5119b",
         "helpId": "queue.delete",
         "consequential": true,
         "disabled": false,
@@ -3494,7 +3511,7 @@
         "className": "btn small danger",
         "href": null,
         "dataAttributes": {
-          "data-queue-delete": "pr_3eb33669",
+          "data-queue-delete": "pr_4bf5119b",
           "data-help-id": "queue.delete",
           "data-help-hooked": "queue.delete"
         },
@@ -3860,7 +3877,7 @@
         "surfaceId": "view:code",
         "label": "Progress",
         "role": "button",
-        "action": "data-open-progress=pr_3eb33669",
+        "action": "data-open-progress=pr_4bf5119b",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -3876,7 +3893,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_3eb33669",
+          "data-open-progress": "pr_4bf5119b",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -3935,7 +3952,7 @@
         "surfaceId": "view:code-changes",
         "label": "Progress & evidence",
         "role": "button",
-        "action": "data-open-progress=pr_3eb33669",
+        "action": "data-open-progress=pr_4bf5119b",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -3951,7 +3968,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_3eb33669",
+          "data-open-progress": "pr_4bf5119b",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -4408,7 +4425,7 @@
         "surfaceId": "view:goals",
         "label": "Open goal",
         "role": "button",
-        "action": "data-goal-open=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-open=goal_98f3e1024b2de851d0",
         "helpId": "ui.goal.overview",
         "consequential": false,
         "disabled": false,
@@ -4424,7 +4441,7 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-goal-open": "goal_39efb3b0e8b7b210b8",
+          "data-goal-open": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.overview"
         },
         "consequentialSignals": []
@@ -4433,7 +4450,7 @@
         "surfaceId": "view:goals",
         "label": "Progress & proof",
         "role": "button",
-        "action": "data-goal-progress=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-progress=goal_98f3e1024b2de851d0",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -4449,7 +4466,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-progress": "goal_39efb3b0e8b7b210b8",
+          "data-goal-progress": "goal_98f3e1024b2de851d0",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -4458,7 +4475,7 @@
         "surfaceId": "view:goals",
         "label": "History",
         "role": "button",
-        "action": "data-goal-history=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-history=goal_98f3e1024b2de851d0",
         "helpId": "ui.goal.history",
         "consequential": false,
         "disabled": false,
@@ -4474,7 +4491,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_39efb3b0e8b7b210b8",
+          "data-goal-history": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.history"
         },
         "consequentialSignals": []
@@ -4483,7 +4500,7 @@
         "surfaceId": "view:goals",
         "label": "Archive…",
         "role": "button",
-        "action": "data-goal-archive=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-archive=goal_98f3e1024b2de851d0",
         "helpId": "ui.goals.archive",
         "consequential": true,
         "disabled": false,
@@ -4499,7 +4516,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-archive": "goal_39efb3b0e8b7b210b8",
+          "data-goal-archive": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goals.archive",
           "data-help-hooked": "x:ui.goals.archive"
         },
@@ -4539,7 +4556,7 @@
         "surfaceId": "view:goals",
         "label": "Edit",
         "role": "button",
-        "action": "data-goal-edit=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-edit=goal_98f3e1024b2de851d0",
         "helpId": "ui.goal.edit",
         "consequential": false,
         "disabled": false,
@@ -4555,7 +4572,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-edit": "goal_39efb3b0e8b7b210b8",
+          "data-goal-edit": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.edit"
         },
         "consequentialSignals": []
@@ -4589,7 +4606,7 @@
         "surfaceId": "view:queue",
         "label": "Progress & evidence",
         "role": "button",
-        "action": "data-open-progress=pr_3eb33669",
+        "action": "data-open-progress=pr_4bf5119b",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -4605,7 +4622,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_3eb33669",
+          "data-open-progress": "pr_4bf5119b",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -4913,7 +4930,7 @@
         "surfaceId": "view:backlog",
         "label": "Select W303 synthetic queued prompt",
         "role": "checkbox",
-        "action": "data-select-prompt=pr_3eb33669",
+        "action": "data-select-prompt=pr_4bf5119b",
         "helpId": "ui.surface.backlog",
         "consequential": false,
         "disabled": false,
@@ -4929,7 +4946,7 @@
         "className": "backlog-check",
         "href": null,
         "dataAttributes": {
-          "data-select-prompt": "pr_3eb33669",
+          "data-select-prompt": "pr_4bf5119b",
           "data-help-id": "ui.surface.backlog"
         },
         "consequentialSignals": []
@@ -4938,7 +4955,7 @@
         "surfaceId": "view:backlog",
         "label": "Open chat",
         "role": "button",
-        "action": "data-open-conversation=conv_cffca874-678",
+        "action": "data-open-conversation=conv_ce0a0141-4e4",
         "helpId": "chat.send",
         "consequential": false,
         "disabled": false,
@@ -4954,7 +4971,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-conversation": "conv_cffca874-678",
+          "data-open-conversation": "conv_ce0a0141-4e4",
           "data-help-id": "chat.send"
         },
         "consequentialSignals": []
@@ -4963,7 +4980,7 @@
         "surfaceId": "view:backlog",
         "label": "Move to backlog",
         "role": "combobox",
-        "action": "data-move-prompt=pr_3eb33669",
+        "action": "data-move-prompt=pr_4bf5119b",
         "helpId": "ui.surface.backlog",
         "consequential": false,
         "disabled": false,
@@ -4979,7 +4996,7 @@
         "className": "plain-select",
         "href": null,
         "dataAttributes": {
-          "data-move-prompt": "pr_3eb33669",
+          "data-move-prompt": "pr_4bf5119b",
           "data-help-id": "ui.surface.backlog"
         },
         "consequentialSignals": []
@@ -4988,7 +5005,7 @@
         "surfaceId": "view:backlog",
         "label": "Priority",
         "role": "combobox",
-        "action": "data-priority-prompt=pr_3eb33669",
+        "action": "data-priority-prompt=pr_4bf5119b",
         "helpId": "ui.surface.backlog",
         "consequential": false,
         "disabled": false,
@@ -5004,7 +5021,7 @@
         "className": "plain-select",
         "href": null,
         "dataAttributes": {
-          "data-priority-prompt": "pr_3eb33669",
+          "data-priority-prompt": "pr_4bf5119b",
           "data-help-id": "ui.surface.backlog"
         },
         "consequentialSignals": []
@@ -10362,7 +10379,7 @@
       },
       {
         "surfaceId": "view:plugins:health",
-        "label": "Available 4",
+        "label": "Available 3",
         "role": "button",
         "action": "data-plugin-health-action=set-state",
         "helpId": "diagnostics.check",
@@ -10544,7 +10561,7 @@
       },
       {
         "surfaceId": "view:plugins:health",
-        "label": "Unavailable 3",
+        "label": "Unavailable 4",
         "role": "button",
         "action": "data-plugin-health-action=set-state",
         "helpId": "diagnostics.check",
@@ -14381,6 +14398,1099 @@
         "consequentialSignals": []
       },
       {
+        "surfaceId": "view:remote",
+        "label": "http://100.x.y.z:3100",
+        "role": "textbox",
+        "action": "id=v3-relay-base",
+        "helpId": null,
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": null,
+        "helpHookVia": null,
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "input",
+        "elementId": "v3-relay-base",
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "input",
+        "href": null,
+        "dataAttributes": {},
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Permission profile",
+        "role": "combobox",
+        "action": "id=v3-pair-profile",
+        "helpId": null,
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": null,
+        "helpHookVia": null,
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "select",
+        "elementId": "v3-pair-profile",
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "select",
+        "href": null,
+        "dataAttributes": {},
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Save relay address",
+        "role": "button",
+        "action": "id=v3-save-relay",
+        "helpId": null,
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": null,
+        "helpHookVia": null,
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": "v3-save-relay",
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "btn",
+        "href": null,
+        "dataAttributes": {},
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "New pairing code",
+        "role": "button",
+        "action": "id=v3-new-pairing",
+        "helpId": null,
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": null,
+        "helpHookVia": null,
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": "v3-new-pairing",
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "btn primary",
+        "href": null,
+        "dataAttributes": {},
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Open Lantern Meadows",
+        "role": "link",
+        "action": "data-help-id=ui.surface.game",
+        "helpId": "ui.surface.game",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "a",
+        "elementId": null,
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "btn small",
+        "href": "/game/",
+        "dataAttributes": {
+          "data-help-id": "ui.surface.game"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Revoke all remote sessions",
+        "role": "button",
+        "action": "data-help-id=remote.revoke-all-sessions",
+        "helpId": "remote.revoke-all-sessions",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": "v3-revoke-all-sessions",
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "btn small danger",
+        "href": null,
+        "dataAttributes": {
+          "data-help-id": "remote.revoke-all-sessions",
+          "data-help-hooked": "x:remote.revoke-all-sessions"
+        },
+        "consequentialSignals": [
+          "class:danger",
+          "id",
+          "label"
+        ]
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Revoke all remote sessions",
+        "role": "button",
+        "action": "data-help-trigger=remote.revoke-all-sessions",
+        "helpId": "remote.revoke-all-sessions",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Revoke all remote sessions",
+        "title": "Help: Revoke all remote sessions",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "remote.revoke-all-sessions",
+          "data-help-id": "remote.revoke-all-sessions"
+        },
+        "consequentialSignals": [
+          "label"
+        ]
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Device Power & Recovery",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.panel",
+        "helpId": "power-recovery.panel",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Device Power & Recovery",
+        "title": "Help: Device Power & Recovery",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.panel",
+          "data-help-id": "power-recovery.panel"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Refresh",
+        "role": "button",
+        "action": "data-power-recovery-refresh=1",
+        "helpId": "power-recovery.readiness",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "btn small",
+        "href": null,
+        "dataAttributes": {
+          "data-power-recovery-refresh": "1",
+          "data-help-id": "power-recovery.readiness",
+          "data-help-hooked": "x:power-recovery.readiness"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness",
+        "helpId": "power-recovery.readiness",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness",
+          "data-help-id": "power-recovery.readiness"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness",
+        "helpId": "power-recovery.readiness",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness",
+          "data-help-id": "power-recovery.readiness"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.architecture",
+        "helpId": "power-recovery.readiness.architecture",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.architecture",
+          "data-help-id": "power-recovery.readiness.architecture"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.os_security",
+        "helpId": "power-recovery.readiness.os_security",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.os_security",
+          "data-help-id": "power-recovery.readiness.os_security"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.agents",
+        "helpId": "power-recovery.readiness.agents",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.agents",
+          "data-help-id": "power-recovery.readiness.agents"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.tools",
+        "helpId": "power-recovery.readiness.tools",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.tools",
+          "data-help-id": "power-recovery.readiness.tools"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.battery_health",
+        "helpId": "power-recovery.readiness.battery_health",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.battery_health",
+          "data-help-id": "power-recovery.readiness.battery_health"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.ac_power",
+        "helpId": "power-recovery.readiness.ac_power",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.ac_power",
+          "data-help-id": "power-recovery.readiness.ac_power"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.thermal_resource",
+        "helpId": "power-recovery.readiness.thermal_resource",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.thermal_resource",
+          "data-help-id": "power-recovery.readiness.thermal_resource"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.network_adapter",
+        "helpId": "power-recovery.readiness.network_adapter",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.network_adapter",
+          "data-help-id": "power-recovery.readiness.network_adapter"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.wake_settings",
+        "helpId": "power-recovery.readiness.wake_settings",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.wake_settings",
+          "data-help-id": "power-recovery.readiness.wake_settings"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.lid",
+        "helpId": "power-recovery.readiness.lid",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.lid",
+          "data-help-id": "power-recovery.readiness.lid"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.login_filevault",
+        "helpId": "power-recovery.readiness.login_filevault",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.login_filevault",
+          "data-help-id": "power-recovery.readiness.login_filevault"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.independent_relay",
+        "helpId": "power-recovery.readiness.independent_relay",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power readiness (read-only)",
+        "title": "Help: Power readiness (read-only)",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.readiness.independent_relay",
+          "data-help-id": "power-recovery.readiness.independent_relay"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capabilities",
+        "helpId": "power-recovery.capabilities",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capabilities",
+          "data-help-id": "power-recovery.capabilities"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.wake",
+        "helpId": "power-recovery.capability.wake",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.wake",
+          "data-help-id": "power-recovery.capability.wake"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.ac_restore",
+        "helpId": "power-recovery.capability.ac_restore",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.ac_restore",
+          "data-help-id": "power-recovery.capability.ac_restore"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.keep_awake",
+        "helpId": "power-recovery.capability.keep_awake",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.keep_awake",
+          "data-help-id": "power-recovery.capability.keep_awake"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.lock",
+        "helpId": "power-recovery.capability.lock",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.lock",
+          "data-help-id": "power-recovery.capability.lock"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.sleep",
+        "helpId": "power-recovery.capability.sleep",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.sleep",
+          "data-help-id": "power-recovery.capability.sleep"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.restart",
+        "helpId": "power-recovery.capability.restart",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.restart",
+          "data-help-id": "power-recovery.capability.restart"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.shutdown",
+        "helpId": "power-recovery.capability.shutdown",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.shutdown",
+          "data-help-id": "power-recovery.capability.shutdown"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.diagnostics",
+        "helpId": "power-recovery.capability.diagnostics",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.diagnostics",
+          "data-help-id": "power-recovery.capability.diagnostics"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.workload_transfer",
+        "helpId": "power-recovery.capability.workload_transfer",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Capability-gated power commands",
+        "title": "Help: Capability-gated power commands",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.capability.workload_transfer",
+          "data-help-id": "power-recovery.capability.workload_transfer"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.states",
+        "helpId": "power-recovery.states",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power states: seven honest states",
+        "title": "Help: Power states: seven honest states",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.states",
+          "data-help-id": "power-recovery.states"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.state.unreachable",
+        "helpId": "power-recovery.state.unreachable",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power states: seven honest states",
+        "title": "Help: Power states: seven honest states",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.state.unreachable",
+          "data-help-id": "power-recovery.state.unreachable"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.states",
+        "helpId": "power-recovery.states",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Power states: seven honest states",
+        "title": "Help: Power states: seven honest states",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.states",
+          "data-help-id": "power-recovery.states"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Trusted LAN relay, Wake-on-LAN and boot limits",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.relay",
+        "helpId": "power-recovery.relay",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Trusted LAN relay, Wake-on-LAN and boot limits",
+        "title": "Help: Trusted LAN relay, Wake-on-LAN and boot limits",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.relay",
+          "data-help-id": "power-recovery.relay"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix",
+        "helpId": "power-recovery.matrix",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "title": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.matrix",
+          "data-help-id": "power-recovery.matrix"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix.intel",
+        "helpId": "power-recovery.matrix.intel",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "title": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.matrix.intel",
+          "data-help-id": "power-recovery.matrix.intel"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix",
+        "helpId": "power-recovery.matrix",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "title": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.matrix",
+          "data-help-id": "power-recovery.matrix"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix",
+        "helpId": "power-recovery.matrix",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "title": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.matrix",
+          "data-help-id": "power-recovery.matrix"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix",
+        "helpId": "power-recovery.matrix",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "title": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.matrix",
+          "data-help-id": "power-recovery.matrix"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix",
+        "helpId": "power-recovery.matrix",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "title": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "power-recovery.matrix",
+          "data-help-id": "power-recovery.matrix"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Limits",
+        "role": "disclosure-summary",
+        "action": "data-help-id=power-recovery.panel",
+        "helpId": "power-recovery.panel",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "summary",
+        "elementId": null,
+        "ariaLabel": null,
+        "title": null,
+        "name": null,
+        "className": "",
+        "href": null,
+        "dataAttributes": {
+          "data-help-id": "power-recovery.panel"
+        },
+        "consequentialSignals": []
+      },
+      {
         "surfaceId": "settings:nav",
         "label": "Search settings",
         "role": "searchbox",
@@ -15395,7 +16505,7 @@
         "href": null,
         "dataAttributes": {
           "data-auth-action": "migration-rollback",
-          "data-migration-claim": "claim_6f78df20443ea01f"
+          "data-migration-claim": "claim_e996ef6317088f70"
         },
         "consequentialSignals": [
           "class:danger"
@@ -16873,7 +17983,7 @@
         "tag": "button",
         "elementId": null,
         "ariaLabel": null,
-        "title": "w_b32021daf4fbda4d",
+        "title": "w_9e5a030d04843987",
         "name": null,
         "className": "btn small",
         "href": null,
@@ -24953,7 +26063,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "verifying",
-          "data-goal-id": "goal_39efb3b0e8b7b210b8",
+          "data-goal-id": "goal_98f3e1024b2de851d0",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -24979,7 +26089,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "waiting",
-          "data-goal-id": "goal_39efb3b0e8b7b210b8",
+          "data-goal-id": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.transition"
         },
         "consequentialSignals": []
@@ -25005,7 +26115,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "blocked",
-          "data-goal-id": "goal_39efb3b0e8b7b210b8",
+          "data-goal-id": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.transition"
         },
         "consequentialSignals": []
@@ -25031,7 +26141,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "needs_action",
-          "data-goal-id": "goal_39efb3b0e8b7b210b8",
+          "data-goal-id": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.transition"
         },
         "consequentialSignals": []
@@ -25057,7 +26167,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "cancelled",
-          "data-goal-id": "goal_39efb3b0e8b7b210b8",
+          "data-goal-id": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.transition"
         },
         "consequentialSignals": [
@@ -25069,7 +26179,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Pause goal",
         "role": "button",
-        "action": "data-goal-pause=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-pause=goal_98f3e1024b2de851d0",
         "helpId": "goals.pause",
         "consequential": true,
         "disabled": false,
@@ -25085,7 +26195,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-pause": "goal_39efb3b0e8b7b210b8",
+          "data-goal-pause": "goal_98f3e1024b2de851d0",
           "data-help-id": "goals.pause",
           "data-help-hooked": "x:goals.pause"
         },
@@ -25125,7 +26235,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Archive goal…",
         "role": "button",
-        "action": "data-goal-archive=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-archive=goal_98f3e1024b2de851d0",
         "helpId": "ui.goals.archive",
         "consequential": true,
         "disabled": false,
@@ -25141,7 +26251,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-archive": "goal_39efb3b0e8b7b210b8",
+          "data-goal-archive": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goals.archive",
           "data-help-hooked": "x:ui.goals.archive"
         },
@@ -25181,7 +26291,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Edit goal",
         "role": "button",
-        "action": "data-goal-edit=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-edit=goal_98f3e1024b2de851d0",
         "helpId": "ui.goal.edit",
         "consequential": false,
         "disabled": false,
@@ -25197,7 +26307,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-edit": "goal_39efb3b0e8b7b210b8",
+          "data-goal-edit": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.edit"
         },
         "consequentialSignals": []
@@ -25206,7 +26316,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "View progress & proof",
         "role": "button",
-        "action": "data-goal-progress=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-progress=goal_98f3e1024b2de851d0",
         "helpId": "goal.verify",
         "consequential": false,
         "disabled": false,
@@ -25222,7 +26332,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-progress": "goal_39efb3b0e8b7b210b8",
+          "data-goal-progress": "goal_98f3e1024b2de851d0",
           "data-help-id": "goal.verify"
         },
         "consequentialSignals": []
@@ -25231,7 +26341,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "History & revisions",
         "role": "button",
-        "action": "data-goal-history=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-history=goal_98f3e1024b2de851d0",
         "helpId": "ui.goal.history",
         "consequential": false,
         "disabled": false,
@@ -25247,7 +26357,7 @@
         "className": "btn ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_39efb3b0e8b7b210b8",
+          "data-goal-history": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.history"
         },
         "consequentialSignals": []
@@ -25256,7 +26366,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Use for next prompt",
         "role": "button",
-        "action": "data-goal-use=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-use=goal_98f3e1024b2de851d0",
         "helpId": "goals.activate",
         "consequential": false,
         "disabled": false,
@@ -25272,7 +26382,7 @@
         "className": "btn ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-use": "goal_39efb3b0e8b7b210b8",
+          "data-goal-use": "goal_98f3e1024b2de851d0",
           "data-help-id": "goals.activate"
         },
         "consequentialSignals": []
@@ -25281,7 +26391,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Delete goal",
         "role": "button",
-        "action": "data-goal-delete=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-delete=goal_98f3e1024b2de851d0",
         "helpId": "goals.delete",
         "consequential": true,
         "disabled": false,
@@ -25297,7 +26407,7 @@
         "className": "btn danger",
         "href": null,
         "dataAttributes": {
-          "data-goal-delete": "goal_39efb3b0e8b7b210b8",
+          "data-goal-delete": "goal_98f3e1024b2de851d0",
           "data-help-id": "goals.delete",
           "data-help-hooked": "x:goals.delete"
         },
@@ -25360,7 +26470,7 @@
       },
       {
         "surfaceId": "dialog:goal-history",
-        "label": "Revision 1 current Dec 23, 06:07 PM · Initial revision",
+        "label": "Revision 1 current Dec 23, 07:10 PM · Initial revision",
         "role": "disclosure-summary",
         "action": "data-help-id=ui.goal.history",
         "helpId": "ui.goal.history",
@@ -25458,7 +26568,7 @@
         "surfaceId": "dialog:goal-progress",
         "label": "History & revisions",
         "role": "button",
-        "action": "data-goal-history=goal_39efb3b0e8b7b210b8",
+        "action": "data-goal-history=goal_98f3e1024b2de851d0",
         "helpId": "ui.goal.history",
         "consequential": false,
         "disabled": false,
@@ -25474,7 +26584,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_39efb3b0e8b7b210b8",
+          "data-goal-history": "goal_98f3e1024b2de851d0",
           "data-help-id": "ui.goal.history"
         },
         "consequentialSignals": []
@@ -26535,7 +27645,7 @@
         "surfaceId": "inline:queue-edit",
         "label": "Save",
         "role": "button",
-        "action": "data-queue-edit-save=pr_3eb33669",
+        "action": "data-queue-edit-save=pr_4bf5119b",
         "helpId": "queue.edit",
         "consequential": false,
         "disabled": false,
@@ -26551,7 +27661,7 @@
         "className": "btn small primary",
         "href": null,
         "dataAttributes": {
-          "data-queue-edit-save": "pr_3eb33669",
+          "data-queue-edit-save": "pr_4bf5119b",
           "data-help-id": "queue.edit"
         },
         "consequentialSignals": []
@@ -27068,7 +28178,7 @@
     ]
   },
   "helpUi": {
-    "dataHelpIdControls": 957,
+    "dataHelpIdControls": 997,
     "ariaDescribedByControls": 18,
     "ariaDescribedByHelpControls": 0,
     "dataHelpIdElementsInFinalDom": 443,
@@ -27504,6 +28614,222 @@
         "label": "Help: Plugin grants",
         "role": "button",
         "action": "data-help-trigger=settings.plugins.grant"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Revoke all remote sessions",
+        "role": "button",
+        "action": "data-help-trigger=remote.revoke-all-sessions"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Device Power & Recovery",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.panel"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.architecture"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.os_security"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.agents"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.tools"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.battery_health"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.ac_power"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.thermal_resource"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.network_adapter"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.wake_settings"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.lid"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.login_filevault"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.independent_relay"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capabilities"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.wake"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.ac_restore"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.keep_awake"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.lock"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.sleep"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.restart"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.shutdown"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.diagnostics"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.workload_transfer"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.states"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.state.unreachable"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.states"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Trusted LAN relay, Wake-on-LAN and boot limits",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.relay"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix.intel"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
       },
       {
         "surfaceId": "settings:account",
@@ -28276,6 +29602,222 @@
         "action": "data-help-trigger=settings.plugins.grant"
       },
       {
+        "surfaceId": "view:remote",
+        "label": "Help: Revoke all remote sessions",
+        "role": "button",
+        "action": "data-help-trigger=remote.revoke-all-sessions"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Device Power & Recovery",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.panel"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.architecture"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.os_security"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.agents"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.tools"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.battery_health"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.ac_power"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.thermal_resource"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.network_adapter"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.wake_settings"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.lid"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.login_filevault"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power readiness (read-only)",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.readiness.independent_relay"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capabilities"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.wake"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.ac_restore"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.keep_awake"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.lock"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.sleep"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.restart"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.shutdown"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.diagnostics"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Capability-gated power commands",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.capability.workload_transfer"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.states"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.state.unreachable"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Power states: seven honest states",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.states"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Trusted LAN relay, Wake-on-LAN and boot limits",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.relay"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix.intel"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
+        "surfaceId": "view:remote",
+        "label": "Help: Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "role": "button",
+        "action": "data-help-trigger=power-recovery.matrix"
+      },
+      {
         "surfaceId": "settings:account",
         "label": "Help: Account, sessions and sign-out",
         "role": "button",
@@ -28718,27 +30260,27 @@
     ],
     "helpCenterNavigation": true,
     "helpCenterNameSourceOccurrences": 42,
-    "questionMarkTriggerCount": 128,
+    "questionMarkTriggerCount": 164,
     "noHelpCenterNavigationCurrently": false,
     "noQuestionMarkHelpTriggerCurrently": false
   },
   "negativeControl": {
     "description": "live negative control: clone one real currently-unhooked record and add a synthetic data-help-id (count must rise by exactly one); then hook all",
     "baseline": {
-      "total": 995,
-      "withHelpHook": 957,
-      "missingHelpHooks": 38,
+      "total": 1039,
+      "withHelpHook": 997,
+      "missingHelpHooks": 42,
       "status": "RED"
     },
     "oneSyntheticHook": {
-      "total": 995,
-      "withHelpHook": 958,
-      "missingHelpHooks": 37,
+      "total": 1039,
+      "withHelpHook": 998,
+      "missingHelpHooks": 41,
       "status": "RED"
     },
     "allSyntheticHooks": {
-      "total": 995,
-      "withHelpHook": 995,
+      "total": 1039,
+      "withHelpHook": 1039,
       "missingHelpHooks": 0,
       "status": "GREEN"
     },
@@ -28750,6 +30292,7 @@
     "ownerPrincipalPlatformRole": "org_owner",
     "ownerSessionCookieHttpOnly": true,
     "syntheticFixtureSeeded": true,
+    "powerRecoverySurfaceVisited": true,
     "discoveredModeViewSurfaces": [
       "view:code-files",
       "view:code-changes",
@@ -28786,7 +30329,8 @@
       "view:plugins:installed",
       "view:automations",
       "view:knowledge",
-      "view:artifacts"
+      "view:artifacts",
+      "view:remote"
     ],
     "shellSurfaceIds": [
       "sidebar",
@@ -28881,13 +30425,13 @@
     "seededGoalStateAfterDialogInventory": "active",
     "seededPromptStatusAfterDialogInventory": "queued",
     "inventoryNonEmpty": true,
-    "visibleControlCount": 995,
+    "visibleControlCount": 1039,
     "renderedDisabledControlCount": 20,
-    "renderedConsequentialControlCount": 177,
-    "questionMarkHelpTriggerCount": 128,
+    "renderedConsequentialControlCount": 179,
+    "questionMarkHelpTriggerCount": 164,
     "helpCenterNavigationCandidateCount": 3,
     "dataHelpIdElementsInFinalDom": 443,
-    "finalUrl": "http://127.0.0.1:<port>/v3?workspaceId=w_b32021daf4fbda4d&experience=chat&view=settings&projectId=prj_w303_synthetic_help_inventory",
+    "finalUrl": "http://127.0.0.1:<port>/v3?workspaceId=w_9e5a030d04843987&experience=chat&view=settings&projectId=prj_w303_synthetic_help_inventory",
     "pageErrorCount": 0,
     "consoleErrorCount": 2,
     "expectedOfflineUpdate503Count": 2,
@@ -28939,15 +30483,17 @@
     "SW-596 refresh: re-run at base 941e30e5 with v1.4.2 helpIds wired for the unified Workspace tree (workspace.tree, .smart-views, .archive, .restore, .move), rich responses (rich.response, .tables, .copy, .columns, .bidi; emitted by @shall/shall-render only when a response has output), shipped Steer (chat.steer/chat.steer.disabled) and isolated restore (existing backup.restore metadata). Rich-response controls are not in this inventory (the synthetic fixture has no completed assistant output in the chat surface); they are covered by the opt-in scroll/rich tests and the new v10-help-hooks-scroll test. Account security has no dedicated helpId/article in v1.4.2 and is deliberately not wired. No screenshots were regenerated in this refresh.",
     "SW-614 refresh: re-run at base 3d6c355d with the Help source v1.4.3 / pure contextual registry sync. The owner Settings → Account security card (not a settings-nav destination, so missed by the earlier nav-keyed loop) and its enabled confirmation dialogs (grant consent, revoke, delete) are now scraped; each keeps its data-help-id and sibling ? trigger. `withdrawConsent` starts honestly disabled until consent is granted, so its dialog is NOT opened in this fresh read-only fixture (the disabled control itself is counted and hooked). No dialog was confirmed; no account-security state changed. Screenshots were not regenerated for the committed evidence (the run set no screenshot dir).",
     "The signed-out/local \"Help & connection diagnostics\" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.",
+    "SW-627 refresh: re-run after the Help v1.4.4 pure-registry sync (all 101 embedded helpIds incl. the 39 PWR-10 ids) and the Device Power & Recovery contextual hook specs. The routed owner-only remote view (direct URL; the simple-mode sidebar hides it) is now enumerated as view:remote. It adds 43 rendered controls incl. the PWR panel: panel/refresh, 12 readiness rows, 9 capability rows, 7 state badge triggers (only the current state is rendered), relay, matrix + Intel row and the Limits disclosure; 37 rendered remote-view records carry a PWR helpId and 35 PWR ? triggers render (triggers are counted as controls too). The four pre-existing legacy remote-view controls (relay address, permission profile, Save relay address, New pairing code) remain unhooked; no PWR action exists or was clicked, and the panel made its single on-open GET. The plugin discovery fixture (Git/Ollama health) varies by 2 controls across runs; committed counts are from this run. No screenshots were regenerated.",
     "Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls."
   ],
   "gaps": {
     "baselineStatus": "RED",
     "baselineRed": true,
-    "missingHelpHooks": 38,
+    "missingHelpHooks": 42,
     "missingHelpHookSurfaceIds": [
       "sidebar",
       "shell:header",
+      "view:remote",
       "settings:nav",
       "settings:account",
       "settings:experience-mode",

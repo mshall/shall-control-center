@@ -751,7 +751,7 @@
         "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
         "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
         "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
-        "apps/local-runtime/src/app.js": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
+        "apps/local-runtime/src/app.js": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51"
       }
     }
   },
@@ -978,7 +978,8 @@
       {
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
+        "after": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+        "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       }
     ],
     "unchangedSourceDigestCount": 4,
@@ -987,6 +988,15 @@
     "countsChanged": false,
     "verdictChanged": false,
     "sourceEdits": 0,
-    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md"
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
+    "reconciledByW627": {
+      "by": "w627-pwr-live-help-pins",
+      "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+      "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+      "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+      "baseCommit": "5f847405",
+      "reason": "Re-pinned the current W617 app.js base digest after w620 changed app.js to 1003917 bytes at the same 16284 lines; 64 evaluations, findings, counts and verdict unchanged.",
+      "after": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51"
+    }
   }
 }

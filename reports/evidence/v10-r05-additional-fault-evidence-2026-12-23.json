@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 106179,
-      "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
+      "bytes": 106247,
+      "sha256": "ad66e5aac6b9b55e3edf00d62143a95ca8f1e75e1862613721efcd54335f5624"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1003465,
-      "sha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
+      "bytes": 1003917,
+      "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1504,8 +1504,8 @@
           "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
         },
         "after": {
-          "bytes": 106179,
-          "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
+          "bytes": 106247,
+          "sha256": "ad66e5aac6b9b55e3edf00d62143a95ca8f1e75e1862613721efcd54335f5624"
         }
       },
       {
@@ -1515,10 +1515,38 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1003465,
-          "sha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
+          "bytes": 1003917,
+          "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51"
         }
       }
-    ]
+    ],
+    "reconciledByW627": {
+      "by": "w627-pwr-live-help-pins",
+      "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+      "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+      "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+      "baseCommit": "5f847405",
+      "reason": "w627 current-validation pin reconciliation after w620/w621/w625/w626: app.js grew 1003465→1003917 bytes (same 16284 lines); tests/evidence changed for the current pins. The existing current (W617) refresh block was re-pinned in place; W601 and earlier blocks, sealed plan/report digests, counts and fail verdicts are unchanged.",
+      "preservedHistoricalAfterAtW617": [
+        {
+          "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "priorAfterAtW617": {
+            "bytes": 106179,
+            "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
+          }
+        },
+        {
+          "path": "apps/local-runtime/src/app.js",
+          "priorAfterAtW617": {
+            "bytes": 1003465,
+            "sha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
+          }
+        }
+      ],
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js"
+      ]
+    }
   }
 }

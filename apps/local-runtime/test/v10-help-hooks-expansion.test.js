@@ -322,8 +322,8 @@ test('V10 H04/H08 expansion — re-run inventory evidence records the honest bef
   assert.equal(after.counts.ok, false);
   assert.ok(after.counts.totalControls > baseline.totalControls, 'new contextual ? triggers add rendered controls (total grows)');
   assert.ok(after.helpUi.questionMarkTriggerCount > baseline.questionMarkHelpTriggers, `contextual triggers grew from ${baseline.questionMarkHelpTriggers} to ${after.helpUi.questionMarkTriggerCount}`);
-  assert.equal(after.worker, 'w614-help-live-embeds');
-  assert.equal(after.task, 'SW-614 / H01-H08 / R02 / H04 / H08');
+  assert.equal(after.worker, 'w627-pwr-live-help-pins');
+  assert.equal(after.task, 'SW-627 / PWR-10 / H08 / H04 / current-validation');
   assert.equal(after.timeline.treeId, 'tree-5b69afa374319480');
   // No false/unknown helpId in the rendered inventory (including help.center openers).
   const items = after.inventory.items;

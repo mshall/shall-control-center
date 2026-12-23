@@ -252,5 +252,41 @@
       "No independent review: reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark 262 unreviewed. No full npm test / Keychain / SecureStore / credentials test was run."
     ]
   },
-  "reviewed": false
+  "reviewed": false,
+  "pinRefreshW627": {
+    "by": "w627-pwr-live-help-pins",
+    "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+    "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+    "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+    "baseCommit": "5f847405",
+    "asOf": "2026-12-23",
+    "reason": "The w621 metadata-only snapshot is superseded by w620 route/panel + SW-627 live embed sync (62→101 pure helpIds) and PWR contextual hooks. Historical domHooks/limits fields are preserved; this block carries the current actual hashes and wiring.",
+    "domHooksWired": true,
+    "embeddedHelpIds": 101,
+    "pwrHelpIds": 39,
+    "pwrHookSpecs": 60,
+    "pwrTriggerSpecs": 37,
+    "pwrDistinctHelpIds": 36,
+    "v3Client": {
+      "sha256": "915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f",
+      "bytes": 2823579,
+      "lines": 33223
+    },
+    "appJs": {
+      "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+      "bytes": 1003917,
+      "lines": 16284
+    },
+    "helpSource": {
+      "sha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
+      "version": "1.4.4",
+      "bytes": 601828,
+      "semanticHash": "12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27"
+    },
+    "helpContentEdited": false,
+    "reviewed": false,
+    "criticalSafetyArticles": 18,
+    "independentReview": "0/18",
+    "coverageGate": "RED"
+  }
 }
