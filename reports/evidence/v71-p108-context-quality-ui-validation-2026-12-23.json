@@ -1,0 +1,765 @@
+{
+  "kind": "v71-p108-context-quality-ui-validation",
+  "task": "SW-469/P1-08/H05",
+  "status": "INDEPENDENT_AUDIT — real Chromium + temp runtime + loopback IdP + real requirement; not a certification",
+  "branch": "swarm/v71-p108-context-quality-ui-validation",
+  "baseCommit": "25413db8c6b7c12309c0b7ef49a54181be4e720f",
+  "startedAt": "2026-12-23T05:57:00.893Z",
+  "finishedAt": "2026-12-23T05:57:25.380Z",
+  "ok": true,
+  "envGated": true,
+  "browser": "161.0.8219.4",
+  "underTest": {
+    "v3ClientSha256": "8a7bdce113af4d8feed24a53aaa02e975156286dc9580917081180d1ae0ad638",
+    "v3StyleSha256": "22d08c964a6b31ec65f1ac7bb76503a1b6ccffc70802f86c7ad4dabf7f5afc51",
+    "contextQualityRouteSha256": "2e6d17ffebe71359e7bbb4629b8389acb02a26e97369028f0a352e262ef2e989",
+    "w457UiTestSha256": "ec25757d88d710742f3f026ff70ad47033f0c84f89a3f40b094285834775fb1d",
+    "thisValidationTestSha256": "e2cb1b4047cc2a2a83a7cf1a14af10b606067b50db0141d54d9e03e425b72050"
+  },
+  "runtime": {
+    "mode": "temp in-memory SQLite through all migrations + fresh temp dataDir + dynamic loopback port + loopback test IdP",
+    "port": 49915
+  },
+  "route": {
+    "path": "/api/v1/v7/context/quality",
+    "method": "GET"
+  },
+  "checks": {
+    "seed": {
+      "projectId": "p_16fae196",
+      "promptId": "pr_939f7139",
+      "entryIds": [
+        "ctx-outdated",
+        "ctx-missing-topic",
+        "ctx-r1-memory"
+      ],
+      "promptRequirementRows": 1,
+      "promptRequirementObservedByServerReader": 1,
+      "requirementTopic": "R1",
+      "correctionReasons": [
+        "edit:missing_topic:ctx-missing-topic",
+        "review:review_overdue:ctx-outdated"
+      ]
+    },
+    "realRoute": {
+      "ownerGet": 200,
+      "schema": "shall.contextQualityRoute.response.v1",
+      "assessedAt": "2026-12-23T00:00:00.000Z",
+      "entries": 3,
+      "assessedEntries": 3,
+      "issueCounts": {
+        "outdated": 1,
+        "expired": 0,
+        "missingEvidence": 0,
+        "superseded": 0,
+        "lowTrust": 0,
+        "missingTrust": 0,
+        "stale": 1,
+        "unknownDates": 0,
+        "contradictoryEntries": 0,
+        "contradictionGroups": 0,
+        "exactDuplicateGroups": 0,
+        "nearDuplicateGroups": 0,
+        "crossScopeDuplicateGroups": 0,
+        "coverageGaps": 1,
+        "corrections": 2
+      },
+      "corrections": 2,
+      "correctionRoutes": 2,
+      "limitations": 7,
+      "digestVerified": true,
+      "currentRequirements": 0,
+      "requirementProvenanceTotal": 0,
+      "realPromptRequirementExists": true,
+      "requirementOverrideContradictionAssessed": false,
+      "correctionsRequiredOwnerAction": true,
+      "routesAutoApplyFalse": true
+    },
+    "authMatrix": {
+      "ownerGet": 200,
+      "nonOwnerGet": 403,
+      "signedOutGet": 401,
+      "ownerPost": 405,
+      "allow": "GET"
+    },
+    "requestInputRefused": {
+      "queryAccepted": true,
+      "reportEqual": true,
+      "attackerValuesEchoed": false
+    },
+    "onDemandBeforeClick": {
+      "section": true,
+      "view": false,
+      "empty": true,
+      "button": true,
+      "buttonLabel": "Check Context Quality",
+      "text": "Context Quality\n\nPersisted ContextManager state — GET /api/v1/v7/context/quality. Read-only report, mapping provenance, pure correction route hints and limitations. Reading it never applies a correction.\n\nCheck Context Quality\nnot checked yet\nContext Quality not checked yet.\nNot checked yet. Choose Check Context Quality to read persisted ContextManager state. This check is read-only: it never applies a correction.\n\nOwner-only and read-only. The request is a single GET with no query string, body, path, clock or requirement input, and this page never sends a correction or apply request.",
+      "cqRequestsBeforeClick": 0,
+      "pollStatusRequestsObserved": 1,
+      "pollTicksObserved": 1,
+      "afterPoll": {
+        "view": false,
+        "empty": true,
+        "buttonLabel": "Check Context Quality"
+      }
+    },
+    "ownerUi": {
+      "assessedAt": "2026-12-23T00:00:00.000Z",
+      "digestVerified": "true",
+      "issueCountRows": 15,
+      "issueCounts": [
+        {
+          "key": "outdated",
+          "value": "1",
+          "label": "Outdated entries"
+        },
+        {
+          "key": "expired",
+          "value": "0",
+          "label": "Expired entries"
+        },
+        {
+          "key": "missingEvidence",
+          "value": "0",
+          "label": "Missing evidence"
+        },
+        {
+          "key": "superseded",
+          "value": "0",
+          "label": "Superseded entries"
+        },
+        {
+          "key": "lowTrust",
+          "value": "0",
+          "label": "Low-trust entries"
+        },
+        {
+          "key": "missingTrust",
+          "value": "0",
+          "label": "Missing trust"
+        },
+        {
+          "key": "stale",
+          "value": "1",
+          "label": "Stale entries"
+        },
+        {
+          "key": "unknownDates",
+          "value": "0",
+          "label": "Unknown dates"
+        },
+        {
+          "key": "contradictoryEntries",
+          "value": "0",
+          "label": "Contradictory entries"
+        },
+        {
+          "key": "contradictionGroups",
+          "value": "0",
+          "label": "Contradiction groups"
+        },
+        {
+          "key": "exactDuplicateGroups",
+          "value": "0",
+          "label": "Exact duplicate groups"
+        },
+        {
+          "key": "nearDuplicateGroups",
+          "value": "0",
+          "label": "Near duplicate groups"
+        },
+        {
+          "key": "crossScopeDuplicateGroups",
+          "value": "0",
+          "label": "Cross-scope duplicate groups"
+        },
+        {
+          "key": "coverageGaps",
+          "value": "1",
+          "label": "Coverage gaps"
+        },
+        {
+          "key": "corrections",
+          "value": "2",
+          "label": "Owner correction suggestions"
+        }
+      ],
+      "correctionCount": 2,
+      "routeCount": 2,
+      "limitationCount": 7,
+      "provenancePresent": true,
+      "provenanceEntries": 3,
+      "honesty": "Read-only · persisted-state only. This report assesses persisted ContextManager state and never applies corrections or changes memory. This route supplies no current prompt requirements, retrieval metadata or coverage — currentRequirements is not observed (reported 0; provenance.requirements.total 0). Requirement-override contradictions are therefore not assessed. Token estimates stay unknown where no estimate is stored; 0 is not a provider token count.",
+      "kpiRequirements": "Current prompt requirements observed\n0\ncurrentRequirements is not observed by this route · ignored 0 · provenance.requirements.total 0",
+      "kpiEntries": "Context entries assessed\n3 of 3\nexcluded: deleted 0 · revoked 0 · proposed 0 · excluded 0",
+      "kpiTokens": "Token impact (approximation only)\n0\nmode unknown · unknown 3 · not a provider token count",
+      "kpiRetrieval": "Retrievals observed\n0\nreturned refs 0 · ignored refs 0 — the reader supplies no retrieval metadata",
+      "kpiCorrections": "Owner correction suggestions\n2\nRead-only suggestions; none applied (autoApply false). issueCounts.corrections: 2",
+      "viewButtons": 0,
+      "viewLinks": 0,
+      "viewForms": 0,
+      "viewInputs": 0,
+      "viewRoleButtons": 0,
+      "viewContentEditable": 0,
+      "viewTabindex": 0,
+      "viewClickAttrs": 0,
+      "viewDetails": 15,
+      "viewSummary": 15,
+      "activeIdAfterLoad": "v3-v7-context-quality-refresh",
+      "ariaDescribedBy": "v3-v7-context-quality-note",
+      "liveRole": "status",
+      "liveAria": "polite",
+      "liveText": "Context Quality report loaded.",
+      "noteLength": 172,
+      "duplicatesWithinSection": [],
+      "unresolvedAriaRefs": [],
+      "headings": [
+        {
+          "tag": "H4",
+          "id": "v3-v7-context-quality-title",
+          "text": "Context Quality"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-cq-issues-title",
+          "text": "Report findings — 2 correction suggestion(s)"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-cq-corrections-title",
+          "text": "Owner correction suggestions — 2"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-cq-routes-title",
+          "text": "Correction route hints — 2"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-cq-provenance-title",
+          "text": "Mapping provenance"
+        },
+        {
+          "tag": "H5",
+          "id": "v3-v7-cq-limitations-title",
+          "text": "Route limitations — 7"
+        }
+      ],
+      "elementCount": 285
+    },
+    "contrast": {
+      "light": {
+        "theme": "light",
+        "direction": "ltr",
+        "checked": 206,
+        "controls": {
+          "whiteOnWhite": 1,
+          "blackOnWhite": 21
+        },
+        "minRatio": 5.02,
+        "min": {
+          "text": "Context entries assessed",
+          "ratio": 5.02,
+          "need": 4.5,
+          "fontSize": 12,
+          "fontWeight": 400,
+          "color": "rgb(107, 96, 85)",
+          "background": "rgb(238, 232, 221)"
+        },
+        "violations": [],
+        "violationCount": 0
+      },
+      "dark": {
+        "theme": "dark",
+        "direction": "ltr",
+        "checked": 206,
+        "controls": {
+          "whiteOnWhite": 1,
+          "blackOnWhite": 21
+        },
+        "minRatio": 6.4,
+        "min": {
+          "text": "Context entries assessed",
+          "ratio": 6.4,
+          "need": 4.5,
+          "fontSize": 12,
+          "fontWeight": 400,
+          "color": "rgb(181, 167, 150)",
+          "background": "rgb(42, 38, 32)"
+        },
+        "violations": [],
+        "violationCount": 0
+      }
+    },
+    "contrastDarkColors": {
+      "lightColors": {
+        "color": "rgb(41, 35, 28)",
+        "pageBg": "rgb(245, 241, 233)"
+      },
+      "darkColors": {
+        "color": "rgb(241, 233, 220)",
+        "pageBg": "rgb(23, 21, 18)",
+        "theme": "dark"
+      }
+    },
+    "responsive": {
+      "rtl": {
+        "dir": "rtl",
+        "rootDirection": "rtl",
+        "overflow": false,
+        "docScrollWidth": 1440,
+        "innerWidth": 1440,
+        "cqScrollWidth": 694,
+        "cqClientWidth": 694,
+        "minLeft": 109
+      },
+      "lightColors": {
+        "color": "rgb(41, 35, 28)",
+        "pageBg": "rgb(245, 241, 233)"
+      },
+      "darkColors": {
+        "color": "rgb(241, 233, 220)",
+        "pageBg": "rgb(23, 21, 18)",
+        "theme": "dark"
+      },
+      "mobile": {
+        "overflow": false,
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "cqScrollWidth": 332,
+        "cqClientWidth": 332,
+        "maxRight": 361,
+        "buttonHeight": 40,
+        "buttonWidth": 332,
+        "kpiColumns": 2,
+        "hiddenOverflow": "visible"
+      },
+      "mobileContrast": {
+        "theme": "light",
+        "direction": "ltr",
+        "checked": 206,
+        "controls": {
+          "whiteOnWhite": 1,
+          "blackOnWhite": 21
+        },
+        "minRatio": 5.02,
+        "min": {
+          "text": "Context entries assessed",
+          "ratio": 5.02,
+          "need": 4.5,
+          "fontSize": 12,
+          "fontWeight": 400,
+          "color": "rgb(107, 96, 85)",
+          "background": "rgb(238, 232, 221)"
+        },
+        "violations": [],
+        "violationCount": 0
+      },
+      "narrow": {
+        "innerWidth": 320,
+        "docScrollWidth": 320,
+        "overflow": false,
+        "maxRight": 291,
+        "buttonHeight": 40,
+        "kpiColumns": 1
+      }
+    },
+    "a11y": {
+      "accessibleSnapshot": "- region \"Context Quality\":\n  - heading \"Context Quality\" [level=4]\n  - paragraph: Persisted ContextManager state — GET /api/v1/v7/context/quality. Read-only report, mapping provenance, pure correction route hints and limitations. Reading it never applies a correction.\n  - button \"Refresh Context Quality\"\n  - text: \"Last checked by this page: Dec 23, 09:57 AM\"\n  - status: Context Quality report loaded.\n  - text: Context entries assessed\n  - strong: 3 of 3\n  - text: \"excluded: deleted 0 · revoked 0 · proposed 0 · excluded 0 Owner correction suggestions\"\n  - strong: \"2\"\n  - text: \"Read-only suggestions; none applied (autoApply false). issueCounts.corrections: 2 Current prompt requirements observed\"\n  - strong: \"0\"\n  - text: currentRequirements is not observed by this route · ignored 0 · provenance.requirements.total 0 Persisted state digest\n  - strong: Verified\n  - text: revision 3 · saved 2026-12-23T00:00:00.000Z Assessed at (server clock)\n  - strong:\n    - time: 2026-12-23T00:00:00.000Z\n  - text: Dec 23, 04:00 AM local Token impact (approximation only)\n  - strong: \"0\"\n  - text: mode\n  - code: unknown\n  - text: · unknown 3 · not a provider token count Retrievals observed\n  - strong: \"0\"\n  - text: returned refs 0 · ignored refs 0 — the reader supplies no retrieval metadata Review policy\n  - strong: 90 d review · 90 d stale\n  - text: \"low trust: untrusted, low\"\n  - paragraph:\n    - strong: Read-only · persisted-state only.\n    - text: This report assesses persisted ContextManager state and never applies corrections or changes memory. This route supplies no current prompt requirements, retrieval metadata or coverage —\n    - strong: currentRequirements is not observed\n    - text: (reported 0; provenance.requirements.total 0). Requirement-override contradictions are therefore not assessed. Token estimates stay unknown where no estimate is stored; 0 is not a provider token count.\n  - region \"Report findings — 2 correction suggestion(s)\":\n    - heading \"Report findings — 2 correction suggestion(s)\" [level=5]\n    - list:\n      - listitem:\n        - text: Outdated entries\n        - strong: \"1\"\n      - listitem:\n        - text: Expired entries\n        - strong: \"0\"\n      - listitem:\n        - text: Missing evidence\n        - strong: \"0\"\n      - listitem:\n        - text: Superseded entries\n        - strong: \"0\"\n      - listitem:\n        - text: Low-trust entries\n        - strong: \"0\"\n      - listitem:\n        - text: Missing trust\n        - strong: \"0\"\n      - listitem:\n        - text: Stale entries\n        - strong: \"1\"\n      - listitem:\n        - text: Unknown dates\n        - strong: \"0\"\n      - listitem:\n        - text: Contradictory entries\n        - strong: \"0\"\n      - listitem:\n        - text: Contradiction groups\n        - strong: \"0\"\n      - listitem:\n        - text: Exact duplicate groups\n        - strong: \"0\"\n      - listitem:\n        - text: Near duplicate groups\n        - strong: \"0\"\n      - listitem:\n        - text: Cross-scope duplicate groups\n        - strong: \"0\"\n      - listitem:\n        - text: Coverage gaps\n        - strong: \"1\"\n      - listitem:\n        - text: Owner correction suggestions\n        - strong: \"2\"\n    - group: Outdated entries — 1\n    - group: Expired entries — 0\n    - group: Missing evidence — 0\n    - group: Superseded entries — 0\n    - group: Stale / low-trust entries — 1\n    - group: Unknown dates — 0\n    - group: Contradictions — 0\n    - group: Duplicate groups — 0\n    - group: Coverage gaps — 1\n    - group: Excluded entries — 0\n    - group: Audit trail (read-only) — 3\n    - text: \"Report digest:\"\n    - code: sha256:2cb3004c0ccae855412be26135a61c2c5552a98916477488751d11f0a810e6eb\n  - region \"Owner correction suggestions — 2\":\n    - heading \"Owner correction suggestions — 2\" [level=5]\n    - paragraph: Pure descriptors from the server (requiresOwnerAction true, autoApply false, applied false). Nothing is applied, approved, edited, pinned, revoked, expired, deleted or rebuilt from this page.\n    - article:\n      - strong: edit\n      - code: corr-000001\n      - text: suggestion only\n      - code: ctx-missing-topic\n      - text: · reason\n      - code: missing_topic\n      - text: \"· requiresOwnerAction: true · autoApply: false · applied: false proposed payload (not sent):\"\n      - code: \"{\\\"suggestedFields\\\":[\\\"topic\\\"]}\"\n    - article:\n      - strong: review\n      - code: corr-000002\n      - text: suggestion only\n      - code: ctx-outdated\n      - text: · reason\n      - code: review_overdue\n      - text: \"· requiresOwnerAction: true · autoApply: false · applied: false proposed payload (not sent):\"\n      - code: \"{\\\"reviewedAt\\\":\\\"2026-12-23T00:00:00.000Z\\\",\\\"reviewIntervalDays\\\":30}\"\n  - region \"Correction route hints — 2\":\n    - heading \"Correction route hints — 2\" [level=5]\n    - paragraph: Read-only descriptors copied from the server. This page renders them as text and never sends them. If you decide to act, use the existing context API routes yourself.\n    - article:\n      - strong: edit\n      - code: corr-000001\n      - text: partial hint — check before use\n      - code: POST\n      - code: /api/v1/v7/context/entries/ctx-missing-topic/edit\n      - text: entry\n      - code: ctx-missing-topic\n      - text: · reason\n      - code: missing_topic\n      - text: \"· requiresOwnerAction: true · autoApply: false supported: true · complete: false · needsOwnerValues: true Suggested fields:\"\n      - code: topic\n      - text: \"needsOwnerValues: true — you must supply the values in a separate owner action.\"\n      - group: Hint detail (not sent by this page)\n    - article:\n      - strong: review\n      - code: corr-000002\n      - text: partial hint — check before use\n      - code: POST\n      - code: /api/v1/v7/context/entries/ctx-outdated/review\n      - text: entry\n      - code: ctx-outdated\n      - text: · reason\n      - code: review_overdue\n      - text: \"· requiresOwnerAction: true · autoApply: false supported: true · complete: false · needsOwnerValues: false Unmapped fields:\"\n      - code: reviewedAt\n      - group: Hint detail (not sent by this page)\n  - region \"Mapping provenance\":\n    - heading \"Mapping provenance\" [level=5]\n    - term: State schema\n    - definition:\n      - code: shall.contextManager.state.v1\n    - term: State revision\n    - definition: 3 · index generation 0\n    - term: Saved at\n    - definition: 2026-12-23T00:00:00.000Z\n    - term: State digest\n    - definition:\n      - text: digest verified\n      - code: 68d8da4f1dde385339c91cb6f15d53f29fe0f5d0ab644520af0aa390eb94ce25\n    - term: Entries mapped\n    - definition: \"total 3 · mapped 3 · excluded: deleted 0, revoked 0, proposed 0, excluded 0\"\n    - term: Content hashes\n    - definition: stored 0 · derived 3 · unknown 0\n    - term: Token estimates\n    - definition:\n      - text: mode\n      - code: unknown\n      - text: · stored 0 · estimate 0 · unknown 3\n    - term: Requirements mapped\n    - definition: total 0 — current prompt requirements are not observed by this reader\n    - term: Retrievals mapped\n    - definition: total 0 · native 0 · prompt-context metadata adapted 0\n    - group: Mapping notes — 6\n    - group: Per-entry mapping provenance — 3\n  - region \"Route limitations — 7\":\n    - heading \"Route limitations — 7\" [level=5]\n    - list:\n      - listitem: \"Read-only: this route assesses persisted ContextManager state and never applies corrections, approves, edits, pins, revokes, expires, deletes or rebuilds anything.\"\n      - listitem: Correction routes are pure descriptors (requiresOwnerAction true, autoApply false). The owner must explicitly call the existing context API routes; this route performs no HTTP request.\n      - listitem: Only observations supplied by the injected server-side reader are assessed. Request-supplied current requirements, retrieval metadata, coverage, workspace, owner, actor and path fields are ignored.\n      - listitem: The report uses metadata and adapter-derived SHA-256 content hashes; raw context title, content, excerpt and tag text is never copied into the response.\n      - listitem: Token estimates, when present, are labelled approximations and never provider token counts. Missing estimates stay unknown (the core may total them as 0).\n      - listitem: \"The persisted state digest is an unkeyed SHA-256 integrity check: it detects accidental corruption or a state change relative to the stored digest, not a writer who can rewrite both state and digest.\"\n      - listitem: A read is one read-only load with no snapshot lock; a concurrent writer may change persisted state before the next request.\n  - paragraph:\n    - strong: \"Honesty:\"\n    - text: 0 token values are unknown estimates, not a measured saving. A verified state digest only means the persisted state matches its stored unkeyed SHA-256 digest; it is not a signature and does not prove who wrote it.\n  - paragraph: Owner-only and read-only. The request is a single GET with no query string, body, path, clock or requirement input, and this page never sends a correction or apply request.",
+      "accessibleSnapshotLines": 185,
+      "summaryKeyboardToggle": true,
+      "activeId": "v3-v7-context-quality-refresh",
+      "focusVisible": true,
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "2px",
+      "button": {
+        "height": 40,
+        "width": 172
+      },
+      "summaryCount": 15,
+      "minSummaryHeight": 28,
+      "minSummaryWidth": 672,
+      "sectionRole": "v3-v7-context-quality-title",
+      "sectionLabelledById": "Context Quality",
+      "buttonType": "button",
+      "buttonAriaDisabled": null,
+      "summaryBefore": false
+    },
+    "negativeControls": {
+      "actionControlDetector": {
+        "before": {
+          "buttons": 0,
+          "links": 0,
+          "forms": 0,
+          "tabbable": 0,
+          "total": 0
+        },
+        "withInjected": {
+          "buttons": 1,
+          "links": 0,
+          "forms": 0,
+          "tabbable": 0,
+          "total": 1
+        },
+        "after": {
+          "buttons": 0,
+          "links": 0,
+          "forms": 0,
+          "tabbable": 0,
+          "total": 0
+        }
+      }
+    },
+    "failClosed503": {
+      "real": true,
+      "emulated": false,
+      "how": "real temp-runtime state row digest tampered (v7.context.state.v1), real GET /api/v1/v7/context/quality -> 503 state_corrupt, state restored afterward",
+      "status": 503,
+      "body": {
+        "error": "context quality is unavailable: persisted context state failed validation",
+        "code": "context_quality_route/state_corrupt"
+      },
+      "failedClosed": {
+        "view": false,
+        "error": true,
+        "hasAlert": true,
+        "errorKind": "unavailable",
+        "errorStatus": "503",
+        "errorText": "V7 runtime unavailable. Context Quality is unavailable (503 · context_quality_route/state_corrupt). context quality is unavailable: persisted context state failed validation",
+        "staleText": [],
+        "staleDigest": false,
+        "buttonLabel": "Check Context Quality",
+        "text": "Context Quality\n\nPersisted ContextManager state — GET /api/v1/v7/context/quality. Read-only report, mapping provenance, pure correction route hints and limitations. Reading it never applies a correction.\n\nCheck Context Quality\nnot loaded — last check failed\nContext Quality check failed.\nV7 runtime unavailable. Context Quality is unavailable (503 · context_quality_route/state_corrupt). context quality is unavailable: persisted context state failed validation\n\nOwner-only and read-only. The request",
+        "activeId": "v3-v7-context-quality-refresh"
+      },
+      "stateNotRepaired": true,
+      "recovered": {
+        "view": true,
+        "error": false,
+        "assessedAt": "2026-12-23T00:00:00.000Z",
+        "activeId": "v3-v7-context-quality-refresh",
+        "hasOutdated": true
+      }
+    },
+    "forgedPayloads": {
+      "count": 9,
+      "emulated": true,
+      "variants": [
+        {
+          "id": "top-level-autoApply-true",
+          "why": "top-level autoApply forged true",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        },
+        {
+          "id": "report-autoApply-true",
+          "why": "report.autoApply forged true",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        },
+        {
+          "id": "report-readOnly-false",
+          "why": "report.readOnly forged false",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        },
+        {
+          "id": "correction-applied-true",
+          "why": "a correction claims applied:true",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        },
+        {
+          "id": "correction-autoApply-true",
+          "why": "a correction claims autoApply:true",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        },
+        {
+          "id": "correction-requiresOwnerAction-false",
+          "why": "a correction claims requiresOwnerAction:false",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        },
+        {
+          "id": "correctionRoute-autoApply-true",
+          "why": "a correction route hint claims autoApply:true",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        },
+        {
+          "id": "correctionRoutes-truncated",
+          "why": "route hints are no longer one-to-one with corrections",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        },
+        {
+          "id": "report-schema-wrong",
+          "why": "report schema is not the v1 schema",
+          "emulatedStatus": 200,
+          "rejected": true,
+          "errorKind": "invalid",
+          "errorStatus": "200",
+          "errorText": "Unexpected runtime response. Context Quality returned an unexpected payload; it is treated as unavailable.",
+          "forgedMarkerPainted": false,
+          "staleReportRemoved": true,
+          "buttonLabel": "Check Context Quality",
+          "activeId": "v3-v7-context-quality-refresh"
+        }
+      ],
+      "finalRecovered": {
+        "view": true,
+        "error": false,
+        "hasOutdated": true,
+        "activeId": "v3-v7-context-quality-refresh"
+      },
+      "forgedFulfilledCount": 9
+    },
+    "contextRequests": [
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:49915/api/v1/v7/context/quality",
+        "method": "GET",
+        "resourceType": "fetch",
+        "postData": null
+      }
+    ],
+    "network": {
+      "allowedOrigins": [
+        "http://127.0.0.1:49915",
+        "http://127.0.0.1:49917"
+      ],
+      "httpRequestCount": 96,
+      "originCounts": {
+        "http://127.0.0.1:49915": 95,
+        "http://127.0.0.1:49917": 1
+      },
+      "externalRequests": 0,
+      "baselineUpdates503": 1,
+      "inducedCq503": 1,
+      "originFilterNegativeControl": "https://example.invalid/negative-control ruled external",
+      "allowedConsoleErrorText": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    "nonOwnerBrowser": {
+      "blocked": true,
+      "blockedText": "Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+      "cqSection": false,
+      "cqButton": false,
+      "cqView": false,
+      "cqDomAny": false,
+      "bodyMentionsCqPath": false,
+      "bodyHasSentinel": false,
+      "bodyHasEntryId": false,
+      "cqRequests": 0,
+      "externalRequests": 0,
+      "pageErrors": 0,
+      "consoleErrorCount": 1,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ]
+    }
+  },
+  "emulatedResponses": [
+    {
+      "kind": "forged-200-payloads",
+      "how": "Playwright page.route.fulfill of a 200 JSON body derived from the real payload with one dishonest field",
+      "why": "prove the UI refuses forged autoApply/applied/readOnly/schema shapes in a real browser without mutating source",
+      "variants": [
+        "top-level-autoApply-true",
+        "report-autoApply-true",
+        "report-readOnly-false",
+        "correction-applied-true",
+        "correction-autoApply-true",
+        "correction-requiresOwnerAction-false",
+        "correctionRoute-autoApply-true",
+        "correctionRoutes-truncated",
+        "report-schema-wrong"
+      ]
+    }
+  ],
+  "screenshots": [
+    "v71-p108-context-quality-ui-validation-idle.png",
+    "v71-p108-context-quality-ui-validation-report-light.png",
+    "v71-p108-context-quality-ui-validation-report-dark.png",
+    "v71-p108-context-quality-ui-validation-report-rtl.png",
+    "v71-p108-context-quality-ui-validation-report-mobile-390.png",
+    "v71-p108-context-quality-ui-validation-state-corrupt-503.png"
+  ],
+  "findings": [
+    {
+      "id": "W469-O1",
+      "severity": "Low",
+      "status": "OPEN_OBSERVATION",
+      "kind": "wording / at-a-glance honesty",
+      "area": "apps/local-runtime/src/v3-client.js v7CqViewHtml requirements KPI",
+      "title": "The requirements KPI label reads \"Current prompt requirements observed\" above a bold 0 although the route does not observe current requirements",
+      "detail": "With a real prompt requirement persisted (promptCurrentRequirements returns 1 for R1), the route reports currentRequirements: [] and provenance.requirements.total: 0. The same KPI's muted subtext and the honesty paragraph say \"currentRequirements is not observed by this route\" and \"Requirement-override contradictions are therefore not assessed\", so the honesty contract holds, but the prominent label/value pair can still be read as a verified zero. A label such as \"Current prompt requirements observed by this route\" with value \"not observed\" would remove the ambiguity. No functional, auth, read-only or fail-closed defect; no source was changed by this audit.",
+      "recommendation": "Rename the KPI label/value in a future source slice; keep the existing honesty sentence.",
+      "evidence": "checks.realRoute.currentRequirements=0; checks.realRoute.requirementProvenanceTotal=0; checks.seed.promptRequirementObservedByServerReader=1; checks.ownerUi.kpiRequirements; checks.ownerUi.honesty"
+    },
+    {
+      "id": "W469-O2",
+      "severity": "Info",
+      "status": "OPEN_OBSERVATION",
+      "kind": "RTL mixed-direction typography (layout-only proof)",
+      "area": "Settings -> V7 Controls -> Context Quality KPI text at dir=rtl",
+      "title": "RTL layout has no overflow, but mixed LTR numeric phrases show bidi reordering in the layout proof",
+      "detail": "At dir=rtl the CQ root computes direction rtl with no overflow at 1440. The same UI shows LTR-biased fragments such as the review-policy KPI and fraction text reordered (e.g. \"of 3 3\"). w457 and this audit both declare RTL a layout proof only, not an Arabic translation or bidi-copy audit. No change requested in this read-only slice.",
+      "recommendation": "Future localization pass: bidi-isolate LTR numeric spans when offering an RTL locale.",
+      "evidence": "checks.responsive.rtl; screenshots/v71-p108-context-quality-ui-validation-report-rtl.png"
+    }
+  ],
+  "limits": [
+    "Headless Chromium desktop 1440x900 + 390x844 + 320x720 viewport emulation; no physical phone, native WKWebView, screen-reader or Arabic translation certification is claimed.",
+    "Text contrast is a measured WCAG 2.x relative-luminance probe over rendered text in light and dark theme with all CQ details open (AA thresholds 4.5 normal / 3.0 large); it is not a complete accessibility audit.",
+    "The 503 fail-closed step is a REAL corrupt persisted-state response: the temp in-memory runtime state row digest is tampered, the real route answers 503 state_corrupt, and the untouched bytes are restored before recovery. No emulated 503 is used.",
+    "Forged 200 payloads are emulated with Playwright route.fulfill (labelled emulatedResponses) from the real payload with one dishonest field; the real route never emits them.",
+    "The report is persisted-state-only: a real prompt requirement exists and is observed by promptCurrentRequirements, but the wired route supplies no observations and the UI says currentRequirements is not observed.",
+    "Temp in-memory SQLite runtime plus temp dataDir and loopback test IdP only; no real owner data, provider, credential or external network was used.",
+    "The static audit checks the UI source shape; the live audit asserts runtime behaviour only for the scenario and viewports listed here."
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:49915/api/v1/updates/status",
+    "503 http://127.0.0.1:49915/api/v1/v7/context/quality"
+  ],
+  "requestFailures": [],
+  "externalRequests": [],
+  "allowedOrigins": [
+    "http://127.0.0.1:49915",
+    "http://127.0.0.1:49917"
+  ],
+  "verdict": "PASS_WITH_TWO_LOW_INFORMATIONAL_OBSERVATIONS — no functional, auth, read-only or fail-closed defect found"
+}
