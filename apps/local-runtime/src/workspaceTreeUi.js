@@ -22,7 +22,7 @@
 // keeps cycle / duplicate / archived / cross-scope rules identical to the
 // merged workspaceTree.js `planTreeMove` server contract.
 
-import { TREE_ALLOWED_PARENT_KINDS, WORKSPACE_TREE_MODES } from './workspaceTree.js';
+import { TREE_ALLOWED_PARENT_KINDS, WORKSPACE_TREE_MODES, compareTreeItems } from './workspaceTree.js';
 
 export const WORKSPACE_TREE_UI_VERSION = 2;
 export const WORKSPACE_TREE_PANE_ID = 'v3-workspace-tree';
@@ -87,6 +87,7 @@ export const TREE_DROP_REASON_KEYS = Object.freeze({
   'source-archived': 'wtDndReasonArchived',
   'invalid-parent-kind': 'wtDndReasonInvalidParent',
   'duplicate-target': 'wtDndReasonDuplicate',
+  'repo-project-mismatch': 'wtDndReasonRepoProject',
   'cross-scope-unsupported': 'wtDndReasonCrossUnsupported',
   'workspace-not-movable': 'wtDndReasonWorkspace',
   'source-missing': 'wtDndReasonGeneric',
@@ -226,16 +227,8 @@ export function treeDisplayChildren(model, node) {
     const child = index[key];
     if (child && child.parentId === node.key) list.push(child);
   }
-  list.sort(compareNodeOrder);
+  list.sort(compareTreeItems);
   return list;
-}
-
-function compareNodeOrder(a, b) {
-  const pa = Number.isFinite(a.position) ? a.position : 0;
-  const pb = Number.isFinite(b.position) ? b.position : 0;
-  if (pa !== pb) return pa - pb;
-  if (a.label !== b.label) return a.label < b.label ? -1 : 1;
-  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 }
 
 function treeNodeHtml(node, ctx) {
@@ -551,7 +544,7 @@ export function planTreeDrop(model, key, targetKey, ratio = 0.5) {
     const siblings = Object.keys(index)
       .map((k) => index[k])
       .filter((child) => child && child.parentId === targetParentId && child.key !== key)
-      .sort(compareNodeOrder);
+      .sort(compareTreeItems);
     const at = siblings.findIndex((child) => child.key === target.key);
     if (at < 0) return { ok: false, reason: 'target-missing' };
     targetIndex = position === 'before' ? at : at + 1;
@@ -560,6 +553,13 @@ export function planTreeDrop(model, key, targetKey, ratio = 0.5) {
   if (!parent) return { ok: false, reason: 'target-missing' };
   if (parent.archived) return { ok: false, reason: 'archived' };
   if (!allowed.includes(parent.kind)) return { ok: false, reason: 'invalid-parent-kind' };
+  // Repos have one canonical owner (repositories.project_id). A placement-only
+  // move under another project would nest the row under a project it does not
+  // belong to and route to the old project, so only the canonical project key
+  // is a valid destination.
+  if (node.kind === 'repo' && node.projectId && targetParentId !== `project:${node.projectId}`) {
+    return { ok: false, reason: 'repo-project-mismatch' };
+  }
   const duplicate = Object.keys(index)
     .map((k) => index[k])
     .find((child) => child && child.key !== key && child.parentId === targetParentId
@@ -596,6 +596,7 @@ export function treeMoveTargets(model, key) {
     if (candidate.key === key) continue;
     if (candidate.archived) continue;
     if (candidate.path && candidate.path.includes(key)) continue; // descendant/self → cycle
+    if (node.kind === 'repo' && node.projectId && candidate.key !== `project:${node.projectId}`) continue;
     if (candidate.workspaceId !== node.workspaceId) {
       // Only project + overlay folder cross a workspace boundary in this slice.
       if (node.kind !== 'project' && node.kind !== 'folder') continue;
