@@ -30,6 +30,9 @@
 // as well as counts, gaps, a negative control and the partial-coverage RED gate.
 // SW-330 re-run: real hooks from the in-app Help Center now count (>0) while the
 // classifier negative controls and the overall RED gate stay unchanged.
+// SW-338 expansion: per-control data-help-id hooks now cover the main surfaces;
+// the opt-in assertions were tightened (>=250 hooked, >=30 surfaces, >=50%) and
+// now also require per-row plugin actions to be hooked on the button itself.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -438,13 +441,13 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     schema: 'shall.evidence.v1',
     id: 'v10-h08-help-ui-inventory-2026-12-23',
     kind: 'v10-h08-help-ui-inventory',
-    workstream: 'V10 H08 rendered-UI help-hook inventory — post-wiring re-run after SW-330 in-app Help Center + contextual hooks',
-    task: 'SW-303 / H08 / H04',
-    worker: 'w330-help-ui-wire (re-run of w303 inventory)',
-    branch: 'swarm/v10-h01-h04-help-ui-wire',
-    baseCommit: 'a24925f',
-    worktree: '.worktrees/worker-330-help-ui-wire',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-303', 'H08', 'H04'] },
+    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-338 H04/H08 expansion re-run after the in-app Help Center + contextual hooks',
+    task: 'SW-338 / H04 / H08 (re-run of SW-303 inventory)',
+    worker: 'w338-help-hooks (re-run of w303 inventory)',
+    branch: 'swarm/v10-h08-help-hooks-expansion',
+    baseCommit: 'fe27ed5',
+    worktree: '.worktrees/worker-338-help-hooks',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-338', 'H04', 'H08'] },
     startedAt,
     finishedAt: null,
     ok: false,
@@ -1122,6 +1125,34 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     assert.equal(coverage.ok, false, 'overall help-hook gate is still RED (partial coverage)');
     assert.equal(coverage.status, 'RED');
     assert.ok(coverage.surfacesWithAnyHelpHook > 0, 'some rendered surfaces now have help hooks');
+    // SW-338 H04/H08 expansion: tighten the post-wiring floor (it was > 0).
+    // The mixed shape is deliberate: a per-control data-help-id map for the
+    // main surfaces and a contextual "?" only where the source entry is
+    // consequential. The overall gate stays RED because routine/low-risk
+    // controls remain intentionally unmapped.
+    assert.ok(coverage.withHelpHook >= 250, `SW-338 expansion: at least 250 rendered controls carry a real help hook (got ${coverage.withHelpHook}/${coverage.totalControls})`);
+    assert.ok(coverage.helpHookCoveragePercent >= 50, `SW-338 expansion: hook coverage is substantial (got ${coverage.helpHookCoveragePercent}%)`);
+    assert.ok(coverage.surfacesWithAnyHelpHook >= 30, `SW-338 expansion: at least 30 rendered surfaces have help hooks (got ${coverage.surfacesWithAnyHelpHook})`);
+    assert.ok(coverage.missingHelpHooks > 0 && coverage.status === 'RED', 'routine/low-risk controls stay intentionally unmapped — still not full coverage');
+    for (const requiredHelpId of [
+      'chat.send', 'chat.attach', 'ui.surface.backlog', 'goal.verify', 'goals.pause',
+      'surface.settings.plugins', 'settings.plugins.grant', 'diagnostics.check',
+      'schedules.create', 'artifact.share', 'settings.models.routing', 'ui.model.install',
+      'ui.mission.overview', 'ui.diagnostics.repairs',
+    ]) {
+      assert.ok(dataHelpIdMatches.some((item) => item.helpId === requiredHelpId), `SW-338 expansion: rendered hook for ${requiredHelpId}`);
+    }
+    // Per-action, not container-level: every rendered per-row plugin action that
+    // is not a filter carries its own data-help-id on the button itself.
+    const healthRowActions = inventoryItems.filter((item) => item.surfaceId === 'view:plugins:health'
+      && item.dataAttributes['data-plugin-health-action']
+      && item.dataAttributes['data-plugin-health-action'] !== 'set-state');
+    assert.ok(healthRowActions.length >= 100, `Plugin Health Center per-row action count (got ${healthRowActions.length})`);
+    assert.ok(healthRowActions.every((item) => item.helpHookVia === 'self' && item.helpId), 'every per-row Plugin Health action carries its own data-help-id');
+    const discoverActions = inventoryItems.filter((item) => item.surfaceId === 'view:plugins:discover'
+      && ['open', 'primary'].includes(item.dataAttributes['data-pd-action']));
+    assert.ok(discoverActions.length >= 70, `Plugin discover per-card action count (got ${discoverActions.length})`);
+    assert.ok(discoverActions.every((item) => item.helpHookVia === 'self' && item.helpId), 'every per-card Plugin discover open/primary action carries its own data-help-id');
     assert.ok(dataHelpIdMatches.length > 0);
     assert.ok(finalDomDataHelpIdCount > 0, 'rendered DOM contains data-help-id hooks');
     assert.ok(dataHelpIdOccurrences > 0, 'v3-client source contains data-help-id hooks');
@@ -1174,7 +1205,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       helpCenterNavigationExists: helpCenterNavMatches.length > 0,
       questionMarkHelpTriggerExists: helpTriggerMatches.length > 0,
       partialCoverage: coverage.withHelpHook > 0 && coverage.missingHelpHooks > 0,
-      statement: 'Post-wiring (SW-323/SW-330): the rendered UI now has Help Center navigation, contextual "?" triggers and a partial set of real data-help-id hooks. The overall gate stays RED because most controls are still intentionally unhooked. Negative controls below are unchanged.',
+      statement: 'Post-expansion (SW-338 / H04 / H08): the rendered UI now has Help Center navigation, expanded per-control data-help-id hooks across the main surfaces and contextual "?" triggers for consequential controls. The overall gate stays RED because routine/low-risk controls are still intentionally unhooked (see docs/implementation/workstreams/v10-h08-help-hooks-expansion.md). Negative controls below are unchanged.',
     };
 
     evidence.limits = [
@@ -1185,7 +1216,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       'consequential is a heuristic flag (side-effect verb in label/action/id or danger class), not a semantic proof of impact.',
       'The main surface set is DOM-discovered from the sidebar (all modes, mode views, work/tool entries) plus all DOM-discovered Settings nav destinations and the canonical registry. Links to views outside the sidebar (e.g. Missions, Reality) are not traversed as separate surfaces.',
       'Source scan is supporting evidence only (five runtime client files) and is not a substitute for the rendered inventory.',
-      'Post-wiring re-run: Help Center UI, ? triggers and partial data-help-id hooks exist (real counts above). The overall gate stays RED because most controls remain unhooked; this is not full H04/H08 coverage.',
+      'Post-expansion re-run (SW-338): Help Center UI, contextual ? triggers and an expanded per-control data-help-id map exist (real counts above). The overall gate stays RED because routine/low-risk controls remain unhooked; this is not full H04/H08 coverage.',
       'The signed-out/local "Help & connection diagnostics" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.',
       'Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls.',
     ];
