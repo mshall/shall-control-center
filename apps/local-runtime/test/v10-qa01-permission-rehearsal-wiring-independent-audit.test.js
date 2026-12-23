@@ -124,7 +124,9 @@ const S = Object.freeze({
 
 const REPORT_KEYS = [
   'schema', 'version', 'matrixSchema', 'planDigest', 'digest', 'reportVerified', 'evaluatedAt',
-  'verdict', 'ok', 'criticalFailure', 'scenarioCount', 'summary', 'failureCount',
+  'verdict', 'ok', 'criticalFailure', 'scenarioCount', 'catalogScenarios', 'coverageComplete',
+  'missingCatalogScenarioCount', 'unexpectedScenarioCount', 'duplicateScenarioCount',
+  'summary', 'failureCount',
   'failureCodes', 'pendingCount', 'pendingCodes', 'liveTests',
 ];
 const SUMMARY_KEYS = [
@@ -353,24 +355,53 @@ function assertNoLeak(value, label = 'response') {
   }
 }
 
-function expectedRehearsalStatusReason(verdict) {
+function expectedRehearsalStatusReason(verdict, coverageComplete = true) {
   if (verdict === 'fail') return ['permission_rehearsal_failed'];
   if (verdict === 'pending') return ['permission_rehearsal_pending'];
   if (verdict === 'blocked') return ['permission_rehearsal_blocked'];
-  if (verdict === 'pass') return [];
+  if (verdict === 'pass') return coverageComplete ? [] : ['permission_rehearsal_incomplete_coverage'];
   return ['permission_rehearsal_report_unverified'];
+}
+
+// Independently derive full sealed-catalog coverage from the pure report's
+// evaluated scenario ids (do not trust the wiring's own field).
+function expectedCoverage(pure) {
+  const ids = pure.scenarios.map((scenario) => scenario.scenarioId);
+  const catalogIds = new Set(PERMISSION_REHEARSAL_SCENARIO_IDS);
+  const seen = new Set();
+  let unexpectedScenarioCount = 0;
+  let duplicateScenarioCount = 0;
+  for (const id of ids) {
+    if (!catalogIds.has(id)) unexpectedScenarioCount += 1;
+    else if (seen.has(id)) duplicateScenarioCount += 1;
+    else seen.add(id);
+  }
+  const catalogScenarios = PERMISSION_REHEARSAL_SCENARIO_IDS.length;
+  return {
+    catalogScenarios,
+    scenarioCount: ids.length,
+    coverageComplete: ids.length === catalogScenarios
+      && seen.size === catalogScenarios
+      && unexpectedScenarioCount === 0
+      && duplicateScenarioCount === 0,
+    missingCatalogScenarioCount: catalogScenarios - seen.size,
+    unexpectedScenarioCount,
+    duplicateScenarioCount,
+  };
 }
 
 // Compare the wiring's compact report with an independent pure evaluation.
 function assertMatchesPure(ev, pure, label = 'pure projection') {
   const pr = ev.permissionRehearsal;
   const r = pr.report;
+  const coverage = expectedCoverage(pure);
+  const fullPass = pure.verdict === 'pass' && coverage.coverageComplete;
   assert.ok(r, `${label}: report exists`);
   assert.equal(pr.wired, true, `${label}: wired true`);
   assert.equal(pr.verdict, pure.verdict, `${label}: verdict`);
   assert.equal(pr.reportStatus, pure.verdict, `${label}: reportStatus`);
-  assert.equal(pr.status, pure.verdict === 'pass' ? 'pass' : 'blocked', `${label}: wrapper status`);
-  assert.deepEqual(pr.statusReasons, expectedRehearsalStatusReason(pure.verdict), `${label}: statusReasons`);
+  assert.equal(pr.status, fullPass ? 'pass' : 'blocked', `${label}: wrapper status`);
+  assert.deepEqual(pr.statusReasons, expectedRehearsalStatusReason(pure.verdict, coverage.coverageComplete), `${label}: statusReasons`);
   assert.equal(pr.corruptionReason, null, `${label}: corruptionReason`);
   assert.equal(pr.evaluationErrorCode, null, `${label}: evaluationErrorCode`);
 
@@ -387,6 +418,11 @@ function assertMatchesPure(ev, pure, label = 'pure projection') {
   assert.equal(r.ok, pure.ok, `${label}: ok`);
   assert.equal(r.criticalFailure, pure.criticalFailure, `${label}: criticalFailure`);
   assert.equal(r.scenarioCount, pure.scenarios.length, `${label}: scenarioCount`);
+  assert.equal(r.catalogScenarios, coverage.catalogScenarios, `${label}: catalogScenarios`);
+  assert.equal(r.coverageComplete, coverage.coverageComplete, `${label}: coverageComplete`);
+  assert.equal(r.missingCatalogScenarioCount, coverage.missingCatalogScenarioCount, `${label}: missingCatalogScenarioCount`);
+  assert.equal(r.unexpectedScenarioCount, coverage.unexpectedScenarioCount, `${label}: unexpectedScenarioCount`);
+  assert.equal(r.duplicateScenarioCount, coverage.duplicateScenarioCount, `${label}: duplicateScenarioCount`);
 
   assert.deepEqual(Object.keys(r.summary), SUMMARY_KEYS, `${label}: exact summary keys`);
   for (const key of SUMMARY_KEYS) assert.equal(r.summary[key], pure.summary[key], `${label}: summary.${key}`);
@@ -417,6 +453,12 @@ function assertMatchesPure(ev, pure, label = 'pure projection') {
   assert.equal(core.pendingCount, r.pendingCount, `${label}: core pendingCount`);
   assert.deepEqual(core.failureCodes, r.failureCodes, `${label}: core failureCodes`);
   assert.deepEqual(core.pendingCodes, r.pendingCodes, `${label}: core pendingCodes`);
+  assert.equal(core.catalogScenarios, coverage.catalogScenarios, `${label}: core catalogScenarios`);
+  assert.equal(core.scenarioCount, coverage.scenarioCount, `${label}: core scenarioCount`);
+  assert.equal(core.coverageComplete, coverage.coverageComplete, `${label}: core coverageComplete`);
+  assert.equal(core.missingCatalogScenarioCount, coverage.missingCatalogScenarioCount, `${label}: core missingCatalogScenarioCount`);
+  assert.equal(core.unexpectedScenarioCount, coverage.unexpectedScenarioCount, `${label}: core unexpectedScenarioCount`);
+  assert.equal(core.duplicateScenarioCount, coverage.duplicateScenarioCount, `${label}: core duplicateScenarioCount`);
   assert.equal(core.corruptionReason, null, `${label}: core corruptionReason`);
   assert.equal(core.evaluationErrorCode, null, `${label}: core evaluationErrorCode`);
 }
@@ -450,14 +492,20 @@ function assertRehearsalSection(ev, label = 'permissionRehearsal section') {
     assert.ok(pr.report && typeof pr.report === 'object', `${label}: wired report present`);
     assert.equal(pr.report.reportVerified, true, `${label}: wired report verified`);
     assert.equal(pr.reportStatus, pr.verdict, `${label}: wired verdict/reportStatus`);
-    assert.equal(pr.status, pr.verdict === 'pass' ? 'pass' : 'blocked', `${label}: wired status mapping`);
-    assert.deepEqual(pr.statusReasons, expectedRehearsalStatusReason(pr.verdict), `${label}: wired reasons`);
+    const coverageComplete = pr.report.coverageComplete === true;
+    assert.equal(pr.status, pr.verdict === 'pass' && coverageComplete ? 'pass' : 'blocked', `${label}: wired status mapping`);
+    assert.deepEqual(pr.statusReasons, expectedRehearsalStatusReason(pr.verdict, coverageComplete), `${label}: wired reasons`);
     assert.equal(pr.corruptionReason, null, `${label}: wired corruption null`);
     assert.equal(pr.evaluationErrorCode, null, `${label}: wired error code null`);
     assert.equal(pr.report.verdict, pr.verdict, `${label}: report verdict agrees`);
     assert.deepEqual(Object.keys(pr.report), REPORT_KEYS, `${label}: report keys`);
     assert.deepEqual(Object.keys(pr.report.summary), SUMMARY_KEYS, `${label}: summary keys`);
     assert.equal(pr.report.scenarioCount, pr.report.summary.total, `${label}: scenarioCount == total`);
+    assert.equal(pr.report.catalogScenarios, PERMISSION_REHEARSAL_SCENARIOS.length, `${label}: catalogScenarios`);
+    assert.equal(pr.report.coverageComplete, pr.report.scenarioCount === pr.report.catalogScenarios
+      && pr.report.missingCatalogScenarioCount === 0
+      && pr.report.unexpectedScenarioCount === 0
+      && pr.report.duplicateScenarioCount === 0, `${label}: coverageComplete agrees`);
   } else {
     assert.equal(pr.status, 'blocked', `${label}: unwired corrupt => blocked`);
     assert.equal(pr.report, null, `${label}: corrupt report null`);
@@ -1304,10 +1352,10 @@ test('W650 invented-pass and verdict-priority patterns: fail/pending/blocked alw
 });
 
 // ===========================================================================
-// T7 — FINDING F1: sealed subset plan yields status pass / satisfies the
-//      four-core gate while sizes.scenarios displays the full 68 catalog
+// T7 — FINDING F1 FIXED: a sealed subset plan is still evaluated honestly,
+//      but full sealed-catalog coverage is required for core/overall pass.
 // ===========================================================================
-test('W650 FINDING F1 (Low): a sealed one-scenario subset plan yields verdict pass and satisfies the four-core gate; limitations never say coverage is partial', () => {
+test('W650 FINDING F1 FIXED: a sealed one-scenario subset plan stays wired/evaluated but blocks on incomplete coverage and can never satisfy the four-core gate', () => {
   const { bundle } = subsetBundle();
   const pure = evaluatePermissionRehearsal(pureInputOf(bundle), { now: NOW });
   assert.equal(pure.verdict, 'pass');
@@ -1319,36 +1367,84 @@ test('W650 FINDING F1 (Low): a sealed one-scenario subset plan yields verdict pa
   assertMatchesPure(ev, pure, 'subset pass');
   const pr = ev.permissionRehearsal;
   assert.equal(pr.wired, true);
-  assert.equal(pr.status, 'pass');
+  assert.equal(pr.status, 'blocked');
+  assert.deepEqual(pr.statusReasons, ['permission_rehearsal_incomplete_coverage']);
+  assert.equal(pr.reportStatus, 'pass', 'the pure verdict stays honest');
+  assert.equal(pr.verdict, 'pass');
+  assert.equal(pr.report.verdict, 'pass');
+  assert.equal(pr.report.ok, true);
   assert.equal(pr.report.scenarioCount, 1);
+  assert.equal(pr.report.catalogScenarios, 68);
+  assert.equal(pr.report.coverageComplete, false);
+  assert.equal(pr.report.missingCatalogScenarioCount, 67);
+  assert.equal(pr.report.unexpectedScenarioCount, 0);
+  assert.equal(pr.report.duplicateScenarioCount, 0);
   assert.equal(pr.report.summary.total, 1);
   assert.equal(pr.report.summary.criticalTotal, 1);
   assert.equal(typeof pr.report.planDigest, 'string');
 
   const core = ev.cores.find((entry) => entry.id === 'permissionRehearsal');
-  assert.equal(core.status, 'pass');
+  assert.equal(core.status, 'blocked');
+  assert.deepEqual(core.statusReasons, ['permission_rehearsal_incomplete_coverage']);
   assert.equal(core.sizes.scenarios, PERMISSION_REHEARSAL_SCENARIOS.length, 'catalog size stays 68 beside a total of 1');
   assert.equal(core.counts.total, 1);
+  assert.equal(core.scenarioCount, 1);
+  assert.equal(core.catalogScenarios, 68);
+  assert.equal(core.coverageComplete, false);
 
-  // The exact rehearsal object returned by the reader satisfies the four-core
-  // overall gate when the other three cores are (hypothetically) pass.
+  // The exact rehearsal section returned by the reader blocks the four-core
+  // overall gate even when the other three cores are (hypothetically) pass.
   const aggregate = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
     owner: { status: 'pass', statusReasons: [] },
     dossier: { status: 'pass', statusReasons: [] },
-    rehearsal: { status: pr.status, statusReasons: pr.statusReasons },
+    rehearsal: pr,
   });
-  assert.equal(aggregate.status, 'pass');
-  assert.deepEqual(aggregate.statusReasons, []);
+  assert.equal(aggregate.status, 'blocked');
+  assert.ok(aggregate.statusReasons.includes('permission_rehearsal_incomplete_coverage'));
+  assert.notEqual(aggregate.status, 'pass');
 
-  // Honest-limits gap: neither the limitations nor the compact report say
-  // that this was a subset plan / partial catalog coverage.
+  // A caller that claims a pass status without coverage evidence is rejected
+  // fail-closed, not trusted.
+  const claimedPass = aggregateQualificationStatus({
+    lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
+    owner: { status: 'pass', statusReasons: [] },
+    dossier: { status: 'pass', statusReasons: [] },
+    rehearsal: { status: 'pass', statusReasons: [], verdict: 'pass' },
+  });
+  assert.equal(claimedPass.status, 'blocked');
+  assert.deepEqual(claimedPass.statusReasons, ['permission_rehearsal_incomplete_coverage']);
+
+  const partialClaim = aggregateQualificationStatus({
+    lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
+    owner: { status: 'pass', statusReasons: [] },
+    dossier: { status: 'pass', statusReasons: [] },
+    rehearsal: {
+      status: 'pass',
+      statusReasons: [],
+      verdict: 'pass',
+      report: { verdict: 'pass', scenarioCount: 1, catalogScenarios: 68, coverageComplete: false },
+    },
+  });
+  assert.equal(partialClaim.status, 'blocked');
+  assert.deepEqual(partialClaim.statusReasons, ['permission_rehearsal_incomplete_coverage']);
+
+  // The fix makes partial coverage explicit in limitations, gaps, provenance
+  // and the compact report.
   const limitationText = ev.limitations.join('\n');
-  assert.equal(/subset/i.test(limitationText), false, 'limitations do not disclose subset-plan pass semantics');
-  assert.equal(limitationText.includes(String(PERMISSION_REHEARSAL_SCENARIOS.length)), false, 'limitations do not state a full-catalog requirement');
-  assert.equal(JSON.stringify(pr.report).toLowerCase().includes('subset'), false);
-  assert.equal(Object.prototype.hasOwnProperty.call(pr.report, 'catalogScenarioCount'), false);
-  assert.equal(Object.prototype.hasOwnProperty.call(pr.report, 'fullCatalog'), false);
+  assert.ok(/subset/i.test(limitationText), 'limitations disclose subset-plan pass semantics');
+  assert.ok(limitationText.includes(String(PERMISSION_REHEARSAL_SCENARIOS.length)), 'limitations state the full-catalog requirement');
+  assert.ok(limitationText.includes('permission_rehearsal_incomplete_coverage'));
+  assert.ok(limitationText.includes('sizes.scenarios'));
+  const rehearsalGap = ev.gaps.find((line) => line.startsWith('permissionRehearsal:'));
+  assert.ok(rehearsalGap.includes('coverageComplete'));
+  assert.ok(rehearsalGap.includes('subset'));
+  assert.equal(ev.provenance.permissionRehearsalCoverage, 'full_catalog_required_for_pass');
+  assert.equal(ev.provenance.permissionRehearsalCatalogScenarios, PERMISSION_REHEARSAL_SCENARIOS.length);
+  assert.equal(ev.provenance.permissionRehearsalSizeSemantics,
+    'sizes.scenarios_is_catalog_size_not_evaluated_scope');
+  assert.equal(pr.report.catalogScenarios, PERMISSION_REHEARSAL_SCENARIOS.length);
+  assert.equal(pr.report.coverageComplete, false);
 });
 
 // ===========================================================================
@@ -1836,18 +1932,23 @@ function qualificationReadySnapshot(atMs) {
   };
 }
 
-test('W650 real app + aggregate: a passing permissionRehearsal cannot reach overall pass while ownerReadinessReport is NO-GO; the four-core pass branch needs all four evaluated passes', async () => {
-  // Four-core gate directly: the pass branch is exactly four evaluated passes.
+test('W650 real app + aggregate: a passing permissionRehearsal cannot reach overall pass while ownerReadinessReport is NO-GO; the four-core pass branch needs all four evaluated passes WITH full catalog coverage', async () => {
+  // Four-core gate directly: the pass branch is exactly four evaluated passes
+  // and a permissionRehearsal report proving full 68-scenario coverage.
   const passCore = (extra = {}) => ({ status: 'pass', statusReasons: [], ...extra });
+  const passRehearsal = (extra = {}) => passCore({
+    report: { coverageComplete: true, catalogScenarios: 68, scenarioCount: 68 },
+    ...extra,
+  });
   const allPass = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
-    owner: passCore(), dossier: passCore(), rehearsal: passCore(),
+    owner: passCore(), dossier: passCore(), rehearsal: passRehearsal(),
   });
   assert.deepEqual(allPass, { status: 'pass', statusReasons: [] });
   for (const core of ['lifecycle', 'owner', 'dossier', 'rehearsal']) {
     const args = {
       lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
-      owner: passCore(), dossier: passCore(), rehearsal: passCore(),
+      owner: passCore(), dossier: passCore(), rehearsal: passRehearsal(),
     };
     if (core === 'lifecycle') args.lifecycle = { totalRunCount: 1, status: 'blocked', statusReasons: ['lifecycle_evidence_blocked'] };
     else args[core] = { status: 'blocked', statusReasons: [`${core}_blocked`] };
@@ -1864,7 +1965,7 @@ test('W650 real app + aggregate: a passing permissionRehearsal cannot reach over
   const ownerNoGo = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
     owner: { status: 'blocked', statusReasons: ['owner_readiness_no_go'] },
-    dossier: passCore(), rehearsal: passCore(),
+    dossier: passCore(), rehearsal: passRehearsal(),
   });
   assert.equal(ownerNoGo.status, 'blocked');
   assert.ok(ownerNoGo.statusReasons.includes('owner_readiness_no_go'));
@@ -1935,12 +2036,18 @@ test('W650 static contract + W649 pin: strict 8-key allowlist, scanner reuse, fo
   assert.equal(V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_VERSION, 1);
   assert.equal(KEY, 'v7.qualification.permissionRehearsal.v1');
 
-  // The pass branch is the conjunction of four evaluated passes.
+  // The pass branch is the conjunction of four evaluated passes AND full
+  // sealed-catalog coverage of the permission rehearsal report.
   assert.match(
     WIRING_SOURCE,
-    /if \(lifecycleEvaluated && lifecycle\.status === 'pass'\s*&& ownerEvaluated && owner\.status === 'pass'\s*&& dossierEvaluated && dossier\.status === 'pass'\s*&& rehearsalEvaluated && rehearsal\.status === 'pass'\) \{\s*return \{ status: 'pass', statusReasons: \[\] \};\s*\}/,
-    'overall pass requires all four evaluated cores to pass',
+    /if \(lifecycleEvaluated && lifecycle\.status === 'pass'\s*&& ownerEvaluated && owner\.status === 'pass'\s*&& dossierEvaluated && dossier\.status === 'pass'\s*&& rehearsalEvaluated && rehearsal\.status === 'pass'\s*&& rehearsalCoverageComplete\) \{\s*return \{ status: 'pass', statusReasons: \[\] \};\s*\}/,
+    'overall pass requires all four evaluated cores to pass with full rehearsal coverage',
   );
+  assert.match(WIRING_SOURCE, /function permissionRehearsalCoverageComplete\(rehearsal\)/);
+  assert.match(WIRING_SOURCE, /report\.coverageComplete === true/);
+  assert.match(WIRING_SOURCE, /report\.catalogScenarios === PERMISSION_REHEARSAL_SCENARIO_IDS\.length/);
+  assert.match(WIRING_SOURCE, /report\.scenarioCount === report\.catalogScenarios/);
+  assert.match(WIRING_SOURCE, /permission_rehearsal_incomplete_coverage/);
   assert.match(WIRING_SOURCE, /const lifecycleEvaluated = lifecycle\?\.totalRunCount > 0;/);
   assert.match(WIRING_SOURCE, /const ownerEvaluated = owner\?\.status !== 'not_run';/);
   assert.match(WIRING_SOURCE, /const dossierEvaluated = dossier\?\.status !== 'not_run';/);

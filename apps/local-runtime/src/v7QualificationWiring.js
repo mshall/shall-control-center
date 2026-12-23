@@ -63,7 +63,9 @@
 //     predeclaration, independent review, exact binding, recorded negative
 //     controls, nothing omitted), the ownerReadinessReport (GO), the
 //     verificationDossier (pure status verified + GO) and the
-//     permissionRehearsal (pure verdict pass). Anything else is blocked.
+//     permissionRehearsal (pure verdict pass over the full sealed catalog:
+//     all 68 catalog scenarios evaluated exactly once, no missing/extra/
+//     duplicate scenario ids). Anything else is blocked.
 //     This is not a release qualification.
 
 import { createHash } from 'node:crypto';
@@ -103,6 +105,7 @@ import {
 import {
   PERMISSION_REHEARSAL_REPORT_SCHEMA,
   PERMISSION_REHEARSAL_MATRIX_SCHEMA,
+  PERMISSION_REHEARSAL_SCENARIO_IDS,
   PERMISSION_REHEARSAL_SCENARIOS,
   PERMISSION_REHEARSAL_STATUSES,
   PERMISSION_REHEARSAL_VERSION,
@@ -209,7 +212,8 @@ export const V7_QUALIFICATION_EVIDENCE_LIMITATIONS = Object.freeze([
   'Wired cores: lifecycleEvidenceAdapter -> evidenceGate over persisted lifecycle runs, ownerReadinessReport over the verified persisted v7.1 qualification state (sealed plans, qualified-interval accounting and persisted qualification defects), verificationDossier over the verified persisted sealed dossier input bundle (v7.qualification.dossier.v1: sealed plan, candidate binding, evidence, attestations, defects, prior findings, prior gates), and permissionRehearsal over the verified persisted permission rehearsal input bundle (v7.qualification.permissionRehearsal.v1: optional sealed plan, observations, negative controls, live tests, live authorizations). faultLab is reported not wired / not_run; this is NOT a QA-01, R04, R05 or R07 pass and it is not a release qualification.',
   'A lifecycle run reports pass only when the pure evidenceGate returns pass with zero adapter blockers for a sealed predeclaration, independently reviewed criterion evidence, the exact candidate binding and recorded negative controls. Missing facts stay missing: negative controls, dependencies/dataset binding facts and test versions are never invented.',
   'ownerReadinessReport is composed only from persisted qualification facts: elapsed qualification days (union of the qualified active intervals of completed runs) and recorded qualification defect severity/status. Build, provenance, test totals, help coverage/search, performance, scope verdicts, actions, rollback and evidence paths are not persisted by that runtime, stay missing (NO-GO) and are never invented; defect titles and details are never copied into this surface.',
-  'A pass status requires every evaluated wired core to pass AND all four wired cores to be evaluated. A missing core evaluation, a NO-GO or LIMITED owner readiness report, a LIMITED/pending/NO-GO verification dossier, a fail/pending/blocked permission rehearsal, or an unreadable source forces blocked. With faultLab unwired this is still a partial qualification surface, never a qualification-pass claim.',
+  'A pass status requires every evaluated wired core to pass AND all four wired cores to be evaluated. A missing core evaluation, a NO-GO or LIMITED owner readiness report, a LIMITED/pending/NO-GO verification dossier, a fail/pending/blocked permission rehearsal, a permission rehearsal pass that does not cover the full sealed catalog, or an unreadable source forces blocked. With faultLab unwired this is still a partial qualification surface, never a qualification-pass claim.',
+  `permissionRehearsal full-catalog coverage: a pure verdict pass satisfies this core only when all ${PERMISSION_REHEARSAL_SCENARIOS.length} sealed catalog scenarios were evaluated exactly once, with no missing, extra or duplicate scenario id. A valid sealed subset plan is still evaluated and reported honestly (wired true, its own verdict and counts), but its core status is blocked with permission_rehearsal_incomplete_coverage and the overall status can never pass. In the compact report, scenarioCount is the evaluated scope, catalogScenarios is ${PERMISSION_REHEARSAL_SCENARIOS.length}, coverageComplete says whether the two match the catalog exactly, and sizes.scenarios is always the catalog size, not the evaluated scope.`,
   'verificationDossier is evaluated only from the exact persisted v7.qualification.dossier.v1 bundle after its strict schema, sealed plan and unkeyed SHA-256 canonical-JSON integrity digest are verified; raw duplicate JSON object member names at any nesting are rejected before evaluation (input_duplicate_member, never last-wins). There is no producer route or UI for that row yet; absent input is not_run and no request field can supply it. A LOCAL writer who can rewrite the row and recompute the digest is not detected.',
   'permissionRehearsal is evaluated only from the exact persisted v7.qualification.permissionRehearsal.v1 bundle after its strict schema, optional sealed plan and unkeyed SHA-256 canonical-JSON integrity digest are verified; raw duplicate JSON object member names at any nesting are rejected before evaluation (input_duplicate_member, never last-wins). A live observation is only a persisted claim, not a test performed by this route: no live test is executed and no authorization is granted. The pure core exports no report verifier or report digest, so the wiring checks report schema/verdict/count consistency and compares an unkeyed canonical-JSON sha256 of a deterministic replay at the same injected clock. There is no producer route or UI for that row yet; absent input is not_run and no request field can supply it. A LOCAL writer who can rewrite the row and recompute the digest is not detected.',
   'Negative controls, binding facts and test versions are not persisted by the lifecycle runtime, so a persisted run that lacks them stays blocked until server-side wiring supplies recorded facts; no HTTP request field can supply them.',
@@ -1009,8 +1013,49 @@ function verifyPermissionRehearsalReportIntegrity(report, replay) {
   }
 }
 
+/**
+ * Full-catalog coverage of a pure permissionRehearsal report. The pure core
+ * accepts a sealed subset plan, so `verdict: 'pass'` alone does not mean the
+ * sealed 68-scenario catalog was evaluated. Coverage is derived only from the
+ * evaluated scenario ids on the verified report (never trusted from input):
+ * every catalog id exactly once, with no missing, extra or duplicate id.
+ */
+function permissionRehearsalCoverage(report) {
+  const catalog = PERMISSION_REHEARSAL_SCENARIO_IDS;
+  const catalogIds = new Set(catalog);
+  const scenarios = Array.isArray(report?.scenarios) ? report.scenarios : [];
+  const seen = new Set();
+  let duplicateScenarioCount = 0;
+  let unexpectedScenarioCount = 0;
+  for (const scenario of scenarios) {
+    const id = isRecord(scenario) ? scenario.scenarioId : null;
+    if (typeof id !== 'string' || !catalogIds.has(id)) {
+      unexpectedScenarioCount += 1;
+      continue;
+    }
+    if (seen.has(id)) {
+      duplicateScenarioCount += 1;
+      continue;
+    }
+    seen.add(id);
+  }
+  const missingCatalogScenarioCount = catalog.length - seen.size;
+  const scenarioCount = scenarios.length;
+  return {
+    catalogScenarios: catalog.length,
+    scenarioCount,
+    coverageComplete: scenarioCount === catalog.length
+      && missingCatalogScenarioCount === 0
+      && unexpectedScenarioCount === 0
+      && duplicateScenarioCount === 0,
+    missingCatalogScenarioCount,
+    unexpectedScenarioCount,
+    duplicateScenarioCount,
+  };
+}
+
 /** Compact, content-free view of a verified permissionRehearsal report. */
-function summarizePermissionRehearsalReport(report, reportDigest) {
+function summarizePermissionRehearsalReport(report, reportDigest, coverage = permissionRehearsalCoverage(report)) {
   const summary = isRecord(report.summary) ? report.summary : {};
   const failures = Array.isArray(report.failures) ? report.failures : [];
   const pending = Array.isArray(report.pending) ? report.pending : [];
@@ -1029,7 +1074,12 @@ function summarizePermissionRehearsalReport(report, reportDigest) {
     verdict: PERMISSION_REHEARSAL_STATUSES.includes(report.verdict) ? report.verdict : null,
     ok: report.ok === true,
     criticalFailure: report.criticalFailure === true,
-    scenarioCount: Array.isArray(report.scenarios) ? report.scenarios.length : 0,
+    scenarioCount: coverage.scenarioCount,
+    catalogScenarios: coverage.catalogScenarios,
+    coverageComplete: coverage.coverageComplete,
+    missingCatalogScenarioCount: coverage.missingCatalogScenarioCount,
+    unexpectedScenarioCount: coverage.unexpectedScenarioCount,
+    duplicateScenarioCount: coverage.duplicateScenarioCount,
     summary: counts,
     failureCount: failures.length,
     failureCodes: safeReportCodes(failures.map((item) => item?.code)),
@@ -1065,6 +1115,12 @@ function evaluatePermissionRehearsalWired(db, nowMs) {
     inputIntegrityVerified: false,
     corruptionReason: null,
     evaluationErrorCode: null,
+    coverageComplete: null,
+    catalogScenarios: PERMISSION_REHEARSAL_SCENARIO_IDS.length,
+    scenarioCount: null,
+    missingCatalogScenarioCount: null,
+    unexpectedScenarioCount: null,
+    duplicateScenarioCount: null,
   };
   const blocked = (present, corruptionReason, statusReason, fields = {}) => ({
     ...present,
@@ -1185,14 +1241,16 @@ function evaluatePermissionRehearsalWired(db, nowMs) {
     });
   }
 
+  const coverage = permissionRehearsalCoverage(report);
   const reportStatus = PERMISSION_REHEARSAL_STATUSES.includes(report.verdict) ? report.verdict : null;
   const verdict = reportStatus;
-  const passed = verdict === 'pass';
+  const passed = verdict === 'pass' && coverage.coverageComplete;
   let statusReasons;
   if (passed) statusReasons = [];
   else if (verdict === 'fail') statusReasons = ['permission_rehearsal_failed'];
   else if (verdict === 'pending') statusReasons = ['permission_rehearsal_pending'];
   else if (verdict === 'blocked') statusReasons = ['permission_rehearsal_blocked'];
+  else if (verdict === 'pass') statusReasons = ['permission_rehearsal_incomplete_coverage'];
   else statusReasons = ['permission_rehearsal_report_unverified'];
 
   return {
@@ -1201,19 +1259,40 @@ function evaluatePermissionRehearsalWired(db, nowMs) {
     statusReasons,
     reportStatus,
     verdict,
-    report: summarizePermissionRehearsalReport(report, verification.digest),
+    report: summarizePermissionRehearsalReport(report, verification.digest, coverage),
     inputPresent: true,
     inputDigest: statedDigest,
     inputIntegrityVerified: true,
     corruptionReason: null,
     evaluationErrorCode: null,
+    coverageComplete: coverage.coverageComplete,
+    catalogScenarios: coverage.catalogScenarios,
+    scenarioCount: coverage.scenarioCount,
+    missingCatalogScenarioCount: coverage.missingCatalogScenarioCount,
+    unexpectedScenarioCount: coverage.unexpectedScenarioCount,
+    duplicateScenarioCount: coverage.duplicateScenarioCount,
   };
 }
 
 /**
+ * A passing permissionRehearsal only satisfies the overall gate when its
+ * compact report proves full sealed-catalog coverage. The report (not the
+ * caller's status word) is authoritative: missing coverage evidence fails
+ * closed.
+ */
+function permissionRehearsalCoverageComplete(rehearsal) {
+  const report = isRecord(rehearsal) && isRecord(rehearsal.report) ? rehearsal.report : null;
+  return report !== null
+    && report.coverageComplete === true
+    && report.catalogScenarios === PERMISSION_REHEARSAL_SCENARIO_IDS.length
+    && report.scenarioCount === report.catalogScenarios;
+}
+
+/**
  * Overall status over the four wired cores. Pass only when all four are
- * evaluated and pass. Exported as a pure helper so tests can pin the gating
- * without inventing persisted qualification facts.
+ * evaluated and pass, AND the permissionRehearsal pass covers the full sealed
+ * catalog. Exported as a pure helper so tests can pin the gating without
+ * inventing persisted qualification facts.
  */
 export function aggregateQualificationStatus({ lifecycle, owner, dossier, rehearsal }) {
   const reasons = new Set();
@@ -1233,13 +1312,18 @@ export function aggregateQualificationStatus({ lifecycle, owner, dossier, rehear
   const ownerEvaluated = owner?.status !== 'not_run';
   const dossierEvaluated = dossier?.status !== 'not_run';
   const rehearsalEvaluated = rehearsal?.status !== 'not_run';
+  const rehearsalCoverageComplete = permissionRehearsalCoverageComplete(rehearsal);
   if (!lifecycleEvaluated && !ownerEvaluated && !dossierEvaluated && !rehearsalEvaluated) {
     return { status: 'not_run', statusReasons: [...reasons].sort(compareStrings) };
+  }
+  if (rehearsalEvaluated && rehearsal?.status === 'pass' && !rehearsalCoverageComplete) {
+    reasons.add('permission_rehearsal_incomplete_coverage');
   }
   if (lifecycleEvaluated && lifecycle.status === 'pass'
     && ownerEvaluated && owner.status === 'pass'
     && dossierEvaluated && dossier.status === 'pass'
-    && rehearsalEvaluated && rehearsal.status === 'pass') {
+    && rehearsalEvaluated && rehearsal.status === 'pass'
+    && rehearsalCoverageComplete) {
     return { status: 'pass', statusReasons: [] };
   }
   if (reasons.size === 0) reasons.add('wired_cores_incomplete');
@@ -1346,10 +1430,16 @@ function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, 
       pendingCount: rehearsal.report?.pendingCount ?? null,
       failureCodes: rehearsal.report?.failureCodes ?? [],
       pendingCodes: rehearsal.report?.pendingCodes ?? [],
+      catalogScenarios: PERMISSION_REHEARSAL_SCENARIO_IDS.length,
+      scenarioCount: rehearsal.report?.scenarioCount ?? null,
+      coverageComplete: rehearsal.report?.coverageComplete === true,
+      missingCatalogScenarioCount: rehearsal.report?.missingCatalogScenarioCount ?? null,
+      unexpectedScenarioCount: rehearsal.report?.unexpectedScenarioCount ?? null,
+      duplicateScenarioCount: rehearsal.report?.duplicateScenarioCount ?? null,
       corruptionReason: rehearsal.corruptionReason,
       evaluationErrorCode: rehearsal.evaluationErrorCode,
       note: rehearsal.wired === true
-        ? 'Evaluated from the verified persisted v7 qualification permission rehearsal input bundle (observations, negative controls, live tests, live authorizations and optional sealed plan) through the pure evaluatePermissionRehearsal with the injected runtime clock. A live observation is only a persisted claim: no live test is executed and no authorization is granted.'
+        ? `Evaluated from the verified persisted v7 qualification permission rehearsal input bundle (observations, negative controls, live tests, live authorizations and optional sealed plan) through the pure evaluatePermissionRehearsal with the injected runtime clock. A pure pass satisfies this core only when coverageComplete is true: all ${PERMISSION_REHEARSAL_SCENARIO_IDS.length} sealed catalog scenarios were evaluated exactly once with no missing, extra or duplicate scenario id. sizes.scenarios is the catalog size, not the evaluated scope. A live observation is only a persisted claim: no live test is executed and no authorization is granted.`
         : rehearsal.status === 'blocked'
           ? 'The persisted permission rehearsal input bundle failed schema, sealed-plan, integrity digest, evaluation or report validation, so no permission rehearsal report is composed (blocked, not wired).'
           : 'No persisted permission rehearsal input bundle exists at v7.qualification.permissionRehearsal.v1, so no permission rehearsal report is composed (not_run, not wired).',
@@ -1374,7 +1464,7 @@ function gapsText() {
   return [
     'verificationDossier: wired only when the verified persisted dossier input bundle exists at v7.qualification.dossier.v1 — sealed plan, candidate binding, evidence, attestations, defects, prior findings and prior gates are read from that one row and evaluated through evaluateVerificationDossier with the injected clock. Absent input stays not_run and no request field can supply it; there is no producer route or UI for that row yet.',
     'ownerReadinessReport: wired only when a verified persisted v7.1 qualification state with at least one plan exists — elapsed qualification days (qualified-interval union accounting) and persisted qualification defect severity/status are composed. Build, provenance, test totals, help coverage/search, performance, scope verdicts, actions, rollback and evidence paths are not persisted and stay missing, so the report is NO-GO or LIMITED, never a release qualification.',
-    `permissionRehearsal: wired only when the verified persisted permission rehearsal input bundle exists at v7.qualification.permissionRehearsal.v1 — observations, negative controls, live tests, live authorizations and an optional sealed plan are read from that one row and evaluated through evaluatePermissionRehearsal with the injected clock. Absent input stays not_run and no request field can supply it; there is no producer route or UI for that row yet. A live observation is only a persisted claim, not a test executed by this route.`,
+    `permissionRehearsal: wired only when the verified persisted permission rehearsal input bundle exists at v7.qualification.permissionRehearsal.v1 — observations, negative controls, live tests, live authorizations and an optional sealed plan are read from that one row and evaluated through evaluatePermissionRehearsal with the injected clock. sizes.scenarios is always the ${PERMISSION_REHEARSAL_SCENARIOS.length}-scenario sealed catalog size, not the evaluated scope; a pure verdict pass satisfies this core and the overall gate only when scenarioCount equals the catalog and coverageComplete is true (all ${PERMISSION_REHEARSAL_SCENARIOS.length} catalog scenarios evaluated exactly once, no missing/extra/duplicate). A valid sealed subset plan is evaluated and wired true but blocked with permission_rehearsal_incomplete_coverage. Absent input stays not_run and no request field can supply it; there is no producer route or UI for that row yet. A live observation is only a persisted claim, not a test executed by this route.`,
     `faultLab: pure core only (not wired) — its ${FAULT_LAB_SCENARIO_IDS.length} scenarios / ${FAULT_LAB_CRITICAL_CRITERIA ?? 'unknown'} critical criteria need injected fault runs; none are executed or recorded here.`,
     'evidenceGate: wired through lifecycleEvidenceAdapter for persisted lifecycle runs only. Facts the lifecycle record does not persist (negative controls, dependencies/dataset binding facts, test versions) are never invented, so every run that lacks them stays blocked.',
   ];
@@ -1660,6 +1750,9 @@ export function createV7QualificationEvidenceReader(deps = {}) {
         permissionRehearsalStateKey: V7_QUALIFICATION_PERMISSION_REHEARSAL_STATE_KEY,
         permissionRehearsalStateSchema: V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_SCHEMA,
         permissionRehearsalDigest: 'sha256_canonical_json_without_digest',
+        permissionRehearsalCoverage: 'full_catalog_required_for_pass',
+        permissionRehearsalCatalogScenarios: PERMISSION_REHEARSAL_SCENARIO_IDS.length,
+        permissionRehearsalSizeSemantics: 'sizes.scenarios_is_catalog_size_not_evaluated_scope',
         clock: 'injected_runtime_clock',
         evaluatedAt,
         requestReads: [],

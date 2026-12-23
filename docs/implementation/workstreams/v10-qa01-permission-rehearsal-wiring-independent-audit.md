@@ -126,3 +126,19 @@ No full `npm test`; no Keychain/SecureStore/credential test; no external network
 ## 7. Verdict
 
 **PASS_WITH_FINDINGS** — the w649 permissionRehearsal wiring behaves as claimed for the persisted-input contract, sanitization, owner-only GET/read-only boundary, four-core aggregate gate, determinism, and the W649 v3-client pin; no bypass was found. One Low non-blocking finding **W650-F1** records that a sealed subset-plan `pass` is presented and aggregated like a full 68-scenario pass without a coverage disclosure. **No release qualification; no QA-01/R02/C4/R04/R05/R07 acceptance; no GO.**
+
+---
+
+## 8. Addendum — W651 fixed W650-F1 (2026-12-24)
+
+**Task `QA01-PERMISSION-REHEARSAL-W650-F1-FIX` (w651), branch `swarm/v10-qa01-rehearsal-coverage-fix`, base `0cf8da9d7ae3a5a065124a69f4486959bb407fd6`.** The original finding above is retained as the w650 audit record and is now historical.
+
+The w651 fix gates the w649 wiring on **full sealed-catalog coverage** (all 68 scenarios, no missing/extra/duplicates), with the pure core unchanged:
+
+- A valid sealed **subset** plan is still evaluated honestly (`wired: true`, pure `verdict`/`reportStatus` kept, report counts kept), but core status is **`blocked`** with fixed reason **`permission_rehearsal_incomplete_coverage`**; overall aggregate **cannot pass** with partial coverage or without positive coverage evidence.
+- Compact report and core expose `scenarioCount`, `catalogScenarios` (68), `coverageComplete`, `missingCatalogScenarioCount`, `unexpectedScenarioCount`, `duplicateScenarioCount`. `sizes.scenarios` stays the catalog size (68), not the evaluated scope.
+- Full 68-plan and omitted-plan (full default catalog) passes still reach core `pass` and aggregate `pass` only when the other three wired cores are evaluated and pass; fail/pending/blocked semantics are unchanged.
+- Limitations, gaps, provenance and the wired core note now state the full-catalog requirement and size semantics.
+- w650 audit pin T7 was flipped to the fixed expectation; w649 tests and the provenance/source pins in w564/w625 + w646 were updated for the new fields; a new focused regression `test/v10-qa01-rehearsal-coverage-fix.test.js` covers subset vs full coverage, aggregate fail-closed gating, subset fail/pending/blocked, extra/duplicate plans, and the text disclosures.
+
+**Verification after the fix:** 174 targeted keychain-free tests · 173 pass · 0 fail · 1 skipped (runtime 139: w650 11, w649 8, new 5, w645 7, w646 13, w647 5, w648 6, w564/w625 14, ledger 17, Help pins 53 incl. 1 skipped; pure cores 35). No full `npm test`, no Keychain, no network, no push/PR/merge. Remaining limits are unchanged: **4/5 cores wired, faultLab unwired, no producer route/UI, unkeyed digests, no QA-01/R02/C4/R04/R05 acceptance, no GO.** See `docs/implementation/workstreams/v10-qa01-rehearsal-coverage-fix.md`.

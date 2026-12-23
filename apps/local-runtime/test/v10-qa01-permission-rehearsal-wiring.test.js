@@ -360,7 +360,9 @@ test('W649 valid sealed bundle: permissionRehearsal evaluates wired true/pass wi
   const report = pr.report;
   assert.deepEqual(Object.keys(report), [
     'schema', 'version', 'matrixSchema', 'planDigest', 'digest', 'reportVerified', 'evaluatedAt',
-    'verdict', 'ok', 'criticalFailure', 'scenarioCount', 'summary', 'failureCount',
+    'verdict', 'ok', 'criticalFailure', 'scenarioCount', 'catalogScenarios', 'coverageComplete',
+    'missingCatalogScenarioCount', 'unexpectedScenarioCount', 'duplicateScenarioCount',
+    'summary', 'failureCount',
     'failureCodes', 'pendingCount', 'pendingCodes', 'liveTests',
   ]);
   assert.equal(report.schema, PERMISSION_REHEARSAL_REPORT_SCHEMA);
@@ -373,6 +375,11 @@ test('W649 valid sealed bundle: permissionRehearsal evaluates wired true/pass wi
   assert.equal(report.ok, true);
   assert.equal(report.criticalFailure, false);
   assert.equal(report.scenarioCount, 68);
+  assert.equal(report.catalogScenarios, 68);
+  assert.equal(report.coverageComplete, true);
+  assert.equal(report.missingCatalogScenarioCount, 0);
+  assert.equal(report.unexpectedScenarioCount, 0);
+  assert.equal(report.duplicateScenarioCount, 0);
   assert.deepEqual(report.summary, {
     total: 68,
     passed: 68,
@@ -412,6 +419,12 @@ test('W649 valid sealed bundle: permissionRehearsal evaluates wired true/pass wi
   assert.equal(core.pendingCount, 0);
   assert.deepEqual(core.failureCodes, []);
   assert.deepEqual(core.pendingCodes, []);
+  assert.equal(core.catalogScenarios, 68);
+  assert.equal(core.scenarioCount, 68);
+  assert.equal(core.coverageComplete, true);
+  assert.equal(core.missingCatalogScenarioCount, 0);
+  assert.equal(core.unexpectedScenarioCount, 0);
+  assert.equal(core.duplicateScenarioCount, 0);
   assert.equal(core.corruptionReason, null);
   assert.equal(core.evaluationErrorCode, null);
   assert.equal(typeof core.note, 'string');
@@ -448,6 +461,8 @@ test('W649 optional plan: an omitted plan evaluates the full sealed catalog; rev
   assert.equal(pr.verdict, 'pass');
   assert.equal(pr.report.planDigest, null);
   assert.equal(pr.report.scenarioCount, 68);
+  assert.equal(pr.report.catalogScenarios, 68);
+  assert.equal(pr.report.coverageComplete, true);
   assert.equal(pr.report.summary.passed, 68);
   assert.equal(bundle.cores.find((core) => core.id === 'permissionRehearsal').planDigest, null);
 
@@ -764,11 +779,15 @@ test('W649 report integrity: pure core exports no verifier/digest, so the wiring
 // ===========================================================================
 test('W649 overall pass gating: all four wired cores (evidenceGate, ownerReadinessReport, verificationDossier, permissionRehearsal) must be evaluated and pass', () => {
   const passCore = (extra = {}) => ({ status: 'pass', statusReasons: [], ...extra });
+  const passRehearsal = (extra = {}) => passCore({
+    report: { coverageComplete: true, catalogScenarios: 68, scenarioCount: 68 },
+    ...extra,
+  });
   const pass = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
     owner: passCore(),
     dossier: passCore(),
-    rehearsal: passCore(),
+    rehearsal: passRehearsal(),
   });
   assert.deepEqual(pass, { status: 'pass', statusReasons: [] });
 
@@ -777,7 +796,7 @@ test('W649 overall pass gating: all four wired cores (evidenceGate, ownerReadine
       lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
       owner: passCore(),
       dossier: passCore(),
-      rehearsal: passCore(),
+      rehearsal: passRehearsal(),
     };
     if (core === 'lifecycle') args.lifecycle = { totalRunCount: 1, status: 'blocked', statusReasons: ['lifecycle_evidence_blocked'] };
     else args[core] = { status: 'blocked', statusReasons: [`${core}_blocked`] };
@@ -800,9 +819,37 @@ test('W649 overall pass gating: all four wired cores (evidenceGate, ownerReadine
     lifecycle: { totalRunCount: 0, status: 'not_run', statusReasons: ['no_lifecycle_runs'] },
     owner: { status: 'not_run', statusReasons: ['no_qualification_plans'] },
     dossier: { status: 'not_run', statusReasons: ['no_verification_dossier_input'] },
-    rehearsal: passCore(),
+    rehearsal: passRehearsal(),
   });
   assert.equal(rehearsalOnly.status, 'blocked');
+
+  // Full-catalog coverage is part of the gate: a pass status without the
+  // positive coverage evidence, or with a partial-coverage report, blocks.
+  const noCoverageEvidence = aggregateQualificationStatus({
+    lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
+    owner: passCore(),
+    dossier: passCore(),
+    rehearsal: passCore(),
+  });
+  assert.equal(noCoverageEvidence.status, 'blocked');
+  assert.deepEqual(noCoverageEvidence.statusReasons, ['permission_rehearsal_incomplete_coverage']);
+
+  const subsetPass = aggregateQualificationStatus({
+    lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
+    owner: passCore(),
+    dossier: passCore(),
+    rehearsal: passCore({
+      verdict: 'pass',
+      report: {
+        verdict: 'pass',
+        scenarioCount: 1,
+        catalogScenarios: 68,
+        coverageComplete: false,
+      },
+    }),
+  });
+  assert.equal(subsetPass.status, 'blocked');
+  assert.deepEqual(subsetPass.statusReasons, ['permission_rehearsal_incomplete_coverage']);
 
   const allNotRun = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 0, status: 'not_run', statusReasons: [] },

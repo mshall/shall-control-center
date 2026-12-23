@@ -852,6 +852,9 @@ function assertBundleInvariants(bundle, label = '') {
     permissionRehearsalStateKey: 'v7.qualification.permissionRehearsal.v1',
     permissionRehearsalStateSchema: 'shall.v7QualificationPermissionRehearsalInput.v1',
     permissionRehearsalDigest: 'sha256_canonical_json_without_digest',
+    permissionRehearsalCoverage: 'full_catalog_required_for_pass',
+    permissionRehearsalCatalogScenarios: 68,
+    permissionRehearsalSizeSemantics: 'sizes.scenarios_is_catalog_size_not_evaluated_scope',
     clock: 'injected_runtime_clock',
     evaluatedAt: bundle.evaluatedAt,
     requestReads: [],
@@ -2122,11 +2125,12 @@ test('W646 static contract: strict key list, aggregator requires four evaluated 
   assert.equal(V7_QUALIFICATION_DOSSIER_INPUT_VERSION, 1);
   assert.equal(V7_QUALIFICATION_DOSSIER_STATE_KEY, 'v7.qualification.dossier.v1');
 
-  // The pass branch really is the conjunction of four evaluated passes.
+  // The pass branch really is the conjunction of four evaluated passes AND
+  // full sealed-catalog permission rehearsal coverage.
   assert.match(
     WIRING_SOURCE,
-    /if \(lifecycleEvaluated && lifecycle\.status === 'pass'\s*&& ownerEvaluated && owner\.status === 'pass'\s*&& dossierEvaluated && dossier\.status === 'pass'\s*&& rehearsalEvaluated && rehearsal\.status === 'pass'\) \{\s*return \{ status: 'pass', statusReasons: \[\] \};/,
-    'aggregateQualificationStatus pass requires all four evaluated cores to be pass',
+    /if \(lifecycleEvaluated && lifecycle\.status === 'pass'\s*&& ownerEvaluated && owner\.status === 'pass'\s*&& dossierEvaluated && dossier\.status === 'pass'\s*&& rehearsalEvaluated && rehearsal\.status === 'pass'\s*&& rehearsalCoverageComplete\) \{\s*return \{ status: 'pass', statusReasons: \[\] \};/,
+    'aggregateQualificationStatus pass requires all four evaluated cores to be pass with full rehearsal coverage',
   );
   assert.match(WIRING_SOURCE, /const lifecycleEvaluated = lifecycle\?\.totalRunCount > 0;/);
   assert.match(WIRING_SOURCE, /const ownerEvaluated = owner\?\.status !== 'not_run';/);
