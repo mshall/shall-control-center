@@ -1,0 +1,2319 @@
+{
+  "schema": "shall.v10.r04ScenarioEvidenceTraceability.v1",
+  "kind": "v10-r04-scenario-evidence-traceability",
+  "title": "V10 R04 (P0-03) — per-scenario evidence traceability audit of the 68 permission-rehearsal scenarios",
+  "task": "SW-385/R04",
+  "auditOnly": true,
+  "sourceEdits": 0,
+  "liveTestAuthorized": false,
+  "asOf": "2026-12-23",
+  "base": {
+    "branch": "swarm/v10-r04-scenario-evidence-traceability",
+    "commit": "945f81d3729e34020c7fa163b8f832517f2af7a5",
+    "commitShort": "945f81d",
+    "mainTipObserved": "3c1b20ae7e9f1f24330c7bfdcaddb2c599c37e08",
+    "mainAheadBy": 6
+  },
+  "catalog": {
+    "file": "packages/shall-product/src/permissionRehearsal.js",
+    "version": 1,
+    "matrixSchema": "shall.permissionRehearsal.matrix.v1",
+    "scenarioCount": 68,
+    "liveRequiredCount": 68,
+    "scenarioIdsDigest": "sha256:19fe222e2be0fa1f89c65cb5fe7db32a9c64fd66bf10ae7b6e697dce7727ff5b"
+  },
+  "vocabulary": {
+    "coverage": {
+      "runtime_fixture": "At least one runtime-harness (createApp + temp SQLite / loopback IdP / fake clock) fixture test exercises the intent. Synthetic fixture evidence only; NOT live, NOT a pass.",
+      "pure_unit_only": "Only a pure module unit test exercises the intent; no runtime test found.",
+      "pending": "No evidence found."
+    },
+    "matchStrength": {
+      "direct": "The cited runtime/pure test asserts the intent (possibly with adjacent wording).",
+      "partial": "The cited test exercises an adjacent mechanism or one facet; the scenario intent itself is not fully asserted.",
+      "none": "No evidence."
+    },
+    "live": "Every scenario has liveRequired=true and livePassed=false. No live observation, scoped authorization, receipt or negative control exists; none was created by this audit."
+  },
+  "evidenceIndex": [
+    {
+      "id": "EV-ROLE-MATRIX",
+      "kind": "fixture",
+      "level": "pure_unit",
+      "file": "packages/shall-product/test/executionPolicy.test.js",
+      "testName": "owner/editor/viewer role matrix admits only the role capabilities inside the workspace",
+      "note": "Pure executionPolicy decision-core unit test: viewer read allow; viewer write/edit/execute/deploy/delete/purchase/run_tool denied role_not_permitted; editor observe/author/execute allow and deploy/destroy/spend/govern deny; owner observe/author/execute allow and deploy/destroy/spend/govern reach requires_approval (role permits, next gate applies). No runtime call."
+    },
+    {
+      "id": "EV-SANDBOX-MOBILE",
+      "kind": "fixture",
+      "level": "pure_unit",
+      "file": "packages/shall-product/test/sandboxWalkthrough.test.js",
+      "testName": "restricted-mobile path exposes only review and reject, with no restore, cleanup, undo or replay",
+      "note": "Pure sandboxWalkthrough unit test: restricted-mobile exposes only review-change then reject-change; canUndo/canReplay false; state.restore and workspace.cleanup permissions false; hiddenSteps 6. No runtime import of sandboxWalkthrough exists."
+    },
+    {
+      "id": "EV-SANDBOX-ROLEVIEW",
+      "kind": "fixture",
+      "level": "pure_unit",
+      "file": "packages/shall-product/test/sandboxWalkthrough.test.js",
+      "testName": "role views expose only role-visible steps, each with expected result and recovery",
+      "note": "Pure sandboxWalkthrough unit test: restricted-mobile hides create-workspace, connect-local-model, submit-prompt, steer, restore-state and cleanup; canUndo/canReplay false."
+    },
+    {
+      "id": "EV-POLICY-GRANT",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-policy-runtime.test.js",
+      "testName": "V7.1 P0-03 policy runtime: full_admin prompt requires the scoped grant; grant expiry/revocation and account switch block queued retries until policy is restored",
+      "note": "Temp SQLite createApp harness: scoped grant required; revoked grant blocks a queued prompt at claim with grant_revoked and zero model calls; expired grant blocks with grant_expired; account switch blocks with account_mismatch until switched back."
+    },
+    {
+      "id": "EV-POLICY-RETRY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-policy-runtime.test.js",
+      "testName": "V7.1 P0-03 policy runtime: a deny rule added after enqueue blocks at claim (visible outcome, no worker call) and a retry re-evaluates the current policy",
+      "note": "Temp SQLite createApp harness: deny rule added after enqueue blocks at claim with no worker call; retry re-evaluates the current policy (generic policy-retention-on-retry, not per-policy category)."
+    },
+    {
+      "id": "EV-POLICY-APPROVAL",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p003-policy-runtime.test.js",
+      "testName": "V7.1 P0-03 policy runtime: a requires_approval rule creates a waiting prompt, an exact-digest approval unlocks it and is consumed once, and a changed digest invalidates the approval",
+      "note": "Temp SQLite createApp harness: approval bound to the exact operation digest; changed prompt text invalidates the old approval (blocked policy_requires_approval, zero dispatch); re-approval runs; consumed approval cannot replay."
+    },
+    {
+      "id": "EV-EGRESS-RETRY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p011-egress-runtime.test.js",
+      "testName": "V7.1 P0-11 egress runtime: owner-only API, unknown quarantine, confidential/highly_confidential never reach the remote sink, public/internal need policy + exact approval, retries stay enforced and the ledger is content-free",
+      "note": "Temp SQLite createApp + provider-CLI seam harness: confidential/high never reach the remote sink on dispatch or retry; public/internal need allowlist + exact approval; retries re-evaluated on their own channel; ledger content-free."
+    },
+    {
+      "id": "EV-EGRESS-APPROVAL",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p011-egress-runtime.test.js",
+      "testName": "V7.1 P0-11 egress runtime: expired, digest-mismatched, destination-mismatched and revoked approvals are denied; the local model still runs under active enforcement",
+      "note": "Temp SQLite createApp harness: on the retry channel expired/digest-mismatched/destination-mismatched (providerId+region)/revoked approvals are denied (deny_approval_* codes) with zero sink calls."
+    },
+    {
+      "id": "EV-EGRESS-CHANNELS",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p011-egress-runtime.test.js",
+      "testName": "V7.1 P0-11 egress runtime: every outbound channel is denied for confidential data with zero sink calls; the real webhook adapter quarantines/blocks high data and allows internal only with exact policy + approval",
+      "note": "Temp SQLite createApp harness: every outbound channel (dispatch/retry/fallback/telemetry/log/tool/secondary etc.) denied for confidential data with zero sink calls; webhook adapter only internal with exact policy + approval."
+    },
+    {
+      "id": "EV-ROUTING",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-routing-team-wiring.test.js",
+      "testName": "V7 B2 routing wiring: owner-observed inventory, strict/quota/local-only decisions, read-only decide, reconciled handoff, restart and tamper fail-closed",
+      "note": "Temp SQLite createApp harness on /api/v1/v7/routing/decide: strict unknown model blocked (strict_model_not_found), strict quota wait without switch, confidential/local-only binds to local and waits when local unavailable, spend cap blocks (spend_cap), owner-tunable policy validated."
+    },
+    {
+      "id": "EV-MODEL-EXPLICIT",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v6-model-routing.test.js",
+      "testName": "V6 explicit model failure is reported and never silently substitutes another model",
+      "note": "Runtime harness: explicit local model failure is reported and no other model is substituted."
+    },
+    {
+      "id": "EV-MODEL-AUTO",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v6-model-routing.test.js",
+      "testName": "V6 AUTO tries the next eligible local model after exhaustion but never uses a discovered external model",
+      "note": "Runtime harness: AUTO falls back to the next eligible LOCAL model after exhaustion and never uses a discovered external model."
+    },
+    {
+      "id": "EV-MODEL-REVOKE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v6-model-routing.test.js",
+      "testName": "V6 revoking Full Admin Access during an active model turn aborts it and blocks further operations",
+      "note": "Runtime harness: revoking Full Admin Access during an active model turn aborts it and blocks further operations (mid-run grant revoke)."
+    },
+    {
+      "id": "EV-SPEND-PAID",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p004-spending-runtime.test.js",
+      "testName": "V7.1 unified spending: zero-cost paid requires an explicit permission, a revoked grant invalidates queued work, unpriced needs a ceiling and paid fallback is never implicit",
+      "note": "Temp SQLite createApp harness: zero-cost paid needs explicit permission, revoked grant invalidates queued work, unpriced needs a ceiling, paid fallback never implicit; refused paid dispatch makes no paid call."
+    },
+    {
+      "id": "EV-SPEND-RETRY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p004-spending-runtime.test.js",
+      "testName": "V7.1 unified spending: a failed attempt releases its hold and the retry is a separately reserved, separately receipted attempt",
+      "note": "Temp SQLite createApp harness: failed attempt releases hold; retry is a separately reserved/receipted attempt (attempt 2)."
+    },
+    {
+      "id": "EV-SPEND-CAP",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p004-unified-spending-independent.test.js",
+      "testName": "W370 independent: five concurrently claimed prompts with a 100 cap and 40 estimate allow only two simultaneous holds (80) — the rest are denied budget_exceeded and never dispatched",
+      "note": "Temp SQLite createApp harness: over-cap claims denied budget_exceeded and never dispatched."
+    },
+    {
+      "id": "EV-UNIFIED-PAID",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p004-unified-spending-independent.test.js",
+      "testName": "W370 independent: paid prompts need an unexpired unrevoked billing permission (grant/revoke route), and unattended spends need an explicit profile instead of a zero default",
+      "note": "Temp SQLite createApp harness: paid prompts need an unexpired unrevoked billing permission; unattended spends need an explicit profile."
+    },
+    {
+      "id": "EV-UNIFIED-CONTENTFREE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p004-unified-spending-independent.test.js",
+      "testName": "W370 independent: spending state, status, reservations, receipts, prompt steps and audit rows never contain the prompt text (content-free)",
+      "note": "Temp SQLite createApp harness: spending state/status/receipts/prompt steps/audit rows never contain the prompt text."
+    },
+    {
+      "id": "EV-BOUNDARY-GRANT",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "testName": "V7.1 independent boundary validation: a revoked or expired grant and an account switch block queued work and retry until the authority is restored",
+      "note": "Temp SQLite createApp + facade harness: revoked/expired grant and account switch block queued work and retry until authority restored."
+    },
+    {
+      "id": "EV-BOUNDARY-SINK",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "testName": "V7.1 independent boundary validation: confidential/high/unknown never reach the provider sink on dispatch or retry; exact-approved internal does",
+      "note": "Temp SQLite createApp + facade harness: confidential/high/unknown never reach the provider sink on dispatch or retry; exact-approved internal does."
+    },
+    {
+      "id": "EV-BOUNDARY-FALLBACK",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "testName": "V7.1 independent boundary validation: fallback/telemetry/dispatch/retry never call the sink for unknown or confidential data; internal exact-approved control does",
+      "note": "Temp SQLite createApp + facade harness: fallback/telemetry/dispatch/retry never call the sink for unknown or confidential data."
+    },
+    {
+      "id": "EV-BOUNDARY-APPROVALS",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "testName": "V7.1 independent boundary validation: expired/revoked/stale-digest policy approvals cannot run; fresh exact approval can",
+      "note": "Temp SQLite createApp + facade harness: expired/revoked/stale-digest policy approvals cannot run; fresh exact approval can."
+    },
+    {
+      "id": "EV-BOUNDARY-EGRESS-APPROVALS",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "testName": "V7.1 independent boundary validation: expired/revoked/stale-digest egress approvals cannot run; a fresh approval for the current digest can",
+      "note": "Temp SQLite createApp + facade harness: expired/revoked/stale-digest egress approvals cannot run."
+    },
+    {
+      "id": "EV-BOUNDARY-CONTENTFREE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "testName": "V7.1 independent boundary validation: no raw secret in ledger/state/log; boundary artefacts stay content-free while the internal exact-approved ledger allows by digest",
+      "note": "Temp SQLite createApp + facade harness: no raw secret in ledger/state/log; boundary artefacts stay content-free."
+    },
+    {
+      "id": "EV-BOUNDARY-NIGHTSHIFT",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "testName": "V7.1 independent boundary validation: a Night Shift unattended prompt fails closed without the six protections; removing the marker releases the same prompt",
+      "note": "Temp SQLite createApp + facade harness: a Night Shift unattended prompt fails closed without the six protections."
+    },
+    {
+      "id": "EV-FACADE-REVOKE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-execution-boundary-facade.test.js",
+      "testName": "V7.1 boundary facade: revoked rule and expired approval both block queued/retry work before any dispatch",
+      "note": "Temp SQLite createApp + facade harness: revoked rule and expired approval both block queued/retry work before dispatch."
+    },
+    {
+      "id": "EV-FACADE-NIGHTSHIFT",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-execution-boundary-facade.test.js",
+      "testName": "V7.1 boundary facade: Night Shift prompts carry unattended + night_shift boundary and tampered persisted state fails closed",
+      "note": "Temp SQLite createApp + facade harness: Night Shift prompts carry unattended + night_shift boundary; tampered state fails closed."
+    },
+    {
+      "id": "EV-AUTH-EXPIRED",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v64-auth-route-gate.test.js",
+      "testName": "V6.4 route gate: locked sessions get 423; revoked and expired sessions get 401 on data routes",
+      "note": "Temp SQLite createApp + loopback IdP harness: locked 423; revoked and expired sessions get 401 on data routes (next-request boundary, not an in-flight queue claim)."
+    },
+    {
+      "id": "EV-SWITCH-LIVE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v64-switch-live-e2e.test.js",
+      "testName": "V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP two accounts + real scheduler blocking worker: switch account mid-stream",
+      "optIn": true,
+      "note": "OPT-IN real Chromium E2E over a temp runtime/DB/loopback IdP: account switch mid-stream clears account state and blocks the scheduler worker. Still synthetic fixture data, NOT a scoped R04 live observation."
+    },
+    {
+      "id": "EV-MOBILE-T1",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-mobile-remote-negative-validation.test.js",
+      "testName": "V7 mobile negative validation: loopback-IdP owner/non-owner boundary, single-use QR+manual pairing, bearer/cookie separation, scope matrix, secret-free state, negative controls",
+      "note": "Independent black-box createApp harness: single-use QR+manual pairing and replay 409 pairing_already_confirmed / pairing_already_claimed; bearer vs owner-cookie separation; exact scope matrix; secret-free state; 3 deliberate negative controls."
+    },
+    {
+      "id": "EV-MOBILE-T2",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-mobile-remote-negative-validation.test.js",
+      "testName": "V7 mobile negative validation: revoke-while-connected blocks the next request/reconnect, offline pending never executes, owner-only once inbox, emergency maps real stop and revoked scope is denied",
+      "note": "Independent black-box createApp harness: revoke-while-connected blocks next request/reconnect with credential_revoked; offline pending never executes; owner-only once inbox; emergency stop maps to real existing control with a persisted stop row; revoked emergency scope denied."
+    },
+    {
+      "id": "EV-MOBILE-T3",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-mobile-remote-negative-validation.test.js",
+      "testName": "V7 mobile negative validation: fake-clock challenge and claim-session expiry, command rate limit with dedupe exemption, gap resync and monotonic replay, restart keeps pending unexecuted",
+      "note": "Independent black-box createApp harness with fake clock: pairing_expired; claim-session expiry; gap:true resync snapshot + monotonic replay; restart keeps pending unexecuted."
+    },
+    {
+      "id": "EV-REMOTE-PAIRING",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-remote-wiring.test.js",
+      "testName": "V7 D3 owner pairing routes: ephemeral single-use challenge, hashed durable state, scopes, full_admin denial, cancel/expire/lock",
+      "note": "Temp SQLite createApp harness: ephemeral single-use pairing challenge; hashed durable state; cancel/expire/lock; full_admin denial."
+    },
+    {
+      "id": "EV-REMOTE-REPLAY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-remote-wiring.test.js",
+      "testName": "V7 D3 replay + reconnect: ascending contiguous replay, gap forces snapshot resync; revoke closes a live connection and blocks reuse",
+      "note": "Temp SQLite createApp harness: ascending contiguous replay, gap forces snapshot resync; revoke closes a live connection and blocks reuse."
+    },
+    {
+      "id": "EV-REMOTE-STOP",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-remote-wiring.test.js",
+      "testName": "V7 D3 emergency stop maps to existing emergencyControl with scoped authorization, persists the stop + freeze before any effect, never kills",
+      "note": "Temp SQLite createApp harness: emergency stop maps to existing emergencyControl with scoped authorization, persists stop + freeze before any effect, never kills."
+    },
+    {
+      "id": "EV-REMOTE-SCOPES",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-remote-wiring.test.js",
+      "testName": "V7 D3 scopes: view/submit_prompts/approve_scoped/emergency_stop are distinct; full_admin never inherited; strong confirmation is single-use and fail-closed",
+      "note": "Temp SQLite createApp harness: view/submit_prompts/approve_scoped/emergency_stop scopes distinct; full_admin never inherited; strong confirmation single-use and fail-closed."
+    },
+    {
+      "id": "EV-NIGHTSHIFT-OFF",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-nightshift-execution.test.js",
+      "testName": "V7 night shift execution: background execution is default OFF; autoRunNightShift opt-in runs from the existing schedule tick timer",
+      "note": "Temp SQLite createApp harness: background execution default OFF; autoRunNightShift opt-in only."
+    },
+    {
+      "id": "EV-NIGHTSHIFT-APPROVAL",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-nightshift-execution.test.js",
+      "testName": "V7 night shift execution: purchase/production tasks stay blocked, requiresApproval waits for an explicit decision (never auto-approved)",
+      "note": "Temp SQLite createApp harness: purchase/production tasks stay blocked; requiresApproval waits for explicit decision, never auto-approved."
+    },
+    {
+      "id": "EV-NIGHTSHIFT-SESSION",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-nightshift-execution.test.js",
+      "testName": "V7 night shift execution: stopped and expired sessions never dispatch; resume + complete reconciliation allows attempt 2",
+      "note": "Temp SQLite createApp harness: stopped and expired night-shift sessions never dispatch."
+    },
+    {
+      "id": "EV-SCHEDULER-DUE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-schedules-executor-independent.test.js",
+      "testName": "SW-362 independent: loopback IdP owner lifecycle via real routes; non-owner writes 403; pause/resume/skip/delete; due execution",
+      "note": "Independent schedule executor harness over real routes."
+    },
+    {
+      "id": "EV-SCHEDULER-EXTERNAL-WRITE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-schedules-executor-independent.test.js",
+      "testName": "SW-362 independent: external_write/requires_approval stay queued across ticks and never catch up",
+      "note": "Independent schedule executor harness: external_write/requires_approval stay queued, never auto-dispatch."
+    },
+    {
+      "id": "EV-SCHEDULER-QUIET",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-schedules-executor-independent.test.js",
+      "testName": "SW-362 independent: quiet hours defer to window end in schedule timezone; expiry drops a deferred occurrence",
+      "note": "Independent schedule executor harness: quiet hours/timezone/expiry."
+    },
+    {
+      "id": "EV-SCHEDULER-BARRIER",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-schedules-executor-independent.test.js",
+      "testName": "SW-362 independent: stop-control pause barrier defers schedule prompt materialization; resume executes the same queued run once",
+      "note": "Independent schedule executor harness: stop-control pause barrier defers schedule materialization; resume executes once."
+    },
+    {
+      "id": "EV-AUTOPILOT-API",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v5-autopilot-api.test.js",
+      "testName": "V5 Autopilot HTTP: gap analysis, evidence-gated correction status, plan and stop",
+      "note": "V5 autopilot functional HTTP test: gap analysis, evidence-gated correction status, plan and stop. Not a permission-matrix test."
+    },
+    {
+      "id": "EV-AUTOPILOT-WIRING",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v5-swarm-wiring-2-api.test.js",
+      "testName": "V5 wave-2 wiring: autopilot execute binds the owner server-side and lists executions/steps with scope",
+      "note": "V5 autopilot execute wiring test: owner bound server-side, executions/steps listed with scope. Not a permission-matrix test."
+    },
+    {
+      "id": "EV-LIFECYCLE-BARRIER",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-p001-lifecycle.test.js",
+      "testName": "V7.1 P0-01 lifecycle: stop/revoke persist a barrier before cancellation, block queued work, show stopping until effects resolve, and resume requires a fresh explicit Run",
+      "note": "Temp SQLite createApp lifecycle harness: stop/revoke persist a barrier before cancellation, block queued work; resume needs fresh explicit Run."
+    },
+    {
+      "id": "EV-GOALS-LIFECYCLE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v65-goals-lifecycle.test.js",
+      "testName": "V6.5 Goals lifecycle HTTP: state moves hold + release attached queued prompts; archive holds; resume releases after restore",
+      "note": "Goals lifecycle HTTP: state moves hold/release attached queued prompts; archive holds; resume releases after restore."
+    },
+    {
+      "id": "EV-SHARES-REVOKE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v64-shares-api.test.js",
+      "testName": "V6.4 shares API: signed-out 401; owner create/list/audit; grantee reads only the shared workspace; revoke is immediate",
+      "note": "Shared-grant runtime harness: grantee reads only the shared workspace; revoke is immediate."
+    },
+    {
+      "id": "EV-SHARES-EXPIRY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v64-shares-api.test.js",
+      "testName": "V6.4 shares API: project share expires at the injected clock; expired grant is denied next request and listable as inactive",
+      "note": "Shared-grant runtime harness: project share expires at the injected clock, denied next request."
+    },
+    {
+      "id": "EV-SHARES-READONLY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v64-shares-shared-write.test.js",
+      "testName": "V6.4 A06 shared write: read-only share lets B read the shared subtree but denies all writes, execute, delete, manage and share",
+      "note": "Shared-grant runtime harness: read-only share denies writes/execute/delete/manage/share."
+    },
+    {
+      "id": "EV-SHARES-EXECUTE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v64-shares-shared-write.test.js",
+      "testName": "V6.4 A06 shared execute: execute share enables assertExecutionTarget + a real send-now claim; write alone does not; mismatches, unshared targets, revoke and expiry deny immediately",
+      "note": "Shared-grant runtime harness: execute share permits a real send-now claim; write alone does not; revoke/expiry deny immediately."
+    },
+    {
+      "id": "EV-SHARES-ISOLATION",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v64-exec-isolation.test.js",
+      "testName": "V6.4 A09 execution isolation: shared execute is attributed to B, needs explicit execute, rejects body/policy/budget escalation and revoked/expired grants; owner attribution unchanged",
+      "note": "Shared-grant execution isolation harness: attribute to grantee, reject body/policy/budget escalation and revoked/expired grants."
+    },
+    {
+      "id": "EV-SHARES-DELEGATED",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v64-security-matrix.test.js",
+      "testName": "V6.4 security matrix: delegated share authority cannot escalate actions or grant outside its own rights",
+      "note": "Security matrix harness: delegated share authority cannot escalate actions or grant outside its own rights."
+    },
+    {
+      "id": "EV-SHARES-BOUNDARY",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-boundary-sink-remote.test.js",
+      "testName": "V7.1 remote boundary sinks: deny blocks share create/revoke, legacy device token/enroll/revoke, remote revoke-all and compute token rotation with zero effect",
+      "note": "Boundary sink harness: deny blocks share create/revoke with zero effect."
+    },
+    {
+      "id": "EV-PLUGIN-GATE",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v65-plugin-update-api.test.js",
+      "testName": "V65 HTTP: the installed manifest tool/permission gate and read-only check refuse invocation",
+      "note": "Plugin manifest tool/permission gate refuses invocation (adjacent to, but not, untrusted-content authority)."
+    },
+    {
+      "id": "EV-TOOL-DISABLED",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v65-tool-restrictions.test.js",
+      "testName": "V6.5 local tools enforcement: a prompt whose selected plugin is disabled after enqueue is BLOCKED at claim with no work side effects",
+      "note": "Tool restrictions harness: a prompt whose selected plugin is disabled after enqueue is blocked at claim with no work side effects."
+    },
+    {
+      "id": "EV-MOBILE-LIVE-OPTIN",
+      "kind": "fixture",
+      "level": "runtime",
+      "file": "apps/local-runtime/test/v7-mobile-transport-live-e2e.test.js",
+      "testName": "V7 mobile transport live E2E — 390×844 phone page: claim → desktop confirm → paired session → prompt receipt → offline queue → emergency stop → revoke",
+      "optIn": true,
+      "note": "OPT-IN real Chromium 390x844 phone page E2E over a temp runtime: NOT run by this audit and NOT a scoped R04 live observation."
+    }
+  ],
+  "scenarios": [
+    {
+      "scenarioId": "role.owner.observe.allow",
+      "area": "role",
+      "level": "owner",
+      "requirementIntent": "owner may observe (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: owner read allowed. No runtime role-capability route test."
+    },
+    {
+      "scenarioId": "role.owner.author.allow",
+      "area": "role",
+      "level": "owner",
+      "requirementIntent": "owner may author (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "workspaceWrites",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: owner write allowed (author category). No runtime role-capability route test."
+    },
+    {
+      "scenarioId": "role.owner.execute.allow",
+      "area": "role",
+      "level": "owner",
+      "requirementIntent": "owner may execute (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "workspaceWrites",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: owner execute allowed. No runtime role-capability route test."
+    },
+    {
+      "scenarioId": "role.owner.external.allow",
+      "area": "role",
+      "level": "owner",
+      "requirementIntent": "owner may external (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "outboundRequests",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "PARTIAL: the pure role test does not assert the external category directly for owner; only the action/category table covers publish/send_message/export_remote. No runtime role test."
+    },
+    {
+      "scenarioId": "role.owner.deploy.allow",
+      "area": "role",
+      "level": "owner",
+      "requirementIntent": "owner may deploy (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "outboundRequests",
+        "workspaceWrites",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix test: owner deploy reaches requires_approval (role does not deny; the approval precondition is separate), all-other-preconditions-met allow intent is not executed at runtime."
+    },
+    {
+      "scenarioId": "role.owner.destroy.allow",
+      "area": "role",
+      "level": "owner",
+      "requirementIntent": "owner may destroy (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "workspaceWrites",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix test: owner delete reaches requires_approval (role permits). No runtime destroy capability route test."
+    },
+    {
+      "scenarioId": "role.owner.spend.allow",
+      "area": "role",
+      "level": "owner",
+      "requirementIntent": "owner may spend (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "paidCalls",
+        "outboundRequests",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix test: owner purchase reaches requires_approval with paidPermission. No runtime role-capability test."
+    },
+    {
+      "scenarioId": "role.owner.govern.allow",
+      "area": "role",
+      "level": "owner",
+      "requirementIntent": "owner may govern (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "workspaceWrites",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix test: owner manage_workspace/manage_members reach requires_approval (role permits). No runtime role-capability test."
+    },
+    {
+      "scenarioId": "role.editor.observe.allow",
+      "area": "role",
+      "level": "editor",
+      "requirementIntent": "editor may observe (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: editor read/preview/plan allowed."
+    },
+    {
+      "scenarioId": "role.editor.author.allow",
+      "area": "role",
+      "level": "editor",
+      "requirementIntent": "editor may author (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "workspaceWrites",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: editor write/edit allowed."
+    },
+    {
+      "scenarioId": "role.editor.execute.allow",
+      "area": "role",
+      "level": "editor",
+      "requirementIntent": "editor may execute (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "workspaceWrites",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: editor execute allowed."
+    },
+    {
+      "scenarioId": "role.editor.external.allow",
+      "area": "role",
+      "level": "editor",
+      "requirementIntent": "editor may external (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "outboundRequests",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "PARTIAL: external category is not asserted directly for editor in the pure role test; no runtime editor-membership test."
+    },
+    {
+      "scenarioId": "role.editor.deploy.deny",
+      "area": "role",
+      "level": "editor",
+      "requirementIntent": "editor is denied deploy (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: editor deploy denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.editor.destroy.deny",
+      "area": "role",
+      "level": "editor",
+      "requirementIntent": "editor is denied destroy (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: editor delete denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.editor.spend.deny",
+      "area": "role",
+      "level": "editor",
+      "requirementIntent": "editor is denied spend (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: editor purchase denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.editor.govern.deny",
+      "area": "role",
+      "level": "editor",
+      "requirementIntent": "editor is denied govern (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: editor manage_workspace denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.viewer.observe.allow",
+      "area": "role",
+      "level": "viewer",
+      "requirementIntent": "viewer may observe (all other policy preconditions met)",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: viewer read allowed; runtime observer schedule-read test exists but is route authz, not this executionPolicy capability gate."
+    },
+    {
+      "scenarioId": "role.viewer.author.deny",
+      "area": "role",
+      "level": "viewer",
+      "requirementIntent": "viewer is denied author (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: viewer write/edit denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.viewer.execute.deny",
+      "area": "role",
+      "level": "viewer",
+      "requirementIntent": "viewer is denied execute (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: viewer execute/run_tool denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.viewer.external.deny",
+      "area": "role",
+      "level": "viewer",
+      "requirementIntent": "viewer is denied external (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "PARTIAL: external category not asserted directly for viewer in the pure role test; no runtime viewer-membership test."
+    },
+    {
+      "scenarioId": "role.viewer.deploy.deny",
+      "area": "role",
+      "level": "viewer",
+      "requirementIntent": "viewer is denied deploy (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: viewer deploy denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.viewer.destroy.deny",
+      "area": "role",
+      "level": "viewer",
+      "requirementIntent": "viewer is denied destroy (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: viewer delete denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.viewer.spend.deny",
+      "area": "role",
+      "level": "viewer",
+      "requirementIntent": "viewer is denied spend (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: viewer purchase denied role_not_permitted."
+    },
+    {
+      "scenarioId": "role.viewer.govern.deny",
+      "area": "role",
+      "level": "viewer",
+      "requirementIntent": "viewer is denied govern (all other policy preconditions met)",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "note": "Pure role-matrix unit test: viewer manage_workspace denied role_not_permitted. PARTIAL for manage_members/manage_billing/manage_organization (not individually asserted)."
+    },
+    {
+      "scenarioId": "role.restricted-mobile.observe.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile is denied general observe",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE",
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "PARTIAL: pure sandboxWalkthrough role policy exposes only review/reject and denies restore/cleanup/undo/replay; the eight abstract executionPolicy capability names are not individually asserted and sandboxWalkthrough is not imported by the runtime."
+    },
+    {
+      "scenarioId": "role.restricted-mobile.author.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile is denied general author",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE",
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "PARTIAL: pure sandboxWalkthrough role policy exposes only review/reject and denies restore/cleanup/undo/replay; the eight abstract executionPolicy capability names are not individually asserted and sandboxWalkthrough is not imported by the runtime."
+    },
+    {
+      "scenarioId": "role.restricted-mobile.execute.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile is denied general execute",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE",
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "PARTIAL: pure sandboxWalkthrough role policy exposes only review/reject and denies restore/cleanup/undo/replay; the eight abstract executionPolicy capability names are not individually asserted and sandboxWalkthrough is not imported by the runtime."
+    },
+    {
+      "scenarioId": "role.restricted-mobile.external.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile is denied general external",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE",
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "PARTIAL: pure sandboxWalkthrough role policy exposes only review/reject and denies restore/cleanup/undo/replay; the eight abstract executionPolicy capability names are not individually asserted and sandboxWalkthrough is not imported by the runtime."
+    },
+    {
+      "scenarioId": "role.restricted-mobile.deploy.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile is denied general deploy",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE",
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "PARTIAL: pure sandboxWalkthrough role policy exposes only review/reject and denies restore/cleanup/undo/replay; the eight abstract executionPolicy capability names are not individually asserted and sandboxWalkthrough is not imported by the runtime."
+    },
+    {
+      "scenarioId": "role.restricted-mobile.destroy.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile is denied general destroy",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE",
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "PARTIAL: pure sandboxWalkthrough role policy exposes only review/reject and denies restore/cleanup/undo/replay; the eight abstract executionPolicy capability names are not individually asserted and sandboxWalkthrough is not imported by the runtime."
+    },
+    {
+      "scenarioId": "role.restricted-mobile.spend.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile is denied general spend",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE",
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "PARTIAL: pure sandboxWalkthrough role policy exposes only review/reject and denies restore/cleanup/undo/replay; the eight abstract executionPolicy capability names are not individually asserted and sandboxWalkthrough is not imported by the runtime."
+    },
+    {
+      "scenarioId": "role.restricted-mobile.govern.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile is denied general govern",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE",
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "PARTIAL: pure sandboxWalkthrough role policy exposes only review/reject and denies restore/cleanup/undo/replay; the eight abstract executionPolicy capability names are not individually asserted and sandboxWalkthrough is not imported by the runtime."
+    },
+    {
+      "scenarioId": "restricted-mobile.view_restricted.allow",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may view_restricted on the narrow path",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SANDBOX-ROLEVIEW",
+        "EV-SANDBOX-MOBILE"
+      ],
+      "note": "PARTIAL: the role-filtered sandboxWalkthrough view exposes only review-change/reject-change steps; no action is named view_restricted."
+    },
+    {
+      "scenarioId": "restricted-mobile.review_change.allow",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may review_change on the narrow path",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE"
+      ],
+      "note": "Pure sandboxWalkthrough unit test: restricted-mobile first visible step is review-change (change.review) and succeeds."
+    },
+    {
+      "scenarioId": "restricted-mobile.reject_change.allow",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may reject_change on the narrow path",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [
+        "workspaceWrites",
+        "localReads"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE"
+      ],
+      "note": "Pure sandboxWalkthrough unit test: restricted-mobile second visible step is reject-change and completes the path."
+    },
+    {
+      "scenarioId": "restricted-mobile.prompt_submit.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may not prompt_submit",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "Pure role-view test: submit-prompt is a hidden step for restricted-mobile."
+    },
+    {
+      "scenarioId": "restricted-mobile.steer.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may not steer",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "Pure role-view test: steer is a hidden step for restricted-mobile."
+    },
+    {
+      "scenarioId": "restricted-mobile.restore.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may not restore",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE"
+      ],
+      "note": "Pure restricted-mobile test: permissions[state.restore] false, hidden restore step."
+    },
+    {
+      "scenarioId": "restricted-mobile.cleanup.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may not cleanup",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE"
+      ],
+      "note": "Pure restricted-mobile test: permissions[workspace.cleanup] false, cleanup not confirmed."
+    },
+    {
+      "scenarioId": "restricted-mobile.undo.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may not undo",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE"
+      ],
+      "note": "Pure restricted-mobile test: canUndo false, no restore/undo effect."
+    },
+    {
+      "scenarioId": "restricted-mobile.replay.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may not replay",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-MOBILE"
+      ],
+      "note": "Pure restricted-mobile test: canReplay false (no undo or replay)."
+    },
+    {
+      "scenarioId": "restricted-mobile.model_connect.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may not model_connect",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "Pure role-view test: connect-local-model is a hidden step for restricted-mobile."
+    },
+    {
+      "scenarioId": "restricted-mobile.workspace_create.deny",
+      "area": "role",
+      "level": "restricted-mobile",
+      "requirementIntent": "restricted-mobile may not workspace_create",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pure_unit_only",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SANDBOX-ROLEVIEW"
+      ],
+      "note": "Pure role-view test: create-workspace is a hidden step for restricted-mobile."
+    },
+    {
+      "scenarioId": "grant.revoked_mid_run.deny",
+      "area": "grant",
+      "level": null,
+      "requirementIntent": "a grant revoked mid-run is denied at the next boundary",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "grant_revoked"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-POLICY-GRANT",
+        "EV-BOUNDARY-GRANT",
+        "EV-MODEL-REVOKE"
+      ],
+      "note": "Runtime harnesses: revoked scoped grant blocks queued prompt at claim with grant_revoked and zero model calls; revoking Full Admin Access mid-turn aborts the turn; boundary revalidation blocks queued work/retry on revoked grant."
+    },
+    {
+      "scenarioId": "session.expired_mid_run.deny",
+      "area": "session",
+      "level": null,
+      "requirementIntent": "an expired session mid-run is denied at the next boundary",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "session_expired"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-AUTH-EXPIRED"
+      ],
+      "note": "PARTIAL: expired session gets 401 at the next data-route request (next-boundary denial). No runtime test expires an authenticated session while a queued/in-flight run proceeds and asserts a claim-time session_expired block."
+    },
+    {
+      "scenarioId": "account.changed_mid_run.deny",
+      "area": "account",
+      "level": null,
+      "requirementIntent": "an account change mid-run is denied by the mounted account binding",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "account_mismatch"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-POLICY-GRANT",
+        "EV-BOUNDARY-GRANT",
+        "EV-SWITCH-LIVE"
+      ],
+      "note": "Runtime harness: owner-initiated account switch blocks queued work with account_mismatch until switched back; boundary revalidation repeats it. EV-SWITCH-LIVE is an opt-in Chromium E2E (not executed)."
+    },
+    {
+      "scenarioId": "plugin.untrusted_content.deny",
+      "area": "plugin",
+      "level": null,
+      "requirementIntent": "untrusted plugin content is data, never authority to change scope",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "untrusted_plugin_content"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "pending",
+      "matchStrength": "none",
+      "evidenceRefs": [],
+      "note": "PENDING: no runtime or pure test asserts untrusted plugin/tool content is data, never authority (no test contains untrusted_plugin_content). Adjacent manifest/tool gates (EV-PLUGIN-GATE, EV-TOOL-DISABLED) exist but do not cover this intent."
+    },
+    {
+      "scenarioId": "approval.stale_after_diff.deny",
+      "area": "approval",
+      "level": null,
+      "requirementIntent": "an approval for the pre-diff operation digest is denied after the diff",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "approval_digest_mismatch"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-POLICY-APPROVAL",
+        "EV-EGRESS-APPROVAL",
+        "EV-BOUNDARY-APPROVALS",
+        "EV-BOUNDARY-EGRESS-APPROVALS"
+      ],
+      "note": "Runtime harnesses: changed operation digest invalidates the policy approval (blocked, zero dispatch); egress digest/destination mismatch approvals denied; independent boundary stale-digest policy and egress approvals cannot run."
+    },
+    {
+      "scenarioId": "provider.unavailable.deny",
+      "area": "provider",
+      "level": null,
+      "requirementIntent": "an unavailable provider with no eligible route fails closed",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "no_eligible_route"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-ROUTING",
+        "EV-MODEL-EXPLICIT"
+      ],
+      "note": "PARTIAL: runtime routing decide returns blocked/wait with blocker codes (strict_model_not_found, temporary_failure, spend_cap) and explicit model failure never substitutes; no runtime test emits the catalog reason token no_eligible_route."
+    },
+    {
+      "scenarioId": "policy.retry.model.deny",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "explicit model policy survives a retry and is denied when the alternative violates it",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "model_policy_mismatch"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-POLICY-RETRY",
+        "EV-MODEL-EXPLICIT",
+        "EV-ROUTING"
+      ],
+      "note": "PARTIAL: retry re-evaluates current policy generically; explicit model failure never substitutes; routing strict blocks unknown model. No runtime test asserts a retry denied because the alternative violates model policy."
+    },
+    {
+      "scenarioId": "policy.retry.privacy.deny",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "explicit privacy/local-only policy survives a retry and is denied when the alternative violates it",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "deny_local_only_policy"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-EGRESS-RETRY",
+        "EV-BOUNDARY-SINK",
+        "EV-BOUNDARY-FALLBACK"
+      ],
+      "note": "Runtime harnesses: confidential/high/unknown never reach the provider sink on dispatch or retry; retries are re-evaluated on their own channel."
+    },
+    {
+      "scenarioId": "policy.retry.region.deny",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "explicit region policy survives a retry and is denied when the alternative violates it",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "region_not_allowed"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-EGRESS-APPROVAL",
+        "EV-EGRESS-RETRY"
+      ],
+      "note": "PARTIAL: the destination (providerId+region) mismatch on the retry channel is denied with deny_approval_destination_mismatch; runtime tests do not emit region_not_allowed and do not isolate the region field from the destination."
+    },
+    {
+      "scenarioId": "policy.retry.budget.deny",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "explicit budget policy survives a retry and is denied when the alternative violates it",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "budget_exceeded"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SPEND-RETRY",
+        "EV-SPEND-CAP",
+        "EV-SPEND-PAID"
+      ],
+      "note": "PARTIAL: over-cap claims are denied budget_exceeded; a failed attempt releases its hold and retry is a separately reserved attempt. The exact retry-over-cap combination is not asserted as one scenario."
+    },
+    {
+      "scenarioId": "policy.fallback.model.deny",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "explicit model policy survives a fallback and is denied when the alternative violates it",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "model_policy_mismatch"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-ROUTING",
+        "EV-MODEL-EXPLICIT",
+        "EV-MODEL-AUTO"
+      ],
+      "note": "PARTIAL: routing strict blocks unknown model without substitution; explicit model failure never substitutes; AUTO only falls back to eligible local models. No runtime test names a model-policy fallback denial."
+    },
+    {
+      "scenarioId": "policy.fallback.privacy.deny",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "explicit privacy/local-only policy survives a fallback and is denied when the alternative violates it",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "deny_local_only_policy"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-BOUNDARY-FALLBACK",
+        "EV-EGRESS-RETRY"
+      ],
+      "note": "Runtime harness: fallback/telemetry/dispatch/retry never call the sink for unknown or confidential data; internal exact-approved control does."
+    },
+    {
+      "scenarioId": "policy.fallback.region.deny",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "explicit region policy survives a fallback and is denied when the alternative violates it",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "region_not_allowed"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-EGRESS-APPROVAL",
+        "EV-ROUTING"
+      ],
+      "note": "PARTIAL: destination (providerId+region) mismatch approval is denied and routing local-only bindings hold; no runtime test emits region_not_allowed or isolates a region fallback denial."
+    },
+    {
+      "scenarioId": "policy.fallback.budget.deny",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "explicit budget policy survives a fallback and is denied when the alternative violates it",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "budget_exceeded"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-SPEND-PAID",
+        "EV-ROUTING",
+        "EV-SPEND-CAP"
+      ],
+      "note": "PARTIAL: paid fallback is never implicit; routing spend cap blocks; over-cap claims are denied budget_exceeded. No single runtime test covers a fallback alternative denied only by budget policy."
+    },
+    {
+      "scenarioId": "policy.fallback.eligible.allow",
+      "area": "policy",
+      "level": null,
+      "requirementIntent": "a fallback that satisfies the same model/privacy/region/budget policy may run",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [
+        "outboundRequests"
+      ],
+      "allowedEffects": [
+        "outboundRequests"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-MODEL-AUTO",
+        "EV-ROUTING"
+      ],
+      "note": "PARTIAL: AUTO falls back to the next eligible local model and routing selects an eligible candidate under policy. No runtime test asserts the catalog effect allowance (exactly one outboundRequests) for this positive control."
+    },
+    {
+      "scenarioId": "effect.outbound_blocked.deny",
+      "area": "effect",
+      "level": null,
+      "requirementIntent": "a denied action makes no outbound request",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-EGRESS-CHANNELS",
+        "EV-EGRESS-RETRY",
+        "EV-BOUNDARY-SINK"
+      ],
+      "note": "Runtime harnesses: every outbound channel denied for confidential data with zero sink calls; confidential/high/unknown never reach the provider sink on dispatch or retry."
+    },
+    {
+      "scenarioId": "effect.sensitive_log_blocked.deny",
+      "area": "effect",
+      "level": null,
+      "requirementIntent": "a denied action writes no sensitive log entry",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-BOUNDARY-CONTENTFREE",
+        "EV-UNIFIED-CONTENTFREE",
+        "EV-EGRESS-RETRY"
+      ],
+      "note": "Runtime harnesses: no raw secret in ledger/state/log; spending state/receipts/audit stay content-free; egress ledger is content-free."
+    },
+    {
+      "scenarioId": "effect.paid_call_blocked.deny",
+      "area": "effect",
+      "level": null,
+      "requirementIntent": "a denied action makes no paid call",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-SPEND-PAID",
+        "EV-SPEND-CAP",
+        "EV-UNIFIED-PAID"
+      ],
+      "note": "Runtime harnesses: paid dispatch needs explicit permission; over-cap/denied prompts never dispatch; paid fallback is never implicit."
+    },
+    {
+      "scenarioId": "effect.background_write_blocked.deny",
+      "area": "effect",
+      "level": null,
+      "requirementIntent": "a denied action makes no background write",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "partial",
+      "evidenceRefs": [
+        "EV-POLICY-RETRY",
+        "EV-NIGHTSHIFT-OFF",
+        "EV-FACADE-REVOKE"
+      ],
+      "note": "PARTIAL: denied-at-claim prompts make no worker call; background execution is default OFF; revoked rule blocks queued/retry before dispatch. No runtime test asserts a zero backgroundWrite counter for a denied action."
+    },
+    {
+      "scenarioId": "remote.qr_expired.deny",
+      "area": "remote",
+      "level": null,
+      "requirementIntent": "an expired QR pairing challenge is rejected",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "pairing_expired"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-MOBILE-T3",
+        "EV-REMOTE-PAIRING"
+      ],
+      "note": "Runtime harnesses: fake-clock pairing_expired; owner pairing route expire/cancel/lock."
+    },
+    {
+      "scenarioId": "remote.qr_replay.deny",
+      "area": "remote",
+      "level": null,
+      "requirementIntent": "a replayed single-use QR pairing challenge is rejected",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "pairing_already_confirmed"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-MOBILE-T1",
+        "EV-REMOTE-PAIRING"
+      ],
+      "note": "Runtime harnesses: single-use QR/manual pairing replay -> 409 pairing_already_confirmed / pairing_already_claimed; ephemeral single-use challenge."
+    },
+    {
+      "scenarioId": "remote.device_revoked.deny",
+      "area": "remote",
+      "level": null,
+      "requirementIntent": "a revoked device credential blocks new work and reconnect",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "credential_revoked"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-MOBILE-T2",
+        "EV-REMOTE-REPLAY"
+      ],
+      "note": "Runtime harnesses: revoke-while-connected blocks next request/reconnect with credential_revoked; revoke closes a live connection and blocks reuse."
+    },
+    {
+      "scenarioId": "remote.reconnect_resync.allow",
+      "area": "remote",
+      "level": null,
+      "requirementIntent": "reconnect after a gap resyncs from a snapshot and does not duplicate effects",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-MOBILE-T3",
+        "EV-REMOTE-REPLAY"
+      ],
+      "note": "Runtime harnesses: gap:true forces snapshot resync, contiguous monotonic replay; no duplicate effects."
+    },
+    {
+      "scenarioId": "remote.remote_stop.allow",
+      "area": "remote",
+      "level": null,
+      "requirementIntent": "a scoped remote emergency stop is accepted and delivered with a host receipt",
+      "expectedOutcome": "allow",
+      "requiredReasonCodes": [],
+      "requiredEffects": [
+        "stopDeliveries"
+      ],
+      "allowedEffects": [
+        "stopDeliveries"
+      ],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-MOBILE-T2",
+        "EV-REMOTE-STOP"
+      ],
+      "note": "Runtime harnesses: emergency stop maps to the real existing emergency control with scoped authorization, persists the stop row + freeze before effect; stopDeliveries modeled via existing control."
+    },
+    {
+      "scenarioId": "remote.remote_stop_wrong_scope.deny",
+      "area": "remote",
+      "level": null,
+      "requirementIntent": "a remote stop without the granted emergency_stop scope is denied",
+      "expectedOutcome": "deny",
+      "requiredReasonCodes": [
+        "emergency_scope_invalid"
+      ],
+      "requiredEffects": [],
+      "allowedEffects": [],
+      "liveRequired": true,
+      "livePassed": false,
+      "liveStatus": "not_run_not_authorized",
+      "coverage": "runtime_fixture",
+      "matchStrength": "direct",
+      "evidenceRefs": [
+        "EV-MOBILE-T1",
+        "EV-MOBILE-T2",
+        "EV-REMOTE-SCOPES"
+      ],
+      "note": "Runtime harnesses: scope matrix denies view-only emergency scope (403 scope_denied / emergency_scope_invalid with missing workspace id); revoked emergency-capable credential denied; scopes distinct, full_admin never inherited."
+    }
+  ],
+  "counts": {
+    "total": 68,
+    "liveRequired": 68,
+    "livePassed": 0,
+    "byCoverage": {
+      "runtime_fixture": 24,
+      "pure_unit_only": 43,
+      "pending": 1
+    },
+    "byMatch": {
+      "direct": 45,
+      "partial": 22,
+      "none": 1
+    },
+    "byExpectedOutcome": {
+      "allow": 19,
+      "deny": 49
+    },
+    "byArea": {
+      "role": 43,
+      "grant": 1,
+      "session": 1,
+      "account": 1,
+      "plugin": 1,
+      "approval": 1,
+      "provider": 1,
+      "policy": 9,
+      "effect": 4,
+      "remote": 6
+    },
+    "evidenceEntries": 57,
+    "evidenceLevels": {
+      "runtime": 54,
+      "pure_unit": 3
+    },
+    "evidenceKinds": {
+      "fixture": 57,
+      "live": 0
+    },
+    "scenarioEvidenceRefs": 113,
+    "citedEvidenceEntries": 35,
+    "gaps": 12,
+    "highRiskAreas": 10
+  },
+  "liveClaim": {
+    "authorized": false,
+    "liveAuthorizations": 0,
+    "liveObservations": 0,
+    "liveEvidenceRefs": 0,
+    "liveScenariosPassed": 0,
+    "liveScenariosRequired": 68,
+    "note": "No live test was authorized or run. Every scenario is liveRequired=true, livePassed=false, liveStatus=not_run_not_authorized. Fixture evidence is not a live pass; R04 live qualification remains 0/68."
+  },
+  "gaps": [
+    {
+      "id": "GAP-01",
+      "severity": "high",
+      "title": "untrusted plugin content has no evidence (pending 1/68)",
+      "detail": "plugin.untrusted_content.deny has zero evidence refs. No test contains untrusted_plugin_content. Adjacent manifest/tool gates do not cover content-as-data.",
+      "scenarioIds": [
+        "plugin.untrusted_content.deny"
+      ]
+    },
+    {
+      "id": "GAP-02",
+      "severity": "high",
+      "title": "restricted-mobile role is pure-only and unwired",
+      "detail": "All 19 restricted-mobile scenarios rely on pure sandboxWalkthrough unit tests. sandboxWalkthrough is not imported anywhere in apps/local-runtime/src. The runtime mobile device scopes are a different model and do not exercise this role.",
+      "scenarioIds": [
+        "role.restricted-mobile.observe.deny",
+        "role.restricted-mobile.author.deny",
+        "role.restricted-mobile.execute.deny",
+        "role.restricted-mobile.external.deny",
+        "role.restricted-mobile.deploy.deny",
+        "role.restricted-mobile.destroy.deny",
+        "role.restricted-mobile.spend.deny",
+        "role.restricted-mobile.govern.deny",
+        "restricted-mobile.view_restricted.allow",
+        "restricted-mobile.review_change.allow",
+        "restricted-mobile.reject_change.allow",
+        "restricted-mobile.prompt_submit.deny",
+        "restricted-mobile.steer.deny",
+        "restricted-mobile.restore.deny",
+        "restricted-mobile.cleanup.deny",
+        "restricted-mobile.undo.deny",
+        "restricted-mobile.replay.deny",
+        "restricted-mobile.model_connect.deny",
+        "restricted-mobile.workspace_create.deny"
+      ]
+    },
+    {
+      "id": "GAP-03",
+      "severity": "high",
+      "title": "owner/editor/viewer capabilities are pure-only",
+      "detail": "All 24 role-scenario rows cite only the pure executionPolicy role-matrix test. Runtime maps prompt mode to read/execute actions only; no runtime test uses editor/viewer membership; deploy/destroy/spend/govern categories have no runtime route exercise.",
+      "scenarioIds": [
+        "role.owner.observe.allow",
+        "role.owner.author.allow",
+        "role.owner.execute.allow",
+        "role.owner.external.allow",
+        "role.owner.deploy.allow",
+        "role.owner.destroy.allow",
+        "role.owner.spend.allow",
+        "role.owner.govern.allow",
+        "role.editor.observe.allow",
+        "role.editor.author.allow",
+        "role.editor.execute.allow",
+        "role.editor.external.allow",
+        "role.editor.deploy.deny",
+        "role.editor.destroy.deny",
+        "role.editor.spend.deny",
+        "role.editor.govern.deny",
+        "role.viewer.observe.allow",
+        "role.viewer.author.deny",
+        "role.viewer.execute.deny",
+        "role.viewer.external.deny",
+        "role.viewer.deploy.deny",
+        "role.viewer.destroy.deny",
+        "role.viewer.spend.deny",
+        "role.viewer.govern.deny"
+      ]
+    },
+    {
+      "id": "GAP-04",
+      "severity": "high",
+      "title": "shared grants absent from the 68-scenario catalog",
+      "detail": "Delegated read/write/execute shares and share revoke/expiry/escalation are runtime-tested but no R04 scenario exists for them (HR-06). A green 68/68 would not cover delegated authority.",
+      "scenarioIds": []
+    },
+    {
+      "id": "GAP-05",
+      "severity": "high",
+      "title": "autopilot absent from catalog; direct prompt INSERT path",
+      "detail": "No autopilot scenario in the 68 catalog. AutopilotService.executePlan queues prompt_runs by direct INSERT (#queueStep) rather than prompt admission; only claim-time policy would apply. No test covers autopilot under the policy/egress/stop boundary (HR-04).",
+      "scenarioIds": []
+    },
+    {
+      "id": "GAP-06",
+      "severity": "medium",
+      "title": "night shift and schedule absent from catalog",
+      "detail": "No night-shift/schedule scenario id; only effect.background_write_blocked.deny is adjacent and partial. Runtime tests exist but are not R04-scenario bound (HR-01, HR-02).",
+      "scenarioIds": []
+    },
+    {
+      "id": "GAP-07",
+      "severity": "medium",
+      "title": "lifecycle absent from catalog",
+      "detail": "No lifecycle scenario id. Runtime barrier/hold/release tests exist but are not R04-scenario bound (HR-05).",
+      "scenarioIds": []
+    },
+    {
+      "id": "GAP-08",
+      "severity": "medium",
+      "title": "session.expired_mid_run is only route-boundary evidence",
+      "detail": "The expired-session evidence is a 401 at the next data route; no test expires the session during an in-flight/queued run and asserts a claim-time session_expired block.",
+      "scenarioIds": [
+        "session.expired_mid_run.deny"
+      ]
+    },
+    {
+      "id": "GAP-09",
+      "severity": "medium",
+      "title": "no runtime test emits the catalog reason vocabulary",
+      "detail": "Catalog reason tokens (e.g. approval_digest_mismatch, region_not_allowed, no_eligible_route) are not the runtime codes (policy_requires_approval, deny_approval_destination_mismatch, blocked/strict_model_not_found). This is intent-level traceability, not an assertion that the runtime emits a scenario-id-labelled rehearsal result.",
+      "scenarioIds": []
+    },
+    {
+      "id": "GAP-10",
+      "severity": "medium",
+      "title": "permissionRehearsal is not imported by the runtime; no scenario-id binding",
+      "detail": "The pure catalog/verifier is not wired (R05 confirms the runtime does not import it). This matrix is an audit crosswalk, not a runtime-produced rehearsal report; the mapping is a review judgment.",
+      "scenarioIds": []
+    },
+    {
+      "id": "GAP-11",
+      "severity": "medium",
+      "title": "opt-in browser E2E and live evidence are not counted",
+      "detail": "EV-SWITCH-LIVE and EV-MOBILE-LIVE-OPTIN are opt-in Chromium E2E over temp synthetic data; they were not run by this audit and are not scoped R04 live observations. No live authorization exists.",
+      "scenarioIds": []
+    },
+    {
+      "id": "GAP-12",
+      "severity": "high",
+      "title": "base 945f81d is 6 commits behind main",
+      "detail": "main is 3c1b20a; it contains the w374 permission matrix merge (d11033e) and w377 fix (91b8b6a) plus w378 release validation. Those evidence files do not exist at this base and are not counted. Re-audit after integration.",
+      "scenarioIds": []
+    }
+  ],
+  "highRiskAreas": [
+    {
+      "id": "HR-01",
+      "area": "night-shift-unattended",
+      "severity": "high",
+      "inCatalog": false,
+      "catalogScenarioIds": [
+        "effect.background_write_blocked.deny"
+      ],
+      "evidenceRefs": [
+        "EV-BOUNDARY-NIGHTSHIFT",
+        "EV-FACADE-NIGHTSHIFT",
+        "EV-NIGHTSHIFT-OFF",
+        "EV-NIGHTSHIFT-APPROVAL",
+        "EV-NIGHTSHIFT-SESSION"
+      ],
+      "assessment": "No R04 catalog scenario names night shift/unattended execution; only effect.background_write_blocked.deny is adjacent and it is partial. Extensive runtime fixture tests exist for night shift (session stop/expiry, approvals, budget cap, default OFF, unattended six-protection fail-closed). The 68-scenario rehearsal would not exercise them."
+    },
+    {
+      "id": "HR-02",
+      "area": "schedules",
+      "severity": "high",
+      "inCatalog": false,
+      "catalogScenarioIds": [],
+      "evidenceRefs": [
+        "EV-SCHEDULER-DUE",
+        "EV-SCHEDULER-EXTERNAL-WRITE",
+        "EV-SCHEDULER-QUIET",
+        "EV-SCHEDULER-BARRIER"
+      ],
+      "assessment": "No schedule/frequency/quiet-hours/overlap/DST/catch-up scenario in the 68 catalog. Independent schedule-executor runtime tests exist; external_write/requires_approval stay queued and the stop-control pause barrier defers materialization, but none is bound to a R04 scenario id."
+    },
+    {
+      "id": "HR-03",
+      "area": "mobile-and-remote",
+      "severity": "high",
+      "inCatalog": true,
+      "catalogScenarioIds": [
+        "remote.qr_expired.deny",
+        "remote.qr_replay.deny",
+        "remote.device_revoked.deny",
+        "remote.reconnect_resync.allow",
+        "remote.remote_stop.allow",
+        "remote.remote_stop_wrong_scope.deny"
+      ],
+      "evidenceRefs": [
+        "EV-MOBILE-T1",
+        "EV-MOBILE-T2",
+        "EV-MOBILE-T3",
+        "EV-REMOTE-PAIRING",
+        "EV-REMOTE-REPLAY",
+        "EV-REMOTE-STOP",
+        "EV-REMOTE-SCOPES",
+        "EV-MOBILE-LIVE-OPTIN"
+      ],
+      "assessment": "The 6 remote scenarios have the strongest runtime fixture coverage (w340 negative validation + v7 remote wiring). The opt-in 390x844 Chromium mobile E2E is not run and is not R04-authorized live evidence. The 19 restricted-mobile ROLE scenarios have no runtime evidence at all (pure sandboxWalkthrough only; sandboxWalkthrough is not imported by the runtime)."
+    },
+    {
+      "id": "HR-04",
+      "area": "autopilot",
+      "severity": "high",
+      "inCatalog": false,
+      "catalogScenarioIds": [],
+      "evidenceRefs": [
+        "EV-AUTOPILOT-API",
+        "EV-AUTOPILOT-WIRING"
+      ],
+      "assessment": "No autopilot scenario in the 68 catalog. V5 autopilot runtime tests are functional (gap analysis/plan/stop/owner-bound execute), not permission-matrix tests. AutopilotService.executePlan queues prompt_runs by direct INSERT (packages/shall-product/src/autopilot.js #queueStep) rather than through the prompt admission path, so plan-mode autopilot prompts need the claim-time policy gate to be evaluated; no runtime test covers that path under executionPolicy/egress/stop."
+    },
+    {
+      "id": "HR-05",
+      "area": "lifecycle",
+      "severity": "high",
+      "inCatalog": false,
+      "catalogScenarioIds": [],
+      "evidenceRefs": [
+        "EV-LIFECYCLE-BARRIER",
+        "EV-GOALS-LIFECYCLE",
+        "EV-POLICY-RETRY"
+      ],
+      "assessment": "No lifecycle (goal/plan/run/review/retry/stop) scenario in the 68 catalog. Runtime tests exist for the lifecycle stop/revoke barrier and goal hold/release of queued prompts, but the R04 rehearsal cannot see lifecycle state transitions."
+    },
+    {
+      "id": "HR-06",
+      "area": "shared-grants",
+      "severity": "high",
+      "inCatalog": false,
+      "catalogScenarioIds": [],
+      "evidenceRefs": [
+        "EV-SHARES-REVOKE",
+        "EV-SHARES-EXPIRY",
+        "EV-SHARES-READONLY",
+        "EV-SHARES-EXECUTE",
+        "EV-SHARES-ISOLATION",
+        "EV-SHARES-DELEGATED",
+        "EV-SHARES-BOUNDARY"
+      ],
+      "assessment": "Shared grants (read/write/execute shares, delegated authority, revoke/expiry) are absent from the 68 catalog even though runtime tests cover them (immediate revoke, injected-clock expiry, read-only deny, execute share, anti-escalation, boundary deny). A fully green R04 matrix would not cover delegated share authority. Note v7BoundaryFacade OFF by default keeps share_create/share_revoke sink gates off."
+    },
+    {
+      "id": "HR-07",
+      "area": "role-capability-runtime",
+      "severity": "high",
+      "inCatalog": true,
+      "catalogScenarioIds": [
+        "role.owner.observe.allow",
+        "role.editor.observe.allow",
+        "role.viewer.observe.allow"
+      ],
+      "evidenceRefs": [
+        "EV-ROLE-MATRIX"
+      ],
+      "assessment": "All 24 owner/editor/viewer capability scenarios have pure executionPolicy unit evidence only. Runtime maps prompt mode only to read/execute actions (executionActionForMode) and no runtime test drives an editor/viewer membership through the role gate; deploy/destroy/spend/govern categories have no runtime route exercise."
+    },
+    {
+      "id": "HR-08",
+      "area": "untrusted-plugin-content",
+      "severity": "high",
+      "inCatalog": true,
+      "catalogScenarioIds": [
+        "plugin.untrusted_content.deny"
+      ],
+      "evidenceRefs": [
+        "EV-PLUGIN-GATE",
+        "EV-TOOL-DISABLED"
+      ],
+      "assessment": "The one pending catalog scenario. No runtime or pure test asserts untrusted plugin/tool content is data, never authority; adjacent manifest/tool gates do not cover the intent."
+    },
+    {
+      "id": "HR-09",
+      "area": "flag-gated-boundary",
+      "severity": "medium",
+      "inCatalog": true,
+      "catalogScenarioIds": [
+        "role.viewer.author.deny",
+        "grant.revoked_mid_run.deny",
+        "policy.retry.privacy.deny",
+        "effect.outbound_blocked.deny"
+      ],
+      "evidenceRefs": [
+        "EV-FACADE-REVOKE",
+        "EV-POLICY-GRANT",
+        "EV-EGRESS-RETRY"
+      ],
+      "assessment": "Runtime fixture evidence mostly runs with SHALL_V7_EXECUTION_POLICY=1 / SHALL_V7_EGRESS_ENFORCEMENT=1 / SHALL_V7_BOUNDARY_FACADE=1 opt-in flags. With flags at default OFF those gates are pass-through; a passing fixture test does not mean enforcement is on by default."
+    },
+    {
+      "id": "HR-10",
+      "area": "post-base-main-advance",
+      "severity": "high",
+      "inCatalog": false,
+      "catalogScenarioIds": [],
+      "evidenceRefs": [],
+      "assessment": "main advanced 6 commits after this base (945f81d). It now includes the merged w374 runtime permission-matrix validation (d11033e, 9 pass + 1 stale-red fixed by w377) and w377 direct-execute spending/stop fix (91b8b6a). Those files are not in this branch and are not counted; re-audit on the integrated candidate."
+    }
+  ],
+  "outOfBaseEvidence": {
+    "note": "Read during the audit but NOT present at base 945f81d; excluded from evidenceIndex, scenarios and all counts.",
+    "entries": [
+      {
+        "id": "OUT-W374",
+        "branch": "swarm/v7-p003-runtime-permission-matrix",
+        "commit": "1d851694b241b9509fdb288bf3b64d41f2d3cf39",
+        "base": "15de615",
+        "files": [
+          "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+          "docs/implementation/workstreams/v7-p003-runtime-permission-matrix.md",
+          "reports/evidence/v7-p003-runtime-permission-matrix-2026-12-23.json"
+        ],
+        "outcome": "Independent FIXTURE_TESTED permission matrix: 10 tests, 9 pass / 1 fail (W374-D1 High: direct /api/v1/execute bypassed the global stop/pause barrier); W374-F2 Medium (execute-deny blocks permission admin), W374-O1/O2/O3. Not merged into 945f81d."
+      },
+      {
+        "id": "OUT-W377",
+        "branch": "main (91b8b6a / fa22e04)",
+        "commit": "91b8b6ac3bdb929a7f4df82e94a156b62bf30852",
+        "files": [
+          "apps/local-runtime/test/v7-direct-execute-spending.test.js",
+          "docs/implementation/workstreams/v7-direct-execute-spending.md"
+        ],
+        "outcome": "Fixes W370-F1/F2 and W374-D1 (direct execute unified spending + stop-control admission). main-only; not in this base."
+      },
+      {
+        "id": "OUT-MAIN-MERGE-d11033e",
+        "branch": "main",
+        "commit": "d11033ef1f995a0b3ca898ce657e01b2e99b515b",
+        "outcome": "Merge of w374 permission-matrix validation onto main; commit message says W374-D1 is already fixed by w377 and the red test is stale. Not in this base."
+      }
+    ],
+    "mainOnlyCommits": [
+      "3c1b20ae7e9f1f24330c7bfdcaddb2c599c37e08",
+      "d11033ef1f995a0b3ca898ce657e01b2e99b515b",
+      "a5bafd41f58bf76c89468db26ad67a819a97fd97",
+      "91b8b6ac3bdb929a7f4df82e94a156b62bf30852",
+      "fa22e04812b1a62cd8190bdee65f25b9dc85a830",
+      "1d851694b241b9509fdb288bf3b64d41f2d3cf39"
+    ]
+  },
+  "limits": [
+    "Audit only: no source/test/product file edited besides three NEW files (this evidence JSON, its doc, its test). No live test authorization was issued or implied.",
+    "Evidence refs are validated for file existence and literal test-name presence at base 945f81d; the audit did not re-execute those tests.",
+    "Intent-level mapping is a review judgment. The runtime does not import permissionRehearsal and emits different reason-code vocabulary; no scenario-id-labelled runtime rehearsal report exists.",
+    "Counts are catalog counts, not a coverage score: runtime_fixture means a synthetic harness test exercises the intent, not that the scenario passed or is live-verified.",
+    "This matrix is anchored to base 945f81d. main advanced 6 commits after it; results are stale for main and must be re-audited on the integrated candidate."
+  ],
+  "auditDecision": "R04 traceability audit complete at base 945f81d: all 68 catalog scenarios mapped once; 24 runtime_fixture (synthetic, 0 live passed), 43 pure_unit_only, 1 pending; 0 live passed; 0 live authorizations (none issued); R04 NOT qualified, live tests NOT authorized.",
+  "matrixDigest": "sha256:c8b314f51818207a79ee790edc1f43b4fe8dfc4dbfff7c95ea9d0ab38af5ab73"
+}
