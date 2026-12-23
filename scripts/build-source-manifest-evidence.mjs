@@ -495,8 +495,12 @@ function readCheckoutGit(root) {
     // GitHub Actions pull_request checkouts are detached merge commits. Use
     // the CI-provided source branch/ref only when git has no current branch;
     // local detached checkouts still fail closed.
-    const ciBranch = (process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || '').trim();
-    if (ciBranch.length > 0) branch = ciBranch.replace(/^refs\/heads\//, '');
+    // Only the real checkout (cwd) may use this fallback; synthetic detached
+    // checkouts in tests must still be refused.
+    if (resolve(root) === resolve(process.cwd())) {
+      const ciBranch = (process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || '').trim();
+      if (ciBranch.length > 0) branch = ciBranch.replace(/^refs\/heads\//, '');
+    }
   }
   if (branch.length === 0) {
     throw new Error('real-source-manifest/detached-head: no current branch; attach a branch before generating this evidence');
