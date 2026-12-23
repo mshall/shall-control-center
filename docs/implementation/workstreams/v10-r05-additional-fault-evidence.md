@@ -60,6 +60,14 @@
 > `fingerprintRefreshW520`. Facts, mappings, `observedAt` values, plan/report
 > digests, counts and the strict `fail` verdict are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w513.md`.
+>
+> **SW-529/R05 — evidence pin refresh after the SW-521 merge.** main's merge of
+> SW-521's plugin health route grew `app.js` from `999014` to `999517`
+> bytes after the W520 pins; this evidence JSON's `app.js` pin and this
+> test/doc were re-bound to current bytes/SHA-256 through
+> `fingerprintRefreshW529`. Facts, mappings, `observedAt` values, plan/report
+> digests, counts and the strict `fail` verdict are unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w521.md`.
 
 > **Evidence label:** INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED for
 > watchdog-derived synthetic observations. **Not live qualification, not an R05 pass,
