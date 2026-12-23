@@ -38,9 +38,9 @@
 //     recovers; then 503 (real route's content-free envelope via Playwright
 //     route fulfilment) clears the previous verdict and a later real read
 //     recovers;
-//   - an earlier low-severity probe records whether a nested-report-only
-//     forgery (top-level stays source-checkout Unknown/false) is accepted —
-//     it is reported as an open finding in the evidence, not hidden;
+//   - nested-report-only forgery probe (top-level stays source-checkout
+//     Unknown/false, report flipped to all-Verified): W468 fixed W454-F1, so
+//     this response is rejected with an invalid alert and clears the stale view;
 //   - accessibility/responsive: WCAG AA text contrast in light + dark themes,
 //     >=24px targets, accessible names, resolved aria-labelledby/describedby,
 //     heading level order, duplicate ids, text (not colour-only) badges,
@@ -1296,9 +1296,13 @@ test('V7.1 P0-10 independent Release Provenance UI validation — real Chromium 
     const nestedForgery = await page.evaluate(() => {
       const root = document.querySelector('[data-v7release-view="1"]');
       const section = document.querySelector('[data-v7-section="release"]');
+      const err = document.querySelector('[data-v7release-error="1"]');
       return {
         accepted: Boolean(root),
-        rejected: Boolean(document.querySelector('[data-v7release-error="1"]')),
+        rejected: Boolean(err),
+        errorKind: err?.querySelector('[data-v7-error]')?.getAttribute('data-v7-error-kind') || '',
+        errorText: err?.innerText || '',
+        hasAlert: Boolean(err?.querySelector('[role="alert"]')),
         status: root?.getAttribute('data-v7release-status') || null,
         verified: root?.getAttribute('data-v7release-verified') || null,
         reportKpiText: document.querySelector('[data-v7release-kpi="report"]')?.innerText || '',
@@ -1309,8 +1313,19 @@ test('V7.1 P0-10 independent Release Provenance UI validation — real Chromium 
         checkStatuses: [...(section?.querySelectorAll('[data-v7release-check]') || [])].map((el) => ({
           id: el.getAttribute('data-v7release-check'), status: el.getAttribute('data-v7release-check-status'), ok: el.getAttribute('data-v7release-check-ok'),
         })),
+        buttonLabel: (document.querySelector('[data-v7release-refresh]')?.innerText || '').trim(),
       };
     });
+    assert.equal(nestedForgery.accepted, false, 'nested-report-only forgery paints no view');
+    assert.equal(nestedForgery.rejected, true, 'nested-report-only forgery is rejected');
+    assert.equal(nestedForgery.errorKind, 'invalid', 'nested forgery is classified as an unexpected response');
+    assert.match(nestedForgery.errorText, /Unexpected runtime response/);
+    assert.equal(nestedForgery.hasAlert, true, 'nested forgery rejection is a role=alert');
+    assert.equal(nestedForgery.verifiedBadges, 0, 'no Verified badge is painted from the nested forgery');
+    assert.equal(nestedForgery.checkStatuses.length, 0, 'no check rows are painted from the nested forgery');
+    assert.equal(nestedForgery.statusKpiText, '', 'no status KPI is painted from the nested forgery');
+    assert.equal(nestedForgery.stateKpiText, '', 'no release qualification is painted from the nested forgery');
+    assert.match(nestedForgery.buttonLabel, /Check release provenance/);
     netHandlers.owner = null;
     evidence.checks.nestedReportForgeryProbe = {
       emulated: true,
@@ -1467,27 +1482,14 @@ test('V7.1 P0-10 independent Release Provenance UI validation — real Chromium 
 
     // ---- 15. findings --------------------------------------------------------
     const findings = [];
-    if (nestedForgery.accepted) {
-      findings.push({
-        id: 'W454-F1',
-        status: 'open',
-        severity: 'low',
-        area: 'client payload validation (defense in depth)',
-        title: 'Nested evaluator-report forgery on a source checkout is accepted and painted as a green Verified report badge + 8 of 8 checks',
-        observed: {
-          topLevel: { status: nestedForgery.status, verified: nestedForgery.verified },
-          reportKpiText: nestedForgery.reportKpiText,
-          checksKpiText: nestedForgery.checksKpiText,
-          stateKpiText: nestedForgery.stateKpiText,
-          statusKpiText: nestedForgery.statusKpiText,
-          verifiedBadgeCount: nestedForgery.verifiedBadges,
-          checkStatuses: nestedForgery.checkStatuses,
-        },
-        detail: 'v7CheckedReleasePayload rejects a source-checkout payload whose TOP-LEVEL status/verified is not Unknown/false (the required negative control, PASS). It does not cross-check the nested report: keeping runtimeKind source-checkout and top-level Unknown/verified:false, flipping report.status/report.verified to Verified and all 8 report.checks to status Verified/ok true is accepted, and the UI paints a green "Verified" badge in the Evaluator report KPI and "Checks Verified 8 of 8". The authoritative top-level status stays Unknown and Release qualification stays Not verified, so the release verdict itself is not upgraded; but the page contradicts its own honesty line "A source checkout can never be Verified".',
-        impact: 'No top-level release qualification is granted; a malicious/incorrect same-origin response is needed. The page raises a misleading nested Verified badge instead of failing closed.',
-        fixDirection: 'In v7CheckedReleasePayload also refuse report.status === "Verified" / report.verified === true when runtimeKind is source-checkout (and require check.ok === (check.status === "Verified")), mirroring the real route contract (source checkout report = Unknown/false).',
-      });
-    }
+    findings.push({
+      id: 'W454-F1',
+      status: 'fixed',
+      severity: 'none',
+      area: 'client payload validation (defense in depth)',
+      title: 'W454-F1 nested evaluator-report forgery on a source checkout is now rejected (W468 fix)',
+      detail: JSON.stringify(nestedForgery),
+    });
     findings.push({
       id: 'W454-P1',
       status: 'pass',
@@ -1540,9 +1542,7 @@ test('V7.1 P0-10 independent Release Provenance UI validation — real Chromium 
     evidence.findings = findings;
 
     evidence.ok = true;
-    evidence.status = nestedForgery.accepted
-      ? 'INDEPENDENT_FIXTURE_TESTED — PASS WITH 1 OPEN LOW FINDING (nested-report forgery accepted); required top-level forged Verified negative control rejected'
-      : 'INDEPENDENT_FIXTURE_TESTED — PASS (no open finding)';
+    evidence.status = 'INDEPENDENT_FIXTURE_TESTED — PASS (W454-F1 nested-report forgery fixed by W468); required top-level forged Verified negative control rejected';
     writeEvidence();
     assert.equal(evidence.ok, true);
   } catch (error) {

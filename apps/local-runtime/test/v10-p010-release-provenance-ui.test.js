@@ -699,7 +699,9 @@ test('Release provenance is on demand: pinned V7 load/poll never calls it; expli
   assert.ok(verifiedHtml.includes('data-v7release-status="Verified"'));
   assert.ok(verifiedHtml.includes('data-v7release-verified="true"'));
   assert.ok(verifiedHtml.includes('Verified by server'));
-  assert.equal(h.api.v7CheckedReleasePayload({ ...verified, verified: false }).error, undefined, 'status-only wording is left to the server');
+  // W468 (W454-F1 fix): the top-level verdict must agree with the report, so a
+  // disharmonious status-Verified/verified:false claim is now refused.
+  assert.ok(h.api.v7CheckedReleasePayload({ ...verified, verified: false }).error, 'top-level verified must agree with the report');
   const neutralVerified = h.api.v7ReleaseStatusBadge('Verified', false);
   assert.ok(neutralVerified.includes('badge neutral'), 'unconfirmed Verified is never green');
   // A source checkout claiming Verified is refused outright.

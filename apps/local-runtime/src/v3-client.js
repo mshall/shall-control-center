@@ -14218,6 +14218,16 @@ function recheckSettingsV7Readiness() {
 // the live view (fail closed, no optimistic state).
 const V7_RELEASE_RUNTIME_KINDS = Object.freeze(['source-checkout', 'unverified-package', 'packaged']);
 const V7_RELEASE_STATUSES = Object.freeze(['Verified', 'Limited', 'Unknown', 'Mismatched', 'Blocked']);
+// Severity order mirrored from the real evaluator's worstStatus(): the report
+// verdict is the most severe check status.
+const V7_RELEASE_STATUS_RANK = Object.freeze({ Verified: 0, Limited: 1, Unknown: 2, Mismatched: 3, Blocked: 4 });
+function v7ReleaseWorstStatus(statuses) {
+  let worst = 'Verified';
+  for (const status of statuses) {
+    if ((V7_RELEASE_STATUS_RANK[status] ?? -1) > (V7_RELEASE_STATUS_RANK[worst] ?? -1)) worst = status;
+  }
+  return worst;
+}
 function v7ReleaseClearState() {
   const ui = settingsV7Ui;
   ui.release = null; ui.releaseError = null; ui.releaseLoadedAt = null; ui.releaseLoading = false;
@@ -14242,8 +14252,30 @@ function v7CheckedReleasePayload(raw) {
   for (const check of raw.report.checks) {
     if (!v7IsRecord(check) || typeof check.id !== 'string' || !check.id
       || !V7_RELEASE_STATUSES.includes(check.status) || typeof check.ok !== 'boolean') return bad();
+    // ok is the evaluator's boolean verdict: it is true only for Verified.
+    if (check.ok !== (check.status === 'Verified')) return bad();
   }
   if (!Array.isArray(raw.contradictions) || !Array.isArray(raw.limitations)) return bad();
+  // report.status is the worst check status and report.verified requires the
+  // exact candidate match + verified test receipt the evaluator double-checks.
+  // A "Verified" status is only meaningful together with verified:true.
+  if (raw.report.status === 'Verified' && raw.report.verified !== true) return bad();
+  if (raw.status === 'Verified' && raw.verified !== true) return bad();
+  if (raw.report.status !== v7ReleaseWorstStatus(raw.report.checks.map((check) => check.status))) return bad();
+  if (raw.report.verified === true && (raw.report.status !== 'Verified'
+    || raw.report.exactCandidateMatch !== true || raw.report.testReceiptVerified !== true)) return bad();
+  // The top-level verdict is authoritative but never independent of the
+  // unmodified evaluator report: adapter contradictions cap the status at
+  // Mismatched and force verified:false, and can never upgrade either field.
+  // Anything else cannot have come from the real route, so fail closed.
+  const derivedStatus = raw.contradictions.length > 0
+    && V7_RELEASE_STATUS_RANK.Mismatched > V7_RELEASE_STATUS_RANK[raw.report.status]
+    ? 'Mismatched' : raw.report.status;
+  const derivedVerified = raw.report.verified === true && raw.contradictions.length === 0;
+  if (raw.status !== derivedStatus || raw.verified !== derivedVerified) return bad();
+  // A source checkout has no packaged candidate: the nested evaluator report
+  // must also stay Unknown/false, never an all-Verified report.
+  if (raw.runtimeKind === 'source-checkout' && (raw.report.status !== 'Unknown' || raw.report.verified !== false)) return bad();
   if (!v7IsRecord(raw.missing) || !Array.isArray(raw.missing.records) || !v7IsRecord(raw.missing.fields)) return bad();
   if (typeof raw.capturedAt !== 'string' || !Number.isFinite(Date.parse(raw.capturedAt))) return bad();
   if (typeof raw.evaluatedAt !== 'string' || !Number.isFinite(Date.parse(raw.evaluatedAt))) return bad();
