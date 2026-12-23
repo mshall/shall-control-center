@@ -135,11 +135,14 @@ test('V10 help UI static contract — read-only GET /api/v1/help only, dialog/AR
   assert.ok(STYLE.includes('.help-q'), 'contextual ? trigger is styled');
 });
 
-test('V10 help UI registry — 62 embedded contextual helpIds mirror the pure v1.4.3 registry; extras and hooks resolve to real anchors', () => {
+test('V10 help UI registry — 101 pure contextual helpIds; v3-client HELP_CONTEXTUAL keeps the 62 embedded ids until w620 wires the 39 metadata-only PWR ids', () => {
   const entries = listContextualHelpEntries();
-  assert.equal(entries.length, 62, 'pure contextual registry has 62 helpIds');
-  assert.deepEqual(Object.keys(HELP_CONTEXTUAL).sort(), entries.map((e) => e.helpId).sort(), 'HELP_CONTEXTUAL embeds all 62 pure-registry helpIds (SW-614 sync)');
-  for (const e of entries) {
+  assert.equal(entries.length, 101, 'pure contextual registry has 101 helpIds (62 embedded + 39 metadata-only PWR)');
+  const pwrIds = new Set(entries.filter((e) => e.helpId.startsWith('power-recovery') || e.helpId === 'surface.power-recovery').map((e) => e.helpId));
+  assert.equal(pwrIds.size, 39, '39 metadata-only PWR-10 helpIds');
+  assert.equal(Object.keys(HELP_CONTEXTUAL).length, 62, 'v3-client HELP_CONTEXTUAL remains the 62-id v1.4.3 embed (w620 moves v3-client next)');
+  assert.deepEqual(Object.keys(HELP_CONTEXTUAL).sort(), entries.map((e) => e.helpId).filter((id) => !pwrIds.has(id)).sort(), 'HELP_CONTEXTUAL embeds the 62 pre-PWR pure-registry helpIds and none of the new metadata-only ids');
+  for (const e of entries.filter((x) => !pwrIds.has(x.helpId))) {
     const local = HELP_CONTEXTUAL[e.helpId];
     assert.ok(local, `client entry for ${e.helpId}`);
     const en = answerContextualHelp({ helpId: e.helpId, locale: 'en' });
@@ -152,6 +155,18 @@ test('V10 help UI registry — 62 embedded contextual helpIds mirror the pure v1
     assert.equal(local.ar.title, ar.title, `${e.helpId} AR title matches pure registry`);
     assert.equal(local.ar.answer, ar.plainAnswer, `${e.helpId} AR answer matches pure registry`);
     assertAnchorExists(local.slug, local.anchor, e.helpId);
+  }
+  // SW-621: the 39 new PWR-10 helpIds are pure-registry metadata only; the
+  // DOM/client hooks land in the next slice after w620, so v3-client does not
+  // embed them yet and its hash is deliberately not repinned here.
+  for (const id of pwrIds) {
+    assert.equal(Object.prototype.hasOwnProperty.call(HELP_CONTEXTUAL, id), false, `${id} is pure-registry metadata only (no DOM/client hook yet)`);
+    const en = answerContextualHelp({ helpId: id, locale: 'en' });
+    const ar = answerContextualHelp({ helpId: id, locale: 'ar' });
+    assert.equal(en.ok, true, `${id} en pure answer`);
+    assert.equal(ar.ok, true, `${id} ar pure answer`);
+    assert.equal(en.articleRef.slug, 'power-recovery', `${id} links the power-recovery article`);
+    assertAnchorExists(en.articleRef.slug, en.articleRef.anchor, id);
   }
   // SW-614: rich.response* carries the v1.4.3 live-wiring wording in both
   // locales (no stale pending/inert/not-loaded text) and the account-security

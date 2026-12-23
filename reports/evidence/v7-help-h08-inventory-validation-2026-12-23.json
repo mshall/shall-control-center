@@ -70,13 +70,13 @@
   },
   "pinnedInputs": {
     "v3ClientSha256": "42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718",
-    "helpSourceSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+    "helpSourceSha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
     "h08InventorySha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
     "h08RefreshDocSha256": "ea030c91d907b7f402dd9309a7ccf0fa33bdd25ea2bb4bc3816a4dc58f36bdab",
     "h08InventoryDocSha256": "f46aeb12540aae65424760c5d7e7a93d4cdaa50c3ec44be4b893cb5d926a09a9",
     "w487AuditDocSha256": "c9e5da5971727df65d841020f2f5f419e00d4f97e5f24249e04fd00570eb5f5d",
-    "helpSourceVersion": "1.4.3",
+    "helpSourceVersion": "1.4.4",
     "helpSourceUpdatedAt": "2026-12-23",
     "helpSourceReviewed": false,
     "helpSourceSourceStatus": "baseline-authored-unreviewed"
@@ -261,7 +261,8 @@
     "pinsRefreshedByW599": "w599-help-pins-batch",
     "pinsRefreshedByW611": "w611-help-v143",
     "pinsRefreshedByW614": "w614-help-live-embeds",
-    "pinsRefreshedByW617": "w617-final-pins"
+    "pinsRefreshedByW617": "w617-final-pins",
+    "pinsRefreshedByW621": "w621-pwr-help"
   },
   "recomputedCounts": {
     "totalControls": 995,
@@ -669,14 +670,14 @@
   "helpReview": {
     "reviewed": false,
     "sourceStatus": "baseline-authored-unreviewed",
-    "version": "1.4.3",
+    "version": "1.4.4",
     "updatedAt": "2026-12-23",
-    "articles": 29,
+    "articles": 30,
     "criticalSafetyArticles": 18,
     "criticalVerified": 0,
     "articlesWithVerifiedAt": 0,
     "criticalWithIndependentReview": 0,
-    "pendingArticles": 29,
+    "pendingArticles": 30,
     "pendingCriticalArticles": 18,
     "reviewQueueStatus": "pending-independent-review",
     "coverageOk": false,
@@ -701,7 +702,7 @@
     "releaseReady": false,
     "selfReviewedByThisValidation": false,
     "verifiedAtSetByThisValidation": 0,
-    "note": "Read-only validation only; no help content or review state was changed. v1.4.3 source identity refreshed by w611."
+    "note": "Read-only validation only; no help content or review state was changed. v1.4.4 source identity refreshed by w621 (PWR-10 Help slice)."
   },
   "newUiHelpContent": {
     "helpSourceMentionsNewUi": true,
@@ -1823,5 +1824,64 @@
     "noReviewStateChange": true,
     "noGoClaimed": true,
     "note": "No help source content, inventory count, hook table, review state or gate verdict changed; only the current v3-client input fingerprint is re-pinned."
+  },
+  "pinRefreshW621": {
+    "by": "w621-pwr-help",
+    "task": "SW-621 / PWR-10 / H01-H08 / P1",
+    "branch": "swarm/v10-pwr-help-bilingual",
+    "worktree": ".worktrees/worker-621-pwr-help",
+    "baseCommit": "e630bbb3",
+    "asOf": "2026-12-23",
+    "repinnedAt": "2026-12-23T15:00:00Z",
+    "reason": "SW-621 PWR-10 Help slice (source v1.4.4): adds the Device Power & Recovery EN+AR article and 39 metadata-only contextual helpIds (9 content sets) for the pure synthetic powerRecovery model; no DOM hooks wired, v3-client and the H08 inventory are NOT repinned (w620 will move v3-client next).",
+    "changedPins": [
+      "helpSourceSha256",
+      "helpSourceVersion"
+    ],
+    "helpSource": {
+      "beforeSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+      "afterSha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
+      "beforeVersion": "1.4.3",
+      "version": "1.4.4",
+      "beforeBytes": 544947,
+      "bytes": 601828,
+      "articlesBefore": 29,
+      "articles": 30,
+      "criticalBefore": 18,
+      "critical": 18,
+      "sectionsBeforeEn": 150,
+      "sectionsEn": 160,
+      "sectionsBeforeAr": 150,
+      "sectionsAr": 160,
+      "examplesBefore": 58,
+      "examples": 60,
+      "interactiveEntriesBefore": 62,
+      "interactiveEntries": 101,
+      "errorCodesBefore": 72,
+      "errorCodes": 72,
+      "semanticHash": "12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27"
+    },
+    "unchangedInputs": [
+      "v3ClientSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256"
+    ],
+    "v3ClientRepinned": false,
+    "h08InventoryRepinned": false,
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "noReviewStateChange": true,
+    "noV3ClientEdit": true,
+    "noAppOrV3ClientEdit": true,
+    "noGoClaimed": true,
+    "note": "Contextual contents 46 (was 37), helpIds 101 (was 62), localized contextual blocks 92 (was 74); pure contextual registry only — v3-client HELP_CONTEXTUAL stays at the v1.4.3 62 embedded ids until w620."
   }
 }

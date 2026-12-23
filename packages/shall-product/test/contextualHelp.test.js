@@ -43,7 +43,7 @@ import {
 } from '../src/executionPolicy.js';
 
 const SOURCE = readFileSync(new URL('../src/contextualHelp.js', import.meta.url), 'utf8');
-const EXPECTED_ANCHOR_CHECKS = 37 + Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).length;
+const EXPECTED_ANCHOR_CHECKS = 46 + Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).length;
 
 const cloneEntries = () => JSON.parse(JSON.stringify(CONTEXTUAL_HELP_ENTRIES));
 const cloneContent = () => JSON.parse(JSON.stringify(CONTEXTUAL_HELP_CONTENT));
@@ -64,12 +64,12 @@ test('default registry passes structural validation and covers every H04 topic, 
   const report = checkContextualHelpRegistry();
   assert.equal(report.ok, true);
   assert.deepEqual(report.errors, []);
-  assert.equal(report.summary.entries, 62);
-  assert.equal(report.summary.helpIds, 62);
-  assert.equal(report.summary.contents, 37);
-  assert.equal(report.summary.localizedBlocks, 74);
-  assert.equal(report.summary.examples, 74);
-  assert.equal(report.summary.sectionsValidated, 37 * 2 * 12);
+  assert.equal(report.summary.entries, 101);
+  assert.equal(report.summary.helpIds, 101);
+  assert.equal(report.summary.contents, 46);
+  assert.equal(report.summary.localizedBlocks, 92);
+  assert.equal(report.summary.examples, 92);
+  assert.equal(report.summary.sectionsValidated, 46 * 2 * 12);
   assert.equal(report.summary.stateVariants, 2);
   assert.deepEqual(report.coverage.missingConfirmationTopics, []);
   assert.deepEqual(report.coverage.missingRequiredSurfaces, []);
@@ -82,7 +82,7 @@ test('default registry passes structural validation and covers every H04 topic, 
   assert.equal(report.summary.requiredLocales.includes('ar'), true);
   assert.equal(CONTEXTUAL_HELP_REGISTRY.schema, CONTEXTUAL_HELP_REGISTRY_SCHEMA);
   assert.equal(CONTEXTUAL_HELP_REGISTRY.version, CONTEXTUAL_HELP_VERSION);
-  assert.equal(CONTEXTUAL_HELP_REGISTRY.entries.length, 62);
+  assert.equal(CONTEXTUAL_HELP_REGISTRY.entries.length, 101);
   assert.ok(CONTEXTUAL_HELP_REGISTRY.entries.every((entry) => Object.isFrozen(entry)));
   assert.ok(Object.isFrozen(CONTEXTUAL_HELP_REGISTRY.content));
   assert.equal(CONTEXTUAL_HELP_LOCALES.length, 2);
@@ -122,7 +122,7 @@ test('every entry resolves by helpId and carries all twelve required sections in
       }
     }
   }
-  assert.equal(helpIds.size, 62);
+  assert.equal(helpIds.size, 101);
 });
 
 test('a missing required section is reported precisely and blocks registry creation', () => {
@@ -832,9 +832,9 @@ test('every default answer is deterministic, deeply frozen and leaves inputs unt
 
   // listContextualHelpEntries is sorted, unique, frozen and exposes the UI hook id.
   const listed = listContextualHelpEntries();
-  assert.equal(listed.length, 62);
+  assert.equal(listed.length, 101);
   assert.deepEqual(listed.map((entry) => entry.helpId), [...listed.map((entry) => entry.helpId)].sort());
-  assert.equal(new Set(listed.map((entry) => entry.helpId)).size, 62);
+  assert.equal(new Set(listed.map((entry) => entry.helpId)).size, 101);
   assert.ok(listed.every((entry) => entry.articleRef.source === CONTEXTUAL_HELP_SOURCE_ID && entry.articleRef.anchor));
   assert.ok(Object.isFrozen(listed));
   assert.ok(listed.every((entry) => Object.isFrozen(entry)));

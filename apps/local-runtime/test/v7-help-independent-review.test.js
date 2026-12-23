@@ -30,7 +30,7 @@ const client = readFileSync(CLIENT_PATH, 'utf8');
 const evidence = JSON.parse(readFileSync(EVIDENCE_PATH, 'utf8'));
 const fileText = (rel) => readFileSync(HELPC(rel), 'utf8');
 
-test('audit evidence records the historical v1.4.2 snapshot; current source is v1.4.3 after the fixes', () => {
+test('audit evidence records the historical v1.4.2 snapshot; current source is v1.4.4 after the fixes', () => {
   assert.equal(evidence.schema, 'shall.help.independentReview.audit.v1');
   assert.equal(evidence.taskId, 'SW-607/H01-H08/P1');
   assert.equal(evidence.corpus.version, '1.4.2');
@@ -55,15 +55,15 @@ test('audit evidence records the historical v1.4.2 snapshot; current source is v
   assert.deepEqual(auditedCounts, { articles: 28, criticalSafety: 18, sectionsEn: 141, sectionsAr: 141, examples: 56, interactiveEntries: 55, errorCodes: 60, flags: 20, benchmarkQueries: 262 });
   for (const a of audited.articles) assert.equal(a.locales.en.body.length, a.locales.ar.body.length, `${a.id} EN=AR sections`);
 
-  // The live source moved to v1.4.3 to fix the seven audit findings; the audit
+  // The live source moved past v1.4.3 to v1.4.4 (PWR-10 help); the audit
   // evidence above is NOT edited to pretend it reviewed the fixed source.
-  assert.equal(help.version, '1.4.3');
-  assert.equal(help.articles.length, 29);
+  assert.equal(help.version, '1.4.4');
+  assert.equal(help.articles.length, 30);
   assert.equal(help.articles.filter((a) => a.criticalSafety).length, 18);
-  assert.equal(help.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 150);
-  assert.equal(help.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 150);
-  assert.equal(help.articles.reduce((n, a) => n + (Array.isArray(a.examples) ? a.examples.length : 0), 0), 58);
-  assert.equal(help.interactiveEntries.length, 62);
+  assert.equal(help.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 160);
+  assert.equal(help.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 160);
+  assert.equal(help.articles.reduce((n, a) => n + (Array.isArray(a.examples) ? a.examples.length : 0), 0), 60);
+  assert.equal(help.interactiveEntries.length, 101);
   assert.equal(help.errorCodes.length, 72);
   assert.equal(help.flags.length, 20);
   assert.equal(help.benchmark.queries.length, 262);

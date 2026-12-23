@@ -40,7 +40,7 @@ const NOW = '2026-12-23T00:00:00Z';
 // The account-security article is metadata-only in v1.4.3: its controls are
 // documented by contextual helpIds, and the curated help source inventory
 // explicitly does not enumerate every shipped control.
-const ACTIONLESS_METADATA_ARTICLE_IDS = new Set(['account-security']);
+const ACTIONLESS_METADATA_ARTICLE_IDS = new Set(['account-security', 'power-recovery']);
 
 const REQUIRED_ARTICLE_IDS = [
   'launch-close-quit',
@@ -72,6 +72,7 @@ const REQUIRED_ARTICLE_IDS = [
   'workspace-tree',
   'rich-responses',
   'account-security',
+  'power-recovery',
 ];
 
 function indexOfSource(source = SOURCE) {
@@ -123,7 +124,7 @@ test('source: versioned bilingual schema covers every required article field', (
   assert.deepEqual(SOURCE.requiredLocales, ['en', 'ar']);
   assert.equal(SOURCE.defaultLocale, 'en');
   assert.equal(SOURCE.fallbackLocale, 'en');
-  assert.equal(SOURCE.articles.length, 29);
+  assert.equal(SOURCE.articles.length, 30);
   assert.deepEqual(SOURCE.articles.map((article) => article.id).sort(), [...REQUIRED_ARTICLE_IDS].sort());
   for (const label of ['available', 'disabled', 'simulated', 'experimental', 'unavailable']) {
     assert.ok(label in SOURCE.statusLabels, `statusLabels must define ${label}`);
@@ -586,7 +587,7 @@ test('coverage: baseline report is honest, deterministic and CI-friendly', () =>
   assert.equal(report.schema, HELP_COVERAGE_SCHEMA);
   assert.equal(report.ok, false);
   assert.equal(report.asOf, NOW);
-  assert.deepEqual(report.summary.articles, { total: 29, critical: 18, fullyLocalized: 29 });
+  assert.deepEqual(report.summary.articles, { total: 30, critical: 18, fullyLocalized: 30 });
   assert.deepEqual(report.summary.screens, { total: 27, mapped: 27, missing: 0 });
   assert.deepEqual(report.summary.actions, { total: 80, mapped: 80, missing: 0 });
   assert.deepEqual(report.summary.byCode, { 'missing-critical-verification': 18 });
@@ -612,7 +613,7 @@ test('coverage: an all-mapped, freshly verified fixture passes', () => {
   assert.equal(report.failures.length, 0);
   assert.equal(report.summary.screens.missing, 0);
   assert.equal(report.summary.actions.missing, 0);
-  assert.equal(report.summary.articles.fullyLocalized, 29);
+  assert.equal(report.summary.articles.fullyLocalized, 30);
 });
 
 test('coverage: fails CI on missing mappings, broken anchors, missing locales, stale and unverified critical instructions', () => {

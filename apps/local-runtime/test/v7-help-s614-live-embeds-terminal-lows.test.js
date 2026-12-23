@@ -181,7 +181,8 @@ async function withRuntime(run) {
 }
 
 // ---------------------------------------------------------------------------
-// Static: embedded contextual help equals the pure v1.4.3 registry
+// Static: embedded contextual help equals the 62 pre-PWR helpIds (v1.4.3 embed;
+// the 39 new PWR-10 metadata-only helpIds are wired by the next slice after w620)
 // ---------------------------------------------------------------------------
 function embeddedContextual() {
   const start = CLIENT.indexOf('const HELP_CONTEXTUAL = {');
@@ -189,13 +190,15 @@ function embeddedContextual() {
   const end = CLIENT.indexOf('\n};', start);
   return JSON.parse(CLIENT.slice(CLIENT.indexOf('{', start), end + 2));
 }
-test('SW-614 static — v3-client HELP_CONTEXTUAL embeds all 62 pure v1.4.3 helpIds (rich.response* live, account-security present)', () => {
+test('SW-614 static — v3-client HELP_CONTEXTUAL keeps the 62 embedded helpIds (rich.response* live, account-security present); 39 PWR-10 helpIds are pure metadata only until w620', () => {
   const embedded = embeddedContextual();
   const pureEntries = listContextualHelpEntries();
-  assert.equal(pureEntries.length, 62);
+  assert.equal(pureEntries.length, 101);
+  const pwrIds = new Set(pureEntries.filter((e) => e.helpId.startsWith('power-recovery') || e.helpId === 'surface.power-recovery').map((e) => e.helpId));
+  assert.equal(pwrIds.size, 39);
   assert.equal(Object.keys(embedded).length, 62);
-  assert.deepEqual(Object.keys(embedded).sort(), pureEntries.map((e) => e.helpId).sort());
-  for (const e of pureEntries) {
+  assert.deepEqual(Object.keys(embedded).sort(), pureEntries.map((e) => e.helpId).filter((id) => !pwrIds.has(id)).sort());
+  for (const e of pureEntries.filter((x) => !pwrIds.has(x.helpId))) {
     const local = embedded[e.helpId];
     const en = answerContextualHelp({ helpId: e.helpId, locale: 'en' });
     const ar = answerContextualHelp({ helpId: e.helpId, locale: 'ar' });
@@ -217,7 +220,7 @@ test('SW-614 static — v3-client HELP_CONTEXTUAL embeds all 62 pure v1.4.3 help
     assert.equal(embedded[id]?.slug, 'account-security', `${id} embedded`);
     assert.ok(embedded[id].anchor.length > 0, `${id} anchor`);
   }
-  assert.equal(HELP_SOURCE.version, '1.4.3');
+  assert.equal(HELP_SOURCE.version, '1.4.4');
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.articles.filter((a) => a.criticalSafety === true).length, 18);
   // The Account security card + dialogs now carry the v1.4.3 hooks and the

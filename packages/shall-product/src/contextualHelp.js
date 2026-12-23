@@ -232,6 +232,9 @@ function deepCloneJson(value) {
 }
 
 const TOKEN_RE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+// helpIds may carry snake_case segments emitted by the pure powerRecovery model
+// (for example power-recovery.readiness.os_security); other match tokens stay dotted/hyphenated.
+const HELP_ID_TOKEN_RE = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
 const ARTICLE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LOCALE_RE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/;
 const MAX_TOKEN_LENGTH = 80;
@@ -378,6 +381,9 @@ function pushError(errors, code, message, extra = {}) {
 function validToken(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= MAX_TOKEN_LENGTH && TOKEN_RE.test(value);
 }
+function validHelpId(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_TOKEN_LENGTH && HELP_ID_TOKEN_RE.test(value);
+}
 
 function validAnchor(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= MAX_TOKEN_LENGTH && ARTICLE_RE.test(value);
@@ -481,7 +487,7 @@ export function checkContextualHelpRegistry(options = {}) {
       continue;
     }
     const helpId = entry.helpId;
-    if (!validToken(helpId)) {
+    if (!validHelpId(helpId)) {
       pushError(errors, 'invalid_help_id', `entries[${index}].helpId must be a stable lowercase token`, { index });
     } else if (seenHelpIds.has(helpId)) {
       pushError(errors, 'duplicate_help_id', `duplicate helpId "${helpId}"`, { helpId });
@@ -787,7 +793,14 @@ function parseContext(context) {
   }
   const parsed = { locale, helpId: null, confirmation: null, surface: null, control: null, action: null, state: null };
   if (has('helpId')) {
-    parsed.helpId = requireStringToken(raw.helpId, 'helpId');
+    if (typeof raw.helpId !== 'string') {
+      throw new ContextualHelpError('invalid_context', 'context.helpId must be a string');
+    }
+    const helpIdToken = raw.helpId.trim().toLowerCase();
+    if (!validHelpId(helpIdToken)) {
+      throw new ContextualHelpError('invalid_context', 'context.helpId must be a lowercase token');
+    }
+    parsed.helpId = helpIdToken;
     if (has('surface') || has('control') || has('action') || has('state') || has('confirmation')) {
       throw new ContextualHelpError('invalid_context', 'helpId cannot be combined with other selectors');
     }
@@ -3071,6 +3084,501 @@ const CONTENT_DEFINITIONS = {
       }
     }
   },
+  'power-panel':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "what",
+    "locales": {
+      "en": {
+        "title": "Device Power & Recovery",
+        "plainAnswer": "Device Power & Recovery is the planned My Devices panel for a read-only readiness report and, later, capability-gated power commands. This build contains only a pure synthetic model: no panel, route or DOM hook is wired and no real device, power, battery, relay or network action runs.",
+        "sections": {
+          "what": "The panel is the planned My Devices → Device Power & Recovery surface. Today the only artefact is the pure, zero-import synthetic model packages/shall-product/src/powerRecovery.js with injected facts/evidence: readiness report, seven honest states, capability gates, thresholds/watchdog, workload transfer and the per-model matrix. There is no route, UI panel, scheduler, runtime wiring or DOM hook, and no live probe.",
+          "when": "Read this to understand what the model will show and what it refuses. Use the Article link for the full contract; do not expect a live panel or any button in this build.",
+          "how": "Read the Help Center article and its sections; opening help changes nothing. When the panel is wired, readiness will be an explicitly opted-in read-only report and commands will each require explicit opt-in, scoped authorization, step-up where required, drain, expiry, dedupe/replay protection, audit and rate limits. None of that is a clickable action today.",
+          "prerequisites": "None for reading this help. A future readiness report would take only injected host facts and evidence; a future command would need an explicit opt-in, the one-time pairing and scopes inherited from My Devices, issuer+subject account match, proven capability readiness and an allowed state.",
+          "scope": "The model covers only a paired desktop/mobile device path and per-device/workspace power scopes. It cannot bypass login or FileVault, cannot force a power cut and never acts on an unpaired device, another account's device or an unproven capability.",
+          "dataDestination": "No data moves. The pure module is local and injected-data only; it performs no network call and writes no storage. No real device, power, relay, battery or account state is read or changed.",
+          "cost": "No model, token, provider or billing cost. Help is documentation only and performs no action.",
+          "effect": "Nothing changes today. The synthetic model returns deep-frozen JSON reports (syntheticOnly:true, probesPerformed:false) and never executes a grant.",
+          "success": "Success for this slice is only that the Help content and metadata-only contextual helpIds exist and are searchable in English and Arabic. No UI or real action success is claimed.",
+          "undo": "There is nothing to undo: no real action runs. The model never mutates caller input, and the audit/ledger is returned as new data only.",
+          "recovery": "If a message says unsupported or untested, the reason is in the injected facts or missing matching hardware evidence; it never self-promotes. No real recovery action is offered by this build.",
+          "irreversibility": "No irreversible action exists here. Commands and destructive capabilities are gates with an expiring single-use grant object only; nothing executes it."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A reviewer opens My Devices expecting a panel and sees nothing wired. That is correct: the pure model exists and its help is documented, but there is no route, panel or hook and no real power, device or network action."
+          }
+        ]
+      },
+      "ar": {
+        "title": "تعافي الطاقة والجهاز",
+        "plainAnswer": "لوحة ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ هي لوحة ⁨My⁩ ⁨Devices⁩ المخططة لتقرير جاهزية للقراءة فقط، وبعدين أوامر طاقة مقيّدة بالقدرات. الإصدار الحالي فيه نموذج اصطناعي نقي بس: مفيش لوحة ولا ⁨route⁩ ولا ⁨DOM⁩ ⁨hook⁩ موصول، ومفيش أي فعل حقيقي على الجهاز أو الطاقة أو البطارية أو المرحّل أو الشبكة.",
+        "sections": {
+          "what": "اللوحة هي واجهة ⁨My⁩ ⁨Devices⁩ → ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ المخططة. النهارده الموجود بس هو نموذج اصطناعي نقي من غير ⁨import⁩: ⁨packages/shall-product/src/powerRecovery.js⁩ مع ⁨facts/evidence⁩ محقونة: تقرير جاهزية، 7 حالات أمينة، بوابات القدرات، ⁨thresholds/watchdog⁩، نقل عبء العمل، ومصفوفة لكل موديل. مفيش ⁨route⁩ ولا لوحة ⁨UI⁩ ولا ⁨scheduler⁩ ولا ربط ⁨runtime⁩ ولا ⁨DOM⁩ ⁨hook⁩، ومفيش فحص حي.",
+          "when": "اقرا ده عشان تفهم اللي النموذج هيعرضه واللي بيرفضه. استخدم رابط المقال للعقد الكامل؛ متتوقعش لوحة حية ولا أي زرار في الإصدار ده.",
+          "how": "اقرا مقال مركز المساعدة وأقسامه؛ فتح المساعدة ما بيغيّرش حاجة. لما اللوحة تتوصل، الجاهزية هتبقى تقرير للقراءة فقط بموافقة صريحة، وكل أمر هيحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ حيث مطلوب و⁨drain⁩ و⁨expiry⁩ وحماية تكرار/⁨replay⁩ وتدقيق وحدود معدل. مفيش أي حاجة من دي زرار قابل للضغط النهارده.",
+          "prerequisites": "مفيش حاجة عشان تقرا المساعدة دي. تقرير الجاهزية مستقبلًا هياخد ⁨facts⁩ وأدلة محقونة بس؛ والأمر مستقبلًا هيحتاج ⁨opt-in⁩ صريح، والإقران أحادي الاستخدام والنطاقات الموروثة من ⁨My⁩ ⁨Devices⁩، وتطابق حساب ⁨issuer⁩+⁨subject⁩، وجاهزية قدرة مثبتة، وحالة مسموحة.",
+          "scope": "النموذج يغطي مسار جهاز سطح مكتب/موبايل مقترن ونطاقات طاقة لكل جهاز/مساحة عمل. ما يقدرش يتخطى تسجيل الدخول أو ⁨FileVault⁩، ولا يقطع الكهرباء قسريًا، وعمره ما بيشتغل على جهاز غير مقترن أو جهاز حساب تاني أو قدرة غير مثبتة.",
+          "dataDestination": "مفيش بيانات بتتحرك. الموديول النقي محلي وببيانات محقونة بس؛ مفيش نداء شبكة ولا كتابة تخزين. مفيش حالة جهاز أو طاقة أو مرحّل أو بطارية أو حساب حقيقية بتتقرا أو تتغير.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة. المساعدة توثيق بس وما بتنفذش أي إجراء.",
+          "effect": "مفيش حاجة بتتغير النهارده. النموذج الاصطناعي بيرجع تقارير ⁨JSON⁩ مجمّدة (⁨syntheticOnly:true⁩، ⁨probesPerformed:false⁩) وعمره ما بينفذ ⁨grant⁩.",
+          "success": "نجاح الشريحة دي بس إن محتوى المساعدة و⁨helpIds⁩ الوصفية موجودة وقابلة للبحث بإنجليزي وعربي. مفيش نجاح ⁨UI⁩ أو فعل حقيقي مدّعى.",
+          "undo": "مفيش حاجة تترجع: مفيش إجراء حقيقي بيشتغل. النموذج ما بيغيّرش مدخلات المتصل، والـ ⁨audit/ledger⁩ بترجع كبيانات جديدة بس.",
+          "recovery": "لو رسالة بتقول ⁨untested⁩ أو ⁨unsupported⁩، السبب في ⁨facts⁩ المحقونة أو غياب دليل عتاد مطابق؛ وده ما بيرقّيش نفسه. الإصدار ده ما بيقدّمش أي إجراء تعافٍ حقيقي.",
+          "irreversibility": "مفيش فعل لا رجعة فيه هنا. الأوامر والقدرات التدميرية بوابات بس مع ⁨grant⁩ أحادي الاستخدام منتهي الصلاحية؛ مفيش حاجة بتنفذه."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مراجع بيفتح ⁨My⁩ ⁨Devices⁩ متوقع لوحة ويلاقي مفيش حاجة موصولة. ده صح: النموذج النقي موجود والمساعدة موثقة، بس مفيش ⁨route⁩ ولا لوحة ولا ⁨hook⁩ ومفيش أي فعل حقيقي على الطاقة أو الجهاز أو الشبكة."
+          }
+        ]
+      }
+    }
+  },
+  'power-readiness':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "readiness",
+    "locales": {
+      "en": {
+        "title": "Power readiness (read-only)",
+        "plainAnswer": "Power readiness is a read-only report over injected host facts and injected evidence. It checks 12 areas and reports ready, limited, untested or unsupported; missing facts stay untested and no probe or change happens.",
+        "sections": {
+          "what": "The readiness report validates a model profile and evaluates 12 checks — architecture (platform, architecture, model identifier such as MacBookPro16,1), OS and security support, compatible agents, compatible tools, battery health, AC power, thermal and resource limits, network adapter, wake settings, lid/clamshell, login and FileVault requirements, and an independent always-on LAN relay. It also reports heartbeat, active work, power, last successful test and restrictions, plus 9 capability rows and bilingual help ids.",
+          "when": "Read it before trusting any capability row or requesting a power command; a capability that is untested or unsupported stays closed. In this build the report is model-only and not wired to a route or panel.",
+          "how": "The model takes only injected facts and evidence with an injected clock (now) and language; it performs no probe. Pass a known modelId and the fact blocks you actually observed; omitted facts remain untested. Apple Silicon evidence is rejected for Intel, and synthetic evidence never promotes hardware.",
+          "prerequisites": "A supported model profile in the catalog and, for a ready verdict, matching injected facts. Every capability requires a proven readiness row. No UI or route exists yet, so you cannot open this report from My Devices.",
+          "scope": "Read-only assessment of the named model and device facts only. It does not read sensors, does not change settings, does not install agents or tools and does not wake a device. A heartbeat or evidence from another model or architecture is rejected.",
+          "dataDestination": "Injected local data only. No network call, no telemetry, no storage write and no real device or account state is touched.",
+          "cost": "No model, token, provider or billing cost; the report is a pure local computation over the supplied fixture.",
+          "effect": "Returns a deep-frozen JSON report with syntheticOnly:true, probesPerformed:false, verdict ready|limited|untested|unsupported, per-check statuses, 9 capability rows, restrictions and help ids. Nothing changes.",
+          "success": "Only a fully injected matching fixture reaches ready (12/12 checks, 9/9 capabilities). Missing facts report untested; contradicting facts report limited or unsupported with reasons. Synthetic fixtures never count as hardware success.",
+          "undo": "Nothing to undo because nothing is written or changed; the caller's input object is never mutated.",
+          "recovery": "Fix or supply the missing fact/evidence, or choose the matching model profile. A failed matching hardware test makes that model unsupported; synthetic evidence never upgrades it.",
+          "irreversibility": "The report itself is non-destructive and reversible by re-running with corrected injected facts; it grants nothing and executes nothing."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "For the Intel model, facts claim an x86_64 host but the evidence is Apple Silicon arm64. The architecture row and capability rows stay untested/unsupported with the mismatch reason; no capability opens."
+          }
+        ]
+      },
+      "ar": {
+        "title": "جاهزية الطاقة (للقراءة فقط)",
+        "plainAnswer": "جاهزية الطاقة تقرير للقراءة فقط على ⁨facts⁩ محقونة وأدلة محقونة. بيفحص 12 مجال ويرجّع ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ ومفيش فحص أو تغيير بيحصل.",
+        "sections": {
+          "what": "تقرير الجاهزية بيتحقق من بروفايل موديل وبيقيّم 12 فحص — المعمارية (⁨platform⁩ و⁨architecture⁩ ومعرّف الموديل زي ⁨MacBookPro16⁩,1)، دعم نظام التشغيل والأمان، الوكلاء المتوافقين، الأدوات المتوافقة، صحة البطارية، ⁨AC⁩، حدود الحرارة والموارد، محوّل الشبكة، إعدادات الاستيقاظ، الغطاء/⁨clamshell⁩، تسجيل الدخول و⁨FileVault⁩، ومرحّل ⁨LAN⁩ مستقل دائم التشغيل. وبيرجّع كمان ⁨heartbeat⁩ والشغل النشط والطاقة وآخر اختبار ناجح والقيود، و9 صفوف قدرات و⁨helpIds⁩ بالعربي والإنجليزي.",
+          "when": "اقراها قبل ما تثق في أي صف قدرة أو تطلب أمر طاقة؛ القدرة اللي ⁨untested⁩ أو ⁨unsupported⁩ تفضل مقفولة. في الإصدار ده التقرير موديل بس ومش موصول ب⁨route⁩ أو لوحة.",
+          "how": "النموذج بياخد ⁨facts⁩ وأدلة محقونة بس مع ساعة (⁨now⁩) ولغة محقونين؛ ومفيش فحص حي. ابعث ⁨modelId⁩ معروف وبلوكات ⁨facts⁩ اللي شوفتها فعلًا؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩. دليل ⁨Apple⁩ ⁨Silicon⁩ بيترفض على ⁨Intel⁩، والدليل الاصطناعي عمره ما بيرقّي العتاد.",
+          "prerequisites": "بروفايل موديل مدعوم في الكتالوج، ولحكم ⁨ready⁩: ⁨facts⁩ محقونة مطابقة. كل قدرة محتاجة صف جاهزية مثبت. مفيش ⁨UI⁩ ولا ⁨route⁩ لسه، فمش هتقدر تفتح التقرير من ⁨My⁩ ⁨Devices⁩.",
+          "scope": "تقييم للقراءة فقط للموديل المسمّى و⁨facts⁩ الجهاز بس. ما بيقراش حساسات ولا بيغيّر إعدادات ولا بيثبّت وكلاء أو أدوات ولا بيوقظ جهاز. أي ⁨heartbeat⁩ أو دليل من موديل أو معمارية تانية بيترفض.",
+          "dataDestination": "بيانات محلية محقونة بس. مفيش نداء شبكة ولا ⁨telemetry⁩ ولا كتابة تخزين ولا لمس لأي حالة جهاز أو حساب حقيقية.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة؛ التقرير حساب محلي نقي على الـ ⁨fixture⁩ المقدّم.",
+          "effect": "بيرجّع تقرير ⁨JSON⁩ مجمّد فيه ⁨syntheticOnly:true⁩ و⁨probesPerformed:false⁩ و⁨verdict⁩ ⁨ready⁩|⁨limited⁩|⁨untested⁩|⁨unsupported⁩ وحالات لكل فحص و9 صفوف قدرات وقيود و⁨helpIds⁩. مفيش حاجة بتتغير.",
+          "success": "⁨fixture⁩ محقون مطابق بالكامل بس هو اللي بيوصل ⁨ready⁩ (12/12 فحص، 9/9 قدرات). الـ ⁨facts⁩ الناقصة بتقول ⁨untested⁩؛ والمتناقضة بتقول ⁨limited⁩ أو ⁨unsupported⁩ بأسباب. الـ ⁨fixtures⁩ الاصطناعية عمرها ما تتحسب نجاح عتاد.",
+          "undo": "مفيش حاجة تترجع عشان مفيش كتابة ولا تغيير؛ وكائن مدخلات المتصل عمره ما بيتغيّر.",
+          "recovery": "صلّح أو زوّد الـ ⁨fact⁩/الدليل الناقص، أو اختار بروفايل الموديل المطابق. اختبار عتاد مطابق فاشل بيخلي الموديل ⁨unsupported⁩؛ والدليل الاصطناعي عمره ما بيرقّيه.",
+          "irreversibility": "التقرير نفسه غير تدميري وبيتعاد بإعادة التشغيل بـ ⁨facts⁩ مصححة؛ ما بيمنحش ولا بينفذش حاجة."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "لموديل ⁨Intel⁩، الـ ⁨facts⁩ بتقول جهاز ⁨x86_64⁩ بس الدليل ⁨Apple⁩ ⁨Silicon⁩ ⁨arm64⁩. صف المعمارية وصفوف القدرات تفضل ⁨untested/unsupported⁩ مع سبب عدم التطابق؛ ومفيش قدرة بتتفتح."
+          }
+        ]
+      }
+    }
+  },
+  'power-capabilities':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "capabilities",
+    "locales": {
+      "en": {
+        "title": "Capability-gated power commands",
+        "plainAnswer": "Wake, AC restore, keep-awake, lock, sleep, restart, shutdown, diagnostics and workload transfer are capability gates, not executions. Each allowed result is an expiring single-use immediate grant that requires explicit opt-in, scoped authorization, step-up, drain and readiness; no delayed destructive command is allowed.",
+        "sections": {
+          "what": "The model defines 9 capabilities: wake, ac_restore, keep_awake, lock, sleep, restart, shutdown, diagnostics and workload_transfer. Each has a scope (device.power.read, device.power.wake, device.power.ac_restore, device.power.keep_awake, device.power.lock, device.power.sleep, device.power.restart, device.power.shutdown, device.power.diagnostics, workspace.power.transfer), allowed states, readiness checks, step-up, drain requirement, AC need, per-capability sliding-hour rate limit (for example wake 6, ac_restore 4, keep_awake 12, lock 30, sleep 4, restart 4, shutdown 4, diagnostics 30, workload_transfer 10) and maximum request TTL.",
+          "when": "Read it before any future request. In this build nothing is wired: evaluatePowerCommand only returns allowed/refused, reasons, an expiring single-use grant object and a new ledger/audit; no code executes the grant.",
+          "how": "A request needs commandId, capability, deviceId, workspaceId, account{issuer,subject}, explicitOptIn:true, expiresAt and a fresh step_up confirmation for this commandId. The gate requires scoped authorization, a redeemed one-time pairing for this device/account, proven readiness, allowed state, completed drain for sleep/restart/shutdown, no duplicate replay, within the per-capability rate window, not stopped/revoked/unlinked, and an expiry inside the capability bound. Any delayed scheduling field or force/power-cut/bypass option is refused. Diagnostics is the only capability without step-up.",
+          "prerequisites": "Explicit opt-in, scoped authorization, valid one-time pairing, issuer+subject account match, device match, proven readiness row and allowed state. Keep-awake is temporary and AC-only. AC restore needs AC and supported AC restore. No boot promise exists without power; WoL never means cold boot and login/FileVault is never bypassed.",
+          "scope": "Only the named capability on the named paired device, within the granted scope(s) and workspace. It cannot delay an action, schedule recurring commands, force a power cut, bypass login or FileVault or ignore the lid.",
+          "dataDestination": "Local pure evaluation only; the returned ledger/audit is data the caller must record. No network, device, power or credential action and no storage write happens in the module.",
+          "cost": "No model, token, provider or billing cost; evaluation is local.",
+          "effect": "Allowed returns a bound grant object (executeImmediately:true, maxUses:1) and an audited next ledger; refused returns reasons with a recorded attempt. Nothing is executed by the model.",
+          "success": "Success is a gate decision only: an allowed result in a fully proven synthetic fixture, or an honest refusal code. No real power action was tested or is claimed.",
+          "undo": "Nothing has run to undo. Denied attempts and allowed grants are recorded in the returned ledger; a grant expires and cannot be reused or delayed.",
+          "recovery": "Address the named refusal code — add opt-in/scope, confirm step-up, complete drain, wait out the rate limit, refresh readiness or state, re-pair, or unlink/revoke. Every plan/attempt requires re-evaluation; no delayed destructive command is pre-authorized.",
+          "irreversibility": "Destructive capabilities (sleep, restart, shutdown) are gated by step-up and a completed drain; irreversible power cuts and security bypasses are refused outright."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A fully proven Intel fixture sends a valid wake with explicit opt-in, scoped auth, step-up and expiry. The model returns allowed with a single-use grant and audit ledger; nothing wakes. Sending executeAt or bypassLogin is refused with a reason code."
+          }
+        ]
+      },
+      "ar": {
+        "title": "أوامر الطاقة المقيّدة بالقدرات",
+        "plainAnswer": "الإيقاظ واسترجاع ⁨AC⁩ والـ ⁨keep-awake⁩ والقفل والسكون وإعادة التشغيل والإيقاف والتشخيصات ونقل عبء العمل بوابات قدرات، مش تنفيذ. كل نتيجة ⁨allowed⁩ هي ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية ويحتاج ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق و⁨step-up⁩ و⁨drain⁩ وجاهزية؛ ومفيش أمر تدميري مؤجل مسموح.",
+        "sections": {
+          "what": "النموذج بيعرّف 9 قدرات: ⁨wake⁩ و⁨ac_restore⁩ و⁨keep_awake⁩ و⁨lock⁩ و⁨sleep⁩ و⁨restart⁩ و⁨shutdown⁩ و⁨diagnostics⁩ و⁨workload_transfer⁩. كل واحدة ليها ⁨scope⁩ (⁨device.power.read⁩ و⁨device.power.wake⁩ و⁨device.power.ac_restore⁩ و⁨device.power.keep_awake⁩ و⁨device.power.lock⁩ و⁨device.power.sleep⁩ و⁨device.power.restart⁩ و⁨device.power.shutdown⁩ و⁨device.power.diagnostics⁩ و⁨workspace.power.transfer⁩)، وحالات مسموحة، وفحوص جاهزية، و⁨step-up⁩، ومتطلب ⁨drain⁩، واحتياج ⁨AC⁩، وحد معدل منزلق لكل قدرة في الساعة (زي ⁨wake⁩ 6، ⁨ac_restore⁩ 4، ⁨keep_awake⁩ 12، ⁨lock⁩ 30، ⁨sleep⁩ 4، ⁨restart⁩ 4، ⁨shutdown⁩ 4، ⁨diagnostics⁩ 30، ⁨workload_transfer⁩ 10) وأقصى ⁨TTL⁩ للطلب.",
+          "when": "اقراها قبل أي طلب مستقبلًا. في الإصدار ده مفيش حاجة موصولة: ⁨evaluatePowerCommand⁩ بيرجّع ⁨allowed/refused⁩ وأسباب وكائن ⁨grant⁩ أحادي الاستخدام منتهي الصلاحية و⁨ledger/audit⁩ جديد؛ ومفيش كود بينفذ الـ ⁨grant⁩.",
+          "how": "الطلب محتاج ⁨commandId⁩ و⁨capability⁩ و⁨deviceId⁩ و⁨workspaceId⁩ و⁨account⁩{⁨issuer⁩,⁨subject⁩} و⁨explicitOptIn:true⁩ و⁨expiresAt⁩ وتأكيد ⁨step_up⁩ طازج للـ ⁨commandId⁩ ده. البوابة محتاجة ⁨auth⁩ مقيّد بالنطاق وإقران أحادي الاستخدام مسترجع للجهاز والحساب ده وجاهزية مثبتة وحالة مسموحة و⁨drain⁩ مكتمل لـ ⁨sleep/restart/shutdown⁩ ومفيش ⁨replay⁩ مكرر وضمن نافذة المعدل ومش ⁨stopped/revoked/unlinked⁩ وانتهاء داخل حد القدرة. أي حقل جدولة مؤجل أو ⁨force/power-cut/bypass⁩ بيترفض. ⁨diagnostics⁩ هي القدرة الوحيدة من غير ⁨step-up⁩.",
+          "prerequisites": "⁨opt-in⁩ صريح و⁨auth⁩ مقيّد بالنطاق وإقران أحادي الاستخدام صالح وتطابق حساب ⁨issuer⁩+⁨subject⁩ وتطابق الجهاز وجاهزية مثبتة وحالة مسموحة. ⁨keep-awake⁩ مؤقت و⁨AC⁩ فقط. استرجاع ⁨AC⁩ محتاج ⁨AC⁩ ودعم ⁨AC⁩ ⁨restore⁩. مفيش وعد إقلاع من غير طاقة؛ و⁨WoL⁩ عمره ما يعني ⁨cold⁩ ⁨boot⁩، وتسجيل الدخول/⁨FileVault⁩ عمره ما يتخطى.",
+          "scope": "القدرة المسمّاة بس على الجهاز المقترن المسمّى، جوه النطاق/النطاقات الممنوحة ومساحة العمل. ما يقدرش يأجّل إجراء ولا يجدول أوامر متكررة ولا يقطع الكهرباء قسريًا ولا يتخطى تسجيل الدخول أو ⁨FileVault⁩ ولا يتجاهل الغطاء.",
+          "dataDestination": "تقييم نقي محلي بس؛ الـ ⁨ledger/audit⁩ الراجعة بيانات لازم المتصل يسجّلها. مفيش شبكة ولا جهاز ولا طاقة ولا بيانات اعتماد ولا كتابة تخزين بتحصل في الموديول.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة؛ التقييم محلي.",
+          "effect": "⁨allowed⁩ بيرجّع كائن ⁨grant⁩ مقيّد (⁨executeImmediately:true⁩، ⁨maxUses:1⁩) و⁨ledger⁩ تالي مدقّق؛ ⁨refused⁩ بيرجّع أسباب مع محاولة مسجلة. النموذج ما بينفذش حاجة.",
+          "success": "النجاح قرار بوابة بس: نتيجة ⁨allowed⁩ في ⁨fixture⁩ اصطناعي مثبت بالكامل، أو كود رفض أمين. مفيش فعل طاقة حقيقي اتجرب أو مدّعى.",
+          "undo": "مفيش حاجة اشتغلت عشان تترجع. المحاولات المرفوضة والـ ⁨grants⁩ المسموحة بتتسجل في الـ ⁨ledger⁩ الراجع؛ والـ ⁨grant⁩ بينتهي ومش ممكن يتعاد استخدامه أو يتأجل.",
+          "recovery": "عالج كود الرفض المسمّى — زوّد ⁨opt-in/scope⁩، أكّد ⁨step-up⁩، كمّل ⁨drain⁩، استنى حد المعدل، حدّث الجاهزية أو الحالة، أعد الإقران، أو اعمل ⁨unlink/revoke⁩. كل خطة/محاولة محتاجة إعادة تقييم؛ مفيش أمر تدميري مؤجل متفوض مقدمًا.",
+          "irreversibility": "القدرات التدميرية (⁨sleep⁩، ⁨restart⁩، ⁨shutdown⁩) مقيّدة بـ ⁨step-up⁩ و⁨drain⁩ مكتمل؛ القطع القسري وتخطي الأمان بيترفضوا صريحًا."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "⁨fixture⁩ ⁨Intel⁩ مثبت بالكامل بيبعت ⁨wake⁩ صالح مع ⁨opt-in⁩ صريح و⁨auth⁩ مقيّد و⁨step-up⁩ وانتهاء. النموذج بيرجّع ⁨allowed⁩ مع ⁨grant⁩ أحادي الاستخدام و⁨ledger⁩ تدقيق؛ ومفيش حاجة بتصحى. إرسال ⁨executeAt⁩ أو ⁨bypassLogin⁩ بيترفض بكود سبب."
+          }
+        ]
+      }
+    }
+  },
+  'power-thresholds':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "thresholds",
+    "locales": {
+      "en": {
+        "title": "Battery and thermal thresholds, checkpoint and watchdog",
+        "plainAnswer": "Thresholds form an ordered ladder ok → notify → throttle → drain → checkpoint → exhausted with the strongest trigger winning; AC suspends battery thresholds but not thermal. The bounded watchdog reconnects or restarts within a sliding window and resumes only after a complete checkpoint and reconciliation.",
+        "sections": {
+          "what": "evaluatePowerThresholds reads configurable battery percent (notify 20, throttle 15, drain 10, checkpoint 7, stop 5 by default) and thermal temperature/pressure (notify 80C, throttle 90C, drain 100C, checkpoint 105C, critical 110C) ladders. Stages are ok, notify, throttle, drain, checkpoint and exhausted; the strongest trigger wins; invalid ordering or unknown keys are rejected. planWatchdogRecovery bounds reconnect for unreachable and restart for a stalled boot with a complete checkpoint and present power, using a 30-minute sliding window and exponential 30s→5min backoff (max 6 reconnects, 3 restarts).",
+          "when": "Read before configuring thresholds or relying on recovery. In this build it is a pure evaluator only — nothing schedules a restart or drains a device.",
+          "how": "Call evaluatePowerThresholds with injected battery/thermal facts and optional thresholds. At checkpoint the result requires a checkpoint before exhaustion, stops starting new work and actions.checkpoint is true; exhausted also sets stopAllWork:true. With no facts the stage is untested and every action false — never ok. planWatchdogRecovery returns reconnect, restart, safe_resume, wait, stop or exhausted with nextEligibleAt and requiresReevaluation:true.",
+          "prerequisites": "Real observed thresholds require injected facts; missing facts remain untested. A restart requires a stalled boot, a complete checkpoint and a present power source. Safe resume requires a complete checkpoint and reconciled:true.",
+          "scope": "Advisory evaluation only for the supplied device facts. It does not read sensor or battery state, does not change settings, does not drain, restart or stop a device, and never pre-authorizes a delayed destructive command.",
+          "dataDestination": "Local pure computation over injected data; no network, device, sensor or storage access.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns a frozen report with stage, rank, actions, checkpointRequired, reasons and, for the watchdog, a plan with nextEligibleAt; it does not execute anything and does not mutate the caller's history.",
+          "success": "Synthetic fixtures exercise every ladder stage, AC suspension of battery thresholds, strongest-trigger precedence, custom threshold validation, bounded reconnect/restart and safe resume. They are not real device tests.",
+          "undo": "Nothing is written or changed by the evaluator; stopping or revoking returns stop and requires a fresh evaluation.",
+          "recovery": "On unreachable the watchdog reconnects with bounded backoff until exhausted; at exhausted wait for nextEligibleAt and re-evaluate. login_or_filevault_required, sleep, confirmed_off and wake_requested wait — never bypass or restart. stopped or revoked stops.",
+          "irreversibility": "A restart is a destructive capability gated by a complete checkpoint and power; the watchdog plan is bounded and requires re-evaluation, so no delayed restart is pre-authorized."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "Battery 8% on battery power reaches the checkpoint stage (stage checkpoint, checkpointRequired:true, actions.checkpoint:true, stop starting new work). A watchdog plan for a stalled boot returns a bounded restart only with a complete checkpoint and AC power; after 3 restarts in the window it reports exhausted and nextEligibleAt."
+          }
+        ]
+      },
+      "ar": {
+        "title": "حدود البطارية والحرارة ونقطة التحقق والمراقب",
+        "plainAnswer": "الحدود سُلّم مرتّب ⁨ok⁩ → ⁨notify⁩ → ⁨throttle⁩ → ⁨drain⁩ → ⁨checkpoint⁩ → ⁨exhausted⁩ وأقوى سبب بيفوز؛ ⁨AC⁩ بيعلّق حدود البطارية بس مش الحرارة. المراقب المحدود بيعيد الاتصال أو التشغيل جوه نافذة منزلقة ويرجع بعد ⁨checkpoint⁩ مكتمل ومصالحة.",
+        "sections": {
+          "what": "⁨evaluatePowerThresholds⁩ بيقرا سُلّم نسبة البطارية القابل للضبط (⁨notify⁩ 20، ⁨throttle⁩ 15، ⁨drain⁩ 10، ⁨checkpoint⁩ 7، ⁨stop⁩ 5 افتراضيًا) وسُلّم الحرارة/الضغط الحراري (⁨notify⁩ 80C، ⁨throttle⁩ 90C، ⁨drain⁩ 100C، ⁨checkpoint⁩ 105C، ⁨critical⁩ 110C). المراحل ⁨ok⁩ و⁨notify⁩ و⁨throttle⁩ و⁨drain⁩ و⁨checkpoint⁩ و⁨exhausted⁩؛ أقوى سبب بيفوز؛ والترتيب الغلط أو المفاتيح المجهولة بتترفض. ⁨planWatchdogRecovery⁩ بيحدّ إعادة الاتصال لـ ⁨unreachable⁩ وإعادة التشغيل لإقلاع متعطل مع ⁨checkpoint⁩ مكتمل وطاقة موجودة، في نافذة 30 دقيقة و⁨backoff⁩ أسّي 30s→5⁨min⁩ (أقصى 6 إعادة اتصال، 3 إعادة تشغيل).",
+          "when": "اقراها قبل ضبط الحدود أو الاعتماد على التعافي. في الإصدار ده مقيّم نقي بس — مفيش حاجة بتجدول إعادة تشغيل ولا بتفضي جهاز.",
+          "how": "نادي ⁨evaluatePowerThresholds⁩ بـ ⁨facts⁩ بطارية/حرارة محقونة وحدود اختيارية. في ⁨checkpoint⁩ النتيجة بتطلب ⁨checkpoint⁩ قبل النفاد وبتوقف بدء شغل جديد و⁨actions.checkpoint⁩ بتصبح ⁨true⁩؛ و⁨exhausted⁩ كمان بتحدد ⁨stopAllWork:true⁩. من غير ⁨facts⁩ المرحلة ⁨untested⁩ وكل الأفعال ⁨false⁩ — مش ⁨ok⁩ أبدًا. ⁨planWatchdogRecovery⁩ بيرجّع ⁨reconnect⁩ أو ⁨restart⁩ أو ⁨safe_resume⁩ أو ⁨wait⁩ أو ⁨stop⁩ أو ⁨exhausted⁩ مع ⁨nextEligibleAt⁩ و⁨requiresReevaluation:true⁩.",
+          "prerequisites": "الحدود الحقيقية المرصودة محتاجة ⁨facts⁩ محقونة؛ الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩. إعادة التشغيل محتاجة إقلاع متعطل و⁨checkpoint⁩ مكتمل ومصدر طاقة موجود. الاستئناف الآمن محتاج ⁨checkpoint⁩ مكتمل و⁨reconciled:true⁩.",
+          "scope": "تقييم استشاري لـ ⁨facts⁩ الجهاز المقدمة بس. ما بيقراش حساسات ولا بطارية ولا بيغيّر إعدادات ولا بيفضي ولا بيعيد تشغيل ولا بيوقف جهاز، وعمره ما بيفوّض أمر تدميري مؤجل.",
+          "dataDestination": "حساب نقي محلي على بيانات محقونة؛ مفيش شبكة ولا جهاز ولا حساسات ولا تخزين.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع تقرير مجمّد فيه ⁨stage⁩ و⁨rank⁩ و⁨actions⁩ و⁨checkpointRequired⁩ وأسباب، وللمراقب خطة فيها ⁨nextEligibleAt⁩؛ ما بينفذش حاجة وما بيغيّرش ⁨history⁩ المتصل.",
+          "success": "⁨fixtures⁩ اصطناعية بتغطي كل مرحلة، وتعليق ⁨AC⁩ لحدود البطارية، وأولوية أقوى سبب، والتحقق من حدود مخصصة، وإعادة الاتصال/التشغيل المحدودة، والاستئناف الآمن. دي مش اختبارات جهاز حقيقية.",
+          "undo": "المقيّم ما بيكتبش ولا بيغيّر حاجة؛ الإيقاف أو الإبطال بيرجّع ⁨stop⁩ ويحتاج تقييم جديد.",
+          "recovery": "على ⁨unreachable⁩ المراقب بيعيد الاتصال بـ ⁨backoff⁩ محدود لحد ⁨exhausted⁩؛ وعند ⁨exhausted⁩ استنى ⁨nextEligibleAt⁩ وأعد التقييم. ⁨login_or_filevault_required⁩ و⁨sleep⁩ و⁨confirmed_off⁩ و⁨wake_requested⁩ بيستنوا — مفيش تخطي ولا إعادة تشغيل. ⁨stopped⁩ أو ⁨revoked⁩ بيوقف.",
+          "irreversibility": "إعادة التشغيل قدرة تدميرية مقيّدة بـ ⁨checkpoint⁩ مكتمل وطاقة؛ خطة المراقب محدودة وبتطلب إعادة تقييم، فمفيش إعادة تشغيل مؤجلة متفوضة مقدمًا."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "بطارية 8% على طاقة البطارية بتوصل مرحلة ⁨checkpoint⁩ (⁨stage⁩ ⁨checkpoint⁩، ⁨checkpointRequired:true⁩، ⁨actions.checkpoint:true⁩، وقف بدء شغل جديد). خطة مراقب لإقلاع متعطل بترجّع ⁨restart⁩ محدود بس مع ⁨checkpoint⁩ مكتمل وطاقة ⁨AC⁩؛ وبعد 3 إعادة تشغيل في النافذة بتقول ⁨exhausted⁩ و⁨nextEligibleAt⁩."
+          }
+        ]
+      }
+    }
+  },
+  'power-transfer':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "transfer",
+    "locales": {
+      "en": {
+        "title": "Portable workload transfer",
+        "plainAnswer": "Only portable work may be transferred, to a different eligible authorized host on the same issuer+subject account, to a ready target with a proven workload_transfer capability. A strictly newer fencing epoch fences stale writers, uncertain effects must be reconciled first and the model never duplicates a push, deployment or migration.",
+        "sections": {
+          "what": "evaluateWorkloadTransfer is an authorization model for moving portable work between hosts. It requires work.kind:'portable' (or portable:true), a different target host that is eligible, authorized, on the same issuer+subject account, state ready with the workload_transfer scope and a supported capability row. It always allocates a strictly newer fencing.epoch = max(supplied tokens/epochs)+1 with staleWriterFenced:true.",
+          "when": "Read before any handoff between hosts. The function always returns executed:false and is not an executor or scheduler in this build.",
+          "how": "Supply injected work, source and target (with readiness, scopes, state and appliedEffectIds) plus reconciled/stop/revoked facts. confirmed_applied effects and effects already applied on the target are skipped (already_applied / already_applied_on_target) and never re-run. uncertain/unknown effects and reconciled:false block with reconcile_uncertain_effects_first. pending/confirmed_not_applied push, deploy or migration needs an idempotencyKey. stop or revocation returns stop_respected or revoked.",
+          "prerequisites": "Portable work, a different eligible and authorized host, matching issuer+subject account, target state ready, workspace.power.transfer scope and a proven workload_transfer readiness row.",
+          "scope": "Only portable work targeted at the named host; never a live copy of non-portable/machine-bound work. Stop/revoke is respected and uncertain effects block retry.",
+          "dataDestination": "Pure local computation only; no network, host, workspace or storage action; executed:false always.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns a frozen plan with fencing epoch/epochs, staleWriterFenced, skipped effects, required idempotency keys, reconciliation and reasons. Nothing moves or runs.",
+          "success": "Synthetic fixtures show eligible transfers allocate a newer epoch, applied effects skip, uncertain effects block and verified idempotency is required; no real transfer occurred.",
+          "undo": "Nothing was executed to undo. Stop and revocation are honoured; re-evaluation is required after a stop or revoke.",
+          "recovery": "Reconcile uncertain effects first, supply an idempotency key for push/deploy/migration, pick an eligible authorized ready target on the same account, or re-check after stop/revoke. Never retry blindly.",
+          "irreversibility": "Fencing makes stale writers invalid; the model never duplicates a push, deployment or migration and always reports executed:false."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A portable job has one uncertain effect on the old host. evaluateWorkloadTransfer refuses with reconcile_uncertain_effects_first and lists it for reconciliation; after reconciliation a new epoch fences the stale writer and already-applied effects are skipped."
+          }
+        ]
+      },
+      "ar": {
+        "title": "نقل عبء العمل المحمول",
+        "plainAnswer": "الشغل المحمول بس هو اللي ممكن ينتقل، لجهاز تاني مؤهّل ومصرّح على نفس حساب ⁨issuer⁩+⁨subject⁩، لهدف ⁨ready⁩ بقدرة ⁨workload_transfer⁩ مثبتة. ⁨epoch⁩ أحدث بشكل صارم بيفصل الكُتّاب القدماء، والآثار غير المؤكدة لازم تتصالح الأول، والنموذج عمره ما يكرر ⁨push⁩ أو ⁨deploy⁩ أو ⁨migration⁩.",
+        "sections": {
+          "what": "⁨evaluateWorkloadTransfer⁩ نموذج تصريح لنقل الشغل المحمول بين الأجهزة. بيطلب ⁨work.kind⁩:'⁨portable⁩' (أو ⁨portable:true⁩)، وجهاز هدف مختلف مؤهّل ومصرّح وعلى نفس حساب ⁨issuer⁩+⁨subject⁩، وحالة ⁨ready⁩ مع ⁨scope⁩ ⁨workload_transfer⁩ وصف قدرة مدعوم. دايمًا بيخصص ⁨fencing.epoch⁩ أحدث بشكل صارم = ⁨max⁩(التوكنات/⁨epochs⁩ المقدمة)+1 مع ⁨staleWriterFenced:true⁩.",
+          "when": "اقراها قبل أي تسليم بين أجهزة. الدالة دايمًا بترجع ⁨executed:false⁩ ومش منفّذ ولا مجدول في الإصدار ده.",
+          "how": "ابعث ⁨work⁩ و⁨source⁩ و⁨target⁩ محقونين (مع الجاهزية والنطاقات والحالة و⁨appliedEffectIds⁩) بالإضافة لـ ⁨reconciled/stop/revoked⁩. الآثار ⁨confirmed_applied⁩ والآثار المطبقة بالفعل على الهدف بتتخطى (⁨already_applied⁩ / ⁨already_applied_on_target⁩) وعمرها ما بتتعاد. آثار ⁨uncertain/unknown⁩ و⁨reconciled:false⁩ بتمنع بـ ⁨reconcile_uncertain_effects_first⁩. ⁨push⁩ أو ⁨deploy⁩ أو ⁨migration⁩ من نوع ⁨pending/confirmed_not_applied⁩ محتاج ⁨idempotencyKey⁩. ⁨stop⁩ أو الإبطال بيرجّع ⁨stop_respected⁩ أو ⁨revoked⁩.",
+          "prerequisites": "شغل محمول، وجهاز مختلف مؤهّل ومصرّح، وحساب ⁨issuer⁩+⁨subject⁩ مطابق، وحالة الهدف ⁨ready⁩، و⁨scope⁩ ⁨workspace.power.transfer⁩، وصف جاهزية ⁨workload_transfer⁩ مثبت.",
+          "scope": "الشغل المحمول المستهدف للجهاز المسمّى بس؛ عمره ما ينقل نسخة حية لشغل غير محمول أو مربوط بالجهاز. ⁨stop/revoke⁩ بيتحترموا والآثار غير المؤكدة بتمنع الإعادة.",
+          "dataDestination": "حساب نقي محلي بس؛ مفيش شبكة ولا جهاز ولا مساحة عمل ولا تخزين؛ ⁨executed:false⁩ دايمًا.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع خطة مجمّدة فيها ⁨fencing⁩ ⁨epoch/epochs⁩ و⁨staleWriterFenced⁩ والآثار المتخطاة ومفاتيح ⁨idempotency⁩ المطلوبة والمصالحة والأسباب. مفيش حاجة بتتنقل أو بتشتغل.",
+          "success": "⁨fixtures⁩ اصطناعية بتورّي إن النقل المؤهّل بيخصص ⁨epoch⁩ أحدث، والآثار المطبقة بتتخطى، وغير المؤكدة بتمنع، والـ ⁨idempotency⁩ المتحقق مطلوب؛ ومفيش نقل حقيقي حصل.",
+          "undo": "مفيش حاجة اتنفذت عشان تترجع. ⁨stop⁩ والإبطال بيتحترموا؛ وإعادة التقييم مطلوبة بعد ⁨stop⁩ أو ⁨revoke⁩.",
+          "recovery": "صالِح الآثار غير المؤكدة الأول، وقدّم ⁨idempotencyKey⁩ لـ ⁨push/deploy/migration⁩، أو اختار هدف مؤهّل ومصرّح و⁨ready⁩ على نفس الحساب، أو أعد الفحص بعد ⁨stop/revoke⁩. عمرك ما تعيد المحاولة بشكل أعمى.",
+          "irreversibility": "الـ ⁨fencing⁩ بيبطّل الكُتّاب القدماء؛ النموذج عمره ما يكرر ⁨push⁩ أو ⁨deployment⁩ أو ⁨migration⁩ ودايمًا بيقول ⁨executed:false⁩."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "وظيفة محمولة لها أثر واحد غير مؤكد على الجهاز القديم. ⁨evaluateWorkloadTransfer⁩ بيرفض بـ ⁨reconcile_uncertain_effects_first⁩ وبيحطها للمصالحة؛ وبعد المصالحة ⁨epoch⁩ جديد بيفصل الكاتب القديم والآثار المطبقة بالفعل بتتخطى."
+          }
+        ]
+      }
+    }
+  },
+  'power-account-isolation':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "account-isolation",
+    "locales": {
+      "en": {
+        "title": "Power Recovery account isolation and pairing",
+        "plainAnswer": "Device Power & Recovery inherits the My Devices account boundary: identities are the issuer+subject pair (never email), authorization comes from a redeemed, unexpired, non-replayed one-time QR/manual pairing with explicit device/workspace scopes, and any unlink or revocation — including an offline unlink — closes the gate immediately.",
+        "sections": {
+          "what": "The model consumes the inherited authorization input: issuer+subject account, device, scopes, a one-time pairing (kind qr or manual, oneTime:true, consumedAt, expiresAt, replayed/redeemedCount), workspaceIds, unlinkedAt/revokedAt and stop/revoked. accountIsolationKey/isSameAccount use the strict issuer+subject key; email is never an identity key.",
+          "when": "Read when a command or transfer is refused for account, pairing, scope or unlink reasons. It is an inherited input contract only — this build does not implement pairing, auth or the device registry and changes nothing.",
+          "how": "The gate refuses unacceptable account/pairing shapes with explicit codes: authorization_required, account_isolation_required, account_mismatch, device_mismatch, pairing_required, pairing_not_one_time, pairing_not_redeemed, pairing_consumed_after_expiry, pairing_replayed, pairing_device_mismatch, pairing_account_mismatch, device_unlinked, device_revoked, stopped, missing_scope, workspace_id_required or workspace_scope_missing. Supply a valid one-time pairing redeemed before expiry, no replay, matching device/account and the needed scope.",
+          "prerequisites": "An active paired device on the same issuer+subject account, a redeemed unexpired single-use pairing, the exact scope for the capability, a workspace id where required, and no unlink, revocation or stop.",
+          "scope": "Per-account isolation: never cross an account boundary, never use an email as identity, never work on another account's device. The model only evaluates injected inherited data.",
+          "dataDestination": "No account, pairing, auth or device-registry code is called or written; evaluation is local over injected inputs.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Refusals are returned and audited into the next ledger; an allowed result requires all account/pairing/scope checks to pass. Nothing in the account layer changes.",
+          "success": "Synthetic fixtures cover valid one-time pairing, expiry, replay, device/account mismatch, unlink/revoke and offline unlink gates. No real pairing or account action was performed.",
+          "undo": "Nothing was written. Unlink/revocation is deliberately not undoable here; a new pairing is required by the caller's own flow.",
+          "recovery": "Re-pair with a new one-time code, request the exact missing scope/workspace, or stop and re-evaluate. unlinked/revoked/stopped stays refused — an offline unlink requires no online acknowledgement.",
+          "irreversibility": "Once unlinked, revoked or stopped, the gate stays closed; the model never resurrects a revoked or unlinked device."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A valid looking wake request carries a pairing already redeemed after expiry. The gate refuses with pairing_consumed_after_expiry; an offline unlink in the same authorization shape returns device_unlinked with no network call."
+          }
+        ]
+      },
+      "ar": {
+        "title": "عزل حساب تعافي الطاقة والإقران",
+        "plainAnswer": "تعافي الطاقة والجهاز بيورث حدود حساب ⁨My⁩ ⁨Devices⁩: الهوية هي زوج ⁨issuer⁩+⁨subject⁩ (مش الإيميل)، والتصريح من إقران ⁨QR⁩/يدوي أحادي الاستخدام مسترجع وغير منتهي وغير معاد، مع نطاقات جهاز/مساحة عمل صريحة؛ وأي ⁨unlink⁩ أو ⁨revoke⁩ — حتى الفصل دون اتصال — بيقفل البوابة فورًا.",
+        "sections": {
+          "what": "النموذج بيستهلك مدخل التصريح الموروث: حساب ⁨issuer⁩+⁨subject⁩، الجهاز، النطاقات، إقران أحادي الاستخدام (⁨qr⁩ أو ⁨manual⁩، ⁨oneTime:true⁩، ⁨consumedAt⁩، ⁨expiresAt⁩، ⁨replayed/redeemedCount⁩)، ⁨workspaceIds⁩، ⁨unlinkedAt/revokedAt⁩، و⁨stop/revoked⁩. ⁨accountIsolationKey/isSameAccount⁩ بيستخدموا مفتاح ⁨issuer⁩+⁨subject⁩ الصارم؛ والإيميل عمره ما يكون مفتاح هوية.",
+          "when": "اقراها لما أمر أو نقل يترفض بأسباب حساب أو إقران أو نطاق أو ⁨unlink⁩. دي عقد مدخلات موروث بس — الإصدار ده ما بينفذش ⁨pairing⁩ ولا ⁨auth⁩ ولا ⁨device⁩ ⁨registry⁩ وما بيغيّرش حاجة.",
+          "how": "البوابة بترفض أشكال الحساب/الإقران غير المقبولة بأكواد صريحة: ⁨authorization_required⁩، ⁨account_isolation_required⁩، ⁨account_mismatch⁩، ⁨device_mismatch⁩، ⁨pairing_required⁩، ⁨pairing_not_one_time⁩، ⁨pairing_not_redeemed⁩، ⁨pairing_consumed_after_expiry⁩، ⁨pairing_replayed⁩، ⁨pairing_device_mismatch⁩، ⁨pairing_account_mismatch⁩، ⁨device_unlinked⁩، ⁨device_revoked⁩، ⁨stopped⁩، ⁨missing_scope⁩، ⁨workspace_id_required⁩ أو ⁨workspace_scope_missing⁩. قدّم إقران أحادي الاستخدام صالح مسترجع قبل الانتهاء، من غير ⁨replay⁩، وبجهاز/حساب مطابق وبالنطاق المطلوب.",
+          "prerequisites": "جهاز مقترن نشط على نفس حساب ⁨issuer⁩+⁨subject⁩، إقران أحادي الاستخدام مسترجع وغير منتهي، النطاق المطلوب للقدرة، ⁨workspace⁩ ⁨id⁩ حيث مطلوب، ومن غير ⁨unlink⁩ أو إبطال أو ⁨stop⁩.",
+          "scope": "عزل لكل حساب: عمره ما يعبر حدود حساب ولا يستخدم إيميل كهوية ولا يشتغل على جهاز حساب تاني. النموذج بيقيّم بيانات موروثة محقونة بس.",
+          "dataDestination": "مفيش كود حساب أو إقران أو ⁨auth⁩ أو ⁨device⁩ ⁨registry⁩ بيتنادى أو بيتكتب؛ التقييم محلي على مدخلات محقونة.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "الرفض بيرجع وبيتدقق في الـ ⁨ledger⁩ التالي؛ والنتيجة ⁨allowed⁩ محتاجة نجاح كل فحوص الحساب/الإقران/النطاق. مفيش حاجة في طبقة الحساب بتتغير.",
+          "success": "⁨fixtures⁩ اصطناعية بتغطي إقران أحادي صالح، وانتهاء، و⁨replay⁩، وعدم تطابق الجهاز/الحساب، وبوابات ⁨unlink/revoke⁩ والفصل دون اتصال. مفيش إقران أو فعل حساب حقيقي اتعمل.",
+          "undo": "مفيش حاجة اتكتبت. ⁨unlink/revocation⁩ متعمد إنه ما يترجعش هنا؛ الإقران الجديد مطلوب من مسار المتصل نفسه.",
+          "recovery": "أعد الإقران بكود أحادي جديد، اطلب النطاق/مساحة العمل الناقصة بالظبط، أو قف وأعد التقييم. ⁨unlinked/revoked/stopped⁩ بيفضل مرفوض — والفصل دون اتصال مش محتاج إقرار أونلاين.",
+          "irreversibility": "بعد ⁨unlink⁩ أو ⁨revoke⁩ أو ⁨stop⁩ البوابة تفضل مقفولة؛ النموذج عمره ما يرجّع جهاز منزوع أو مبطل."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "طلب ⁨wake⁩ شكله صالح ومعاه إقران اتسترجع بعد انتهائه. البوابة بترفض بـ ⁨pairing_consumed_after_expiry⁩؛ و⁨unlink⁩ دون اتصال بنفس شكل التصريح بيرجّع ⁨device_unlinked⁩ من غير أي نداء شبكة."
+          }
+        ]
+      }
+    }
+  },
+  'power-intel-matrix':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "intel-matrix",
+    "locales": {
+      "en": {
+        "title": "Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+        "plainAnswer": "MacBookPro16,1 (Intel x86_64) is an explicit secondary-worker candidate that needs its own x86_64-compatible build and its own passing hardware evidence; it never inherits Apple Silicon behaviour. The 5-model × 14-scenario matrix starts with 70 untested rows and only matching hardware evidence can move its own row.",
+        "sections": {
+          "what": "POWER_RECOVERY_MODELS lists: macbook-pro-16-2019-intel (MacBookPro16,1, x86_64, secondary-worker-candidate), macbook-pro-m5-pro (arm64, primary-worker-candidate), mac-mini-future, linux-host-future and windows-host-future. buildPowerRecoveryMatrix produces 5 models × 14 scenarios = 70 rows covering AC/battery, lid open/closed, Wi-Fi/Ethernet, sleep/deep sleep, charger return, mobile off-LAN, relay down, both asleep, lost power/network, locked boot and stale reconnect.",
+          "when": "Read before choosing a host or trusting any timing, data-loss or recovery claim. In this build all rows are untested; no real hardware test was run.",
+          "how": "Evidence must be kind:'hardware', with the target modelId, architecture and buildArchitecture (x86_64 or universal for Intel) and passed:true. Synthetic evidence is always rejected as hardware evidence; model/architecture-mismatched evidence is recorded in reasons and leaves the row untested. Failed matching hardware evidence makes that model unsupported. Untested models keep every capability untested (closed).",
+          "prerequisites": "Own compatible build and own passing hardware evidence for the exact model and architecture. Apple Silicon evidence never fills an Intel row and Intel evidence never fills an Apple Silicon row.",
+          "scope": "Per-model isolation only: each row is upgraded solely by its own matching hardware evidence. No cross-model inference, no timing or data-loss estimate is derived; recoveryMs and dataLoss stay null until measured.",
+          "dataDestination": "Pure local computation over injected evidence; no hardware probe, device, network or storage action.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns the 70-row matrix with statuses untested|supported|unsupported, null timings/data loss where untested and reasons for rejected evidence. Nothing is measured or changed.",
+          "success": "Synthetic fixtures show a matching hardware result upgrades only its own model+architecture row, synthetic evidence never promotes, and mismatches leave rows untested. No real Intel evidence exists yet.",
+          "undo": "Nothing was written or measured; re-run with different injected evidence to evaluate again.",
+          "recovery": "Supply matching hardware evidence from the exact model/architecture (for example from the Intel MacBookPro16,1 build) or leave the row untested/Pending. Do not infer from Apple Silicon results.",
+          "irreversibility": "No irreversible action; the matrix is read-only reporting and never treats synthetic evidence as a real hardware pass."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "Apple Silicon arm64 hardware evidence for the M5 Pro upgrades only that model's row. The Intel MacBookPro16,1 x86_64 row stays untested with recoveryMs:null and dataLoss:null; a synthetic passed Intel fixture also leaves it untested."
+          }
+        ]
+      },
+      "ar": {
+        "title": "⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ والمصفوفة لكل موديل",
+        "plainAnswer": "⁨MacBookPro16⁩,1 (⁨Intel⁩ ⁨x86_64⁩) مرشّح ثانوي صريح محتاج ⁨build⁩ خاص متوافق ⁨x86_64⁩ ودليل عتاد ناجح خاص بيه؛ وعمره ما يورث سلوك ⁨Apple⁩ ⁨Silicon⁩. مصفوفة 5 موديلات × 14 سيناريو بتبدأ بـ 70 صف ⁨untested⁩ ومطابقة دليل العتاد بس هي اللي بترقّي صفها.",
+        "sections": {
+          "what": "⁨POWER_RECOVERY_MODELS⁩ فيها: ⁨macbook-pro-16-2019-intel⁩ (⁨MacBookPro16⁩,1، ⁨x86_64⁩، ⁨secondary-worker-candidate⁩)، ⁨macbook-pro-m5-pro⁩ (⁨arm64⁩، ⁨primary-worker-candidate⁩)، ⁨mac-mini-future⁩، ⁨linux-host-future⁩ و⁨windows-host-future⁩. ⁨buildPowerRecoveryMatrix⁩ بتطلع 5 موديلات × 14 سيناريو = 70 صف بتغطي ⁨AC⁩/بطارية، الغطاء مفتوح/مقفول، ⁨Wi-Fi⁩/إيثرنت، ⁨sleep/deep⁩ ⁨sleep⁩، رجوع الشاحن، موبايل برا ⁨LAN⁩، المرحّل واقع، الاتنين نايمين، ضياع الطاقة/الشبكة، إقلاع مقفول، وإعادة اتصال قديمة.",
+          "when": "اقراها قبل ما تختار جهاز أو تثق في أي زمن أو فقد بيانات أو تعافي. في الإصدار ده كل الصفوف ⁨untested⁩؛ ومفيش اختبار عتاد حقيقي اتعمل.",
+          "how": "الدليل لازم يكون ⁨kind⁩:'⁨hardware⁩' مع ⁨modelId⁩ المستهدف والمعمارية و⁨buildArchitecture⁩ (⁨x86_64⁩ أو ⁨universal⁩ لـ ⁨Intel⁩) و⁨passed:true⁩. الدليل الاصطناعي دايمًا بيترفض كدليل عتاد؛ والدليل غير المطابق للموديل/المعمارية بيتسجل في الأسباب والصف يفضل ⁨untested⁩. دليل عتاد مطابق فاشل بيخلي الموديل ⁨unsupported⁩. الموديلات ⁨untested⁩ بتفضل كل قدراتها ⁨untested⁩ (مقفولة).",
+          "prerequisites": "⁨build⁩ متوافق خاص بيك ودليل عتاد ناجح خاص بيك لنفس الموديل والمعمارية. دليل ⁨Apple⁩ ⁨Silicon⁩ عمره ما يملأ صف ⁨Intel⁩، ودليل ⁨Intel⁩ عمره ما يملأ صف ⁨Apple⁩ ⁨Silicon⁩.",
+          "scope": "عزل لكل موديل بس: كل صف بيترقّى بدليل عتاد مطابق خاص بيه. مفيش استنتاج بين الموديلات ومفيش تقدير زمن أو فقد بيانات؛ ⁨recoveryMs⁩ و⁨dataLoss⁩ بيفضلوا ⁨null⁩ لحد ما يتقاسوا.",
+          "dataDestination": "حساب نقي محلي على دليل محقون؛ مفيش فحص عتاد ولا جهاز ولا شبكة ولا تخزين.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع المصفوفة 70 صف بحالات ⁨untested⁩|⁨supported⁩|⁨unsupported⁩ و⁨timings/dataLoss⁩ ⁨null⁩ لو ⁨untested⁩ وأسباب للأدلة المرفوضة. مفيش حاجة بتتقاس أو تتغير.",
+          "success": "⁨fixtures⁩ اصطناعية بتورّي إن دليل عتاد مطابق بيرقّي صف الموديل والمعمارية بتاعه بس، والاصطناعي عمره ما بيرقّي، وعدم التطابق بيسيب الصفوف ⁨untested⁩. مفيش دليل ⁨Intel⁩ حقيقي لسه.",
+          "undo": "مفيش حاجة اتكتبت أو اتقاست؛ شغّل تاني بدليل محقون مختلف عشان تقيّم تاني.",
+          "recovery": "قدّم دليل عتاد مطابق من نفس الموديل/المعمارية (مثلًا من ⁨build⁩ الـ ⁨Intel⁩ ⁨MacBookPro16⁩,1) أو سيب الصف ⁨untested/Pending⁩. متستنتجش من نتايج ⁨Apple⁩ ⁨Silicon⁩.",
+          "irreversibility": "مفيش فعل لا رجعة فيه؛ المصفوفة تقرير للقراءة فقط وعمرها ما تعامل الدليل الاصطناعي كنجاح عتاد حقيقي."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "دليل عتاد ⁨Apple⁩ ⁨Silicon⁩ ⁨arm64⁩ لـ ⁨M5⁩ ⁨Pro⁩ بيرقّي صف الموديل ده بس. صف ⁨Intel⁩ ⁨MacBookPro16⁩,1 ⁨x86_64⁩ بيفضل ⁨untested⁩ مع ⁨recoveryMs:null⁩ و⁨dataLoss:null⁩؛ و⁨fixture⁩ ⁨Intel⁩ اصطناعي ناجح كمان بيسيبه ⁨untested⁩."
+          }
+        ]
+      }
+    }
+  },
+  'power-relay':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "relay",
+    "locales": {
+      "en": {
+        "title": "Trusted LAN relay, Wake-on-LAN and boot limits",
+        "plainAnswer": "Wake-from-sleep needs a trusted, independent, always-on LAN relay with a fresh heartbeat and no public ports. Relay availability or WoL never promises a cold boot, and boot is never promised without power.",
+        "sections": {
+          "what": "evaluateRelay reports supported, unsupported or untested. A relay is usable for wake only when it is trusted, independent, always-on, available, has a fresh heartbeat and exposes no public ports (for example kind independent-lan-relay). The relay path is the private LAN or private mobile transport; there are no public ports or port forwarding.",
+          "when": "Read before relying on wake. The model only evaluates an injected relay status; there is no live relay, socket or mobile connection in this build.",
+          "how": "Supply the relay facts with lastHeartbeatAt plus the injected clock. A relay with publicPortsExposed:true, untrusted, not independent, not always-on, unavailable or with a stale heartbeat is refused/untested. A trusted independent always-on fresh relay gives usableForWake:true only; wake still needs a sleeping host and a proven wake capability.",
+          "prerequisites": "Trusted independent always-on relay, fresh heartbeat, no public ports, and a host in sleep with supported WoL plus proven readiness. For cold boot, WoL is out of scope.",
+          "scope": "Relay evaluation and wake eligibility only. No public exposure, no remote shell, no login/FileVault bypass and no promise of boot without power.",
+          "dataDestination": "Pure local evaluation of injected relay status; no network probe, bind, port or socket is created.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns a frozen report with status, usableForWake and reasons. It never opens a port, sends a packet or changes a relay setting.",
+          "success": "Synthetic fixtures show only a trusted independent always-on fresh relay is usable and public/untrusted/unavailable/stale cases stay refused or untested. No real relay test was performed.",
+          "undo": "Nothing was changed; relay state is read from injected facts only.",
+          "recovery": "Make the relay trusted, independent, always-on, available and fresh; remove public ports. If the relay is unavailable or the host is asleep with no power, the honest state stays unreachable/sleep/untested — wait for an eligible state and re-evaluate.",
+          "irreversibility": "No irreversible action; WoL is not a cold boot and the model refuses to equate them."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A LAN relay is trusted and always-on but exposes a public port. evaluateRelay refuses it and usableForWake is false; a stale-heartbeat relay is untested. Neither case promises a boot."
+          }
+        ]
+      },
+      "ar": {
+        "title": "مرحّل ⁨LAN⁩ الموثوق و⁨Wake-on-LAN⁩ وحدود الإقلاع",
+        "plainAnswer": "الإيقاظ من السكون محتاج مرحّل ⁨LAN⁩ موثوق مستقل دائم التشغيل مع ⁨heartbeat⁩ طازج ومن غير منافذ عامة. توفر المرحّل أو ⁨WoL⁩ عمره ما يوعد بـ ⁨cold⁩ ⁨boot⁩، والإقلاع عمره ما يتوعد من غير طاقة.",
+        "sections": {
+          "what": "⁨evaluateRelay⁩ بيرجّع ⁨supported⁩ أو ⁨unsupported⁩ أو ⁨untested⁩. المرحّل يبقى صالح للإيقاظ بس لما يكون موثوق ومستقل ودائم التشغيل ومتاح و⁨heartbeat⁩ طازج ومن غير منافذ عامة (مثلًا ⁨kind⁩ ⁨independent-lan-relay⁩). مسار المرحّل هو ⁨LAN⁩ خاص أو ⁨mobile⁩ ⁨transport⁩ خاص؛ مفيش منافذ عامة ولا ⁨port⁩ ⁨forwarding⁩.",
+          "when": "اقراها قبل ما تعتمد على الإيقاظ. النموذج بيقيّم حالة مرحّل محقونة بس؛ مفيش مرحّل حي ولا ⁨socket⁩ ولا اتصال موبايل في الإصدار ده.",
+          "how": "قدّم ⁨facts⁩ المرحّل مع ⁨lastHeartbeatAt⁩ والساعة المحقونة. مرحّل فيه ⁨publicPortsExposed:true⁩ أو غير موثوق أو مش مستقل أو مش دائم التشغيل أو مش متاح أو ⁨heartbeat⁩ قديم بيترفض/يبقى ⁨untested⁩. المرحّل الموثوق المستقل الدائم الطازج بيدي ⁨usableForWake:true⁩ بس؛ والإيقاظ لسه محتاج جهاز نايم وقدرة إيقاظ مثبتة.",
+          "prerequisites": "مرحّل موثوق مستقل دائم التشغيل، ⁨heartbeat⁩ طازج، من غير منافذ عامة، وجهاز في السكون مع دعم ⁨WoL⁩ وجاهزية مثبتة. للإقلاع من إطفاء، ⁨WoL⁩ برا النطاق.",
+          "scope": "تقييم المرحّل وأهلية الإيقاظ بس. مفيش تعريض عام ولا ⁨remote⁩ ⁨shell⁩ ولا تخطي تسجيل الدخول/⁨FileVault⁩ ولا وعد إقلاع من غير طاقة.",
+          "dataDestination": "تقييم نقي محلي لحالة مرحّل محقونة؛ مفيش فحص شبكة ولا ⁨bind⁩ ولا منفذ ولا ⁨socket⁩ بيتعمل.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع تقرير مجمّد فيه ⁨status⁩ و⁨usableForWake⁩ وأسباب. عمره ما يفتح منفذ أو يبعت حزمة أو يغيّر إعداد مرحّل.",
+          "success": "⁨fixtures⁩ اصطناعية بتورّي إن المرحّل الموثوق المستقل الدائم الطازج بس هو الصالح وحالات العام/غير الموثوق/غير المتاح/القديم تفضل مرفوضة أو ⁨untested⁩. مفيش اختبار مرحّل حقيقي اتعمل.",
+          "undo": "مفيش حاجة اتغيرت؛ حالة المرحّل بتتقرا من ⁨facts⁩ محقونة بس.",
+          "recovery": "خلّي المرحّل موثوق ومستقل ودائم التشغيل ومتاح وطازج؛ وشيل المنافذ العامة. لو المرحّل مش متاح أو الجهاز نايم من غير طاقة، الحالة الأمينة تفضل ⁨unreachable/sleep/untested⁩ — استنى حالة مؤهّلة وأعد التقييم.",
+          "irreversibility": "مفيش فعل لا رجعة فيه؛ ⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩ والنموذج بيرفض يساويهم."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مرحّل ⁨LAN⁩ موثوق ودائم التشغيل بس بيعرّض منفذ عام. ⁨evaluateRelay⁩ بيرفضه و⁨usableForWake⁩ ⁨false⁩؛ ومرحّل بـ ⁨heartbeat⁩ قديم يبقى ⁨untested⁩. ولا حالة منهم بتوعد بإقلاع."
+          }
+        ]
+      }
+    }
+  },
+  'power-states':   {
+    "articleId": "power-recovery",
+    "slug": "power-recovery",
+    "anchor": "states",
+    "locales": {
+      "en": {
+        "title": "Power states: seven honest states",
+        "plainAnswer": "The model reports exactly one of seven honest states — unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready or confirmed_off. ready needs a fresh authenticated health check; confirmed_off needs fresh confirmation; wake_requested is not boot and WoL is not cold boot.",
+        "sections": {
+          "what": "POWER_RECOVERY_STATES are unreachable, sleep, wake_requested, booting, login_or_filevault_required, ready and confirmed_off. derivePowerState composes them from injected relay/host/heartbeat/health/wake-request/off facts and an injected clock. It also reports boot.canWakeFromSleep, boot.canColdBoot, wolIsColdBoot:false and guaranteesBoot:false.",
+          "when": "Read whenever a state badge or wake result is shown. The model only derives a state from injected observations; no live probe exists in this build.",
+          "how": "A wake request moves sleep → wake_requested (observation only) → booting → login_or_filevault_required → ready. ready requires a fresh authenticated:true, ok:true health check; confirmed_off requires fresh confirmation. A stale heartbeat is unreachable. A host with no power source cannot be promised to boot; login_or_filevault_required is never bypassed by restart, force or WoL.",
+          "prerequisites": "Injected observation facts and an injected clock (now). Missing/freshness-failing observations stay honest rather than defaulting to ready.",
+          "scope": "State derivation only for the supplied observation; no polling, sensor read, network probe or device action.",
+          "dataDestination": "Pure local computation over injected data; no network, device, account or storage access.",
+          "cost": "No model, token, provider or billing cost.",
+          "effect": "Returns a frozen report with state plus boot capabilities and reasons; it changes nothing and sends nothing.",
+          "success": "Synthetic fixtures cover all seven states, relay-down/both-asleep, stale heartbeat, authenticated health before ready, fresh confirmation for confirmed_off, and WoL ≠ cold boot. No real device state was observed.",
+          "undo": "Nothing changed; re-derive with fresh injected observations to get a new state.",
+          "recovery": "Fix the observation (fresh authenticated health for ready, fresh confirmation for confirmed_off), or wait for an allowed state. On relay down or both asleep the state stays honest — usually unreachable or sleep. Never force a bypass.",
+          "irreversibility": "No irreversible action; the derived state is read-only and WoL is never treated as cold boot or a boot guarantee."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A wake request is sent while the host is asleep; the derived state is wake_requested, not booting or ready. After a fresh authenticated:true, ok:true health check the state becomes ready; a stale heartbeat gives unreachable instead."
+          }
+        ]
+      },
+      "ar": {
+        "title": "حالات الطاقة: سبع حالات أمينة",
+        "plainAnswer": "النموذج بيرجّع بالظبط واحدة من سبع حالات أمينة — ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨ready⁩ محتاجة فحص صحي موثّق طازج؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج؛ و⁨wake_requested⁩ مش إقلاع و⁨WoL⁩ مش ⁨cold⁩ ⁨boot⁩.",
+        "sections": {
+          "what": "⁨POWER_RECOVERY_STATES⁩ هي ⁨unreachable⁩ و⁨sleep⁩ و⁨wake_requested⁩ و⁨booting⁩ و⁨login_or_filevault_required⁩ و⁨ready⁩ و⁨confirmed_off⁩. ⁨derivePowerState⁩ بتكوّنها من ⁨facts⁩ مرحّل/جهاز/⁨heartbeat/health⁩/طلب إيقاظ/إطفاء محقونة مع ساعة محقونة. وبترجّع كمان ⁨boot.canWakeFromSleep⁩ و⁨boot.canColdBoot⁩ و⁨wolIsColdBoot:false⁩ و⁨guaranteesBoot:false⁩.",
+          "when": "اقراها وقت ما تظهر شارة حالة أو نتيجة إيقاظ. النموذج بيشتق الحالة من ملاحظات محقونة بس؛ مفيش فحص حي في الإصدار ده.",
+          "how": "طلب الإيقاظ بينقل ⁨sleep⁩ → ⁨wake_requested⁩ (ملاحظة بس) → ⁨booting⁩ → ⁨login_or_filevault_required⁩ → ⁨ready⁩. ⁨ready⁩ محتاجة فحص صحي طازج ⁨authenticated:true⁩, ⁨ok:true⁩؛ و⁨confirmed_off⁩ محتاجة تأكيد طازج. ⁨heartbeat⁩ القديم يبقى ⁨unreachable⁩. الجهاز اللي من غير مصدر طاقة ما ينفعش يتوعد بالإقلاع؛ و⁨login_or_filevault_required⁩ عمره ما يتخطى بإعادة تشغيل أو ⁨force⁩ أو ⁨WoL⁩.",
+          "prerequisites": "⁨facts⁩ ملاحظة محقونة وساعة محقونة (⁨now⁩). الملاحظات الناقصة/غير الطازجة بتفضل أمينة بدل ما تتحول لـ ⁨ready⁩.",
+          "scope": "اشتقاق الحالة للملاحظة المقدمة بس؛ مفيش ⁨polling⁩ ولا قراءة حساس ولا فحص شبكة ولا فعل جهاز.",
+          "dataDestination": "حساب نقي محلي على بيانات محقونة؛ مفيش شبكة ولا جهاز ولا حساب ولا تخزين.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود أو فوترة.",
+          "effect": "بيرجّع تقرير مجمّد فيه الحالة وقدرات الإقلاع والأسباب؛ ما بيغيّرش حاجة وما بيبعتش حاجة.",
+          "success": "⁨fixtures⁩ اصطناعية بتغطي السبعة حالات، والمرحّل واقع/الاتنين نايمين، و⁨heartbeat⁩ قديم، والفحص الصحي الموثق قبل ⁨ready⁩، والتأكيد الطازج لـ ⁨confirmed_off⁩، و⁨WoL⁩ ≠ ⁨cold⁩ ⁨boot⁩. مفيش حالة جهاز حقيقية اتلاحظت.",
+          "undo": "مفيش حاجة اتغيرت؛ اشتق تاني بملاحظات محقونة طازجة عشان تجيب حالة جديدة.",
+          "recovery": "صلّح الملاحظة (فحص صحي موثق طازج لـ ⁨ready⁩، أو تأكيد طازج لـ ⁨confirmed_off⁩)، أو استنى حالة مسموحة. عند وقوع المرحّل أو نوم الاتنين الحالة تفضل أمينة — غالبًا ⁨unreachable⁩ أو ⁨sleep⁩. عمرك ما تفرض تخطيًا.",
+          "irreversibility": "مفيش فعل لا رجعة فيه؛ الحالة المشتقة للقراءة فقط و⁨WoL⁩ عمره ما يتعامل كـ ⁨cold⁩ ⁨boot⁩ أو ضمان إقلاع."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "طلب إيقاظ اتبعت والجهاز نايم؛ الحالة المشتقة ⁨wake_requested⁩، مش ⁨booting⁩ ولا ⁨ready⁩. بعد فحص صحي طازج ⁨authenticated:true⁩, ⁨ok:true⁩ الحالة تبقى ⁨ready⁩؛ و⁨heartbeat⁩ قديم يدي ⁨unreachable⁩ بدل كده."
+          }
+        ]
+      }
+    }
+  },
 };
 
 export const CONTEXTUAL_HELP_CONTENT = deepFreeze(CONTENT_DEFINITIONS);
@@ -3205,6 +3713,46 @@ const ENTRY_DEFINITIONS = [
   { helpId: 'settings.account-security.delete', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'delete', tier: 'consequential', contentId: 'account-security-delete' },
   { helpId: 'settings.account-security.recent-auth', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'recent-auth', tier: 'consequential', contentId: 'account-security-recent-auth' },
   { helpId: 'settings.account-security.terminal', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'terminal', tier: 'consequential', contentId: 'account-security-terminal' },
+  // Device Power & Recovery — metadata-only contextual helpIds for the pure synthetic PWR model (SW-621 PWR-10; DOM hooks in the next slice).
+  { helpId: 'surface.power-recovery', kind: 'surface', surface: 'power-recovery', tier: 'routine', contentId: 'power-panel' },
+  { helpId: 'power-recovery.panel', kind: 'control', surface: 'power-recovery', control: 'panel', tier: 'routine', contentId: 'power-panel' },
+  { helpId: 'power-recovery.readiness', kind: 'control', surface: 'power-recovery', control: 'readiness', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.architecture', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'architecture', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.os_security', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'os-security', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.agents', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'agents', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.tools', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'tools', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.battery_health', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'battery-health', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.ac_power', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'ac-power', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.thermal_resource', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'thermal-resource', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.network_adapter', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'network-adapter', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.wake_settings', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'wake-settings', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.lid', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'lid', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.login_filevault', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'login-filevault', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.readiness.independent_relay', kind: 'control', surface: 'power-recovery', control: 'readiness', action: 'independent-relay', tier: 'routine', contentId: 'power-readiness' },
+  { helpId: 'power-recovery.capabilities', kind: 'control', surface: 'power-recovery', control: 'capabilities', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.wake', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'wake', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.ac_restore', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'ac-restore', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.keep_awake', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'keep-awake', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.lock', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'lock', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.sleep', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'sleep', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.restart', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'restart', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.shutdown', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'shutdown', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.diagnostics', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'diagnostics', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.capability.workload_transfer', kind: 'control', surface: 'power-recovery', control: 'capability', action: 'workload-transfer', tier: 'consequential', contentId: 'power-capabilities' },
+  { helpId: 'power-recovery.thresholds', kind: 'control', surface: 'power-recovery', control: 'thresholds', tier: 'consequential', contentId: 'power-thresholds' },
+  { helpId: 'power-recovery.transfer', kind: 'control', surface: 'power-recovery', control: 'transfer', tier: 'consequential', contentId: 'power-transfer' },
+  { helpId: 'power-recovery.account-isolation', kind: 'control', surface: 'power-recovery', control: 'account-isolation', tier: 'consequential', contentId: 'power-account-isolation' },
+  { helpId: 'power-recovery.matrix', kind: 'control', surface: 'power-recovery', control: 'matrix', tier: 'routine', contentId: 'power-intel-matrix' },
+  { helpId: 'power-recovery.matrix.intel', kind: 'control', surface: 'power-recovery', control: 'matrix', action: 'intel', tier: 'routine', contentId: 'power-intel-matrix' },
+  { helpId: 'power-recovery.relay', kind: 'control', surface: 'power-recovery', control: 'relay', tier: 'routine', contentId: 'power-relay' },
+  { helpId: 'power-recovery.states', kind: 'control', surface: 'power-recovery', control: 'states', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.unreachable', kind: 'control', surface: 'power-recovery', control: 'state', action: 'unreachable', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.sleep', kind: 'control', surface: 'power-recovery', control: 'state', action: 'sleep', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.wake_requested', kind: 'control', surface: 'power-recovery', control: 'state', action: 'wake-requested', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.booting', kind: 'control', surface: 'power-recovery', control: 'state', action: 'booting', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.login_or_filevault_required', kind: 'control', surface: 'power-recovery', control: 'state', action: 'login-or-filevault-required', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.ready', kind: 'control', surface: 'power-recovery', control: 'state', action: 'ready', tier: 'routine', contentId: 'power-states' },
+  { helpId: 'power-recovery.state.confirmed_off', kind: 'control', surface: 'power-recovery', control: 'state', action: 'confirmed-off', tier: 'routine', contentId: 'power-states' },
 ];
 
 export const CONTEXTUAL_HELP_ENTRIES = deepFreeze(ENTRY_DEFINITIONS);
