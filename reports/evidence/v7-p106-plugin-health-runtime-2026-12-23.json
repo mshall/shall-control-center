@@ -1,0 +1,724 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p106-plugin-health-runtime-2026-12-23",
+  "kind": "v7-p106-plugin-health-runtime-independent-validation",
+  "workstream": "V10 P1-06 — independent plugin health runtime validation (SW-382 / P1-06 / R05)",
+  "task": "SW-382/P1-06/R05",
+  "worker": "w382-plugin-validation",
+  "branch": "swarm/v7-p106-plugin-health-validation",
+  "baseCommit": "6f5ae0a6a5f4e7e3a691b3539aa49ab7ec09b813",
+  "worktree": ".worktrees/worker-382-plugin-validation",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — real temp runtime routes + pure evaluator + real client VM; OPEN discrepancy findings recorded",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+    "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md",
+    "reports/evidence/v7-p106-plugin-health-runtime-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "packages/shall-product/src/pluginHealth.js",
+    "packages/shall-product/test/pluginHealth.test.js",
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/src/v3-client.js",
+    "apps/local-runtime/src/pluginDiscover.js",
+    "apps/local-runtime/test/v7-p106-plugin-health.test.js",
+    "apps/local-runtime/test/v7-p106-plugin-health-live-e2e.test.js",
+    "apps/local-runtime/test/v65-plugin-connection-api.test.js",
+    "apps/local-runtime/test/v65-provider-persist.test.js",
+    "packages/shall-plugins/src/catalog.js",
+    "packages/shall-plugins/src/adapters.js",
+    "packages/shall-plugins/src/local-adapters.js",
+    "packages/shall-plugins/src/connection-lifecycle.js",
+    "packages/shall-plugins/src/connection-store.js",
+    "packages/shall-plugins/src/secure-store-contract.js",
+    "packages/shall-plugins/src/index.js",
+    "docs/implementation/workstreams/v7-p106-plugin-health.md",
+    "docs/implementation/workstreams/v10-p106-plugin-health-core.md",
+    "docs/implementation/workstreams/v10-r03-runtime-isolation.md"
+  ],
+  "method": {
+    "tempRuntime": true,
+    "tempSqlite": "mkdtemp under tmpdir + runtime.sqlite (real createApp migrations)",
+    "tempDataDir": true,
+    "loopbackIdp": "startLoopbackTestIdentityProvider on 127.0.0.1, owner + synthetic second org/user non-owner, real Google start/authorize/callback session cookie",
+    "connectionFixtures": "existing createApp pluginConnectionFlows/pluginConnectionVerify/pluginConnectionVaultFactory seams; public clientId+redirectUri, synthetic identities/tokens, memory vault; real POST begin + GET callback routes; no vendor host contacted",
+    "network": "only loopback IdP + local Ollama loopback probe (global fetch recorder asserts every observed URL is loopback and read-only phase is GET-only); HTTP routes via in-process app.request()",
+    "realVendorCredentials": 0,
+    "realVendorNetworkCalls": 0,
+    "pluginActionsInvoked": 0,
+    "ui": "real v3-client.js source in Node VM; only DOM/network boundary mocked from the same real runtime payloads"
+  },
+  "observations": {
+    "auth": {
+      "signedOut": [
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/catalog",
+          "status": 401,
+          "code": "auth/not-signed-in"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/adapters/status",
+          "status": 401,
+          "code": "auth/not-signed-in"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins",
+          "status": 401,
+          "code": "auth/not-signed-in"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/connections",
+          "status": 401,
+          "code": "auth/not-signed-in"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/connections/status",
+          "status": 401,
+          "code": "auth/not-signed-in"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/github/events",
+          "status": 401,
+          "code": "auth/not-signed-in"
+        }
+      ],
+      "nonOwner": [
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/adapters/status",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/github",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/v1/plugins/github/config",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/github/events",
+          "status": 200,
+          "code": null,
+          "scope": "allowed-account-scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/connections?workspaceId=<own>",
+          "status": 200,
+          "code": null
+        }
+      ],
+      "nonOwnerCatalog": {
+        "status": 200,
+        "count": 40
+      },
+      "nonOwnerEvents": {
+        "status": 200,
+        "count": 0,
+        "scope": "account-scoped"
+      },
+      "nonOwnerOwnConnections": {
+        "status": 200,
+        "scope": {
+          "userKey": "u_w382_p106_second_owner",
+          "workspaceId": "w_w382_p106_second"
+        },
+        "connectionCount": 0
+      },
+      "crossWorkspace": {
+        "ownerToSecond": 404,
+        "nonOwnerToOwner": 404
+      },
+      "ownerConnectionsVisibleToOwner": 1
+    },
+    "default": {
+      "catalog": {
+        "count": 40,
+        "asOf": "2026-12-21",
+        "liveVerified": 5,
+        "configurationRequired": 35
+      },
+      "liveIds": [
+        "docker",
+        "git",
+        "playwright",
+        "sqlite",
+        "ollama"
+      ],
+      "localProbe": {
+        "docker": {
+          "enabled": false,
+          "installed": false,
+          "healthOk": true,
+          "errorCode": null,
+          "stateFromPayload": "available"
+        },
+        "kubernetes": {
+          "enabled": false,
+          "installed": false,
+          "healthOk": false,
+          "errorCode": "configuration_required",
+          "stateFromPayload": "configuration-required"
+        },
+        "git": {
+          "enabled": false,
+          "installed": false,
+          "healthOk": true,
+          "errorCode": null,
+          "stateFromPayload": "available"
+        },
+        "playwright": {
+          "enabled": false,
+          "installed": false,
+          "healthOk": true,
+          "errorCode": null,
+          "stateFromPayload": "available"
+        },
+        "sqlite": {
+          "enabled": false,
+          "installed": false,
+          "healthOk": true,
+          "errorCode": null,
+          "stateFromPayload": "available"
+        },
+        "blender": {
+          "enabled": false,
+          "installed": false,
+          "healthOk": false,
+          "errorCode": "missing_tool",
+          "stateFromPayload": "unavailable"
+        },
+        "ollama": {
+          "enabled": false,
+          "installed": false,
+          "healthOk": true,
+          "errorCode": null,
+          "stateFromPayload": "available"
+        }
+      },
+      "stateCounts": {
+        "available": 5,
+        "enabled": 0,
+        "connected": 0,
+        "verified": 0,
+        "limited": 0,
+        "expired": 0,
+        "configuration-required": 34,
+        "unavailable": 1,
+        "unknown": 0
+      },
+      "implementationCounts": {
+        "local-adapter": 7,
+        "oauth-flow": 8,
+        "credential-gated": 25,
+        "declared": 0,
+        "not-implemented": 0,
+        "unknown": 0
+      },
+      "liveVerifiedCount": 5,
+      "acceptedLiveReceipts": 5,
+      "rejectedLiveReceipts": 0,
+      "pluginsInstalled": 0,
+      "configuredProviders": 0,
+      "sources": [
+        {
+          "source": "health",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "source": "installed",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "source": "connections",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "source": "operations",
+          "status": "missing",
+          "error": null
+        },
+        {
+          "source": "liveEvidence",
+          "status": "ok",
+          "error": null
+        },
+        {
+          "source": "implementation",
+          "status": "ok",
+          "error": null
+        }
+      ],
+      "receiptsSample": {
+        "id": "catalog-snapshot:docker:engine.info",
+        "integrationId": "docker",
+        "actionId": "engine.info",
+        "kind": "live",
+        "live": true,
+        "outcome": "passed",
+        "verifiedAt": "2026-12-21",
+        "evidence": "Live-read verified on this machine: Docker engine 29.9.3 answered bounded read-only docker info and docker ps calls.",
+        "source": "catalog-snapshot"
+      }
+    },
+    "ui": {
+      "total": 40,
+      "liveVerifiedCount": 5,
+      "verificationConfigRequiredCount": 35,
+      "implementation": {
+        "local": 7,
+        "oauth": 8,
+        "other": 25,
+        "oauthKnown": true
+      },
+      "stateCounts": {
+        "configuration-required": 34,
+        "available": 5,
+        "unavailable": 1
+      },
+      "device": {
+        "htmlRows": 40,
+        "liveTrue": 5,
+        "liveFalse": 35,
+        "calls": [
+          "GET /api/v1/plugins/catalog",
+          "GET /api/v1/plugins/connections?workspaceId=w_98666c05fb823378&includeDisconnected=1",
+          "GET /api/v1/plugins/adapters/status",
+          "GET /api/v1/plugins"
+        ]
+      },
+      "nonOwner": {
+        "total": 40,
+        "stateCounts": {
+          "configuration-required": 33,
+          "unknown": 7
+        },
+        "calls": [
+          "GET /api/v1/plugins/catalog",
+          "GET /api/v1/plugins/connections?workspaceId=w_w382_p106_second&includeDisconnected=1"
+        ]
+      }
+    },
+    "readOnly": {
+      "fetchCallsInPhase": 1,
+      "loopbackOnly": true,
+      "methods": [
+        "GET"
+      ],
+      "allFetchCallsInFile": 13,
+      "nonLoopbackFetchCalls": 0,
+      "rowCountsBefore": {
+        "plugins": 0,
+        "pluginEvents": 0
+      },
+      "rowCountsAfter": {
+        "plugins": 0,
+        "pluginEvents": 0
+      }
+    },
+    "failureIsolation": {
+      "perRow": {
+        "gitHealthOk": false,
+        "gitCode": "adapter_error",
+        "gitState": "unavailable",
+        "rows": 40,
+        "liveVerifiedCount": 5
+      },
+      "connectionsSource": {
+        "changedRows": [
+          "dropbox",
+          "github",
+          "gitlab",
+          "gmail",
+          "google-drive",
+          "linear",
+          "onedrive",
+          "slack"
+        ],
+        "liveVerifiedCount": 5,
+        "sourceStatus": "error"
+      },
+      "redactedSourceError": "connection_list_failed: connection source failed: Bearer [redacted] at https://provider.invalid/callback [link details omitted]",
+      "healthSource500": {
+        "status": 500,
+        "code": "plugin_status_failed",
+        "error": "adapter status could not be collected",
+        "unknownIds": [
+          "blender",
+          "docker",
+          "git",
+          "kubernetes",
+          "ollama",
+          "playwright",
+          "sqlite"
+        ],
+        "stateCounts": {
+          "available": 0,
+          "enabled": 0,
+          "connected": 0,
+          "verified": 0,
+          "limited": 0,
+          "expired": 0,
+          "configuration-required": 33,
+          "unavailable": 0,
+          "unknown": 7
+        },
+        "rows": 40
+      }
+    },
+    "connectionScenario": {
+      "connections": [
+        {
+          "providerId": "github",
+          "status": "Connected",
+          "identityVerified": true,
+          "missingScopes": [],
+          "credentialState": "valid"
+        },
+        {
+          "providerId": "gitlab",
+          "status": "Connected · Limited",
+          "identityVerified": true,
+          "missingScopes": [
+            "read_api"
+          ],
+          "credentialState": "valid"
+        },
+        {
+          "providerId": "gmail",
+          "status": "Connected",
+          "identityVerified": true,
+          "missingScopes": [],
+          "credentialState": "valid"
+        }
+      ],
+      "providerState": {
+        "github": {
+          "state": "verified",
+          "reason": "identity_verified"
+        },
+        "gitlab": {
+          "state": "limited",
+          "reason": "missing_scopes"
+        },
+        "gmail": {
+          "state": "verified",
+          "reason": "identity_verified"
+        },
+        "google-drive": {
+          "state": "available",
+          "reason": "oauth_flow_configured"
+        },
+        "slack": {
+          "state": "configuration-required",
+          "reason": "provider_not_configured"
+        }
+      },
+      "stateCounts": {
+        "available": 6,
+        "enabled": 0,
+        "connected": 0,
+        "verified": 2,
+        "limited": 1,
+        "expired": 0,
+        "configuration-required": 30,
+        "unavailable": 1,
+        "unknown": 0
+      },
+      "liveVerifiedCount": 5,
+      "acceptedLiveReceipts": 5,
+      "rejected": [
+        {
+          "index": 5,
+          "receiptId": "w382-bad-action",
+          "reason": "action_not_declared"
+        },
+        {
+          "index": 6,
+          "receiptId": "w382-fixture-receipt",
+          "reason": "fixture_never_counts"
+        }
+      ],
+      "uiStateCounts": {
+        "configuration-required": 30,
+        "verified": 2,
+        "limited": 1,
+        "available": 6,
+        "unavailable": 1
+      },
+      "beforeLiveVerifiedCount": 5
+    },
+    "expiredCredential": {
+      "gmailAfterRestart": {
+        "status": "Reconnect required",
+        "needsReconnect": true,
+        "credentialPresent": false,
+        "credentialState": "expired",
+        "errorCode": "credential_missing"
+      },
+      "githubAfterRestart": {
+        "status": "Connected"
+      },
+      "gmailState": "expired",
+      "gmailReason": "reconnect_required",
+      "remedy": "reconnect",
+      "githubState": "verified",
+      "liveVerifiedCount": 5,
+      "uiGmailState": "expired"
+    },
+    "instanceGlobalPluginConfig": {
+      "columnsWithoutOwnership": true,
+      "nonOwnerDenied": [
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/git",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/v1/plugins/git/config",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/plugins/adapters/status",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        }
+      ],
+      "nonOwnerEvents": {
+        "status": 200,
+        "count": 0
+      },
+      "ownerConfigReadBackByOwner": true,
+      "pluginEventsConfiguredKeys": [
+        "probeMarker"
+      ],
+      "pluginEventsContainsConfigValue": false,
+      "healthReportContainsConfigValue": false,
+      "installedCountOwner": 1,
+      "nonOwnerWorkspace": "w_w382_p106_second"
+    },
+    "redaction": {
+      "tokens": "synthetic token-shaped strings assembled at runtime; never committed literal",
+      "inConnectionsApi": false,
+      "inConnectionsStatusApi": false,
+      "inPluginConnectionsMetadataAudit": false,
+      "inSqliteBytes": false,
+      "inPluginEventsRows": false,
+      "inAuditEventsRows": false,
+      "verifierFailureEchoedToken": false,
+      "verifierFailureStatus": 502,
+      "healthReportRedacted": true,
+      "metadataAuditTypes": [
+        "authorization_started",
+        "connection_connected",
+        "authorization_verification_failed"
+      ]
+    },
+    "callbackErrorReflection": {
+      "status": 502,
+      "code": "authorization_failed",
+      "providerError": "credential-shaped synthetic token (value not stored in this report)",
+      "echoedInApi": true,
+      "persistedInAudit": true,
+      "auditType": "authorization_failed",
+      "auditReason": "provider_error",
+      "sanitizedControlValue": "provider_error"
+    },
+    "credentialValidityDivergence": {
+      "runtimeRecord": {
+        "status": "Connected",
+        "credentialExpiresAt": "2026-12-23T02:18:45.049Z",
+        "expiryInPast": true
+      },
+      "canonical": {
+        "state": "expired",
+        "reason": "credential_expired"
+      },
+      "ui": {
+        "state": "verified"
+      },
+      "revokedVariants": {
+        "credentialStateRevoked": {
+          "coreState": "expired",
+          "coreReason": "credential_revoked",
+          "uiState": "verified"
+        },
+        "errorCodeCredentialRevoked": {
+          "coreState": "expired",
+          "coreReason": "credential_revoked",
+          "uiState": "verified"
+        },
+        "revokedFlag": {
+          "coreState": "expired",
+          "coreReason": "credential_revoked",
+          "uiState": "verified"
+        }
+      }
+    },
+    "wiringAndLiveCount": {
+      "aggregateHealthRoutePresent": false,
+      "aggregateProbe": {
+        "path": "/api/v1/plugins/health",
+        "status": 404,
+        "error": "plugin not found"
+      },
+      "evaluatorImportedByAppJs": false,
+      "clientSourceRoutes": [
+        "GET /api/v1/plugins/catalog",
+        "GET /api/v1/plugins/adapters/status",
+        "GET /api/v1/plugins/connections",
+        "GET /api/v1/plugins"
+      ],
+      "catalogAsOf": "2026-12-21",
+      "liveVerifiedCount": 5,
+      "acceptedLiveReceipts": 5,
+      "installedPluginsInFreshRuntime": 0,
+      "operationsSourceStatus": "missing"
+    }
+  },
+  "findings": [
+    {
+      "id": "SW-382-F1",
+      "severity": "medium",
+      "title": "Credential-shaped OAuth callback error is reflected in the API failure response and persisted unredacted in the connection audit",
+      "evidence": "Real POST begin -> GET callback with a valid state and error=<synthetic ghp_... token>; HTTP 502 error.details.providerError equals the token; plugin-connections.json scope[].state.audit[] authorization_failed.providerError equals the token. The callback route reflects outcome.error verbatim and the lifecycle only treats providerError as a safe OAuth code when it matches /^[A-Za-z0-9_.:-]{1,80}$/; no pattern-based redaction is applied.",
+      "impact": "A credential-shaped value supplied in the OAuth error parameter (caller-controlled callback URL) is retained in the API error and connection audit file, contrary to the no-secret-tokens-in-API/audit requirement. It does not expose a stored vault credential; an in-flight state issued to the same signed-in principal is required.",
+      "remedy": "Redact providerError with pattern-based redaction (or restrict it to a closed allowlist of OAuth error codes) before building outcome.details and before recordAudit; add the same guard to persisted-state hydration.",
+      "status": "OPEN — validation-only task, no source edited"
+    },
+    {
+      "id": "SW-382-F2",
+      "severity": "medium",
+      "title": "Health Center UI ignores credentialExpiresAt and revoked markers that the canonical evaluator maps to Authentication Expired",
+      "evidence": "A runtime-produced Connected GitHub record with credentials.expiresIn:0 -> credentialExpiresAt already in the past is state=expired (reason credential_expired) in evaluatePluginHealth with an explicit now, but state=verified in the real v3-client Health Center VM. Cloned real-shape records with credentialState:revoked, errorCode:credential_revoked or revoked:true are also expired in the core and verified in the UI. pluginHealthConnectionExpired() checks only status Reconnect required, needsReconnect, credentialState expired/missing/removed and four error codes; it ignores credentialExpiresAt and the revoked markers.",
+      "impact": "After a credential TTL elapses while the lifecycle has not yet refreshed/marked Reconnect required, the Health Center can show a green Verified state for an expired credential. Revoked records (not currently emitted by the runtime lifecycle but supported by the canonical evaluator and persisted hydration) would also be shown Verified.",
+      "remedy": "Use one shared state derivation (wire the canonical evaluatePluginHealth output into Health Center) or add credentialExpiresAt <= now (with injected clock) and revoked/credential_revoked checks to pluginHealthConnectionExpired. Decide explicitly whether a timestamp-past Connected record is Authentication Expired.",
+      "status": "OPEN — validation-only task, no source edited"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "SW-382-G1",
+      "severity": "gap (known, w361)",
+      "summary": "Plugin registry/config is instance-global (plugins table has no tenant/owner column) and owner-only; non-owner receives 403 authz/route-not-wired for registry/get/config/adapters-status; plugin events are account-scoped and show the non-owner zero owner rows; Health Center local rows are Unknown for a non-owner."
+    },
+    {
+      "id": "SW-382-G2",
+      "severity": "gap (wiring/live-count)",
+      "summary": "No runtime aggregate plugin-health API exists and evaluatePluginHealth is not imported by app.js; the client computes state itself from the 4 real source routes. The 5/40 live-verified count is the catalog snapshot asOf 2026-12-21 mapped through liveReceiptsFromCatalogSnapshot; it is not a fresh live plugin measurement. Installed plugin count in the fresh temp runtime is 0."
+    },
+    {
+      "id": "SW-382-G3",
+      "severity": "gap (live coverage)",
+      "summary": "This validation invoked no plugin action (read-only GET routes only). Only the prior w282 live E2E re-ran one real Git status action; the other 4 live-verified adapters (docker, ollama, playwright, sqlite) rely on the catalog snapshot; the 35 configuration-required rows stay configuration-required. No runtime operation-history source exists (operations source = missing)."
+    }
+  ],
+  "limits": [
+    "Validation-only: no source, route, UI, migration or existing test was edited; findings F1/F2 remain OPEN.",
+    "Synthetic fixtures only: temp SQLite/dataDir, loopback IdP, injected OAuth verify hooks with synthetic identities/tokens, memory vault. No vendor credential or vendor network was used.",
+    "The fetch recorder proves no non-loopback application fetch was observed; it is not a kernel-level network sandbox. HTTP routes were exercised via in-process app.request().",
+    "The v3-client Health Center was run as the real source in a Node VM with mocked DOM/fetch, not in a real browser; no screenshot or layout evidence is claimed here.",
+    "Local adapter health outcomes depend on the machine at run time (this run: 5 available, 34 configuration-required, 1 unavailable by independent payload derivation).",
+    "Credential expiry was exercised by a runtime record with credentials.expiresIn:0 (already past at creation) and by deleting the injected memory-vault credential + restart; no real time wait or vendor refresh was run.",
+    "The revoked markers in F2 were applied to cloned real-shape connection records; the current runtime lifecycle does not emit credentialState=revoked/credential_revoked/revoked:true itself.",
+    "Non-owner coverage is one org_owner of its own synthetic tenant; the full w361 matrix and lower roles were not repeated.",
+    "Only the listed API/audit surfaces were checked (connections API/status, plugin-connections.json, plugin_events, audit_events SQLite rows, health report); no general log-sink or Keychain review."
+  ],
+  "verification": {
+    "focusedRun": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "note": "latest evidence-writing run; also passed repeatedly earlier (15-23 s, one loaded ~90 s run)"
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "workspaces": 26,
+      "tests": 3787,
+      "pass": 3728,
+      "fail": 0,
+      "skipped": 59,
+      "exitCode": 0,
+      "note": "canonical root npm test (npm test --workspaces --if-present); includes this file: 12 tests, 12 pass, 0 skip"
+    },
+    "fullSuiteAttemptsBeforeGreen": [
+      {
+        "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
+        "tests": 3774,
+        "pass": 3714,
+        "fail": 1,
+        "skipped": 59,
+        "exitCode": 1,
+        "failure": "unrelated pre-existing v64-owner-migration.test.js ECONNRESET; it passed 14/14 in isolation"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
+        "tests": 3774,
+        "pass": 3712,
+        "fail": 3,
+        "skipped": 59,
+        "exitCode": 1,
+        "failure": "three of this file's tests hit a loopback IdP socket reset under load; added an authorize retry and focused run passes"
+      },
+      {
+        "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
+        "tests": 3774,
+        "pass": 3714,
+        "fail": 1,
+        "skipped": 59,
+        "exitCode": 1,
+        "failure": "unrelated v63-runtime-profile.test.js duplicate-start pid assertion; it passed 3/3 in isolation"
+      }
+    ],
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed: 1661 tracked text files, 0 findings (current tree only)",
+      "exitCode": 0
+    },
+    "scopeCheck": {
+      "insertedExistingFiles": 0,
+      "newFiles": [
+        "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+        "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md",
+        "reports/evidence/v7-p106-plugin-health-runtime-2026-12-23.json"
+      ],
+      "gitDiffEmpty": true
+    }
+  },
+  "generatedAt": "2026-12-23T02:18:45.758Z"
+}
