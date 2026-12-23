@@ -15887,6 +15887,26 @@ function v7PhPathFor(projectId) {
   if (/[\u0000-\u001f\u007f\/\\]/.test(projectId)) return null;
   return `${V7_CONTROLS.projectHealthPathBase}/${encodeURIComponent(projectId)}/health`;
 }
+// Structural equality for JSON-shaped report values, independent of object key
+// order. Used to tie the classification buckets to the reasons they filter.
+function v7PhSameJson(left, right) {
+  if (left === right) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index += 1) if (!v7PhSameJson(left[index], right[index])) return false;
+    return true;
+  }
+  if (v7IsRecord(left) && v7IsRecord(right)) {
+    const keys = Object.keys(left);
+    if (keys.length !== Object.keys(right).length) return false;
+    for (const key of keys) {
+      if (!Object.prototype.hasOwnProperty.call(right, key)) return false;
+      if (!v7PhSameJson(left[key], right[key])) return false;
+    }
+    return true;
+  }
+  return false;
+}
 // Strict shape + honesty checker for the GET /api/v1/v7/projects/:id/health
 // success body. It rejects a report for another project, a non-read-only or
 // executable report, a status/healthy mismatch, a non-persisted dimension
@@ -15955,6 +15975,26 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
   for (const bucket of report.unhealthyReasons) if (!v7IsRecord(bucket) || bucket.classification !== 'blocker') return bad();
   for (const bucket of report.unknownReasons) if (!v7IsRecord(bucket) || bucket.classification !== 'unknown') return bad();
   for (const bucket of report.warningReasons) if (!v7IsRecord(bucket) || bucket.classification !== 'warning') return bad();
+  // The classification buckets must be exactly the report.reasons filtered by
+  // classification (same entries, same order), and the summary classification
+  // counters must equal the actual reason classifications. A duplicate, missing
+  // or rewritten bucket entry therefore cannot hide a reason from the counters.
+  const classificationCounts = { blocker: 0, unknown: 0, warning: 0 };
+  for (const reason of report.reasons) classificationCounts[reason.classification] += 1;
+  for (const [classification, bucket] of [
+    ['blocker', report.unhealthyReasons],
+    ['unknown', report.unknownReasons],
+    ['warning', report.warningReasons],
+  ]) {
+    const expected = report.reasons.filter((reason) => reason.classification === classification);
+    if (bucket.length !== expected.length) return bad();
+    for (let index = 0; index < expected.length; index += 1) {
+      if (!v7PhSameJson(bucket[index], expected[index])) return bad();
+    }
+  }
+  if (summary.blockerCount !== classificationCounts.blocker
+    || summary.unknownCount !== classificationCounts.unknown
+    || summary.warningCount !== classificationCounts.warning) return bad();
   if (!Array.isArray(report.nextActions) || report.nextActions.length !== report.reasons.length) return bad();
   for (const action of report.nextActions) {
     if (!v7IsRecord(action)) return bad();
@@ -16021,6 +16061,44 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
   if (summary.latestDeliveryAt !== dims.delivery.latestDeliveryAt) return bad();
   if (summary.staleEvidenceCount !== freshness.staleCount || summary.undatedEvidenceCount !== freshness.undatedCount
     || summary.futureEvidenceCount !== freshness.futureCount) return bad();
+  // Freshness counters must be the audit array lengths, and the freshness state
+  // plus all four counts must agree with the evidence observations the report
+  // itself shows. This mirrors finalizeFreshness in the evaluator: CI
+  // registers only the current run, checks/dependencies register every row,
+  // and coverage/security contribute one observation in their reported state.
+  if (freshness.staleCount !== freshness.staleEvidence.length
+    || freshness.undatedCount !== freshness.undatedEvidence.length
+    || freshness.futureCount !== freshness.futureEvidence.length) return bad();
+  const staleOrFuture = freshness.staleCount > 0 || freshness.futureCount > 0;
+  if (freshness.state === 'stale') {
+    if (!staleOrFuture) return bad();
+  } else if (staleOrFuture) return bad();
+  if (freshness.state === 'fresh' && (freshness.undatedCount > 0 || freshness.freshEvidenceCount === 0)) return bad();
+  if (freshness.state === 'unknown' && freshness.undatedCount === 0 && freshness.freshEvidenceCount > 0) return bad();
+  if (!Array.isArray(dims.ci.runs) || !Array.isArray(dims.checks.checks)
+    || !Array.isArray(dims.dependencies.dependencies)) return bad();
+  const observedFreshness = { fresh: 0, stale: 0, undated: 0, future: 0 };
+  for (const run of dims.ci.runs) {
+    if (!v7IsRecord(run) || !Object.prototype.hasOwnProperty.call(observedFreshness, run.freshness)) return bad();
+    if (run.current === true) observedFreshness[run.freshness] += 1;
+  }
+  for (const check of dims.checks.checks) {
+    if (!v7IsRecord(check) || !Object.prototype.hasOwnProperty.call(observedFreshness, check.freshness)) return bad();
+    observedFreshness[check.freshness] += 1;
+  }
+  for (const dependency of dims.dependencies.dependencies) {
+    if (!v7IsRecord(dependency) || !Object.prototype.hasOwnProperty.call(observedFreshness, dependency.freshness)) return bad();
+    observedFreshness[dependency.freshness] += 1;
+  }
+  for (const dim of [dims.coverage, dims.security]) {
+    if (dim.freshness === null || dim.freshness === undefined) continue;
+    if (!Object.prototype.hasOwnProperty.call(observedFreshness, dim.freshness)) return bad();
+    observedFreshness[dim.freshness] += 1;
+  }
+  if (freshness.freshEvidenceCount !== observedFreshness.fresh
+    || freshness.staleCount !== observedFreshness.stale
+    || freshness.undatedCount !== observedFreshness.undated
+    || freshness.futureCount !== observedFreshness.future) return bad();
 
   const provenance = raw.provenance;
   if (!v7IsRecord(provenance) || provenance.schema !== 'shall.projectHealthAdapter.provenance.v1'
