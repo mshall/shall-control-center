@@ -542,8 +542,8 @@ test('V7.1 P0-03 independent permission matrix: manual proposal create/list/deci
     const expiring = await h.createPrompt(project.id, {
       promptText: 'W374 manual proposal that expires before approval.', mode: 'execute', permissionMode: 'manual',
     });
-    // PermissionService timestamps use its own Date (not v7Now); simulate the
-    // passage of the 1h proposal TTL by aging the persisted expiry explicitly.
+    // Age the persisted expiry explicitly for a deterministic expired branch;
+    // the injected-clock TTL path is asserted by the FIXED W374-O3 probe below.
     h.db.prepare("UPDATE permission_proposals SET expires_at = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(expiring.proposalId);
     const expiredView = await h.get(`/api/v1/permission-proposals/${expiring.proposalId}`);
     assert.equal(expiredView.status, 200);
@@ -748,10 +748,9 @@ test('V7.1 P0-03 independent permission matrix: Full Admin grants are required, 
     assert.equal(statusAfter.status, 200);
     assert.equal(statusAfter.body.activeGrants.some((g) => g.id === grant1.id), false);
 
-    // Expiry: minimum TTL 60s; advance the fixed clock past it.
+    // Expiry: minimum TTL 60s; age the persisted expiry for a deterministic
+    // expired branch (the injected-clock path is asserted by W374-O3 below).
     const expiringGrant = await makeV6Grant(60);
-    // PermissionService uses its own Date (app constructs it without the v7Now
-    // clock); age the persisted expiry to simulate TTL passage deterministically.
     h.db.prepare("UPDATE permission_grants SET expires_at = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(expiringGrant.id);
     const expiredPrompt = await fullAdminPrompt('W374 full_admin with an expired V6 grant.', expiringGrant.id);
     assert.equal(expiredPrompt.status, 400, JSON.stringify(expiredPrompt.body));
@@ -1317,88 +1316,132 @@ test('V7.1 P0-03 independent permission matrix: permission audit, policy/egress 
 });
 
 // ===========================================================================
-// 9. GAP OBSERVATION: an execute deny rule shared by the boundary sink gate
-//    also blocks the permission-administration routes (grant revoke/revoke-all,
-//    proposal decide) even though those are safety/administration operations.
+// 9. FIXED W374-F2: an execute deny rule must NOT block the safety-reducing
+//    permission-administration actions (grant revoke / revoke-all, proposal
+//    reject). Grant creation and the approve/execute direction stay gated.
+//    The boundary sink gate is still evaluated and audited for the exempted
+//    actions; its deny is simply not blocking. Auth/ownership is unchanged.
 // ===========================================================================
-test('V7.1 P0-03 independent permission matrix: GAP OBSERVATION — an execute deny rule also blocks V6 permission grant revoke / revoke-all and manual proposal decide (shared action=execute sink gate)', async () => {
+test('V7.1 P0-03 independent permission matrix FIXED W374-F2: an execute deny rule no longer blocks grant revoke / revoke-all / proposal reject; grant create and approve_once stay gated', async () => {
   await withMatrixHarness({ repo: true }, async (h) => {
     const project = await h.createProject();
     h.createModel();
     await h.setBudget();
 
-    const activeGrant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', scopeId: 'w374-gap', ttlSeconds: 3600 });
+    const activeGrant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', scopeId: 'w374-f2-a', ttlSeconds: 3600 });
     assert.equal(activeGrant.status, 201, JSON.stringify(activeGrant.body));
+    const secondGrant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', scopeId: 'w374-f2-b', ttlSeconds: 3600 });
+    assert.equal(secondGrant.status, 201, JSON.stringify(secondGrant.body));
     const manual = await h.createPrompt(project.id, {
-      promptText: 'W374 manual proposal that is pending while an execute deny rule is added.', mode: 'execute', permissionMode: 'manual',
+      promptText: 'W374 manual proposal rejected while an execute deny rule is active.', mode: 'execute', permissionMode: 'manual',
     });
     assert.equal(manual.status, 'waiting');
+    const manualApprove = await h.createPrompt(project.id, {
+      promptText: 'W374 manual proposal whose approve direction stays gated by the execute deny rule.', mode: 'execute', permissionMode: 'manual',
+    });
+    assert.equal(manualApprove.status, 'waiting');
 
     const denyExec = await h.post('/api/v1/v7/policy/rules', {
-      effect: 'deny', workspaceId: h.workspaceId, action: 'execute', policyId: 'w374-gap-deny-execute',
+      effect: 'deny', workspaceId: h.workspaceId, action: 'execute', policyId: 'w374-f2-deny-execute',
     });
     assert.equal(denyExec.status, 201, JSON.stringify(denyExec.body));
 
-    const revokeOne = await h.post(`/api/v1/permissions/grants/${activeGrant.body.id}/revoke`, { reason: 'w374 gap probe' });
-    const revokeAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id, reason: 'w374 gap probe' });
-    const decide = await h.post(`/api/v1/permission-proposals/${manual.proposalId}/decide`, { decision: 'reject' });
+    // Executing directions remain gated: grant creation and approve_once.
+    const deniedCreate = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', scopeId: 'w374-f2-c', ttlSeconds: 3600 });
+    assert.equal(deniedCreate.status, 403, JSON.stringify(deniedCreate.body));
+    assert.equal(deniedCreate.body.code, 'policy_denied');
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM permission_grants').get().c, 2, 'a denied grant create writes no row');
+    const deniedApprove = await h.post(`/api/v1/permission-proposals/${manualApprove.proposalId}/decide`, { decision: 'approve_once' });
+    assert.equal(deniedApprove.status, 403, JSON.stringify(deniedApprove.body));
+    assert.equal(deniedApprove.body.code, 'policy_denied');
+    assert.equal((await h.get(`/api/v1/permission-proposals/${manualApprove.proposalId}`)).body.state, 'pending');
+    assert.equal(h.db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(manualApprove.id).status, 'waiting');
 
-    // Record the observed outcome as a characterization of the shared gate:
-    // the owner cannot revoke admin grant / reject proposal while deny execute
-    // is active (403 policy_denied from the boundary sink gate).
-    assert.equal(revokeOne.status, 403, JSON.stringify(revokeOne.body));
-    assert.equal(revokeOne.body.code, 'policy_denied');
-    assert.equal(revokeAll.status, 403, JSON.stringify(revokeAll.body));
-    assert.equal(revokeAll.body.code, 'policy_denied');
-    assert.equal(decide.status, 403, JSON.stringify(decide.body));
-    assert.equal(decide.body.code, 'policy_denied');
-    // Nothing was revoked/decided by the blocked calls.
-    assert.equal(h.db.prepare('SELECT revoked_at FROM permission_grants WHERE id = ?').get(activeGrant.body.id).revoked_at, null);
-    assert.equal(h.db.prepare('SELECT state FROM permission_proposals WHERE id = ?').get(manual.proposalId).state, 'pending');
+    // Safety-reducing administration is NOT blocked by the execute deny rule.
+    const revokeOne = await h.post(`/api/v1/permissions/grants/${activeGrant.body.id}/revoke`, { reason: 'w374 f2 safety revoke' });
+    assert.equal(revokeOne.status, 200, JSON.stringify(revokeOne.body));
+    assert.equal(revokeOne.body.status, 'revoked');
+    assert.ok(revokeOne.body.revokedAt, 'the grant is actually revoked');
+    const revokeAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id, reason: 'w374 f2 safety revoke all' });
+    assert.equal(revokeAll.status, 200, JSON.stringify(revokeAll.body));
+    assert.equal(revokeAll.body.revoked, 1, 'the remaining active grant is revoked');
+    const reject = await h.post(`/api/v1/permission-proposals/${manual.proposalId}/decide`, { decision: 'reject', note: 'w374 f2 safety reject' });
+    assert.equal(reject.status, 200, JSON.stringify(reject.body));
+    assert.equal(reject.body.proposal.state, 'rejected');
+    assert.equal(reject.body.promptStatus, 'cancelled');
+    assert.equal(h.db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(manual.id).status, 'cancelled');
+    const status = await h.get(`/api/v1/permissions/status?projectId=${project.id}`);
+    assert.equal(status.status, 200);
+    assert.deepEqual(status.body.activeGrants, [], 'no active V6 grant remains after the safety revokes');
+    assert.equal((await h.get(`/api/v1/permission-proposals/${manualApprove.proposalId}`)).body.state, 'pending', 'the gated approve direction still did not happen');
 
-    // Owner control: the policy route itself is NOT sink-gated, so the deny
-    // rule can still be revoked and the admin operations then succeed.
-    const lift = await h.post('/api/v1/v7/policy/revoke', { kind: 'rule', id: 'w374-gap-deny-execute' });
+    // The gate was still evaluated/audited for the revoked kinds, but its deny
+    // is not blocking (W374-F2). The grant create + approve denials stay in the
+    // boundary audit.
+    const boundaryRows = h.db.prepare("SELECT payload_json FROM audit_events WHERE action = 'v7.boundary.sink'").all().map((row) => JSON.parse(row.payload_json));
+    for (const kind of ['permission_grant_revoke', 'permission_revoke_all', 'permission_proposal_decide']) {
+      assert.ok(boundaryRows.some((row) => row.kind === kind && row.allowed === false && row.code === 'policy_denied'), `expected the gate deny audit row for ${kind}`);
+    }
+    assert.ok(boundaryRows.some((row) => row.kind === 'permission_grant_create' && row.allowed === false));
+
+    // Owner control: revoke the deny rule -> grant creation and approve_once
+    // work again (the existing gate restored).
+    const lift = await h.post('/api/v1/v7/policy/revoke', { kind: 'rule', id: 'w374-f2-deny-execute' });
     assert.equal(lift.status, 200, JSON.stringify(lift.body));
-    const revokeAfterLift = await h.post(`/api/v1/permissions/grants/${activeGrant.body.id}/revoke`, { reason: 'w374 gap lift' });
-    assert.equal(revokeAfterLift.status, 200, JSON.stringify(revokeAfterLift.body));
+    const createdAfterLift = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', scopeId: 'w374-f2-lift', ttlSeconds: 3600 });
+    assert.equal(createdAfterLift.status, 201, JSON.stringify(createdAfterLift.body));
+    const approvedAfterLift = await h.post(`/api/v1/permission-proposals/${manualApprove.proposalId}/decide`, { decision: 'approve_once' });
+    assert.equal(approvedAfterLift.status, 200, JSON.stringify(approvedAfterLift.body));
+    assert.equal(approvedAfterLift.body.proposal.state, 'approved');
+    assert.equal(approvedAfterLift.body.promptStatus, 'queued');
   });
 });
 
 // ===========================================================================
-// 10. GAP OBSERVATION: PermissionService (app.js constructs it without a
-//     clock) expires V6 grants / manual proposals on the system wall clock,
-//     not on the injected v7Now clock the policy + egress runtimes use.
+// 10. FIXED W374-O3: PermissionService receives the injected app clock
+//     (v7NowFn), so the V6 grant / manual proposal TTLs expire on v7Now.
 // ===========================================================================
-test('V7.1 P0-03 independent permission matrix: GAP OBSERVATION — advancing the injected v7Now clock does not expire V6 permission grants / manual proposals (PermissionService uses its own wall clock)', async () => {
+test('V7.1 P0-03 independent permission matrix FIXED W374-O3: advancing the injected v7Now clock expires the 60s V6 grant and the 1h manual proposal', async () => {
   await withMatrixHarness({ repo: true }, async (h) => {
     const project = await h.createProject();
     h.createModel();
     await h.setBudget();
+    assert.equal(h.clock.now, BASE);
 
     const grant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', scopeId: 'w374-clock', ttlSeconds: 60 });
     assert.equal(grant.status, 201, JSON.stringify(grant.body));
+    assert.equal(grant.body.createdAt, iso(BASE), 'grant createdAt uses the injected clock');
+    assert.equal(grant.body.expiresAt, iso(BASE + 60_000), 'grant TTL is 60s from the injected clock');
     const manual = await h.createPrompt(project.id, {
-      promptText: 'W374 clock-gap manual proposal with a one hour TTL.', mode: 'execute', permissionMode: 'manual',
+      promptText: 'W374 clock-fixed manual proposal with a one hour TTL.', mode: 'execute', permissionMode: 'manual',
     });
     assert.equal(manual.status, 'waiting');
+    const pending = await h.get(`/api/v1/permission-proposals/${manual.proposalId}`);
+    assert.equal(pending.body.state, 'pending');
+    assert.equal(pending.body.createdAt, iso(BASE), 'proposal createdAt uses the injected clock');
+    assert.equal(pending.body.expiresAt, iso(BASE + 3_600_000), 'proposal TTL is 1h from the injected clock');
+
+    // One millisecond before the grant TTL: still active/pending.
+    h.clock.now = BASE + 59_999;
+    const before = await h.get(`/api/v1/permissions/status?projectId=${project.id}`);
+    assert.equal(before.status, 200);
+    assert.ok(before.body.activeGrants.some((g) => g.id === grant.body.id && g.status === 'active'), 'the grant is active before its TTL boundary');
     assert.equal((await h.get(`/api/v1/permission-proposals/${manual.proposalId}`)).body.state, 'pending');
 
-    // Advance the ONE injected runtime clock far past both V6 TTLs (60s grant,
-    // 1h proposal). The policy/egress runtimes use this clock; PermissionService
-    // was constructed with its default `new Date()`.
-    h.clock.now = h.clock.now + 3_601_000;
+    // At the exact 60s boundary: the grant expires, the 1h proposal is still pending.
+    h.clock.now = BASE + 60_000;
+    const atGrantBoundary = await h.get(`/api/v1/permissions/status?projectId=${project.id}`);
+    assert.equal(atGrantBoundary.status, 200);
+    assert.equal(atGrantBoundary.body.activeGrants.some((g) => g.id === grant.body.id), false, 'the 60s grant expires at the exact injected-clock boundary');
+    assert.equal((await h.get(`/api/v1/permission-proposals/${manual.proposalId}`)).body.state, 'pending');
 
-    const status = await h.get(`/api/v1/permissions/status?projectId=${project.id}`);
-    assert.equal(status.status, 200);
-    assert.ok(status.body.activeGrants.some((g) => g.id === grant.body.id && g.status === 'active'),
-      'GAP: after +1h of injected v7Now the 60s V6 grant is still active (wall clock branch)');
-    const proposal = await h.get(`/api/v1/permission-proposals/${manual.proposalId}`);
-    assert.equal(proposal.status, 200);
-    assert.equal(proposal.body.state, 'pending',
-      'GAP: after +1h of injected v7Now the 1h manual proposal is still pending (wall clock branch)');
-    // Sanity: the v7 policy runtime's own clock did move (state timestamp
-    // reads from v7Now; the mismatch is PermissionService-only).
-    assert.ok((await h.get('/api/v1/v7/policy/status')).status === 200);
+    // At the exact 1h boundary: the manual proposal expires and cannot be approved.
+    h.clock.now = BASE + 3_600_000;
+    const atProposalBoundary = await h.get(`/api/v1/permission-proposals/${manual.proposalId}`);
+    assert.equal(atProposalBoundary.status, 200);
+    assert.equal(atProposalBoundary.body.state, 'expired', 'the 1h manual proposal expires at the exact injected-clock boundary');
+    const approveExpired = await h.post(`/api/v1/permission-proposals/${manual.proposalId}/decide`, { decision: 'approve_once' });
+    assert.equal(approveExpired.status, 400, JSON.stringify(approveExpired.body));
+    assert.match(String(approveExpired.body.error), /expired/i);
   });
 });

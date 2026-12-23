@@ -459,17 +459,19 @@ test('V7.1 boundary sinks: facade ON allows owner permission, capture, repair an
 });
 
 // ===========================================================================
-// 3. Deny rules block the permission proposal decide / grant create / grant
-//    revoke / revoke-all boundaries BEFORE any state change; the same calls
-//    succeed after the rule is revoked.
+// 3. Deny rules block the permission proposal approve direction / grant create
+//    BEFORE any state change, but NOT the safety-reducing grant revoke /
+//    revoke-all (W374-F2). The approve direction succeeds after rule revoke.
 // ===========================================================================
-test('V7.1 boundary sinks: a deny rule blocks permission proposal decide and grant/revoke-all before effect, and revoking the rule restores them', async () => {
+test('V7.1 boundary sinks: a deny rule blocks permission proposal approve_once and grant create before effect, but safety-reducing grant revoke / revoke-all still succeed (W374-F2); revoking the rule restores approve', async () => {
   await withSinkHarness({ facade: true }, async (h) => {
     const project = await h.createProject();
     const created = await h.createManualPrompt(project.id);
     const grantRes = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 });
     assert.equal(grantRes.status, 201, JSON.stringify(grantRes.body));
     const grantId = grantRes.body.id;
+    const secondGrantRes = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 });
+    assert.equal(secondGrantRes.status, 201, JSON.stringify(secondGrantRes.body));
 
     await h.addRule('deny', { policyId: 'w331-deny-execute' });
 
@@ -487,19 +489,19 @@ test('V7.1 boundary sinks: a deny rule blocks permission proposal decide and gra
     const deniedGrant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 });
     assert.equal(deniedGrant.status, 403, JSON.stringify(deniedGrant.body));
     assert.equal(deniedGrant.body.code, 'policy_denied');
-    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM permission_grants').get().c, 1, 'no new grant was written');
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM permission_grants').get().c, 2, 'no new grant was written');
 
-    const deniedRevoke = await h.post(`/api/v1/permissions/grants/${grantId}/revoke`, { reason: 'should not happen' });
-    assert.equal(deniedRevoke.status, 403, JSON.stringify(deniedRevoke.body));
-    assert.equal(deniedRevoke.body.code, 'policy_denied');
+    // W374-F2: safety-reducing revokes are never blocked by the execute deny.
+    const allowedRevoke = await h.post(`/api/v1/permissions/grants/${grantId}/revoke`, { reason: 'w374-f2 safety revoke under execute-deny' });
+    assert.equal(allowedRevoke.status, 200, JSON.stringify(allowedRevoke.body));
+    assert.equal(allowedRevoke.body.status, 'revoked');
 
-    const deniedAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id, reason: 'should not happen' });
-    assert.equal(deniedAll.status, 403, JSON.stringify(deniedAll.body));
-    assert.equal(deniedAll.body.code, 'policy_denied');
+    const allowedAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id, reason: 'w374-f2 safety revoke-all under execute-deny' });
+    assert.equal(allowedAll.status, 200, JSON.stringify(allowedAll.body));
+    assert.equal(allowedAll.body.revoked, 1);
     const status = await h.get(`/api/v1/permissions/status?projectId=${project.id}`);
     assert.equal(status.status, 200, JSON.stringify(status.body));
-    assert.ok(status.body.activeGrants.some((grant) => grant.id === grantId && grant.active === true),
-      'the denied revoke-all / revoke must leave the grant active');
+    assert.deepEqual(status.body.activeGrants, [], 'W374-F2: the safety revokes leave no active grant');
 
     const deniedKinds = new Set(h.auditRows().filter((row) => row.payload.allowed === false).map((row) => row.payload.kind));
     for (const kind of ['permission_proposal_decide', 'permission_grant_create', 'permission_grant_revoke', 'permission_revoke_all']) {
@@ -515,6 +517,8 @@ test('V7.1 boundary sinks: a deny rule blocks permission proposal decide and gra
     assert.equal(decided.body.proposal.state, 'approved');
     assert.equal(decided.body.promptStatus, 'queued');
 
+    const grantAfterLift = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 });
+    assert.equal(grantAfterLift.status, 201, JSON.stringify(grantAfterLift.body));
     const revokedAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id });
     assert.equal(revokedAll.status, 200, JSON.stringify(revokedAll.body));
     assert.equal(revokedAll.body.revoked, 1);
