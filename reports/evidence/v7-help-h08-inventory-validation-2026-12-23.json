@@ -70,13 +70,13 @@
   },
   "pinnedInputs": {
     "v3ClientSha256": "8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1",
-    "helpSourceSha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
+    "helpSourceSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
     "h08InventorySha256": "c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
     "h08RefreshDocSha256": "ea030c91d907b7f402dd9309a7ccf0fa33bdd25ea2bb4bc3816a4dc58f36bdab",
     "h08InventoryDocSha256": "e3c25ebeb4b62bc30464137c7c070d75be9d43fabe37a29f0d577b028891777d",
     "w487AuditDocSha256": "c9e5da5971727df65d841020f2f5f419e00d4f97e5f24249e04fd00570eb5f5d",
-    "helpSourceVersion": "1.4.2",
+    "helpSourceVersion": "1.4.3",
     "helpSourceUpdatedAt": "2026-12-23",
     "helpSourceReviewed": false,
     "helpSourceSourceStatus": "baseline-authored-unreviewed"
@@ -258,7 +258,8 @@
     "sw525F1Status": "FIXED_BY_W538",
     "pinsRefreshedByW551": "w551-help-pins",
     "missing38FromW596": true,
-    "pinsRefreshedByW599": "w599-help-pins-batch"
+    "pinsRefreshedByW599": "w599-help-pins-batch",
+    "pinsRefreshedByW611": "w611-help-v143"
   },
   "recomputedCounts": {
     "totalControls": 975,
@@ -659,14 +660,14 @@
   "helpReview": {
     "reviewed": false,
     "sourceStatus": "baseline-authored-unreviewed",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "updatedAt": "2026-12-23",
-    "articles": 28,
+    "articles": 29,
     "criticalSafetyArticles": 18,
     "criticalVerified": 0,
     "articlesWithVerifiedAt": 0,
     "criticalWithIndependentReview": 0,
-    "pendingArticles": 28,
+    "pendingArticles": 29,
     "pendingCriticalArticles": 18,
     "reviewQueueStatus": "pending-independent-review",
     "coverageOk": false,
@@ -691,7 +692,7 @@
     "releaseReady": false,
     "selfReviewedByThisValidation": false,
     "verifiedAtSetByThisValidation": 0,
-    "note": "Read-only validation only; no help content or review state was changed."
+    "note": "Read-only validation only; no help content or review state was changed. v1.4.3 source identity refreshed by w611."
   },
   "newUiHelpContent": {
     "helpSourceMentionsNewUi": true,
@@ -1608,5 +1609,63 @@
         "findings": 0
       }
     }
+  },
+  "pinRefreshW611": {
+    "by": "w611-help-v143",
+    "task": "SW-611 / H01-H08 / P1",
+    "branch": "swarm/v7-help-audit-findings-v143",
+    "worktree": ".worktrees/worker-611-help-v143",
+    "baseCommit": "fc419ba8",
+    "asOf": "2026-12-23",
+    "repinnedAt": "2026-12-23T17:45:00Z",
+    "reason": "SW-611 fixes W607 F01-F07 in Help source v1.4.3: rich host wiring live, Steer error codes, V7 pairing limits, isolated restore, new Account security article + metadata-only contextual helpIds, label and internal-token cleanup. Only the help-source pins change here; v3-client and the H08 inventory are NOT repinned (w610 may still change v3-client.js).",
+    "changedPins": [
+      "helpSourceSha256",
+      "helpSourceVersion"
+    ],
+    "helpSource": {
+      "beforeSha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
+      "afterSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+      "beforeVersion": "1.4.2",
+      "version": "1.4.3",
+      "beforeBytes": 510770,
+      "bytes": 544947,
+      "articlesBefore": 28,
+      "articles": 29,
+      "criticalBefore": 18,
+      "critical": 18,
+      "sectionsBeforeEn": 141,
+      "sectionsEn": 150,
+      "sectionsBeforeAr": 141,
+      "sectionsAr": 150,
+      "examplesBefore": 56,
+      "examples": 58,
+      "interactiveEntriesBefore": 55,
+      "interactiveEntries": 62,
+      "errorCodesBefore": 60,
+      "errorCodes": 72,
+      "semanticHash": "5c014b491c0e130745c2ad57af697aa7d5dfe6f11965398e9605174eeb9e912e"
+    },
+    "unchangedInputs": [
+      "v3ClientSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256"
+    ],
+    "v3ClientRepinned": false,
+    "h08InventoryRepinned": false,
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "noReviewStateChange": true,
+    "noV3ClientEdit": true,
+    "noAppOrV3ClientEdit": true,
+    "noGoClaimed": true
   }
 }

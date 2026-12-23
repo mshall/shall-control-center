@@ -10,10 +10,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { answerContextualHelp } from '../../../packages/shall-product/src/contextualHelp.js';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const HELP_PATH = join(REPO_ROOT, 'docs/help/shall-help.v1.json');
@@ -28,26 +30,43 @@ const client = readFileSync(CLIENT_PATH, 'utf8');
 const evidence = JSON.parse(readFileSync(EVIDENCE_PATH, 'utf8'));
 const fileText = (rel) => readFileSync(HELPC(rel), 'utf8');
 
-test('audit evidence identity matches the current Help v1.4.2 corpus', () => {
+test('audit evidence records the historical v1.4.2 snapshot; current source is v1.4.3 after the fixes', () => {
   assert.equal(evidence.schema, 'shall.help.independentReview.audit.v1');
   assert.equal(evidence.taskId, 'SW-607/H01-H08/P1');
-  assert.equal(evidence.corpus.version, help.version);
   assert.equal(evidence.corpus.version, '1.4.2');
-  assert.equal(evidence.corpus.sourceBytes, helpBytes.length);
-  assert.equal(evidence.corpus.sourceSha256, createHash('sha256').update(helpBytes).digest('hex'));
-  const counts = {
-    articles: help.articles.length,
-    criticalSafety: help.articles.filter((a) => a.criticalSafety).length,
-    sectionsEn: help.articles.reduce((n, a) => n + a.locales.en.body.length, 0),
-    sectionsAr: help.articles.reduce((n, a) => n + a.locales.ar.body.length, 0),
-    examples: help.articles.reduce((n, a) => n + (Array.isArray(a.examples) ? a.examples.length : 0), 0),
-    interactiveEntries: help.interactiveEntries.length,
-    errorCodes: help.errorCodes.length,
-    flags: help.flags.length,
-    benchmarkQueries: help.benchmark.queries.length,
+  // Recompute the audited v1.4.2 snapshot from git (commit ec1ee3a9) — not the
+  // live source: the audit evidence stays a historical, unedited snapshot.
+  const auditedRaw = execFileSync('git', ['show', 'ec1ee3a9:docs/help/shall-help.v1.json'], { cwd: REPO_ROOT, maxBuffer: 64 * 1024 * 1024 });
+  const audited = JSON.parse(auditedRaw.toString('utf8'));
+  assert.equal(evidence.corpus.sourceBytes, auditedRaw.length);
+  assert.equal(evidence.corpus.sourceSha256, createHash('sha256').update(auditedRaw).digest('hex'));
+  const auditedCounts = {
+    articles: audited.articles.length,
+    criticalSafety: audited.articles.filter((a) => a.criticalSafety).length,
+    sectionsEn: audited.articles.reduce((n, a) => n + a.locales.en.body.length, 0),
+    sectionsAr: audited.articles.reduce((n, a) => n + a.locales.ar.body.length, 0),
+    examples: audited.articles.reduce((n, a) => n + (Array.isArray(a.examples) ? a.examples.length : 0), 0),
+    interactiveEntries: audited.interactiveEntries.length,
+    errorCodes: audited.errorCodes.length,
+    flags: audited.flags.length,
+    benchmarkQueries: audited.benchmark.queries.length,
   };
-  assert.deepEqual({ articles: evidence.corpus.articles, criticalSafety: evidence.corpus.criticalSafety, sectionsEn: evidence.corpus.sectionsEn, sectionsAr: evidence.corpus.sectionsAr, examples: evidence.corpus.examples, interactiveEntries: evidence.corpus.interactiveEntries, errorCodes: evidence.corpus.errorCodes, flags: evidence.corpus.flags, benchmarkQueries: evidence.corpus.benchmarkQueries }, counts);
-  assert.deepEqual(counts, { articles: 28, criticalSafety: 18, sectionsEn: 141, sectionsAr: 141, examples: 56, interactiveEntries: 55, errorCodes: 60, flags: 20, benchmarkQueries: 262 });
+  assert.deepEqual({ articles: evidence.corpus.articles, criticalSafety: evidence.corpus.criticalSafety, sectionsEn: evidence.corpus.sectionsEn, sectionsAr: evidence.corpus.sectionsAr, examples: evidence.corpus.examples, interactiveEntries: evidence.corpus.interactiveEntries, errorCodes: evidence.corpus.errorCodes, flags: evidence.corpus.flags, benchmarkQueries: evidence.corpus.benchmarkQueries }, auditedCounts);
+  assert.deepEqual(auditedCounts, { articles: 28, criticalSafety: 18, sectionsEn: 141, sectionsAr: 141, examples: 56, interactiveEntries: 55, errorCodes: 60, flags: 20, benchmarkQueries: 262 });
+  for (const a of audited.articles) assert.equal(a.locales.en.body.length, a.locales.ar.body.length, `${a.id} EN=AR sections`);
+
+  // The live source moved to v1.4.3 to fix the seven audit findings; the audit
+  // evidence above is NOT edited to pretend it reviewed the fixed source.
+  assert.equal(help.version, '1.4.3');
+  assert.equal(help.articles.length, 29);
+  assert.equal(help.articles.filter((a) => a.criticalSafety).length, 18);
+  assert.equal(help.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 150);
+  assert.equal(help.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 150);
+  assert.equal(help.articles.reduce((n, a) => n + (Array.isArray(a.examples) ? a.examples.length : 0), 0), 58);
+  assert.equal(help.interactiveEntries.length, 62);
+  assert.equal(help.errorCodes.length, 72);
+  assert.equal(help.flags.length, 20);
+  assert.equal(help.benchmark.queries.length, 262);
   for (const a of help.articles) assert.equal(a.locales.en.body.length, a.locales.ar.body.length, `${a.id} EN=AR sections`);
 });
 
@@ -106,83 +125,138 @@ test('findings are open, sourced, remedied and honestly counted', () => {
   assert.deepEqual(evidence.findings.filter((f) => f.gateBlocking).map((f) => f.id), ['W607-F01', 'W607-F02', 'W607-F03', 'W607-F04', 'W607-F05']);
 });
 
-test('W607-F01 still reproduces: rich-responses says host wiring is pending while the host wiring is live', () => {
+test('W607-F01 fixed in v1.4.3: rich-responses article/example say host wiring is live (no pending/inert copy)', () => {
   const rich = help.articles.find((a) => a.id === 'rich-responses');
   const en = rich.locales.en.body.map((s) => s.text).join('\n');
   const ar = rich.locales.ar.body.map((s) => s.text).join('\n');
-  assert.ok(en.includes('until that wiring slice, the toolbar buttons in the emitted HTML are inert'));
-  assert.ok(en.includes('the host integration, a real screen-reader pass and end-to-end visual checks remain for the next slice'));
-  assert.ok(en.includes('is not loaded by the app yet'));
-  assert.ok(ar.includes('مش شغالة') || ar.includes('لسه'));
-  // Shipped host wiring (live in this base):
+  assert.ok(en.includes('The host wiring is live in this build'));
+  assert.ok(en.includes('the app loads rich.css and binds a delegated createRichController'));
+  assert.equal(/toolbar buttons .*inert|not loaded by the app yet|host .* has to load rich\.css|still pending/i.test(en), false);
+  assert.ok(ar.includes('توصيل الاستضافة شغّال'));
+  assert.equal(/لسه مؤجل|لسه مش محمّلين|مش شغالة/.test(ar), false);
+  const richEx = rich.examples.map((e) => e.text).join('\n');
+  assert.equal(/pending wiring slice|بيشتغلوا بس بعد شريحة توصيل/i.test(richEx), false);
+  // Shipped host wiring still present in v3-client (not edited by this slice).
   assert.ok(client.includes("import { renderRichResponse, createViewPreferences, createRichController } from '/v3/render/index.js'"));
   assert.ok(client.includes("link.href = '/v3/rich.css'"));
   assert.ok(client.includes('createRichController(node, {'));
-  assert.ok(client.includes("rich.response\": {\"slug\":\"rich-responses\""));
-  // Stale contextual answers too.
+  // Pure contextual answers are fixed...
+  const pure = fileText('packages/shall-product/src/contextualHelp.js');
+  assert.ok(pure.includes('Host wiring is live'));
+  assert.equal(pure.includes('The host UI wiring for the toolbar is still pending.'), false);
+  for (const id of ['rich.response', 'rich.response.tables', 'rich.response.copy', 'rich.response.columns', 'rich.response.bidi']) {
+    const a = answerContextualHelp({ helpId: id, locale: 'en' });
+    assert.equal(a.ok, true);
+    assert.equal(/pending|inert/i.test(a.plainAnswer), false, id + ' contextual answer has no pending/inert copy');
+    assert.ok(/host wiring is live/i.test(a.plainAnswer), id + ' contextual answer says host wiring is live');
+  }
+  // ...but the v3-client embedded contextual copy is still the pre-fix gap
+  // (v3-client.js is owned by w610 and NOT edited by SW-611).
   assert.ok(client.includes('The host UI wiring for the toolbar is still pending.'));
-  assert.ok(fileText('packages/shall-product/src/contextualHelp.js').includes('The host UI wiring for the toolbar is still pending.'));
-  // Live Chromium observed the wiring working.
   const richLive = evidence.liveAudit.richWiringObserved;
   assert.equal(richLive.richCssLoaded, true);
   assert.ok(richLive.blockToolbar > 0 && richLive.viewButtons > 0 && richLive.tables > 0);
   assert.equal(richLive.toggle.before, 'true');
   assert.ok(richLive.toggle.after.pressed.includes('false'));
   assert.ok(richLive.toggle.after.stored.includes('shall.rich.views.v1'));
-  assert.ok(/pending/i.test(richLive.contextualAnswer || ''));
   assert.equal(evidence.findings.find((f) => f.id === 'W607-F01').liveEvidence.richCssLoaded, true);
 });
 
-test('W607-F02 still reproduces: non-existent claimed-conflict code vs shipped steer/claimed; no steer/* code in the lookup table', () => {
-  assert.ok(helpText.includes('(409 claimed-conflict)'));
-  const steer = fileText('packages/shall-product/src/promptSteer.js');
-  assert.ok(steer.includes("fail('steer/claimed'"));
-  assert.ok(!steer.includes('claimed-conflict'));
-  assert.equal(help.errorCodes.filter((e) => String(e.code || '').startsWith('steer/')).length, 0);
-  assert.equal(evidence.findings.find((f) => f.id === 'W607-F02').extra.errorCodesTableContainsSteerCodes, 0);
+test('W607-F02 fixed in v1.4.3: Steer uses shipped steer/claimed and adds steer errorCodes lookup rows', () => {
+  assert.equal(helpText.includes('(409 claimed-conflict)'), false);
+  assert.ok(helpText.includes('(409 steer/claimed)'));
+  const steer = help.articles.find((a) => a.id === 'steer-and-delivery-lifecycle');
+  for (const code of ['steer/claimed', 'steer/revision-conflict', 'steer/cancelled', 'steer/invalid-state', 'steer/deleted', 'steer/owner-only', 'steer/invalid-input', 'steer/not-found', 'steer/command-conflict']) {
+    const row = help.errorCodes.find((e) => e.code === code);
+    assert.ok(row, 'steer error code row ' + code);
+    assert.equal(row.articleId, 'steer-and-delivery-lifecycle');
+    assert.ok(row.summary.en.trim() && row.summary.ar.trim(), 'bilingual summary ' + code);
+    assert.ok(steer.errorCodes.includes(code), 'steer article lists ' + code);
+  }
+  assert.equal(help.errorCodes.filter((e) => String(e.code || '').startsWith('steer/')).length, 9);
+  assert.ok(fileText('packages/shall-product/src/promptSteer.js').includes("fail('steer/claimed'"));
+  assert.equal(fileText('packages/shall-product/src/promptSteer.js').includes('claimed-conflict'), false);
 });
 
-test('W607-F03 still reproduces: "no rate limiter yet" vs shipped V7 pairing rate limits', () => {
-  assert.ok(helpText.includes('rate limiter yet'));
+test('W607-F03 fixed in v1.4.3: remote-device-loss documents V7 pairing TTL/lockout/rate limits/UI', () => {
+  assert.equal(helpText.includes('rate limiter yet'), false);
+  const art = help.articles.find((a) => a.id === 'remote-device-loss');
+  const en = art.locales.en.body.map((s) => s.text).join('\n');
+  for (const needle of ['pairing-challenges', 'Pairing challenges (N)', 'Bridged desktop claim', 'Paired devices & credentials', '5 minutes', 'Five failed manual-code attempts', '20 per 10 minutes', '60 per minute per device', '10 per minute per device', 'Create pairing challenge']) {
+    assert.ok(needle === 'pairing-challenges' ? art.anchors.includes(needle) : en.includes(needle), 'remote-device-loss covers ' + needle);
+  }
   const rc = fileText('packages/shall-remote/src/remoteControl.js');
-  assert.ok(rc.includes('pairingClaimsPerWindow'));
-  assert.ok(rc.includes("this.#consumeRate('pairing'"));
-  assert.ok(rc.includes('manualMaxAttempts'));
   assert.ok(rc.includes('pairingTtlMs: 5 * 60 * 1000'));
+  assert.ok(rc.includes('manualMaxAttempts: 5'));
+  assert.ok(rc.includes('pairingClaimsPerWindow: 20'));
+  assert.ok(rc.includes("this.#consumeRate('pairing'"));
+  assert.ok(rc.includes('commandsPerWindow: 60'));
+  assert.ok(rc.includes('approvalsPerWindow: 10'));
   assert.ok(fileText('apps/local-runtime/src/app.js').includes("app.post('/api/v1/remote-control/pairings'"));
-  assert.equal(evidence.findings.find((f) => f.id === 'W607-F03').severity, 'medium');
+  assert.ok(client.includes('Pairing challenges ('));
+  assert.ok(client.includes('Bridged desktop claim'));
+  assert.ok(client.includes('Paired devices &amp; credentials ('));
 });
 
-test('W607-F04/F05 omissions still reproduce: isolated restore and account security are shipped UI without Help content', () => {
-  const restore = help.articles.find((a) => a.id === 'backup-restore').locales.en.body.map((s) => s.text).join('\n');
-  assert.ok(!/isolated restore/i.test(restore), 'backup-restore still omits the isolated restore surface');
+test('W607-F04/F05 fixed in v1.4.3: isolated restore documented; Account security EN+AR article + contextual metadata', () => {
+  const restoreArt = help.articles.find((a) => a.id === 'backup-restore');
+  const restore = restoreArt.locales.en.body.map((s) => s.text).join('\n');
+  const restoreAr = restoreArt.locales.ar.body.map((s) => s.text).join('\n');
+  assert.ok(restoreArt.anchors.includes('isolated-restore'));
+  for (const needle of ['Check isolated restore readiness', 'Preview isolated restore', 'Apply isolated restore', '/api/v1/v7/restore/readiness', 'single-use previewDigest', 'never replaced, promoted or merged', 'no runtime, scheduler or server starts', 'neutralised inside the restored database']) {
+    assert.ok(restore.includes(needle), 'isolated restore EN covers ' + needle);
+  }
+  assert.ok(restoreAr.includes('استعادة معزولة'));
   assert.ok(client.includes('Isolated restore (new directory only)'));
   assert.ok(client.includes('Check isolated restore readiness'));
   assert.ok(client.includes('Preview isolated restore'));
   assert.ok(client.includes('Apply isolated restore…'));
   assert.ok(client.includes('/api/v1/v7/restore/readiness'));
-  assert.ok(!/account security/i.test(helpText), 'no account-security help exists');
-  assert.ok(client.includes('data-settings-card="account-security"'));
-  for (const label of ['Grant consent', 'Withdraw consent', 'Revoke account', 'Delete account']) assert.ok(client.includes(label));
-  assert.equal(evidence.liveAudit.accountSecurityObserved?.cardExists, true);
-  assert.ok(evidence.liveAudit.accountSecurityObserved.buttons.includes('Delete account'));
-  assert.deepEqual(evidence.liveAudit.accountSecurityObserved.helpTriggers, []);
-  assert.equal(evidence.liveAudit.contextual.restoreControlCounts.readiness, 1);
-  assert.ok(evidence.liveAudit.contextual.restoreControlCounts.preview >= 1 && evidence.liveAudit.contextual.restoreControlCounts.apply >= 1);
+
+  const acct = help.articles.find((a) => a.id === 'account-security');
+  assert.ok(acct, 'account-security article exists');
+  assert.equal(acct.criticalSafety, false, 'account-security is not a criticalSafety article (critical count stays 18)');
+  assert.equal(acct.locales.en.body.length, 7);
+  assert.equal(acct.locales.ar.body.length, 7);
+  assert.equal(acct.anchors.includes('terminal-signed-out'), true);
+  const acctEn = acct.locales.en.body.map((s) => s.text).join('\n');
+  for (const needle of ['Grant consent', 'Withdraw consent', 'Revoke account', 'Delete account', 'recent sign-in', 'Re-authenticate with Google', 'Sign-in is disabled for this account', 'security tombstone, not a data purge', 'Account revoked', 'Account deleted']) {
+    assert.ok(acctEn.includes(needle), 'account-security EN covers ' + needle);
+  }
+  const acctAr = acct.locales.ar.body.map((s) => s.text).join('\n');
+  assert.ok(acctAr.includes('أمان الحساب'));
+  assert.ok(acctAr.includes('Account revoked'));
+  const ids = ['settings.account-security', 'settings.account-security.grant-consent', 'settings.account-security.withdraw-consent', 'settings.account-security.revoke', 'settings.account-security.delete', 'settings.account-security.recent-auth', 'settings.account-security.terminal'];
+  for (const id of ids) {
+    assert.ok(help.interactiveEntries.some((e) => e.helpId === id), 'interactive entry ' + id);
+    for (const locale of ['en', 'ar']) {
+      const a = answerContextualHelp({ helpId: id, locale });
+      assert.equal(a.ok, true, id + '/' + locale);
+      assert.equal(a.articleRef.articleId, 'account-security');
+      assert.equal(a.fallbackUsed, false);
+    }
+  }
+  // No DOM hook for account-security yet: v3-client.js is not edited in this slice.
+  assert.equal(evidence.liveAudit.accountSecurityObserved?.helpTriggers?.length ?? 0, 0);
+  assert.equal(client.includes('settings.account-security'), false);
 });
 
-test('W607-F06/F07 wording drift still reproduces (smart-view/status labels; internal w232 token)', () => {
+test('W607-F06/F07 fixed in v1.4.3: exact shipped smart-view/status labels; no internal w232 token', () => {
   const tree = help.articles.find((a) => a.id === 'workspace-tree').locales.en.body.map((s) => s.text).join('\n');
-  assert.ok(tree.includes('Running now, Needs attention'));
-  assert.ok(tree.includes('Action Needed'));
+  const treeAr = help.articles.find((a) => a.id === 'workspace-tree').locales.ar.body.map((s) => s.text).join('\n');
+  assert.ok(tree.includes('Running Now, Needs My Attention'));
+  assert.ok(tree.includes('Action needed'));
+  assert.equal(tree.includes('Running now, Needs attention'), false);
+  assert.equal(tree.includes('Action Needed'), false);
+  assert.ok(treeAr.includes('Running Now') && treeAr.includes('Needs My Attention') && treeAr.includes('Action needed'));
   const ui = fileText('apps/local-runtime/src/workspaceTreeUi.js');
   assert.ok(ui.includes("running_now: 'Running Now'"));
   assert.ok(ui.includes("needs_attention: 'Needs My Attention'"));
   assert.ok(fileText('apps/local-runtime/src/workspaceTree.js').includes("text: 'Action needed'"));
-  assert.deepEqual(evidence.liveAudit.rawSections?.initialEnglish?.smartLabels ?? evidence.liveAudit.smartLabels, ['All Workspaces', 'Recent', 'Running Now', 'Needs My Attention', 'Blocked', 'Favorites', 'Scheduled', 'Archived']);
-  assert.ok(helpText.includes('(w232)'));
+  assert.equal(helpText.includes('w232'), false);
   const sched = help.articles.find((a) => a.id === 'automations-and-schedules');
-  assert.ok(sched.locales.ar.body.map((s) => s.text).join('\n').includes('w232'));
+  assert.equal(sched.locales.en.body.map((s) => s.text).join('\n').includes('w232'), false);
+  assert.equal(sched.locales.ar.body.map((s) => s.text).join('\n').includes('w232'), false);
 });
 
 test('live Chromium evidence records the required checks (honesty, EN/AR search, deep links, RTL, keyboard, 360/390px, contextual triggers)', () => {

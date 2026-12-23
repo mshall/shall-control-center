@@ -1,0 +1,312 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-help-audit-findings-v143-2026-12-23",
+  "kind": "v7-help-audit-findings-fix",
+  "task": "SW-611 / H01-H08 / P1",
+  "worker": "w611-help-v143",
+  "branch": "swarm/v7-help-audit-findings-v143",
+  "worktree": ".worktrees/worker-611-help-v143",
+  "baseCommit": "fc419ba80c48c75f25083ffebbf6efcb23e60c00",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T13:42:42.021Z",
+  "evidenceLabel": "FIXTURE_TESTED — targeted keychain-free help/package lane; HELP UNREVIEWED · coverage RED",
+  "releaseGoClaimed": false,
+  "source": {
+    "path": "docs/help/shall-help.v1.json",
+    "versionBefore": "1.4.2",
+    "version": "1.4.3",
+    "updatedAt": "2026-12-23",
+    "bytes": 544947,
+    "sha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+    "semanticHash": "5c014b491c0e130745c2ad57af697aa7d5dfe6f11965398e9605174eeb9e912e",
+    "sourceBeforeSha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
+    "sourceBeforeBytes": 510770,
+    "articles": 29,
+    "criticalSafety": 18,
+    "sectionsEn": 150,
+    "sectionsAr": 150,
+    "examples": 58,
+    "interactiveEntries": 62,
+    "errorCodes": 72,
+    "flags": 20,
+    "benchmarkQueries": 262,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewed": false
+  },
+  "counts": {
+    "before": {
+      "articles": 28,
+      "criticalSafety": 18,
+      "sectionsEn": 141,
+      "sectionsAr": 141,
+      "examples": 56,
+      "interactiveEntries": 55,
+      "errorCodes": 60,
+      "flags": 20,
+      "benchmarkQueries": 262
+    },
+    "articles": 29,
+    "criticalSafety": 18,
+    "sectionsEn": 150,
+    "sectionsAr": 150,
+    "examples": 58,
+    "interactiveEntries": 62,
+    "errorCodes": 72,
+    "flags": 20,
+    "benchmarkQueries": 262,
+    "contextualEntries": 62,
+    "contextualContents": 37,
+    "contextualLocalizedBlocks": 74,
+    "contextualExamples": 74,
+    "contextualEntryArticleRefs": 21
+  },
+  "review": {
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "pendingArticles": 29,
+    "pendingCriticalArticles": 18,
+    "independentReview": "0/18",
+    "criticalWithIndependentReview": 0,
+    "verifiedAtSet": 0,
+    "pendingCriticalReview": true,
+    "benchmarkReviewed": false,
+    "note": "No review or verification was fabricated; all 29 articles (18 criticalSafety) remain pending independent review; every verifiedAt/verifiedBaseline is null."
+  },
+  "gate": {
+    "helpGate": "RED",
+    "structuralBlockers": 0,
+    "coverageFailures": 18,
+    "coverageByCode": {
+      "missing-critical-verification": 18
+    },
+    "qualityFindings": 37,
+    "qualityCriticalFindings": 36,
+    "qualityByCode": {
+      "missing-critical-verification": 18,
+      "critical-review-missing": 18,
+      "benchmark-unreviewed": 1
+    },
+    "independentReview": "0/18",
+    "benchmarkQueries": 262,
+    "benchmarkTop1Percent": 100,
+    "benchmarkTop3Percent": 100,
+    "benchmarkCriticalTop1": "30/30",
+    "benchmarkReviewed": false
+  },
+  "benchmarkReviewed": false,
+  "fixes": [
+    {
+      "id": "W607-F01",
+      "severity": "high",
+      "status": "fixed-with-deferred-v3-client-embed",
+      "scope": "help source rich-responses EN+AR sections+examples; packages/shall-product/src/contextualHelp.js rich-responses plainAnswer/sections/examples/helpIds.",
+      "change": "Host wiring is live: rich.css loaded and createRichController bound with the response; Table/Original persists under shall.rich.views.v1; copy/export/expand work; stale pending/inert copy removed.",
+      "remainingGap": "apps/local-runtime/src/v3-client.js embedded rich.response* contextual plain answers still carry the old pending-wiring sentence (next slice; w610 owns that file)."
+    },
+    {
+      "id": "W607-F02",
+      "severity": "medium",
+      "status": "fixed",
+      "change": "Steer 409 uses shipped steer/claimed (plus steer/revision-conflict); added 9 shipped steer/* errorCodes with EN+AR summaries and article.errorCodes entries."
+    },
+    {
+      "id": "W607-F03",
+      "severity": "medium",
+      "status": "fixed",
+      "change": "remote-device-loss adds V7 pairing challenges section (5-min default TTL, 5 manual attempts lockout, 20 claims/10min per client key, 60 commands/min per device, 10 approvals/min per device, Settings labels) and removes the stale no-rate-limiter claim."
+    },
+    {
+      "id": "W607-F04",
+      "severity": "medium",
+      "status": "fixed",
+      "change": "backup-restore adds isolated-restore EN+AR section and anchor: readiness/preview/apply Settings panel and /api/v1/v7/restore/* routes, single-use previewDigest, confirmation, new-directory-only, never starts runtime, restored-DB hardening."
+    },
+    {
+      "id": "W607-F05",
+      "severity": "medium",
+      "status": "fixed-with-deferred-dom-hooks",
+      "change": "New EN+AR account-security article (7 sections, 2 examples) with exact consent/revoke/delete/recent-auth/terminal labels; 7 metadata-only contextual content sets/helpIds and 7 interactiveEntries.",
+      "remainingGap": "No DOM ? trigger hooks in v3-client.js or the H08 inventory (next slice; v3-client.js not edited)."
+    },
+    {
+      "id": "W607-F06",
+      "severity": "low",
+      "status": "fixed",
+      "change": "workspace-tree EN+AR uses exact shipped labels: Running Now, Needs My Attention, Action needed."
+    },
+    {
+      "id": "W607-F07",
+      "severity": "low",
+      "status": "fixed",
+      "change": "Removed the internal w232 workstream token from automations-and-schedules EN+AR."
+    }
+  ],
+  "contextual": {
+    "entries": 62,
+    "contents": 37,
+    "localizedBlocks": 74,
+    "examples": 74,
+    "articleRefs": 21,
+    "newHelpIds": [
+      "settings.account-security",
+      "settings.account-security.grant-consent",
+      "settings.account-security.withdraw-consent",
+      "settings.account-security.revoke",
+      "settings.account-security.delete",
+      "settings.account-security.recent-auth",
+      "settings.account-security.terminal"
+    ],
+    "domHooksWired": false
+  },
+  "embeddedContextualGap": {
+    "status": "remaining-next-slice",
+    "path": "apps/local-runtime/src/v3-client.js",
+    "ids": [
+      "rich.response",
+      "rich.response.tables",
+      "rich.response.copy",
+      "rich.response.columns",
+      "rich.response.bidi"
+    ],
+    "detail": "The live Help UI reads embedded HELP_EXTRA_ENTRIES/HELP_CONTEXTUAL (helpContextualEntry()); these rich.response* plain answers still say host UI wiring is pending and the 7 account-security helpIds are not embedded. v3-client.js was NOT edited in this slice; pure registry is fixed.",
+    "v3ClientRepinned": false
+  },
+  "v3Client": {
+    "path": "apps/local-runtime/src/v3-client.js",
+    "pinExpected": "8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1",
+    "currentActualAtThisCommit": "23beb2163f296adb50114e348ed9d73d1c1953a9fd798c398707b48bdca578f0",
+    "repinned": false,
+    "note": "Pre-existing pin drift only; w610 may still change this file. 3 help-test failures remain for this reason and are reported honestly."
+  },
+  "h08Inventory": {
+    "path": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "repinned": false,
+    "unchanged": true,
+    "counts": {
+      "totalControls": 975,
+      "withHelpHook": 937,
+      "missingHelpHooks": 38,
+      "helpHookCoveragePercent": 96.1,
+      "questionMarkTriggerCount": 119
+    },
+    "note": "H08 inventory/evidence not rerun or repinned; account-security card controls were already outside its walked surfaces."
+  },
+  "bundle": {
+    "buildCommand": "node scripts/build-help-bundle.mjs --output /tmp/w611-help-payload --now 2026-12-23T00:00:00Z",
+    "ok": true,
+    "bundleBytes": 2127202,
+    "bundleSha256": "b8b303cb0d952cfb968fa36d2161f55385c21c6ffa6dfb9a7806bab35f50124b",
+    "exportDigest": "5de5d4c2d9f9550eacc2c59b486726c3f141c09edfd3423ab0a6b692b3d69133",
+    "manifestSha256": "608cbc002edb32288e07fab9972aabc4eec19173572d29ba7085ccf5f216d6ab",
+    "packageMetadataSha256": "8227dbc93355b99fb00cf11375e1fd02e604a3abfcf716b96ff1b22162d1c6b0",
+    "packageMetadataBytes": 5386,
+    "validation": {
+      "failures": 0,
+      "warnings": 20,
+      "criticalUnreviewed": 18,
+      "coverageOk": false,
+      "releaseReady": false
+    },
+    "staticPages": [
+      {
+        "path": "help/static/ar/index.html",
+        "bytes": 538402,
+        "sha256": "707ffd62cb8a479247abf4d225d848e7e1e71a475e7d89539df5d483ce506f4d"
+      },
+      {
+        "path": "help/static/en/index.html",
+        "bytes": 432393,
+        "sha256": "c55134a2401b524fbc48ad9691ee2738580d42ad692fb1819e8aa681d8dc72f1"
+      }
+    ],
+    "sourceSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
+    "note": "Temp rebuild only; no generated bundle checked in."
+  },
+  "tests": {
+    "command": "node --test apps/local-runtime/test/*help*.test.js packages/shall-product/test/help*.test.js packages/shall-product/test/contextualHelp*.test.js",
+    "tests": 257,
+    "pass": 242,
+    "fail": 3,
+    "skipped": 12,
+    "failIds": [
+      "SW-527 reachability (v10-h08-help-ui-inventory-validation.test.js:686)",
+      "SW-527 validation evidence (v10-h08-help-ui-inventory-validation.test.js:794)",
+      "SW-527 pins (v10-help-new-ui-triggers.test.js:276)"
+    ],
+    "v3ClientPinFailuresOnly": true,
+    "fullNpmTestRun": false,
+    "keychainOrCredentialTestsRun": false,
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "passed": true,
+      "exitCode": 0,
+      "findings": 0,
+      "trackedTextFiles": 2233
+    },
+    "gitDiffCheck": {
+      "command": "git diff --check",
+      "clean": true,
+      "exitCode": 0
+    },
+    "independentReviewTest": {
+      "command": "node --test apps/local-runtime/test/v7-help-independent-review.test.js",
+      "tests": 13,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 1
+    },
+    "v64Package": {
+      "command": "node --test apps/local-runtime/test/v64-package.test.js",
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "newFixTest": {
+      "command": "node --test apps/local-runtime/test/v7-help-audit-findings-v143.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    },
+    "note": "The 3 remaining help-lane failures are pre-existing v3-client hash-pin drift only; not repinned. 12 skips are opt-in browser/package/live suites."
+  },
+  "filesChanged": [
+    "apps/local-runtime/test/v10-h01-help-runtime.test.js",
+    "apps/local-runtime/test/v10-h01-help-static-browser.test.js",
+    "apps/local-runtime/test/v10-h01-packaged-help-provenance.test.js",
+    "apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+    "apps/local-runtime/test/v10-h07-help-benchmark.test.js",
+    "apps/local-runtime/test/v10-h07-help-runtime-benchmark.test.js",
+    "apps/local-runtime/test/v10-h07-packaged-help-search.test.js",
+    "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
+    "apps/local-runtime/test/v10-help-context-kpi-wording-validation.test.js",
+    "apps/local-runtime/test/v10-help-hooks-scroll.test.js",
+    "apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js",
+    "apps/local-runtime/test/v10-help-new-ui-content-validation.test.js",
+    "apps/local-runtime/test/v10-help-package.test.js",
+    "apps/local-runtime/test/v10-help-ui-wire.test.js",
+    "apps/local-runtime/test/v64-package.test.js",
+    "apps/local-runtime/test/v7-help-audit-findings-v143.test.js",
+    "apps/local-runtime/test/v7-help-independent-review.test.js",
+    "docs/help/shall-help.v1.json",
+    "docs/implementation/workstreams/v7-help-audit-findings-v143-2026-12-23.md",
+    "packages/shall-product/src/contextualHelp.js",
+    "packages/shall-product/test/contextualHelp.helpSource.test.js",
+    "packages/shall-product/test/contextualHelp.test.js",
+    "packages/shall-product/test/helpCenter.test.js",
+    "packages/shall-product/test/helpQuality.test.js",
+    "packages/shall-product/test/helpStaticRenderer.test.js",
+    "reports/evidence/v7-help-audit-findings-v143-2026-12-23.json",
+    "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json",
+    "reports/evidence/v7-help-new-ui-dedicated-content-2026-12-23.json"
+  ],
+  "limits": [
+    "Help is still unreviewed: reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed. No human/independent review was fabricated.",
+    "Targeted keychain-free help/package pipeline only; no full npm test, no Keychain/SecureStore/credentials tests, no browser/live Chromium rerun, no screen-reader pass.",
+    "v3-client.js and app.js were NOT edited. The live embedded rich.response* contextual answers remain stale and account-security DOM hooks remain unwired — next slice after w610.",
+    "v3-client hash pin drift (expected 8def…, actual 23beb…) was NOT repinned; 3 pre-existing help-test failures remain for that reason.",
+    "H08 inventory/evidence were not rerun; 975/937/38 RED and 119 ? triggers are unchanged historical counts."
+  ]
+}
