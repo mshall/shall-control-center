@@ -1,0 +1,436 @@
+{
+  "schema": "shall.v10.pwrReadonlyWiringValidation.v1",
+  "id": "v10-pwr-readonly-wiring-validation-2026-12-23",
+  "kind": "independent-validation",
+  "title": "V10 PWR-01/03/05/09/R02 - SW-629 independent validation of the wired read-only readiness route/UI and F1-F7 fixes",
+  "task": "SW-629/PWR-01/03/05/09/R02",
+  "worker": "w629-pwr-wired-audit",
+  "branch": "swarm/v10-pwr-readonly-wiring-independent-validation",
+  "worktree": ".worktrees/worker-629-pwr-wired-audit",
+  "baseCommit": "5f847405f935da5ceda744b5403a84e0fc701917",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-629/PWR-01/03/05/09/R02"
+  },
+  "generatedAt": "2026-12-23T15:08:28Z",
+  "evidenceLabel": "INDEPENDENTLY_VALIDATED / FIXTURE_TESTED / HEADLESS CHROMIUM TESTED; PASS_WITH_FINDINGS (one Low, non-blocking observation)",
+  "verdict": "pass_with_findings",
+  "independent": true,
+  "sourceEdits": false,
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "hardwareEvidenceClaimed": false,
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js",
+      "docs/implementation/workstreams/v10-pwr-readonly-wiring-validation.md",
+      "reports/evidence/v10-pwr-readonly-wiring-validation-2026-12-23.json"
+    ],
+    "productionFilesEdited": [],
+    "existingTestFilesEdited": [],
+    "existingDocsEdited": [],
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false,
+    "realHardwareProbe": false,
+    "realPowerActionPerformed": false,
+    "note": "Audit-owned fixtures only (clock 2026-12-23T22:11:00.000Z; synthetic account https://id.w629-audit.example.test / acct-w629-audit-6d2f; new ids throughout)."
+  },
+  "subjectHashes": {
+    "packages/shall-product/src/powerRecovery.js": "0ee14b5306dd34fc693ec98d7b580a2dae4ef668c5003278f6ffa1b1beef2d91",
+    "apps/local-runtime/src/v7PowerRecoveryWiring.js": "fc9d28cf48038abfca888cbb2bda4e967afa2b40ab73786cbbc7b88f3c38c9be",
+    "apps/local-runtime/src/v3-client.js": "9000b25a5fbefc779bbd442e8bbddf1851174e4dda1ec7c38ae781b2c0876a95",
+    "apps/local-runtime/src/app.js": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+    "apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js": "e6d60b31b2435ff15356d4b7e941bf9db494f154d0345424aec8f9bc3ffbef60"
+  },
+  "requirements": [
+    {
+      "id": "V1",
+      "requirement": "absent-default readiness: all 12 checks/9 capabilities/70 matrix untested; Intel MacBookPro16,1 explicit untested; relay untested; readOnly/actionsAvailable:false/no probes",
+      "result": "pass",
+      "detail": "owner GET 200; 12/12 untested checks, 9/9 untested capabilities, 70/70 untested matrix rows (recoveryMs null, dataLoss null, supported 0); 5/5 models untested; Intel MacBookPro16,1 architecture x86_64 status untested, untested 14, inheritsAppleSiliconStartupBehavior false; relay untested usableForWake false; powerState unreachable/no_fresh_evidence/unknown; probesPerformed false; actionsAvailable false; readOnly true; syntheticOnly true; provenance absent_default; limits realPowerActions 0, realNetworkActions 0.",
+      "test": "W629 HTTP default..."
+    },
+    {
+      "id": "V2",
+      "requirement": "trusted injected input with model-bound evidence/clock works but never promotes Intel from Apple",
+      "result": "pass",
+      "detail": "zero-arg factory + server v7Now: Intel-bound x86_64 evidence + full facts -> verdict ready, 12/12 checks and 9/9 capabilities supported, relay supported, powerState sleep; factory called 0 times for 401/403/405 and once per allowed owner GET. M5-bound arm64 evidence for Intel -> verdict untested, supportStatus untested, rejected code evidence_model_mismatch; Intel 0 supported/14 untested, all Intel matrix rows untested; M5 relay-down row supported (matrix supported 1, untested 69).",
+      "tests": [
+        "W629 HTTP injected...",
+        "W629 HTTP cross-model..."
+      ]
+    },
+    {
+      "id": "V3",
+      "requirement": "no request/query/header spoof",
+      "result": "pass",
+      "detail": "query spoof (now=0, verdict=ready, modelId, owner, encoded powerRecoveryInput) returns body deep-equal to the clean response; arbitrary x-power-recovery-input/x-power-recovery-now/x-verdict headers are ignored (deep-equal); x-shall-owner-id/x-shall-role -> 400 principal/self-asserted-identity with no verdict.",
+      "tests": [
+        "W629 HTTP default...",
+        "W629 HTTP injected..."
+      ]
+    },
+    {
+      "id": "V4",
+      "requirement": "signed-out 401, nonowner 403, owner 200 no-store, non-GET 405 Allow GET; no POST/action/wake/lock/sleep",
+      "result": "pass",
+      "detail": "anonymous GET 401 auth/not-signed-in (POST 401 too); signed-in non-owner GET/POST 403 authz/route-not-wired (no Allow); owner 200 cache-control no-store; owner POST/PUT/PATCH/DELETE/OPTIONS 405 powerRecoveryRoute/method_not_allowed + Allow: GET + no-store. Candidate action path POSTs (wake/sleep/lock/restart/shutdown/execute/ac-restore/keep-awake/action) all 4xx with no verdict and no ok:true. Static: exactly one /api/ literal and one app.all(POWER_RECOVERY_ROUTE_PATH); no app.get/post/put/patch/delete; only import is the pure model; no probe tokens.",
+      "tests": [
+        "W629 HTTP default...",
+        "W629 static..."
+      ]
+    },
+    {
+      "id": "V5",
+      "requirement": "DB/row counts unchanged; sanitized/no path",
+      "result": "pass",
+      "detail": "full sqlite_master table count snapshot identical before/after all requests (default and injected cases); workforce_settings power-recovery rows 0; response text contains none of temp dir, runtime.sqlite, /Users/, /tmp/, 'at Object.', 'Error:', 'stack'. Malformed trusted input -> generic 500 powerRecoveryRoute/invalid_configuration, no report/verdict/readiness, no 'not an object'/'plain object' text; query spoof cannot replace it.",
+      "tests": [
+        "W629 HTTP default...",
+        "W629 HTTP fail-closed..."
+      ]
+    },
+    {
+      "id": "V6",
+      "requirement": "My Devices panel read-only/no action buttons/only Refresh, one GET on open, EN/AR/RTL/390 no overflow",
+      "result": "pass",
+      "detail": "Headless Chromium 161.0.8219.4 (temp createApp temp SQLite file + loopback synthetic IdP + throwing pluginConnectionVaultFactory sentinel). EN 1440x900: Device Power & Recovery, verdict untested, 12/12 checks, 9/9 caps, 5/5 models untested, Intel MacBookPro16,1 untested, relay untested, state Unreachable. Only button in panel is Refresh; nonRefreshButtons []; 0 data-power-recovery-action. Request count after open 1, after 1.3s idle 1, after Refresh 2, after locale reload 3; all GET path with search '' and postData null. No console/page/server errors. No overflow at EN 1440 (doc 1440/1440, panel 978/978), EN 390 (390/390, panel 364/364), AR 390 (390/390, panel 364/364), AR 1440 (1440/1440, panel 978/978); AR lang ar dir rtl, Arabic title/labels present; count 12/9/5 unchanged; one Refresh button.",
+      "test": "W629 Chromium E2E..."
+    },
+    {
+      "id": "V7",
+      "requirement": "model F1-F7 independent spot-checks",
+      "result": "pass",
+      "detail": "see modelF1F7.",
+      "tests": [
+        "W629 F1..F7"
+      ]
+    },
+    {
+      "id": "V8",
+      "requirement": "pre-fix sensitivity (base e630bbb3 no route/all untested) if feasible",
+      "result": "pass",
+      "detail": "base e630bbb3: 0 power-recovery routes in createApp route table; unauthenticated GET -> 404 with no verdict; app.js and v3-client.js have 0 power-recovery references; old model SHA 4842469c... reproduces all seven pre-fix defects under the same probes.",
+      "test": "preFixSensitivity"
+    }
+  ],
+  "modelF1F7": [
+    {
+      "id": "W623-F1",
+      "status": "fixed-confirmed",
+      "result": "PASS",
+      "detail": "Missing/blank/null modelId for Intel/M5 Pro/Mac mini rejected evidence_model_missing with accepted 0 and verdict/model untested; wrong modelId for Intel rejected evidence_model_mismatch; unbound matrix evidence leaves 70/70 untested; own bound Intel pass still ready."
+    },
+    {
+      "id": "W623-F2",
+      "status": "fixed-confirmed",
+      "result": "PASS",
+      "detail": "All nine relay variants (trusted:false, independent:false, alwaysOn:false, available:false, publicPortsExposed:true, publicPort:true, portForwarding:true, publicPorts:['443'], kind vendor-relay) -> readiness not ready, relay usableForWake false; derivePowerState unreachable, relayAvailable false, relayUsableForWake false. Trusted fresh control ready."
+    },
+    {
+      "id": "W623-F3",
+      "status": "fixed-confirmed",
+      "result": "PASS",
+      "detail": "Target scopes missing, null, string, number, object, boolean, [], wrong scope all refused target_scope_missing (allowed false, executed false); valid explicit workspace.power.transfer array allowed."
+    },
+    {
+      "id": "W623-F4",
+      "status": "fixed-confirmed",
+      "result": "PASS",
+      "detail": "3 identical duplicates -> one effectsToRun entry, 2 effectsDeduplicated duplicate_effect_id; conflicting status/kind -> allowed false, duplicate_effect_id_conflict, never both queued; applied id skips; unique ids queue 2."
+    },
+    {
+      "id": "W623-F5",
+      "status": "fixed-confirmed",
+      "result": "PASS",
+      "detail": "No injected clock -> verdict untested, asOf null, clock_not_injected, relay untested relay_clock_missing; missing heartbeat -> untested relay_heartbeat_missing heartbeatFresh false; 30-day stale -> untested relay_heartbeat_stale; fresh clock+heartbeat -> ready, relay supported, heartbeatFresh true."
+    },
+    {
+      "id": "W623-F6",
+      "status": "fixed-confirmed",
+      "result": "PASS",
+      "detail": "Removing each of the 12 readiness fact groups leaves summary.checks.supported < 12 and never ready; battery-only -> limited with 9/9 capability rows still supported, battery check untested, readiness_checks_not_all_supported."
+    },
+    {
+      "id": "W623-F7",
+      "status": "fixed-confirmed",
+      "result": "PASS",
+      "detail": "Both [fail,pass] and [pass,fail] -> supportStatus unsupported, verdict unsupported, all capabilities unsupported; matrix relay-down row unsupported with null timings/dataLoss, supported 0; M5 failure cannot taint Intel; pass-only still ready."
+    }
+  ],
+  "findings": [
+    {
+      "id": "W629-O1",
+      "severity": "Low",
+      "status": "open-observation",
+      "blocking": false,
+      "title": "Single-object trusted evidence promotes readiness to ready but is ignored by the matrix",
+      "detail": "buildPowerRecoveryReport passes input.evidence unchanged to evaluatePowerReadiness (which accepts a lone object by wrapping it), but passes Array.isArray(input.evidence) ? input.evidence : [] to buildPowerRecoveryMatrix. With one matching Intel evidence object carrying caseId 'relay-down': verdict ready, 12/12 checks supported, matrix summary supported 0 / untested 70, Intel model summary untested, relay-down row untested. Wrapping the same object in an array yields relay-down row supported and matrix supported 1 / untested 69.",
+      "observed": {
+        "objectShapeVerdict": "ready",
+        "objectShapeChecksSupported": 12,
+        "objectShapeMatrixSupported": 0,
+        "objectShapeMatrixUntested": 70,
+        "objectShapeIntelModelStatus": "untested",
+        "arrayShapeMatrixSupported": 1,
+        "arrayShapeMatrixUntested": 69
+      },
+      "impact": "Trusted server-owned option only (not request-derived; no query/header/body path; no Apple-Silicon-to-Intel or missing-modelId promotion; no action). The matrix under-reports (conservative), but the same report says ready while its matrix says all-untested.",
+      "suggestedFollowUp": "Normalise single-object evidence to a one-element array for both evaluations, or reject non-array evidence at the report boundary (owner choice; audit edited no source).",
+      "characterisationTest": "W629 OBSERVATION O1 (Low, trusted-input shape)..."
+    }
+  ],
+  "blockingFindings": 0,
+  "preFixSensitivity": {
+    "base": "e630bbb3",
+    "baseModelSha256": "4842469c225a4a1dfe6f89601a39a39373c0c035446ada1b876e84156f9ccbea",
+    "currentModelSha256": "0ee14b5306dd34fc693ec98d7b580a2dae4ef668c5003278f6ffa1b1beef2d91",
+    "baseRouteExists": false,
+    "basePowerRouteCountInCreateAppRouteTable": 0,
+    "baseUnauthenticatedReadinessGetStatus": 404,
+    "baseUnauthenticatedReadinessBodyHasVerdict": false,
+    "baseAppJsPowerRecoveryReferences": 0,
+    "baseV3ClientDataPowerRecoveryReferences": 0,
+    "method": "git show e630bbb3:packages/shall-product/src/powerRecovery.js -> temp file; temp git archive of base imported in a temp createApp with throwing vault-factory sentinel; probes compared base vs current.",
+    "probes": {
+      "F1_unbound_modelId": {
+        "base": "ready",
+        "fixed": "untested",
+        "sensitive": true
+      },
+      "F2_publicPortAlias_state": {
+        "base": "ready",
+        "fixed": "unreachable",
+        "sensitive": true
+      },
+      "F3_missing_target_scopes_allowed": {
+        "base": true,
+        "fixed": false,
+        "sensitive": true
+      },
+      "F4_duplicate_effectsToRun_count": {
+        "base": 2,
+        "fixed": 1,
+        "sensitive": true
+      },
+      "F5_no_clock_verdict": {
+        "base": "ready",
+        "fixed": "untested",
+        "sensitive": true
+      },
+      "F6_no_battery_verdict": {
+        "base": "ready",
+        "fixed": "limited",
+        "sensitive": true
+      },
+      "F7_fail_then_pass_supportStatus": {
+        "base": "supported",
+        "fixed": "unsupported",
+        "sensitive": true
+      }
+    },
+    "allSevenSensitive": true
+  },
+  "verification": {
+    "newAuditTestFile": "apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js",
+    "newAuditTestCases": 14,
+    "defaultRun": {
+      "command": "node --test apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js",
+      "tests": 14,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 1,
+      "skipReason": "opt-in Chromium E2E"
+    },
+    "chromiumRun": {
+      "command": "SHALL_W629_PWR_UI_E2E=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_W629_PWR_UI_E2E_EVIDENCE=/tmp/w629-ui-e2e.json node --test apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    "combinedTargeted": {
+      "files": [
+        "packages/shall-product/test/powerRecovery.test.js",
+        "packages/shall-product/test/v10-pwr-model-independent-validation.test.js",
+        "packages/shall-product/test/v10-pwr-model-findings-regression.test.js",
+        "apps/local-runtime/test/v10-pwr-readonly-wiring.test.js",
+        "apps/local-runtime/test/v10-pwr-readonly-http.test.js",
+        "apps/local-runtime/test/v10-pwr-readonly-ui.test.js",
+        "apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js"
+      ],
+      "tests": 114,
+      "pass": 113,
+      "fail": 0,
+      "skipped": 1,
+      "note": "existing w620 Chromium opt-in was skipped (SHALL_V10_PWR_UI_E2E not enabled); new W629 E2E was enabled and passed"
+    },
+    "existingSixFileBaseline": {
+      "tests": 100,
+      "pass": 99,
+      "fail": 0,
+      "skipped": 1
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "summary": "secret scan passed: 2271 tracked text files, 0 findings (current tree only)"
+    },
+    "gitDiffCheck": "clean",
+    "note": "No full npm test; no Keychain/SecureStore/credentials test or import was run."
+  },
+  "chromium": {
+    "browser": "161.0.8219.4",
+    "startedAt": "2026-12-23T15:07:23.523Z",
+    "finishedAt": "2026-12-23T15:07:27.885Z",
+    "ok": true,
+    "requestCounts": {
+      "afterIdle": 1,
+      "afterRefresh": 2,
+      "total": 3
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/power-recovery/readiness",
+        "search": "",
+        "postData": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/power-recovery/readiness",
+        "search": "",
+        "postData": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/power-recovery/readiness",
+        "search": "",
+        "postData": null
+      }
+    ],
+    "viewportProof": {
+      "en1440": {
+        "title": "Device Power & Recovery",
+        "verdict": "untested",
+        "verdictText": "Untested",
+        "checks": 12,
+        "checksUntested": 12,
+        "capabilities": 9,
+        "capabilitiesUntested": 9,
+        "models": 5,
+        "modelsUntested": 5,
+        "intelText": "MacBook Pro 16-inch 2019 (Intel x86_64)x86_64MacBookPro16,1Untested14 / 14 untested",
+        "intelStatus": "untested",
+        "stateText": "Unreachable",
+        "relayText": "Untested",
+        "noActions": "No action buttons: wake, AC restore, lock, sleep, restart and shutdown are not available in this slice.",
+        "buttonCount": 1,
+        "nonRefreshButtons": [],
+        "actionAttrCount": 0,
+        "docDir": "ltr",
+        "docLang": "en",
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "panelScrollWidth": 978,
+        "panelClientWidth": 978,
+        "viewportWidth": 1440
+      },
+      "en390": {
+        "title": "Device Power & Recovery",
+        "verdict": "untested",
+        "verdictText": "Untested",
+        "checks": 12,
+        "checksUntested": 12,
+        "capabilities": 9,
+        "capabilitiesUntested": 9,
+        "models": 5,
+        "modelsUntested": 5,
+        "intelText": "MacBook Pro 16-inch 2019 (Intel x86_64)x86_64MacBookPro16,1Untested14 / 14 untested",
+        "intelStatus": "untested",
+        "stateText": "Unreachable",
+        "relayText": "Untested",
+        "noActions": "No action buttons: wake, AC restore, lock, sleep, restart and shutdown are not available in this slice.",
+        "buttonCount": 1,
+        "nonRefreshButtons": [],
+        "actionAttrCount": 0,
+        "docDir": "ltr",
+        "docLang": "en",
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "bodyScrollWidth": 390,
+        "panelScrollWidth": 364,
+        "panelClientWidth": 364,
+        "viewportWidth": 390
+      },
+      "ar390": {
+        "title": "طاقة الجهاز والاستعادة",
+        "verdict": "untested",
+        "verdictText": "غير مُختبر",
+        "checks": 12,
+        "checksUntested": 12,
+        "capabilities": 9,
+        "capabilitiesUntested": 9,
+        "models": 5,
+        "modelsUntested": 5,
+        "intelText": "MacBook Pro 16-inch 2019 (Intel x86_64)x86_64MacBookPro16,1غير مُختبر14 / 14 غير مُختبر",
+        "intelStatus": "untested",
+        "stateText": "غير قابل للوصول",
+        "relayText": "غير مُختبر",
+        "noActions": "لا أزرار إجراء: الإيقاظ واستعادة التيار الكهربائي والقفل والسكون وإعادة التشغيل وإيقاف التشغيل غير متاحة في هذه الشريحة.",
+        "buttonCount": 1,
+        "nonRefreshButtons": [],
+        "actionAttrCount": 0,
+        "docDir": "rtl",
+        "docLang": "ar",
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "bodyScrollWidth": 390,
+        "panelScrollWidth": 364,
+        "panelClientWidth": 364,
+        "viewportWidth": 390
+      },
+      "ar1440": {
+        "title": "طاقة الجهاز والاستعادة",
+        "verdict": "untested",
+        "verdictText": "غير مُختبر",
+        "checks": 12,
+        "checksUntested": 12,
+        "capabilities": 9,
+        "capabilitiesUntested": 9,
+        "models": 5,
+        "modelsUntested": 5,
+        "intelText": "MacBook Pro 16-inch 2019 (Intel x86_64)x86_64MacBookPro16,1غير مُختبر14 / 14 غير مُختبر",
+        "intelStatus": "untested",
+        "stateText": "غير قابل للوصول",
+        "relayText": "غير مُختبر",
+        "noActions": "لا أزرار إجراء: الإيقاظ واستعادة التيار الكهربائي والقفل والسكون وإعادة التشغيل وإيقاف التشغيل غير متاحة في هذه الشريحة.",
+        "buttonCount": 1,
+        "nonRefreshButtons": [],
+        "actionAttrCount": 0,
+        "docDir": "rtl",
+        "docLang": "ar",
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "panelScrollWidth": 978,
+        "panelClientWidth": 978,
+        "viewportWidth": 1440
+      }
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "serverErrors": [],
+    "note": "Headless Chromium viewport emulation only (1440x900 / 390x844); absent-default report only; no physical device/screen reader/hardware probe. Source E2E JSON: /tmp/w629-ui-e2e.json (run output)."
+  },
+  "limits": [
+    "Independent validation only; no source change, merge, rebase or push. One Low observation W629-O1 remains (trusted-input shape); not a release GO/qualification.",
+    "Synthetic-only fixtures: no real Intel MacBookPro16,1 / M5 Pro hardware, battery, thermal, power, relay, network, account or Wake-on-LAN action was observed or changed. All 70 matrix rows remain untested with null timings.",
+    "No action exists and none was attempted: no wake, AC restore, keep-awake, lock, sleep, restart or shutdown; candidate action paths were only negative HTTP probes.",
+    "Chromium E2E is headless desktop viewport emulation on the absent-default report only; no physical device, Safari/WKWebView, screen reader or pixel diff. Server-side non-owner/401/403 is covered by createApp HTTP, not a second Chromium login (existing w620 VM non-owner zero-request test was re-run in baseline).",
+    "F1-F7 were spot-checked independently, not exhaustively re-audited; primary gates rely on the existing w606/w623/w626 suites re-run in the 114-test baseline.",
+    "Keychain-free targeted tests only; no full suite run, so unrelated existing tests/pins were not checked.",
+    "Pre-fix sensitivity used a temp archive and old model file; the old route did not exist (404).",
+    "Test scope is fixture-level: passing cases prove these functions/files behave as asserted on these synthetic inputs; not real-world wake timing, sensor accuracy, relay availability or hardware parity."
+  ]
+}
