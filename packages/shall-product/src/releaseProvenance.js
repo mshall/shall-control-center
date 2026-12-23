@@ -268,6 +268,10 @@ function normalizeSigning(raw) {
   const sourceText = raw && typeof raw.signing === 'string' ? raw.signing : null;
   const sourceSigner = source && isRecord(source.signer) ? source.signer : null;
   const rawSigner = raw && isRecord(raw.signer) ? raw.signer : null;
+  // An adapter that observed conflicting aliases or malformed identity values
+  // passes an explicit contradiction marker instead of picking a first alias.
+  // Honour it: a contradicted identity claim is Mismatched, never clean.
+  const declaredInconsistent = source?.inconsistent === true || raw?.identityInconsistent === true;
   let kindRaw = null;
   let developerIdRaw = null;
   let notarizedRaw = null;
@@ -322,6 +326,7 @@ function normalizeSigning(raw) {
   if (kind === 'unknown' && (developerId === true || notarized === true)) inconsistent = 'unknown signing state with Developer ID/notarization claims';
   if (teamIdentity.invalid) inconsistent = inconsistent ?? 'teamIdentifier is empty, too long or conflicting';
   if (signerIdentity.invalid) inconsistent = inconsistent ?? 'signerId is empty, too long or conflicting';
+  if (declaredInconsistent) inconsistent = inconsistent ?? 'signing identity claims are internally inconsistent';
 
   const complete = Boolean(kind && kind !== 'unknown' && developerId !== null && notarized !== null && verified !== null && !inconsistent);
   return {
@@ -633,6 +638,15 @@ function describeCandidate(raw, role, policy) {
 
   candidate.signing = normalizeSigning(raw);
   candidate.signingComplete = candidate.signing.complete;
+  if (candidate.signing.inconsistent) {
+    candidate.issues.identity.push(makeIssue(
+      'signing_claim_inconsistent',
+      'Mismatched',
+      `${role} signing claims conflict: ${candidate.signing.inconsistent}.`,
+      `Re-read ${role} codesign/notary evidence and correct the conflicting signing fields.`,
+      { role, fields: ['signing'] },
+    ));
+  }
 
   // ---- field completeness (one finding per role, not per field) ----------
   const missingIdentity = [];
@@ -801,7 +815,15 @@ function describeCandidate(raw, role, policy) {
     }
     if (isRecord(manifest.signing) || typeof manifest.signing === 'string') {
       const manifestSigning = normalizeSigning(manifest);
-      if (candidate.signing && candidate.signingComplete
+      if (manifestSigning.inconsistent) {
+        candidate.issues.identity.push(makeIssue(
+          'manifest_signing_mismatch',
+          'Mismatched',
+          `${role} package manifest signing claims conflict: ${manifestSigning.inconsistent}.`,
+          'Do not trust this artifact: regenerate the package manifest from one consistent signing identity and re-attest the candidate.',
+          { role, field: 'signing', fields: ['signing'] },
+        ));
+      } else if (candidate.signing && candidate.signingComplete
         && (manifestSigning.kind !== null || manifestSigning.teamIdentifier !== null || manifestSigning.signerId !== null)) {
         const comparisons = [
           ['kind', candidate.signing.kind, manifestSigning.kind],

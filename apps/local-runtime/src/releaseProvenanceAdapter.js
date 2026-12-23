@@ -124,24 +124,74 @@ function bool(value) {
   return typeof value === 'boolean' ? value : null;
 }
 
+const SIGNING_IDENTITY_FIELDS = Object.freeze(['teamIdentifier', 'signerId']);
+
+function normalisedInconsistentFields(value) {
+  if (!Array.isArray(value)) return [];
+  const fields = [];
+  for (const field of value) {
+    if (SIGNING_IDENTITY_FIELDS.includes(field) && !fields.includes(field)) fields.push(field);
+  }
+  return fields;
+}
+
+function inconsistentFieldsOf(value) {
+  const fields = normalisedInconsistentFields(value);
+  return fields.length > 0 ? fields : [...SIGNING_IDENTITY_FIELDS];
+}
+
+// Read every documented alias in ONE source and report a contradiction rather
+// than collapsing to the first non-empty one. A non-string, empty, over-long or
+// conflicting value returns no guessed identity and marks the field
+// inconsistent so the evaluator can return Mismatched (never Verified).
 function readSigningIdentity(raw) {
-  if (!isRecord(raw)) return { teamIdentifier: null, signerId: null };
+  if (!isRecord(raw)) {
+    return { teamIdentifier: null, signerId: null, inconsistent: false, inconsistentFields: [] };
+  }
   const signing = isRecord(raw.signing) ? raw.signing : null;
   const signer = signing && isRecord(signing.signer) ? signing.signer : null;
   const rawSigner = isRecord(raw.signer) ? raw.signer : null;
+
+  const read = (...values) => {
+    const seen = [];
+    let malformed = false;
+    for (const value of values) {
+      if (value === undefined || value === null) continue;
+      if (typeof value !== 'string') {
+        malformed = true;
+        continue;
+      }
+      const trimmed = value.trim();
+      if (!trimmed || trimmed.length > 128) {
+        malformed = true;
+        continue;
+      }
+      if (!seen.includes(trimmed)) seen.push(trimmed);
+    }
+    if (malformed || seen.length > 1) return { value: null, inconsistent: true };
+    return { value: seen.length === 1 ? seen[0] : null, inconsistent: false };
+  };
+
+  const team = read(
+    signing?.teamIdentifier, signing?.teamID, signing?.teamId, signing?.signingTeamIdentifier,
+    signer?.teamIdentifier, signer?.teamID, signer?.teamId,
+    raw.teamIdentifier, raw.teamID, raw.teamId, raw.signingTeamIdentifier,
+    rawSigner?.teamIdentifier, rawSigner?.teamID, rawSigner?.teamId,
+  );
+  const signerIdentity = read(
+    signing?.signerId, signing?.signerID, signing?.signerIdentifier,
+    signer?.id, signer?.signerId,
+    raw.signerId, raw.signerID, raw.signerIdentifier,
+    rawSigner?.id, rawSigner?.signerId,
+  );
+  const inconsistentFields = [];
+  if (team.inconsistent) inconsistentFields.push('teamIdentifier');
+  if (signerIdentity.inconsistent) inconsistentFields.push('signerId');
   return {
-    teamIdentifier: text(
-      signing?.teamIdentifier ?? signing?.teamID ?? signing?.teamId ?? signing?.signingTeamIdentifier
-      ?? signer?.teamIdentifier ?? signer?.teamID ?? signer?.teamId
-      ?? raw.teamIdentifier ?? raw.teamID ?? raw.teamId ?? raw.signingTeamIdentifier
-      ?? rawSigner?.teamIdentifier ?? rawSigner?.teamID ?? rawSigner?.teamId,
-    ),
-    signerId: text(
-      signing?.signerId ?? signing?.signerID ?? signing?.signerIdentifier
-      ?? signer?.id ?? signer?.signerId
-      ?? raw.signerId ?? raw.signerID ?? raw.signerIdentifier
-      ?? rawSigner?.id ?? rawSigner?.signerId,
-    ),
+    teamIdentifier: team.value,
+    signerId: signerIdentity.value,
+    inconsistent: inconsistentFields.length > 0,
+    inconsistentFields,
   };
 }
 
@@ -245,11 +295,25 @@ function normaliseSigning(raw) {
     ?? raw.signatureVerified ?? raw.codesignVerified ?? raw.signingVerified ?? raw.verified,
   );
   const identity = readSigningIdentity(raw);
+  const inheritedInconsistent = source?.inconsistent === true || raw.identityInconsistent === true;
+  const inconsistent = identity.inconsistent || inheritedInconsistent;
+  const inconsistentFields = inconsistent
+    ? [...new Set([
+      ...identity.inconsistentFields,
+      ...(inheritedInconsistent
+        ? inconsistentFieldsOf(source?.inconsistentFields ?? raw.identityInconsistentFields)
+        : []),
+    ])]
+    : [];
   if (kind === null && developerId === null && notarized === null && verified === null
-    && identity.teamIdentifier === null && identity.signerId === null) return null;
+    && identity.teamIdentifier === null && identity.signerId === null && !inconsistent) return null;
   const out = { kind, developerId, notarized, verified };
   if (identity.teamIdentifier !== null) out.teamIdentifier = identity.teamIdentifier;
   if (identity.signerId !== null) out.signerId = identity.signerId;
+  if (inconsistent) {
+    out.inconsistent = true;
+    out.inconsistentFields = inconsistentFields;
+  }
   return out;
 }
 
@@ -285,6 +349,14 @@ function normaliseManifestClaims(raw) {
 
   const signing = isRecord(raw.signing) ? raw.signing : null;
   const identity = readSigningIdentity(raw);
+  const inheritedInconsistent = signing?.inconsistent === true;
+  const inconsistent = identity.inconsistent || inheritedInconsistent;
+  const inconsistentFields = inconsistent
+    ? [...new Set([
+      ...identity.inconsistentFields,
+      ...(inheritedInconsistent ? inconsistentFieldsOf(signing?.inconsistentFields) : []),
+    ])]
+    : [];
   const kind = text(
     signing?.kind ?? signing?.mode ?? signing?.signing
     ?? (typeof raw.signing === 'string' ? raw.signing : null),
@@ -292,13 +364,17 @@ function normaliseManifestClaims(raw) {
   const developerId = bool(signing?.developerId ?? raw.developerId);
   const notarized = bool(signing?.notarized ?? raw.notarized);
   if (kind !== null || developerId !== null || notarized !== null
-    || identity.teamIdentifier !== null || identity.signerId !== null) {
+    || identity.teamIdentifier !== null || identity.signerId !== null || inconsistent) {
     out.signing = {};
     if (kind !== null) out.signing.kind = kind;
     if (developerId !== null) out.signing.developerId = developerId;
     if (notarized !== null) out.signing.notarized = notarized;
     if (identity.teamIdentifier !== null) out.signing.teamIdentifier = identity.teamIdentifier;
     if (identity.signerId !== null) out.signing.signerId = identity.signerId;
+    if (inconsistent) {
+      out.signing.inconsistent = true;
+      out.signing.inconsistentFields = inconsistentFields;
+    }
   }
 
   const source = isRecord(raw.source) ? raw.source : null;
@@ -318,6 +394,17 @@ function normalisePackageInfo(raw) {
     ? text(raw.signing)
     : text(raw.signing?.mode ?? raw.signing?.kind ?? raw.signing?.signing);
   const identity = readSigningIdentity(raw);
+  const inheritedInconsistent = raw.identityInconsistent === true
+    || (isRecord(raw.signing) && raw.signing.inconsistent === true);
+  const inconsistent = identity.inconsistent || inheritedInconsistent;
+  const inconsistentFields = inconsistent
+    ? [...new Set([
+      ...identity.inconsistentFields,
+      ...(inheritedInconsistent
+        ? inconsistentFieldsOf(raw.identityInconsistentFields ?? raw.signing?.inconsistentFields)
+        : []),
+    ])]
+    : [];
   return {
     schema: int(raw.schema),
     product: text(raw.product),
@@ -338,6 +425,7 @@ function normalisePackageInfo(raw) {
     codesignVerified: bool(raw.codesignVerified),
     ...(identity.teamIdentifier !== null ? { teamIdentifier: identity.teamIdentifier } : {}),
     ...(identity.signerId !== null ? { signerId: identity.signerId } : {}),
+    ...(inconsistent ? { identityInconsistent: true, identityInconsistentFields: inconsistentFields } : {}),
   };
 }
 
@@ -345,12 +433,21 @@ function normalisePackageManifest(raw, manifestSha256) {
   if (!isRecord(raw)) return null;
   const signingRaw = isRecord(raw.signing) ? raw.signing : null;
   const identity = readSigningIdentity(raw);
-  const signing = signingRaw ? {
-    kind: text(signingRaw.mode ?? signingRaw.kind ?? signingRaw.signing),
-    developerId: bool(signingRaw.developerId),
-    notarized: bool(signingRaw.notarized),
+  const inheritedInconsistent = signingRaw?.inconsistent === true;
+  const inconsistent = identity.inconsistent || inheritedInconsistent;
+  const inconsistentFields = inconsistent
+    ? [...new Set([
+      ...identity.inconsistentFields,
+      ...(inheritedInconsistent ? inconsistentFieldsOf(signingRaw?.inconsistentFields) : []),
+    ])]
+    : [];
+  const signing = (signingRaw || inconsistent) ? {
+    kind: text(signingRaw?.mode ?? signingRaw?.kind ?? signingRaw?.signing),
+    developerId: bool(signingRaw?.developerId),
+    notarized: bool(signingRaw?.notarized),
     ...(identity.teamIdentifier !== null ? { teamIdentifier: identity.teamIdentifier } : {}),
     ...(identity.signerId !== null ? { signerId: identity.signerId } : {}),
+    ...(inconsistent ? { inconsistent: true, inconsistentFields } : {}),
   } : null;
   const sourceRaw = isRecord(raw.source) ? raw.source : null;
   const source = sourceRaw ? {
@@ -780,54 +877,92 @@ function sameJson(a, b) {
 
 function combineSigning(packageInfo, manifest, recordContradiction) {
   const fromManifest = isRecord(manifest?.signing) ? manifest.signing : null;
+  let signingClaimsInconsistent = false;
+  const recordSigningConflict = (extra) => {
+    signingClaimsInconsistent = true;
+    recordContradiction('signing_claim_conflict', extra);
+  };
+  const inconsistentFields = [];
+  const noteInconsistent = (field) => {
+    if (!inconsistentFields.includes(field)) inconsistentFields.push(field);
+  };
+
+  // Intra-source contradictions detected by readSigningIdentity are preserved
+  // here: report them and never let a clear identity from the other source
+  // mask them.
+  const infoConflictFields = packageInfo?.identityInconsistent === true
+    ? inconsistentFieldsOf(packageInfo?.identityInconsistentFields)
+    : [];
+  const manifestConflictFields = fromManifest?.inconsistent === true
+    ? inconsistentFieldsOf(fromManifest?.inconsistentFields)
+    : [];
+  for (const field of infoConflictFields) {
+    noteInconsistent(field);
+    recordSigningConflict({ field, source: 'packageInfo' });
+  }
+  for (const field of manifestConflictFields) {
+    noteInconsistent(field);
+    recordSigningConflict({ field, source: 'packageManifest' });
+  }
+
   const manifestKind = text(fromManifest?.kind ?? fromManifest?.mode ?? fromManifest?.signing);
   const infoKind = text(packageInfo?.signing);
   if (manifestKind !== null && infoKind !== null && manifestKind.toLowerCase() !== infoKind.toLowerCase()) {
-    recordContradiction('signing_claim_conflict', { field: 'kind', packageInfo: infoKind, packageManifest: manifestKind });
+    recordSigningConflict({ field: 'kind', packageInfo: infoKind, packageManifest: manifestKind });
   }
   const kind = manifestKind ?? infoKind;
 
   const manifestDeveloperId = bool(fromManifest?.developerId);
   const infoDeveloperId = bool(packageInfo?.developerId);
   if (manifestDeveloperId !== null && infoDeveloperId !== null && manifestDeveloperId !== infoDeveloperId) {
-    recordContradiction('signing_claim_conflict', { field: 'developerId', packageInfo: infoDeveloperId, packageManifest: manifestDeveloperId });
+    recordSigningConflict({ field: 'developerId', packageInfo: infoDeveloperId, packageManifest: manifestDeveloperId });
   }
   const developerId = manifestDeveloperId ?? infoDeveloperId;
 
   const manifestNotarized = bool(fromManifest?.notarized);
   const infoNotarized = bool(packageInfo?.notarized);
   if (manifestNotarized !== null && infoNotarized !== null && manifestNotarized !== infoNotarized) {
-    recordContradiction('signing_claim_conflict', { field: 'notarized', packageInfo: infoNotarized, packageManifest: manifestNotarized });
+    recordSigningConflict({ field: 'notarized', packageInfo: infoNotarized, packageManifest: manifestNotarized });
   }
   const notarized = manifestNotarized ?? infoNotarized;
 
   const manifestVerified = bool(manifest?.verification?.codesignVerified);
   const infoVerified = bool(packageInfo?.codesignVerified);
   if (manifestVerified !== null && infoVerified !== null && manifestVerified !== infoVerified) {
-    recordContradiction('signing_claim_conflict', { field: 'verified', packageInfo: infoVerified, packageManifest: manifestVerified });
+    recordSigningConflict({ field: 'verified', packageInfo: infoVerified, packageManifest: manifestVerified });
   }
   const verified = manifestVerified ?? infoVerified;
 
   const manifestTeam = text(fromManifest?.teamIdentifier);
   const infoTeam = text(packageInfo?.teamIdentifier);
-  let teamIdentifier = manifestTeam ?? infoTeam;
+  let teamIdentifier = infoConflictFields.includes('teamIdentifier') || manifestConflictFields.includes('teamIdentifier')
+    ? null
+    : (manifestTeam ?? infoTeam);
   if (manifestTeam !== null && infoTeam !== null && manifestTeam !== infoTeam) {
-    recordContradiction('signing_claim_conflict', { field: 'teamIdentifier', packageInfo: infoTeam, packageManifest: manifestTeam });
+    recordSigningConflict({ field: 'teamIdentifier', packageInfo: infoTeam, packageManifest: manifestTeam });
     teamIdentifier = null;
+    noteInconsistent('teamIdentifier');
   }
   const manifestSigner = text(fromManifest?.signerId);
   const infoSigner = text(packageInfo?.signerId);
-  let signerId = manifestSigner ?? infoSigner;
+  let signerId = infoConflictFields.includes('signerId') || manifestConflictFields.includes('signerId')
+    ? null
+    : (manifestSigner ?? infoSigner);
   if (manifestSigner !== null && infoSigner !== null && manifestSigner !== infoSigner) {
-    recordContradiction('signing_claim_conflict', { field: 'signerId', packageInfo: infoSigner, packageManifest: manifestSigner });
+    recordSigningConflict({ field: 'signerId', packageInfo: infoSigner, packageManifest: manifestSigner });
     signerId = null;
+    noteInconsistent('signerId');
   }
 
   if (kind === null && developerId === null && notarized === null && verified === null
-    && teamIdentifier === null && signerId === null) return null;
+    && teamIdentifier === null && signerId === null && !signingClaimsInconsistent) return null;
   const out = { kind, developerId, notarized, verified };
   if (teamIdentifier !== null) out.teamIdentifier = teamIdentifier;
   if (signerId !== null) out.signerId = signerId;
+  if (signingClaimsInconsistent) {
+    out.inconsistent = true;
+    if (inconsistentFields.length > 0) out.inconsistentFields = inconsistentFields;
+  }
   return out;
 }
 
