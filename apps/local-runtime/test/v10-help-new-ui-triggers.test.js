@@ -285,7 +285,8 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha('apps/local-runtime/src/v3-client.js'));
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, sha('reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json'));
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718');
+  assert.equal(VALIDATION.pinRefreshW617.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc');
   // SW-534 re-pinned after w532; the earlier w527 pin stays historical.
   assert.equal(VALIDATION.pinRefreshW527.v3Client.afterSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');

@@ -699,8 +699,8 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 109348,
-      "sha256": "4fe98c823e9f0d6463de58afa1f4a71fcccd5a4f4437d8efc0774a56af324477"
+      "bytes": 113104,
+      "sha256": "8b7a73ed8e6d36b3dce659c297c178b00b5f9bba09320e28fe945282e84662dc"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 69544,
-      "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
+      "bytes": 71904,
+      "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1312,6 +1312,49 @@
         "after": {
           "bytes": 66598,
           "sha256": "ec09c13087175398042a50a75c99019a1e24775855678bbe3dbd31bf69a76beb"
+        }
+      }
+    ]
+  },
+  "fingerprintRefreshW617": {
+    "task": "SW-617/R05",
+    "worker": "w617-final-pins",
+    "branch": "swarm/v7-final-current-validation-pins-0c113267",
+    "worktree": ".worktrees/worker-617-final-pins",
+    "baseCommit": "0c1132672cf3bb7d52c791faf2522634a043c44a",
+    "refreshedAt": "2026-12-23T14:24:00Z",
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
+    "cause": "SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614's Help v1.4.3 sync changed the referenced w417 evidence JSON and this test after the W601 pins. Historical W601 after values stay recorded; this block re-pins the two changed fingerprints to current bytes.",
+    "method": "Minimal re-pin of the w417 evidence JSON and this test to current bytes/SHA-256; added fingerprintRefreshW617. No fixture fact, mapping, count, plan/report digest or verdict changed: 3/9 scenarios passed, 11/31 criteria, 11 observations, 11 negative controls, strict fail.",
+    "unchangedFingerprintCount": 10,
+    "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+    "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 109348,
+          "sha256": "4fe98c823e9f0d6463de58afa1f4a71fcccd5a4f4437d8efc0774a56af324477"
+        },
+        "after": {
+          "bytes": 113104,
+          "sha256": "8b7a73ed8e6d36b3dce659c297c178b00b5f9bba09320e28fe945282e84662dc"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 69544,
+          "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
+        },
+        "after": {
+          "bytes": 71904,
+          "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
         }
       }
     ]

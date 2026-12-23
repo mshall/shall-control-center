@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 69544,
-      "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
+      "bytes": 71904,
+      "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 64628,
-      "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
+      "bytes": 66804,
+      "sha256": "373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3"
     }
   ],
   "verification": {
@@ -587,5 +587,47 @@
     "reportDigestUnchanged": true,
     "sourceEdits": 0,
     "doc": "docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md"
+  },
+  "provenanceRefreshW617": {
+    "task": "SW-617/R05",
+    "worker": "w617-final-pins",
+    "branch": "swarm/v7-final-current-validation-pins-0c113267",
+    "worktree": ".worktrees/worker-617-final-pins",
+    "baseCommit": "0c1132672cf3bb7d52c791faf2522634a043c44a",
+    "refreshedAt": "2026-12-23T14:24:00Z",
+    "cause": "SW-617/R05 current-validation provenance refresh at base 0c113267: the referenced w417/w436 evidence JSONs changed bytes for their own W617 pin refreshes after the W560 snapshot (facts, mappings, plan/report digests, counts and fail verdicts unchanged).",
+    "method": "Minimal re-pin of the two changed referencedFileFingerprints (w417/w436 evidence JSONs) to current bytes/SHA-256; added provenanceRefreshW617. No fixture fact, mapping, digest, count or verdict changed.",
+    "changedFingerprintCount": 2,
+    "unchangedFingerprintCount": 7,
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 69544,
+          "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
+        },
+        "after": {
+          "bytes": 71904,
+          "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "before": {
+          "bytes": 64628,
+          "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
+        },
+        "after": {
+          "bytes": 66804,
+          "sha256": "373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3"
+        }
+      }
+    ],
+    "factsChanged": false,
+    "countsChanged": false,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "sourceEdits": 0,
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md"
   }
 }

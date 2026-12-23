@@ -671,38 +671,38 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 69544,
-      "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
+      "bytes": 71904,
+      "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 52471,
-      "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
+      "bytes": 55435,
+      "sha256": "5057b969e1c63617e3ae1c48c0a5a40ff0ab9fe9769cc0138636309a6330b5c9"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 64628,
-      "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
+      "bytes": 66804,
+      "sha256": "373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 101158,
-      "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
+      "bytes": 106179,
+      "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
-      "bytes": 82172,
-      "sha256": "a670f78247e79dfd216f2c28cba9bf6b0b0e6f5f3bb99daa5bb8d84ffb8b7c03"
+      "bytes": 88612,
+      "sha256": "d6d80bd3a8c0b7355f712796a3e5c25cac46cbd6af74e9fd20a30e8842a5b9cb"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 109348,
-      "sha256": "4fe98c823e9f0d6463de58afa1f4a71fcccd5a4f4437d8efc0774a56af324477"
+      "bytes": 113104,
+      "sha256": "8b7a73ed8e6d36b3dce659c297c178b00b5f9bba09320e28fe945282e84662dc"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
-      "bytes": 66310,
-      "sha256": "7983fd4065236bc8d7feecdeb423607f10a0ad6a4307484356bf8ecb348edc7e"
+      "bytes": 69538,
+      "sha256": "601625f87dde677088cbeca2a22c2ddf8eb30466fa60583e065e8164d2983c17"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -1752,6 +1752,104 @@
         "after": {
           "bytes": 24569,
           "sha256": "7d1da4f4f433aef334fd9a707652aa6032cb747e8015095f4f8e6f020f44128b"
+        }
+      }
+    ]
+  },
+  "fingerprintRefreshW617": {
+    "task": "SW-617/R05",
+    "worker": "w617-final-pins",
+    "branch": "swarm/v7-final-current-validation-pins-0c113267",
+    "worktree": ".worktrees/worker-617-final-pins",
+    "baseCommit": "0c1132672cf3bb7d52c791faf2522634a043c44a",
+    "refreshedAt": "2026-12-23T14:24:00Z",
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
+    "cause": "SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614's Help v1.4.3 sync changed apps/local-runtime/src/app.js from 1001927 to 1003465 bytes (16276 to 16284 lines) after the W601 pins. It cascaded through the w417/w434/w436 evidence JSONs and their tests, plus this test. This block re-pins from the W601 after values to current bytes.",
+    "method": "Minimal re-pin of the seven changed pins to current bytes/SHA-256; added fingerprintRefreshW617. 48 current fingerprints verified (w417 9 + w434 12 + w436 12 + w480 15); facts, mappings, observedAt values, plan/report digests, counts and strict fail verdicts unchanged.",
+    "unchangedFingerprintCount": 8,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 69544,
+          "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
+        },
+        "after": {
+          "bytes": 71904,
+          "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "before": {
+          "bytes": 52471,
+          "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
+        },
+        "after": {
+          "bytes": 55435,
+          "sha256": "5057b969e1c63617e3ae1c48c0a5a40ff0ab9fe9769cc0138636309a6330b5c9"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "before": {
+          "bytes": 64628,
+          "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
+        },
+        "after": {
+          "bytes": 66804,
+          "sha256": "373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 101158,
+          "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
+        },
+        "after": {
+          "bytes": 106179,
+          "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "before": {
+          "bytes": 82172,
+          "sha256": "a670f78247e79dfd216f2c28cba9bf6b0b0e6f5f3bb99daa5bb8d84ffb8b7c03"
+        },
+        "after": {
+          "bytes": 88612,
+          "sha256": "d6d80bd3a8c0b7355f712796a3e5c25cac46cbd6af74e9fd20a30e8842a5b9cb"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 109348,
+          "sha256": "4fe98c823e9f0d6463de58afa1f4a71fcccd5a4f4437d8efc0774a56af324477"
+        },
+        "after": {
+          "bytes": 113104,
+          "sha256": "8b7a73ed8e6d36b3dce659c297c178b00b5f9bba09320e28fe945282e84662dc"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+        "before": {
+          "bytes": 66310,
+          "sha256": "7983fd4065236bc8d7feecdeb423607f10a0ad6a4307484356bf8ecb348edc7e"
+        },
+        "after": {
+          "bytes": 69538,
+          "sha256": "601625f87dde677088cbeca2a22c2ddf8eb30466fa60583e065e8164d2983c17"
         }
       }
     ]

@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 101158,
-      "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
+      "bytes": 106179,
+      "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1001927,
-      "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
+      "bytes": 1003465,
+      "sha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1474,6 +1474,49 @@
         "after": {
           "bytes": 1001927,
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
+        }
+      }
+    ]
+  },
+  "fingerprintRefreshW617": {
+    "task": "SW-617/R05",
+    "worker": "w617-final-pins",
+    "branch": "swarm/v7-final-current-validation-pins-0c113267",
+    "worktree": ".worktrees/worker-617-final-pins",
+    "baseCommit": "0c1132672cf3bb7d52c791faf2522634a043c44a",
+    "refreshedAt": "2026-12-23T14:24:00Z",
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
+    "cause": "SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614's Help v1.4.3 sync changed apps/local-runtime/src/app.js from 1001927 bytes (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), 16276 lines, to 1003465 bytes (4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52), 16284 lines, after the W601 pins; this test was edited for the W617 assertions. Historical W601 after values stay recorded; this block re-pins the two changed fingerprints to current bytes.",
+    "method": "Minimal re-pin of app.js and this test to current bytes/SHA-256; added fingerprintRefreshW617. No fixture fact, mapping, observedAt, invariant, plan/report digest, count or verdict changed: w417 remains fail (1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers).",
+    "unchangedFingerprintCount": 7,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 101158,
+          "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
+        },
+        "after": {
+          "bytes": 106179,
+          "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
+        }
+      },
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 1001927,
+          "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
+        },
+        "after": {
+          "bytes": 1003465,
+          "sha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
         }
       }
     ]
