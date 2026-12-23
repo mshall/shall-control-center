@@ -1,0 +1,397 @@
+{
+  "schema": "shall.v7.egressChannelCoverageAudit.v1",
+  "task": "SW-395/P0-11/R05",
+  "title": "Independent egress channel coverage audit \u2014 outbound-capable channels with SHALL_V7_BOUNDARY_FACADE / SHALL_V7_EGRESS_ENFORCEMENT ON",
+  "status": "AUDIT_ONLY_FIXTURE_TESTED",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "branch": "swarm/v7-p011-egress-channel-coverage-audit",
+  "baseCommit": "18254db007178b21678059cdc17e04dced7ec2b6",
+  "timelineTree": "tree-5b69afa374319480",
+  "sourceEdits": false,
+  "scope": {
+    "newFilesOnly": [
+      "apps/local-runtime/test/v7-p011-egress-channel-coverage-audit.test.js",
+      "docs/implementation/workstreams/v7-p011-egress-channel-coverage-audit.md",
+      "reports/evidence/v7-p011-egress-channel-coverage-audit-2026-12-23.json"
+    ]
+  },
+  "flagsAudited": {
+    "SHALL_V7_BOUNDARY_FACADE": "1 / createApp({v7BoundaryFacade:true}) \u2014 also turns egress enforcement on (app.js:896)",
+    "SHALL_V7_EGRESS_ENFORCEMENT": "1 / createApp({v7EgressEnforcement:true})",
+    "defaults": "both default OFF; new audit tests enable both"
+  },
+  "method": [
+    "Read egressPolicy/egressRuntime docs + facade/boundary sink handoffs and the live bodies of egressRuntime.js, boundarySinks.js, executionBoundaryFacade.js, app.js at base 18254db.",
+    "Classified every Node fetch/spawn/exec primitive reachable from the local runtime (excluding browser-side UI strings v3-client.js/shell.js and phone PWA) as content-carrying remote egress, identity/auth, local loopback, or local-only.",
+    "Mapped each named channel to the exact gate immediately before its side effect and to the existing flag-ON test that proves it.",
+    "Added 6 new temp-runtime tests with counted injected sinks (executionRunner, globalThis.fetch, webhook fetch) over temp SQLite through all 67 migrations + temp dataDir + temp git fixture repo + fixed clock.",
+    "Recorded what tests do not prove as findings instead of claiming coverage; no fix was made (audit-only)."
+  ],
+  "channelInventory": [
+    {
+      "id": "provider_cli_dispatch",
+      "surface": "ExecutionService.dispatch \u2192 v7Egress.wrapProviderCliRunner(defaultRunner) \u2192 egress final gate (app.js:916)",
+      "destination": "provider_cli:<kind> / region SHALL_V7_EGRESS_REGION, channel dispatch",
+      "status": "COVERED",
+      "evidence": [
+        "v7-p011-egress-runtime tests 1-2 (quarantine, confidential/high never remote, exact approval, retry, ledger)",
+        "v7-execution-boundary-facade tests 3-7",
+        "v7-boundary-independent-validation dispatch/retry + no-secret tests",
+        "NEW audit test 2 (both flags ON: zero injected runner, deny_local_only_policy, exact dispatch+retry approval allows one controlled run)"
+      ]
+    },
+    {
+      "id": "provider_cli_retry",
+      "surface": "same wrapped runner; channel retry when prompt attempts > 1",
+      "destination": "provider_cli:<kind>, channel retry",
+      "status": "COVERED",
+      "evidence": [
+        "v7-p011-egress-runtime test 1 (confidential retry never reaches sink)",
+        "v7-boundary-independent-validation",
+        "NEW audit test 2 (retry channel deny_approval_required \u2192 exact approval \u2192 ledger allow on retry, runner once)"
+      ]
+    },
+    {
+      "id": "direct_execute",
+      "surface": "POST /api/v1/execute/:workItemId \u2192 v7Boundary.authorizeDirectExecute + same wrapped provider runner",
+      "destination": "provider_cli:<kind>",
+      "status": "COVERED",
+      "evidence": [
+        "v7-execution-boundary-facade test 3",
+        "v7-boundary-independent-validation direct-execute / confidential work-item test",
+        "v7-boundary-d1-fix"
+      ]
+    },
+    {
+      "id": "plugin_oauth_begin",
+      "surface": "POST /api/v1/plugins/connections/:provider/begin \u2192 v7SinkGate remote:true \u2192 boundary.attemptRemote channel dispatch",
+      "destination": "plugin_oauth:<provider>:origin-<sha16>",
+      "status": "COVERED",
+      "evidence": [
+        "v7-boundary-sink-coverage test 6 (quarantine \u2192 localOnly \u2192 confidential never; no authorization URL)",
+        "v7-boundary-sink-coverage test 8 full begin/callback/default/disconnect lifecycle",
+        "NEW audit test 4 (begin: quarantine \u2192 internal \u2192 localOnly \u2192 allowlist \u2192 deny_approval_required \u2192 exact approval \u2192 200 authorization URL; global fetch count 0)"
+      ]
+    },
+    {
+      "id": "plugin_oauth_callback",
+      "surface": "GET /api/v1/plugins/connections/:provider/callback \u2192 v7SinkGate remote:true \u2192 attemptRemote before provider verification",
+      "destination": "plugin_oauth:<provider>:origin-<sha16>",
+      "status": "COVERED",
+      "evidence": [
+        "v7-boundary-sink-coverage test 8 (callback is its own operationId; quarantine \u2192 declare \u2192 digest mismatch \u2192 exact approval \u2192 Connected; provider verify hook called exactly once after both gates allow)"
+      ]
+    },
+    {
+      "id": "plugin_action_local_adapters",
+      "surface": "POST /api/v1/plugins/:id/action \u2192 v7SinkGate classification confidential, destination {id:'local:plugin',locality:'local'} (app.js:11919); boundarySinks.gate invokes attemptRemote only when remote:true or destination not local (boundarySinks.js:266,428)",
+      "destination": "local:plugin (so egress attemptRemote is skipped)",
+      "status": "FINDING F-01",
+      "evidence": [
+        "v7-boundary-sink-coverage test 4 proves a policy deny rule blocks adapter execute (stub executor called zero times)",
+        "v7-boundary-sink-coverage test 2 proves local:plugin allow audit row",
+        "NO test applies egress localOnly/quarantine/approval to a network-producing plugin action",
+        "LOCAL_IDS (packages/shall-plugins/src/adapters.js:16) = git, playwright, sqlite, docker, kubernetes, blender, ollama; Playwright 'run' read action (local-adapters.js:983) allows http(s) approved origins via SHALL_PLUGIN_APPROVED_ORIGINS (lines ~1039-1109); other adapters execFile local binaries"
+      ]
+    },
+    {
+      "id": "plugin_lifecycle",
+      "surface": "install/config/enable/disable/suspend/update/rollback/remove \u2192 v7SinkGate local:plugin, confidential; local SQLite/file handlers (no fetch/spawn)",
+      "destination": "local:plugin",
+      "status": "NOT_REMOTE",
+      "evidence": [
+        "v7-boundary-sink-remaining tests 2/4/5 (allow/deny zero effect, content-free audit)"
+      ]
+    },
+    {
+      "id": "proactive_webhook_telemetry",
+      "surface": "ProactiveWebhookDeliverer.fetchImpl \u2192 v7Boundary.wrapWebhookFetch \u2192 v7Egress.wrapWebhookFetch (app.js:949-953) with exact body+URL",
+      "destination": "providerId webhook, region origin-<sha16>, channel telemetry",
+      "status": "COVERED",
+      "evidence": [
+        "v7-p011-egress-runtime test 4",
+        "v7-boundary-independent-validation telemetry test",
+        "NEW audit test 3 (quarantine \u2192 internal \u2192 localOnly \u2192 allowlist \u2192 deny_approval_required \u2192 exact approval \u2192 204, fetch count 1; marker absent from ledger/state)"
+      ]
+    },
+    {
+      "id": "model_install",
+      "surface": "POST /api/v1/models/install \u2192 v7SinkGate remote:true \u2192 attemptRemote before spawn(ollama pull \u2026) (app.js:11131)",
+      "destination": "model_registry:ollama / origin-<sha16>, channel tool_call",
+      "status": "COVERED",
+      "evidence": [
+        "v7-boundary-sink-remaining test 8 (quarantine \u2192 declare \u2192 localOnly \u2192 allowlist \u2192 deny_approval_required \u2192 approval \u2192 job once; no job/spawn on deny)",
+        "v7-boundary-independent-validation model-install test"
+      ]
+    },
+    {
+      "id": "model_install_curated_settings",
+      "surface": "POST /api/v1/settings/models/install \u2192 v7SinkGate remote:true (model_registry:ollama, https://registry.ollama.ai), channel tool_call",
+      "destination": "model_registry:ollama / origin-<sha16>",
+      "status": "COVERED",
+      "evidence": [
+        "v7-boundary-independent-validation 'FIXED W353-D1 \u2014 curated /settings/models/install is gated: deny blocks, requires_approval + exact egress approval allow one pull'"
+      ]
+    },
+    {
+      "id": "model_discover_huggingface",
+      "surface": "POST /api/v1/models/discover \u2192 v7SinkGate remote:true \u2192 attemptRemote before searchHuggingFace fetch",
+      "destination": "model_registry:huggingface / origin-<sha16>, channel tool_call",
+      "status": "COVERED",
+      "evidence": [
+        "v7-model-runtime-boundary tests 5-6 (deny before fetch/ingest; quarantine \u2192 localOnly \u2192 approval \u2192 one fetch allow)",
+        "NEW audit test 5 (both flags ON: quarantine + localOnly with global fetch count 0)"
+      ]
+    },
+    {
+      "id": "model_runtime_local",
+      "surface": "Ollama load/unload/sync, local ollama run, local chat (127.0.0.1:11434)",
+      "destination": "local:model-runtime / local:ollama",
+      "status": "NOT_REMOTE",
+      "evidence": [
+        "v7-model-runtime-boundary tests 1-4",
+        "v7-boundary-sink-remaining tests 2/9",
+        "v7-p011-egress-runtime test 2 (local ask completes under active enforcement)"
+      ]
+    },
+    {
+      "id": "nightshift_provider_prompts",
+      "surface": "materializeNightShiftPrompt inserts an ordinary prompt_runs row with mode:'ask' (app.js:6937); ask dispatch is local Ollama chat only with no paid provider fallback",
+      "destination": "local Ollama only",
+      "status": "NOT_REMOTE_ASK_MODE_LOCAL_PROVEN / NO_DEDICATED_BOTH_FLAGS_EGRESS_TEST (F-03)",
+      "evidence": [
+        "existing night-shift tests do not reach egress: v7-boundary-independent-validation and v7-execution-boundary-facade Night Shift tests block earlier at claim (unattended_protection_missing); v7-nightshift-execution uses an injected worker",
+        "NEW audit test 6 static assertion: materializer slice contains mode:'ask' and no mode:'execute'",
+        "NEW audit test 7 (EGRESS ON, facade OFF): real materialized Night Shift prompt completed via injected local chat model (1 call), provider runner 0, egress ledger 0"
+      ]
+    },
+    {
+      "id": "schedule_executor_prompts",
+      "surface": "materializeScheduledPrompt inserts a mode:'ask' prompt (app.js:6653); ask dispatch is local Ollama chat only",
+      "destination": "local Ollama only",
+      "status": "NOT_REMOTE_ASK_MODE_LOCAL_PROVEN / NO_DEDICATED_BOTH_FLAGS_EGRESS_TEST (F-03)",
+      "evidence": [
+        "v7-schedule-executor and v7-schedules-* tests use an injected scheduler worker (bypasses the wrapped provider runner)",
+        "NEW audit test 6 static assertion: materializer slice contains mode:'ask' and no mode:'execute'",
+        "NEW audit test 7 (EGRESS ON, facade OFF): real ScheduleService.tick + ScheduleExecutor.tick materialized and drained a due prompt: completed via injected local chat model (1 call), provider runner 0, egress ledger 0"
+      ]
+    },
+    {
+      "id": "mobile_remote_transport",
+      "surface": "remoteMobile.js + v7RemoteRuntime.js: inbound loopback/LAN HTTP server + SQLite journal; no fetch/WebSocket/relay/push. Phone PWA fetches its own host only. Mobile inbox execute calls POST /api/v1/prompts (x-shall-execution-boundary: mobile).",
+      "destination": "inbound only on the desktop; local Ollama for default ask prompts",
+      "status": "NOT_REMOTE_ON_DESKTOP / EGRESS_FINAL_FOR_MOBILE_EXECUTE_UNVERIFIED (F-04)",
+      "evidence": [
+        "v7-boundary-sink-remote test 8 (inbox execute goes through prompt admission; deny blocks with no prompt; reject/ack sink-gated)",
+        "v7-mobile-transport (no relay/push; inbound only)",
+        "NEW audit test 6 static assertion: remoteMobile.js and v7RemoteRuntime.js contain no outbound fetch/socket primitive"
+      ]
+    },
+    {
+      "id": "update_check",
+      "surface": "POST /api/v1/updates/check \u2192 reads local candidate dir under SHALL_UPDATE_SOURCE_DIR via checkUpdatesNow (app.js:12966); explicitly no URL/download/network",
+      "destination": "local filesystem",
+      "status": "NOT_REMOTE",
+      "evidence": [
+        "v7-boundary-sink-remaining test 10 only gates apply/rollback/channel (local:runtime)",
+        "NEW audit test 6 static assertion: updateCenter.js has no fetch/HTTP/WebSocket"
+      ]
+    },
+    {
+      "id": "help",
+      "surface": "helpRuntime.js local static content/search; network:false capability",
+      "destination": "local only",
+      "status": "NO_EXTERNAL_CHANNEL",
+      "evidence": [
+        "v10-h08-* help tests",
+        "NEW audit test 6: helpRuntime.js has no outbound primitive and advertises network:false"
+      ]
+    },
+    {
+      "id": "telemetry_generic",
+      "surface": "No analytics/OTel/Sentry/PostHog exporter in the runtime. EGRESS_OUTBOUND_CHANNELS.telemetry exercised by the proactive webhook above and the shared attemptRemote gate; local audit_events/metrics stay in SQLite.",
+      "destination": "shared channel only",
+      "status": "COVERED_VIA_WEBHOOK_AND_SHARED_GATE",
+      "evidence": [
+        "v7-p011-egress-runtime test 4",
+        "v7-boundary-independent-validation telemetry test",
+        "NEW audit test 1 (telemetry in 8-channel matrix) + test 3"
+      ]
+    },
+    {
+      "id": "shared_attempt_remote_channels",
+      "surface": "v7Egress.attemptRemote: fallback, secondary_reviewer, file_preview, log (+ dispatch/retry/telemetry); no production adapter call site for fallback/secondary_reviewer/file_preview/log",
+      "destination": "caller-supplied remote destination",
+      "status": "GATE_LEVEL_ONLY (F-05)",
+      "evidence": [
+        "v7-p011-egress-runtime test 4",
+        "v7-boundary-independent-validation fallback/telemetry/dispatch/retry test",
+        "NEW audit test 1 (all 8 channels: unknown/localOnly/approval/confidential with counted sink)"
+      ]
+    },
+    {
+      "id": "auth_identity_outbound",
+      "surface": "Google OAuth token exchange fetch(tokenEndpoint) app.js:606-624; JWKS fetchImpl(jwksUri) app.js:627+; provider login CLI spawns integrations.js:113+",
+      "destination": "external identity endpoints / provider login",
+      "status": "OUT_OF_P0_11_CONTENT_SCOPE / UNGATED (F-02)",
+      "evidence": [
+        "no v7Egress/v7Boundary wrapper and no ledger entry; auth tests use only the gated loopback IdP"
+      ]
+    },
+    {
+      "id": "local_tooling_and_ui",
+      "surface": "shell.js / v3-client.js browser same-origin /api fetches; server.js localhost cockpit; spawn open/npm/pkill; ollama list/run; git status commands; integrations.js provider login spawn (F-02)",
+      "destination": "local processes / loopback / same-origin",
+      "status": "NOT_CONTENT_EGRESS",
+      "evidence": [
+        "source inspection at base 18254db; no claim of OS-level network containment"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "MEDIUM",
+      "status": "FIXTURE_TESTED_UNFIXED",
+      "title": "Plugin action is policy-gated but has no egress final decision, while allowed local adapters can reach the network",
+      "detail": "POST /api/v1/plugins/:id/action calls v7SinkGate with classification 'confidential' and destination {id:'local:plugin', locality:'local'} (app.js:11919). boundarySinks.gate calls attemptRemote only when input.remote === true or destination.locality !== 'local' (boundarySinks.js:266,428). So egress localOnly/quarantine/allowlist never applies and no outbound ledger entry is written. LOCAL_IDS = ['git','playwright','sqlite','docker','kubernetes','blender','ollama'] (adapters.js:16); local-adapters.js Playwright read action 'run' (line 983) allows http(s) origins in SHALL_PLUGIN_APPROVED_ORIGINS (~1039-1109); other local adapters execFile binaries.",
+      "testsThatProvePolicyOnly": [
+        "v7-boundary-sink-coverage test 4 (deny rule \u2192 403, adapter execute called zero times)",
+        "v7-boundary-sink-coverage test 2 (local:plugin allow audit)"
+      ],
+      "missingEvidence": "No test applies an egress localOnly/quarantine/approval policy to a network-producing plugin action; no egress ledger entry.",
+      "residualMitigations": [
+        "route limited to read-only local adapter ids",
+        "owner policy gate",
+        "SHALL_PLUGIN_APPROVED_ORIGINS allowlist for Playwright"
+      ],
+      "recommendation": "Declare the real remote destination/URL for network-capable adapters and run attemptRemote with the exact payload/origin before adapter execution (or gate adapter fetch at its sink); add quarantine \u2192 localOnly \u2192 approval \u2192 allow counted-fetch tests."
+    },
+    {
+      "id": "F-02",
+      "severity": "LOW",
+      "status": "OUT_OF_P0_11_CONTENT_SCOPE_UNGATED",
+      "title": "Auth/identity outbound calls and provider-login spawns are outside the egress/facade and unledgered",
+      "detail": "exchangeGoogleAuthorizationCode fetch(tokenEndpoint) app.js:606-624; createJwksSignatureVerifier fetchImpl(jwksUri) app.js:627+; LoginSessions.start spawns provider login CLIs integrations.js:113+. They carry auth codes/keys/login output, not prompt content; no egress ledger.",
+      "recommendation": "Record as an explicit identity-channel exclusion or wrap token/JWKS calls with a dedicated identity policy; do not count them as egress-covered."
+    },
+    {
+      "id": "F-03",
+      "severity": "LOW",
+      "status": "UNVERIFIED_GAP_NOT_A_REMOTE_PATH_TODAY",
+      "title": "Night Shift and schedule prompt paths have no dedicated both-flags egress test; they are ask-mode local-only today",
+      "detail": "Materializers insert mode:'ask' prompts (app.js:6653, 6937). Ask mode only calls the local Ollama chat and explicitly has no paid provider fallback. Existing Night Shift facade/independent tests block earlier at claim (unattended_protection_missing); v7-nightshift-execution and v7-schedule-executor use an injected scheduler worker, bypassing the wrapped provider runner. NEW audit test 7 (EGRESS ON, facade OFF) proves both materialized prompts complete via the injected local chat model with provider runner 0 and egress ledger 0; a both-flags-ON egress-final test was not added because the facade claim blocks Night Shift earlier (unattended_protection_missing).",
+      "recommendation": "If routing later allows provider CLI use for these prompts, send them through the same wrapped ExecutionService and add flag-ON egress tests. New audit test 6 pins mode:'ask' statically."
+    },
+    {
+      "id": "F-04",
+      "severity": "LOW",
+      "status": "UNVERIFIED_GAP",
+      "title": "A mobile-originated execute prompt's end-to-end egress final decision is not directly tested",
+      "detail": "Desktop mobile transport is inbound-only (no relay/push). Inbox execute calls POST /api/v1/prompts with x-shall-execution-boundary: mobile; v7-boundary-sink-remote test 8 proves prompt admission (default ask -> policy read) but the inbox forwards no mode so it stays ask-mode local-only. The generic wrapped provider dispatch covers a future execute-mode path but no test exercises that combination.",
+      "recommendation": "Add an execute-mode mobile-origin prompt egress test if the inbox gains an execute/mode parameter."
+    },
+    {
+      "id": "F-05",
+      "severity": "INFO",
+      "status": "GATE_LEVEL_ONLY",
+      "title": "fallback / secondary_reviewer / file_preview / log channels are exercised only through the shared attemptRemote gate",
+      "detail": "No production runtime adapter calls attemptRemote for these four; they are proven with injected sinks only. The egress runtime doc already states this. New audit test 1 exercises all 8 channels with counted sink.",
+      "recommendation": "Keep documented as gate-level coverage; a future adapter must call attemptRemote before its sink."
+    },
+    {
+      "id": "F-06",
+      "severity": "INFO",
+      "status": "CONFIRMED_NEGATIVE",
+      "title": "Help, update check and mobile transport have no external outbound channel; no analytics exporter exists",
+      "detail": "helpRuntime.js has no fetch and network:false; update check reads a local directory under SHALL_UPDATE_SOURCE_DIR with no URL/download; mobile transport is inbound HTTP only; no OTel/Sentry/PostHog/analytics exporter in the runtime. Audit test 6 statically asserts the absence of fetch/WebSocket/node:http(s) in helpRuntime.js, updateCenter.js, remoteMobile.js, v7RemoteRuntime.js.",
+      "recommendation": "None; record as negative confirmation and revisit if new adapters are added."
+    }
+  ],
+  "newAuditTests": {
+    "file": "apps/local-runtime/test/v7-p011-egress-channel-coverage-audit.test.js",
+    "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p011-egress-channel-coverage-audit.test.js",
+    "tests": 7,
+    "pass": 7,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "names": [
+      "SW-395 egress audit: all eight outbound channels quarantine unknown, deny local-only, require an exact approval, allow once approved, and never send confidential content; ledger is content-free",
+      "SW-395 egress audit: provider CLI dispatch under both flags ON is blocked before the runner with zero outbound, then an exact dispatch+retry approval allows one controlled run",
+      "SW-395 egress audit: the proactive webhook telemetry adapter is blocked before the injected fetch and allowed only by exact destination+digest+channel approval",
+      "SW-395 egress audit: plugin OAuth begin is remote-egress gated (quarantine, localOnly, exact approval) and no network call happens",
+      "SW-395 egress audit: model discovery is stopped by the remote egress gate before the injected HuggingFace fetch (quarantine then localOnly)",
+      "SW-395 egress audit: help, update check and mobile transport contain no outbound primitive; schedule/Night Shift prompts are ask-mode local-only (no provider fallback)",
+      "SW-395 egress audit: schedule and Night Shift materialized prompts are local ask-mode under EGRESS ON (local model called, zero provider runner, zero egress ledger)"
+    ],
+    "harness": {
+      "sqlite": "temp FILE through all 67 migrations",
+      "dataDir": "temp",
+      "repo": "temp git fixture repo",
+      "clock": "fixed v7Now",
+      "sinks": "counted injected executionRunner / codingModelCall / globalThis.fetch / webhook fetch stub; no real network or credentials",
+      "scheduleNow": "fixed scheduleNow + v7Now (same clock)"
+    }
+  },
+  "focusedRegression": {
+    "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p011-egress-channel-coverage-audit.test.js apps/local-runtime/test/v7-p011-egress-runtime.test.js apps/local-runtime/test/v7-boundary-sink-coverage.test.js apps/local-runtime/test/v7-boundary-sink-remaining.test.js apps/local-runtime/test/v7-model-runtime-boundary.test.js apps/local-runtime/test/v7-execution-boundary-facade.test.js apps/local-runtime/test/v7-boundary-independent-validation.test.js apps/local-runtime/test/v7-boundary-sink-remote.test.js",
+    "tests": 78,
+    "pass": 78,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "exitCode": 0
+  },
+  "fullSuite": {
+    "command": "TMPDIR=/tmp/w395-full-tmpdir npm test",
+    "exitCode": 0,
+    "workspaceSummaries": 26,
+    "tests": 3920,
+    "pass": 3857,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 63,
+    "todo": 0,
+    "includesNewAuditTests": true,
+    "includesNewAuditTestsCount": 7,
+    "firstRunNote": "First npm test run with the shared default os.tmpdir exited 1 with 2 failures in the unrelated v10-r03 synthetic portfolio rehearsal cleanup (remainingSamePrefixEntries 1 vs 0): a concurrent same-prefix temp dir from another process. Isolated rerun of v10-r03-synthetic-portfolio-rehearsal.test.js passed 20/20; a full rerun with a private TMPDIR passed 3920 tests / 3857 pass / 0 fail / 63 skipped. No v10-r03 source was modified by this audit.",
+    "sideEffect": "Full suite rewrote reports/evidence/v64-app-bundle-updater-2026-12-22.json; restored to HEAD (git checkout) before commit."
+  },
+  "secretScan": {
+    "command": "npm run secret-scan",
+    "exitCode": 0,
+    "scannedTrackedTextFiles": 1708,
+    "findings": 0,
+    "note": "run after the 7-test audit file and docs/JSON were written; script includes untracked files via git ls-files --others"
+  },
+  "limits": [
+    "FIXTURE_TESTED only \u2014 temp SQLite/dataDir/git repo + injected sinks; no real provider/model/OAuth provider/network/OS process spawn/owner data; not a production privacy guarantee.",
+    "Audit snapshot of base 18254db; static source checks describe this revision only.",
+    "Both flags default OFF; createApp({v7BoundaryFacade:true}) also enables egress enforcement (app.js:896).",
+    "Classification is declared/metadata-derived, not semantic; with the facade the policy content view can supply 'internal'; default localOnly still blocks remote.",
+    "Egress approvals are pure-core (not consume-once); digests and state integrity are unkeyed SHA-256, not a MAC.",
+    "Static source assertions are evidence of absence at this revision, not an OS/network sandbox proof.",
+    "Audit-only: F-01..F-04 are not fixed; no source edits were made.",
+    "F-01: plugin action lacks egress final gate; bounded by local adapter allow-list, owner policy gate and SHALL_PLUGIN_APPROVED_ORIGINS but not covered by egress classification/destination/ledger."
+  ],
+  "references": [
+    "docs/implementation/workstreams/v7-p011-egress-policy.md",
+    "docs/implementation/workstreams/v7-p011-egress-runtime.md",
+    "docs/implementation/workstreams/v7-execution-boundary-facade.md",
+    "docs/implementation/workstreams/v7-boundary-sink-coverage.md",
+    "docs/implementation/workstreams/v7-boundary-sink-remaining.md",
+    "docs/implementation/workstreams/v7-boundary-sink-remote.md",
+    "docs/implementation/workstreams/v7-model-runtime-boundary.md",
+    "docs/implementation/workstreams/v7-mobile-transport.md",
+    "docs/implementation/workstreams/v7-nightshift-execution.md",
+    "docs/implementation/workstreams/v7-schedule-executor.md",
+    "apps/local-runtime/src/egressRuntime.js",
+    "apps/local-runtime/src/boundarySinks.js",
+    "apps/local-runtime/src/executionBoundaryFacade.js",
+    "apps/local-runtime/src/app.js"
+  ]
+}
