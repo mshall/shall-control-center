@@ -1,0 +1,85 @@
+{
+  "task": "SW-595/V7-A1-06/P0 archived gate",
+  "worker": "w595-archived-gate",
+  "branch": "swarm/v7-a1-06-archived-destination-server-gate",
+  "base": "84d5079f",
+  "worktree": ".worktrees/worker-595-archived-gate",
+  "asOf": "2026-12-23T16:25:16+04:00",
+  "status": "FIXED_VERIFIED_TEST_TARGETED_KEYCHAIN_FREE",
+  "closesFinding": "W591-G1 server-side prompt creation/dispatch not archived-gated",
+  "fixes": [
+    "packages/shall-product/src/promptDestinationArchive.js: shared reader for canonical project.status, canonical conversations.archived, workspace_lifecycle_v1 archived workspace and owner-scoped workspace_tree_v1 archived ancestor folders",
+    "apps/local-runtime/src/promptQueueOperations.js: POST /api/v1/prompts 409 queue/destination-archived before idempotency replay and all writes; send-now and retry 409 on archived row without mutation",
+    "packages/shall-execute/src/scheduler.js: claim SQL filters canonical archived projects and archived conversations; ordered candidates filtered through shared reader so workspace/ancestor-folder archives are skipped and rows remain queued",
+    "apps/local-runtime/src/scheduleExecutor.js: pre-beginRun archive check leaves schedule run/occurrence queued with no prompt_runs row and no worker; tick summary adds archivedDeferred"
+  ],
+  "touchedFiles": [
+    "packages/shall-product/src/promptDestinationArchive.js",
+    "packages/shall-execute/src/scheduler.js",
+    "apps/local-runtime/src/promptQueueOperations.js",
+    "apps/local-runtime/src/scheduleExecutor.js",
+    "apps/local-runtime/test/v7-a1-06-archived-destination-server-gate.test.js",
+    "docs/implementation/workstreams/v7-a1-06-archived-destination-server-gate.md",
+    "reports/evidence/v7-a1-06-archived-destination-server-gate-2026-12-23.json"
+  ],
+  "notTouched": [
+    "app.js",
+    "v3-client.js",
+    "v3-shell.js",
+    "v3-style.css",
+    "existing tests",
+    "migrations/schema",
+    "manifests/lockfiles"
+  ],
+  "tests": [
+    {
+      "command": "node --test apps/local-runtime/test/v7-a1-06-archived-destination-server-gate.test.js",
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "coverage": [
+        "direct POST 409 queue/destination-archived for archived project (ask + execute), archived ancestor folder, archived workspace via lifecycle, archived canonical conversation; zero prompt_runs changes",
+        "idempotent commandId replay while archived still 409 and changes nothing",
+        "non-archived project, same workspace other project, other workspace active project, restored destinations still 201",
+        "GET /api/v1/prompts for archived project remains 200",
+        "send-now 409 archived code for project/folder/conversation/workspace; status/lease unchanged; 0 worker calls",
+        "retry 409 archived code; failed row stays failed with attempts 0",
+        "scheduler.start()+tick claims only active row; archived queued rows stay queued with no lease; 0 worker calls for them",
+        "restore flags reactivated:false resumedSchedules:0 resumedRuns:0; restore alone does not tick/kick; 0 worker calls after wait",
+        "explicit scheduler.tick after restore claims only restored row",
+        "ScheduleExecutor.tick reports archivedDeferred:1 claimed:0 promptCreated:0; schedule run/occurrence remain queued; 0 prompt_runs; after restore flags unchanged and restore alone materializes/runs nothing; explicit ticks work afterward"
+      ]
+    },
+    {
+      "command": "node --test packages/shall-execute/test/scheduler-v3.test.js packages/shall-execute/test/recovery-concurrency.test.js packages/shall-execute/test/scheduler-resource-aware.test.js",
+      "pass": 24,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v7-schedule-executor.test.js apps/local-runtime/test/v62-prompt-queue.test.js apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js apps/local-runtime/test/v7-p002-queue-goals-extraction.test.js",
+      "pass": 32,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v7-a1-06-workspace-tree-runtime-ui-validation.test.js apps/local-runtime/test/v7-a1-06-workspace-tree-wiring.test.js apps/local-runtime/test/v7-schedules-defect-fixes.test.js apps/local-runtime/test/v7-schedules-executor-independent.test.js",
+      "pass": 37,
+      "fail": 0,
+      "skipped": 1,
+      "skippedReason": "opt-in live Chromium pass (SHALL_W591_WORKSPACE_TREE_UI=1 not set)"
+    }
+  ],
+  "totals": { "pass": 96, "fail": 0, "skip": 1 },
+  "checks": {
+    "gitDiffCheck": "clean",
+    "secretScan": "PASS 2199 tracked text files, 0 findings after staging new files",
+    "nodeVersion": "v24.15.0"
+  },
+  "limits": [
+    "no full npm test; no Keychain/SecureStore/credentials tests",
+    "no live Chromium run in this slice; W591 already validated the composer guard",
+    "running prompts continue (archive keep); only new admission and unclaimed queued/scheduled dispatch are gated",
+    "queued rows/schedule runs are deferred, not cancelled; restore clears only the marker and does not itself tick, so a subsequent normal tick can claim already-queued work",
+    "overlay folder archive is owner-scoped via initiatingUserId; legacy context-less rows get canonical/global checks only",
+    "worktree validation used untracked gitignored node_modules/@shall symlinks so createApp resolved the edited worktree package; not committed; main checkout links resolve after merge"
+  ]
+}

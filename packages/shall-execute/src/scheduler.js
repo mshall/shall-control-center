@@ -16,6 +16,13 @@ import { sampleResources, recommendConcurrency } from './resources.js';
 // process, sleep or security state. It returns limits; this scheduler only
 // applies the concurrency ceiling.
 import { evaluateResourceProfile } from '../../shall-product/src/resourceProfiles.js';
+// V7.1 P0 archive boundary: the authoritative claim query must never pick a
+// prompt whose project/workspace/conversation (or owner-scoped tree folder) is
+// archived. The canonical project/conversation filters stay in SQL below; the
+// workspace-lifecycle and overlay-ancestor checks use the shared DB reader.
+import {
+  promptDestinationArchiveState, promptInitiatingUserId,
+} from '../../shall-product/src/promptDestinationArchive.js';
 // V6.5 local tools: the persisted per-prompt tool selection lives in
 // prompt_runs.metadata_json. It is parsed here (pure, no I/O) and handed to
 // the worker in its execution context; enforcement happens inside the worker.
@@ -1118,11 +1125,12 @@ export class DurablePromptScheduler {
       // pending next markers are served in the order they were armed, then by
       // the normal priority/fairness/insertion order. A tombstoned row is
       // never claimed even if a stale writer left it in the queued state.
-      const candidate = this.db.prepare(`
-        SELECT r.id, r.project_id FROM prompt_runs r
+      const candidates = this.db.prepare(`
+        SELECT r.id, r.project_id, r.conversation_id, r.context_json FROM prompt_runs r
         JOIN projects p ON p.id = r.project_id
         WHERE r.status = 'queued' AND r.cancel_requested = 0
           AND r.lease_owner IS NULL
+          AND p.status NOT IN ('archived', 'deleted', 'revoked')
           AND (r.scheduled_for IS NULL OR r.scheduled_for <= ?)
           AND NOT (CASE WHEN json_valid(COALESCE(r.metadata_json,'{}'))
                         THEN json_extract(COALESCE(r.metadata_json,'{}'), '$.tombstone') END IS NOT NULL)
@@ -1134,6 +1142,10 @@ export class DurablePromptScheduler {
           AND (SELECT COUNT(*) FROM prompt_runs a
                WHERE a.project_id = r.project_id AND a.status = 'running'
                  AND a.lease_expires_at IS NOT NULL AND a.lease_expires_at > ?) < ?
+          AND NOT EXISTS (
+            SELECT 1 FROM conversations c
+            WHERE c.id = r.conversation_id AND c.archived = 1
+          )
         ORDER BY
           CASE
             WHEN CASE WHEN json_valid(COALESCE(r.metadata_json,'{}'))
@@ -1147,7 +1159,20 @@ export class DurablePromptScheduler {
           CASE r.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
           COALESCE(p.queue_last_dispatched_at, '') ASC,
           r.created_at ASC, r.rowid ASC
-        LIMIT 1`).get(nowIso, nowIso, this.perProjectConcurrency);
+      `).all(nowIso, nowIso, this.perProjectConcurrency);
+      // Workspace-lifecycle archives and owner-scoped archived ancestor folders
+      // are not canonical project columns. Keep those rows queued but never
+      // claim them while the destination stays archived; a lower eligible row
+      // in the same ordering may still run.
+      let candidate = null;
+      for (const row of candidates) {
+        const archiveState = promptDestinationArchiveState(this.db, {
+          projectId: row.project_id,
+          conversationId: row.conversation_id ?? null,
+          actorId: promptInitiatingUserId(row.context_json),
+        });
+        if (!archiveState.archived) { candidate = row; break; }
+      }
       if (!candidate) {
         this.db.exec('COMMIT');
         return null;

@@ -10,6 +10,9 @@
 // when the command ledger has a matching record) or throws a domain error for
 // the presenter to map.
 import { randomUUID, randomBytes } from 'node:crypto';
+import {
+  promptDestinationArchiveState, promptInitiatingUserId,
+} from '../../../packages/shall-product/src/promptDestinationArchive.js';
 
 export function createPromptQueueOperations(env) {
   const {
@@ -50,6 +53,22 @@ export function createPromptQueueOperations(env) {
     ? diskPressureRetryEnv.sleep
     : (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
+  // V7.1 P0 archive boundary: a prompt destination whose canonical project,
+  // conversation, workspace or owner-scoped overlay ancestor folder is archived
+  // must fail closed before any write. Reads/admin routes stay untouched.
+  const archivedDestinationResult = (row) => {
+    const state = promptDestinationArchiveState(db, {
+      projectId: row.project_id,
+      conversationId: row.conversation_id ?? null,
+      actorId: promptInitiatingUserId(row.context_json) ?? bootstrap.owner.id,
+    });
+    if (!state.archived) return null;
+    return ok({
+      error: state.message, code: state.code, archived: true, reason: state.reason,
+      destination: state.destination,
+    }, 409);
+  };
+
   // -------------------------------------------------------------------------
   // POST /api/v1/prompts — create a prompt run (moved verbatim from the route
   // except SQL -> repository and HTTP response -> { status, body }).
@@ -57,6 +76,22 @@ export function createPromptQueueOperations(env) {
   const createPrompt = async ({ body, authContext, actorUserId, idempotencyKey, boundaryHeader: rawBoundaryHeader }) => {
     if (!body.promptText?.trim()) return ok({ error: 'a prompt is required' }, 400);
     if (!body.projectId) return ok({ error: 'projectId is required; the UI active project is not an execution target' }, 400);
+    // V7.1 P0 archive boundary: refuse before idempotency replay, validation
+    // writes or admission bookkeeping. A direct API POST into an archived
+    // destination always fails closed with 409 and zero prompt_runs changes.
+    const requestedDestinationConversation = typeof body.conversationId === 'string' && body.conversationId
+      ? body.conversationId : null;
+    const destinationArchive = promptDestinationArchiveState(db, {
+      projectId: body.projectId,
+      conversationId: requestedDestinationConversation,
+      actorId: actorUserId,
+    });
+    if (destinationArchive.archived) {
+      return ok({
+        error: destinationArchive.message, code: destinationArchive.code, archived: true,
+        reason: destinationArchive.reason, destination: destinationArchive.destination,
+      }, 409);
+    }
     // V6.5 local tools: optional per-prompt tool selection. Absent = legacy
     // (no restriction recorded). Canonical body is `toolSelection:
     // {allowedTools:[...], restrictions?:{workspace,project,agent}}`; the flat
@@ -613,6 +648,8 @@ export function createPromptQueueOperations(env) {
     if (!row) return ok({ error: 'prompt not found in the explicit project' }, 404);
     if (!['failed', 'blocked', 'cancelled', 'waiting'].includes(row.status)) return ok({ error: `prompt in status ${row.status} cannot be retried` }, 409);
     if (queueTombstonePresent(row)) return ok({ error: 'a tombstoned prompt cannot be retried; restore it first', code: 'queue/deleted' }, 409);
+    const archivedRetry = archivedDestinationResult(row);
+    if (archivedRetry) return archivedRetry;
     const retryBlockers = promptHoldBlockers({ ...row, status: 'queued', cancel_requested: 0 });
     if (retryBlockers.length) return ok({ error: 'prompt is blocked from dispatch', code: 'queue/blocked', reasons: retryBlockers }, 409);
     repository.retryPrompt(row.id, new Date().toISOString());
@@ -820,6 +857,8 @@ export function createPromptQueueOperations(env) {
     if (!['queued', 'waiting'].includes(row.status)) {
       return ok({ error: `prompt in status ${row.status} cannot be sent now`, code: 'queue/invalid-state', status: row.status }, 409);
     }
+    const archivedSendNow = archivedDestinationResult(row);
+    if (archivedSendNow) return archivedSendNow;
     if (expectedRevision != null && Number(row.version ?? 1) !== expectedRevision) {
       return ok({ error: `prompt revision changed to ${Number(row.version ?? 1)}`, code: 'queue/revision-conflict', currentRevision: Number(row.version ?? 1), expectedRevision }, 409);
     }
