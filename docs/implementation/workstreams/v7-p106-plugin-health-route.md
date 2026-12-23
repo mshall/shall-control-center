@@ -1,6 +1,6 @@
 # V7.1 / V10 P1-06 — SW-432 owner-only plugin health route handler (UNWIRED)
 
-> **Status:** **BUILT · FIXTURE_TESTED · UNWIRED · NOT MERGED / NOT PUSHED** — 14/14 new `node:test` cases pass; full verification results in §7.
+> **Status:** **BUILT · FIXTURE_TESTED · UNWIRED · NOT MERGED / NOT PUSHED** — 15/15 new `node:test` cases pass; full verification results in §7.
 > **Task:** SW-432 / P1-06 · **Branch:** `swarm/v7-p106-plugin-health-route-handler` · **Base:** `0694c5b2`
 > **Worktree:** `.worktrees/worker-432-plugin-health-route` · **Worker:** `w432-plugin-health-route`
 > **Timeline:** `SW-432/P1-06` · tree `tree-5b69afa374319480`
@@ -14,7 +14,7 @@
 | File | What it is |
 |---|---|
 | `apps/local-runtime/src/pluginHealthRoute.js` | **NEW** — injected owner-only GET handler/registration helper, server-derived scope gate, injected clock, wire projection + deep path/secret scrubbing, fail-closed errors, no-store. |
-| `apps/local-runtime/test/v7-p106-plugin-health-route.test.js` | **NEW** — 14 `node:test` cases: real Hono app, fake auth, real temp SQLite (`plugins`) + real `plugin-connections.json` written by the existing store writer, synthetic receipts, read-only hash proof, registration-order proof, unwired/source-hygiene scan. |
+| `apps/local-runtime/test/v7-p106-plugin-health-route.test.js` | **NEW** — 15 `node:test` cases: real Hono app, fake auth, real temp SQLite (`plugins`) + real `plugin-connections.json` written by the existing store writer, synthetic receipts, read-only hash proof, registration-order proof, unwired/source-hygiene scan. |
 | `docs/implementation/workstreams/v7-p106-plugin-health-route.md` | **NEW** — this handoff (API, auth/scope semantics, wire contract, tests, limits, app.js wiring steps). |
 
 **No other file is edited.** `app.js`, `v3-client.js`, `pluginHealthAdapter.js`, `pluginHealth.js`, `pluginConnectionState.js`, `pluginConnectionStore`, migrations, manifests, lockfiles and existing tests are untouched. `git diff` of tracked files is empty; the scoped commit adds only these three files. `node_modules` was copied to the worktree (gitignored, not committed) only to run the suites.
@@ -119,11 +119,11 @@ Top-level keys (all JSON-safe, deep-cloned and scrubbed):
 
 1. Filesystem-looking paths → `[path redacted]`: `file://…`, Windows drive paths (`C:\…`), absolute POSIX paths rooted at `Users|home|private|var|tmp|etc|opt|mnt|Volumes|Applications|Library|usr|bin|sbin|root|proc|dev|run|System`, `~/…`, and relative file-like paths such as `apps/local-runtime/src/app.js`.
 2. Then the shared `redactSecrets` (from `packages/shall-product/src/pluginHealth.js`) is applied with a 4000-char cap (PEM blocks, bearer/basic values, `token=`/`password=` pairs, known token prefixes, JWTs, long opaque tokens, URL userinfo/query/fragment, structured payloads).
-3. Applied recursively to **all** strings in `report`, `canonical`, `provenance` and `limitations`; dangerous prototype keys are dropped; non-finite numbers become null; no raw sources/config/tokens are copied. This is a display safeguard on top of the adapter's own allow-listing/redaction, not a substitute for never persisting credentials.
+3. Applied to the top-level `asOf` and `scope.workspaceId` too (both pass `scrubWireText` before the payload is built — SW-464 fix for w453 F1), and recursively to **all** strings in `report`, `canonical`, `provenance` and `limitations`; dangerous prototype keys are dropped; non-finite numbers become null; no raw sources/config/tokens are copied. This is a display safeguard on top of the adapter's own allow-listing/redaction, not a substitute for never persisting credentials.
 
-## 5. Tests — 14 cases
+## 5. Tests — 15 cases
 
-Run: `node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-route.test.js` → **14 tests / 14 pass / 0 fail / 0 skipped**.
+Run: `node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-route.test.js` → **15 tests / 15 pass / 0 fail / 0 skipped**.
 
 Fixtures: an `os.tmpdir()/shall-w432-plugin-health-route-*` dir (removed in `after`), a real `node:sqlite` `runtime.sqlite` with `plugins(id, enabled)` (git enabled, docker disabled), a real `plugin-connections.json` written by `writeConnectionStoreFile` (github verified, google-drive missing expiry, slack revoked, owner scope), synthetic local health records, synthetic provider snapshot, one synthetic action-scoped `git` receipt. Fake auth is a header-selected `authContext` (`owner`/`non-owner`/`signed-out`/`malformed`) with a fake `isInstanceOwner`; the real Hono app executes the real registered handler. **No network, no child process/spawn, no vendor credential, no real user data.**
 
@@ -143,6 +143,7 @@ Fixtures: an `os.tmpdir()/shall-w432-plugin-health-route-*` dir (removed in `aft
 | 12 | read-only proof | SHA-256 bytes + directory listing of temp SQLite and connection store are identical before/after two successful GETs plus a 403 and a 405; no WAL/SHM/journal sidecars; only 2 collections/builds for the 2 valid GETs. |
 | 13 | registration order | registered before `GET /api/v1/plugins/:id`, `/plugins/health` → 200 and `/plugins/git` → 404; negative control with `:id` registered first → `/plugins/health` is captured as `:id=health` (404, no collection/clock). |
 | 14 | unwired + source hygiene | `app.js` has no `pluginHealthRoute` import and no `/api/v1/plugins/health`; `v3-client.js` has no health route call; the existing `:id` route text still present; route source has no `child_process`/spawn/exec/fetch/http/net/DatabaseSync/prepare/writeFile/env/Math.random/Date.now/timers; imports adapter + shared redactor only; registration code present. |
+| 15 | SW-441 expiry honesty | missing, invalid and unanchored expiry stay Unknown on the wire (`credential_expiry_missing` / `credential_expiry_invalid` / `credential_expiry_unanchored`) and are never Verified; only an explicit future expiry plus identity proof is Verified; the summary counts only the positive control. |
 
 ## 6. Read-only, no network, no spawn, unwired
 
@@ -155,14 +156,14 @@ Fixtures: an `os.tmpdir()/shall-w432-plugin-health-route-*` dir (removed in `aft
 
 | Command | Result |
 |---|---|
-| `node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-route.test.js` | **14 tests / 14 pass / 0 fail / 0 skipped**, exit 0 |
+| `node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-route.test.js` | **15 tests / 15 pass / 0 fail / 0 skipped**, exit 0 |
 | focused related suites: route + `v7-p106-plugin-health-adapter` + `v7-p106-plugin-health` + `pluginHealth` + `pluginConnectionState` + `pluginHealthStateAlignment` + `v65-connection-lifecycle` | **103 tests / 103 pass / 0 fail / 0 skipped**, exit 0 |
-| `npm test` from `apps/local-runtime` (`node --test test/*.test.js`) | **exit 1 — 2113 tests / 2045 pass / 2 fail / 66 skipped**. Both failures are unrelated pre-existing conditions: (a) `v10-r01-real-source-manifest.test.js:390` asserts the branch is `main` (this is worker branch `swarm/v7-p106-plugin-health-route-handler`; "main-generated evidence must be checked on that main branch"); (b) `v7-p007-readiness-fixes-independent.test.js:1038` is the stale SW-410 F4 test still asserting pre-SW-409 in-memory readiness history (`5 !== 1`), documented open as SW-423-F1. The new route tests 14/14 passed inside this run. The suite rewrote `reports/evidence/v64-app-bundle-updater-2026-12-22.json` as a test side effect; restored with `git restore --source=HEAD --` (not committed). |
+| `npm test` from `apps/local-runtime` (`node --test test/*.test.js`) | **exit 1 — 2113 tests / 2045 pass / 2 fail / 66 skipped**. Both failures are unrelated pre-existing conditions: (a) `v10-r01-real-source-manifest.test.js:390` asserts the branch is `main` (this is worker branch `swarm/v7-p106-plugin-health-route-handler`; "main-generated evidence must be checked on that main branch"); (b) `v7-p007-readiness-fixes-independent.test.js:1038` is the stale SW-410 F4 test still asserting pre-SW-409 in-memory readiness history (`5 !== 1`), documented open as SW-423-F1. The new route tests 15/15 passed inside this run. The suite rewrote `reports/evidence/v64-app-bundle-updater-2026-12-22.json` as a test side effect; restored with `git restore --source=HEAD --` (not committed). |
 | `npm test` (root `npm test --workspaces --if-present`; 26 workspace blocks) | **exit 1 — 4193 tests / 4121 pass / 4 fail / 68 skipped**. Same two local-runtime failures plus two `v10-r03-synthetic-portfolio-rehearsal.test.js` failures caused by a leftover `shall-v10-r03-sw352-*` temp dir under `os.tmpdir()` during the concurrent full run. After removing that leftover test temp dir, `node --test apps/local-runtime/test/v10-r03-synthetic-portfolio-rehearsal.test.js` → **20 tests / 20 pass / 0 fail**, exit 0. No plugin health/connection test failed in the full run. |
 | `node scripts/secret-scan.mjs` | **passed: 1810 tracked text files, 0 findings** (current tree; includes the 3 new files) |
 | `git status --short` / `git diff --stat` | only the three new files; no tracked-file diff. The full-suite side effect on `reports/evidence/v64-app-bundle-updater-2026-12-22.json` was restored to HEAD and is not committed. |
 
-> **Note:** the full suite is **not green at this base**, but none of the four failures touches this slice. The branch-sensitive `v10-r01` assertion cannot pass on a worker branch; SW-423 already records the stale SW-410 F4 assertion at `v7-p007-readiness-fixes-independent.test.js:1140`; the `v10-r03` pair is a concurrent-load temp-dir leftover that passes standalone after cleanup. The route's own 14 tests and the 103-test focused plugin-health set are green.
+> **Note:** the full suite is **not green at this base**, but none of the four failures touches this slice. The branch-sensitive `v10-r01` assertion cannot pass on a worker branch; SW-423 already records the stale SW-410 F4 assertion at `v7-p007-readiness-fixes-independent.test.js:1140`; the `v10-r03` pair is a concurrent-load temp-dir leftover that passes standalone after cleanup. The route's own 15 tests and the 103-test focused plugin-health set are green.
 
 ## 8. Integration steps for w428 (`app.js`; NOT applied in SW-432)
 

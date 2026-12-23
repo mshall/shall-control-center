@@ -14,10 +14,11 @@
 // body is compared against a direct buildPluginHealthBundle +
 // buildPluginHealthWireResponse call to prove the default adapter ran.
 //
-// Two validation observations are asserted as CURRENT behaviour (green suite,
-// documented findings, no source changed): resolver-supplied workspaceId is
-// echoed without wire scrubbing (F1), and the route workstream doc reports
-// 14 tests while the base route test file contains 15 (F2, docs only).
+// Two validation observations were recorded against base ebee5aab: F1
+// (resolver-supplied workspaceId and injected-bundle report.asOf bypassed wire
+// scrubbing) and F2 (the route doc reported 14 tests while the route test file
+// contains 15). Both are fixed; the F1 probe below now asserts the scrubbed
+// behaviour (SW-464).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,6 +46,7 @@ import {
   buildPluginHealthWireResponse,
   createPluginHealthRouteHandler,
   registerPluginHealthRoute,
+  scrubWireText,
 } from '../src/pluginHealthRoute.js';
 
 // ---------------------------------------------------------------------------
@@ -1334,13 +1336,11 @@ test('no fetch: zero network calls under a counting fetch stub; route source has
 });
 
 // ---------------------------------------------------------------------------
-// 12. Validation observation F1 (LOW, current behaviour; no source edited)
+// 12. Validation observation F1 (LOW, fixed by SW-464 — probes assert scrubbed)
 // ---------------------------------------------------------------------------
 
-test('F1 (LOW, current behaviour): resolver-supplied workspaceId and injected-bundle report.asOf are echoed without wire scrubbing', async () => {
-  // F1a: scope.workspaceId is copied to the payload without scrubWireText.
-  // The resolver is trusted server code, but the doc claim "every string is
-  // recursively path-stripped and credential-redacted" does not cover this field.
+test('F1 (LOW, fixed): resolver-supplied workspaceId and injected-bundle report.asOf are wire-scrubbed', async () => {
+  // F1a: scope.workspaceId now passes scrubWireText before reaching the wire.
   {
     const hostileWorkspaceId = `ws_${SYNTHETIC_TOKEN} ${SYNTHETIC_PATH}`;
     const harness = makeHarness({
@@ -1350,15 +1350,21 @@ test('F1 (LOW, current behaviour): resolver-supplied workspaceId and injected-bu
     assert.equal(res.status, 200);
     expectNoStore(res);
     const body = await res.json();
-    // Current (finding) behaviour: the value is echoed verbatim.
-    assert.equal(body.scope.workspaceId, hostileWorkspaceId);
-    assert.ok(JSON.stringify(body).includes(SYNTHETIC_TOKEN));
-    assert.ok(JSON.stringify(body).includes(SYNTHETIC_PATH));
+    const text = JSON.stringify(body);
+    assert.equal(text.includes(SYNTHETIC_TOKEN), false);
+    assert.equal(text.includes(SYNTHETIC_PATH), false);
+    assert.equal(text.includes('ghp_'), false);
+    assert.equal(text.includes('/Users/w453-synthetic'), false);
+    // Fixed behaviour: the value is scrubbed, not echoed verbatim.
+    assert.notEqual(body.scope.workspaceId, hostileWorkspaceId);
+    assert.equal(body.scope.workspaceId, scrubWireText(hostileWorkspaceId));
+    assert.match(body.scope.workspaceId, /\[redacted\]/);
+    assert.match(body.scope.workspaceId, /\[path redacted\]/);
+    assert.equal(body.report.rows.length, 40);
   }
 
-  // F1b: report.asOf is copied to the top-level asOf before scrubbing. The real
-  // adapter always emits an ISO instant, so this only shows with an injected
-  // (test-only) buildBundle that violates the adapter contract.
+  // F1b: the top-level asOf now passes scrubWireText too; the nested
+  // report.asOf is deep-scrubbed and the two agree.
   {
     const realBundle = buildPluginHealthBundle(baseSources(), { now: NOW_MS });
     const forgedAsOf = `/Users/w453-synthetic/as-of ${SYNTHETIC_TOKEN}`;
@@ -1370,11 +1376,17 @@ test('F1 (LOW, current behaviour): resolver-supplied workspaceId and injected-bu
     });
     const res = await harness.request();
     assert.equal(res.status, 200);
+    expectNoStore(res);
     const body = await res.json();
-    assert.equal(body.asOf, forgedAsOf, 'current behaviour: top-level asOf is not scrubbed');
-    assert.ok(JSON.stringify(body).includes(SYNTHETIC_TOKEN));
-    // The nested report.asOf IS scrubbed through scrubWireValue.
-    assert.equal(body.report.asOf.includes(SYNTHETIC_TOKEN), false);
-    assert.match(body.report.asOf, /\[path redacted\]/);
+    const text = JSON.stringify(body);
+    assert.equal(text.includes(SYNTHETIC_TOKEN), false);
+    assert.equal(text.includes('/Users/w453-synthetic'), false);
+    // Fixed behaviour: the top-level value is scrubbed, not echoed verbatim.
+    assert.notEqual(body.asOf, forgedAsOf);
+    assert.equal(body.asOf, scrubWireText(forgedAsOf));
+    assert.equal(body.report.asOf, body.asOf);
+    assert.match(body.asOf, /\[path redacted\]/);
+    assert.match(body.asOf, /\[redacted\]/);
+    assert.equal(body.report.rows.length, 40);
   }
 });
