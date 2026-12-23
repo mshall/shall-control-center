@@ -1,5 +1,7 @@
 # V7.1 H08 — SW-507 validation pin refresh after w499 + w504 + SW-500-F1 wording fix
 
+> **Superseded for current pins (2026-12-23):** SW-522 / H08 / R05 re-pinned `v3-client.js` to `fd841b17…` (w515) and the help source to v1.4.0 `b86a0bc1…` (w516), and flipped the validation `newUiHelpContent` evidence to the positive state; see `v7-help-h08-validation-pins-final.md`. This file remains the historical SW-507 record — its hashes were the current actual values at `112b62b9`.
+>
 > **Status:** FIXTURE_TESTED / VALIDATION-ONLY PIN REFRESH — w500 validation **10/10** (incl. opt-in live Chromium wrapper at final main `112b62b9`), focused help **81 tests · 70 pass · 0 fail · 11 skipped**, combined **91 · 79 pass · 0 fail · 12 skipped**; all 7 recorded input hashes equal the current actual files; **SW-500-F1 FIXED_BY_SW-507**; **no product source or help-content edit**; **H08 gate RED unchanged**; **NO GO**
 >
 > **Task:** SW-507 / H08 / R05 · **Timeline:** tree `tree-5b69afa374319480` · **Worker:** `w507-h08-validation-pins`
