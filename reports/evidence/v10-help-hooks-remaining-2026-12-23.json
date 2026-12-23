@@ -1,0 +1,559 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-help-hooks-remaining-2026-12-23",
+  "kind": "v10-help-hooks-remaining",
+  "workstream": "V10 H04/H08 remaining rendered-control help hooks after SW-338 + w343 Help Center a11y fixes (SW-351)",
+  "task": "SW-351 / H04 / H08",
+  "worker": "w351-help-hooks2",
+  "branch": "swarm/v10-h08-help-hooks-remaining",
+  "baseCommit": "2a96656",
+  "worktree": ".worktrees/worker-351-help-hooks2",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-351",
+      "H04",
+      "H08"
+    ]
+  },
+  "startedAt": "2026-12-23T00:46:10.765Z",
+  "finishedAt": "2026-12-23T00:46:30.583Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_HELP_HOOKS_REMAINING_LIVE=1",
+  "command": "SHALL_V10_HELP_HOOKS_REMAINING_LIVE=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_HOOKS_REMAINING_EVIDENCE=reports/evidence/v10-help-hooks-remaining-2026-12-23.json SHALL_V10_HELP_HOOKS_REMAINING_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-help-hooks-remaining.test.js",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "colorScheme": "light"
+  },
+  "runtime": {
+    "port": 63556,
+    "db": "temp SQLite file (real migrations)",
+    "dataDirIsTemp": true,
+    "schedulerStarted": false,
+    "auth": "gated loopback test IdP only; real Google never contacted"
+  },
+  "fixture": {
+    "syntheticOnly": true,
+    "projectId": "prj_w351_synthetic_help_hooks_remaining",
+    "projectName": "W351 Synthetic Remaining Hooks Project",
+    "goalId": "goal_90ef3abccc0c24190c",
+    "queuedPromptId": "pr_cda3c233"
+  },
+  "before": {
+    "source": "w338 committed inventory evidence (SW-338)",
+    "totalControls": 915,
+    "withHelpHook": 689,
+    "missingHelpHooks": 226,
+    "helpHookCoveragePercent": 75.3,
+    "surfacesWithAnyHelpHook": 59,
+    "questionMarkTriggerCount": 88
+  },
+  "after": {
+    "evidenceFile": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "counts": {
+      "totalControls": 924,
+      "withHelpHook": 887,
+      "missingHelpHooks": 37,
+      "helpHookCoveragePercent": 96,
+      "helpHookKinds": {
+        "dataHelpId": 887,
+        "ariaDescribedByToHelp": 0
+      },
+      "surfacesWithControls": 73,
+      "surfacesWithAnyHelpHook": 69,
+      "surfacesAllMissing": [
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:canonical-registry"
+      ],
+      "missingHelpHookSurfaceIds": [
+        "sidebar",
+        "shell:header",
+        "settings:nav",
+        "settings:account",
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:canonical-index",
+        "settings:canonical-registry",
+        "dialog:account-menu"
+      ],
+      "consequential": 153,
+      "disabled": 19,
+      "ok": false,
+      "status": "RED"
+    },
+    "questionMarkTriggerCount": 97,
+    "finishedAt": "2026-12-23T00:40:37.892Z",
+    "worker": "w351-help-hooks2 (re-run of w338 inventory)"
+  },
+  "rendered": {
+    "brand": "ui.home.briefing",
+    "outbox": "ui.chat.outbox",
+    "projectRow": "surface.workspace",
+    "convRow": "chat.send",
+    "convMenu": "chat.send",
+    "quickSearch": "chat.send",
+    "workToggle": "ui.surface.goals",
+    "projectsToggle": "surface.workspace",
+    "recentsToggle": "chat.send",
+    "toolsToggle": "surface.settings.plugins",
+    "accountBtn": "ui.account.sessions",
+    "accountGear": "ui.account.sessions",
+    "agentSelect": "ui.surface.agents",
+    "helpQCount": 7,
+    "helpQMin": 24,
+    "helpQBelow24": 0
+  },
+  "a11y": {
+    "home": {
+      "outline": {
+        "issues": [],
+        "levels": [
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "texts": [
+          "H1:Help Center",
+          "H2:Data and recovery",
+          "H2:Launch and lifecycle",
+          "H2:Models, privacy and cost",
+          "H2:Plugins and remote access",
+          "H2:Queue, Steer and Goals",
+          "H2:Safety and boundaries",
+          "H2:Troubleshooting"
+        ]
+      },
+      "dialogH1": 1,
+      "chips": [
+        {
+          "text": "Unreviewed baseline",
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(238, 232, 221)",
+          "ratio": 5.13
+        },
+        {
+          "text": "18 critical articles pending review",
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(238, 232, 221)",
+          "ratio": 5.13
+        },
+        {
+          "text": "Coverage red",
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(238, 232, 221)",
+          "ratio": 5.13
+        },
+        {
+          "text": "Not offline-packaged",
+          "color": "rgb(154, 74, 12)",
+          "background": "rgb(238, 232, 221)",
+          "ratio": 5.13
+        }
+      ],
+      "skipInert": true,
+      "skipHasInertAttr": true,
+      "focusablesOutsideCount": 0,
+      "resultTitleHeights": [],
+      "homeHelpQInside": 0
+    },
+    "search": {
+      "issues": [],
+      "heights": [
+        25.7,
+        25.7,
+        25.7,
+        25.7,
+        25.7,
+        25.7,
+        25.7,
+        25.7
+      ],
+      "widths": [
+        224.1,
+        271.1,
+        279.5,
+        476.5,
+        454.2,
+        361.1,
+        506.7,
+        514.9
+      ],
+      "count": 8
+    },
+    "article": {
+      "issues": [],
+      "levels": [
+        1,
+        2,
+        3,
+        3,
+        3,
+        3
+      ],
+      "outline": [
+        "H1:Help Center",
+        "H2:Backup, verify and resto",
+        "H3:Create and verify a back",
+        "H3:Restore: stages, live pr",
+        "H3:Honest limits",
+        "H3:Recover from a failed re"
+      ]
+    },
+    "accountHooks": {
+      "reauth": "ui.account.sessions",
+      "sessions": "ui.account.sessions",
+      "lock": "ui.account.sessions",
+      "signOutHere": "ui.account.sessions",
+      "signOutAll": "ui.account.sessions",
+      "autoLock": "ui.account.sessions",
+      "migrationStatus": "diagnostics.check",
+      "lockTrigger": true,
+      "signOutHereTrigger": true,
+      "signOutAllTrigger": true,
+      "autoLockTrigger": true,
+      "triggers": 4
+    },
+    "updateHooks": {
+      "channels": [
+        {
+          "helpId": "ui.updates.unavailable",
+          "disabled": true
+        },
+        {
+          "helpId": "ui.updates.unavailable",
+          "disabled": true
+        },
+        {
+          "helpId": "ui.updates.unavailable",
+          "disabled": true
+        }
+      ],
+      "check": {
+        "helpId": "ui.updates.unavailable",
+        "disabled": true
+      },
+      "refresh": "diagnostics.check",
+      "triggers": 4,
+      "triggerAfterCheck": true
+    },
+    "findings": [
+      {
+        "id": "V10-H04-A11Y-001",
+        "severity": "medium",
+        "status": "fixed-verified-here",
+        "note": ".help-q now 24x24 and .help-result-title min-height:24px + padding-block:2px; live measurements in rendered.helpQMin and a11y.search.heights."
+      },
+      {
+        "id": "V10-H04-A11Y-002",
+        "severity": "low",
+        "status": "fixed-verified-here",
+        "note": "a.skip-link and #v3-toast are included in helpSetBackgroundInert(true/false); live skipInert and focusablesOutsideCount checks."
+      },
+      {
+        "id": "V10-H04-A11Y-003",
+        "severity": "low",
+        "status": "fixed-verified-here",
+        "note": "Help dialog title is h1; home group / contextual / error headings are h2 (article stays h2 -> h3); live outline checks in a11y.home/search/article."
+      },
+      {
+        "id": "V10-H04-A11Y-004",
+        "severity": "medium",
+        "status": "fixed-verified-here",
+        "note": ".help-honesty-chip.warn background is solid var(--surface-2) instead of the 10% orange tint; computed contrast measured in a11y.home.chips."
+      },
+      {
+        "id": "V10-H04-A11Y-005",
+        "severity": "medium",
+        "status": "fixed-verified-here",
+        "note": "closeHelpCenter re-creates missing openers + re-applies hooks then re-resolves by id / data-help-trigger+queue-row / data-help-open after a 2.8s poll: focusReturn checks."
+      },
+      {
+        "id": "V10-H04-A11Y-006",
+        "severity": "medium",
+        "status": "fixed-verified-here",
+        "note": "syncHelpHooks selects queue.send-now.disabled when the hooked control is disabled and retunes the single sibling ?; disabledContextual checks."
+      }
+    ]
+  },
+  "disabledContextual": {
+    "before": {
+      "buttonHelpId": "queue.send-now.disabled",
+      "triggerHelpId": "queue.send-now.disabled",
+      "triggerLabel": "Help: Send now is disabled",
+      "triggerEnabled": true,
+      "enabledTriggerStillPresent": false
+    },
+    "context": {
+      "id": "queue.send-now.disabled",
+      "title": "Send now is disabled",
+      "answer": "Send now is disabled for this item, so pressing it would do nothing. It is only available for a queued item whose lane can accept it.",
+      "boundary": "Help only — nothing was run, sent, approved or changed."
+    }
+  },
+  "focusReturn": {
+    "navAfterPoll": {
+      "navExists": true,
+      "helpOpen": true
+    },
+    "navFocus": {
+      "id": "v3-help-open-nav",
+      "open": "sidebar",
+      "tag": "BUTTON"
+    },
+    "queueFocus": {
+      "trigger": "queue.send-now",
+      "row": "pr_cda3c233",
+      "activeId": null,
+      "activeTag": "BUTTON",
+      "activeClass": "help-q",
+      "triggerExists": true,
+      "queueRowExists": true
+    }
+  },
+  "checks": [
+    {
+      "name": "newSidebarHooksRender",
+      "ok": true,
+      "detail": "{\"brand\":\"ui.home.briefing\",\"outbox\":\"ui.chat.outbox\",\"projectRow\":\"surface.workspace\",\"convRow\":\"chat.send\",\"convMenu\":\"chat.send\",\"quickSearch\":\"chat.send\",\"workToggle\":\"ui.surface.goals\",\"projectsToggle\":\"surface.workspace\",\"recentsToggle\":\"chat.send\",\"toolsToggle\":\"surface.settings.plugins\",\"accountBtn\":\"ui.account.sessions\",\"accountGear\":\"ui.account.sessions\",\"agentSelect\":\"ui.surface.agents\",\"helpQCount\":7,\"helpQMin\":24,\"helpQBelow24\":0}"
+    },
+    {
+      "name": "newSidebarToggleAndMenuHooksRender",
+      "ok": true,
+      "detail": "{\"brand\":\"ui.home.briefing\",\"outbox\":\"ui.chat.outbox\",\"projectRow\":\"surface.workspace\",\"convRow\":\"chat.send\",\"convMenu\":\"chat.send\",\"quickSearch\":\"chat.send\",\"workToggle\":\"ui.surface.goals\",\"projectsToggle\":\"surface.workspace\",\"recentsToggle\":\"chat.send\",\"toolsToggle\":\"surface.settings.plugins\",\"accountBtn\":\"ui.account.sessions\",\"accountGear\":\"ui.account.sessions\",\"agentSelect\":\"ui.surface.agents\",\"helpQCount\":7,\"helpQMin\":24,\"helpQBelow24\":0}"
+    },
+    {
+      "name": "newAccountAndAgentHooksRender",
+      "ok": true,
+      "detail": "{\"brand\":\"ui.home.briefing\",\"outbox\":\"ui.chat.outbox\",\"projectRow\":\"surface.workspace\",\"convRow\":\"chat.send\",\"convMenu\":\"chat.send\",\"quickSearch\":\"chat.send\",\"workToggle\":\"ui.surface.goals\",\"projectsToggle\":\"surface.workspace\",\"recentsToggle\":\"chat.send\",\"toolsToggle\":\"surface.settings.plugins\",\"accountBtn\":\"ui.account.sessions\",\"accountGear\":\"ui.account.sessions\",\"agentSelect\":\"ui.surface.agents\",\"helpQCount\":7,\"helpQMin\":24,\"helpQBelow24\":0}"
+    },
+    {
+      "name": "renderedHelpQAllAtLeast24px",
+      "ok": true,
+      "detail": "{\"count\":7,\"min\":24,\"below\":0}"
+    },
+    {
+      "name": "navOpenerFocusReturnedAfterPoll",
+      "ok": true,
+      "detail": "{\"navAfterPoll\":{\"navExists\":true,\"helpOpen\":true},\"navFocus\":{\"id\":\"v3-help-open-nav\",\"open\":\"sidebar\",\"tag\":\"BUTTON\"}}"
+    },
+    {
+      "name": "queueSendNowTriggerFocusReturnedAfterPoll",
+      "ok": true,
+      "detail": "{\"trigger\":\"queue.send-now\",\"row\":\"pr_cda3c233\",\"activeId\":null,\"activeTag\":\"BUTTON\",\"activeClass\":\"help-q\",\"triggerExists\":true,\"queueRowExists\":true}"
+    },
+    {
+      "name": "disabledSendNowUsesDisabledContextEntry",
+      "ok": true,
+      "detail": "{\"disabledBefore\":{\"buttonHelpId\":\"queue.send-now.disabled\",\"triggerHelpId\":\"queue.send-now.disabled\",\"triggerLabel\":\"Help: Send now is disabled\",\"triggerEnabled\":true,\"enabledTriggerStillPresent\":false},\"disabledCtx\":{\"id\":\"queue.send-now.disabled\",\"title\":\"Send now is disabled\"}}"
+    },
+    {
+      "name": "disabledTriggerDoesNotLeaveEnabledTrigger",
+      "ok": true,
+      "detail": "{\"buttonHelpId\":\"queue.send-now.disabled\",\"triggerHelpId\":\"queue.send-now.disabled\",\"triggerLabel\":\"Help: Send now is disabled\",\"triggerEnabled\":true,\"enabledTriggerStillPresent\":false}"
+    },
+    {
+      "name": "disabledHelpDidNotChangeTheRunningPrompt",
+      "ok": true,
+      "detail": "running"
+    },
+    {
+      "name": "disabledTriggerFocusReturnedAfterPoll",
+      "ok": true,
+      "detail": "{\"trigger\":\"queue.send-now.disabled\"}"
+    },
+    {
+      "name": "helpHomeOutlineStartsAtH1NoSkips",
+      "ok": true,
+      "detail": "{\"issues\":[],\"levels\":[1,2,2,2,2,2,2,2],\"texts\":[\"H1:Help Center\",\"H2:Data and recovery\",\"H2:Launch and lifecycle\",\"H2:Models, privacy and cost\",\"H2:Plugins and remote access\",\"H2:Queue, Steer and Goals\",\"H2:Safety and boundaries\",\"H2:Troubleshooting\"]}"
+    },
+    {
+      "name": "lightHonestyChipContrastAtLeast4_5",
+      "ok": true,
+      "detail": "[{\"text\":\"Unreviewed baseline\",\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(238, 232, 221)\",\"ratio\":5.13},{\"text\":\"18 critical articles pending review\",\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(238, 232, 221)\",\"ratio\":5.13},{\"text\":\"Coverage red\",\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(238, 232, 221)\",\"ratio\":5.13},{\"text\":\"Not offline-packaged\",\"color\":\"rgb(154, 74, 12)\",\"background\":\"rgb(238, 232, 221)\",\"ratio\":5.13}]"
+    },
+    {
+      "name": "skipLinkAndToastInertWhileHelpOpen",
+      "ok": true,
+      "detail": "{\"skipInert\":true,\"focusablesOutside\":0}"
+    },
+    {
+      "name": "helpResultTitleTargetsAtLeast24px",
+      "ok": true,
+      "detail": "{\"count\":8,\"heights\":[25.7,25.7,25.7,25.7,25.7,25.7,25.7,25.7]}"
+    },
+    {
+      "name": "helpSearchOutlineStartsAtH1",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "helpArticleOutlineStartsAtH1NoSkips",
+      "ok": true,
+      "detail": "{\"issues\":[],\"levels\":[1,2,3,3,3,3],\"outline\":[\"H1:Help Center\",\"H2:Backup, verify and resto\",\"H3:Create and verify a back\",\"H3:Restore: stages, live pr\",\"H3:Honest limits\",\"H3:Recover from a failed re\"]}"
+    },
+    {
+      "name": "skipLinkInertReleasedOnClose",
+      "ok": true,
+      "detail": "{\"inert\":false,\"attr\":false}"
+    },
+    {
+      "name": "accountSessionHooksAndConsequentialTriggers",
+      "ok": true,
+      "detail": "{\"reauth\":\"ui.account.sessions\",\"sessions\":\"ui.account.sessions\",\"lock\":\"ui.account.sessions\",\"signOutHere\":\"ui.account.sessions\",\"signOutAll\":\"ui.account.sessions\",\"autoLock\":\"ui.account.sessions\",\"migrationStatus\":\"diagnostics.check\",\"lockTrigger\":true,\"signOutHereTrigger\":true,\"signOutAllTrigger\":true,\"autoLockTrigger\":true,\"triggers\":4}"
+    },
+    {
+      "name": "signOutEverywhereHelpIsContextualAndDidNotSignOut",
+      "ok": true,
+      "detail": "{\"id\":\"ui.account.sessions\",\"title\":\"Account, sessions and sign-out\",\"accountStillVisible\":true,\"path\":\"/v3\"}"
+    },
+    {
+      "name": "signOutHelpFocusReturnsToItsTrigger",
+      "ok": true,
+      "detail": "{\"trigger\":\"ui.account.sessions\",\"action\":\"sign-out-all\",\"isHelpQ\":true}"
+    },
+    {
+      "name": "signOutHelpDidNotChangeTheSession",
+      "ok": true,
+      "detail": "session cookie unchanged after ? click"
+    },
+    {
+      "name": "disabledUpdateControlsMappedWithContextualTrigger",
+      "ok": true,
+      "detail": "{\"channels\":[{\"helpId\":\"ui.updates.unavailable\",\"disabled\":true},{\"helpId\":\"ui.updates.unavailable\",\"disabled\":true},{\"helpId\":\"ui.updates.unavailable\",\"disabled\":true}],\"check\":{\"helpId\":\"ui.updates.unavailable\",\"disabled\":true},\"refresh\":\"diagnostics.check\",\"triggers\":4,\"triggerAfterCheck\":true}"
+    },
+    {
+      "name": "disabledUpdateHelpExplainsUnavailable",
+      "ok": true,
+      "detail": "{\"id\":\"ui.updates.unavailable\",\"title\":\"Update controls are unavailable here\"}"
+    },
+    {
+      "name": "pluginDiscoverRoutineControlsHooked",
+      "ok": true,
+      "detail": "{\"favorites\":40,\"favoritesHooked\":true,\"search\":\"surface.settings.plugins\",\"view\":true,\"layout\":true,\"groups\":9}"
+    },
+    {
+      "name": "pluginHealthRoutineControlsHooked",
+      "ok": true,
+      "detail": "{\"states\":10,\"allHooked\":true,\"search\":\"diagnostics.check\",\"category\":\"diagnostics.check\",\"sort\":\"diagnostics.check\"}"
+    },
+    {
+      "name": "mobile390NoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"viewport\":390,\"scrollWidth\":390,\"qCount\":1,\"qBelow24\":0}"
+    },
+    {
+      "name": "mobileHelpQAllAtLeast24",
+      "ok": true,
+      "detail": "{\"viewport\":390,\"scrollWidth\":390,\"qCount\":1,\"qBelow24\":0}"
+    },
+    {
+      "name": "mobile390HelpDialogFits",
+      "ok": true,
+      "detail": "{\"vw\":390,\"dialogW\":390,\"overflow\":false,\"articles\":23}"
+    },
+    {
+      "name": "fixtureGoalStillActivePromptStillQueued",
+      "ok": true,
+      "detail": "{\"goalFinal\":\"active\",\"promptFinal\":\"queued\"}"
+    },
+    {
+      "name": "helpInteractionsIssuedNoMutatingRequest",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "zeroPageErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "onlyExpectedHttpErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "afterInventoryHookCountAtLeast850",
+      "ok": true,
+      "detail": "{\"totalControls\":924,\"withHelpHook\":887,\"missingHelpHooks\":37,\"helpHookCoveragePercent\":96,\"helpHookKinds\":{\"dataHelpId\":887,\"ariaDescribedByToHelp\":0},\"surfacesWithControls\":73,\"surfacesWithAnyHelpHook\":69,\"surfacesAllMissing\":[\"settings:experience-mode\",\"settings:appearance\",\"settings:themes\",\"settings:canonical-registry\"],\"missingHelpHookSurfaceIds\":[\"sidebar\",\"shell:header\",\"settings:nav\",\"settings:account\",\"settings:experience-mode\",\"settings:appearance\",\"settings:themes\",\"settings:canonical-index\",\"settings:canonical-registry\",\"dialog:account-menu\"],\"consequential\":153,\"disabled\":19,\"ok\":false,\"status\":\"RED\"}"
+    },
+    {
+      "name": "afterInventoryCoverageAtLeast95Percent",
+      "ok": true,
+      "detail": "{\"pct\":96}"
+    },
+    {
+      "name": "afterInventoryOnly37Remaining",
+      "ok": true,
+      "detail": "{\"totalControls\":924,\"withHelpHook\":887,\"missingHelpHooks\":37,\"helpHookCoveragePercent\":96,\"helpHookKinds\":{\"dataHelpId\":887,\"ariaDescribedByToHelp\":0},\"surfacesWithControls\":73,\"surfacesWithAnyHelpHook\":69,\"surfacesAllMissing\":[\"settings:experience-mode\",\"settings:appearance\",\"settings:themes\",\"settings:canonical-registry\"],\"missingHelpHookSurfaceIds\":[\"sidebar\",\"shell:header\",\"settings:nav\",\"settings:account\",\"settings:experience-mode\",\"settings:appearance\",\"settings:themes\",\"settings:canonical-index\",\"settings:canonical-registry\",\"dialog:account-menu\"],\"consequential\":153,\"disabled\":19,\"ok\":false,\"status\":\"RED\"}"
+    },
+    {
+      "name": "afterInventoryTriggerCountAtLeast96",
+      "ok": true,
+      "detail": "{\"triggers\":97,\"note\":\"88 base + 9 new (4 account settings, 1 sessions dialog, 4 update center); ±1 from fixture plugin state (Git blocked vs retry)\"}"
+    }
+  ],
+  "diagnostics": {
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "pageErrors": [],
+    "httpErrors": [
+      "503 GET /api/v1/updates/status"
+    ],
+    "consoleWarnings": []
+  },
+  "screenshots": [
+    {
+      "slug": "01-chat-remaining-hooks",
+      "filename": "v10-help-hooks-remaining-01-chat-remaining-hooks.png"
+    },
+    {
+      "slug": "03-disabled-send-now-help",
+      "filename": "v10-help-hooks-remaining-03-disabled-send-now-help.png"
+    },
+    {
+      "slug": "04-help-a11y-outline-contrast",
+      "filename": "v10-help-hooks-remaining-04-help-a11y-outline-contrast.png"
+    },
+    {
+      "slug": "02-settings-account-hooks",
+      "filename": "v10-help-hooks-remaining-02-settings-account-hooks.png"
+    },
+    {
+      "slug": "05-mobile-help",
+      "filename": "v10-help-hooks-remaining-05-mobile-help.png"
+    }
+  ],
+  "limits": [
+    "Headless Chromium only, one synthetic fixture (one project, one active goal, one queued prompt, scheduler off). Other data sets may render different controls.",
+    "before = committed SW-338 inventory evidence (689/915, 226 missing, 88 ?); after = the re-run opt-in w303 inventory evidence at reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json (887/924, 37 missing, 97 ?; 886/923/96 in the other run). The ±1 is the fixture plugin health state (Git blocked vs retry); 9 new ? = 4 account settings + 1 sessions dialog + 4 update center.",
+    "37 routine low-risk controls remain unhooked (appearance/theme/language/experience-mode/search/palette/collapse plus the canonical registry summary and migration rollback): no honest help-source anchor exists for those capabilities. The overall H08 gate stays RED.",
+    "The w343 independent Help Center a11y audit lives on its own branch and was not run from this branch; its six findings are fixed in product code and covered by this test, but the independent audit must be re-run after merge to re-issue its verdict.",
+    "w343 node-identity opener checks may compare against a detached old node; our fix re-resolves the live equivalent by stable identity (the finding remedy), so the audit assertion should compare stable identity after the merge.",
+    "DOM-based checks are not a physical screen-reader, WKWebView or native macOS F1 tooltip/F1 menu proof; the WCAG 2.5.8 spacing exception was not evaluated.",
+    "No real project/user/model data is used; loopback IdP only; no external network.",
+    "Incidental expected 503s: /api/v1/updates/status from the temp profile."
+  ],
+  "tests": {
+    "file": "apps/local-runtime/test/v10-help-hooks-remaining.test.js",
+    "optIn": true,
+    "defaultRun": "always-on static/VM tests run; live Chromium is skipped unless SHALL_V10_HELP_HOOKS_REMAINING_LIVE=1",
+    "thisRun": "live Chromium remaining hooks + w343 a11y fixes"
+  },
+  "checkCount": 36,
+  "failedChecks": []
+}

@@ -441,13 +441,13 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     schema: 'shall.evidence.v1',
     id: 'v10-h08-help-ui-inventory-2026-12-23',
     kind: 'v10-h08-help-ui-inventory',
-    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-338 H04/H08 expansion re-run after the in-app Help Center + contextual hooks',
-    task: 'SW-338 / H04 / H08 (re-run of SW-303 inventory)',
-    worker: 'w338-help-hooks (re-run of w303 inventory)',
-    branch: 'swarm/v10-h08-help-hooks-expansion',
-    baseCommit: 'fe27ed5',
-    worktree: '.worktrees/worker-338-help-hooks',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-338', 'H04', 'H08'] },
+    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-351 H04/H08 remaining-hooks re-run after the w338 expansion',
+    task: 'SW-351 / H04 / H08 (re-run of SW-338 inventory)',
+    worker: 'w351-help-hooks2 (re-run of w338 inventory)',
+    branch: 'swarm/v10-h08-help-hooks-remaining',
+    baseCommit: '2a96656',
+    worktree: '.worktrees/worker-351-help-hooks2',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-351', 'H04', 'H08'] },
     startedAt,
     finishedAt: null,
     ok: false,
@@ -1130,17 +1130,19 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     // main surfaces and a contextual "?" only where the source entry is
     // consequential. The overall gate stays RED because routine/low-risk
     // controls remain intentionally unmapped.
-    assert.ok(coverage.withHelpHook >= 250, `SW-338 expansion: at least 250 rendered controls carry a real help hook (got ${coverage.withHelpHook}/${coverage.totalControls})`);
-    assert.ok(coverage.helpHookCoveragePercent >= 50, `SW-338 expansion: hook coverage is substantial (got ${coverage.helpHookCoveragePercent}%)`);
-    assert.ok(coverage.surfacesWithAnyHelpHook >= 30, `SW-338 expansion: at least 30 rendered surfaces have help hooks (got ${coverage.surfacesWithAnyHelpHook})`);
+    assert.ok(coverage.withHelpHook >= 850, `SW-351 remaining-hooks: at least 850 rendered controls carry a real help hook (got ${coverage.withHelpHook}/${coverage.totalControls})`);
+    assert.ok(coverage.helpHookCoveragePercent >= 90, `SW-351 remaining-hooks: hook coverage is at least 90% (got ${coverage.helpHookCoveragePercent}%)`);
+    assert.ok(coverage.surfacesWithAnyHelpHook >= 60, `SW-351 remaining-hooks: at least 60 rendered surfaces have help hooks (got ${coverage.surfacesWithAnyHelpHook})`);
     assert.ok(coverage.missingHelpHooks > 0 && coverage.status === 'RED', 'routine/low-risk controls stay intentionally unmapped — still not full coverage');
     for (const requiredHelpId of [
       'chat.send', 'chat.attach', 'ui.surface.backlog', 'goal.verify', 'goals.pause',
       'surface.settings.plugins', 'settings.plugins.grant', 'diagnostics.check',
       'schedules.create', 'artifact.share', 'settings.models.routing', 'ui.model.install',
       'ui.mission.overview', 'ui.diagnostics.repairs',
+      'ui.home.briefing', 'ui.account.sessions', 'ui.chat.outbox', 'ui.surface.game',
+      'ui.settings.language', 'ui.updates.unavailable', 'model.discover', 'settings.permissions.mode',
     ]) {
-      assert.ok(dataHelpIdMatches.some((item) => item.helpId === requiredHelpId), `SW-338 expansion: rendered hook for ${requiredHelpId}`);
+      assert.ok(dataHelpIdMatches.some((item) => item.helpId === requiredHelpId), `SW-351 remaining-hooks: rendered hook for ${requiredHelpId}`);
     }
     // Per-action, not container-level: every rendered per-row plugin action that
     // is not a filter carries its own data-help-id on the button itself.
