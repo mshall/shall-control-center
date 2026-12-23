@@ -15823,6 +15823,35 @@ const V7_PH_CLASSIFICATIONS = Object.freeze(['blocker', 'unknown', 'warning']);
 function v7PhIsCount(value) { return Number.isInteger(value) && value >= 0; }
 function v7PhIsStrings(value) { return Array.isArray(value) && value.every((entry) => typeof entry === 'string'); }
 function v7PhIsIso(value) { return typeof value === 'string' && value.length > 0 && Number.isFinite(Date.parse(value)); }
+const V7_PH_FRESHNESS_EVIDENCE_FIELDS = Object.freeze(['category', 'id', 'observedAt', 'ageHours', 'reason']);
+const V7_PH_FRESHNESS_CATEGORIES = Object.freeze(['ci', 'checks', 'dependencies', 'coverage', 'security', 'delivery']);
+// Shape-only validation for one freshness audit entry. The evaluator emits
+// exactly these five fields: category/id identify the observation, observedAt
+// and ageHours carry the timestamp shape of its bucket (undated/future have no
+// age), and reason ties the entry to the bucket that lists it. A primitive,
+// an empty object, an extra/missing field or a category/reason mismatch is
+// refused so the view never paints an arbitrary value.
+function v7PhFreshnessEvidenceOk(entry, bucket) {
+  if (!v7IsRecord(entry)) return false;
+  const keys = Object.keys(entry);
+  if (keys.length !== V7_PH_FRESHNESS_EVIDENCE_FIELDS.length
+    || keys.some((key) => !V7_PH_FRESHNESS_EVIDENCE_FIELDS.includes(key))) return false;
+  if (!V7_PH_FRESHNESS_CATEGORIES.includes(entry.category)) return false;
+  if (typeof entry.id !== 'string' || !entry.id || entry.id.length > 160) return false;
+  if (typeof entry.reason !== 'string') return false;
+  if (bucket === 'stale') {
+    if (entry.category === 'delivery') return false;
+    if (entry.reason !== 'evidence_older_than_policy' && entry.reason !== 'caller_marked_stale') return false;
+    if (!v7PhIsIso(entry.observedAt)) return false;
+    return typeof entry.ageHours === 'number' && Number.isFinite(entry.ageHours) && entry.ageHours >= 0;
+  }
+  if (bucket === 'undated') {
+    return entry.reason === 'timestamp_missing_or_invalid'
+      && entry.observedAt === null && entry.ageHours === null;
+  }
+  return entry.reason === 'timestamp_in_future'
+    && v7PhIsIso(entry.observedAt) && entry.ageHours === null;
+}
 function v7PhClearState() {
   const ui = settingsV7Ui;
   ui.ph = null; ui.phError = null; ui.phLoadedAt = null; ui.phLoading = false; ui.phProjectId = null;
@@ -16048,6 +16077,13 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
     || !Array.isArray(freshness.staleEvidence) || !Array.isArray(freshness.undatedEvidence) || !Array.isArray(freshness.futureEvidence)
     || !v7PhIsCount(freshness.staleCount) || !v7PhIsCount(freshness.undatedCount) || !v7PhIsCount(freshness.futureCount)
     || !v7PhIsCount(freshness.freshEvidenceCount)) return bad();
+  for (const [bucket, entries] of [
+    ['stale', freshness.staleEvidence],
+    ['undated', freshness.undatedEvidence],
+    ['future', freshness.futureEvidence],
+  ]) {
+    if (entries.some((entry) => !v7PhFreshnessEvidenceOk(entry, bucket))) return bad();
+  }
   // The summary is derived from the dimension details and freshness; reject
   // a report whose summary coverage/risks/owner/CI/evidence counters disagree
   // with those underlying fields.
@@ -16079,8 +16115,9 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
     || !Array.isArray(dims.dependencies.dependencies)) return bad();
   const observedFreshness = { fresh: 0, stale: 0, undated: 0, future: 0 };
   for (const run of dims.ci.runs) {
-    if (!v7IsRecord(run) || !Object.prototype.hasOwnProperty.call(observedFreshness, run.freshness)) return bad();
-    if (run.current === true) observedFreshness[run.freshness] += 1;
+    if (!v7IsRecord(run) || typeof run.current !== 'boolean'
+      || !Object.prototype.hasOwnProperty.call(observedFreshness, run.freshness)) return bad();
+    if (run.current) observedFreshness[run.freshness] += 1;
   }
   for (const check of dims.checks.checks) {
     if (!v7IsRecord(check) || !Object.prototype.hasOwnProperty.call(observedFreshness, check.freshness)) return bad();
@@ -16090,9 +16127,35 @@ function v7PhCheckedPayload(raw, expectedProjectId) {
     if (!v7IsRecord(dependency) || !Object.prototype.hasOwnProperty.call(observedFreshness, dependency.freshness)) return bad();
     observedFreshness[dependency.freshness] += 1;
   }
-  for (const dim of [dims.coverage, dims.security]) {
-    if (dim.freshness === null || dim.freshness === undefined) continue;
+  // Coverage and security each contribute at most one optional observation.
+  // The evaluator records it (fresh/stale/undated/future) exactly when the
+  // dimension carries usable evidence and leaves it null when the evidence is
+  // missing/invalid: coverage.percent is set only with usable evidence, and a
+  // security section without evidence always produces security_evidence_missing.
+  // Tie freshness to that evidence so nulling it cannot drop a stale
+  // observation from the tally/state, and a missing dimension cannot invent a
+  // fresh one.
+  for (const [key, dim] of [['coverage', dims.coverage], ['security', dims.security]]) {
+    const hasFreshness = dim.freshness !== null && dim.freshness !== undefined;
+    const hasEvidence = key === 'coverage'
+      ? dim.percent !== null && dim.percent !== undefined
+      : !dim.reasonCodes.includes('security_evidence_missing');
+    if (hasFreshness !== hasEvidence) return bad();
+    if (!hasFreshness) {
+      if (dim.status !== 'unknown' || dim.stale !== false
+        || dim.observedAt !== null || dim.ageHours !== null) return bad();
+      if (key === 'security' && (dim.posture !== 'unknown' || dim.criticalFindings !== 0
+        || dim.highFindings !== 0 || dim.secretScan !== null)) return bad();
+      continue;
+    }
     if (!Object.prototype.hasOwnProperty.call(observedFreshness, dim.freshness)) return bad();
+    if (dim.stale !== (dim.freshness === 'stale')) return bad();
+    if (dim.freshness === 'fresh' || dim.freshness === 'stale') {
+      if (!v7PhIsIso(dim.observedAt)
+        || typeof dim.ageHours !== 'number' || !Number.isFinite(dim.ageHours) || dim.ageHours < 0) return bad();
+    } else if (dim.freshness === 'undated') {
+      if (dim.observedAt !== null || dim.ageHours !== null) return bad();
+    } else if (!v7PhIsIso(dim.observedAt) || dim.ageHours !== null) return bad();
     observedFreshness[dim.freshness] += 1;
   }
   if (freshness.freshEvidenceCount !== observedFreshness.fresh
@@ -16257,6 +16320,15 @@ function v7PhLimitationsHtml(raw) {
       <ul class="v7-compact-list" data-v7ph-limitations="1">${raw.limitations.map((entry) => `<li data-v7ph-limitation="1">${esc(entry)}</li>`).join('')}</ul>
     </section>`;
 }
+// Render one freshness issue from string-typed fields only; any other value
+// (a primitive, array, or record with non-string fields) becomes a fixed
+// placeholder instead of being coerced with String().
+function v7PhFreshnessIssueHtml(entry) {
+  if (!v7IsRecord(entry)) return '<li>unrecognized evidence entry</li>';
+  const category = typeof entry.category === 'string' && entry.category ? entry.category : 'evidence';
+  const id = typeof entry.id === 'string' && entry.id ? ` ${entry.id}` : '';
+  return `<li>${esc(`${category}${id}`)}</li>`;
+}
 function v7PhViewHtml(raw) {
   const report = raw.report;
   const summary = report.summary;
@@ -16294,7 +16366,7 @@ function v7PhViewHtml(raw) {
       <section class="v7-ph-block" aria-labelledby="v3-v7-ph-freshness-title">
         <h5 class="v7-subhead" id="v3-v7-ph-freshness-title">Evidence freshness and trend — ${esc(freshness.state)}</h5>
         <div class="muted small" data-v7ph-freshness="1">Fresh evidence observations ${v7FmtInt(freshness.freshEvidenceCount)} · stale ${v7FmtInt(freshness.staleCount)} · undated ${v7FmtInt(freshness.undatedCount)} · future-dated ${v7FmtInt(freshness.futureCount)} · trend ${esc(trend.direction)}${trend.comparable ? '' : ' (no prior snapshot supplied; not comparable)'}</div>
-        ${freshness.staleEvidence.length || freshness.undatedEvidence.length || freshness.futureEvidence.length ? `<ul class="v7-compact-list" data-v7ph-freshness-issues="1">${[...freshness.staleEvidence, ...freshness.undatedEvidence, ...freshness.futureEvidence].map((entry) => `<li>${esc(v7IsRecord(entry) ? `${String(entry.category || 'evidence')} ${String(entry.id || '')}` : String(entry))}</li>`).join('')}</ul>` : ''}
+        ${freshness.staleEvidence.length || freshness.undatedEvidence.length || freshness.futureEvidence.length ? `<ul class="v7-compact-list" data-v7ph-freshness-issues="1">${[...freshness.staleEvidence, ...freshness.undatedEvidence, ...freshness.futureEvidence].map((entry) => v7PhFreshnessIssueHtml(entry)).join('')}</ul>` : ''}
       </section>
       ${v7PhProvenanceHtml(raw)}
       ${v7PhUnknownsHtml(report, raw.provenance)}
