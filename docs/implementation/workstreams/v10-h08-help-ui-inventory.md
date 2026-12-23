@@ -32,7 +32,7 @@ This file describes the **current** H08 rendered-UI help-hook inventory produced
 | Rendered controls `disabled` | **19** |
 | **Status** | **RED** (`ok:false`) |
 
-**Gate:** RED because 38 rendered controls remain unhooked (`893 + 38 = 931`). They are listed by surface in `counts.missingHelpHookSurfaceIds` and `counts.missingBySurface`. This is a deliberate partial coverage state: no blanket container-level `data-help-id` was added to game the gate.
+**Gate:** RED because 38 rendered controls remain unhooked (`893 + 38 = 931`). They are listed by surface in `counts.missingHelpHookSurfaceIds` and counted per surface in `inventory.surfaces[].missingHelpHooks` (the `counts` object carries no derived per-surface map; the w487 audit evidence separately records `inventory.currentLiveRerun.missingBySurface`). This is a deliberate partial coverage state: no blanket container-level `data-help-id` was added to game the gate.
 
 ### Missing 38 by surface
 

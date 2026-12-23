@@ -10,10 +10,18 @@
 // the tracked evidence.
 //
 // Recorded finding (read-only, does not change any count):
-//   SW-500-F1 (Low) docs/implementation/workstreams/v10-h08-help-ui-inventory.md
-//                   references counts.missingBySurface, which the committed
+//   SW-500-F1 (Low, fixed by SW-507)
+//                   docs/implementation/workstreams/v10-h08-help-ui-inventory.md
+//                   referenced counts.missingBySurface, which the committed
 //                   H08 evidence does not contain; per-surface missing counts
 //                   exist only as inventory.surfaces[].missingHelpHooks.
+//
+// SW-507 pin refresh: w499 (low UI cleanup only) and then w504 (Project Health
+// UI status/severity honesty, W491-O1) changed v3-client.js after the
+// w487/w494 snapshot, so VALIDATION.pinnedInputs.v3ClientSha256 was re-pinned
+// to the final actual (6ca115a9...) while the w487 audit pin stays historical
+// (394c5969...). SW-500-F1's doc wording was fixed and its evidence status set
+// to FIXED_BY_SW-507. See docs/implementation/workstreams/v7-help-h08-validation-pins.md.
 //
 // Run:
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js
@@ -765,16 +773,17 @@ test('SW-500 stale pins — help tests now pin 931/893/38 or accept 930–931 / 
 // 8. Validation evidence + SW-500-F1 finding
 // ---------------------------------------------------------------------------
 
-test('SW-500 finding — doc references counts.missingBySurface absent from the H08 evidence; per-surface missing is only inventory.surfaces[].missingHelpHooks', () => {
+test('SW-500-F1 — fixed by SW-507: the inventory doc now points at inventory.surfaces[].missingHelpHooks, not the absent counts.missingBySurface', () => {
   assert.equal(Object.prototype.hasOwnProperty.call(INVENTORY.counts, 'missingBySurface'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(INVENTORY.inventory.coverage, 'missingBySurface'), false);
   assert.ok(Array.isArray(INVENTORY.counts.missingHelpHookSurfaceIds));
 
   const inventoryDoc = readFileSync(INVENTORY_DOC_PATH, 'utf8');
-  const line = inventoryDoc.split('\n').find((entry) => entry.includes('counts.missingBySurface'));
-  assert.ok(line, 'the doc still contains the SW-500-F1 field reference');
+  const line = inventoryDoc.split('\n').find((entry) => entry.includes('counts.missingHelpHookSurfaceIds'));
+  assert.ok(line, 'the doc still lists the missing-surface ids');
   assert.match(line, /counts\.missingHelpHookSurfaceIds/);
-  assert.match(line, /counts\.missingBySurface/);
+  assert.match(line, /inventory\.surfaces\[\]\.missingHelpHooks/, 'the fixed sentence names the real per-surface field');
+  assert.equal(inventoryDoc.includes('counts.missingBySurface'), false, 'the absent counts.missingBySurface reference is gone');
 
   // The values exist (derivable) on inventory.surfaces[].missingHelpHooks; the
   // w487 audit evidence separately carries a derived missingBySurface map.
@@ -790,11 +799,15 @@ test('SW-500 finding — doc references counts.missingBySurface absent from the 
   const finding = VALIDATION.findings.find((entry) => entry.id === 'SW-500-F1');
   assert.ok(finding, 'SW-500-F1 is recorded in the validation evidence');
   assert.equal(finding.severity, 'Low');
-  assert.equal(finding.status, 'OPEN');
+  assert.equal(finding.status, 'FIXED_BY_SW-507');
   assert.equal(finding.category, 'documentation-accuracy');
   assert.match(finding.title, /counts\.missingBySurface/);
   assert.match(finding.detail, /counts\.missingBySurface/);
   assert.equal(finding.impact, 'none — counts and gate status unchanged');
+  assert.equal(finding.fixedBy, 'w507-h08-validation-pins');
+  assert.equal(finding.fixTask, 'SW-507 / H08 / R05');
+  assert.match(finding.resolution, /inventory\.surfaces\[\]\.missingHelpHooks/);
+  assert.equal(finding.resolutionRef, 'docs/implementation/workstreams/v10-h08-help-ui-inventory.md:35');
 
   // Every doc/evidence claim that does exist is reproduced and the aggregate
   // numbers are unaffected: recompute the authoritative per-surface sums.
@@ -802,7 +815,7 @@ test('SW-500 finding — doc references counts.missingBySurface absent from the 
   assert.equal(INVENTORY.counts.missingHelpHooks, 38);
   assert.equal(INVENTORY.counts.status, 'RED');
 
-  // Scope guard: the finding is doc-only; no source/help edits by this audit.
+  // Scope guard: the finding fix is doc-only; no source/help edits by this task.
   assert.deepEqual(VALIDATION.scope.sourceEdits, []);
   assert.equal(VALIDATION.scope.newFilesOnly, true);
 });
@@ -854,11 +867,53 @@ test('SW-500 validation evidence — hashes, reproduced counts, static pins, liv
   assert.equal(VALIDATION.stalePins.priorHistoryRetained, true);
 
   // Pinned input hashes are recomputed here (not trusted from the JSON).
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha256(readFileSync(CLIENT_PATH)));
-  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha256(readFileSync(HELP_SOURCE_PATH)));
-  assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, sha256(readFileSync(INVENTORY_PATH)));
-  assert.equal(VALIDATION.pinnedInputs.w487AuditEvidenceSha256, sha256(readFileSync(AUDIT_PATH)));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, AUDIT.pinnedInputs.v3ClientSha256, 'v3-client hash unchanged since the w487 audit');
+  // SW-507 re-pinned all seven recorded byte pins to the current actual files.
+  const pinnedInputsByPath = [
+    ['apps/local-runtime/src/v3-client.js', 'v3ClientSha256'],
+    ['docs/help/shall-help.v1.json', 'helpSourceSha256'],
+    ['reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json', 'h08InventorySha256'],
+    ['reports/evidence/v7-help-new-ui-anchors-audit-2026-12-23.json', 'w487AuditEvidenceSha256'],
+    ['docs/implementation/workstreams/v7-help-h08-inventory-refresh.md', 'h08RefreshDocSha256'],
+    ['docs/implementation/workstreams/v10-h08-help-ui-inventory.md', 'h08InventoryDocSha256'],
+    ['docs/implementation/workstreams/v7-help-new-ui-anchors-audit.md', 'w487AuditDocSha256'],
+  ];
+  assert.deepEqual(VALIDATION.pinRefresh.inputs.map((input) => input.path), pinnedInputsByPath.map(([rel]) => rel));
+  for (const [rel, key] of pinnedInputsByPath) {
+    const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
+    assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
+    assert.equal(
+      VALIDATION.pinRefresh.inputs.find((input) => input.path === rel).sha256,
+      actual,
+      `pinRefresh.inputs sha256 equals the current actual of ${rel}`
+    );
+  }
+
+  // Cross-pin: the w487 audit evidence keeps its historical v3-client pin;
+  // w499 (low UI cleanup only) and then w504 (Project Health UI status/severity
+  // honesty, W491-O1) changed v3-client after that snapshot, so SW-507
+  // re-pinned VALIDATION to the final current actual without rewriting AUDIT.
+  assert.equal(AUDIT.pinnedInputs.v3ClientSha256, '394c596939a1ae00c516dddc2cf356363eed21fb5d7d6dc6a325119c45787244');
+  assert.notEqual(VALIDATION.pinnedInputs.v3ClientSha256, AUDIT.pinnedInputs.v3ClientSha256, 'w499 + w504 changed v3-client after the w487 audit snapshot');
+  assert.equal(VALIDATION.pinRefresh.v3Client.beforeSha256, AUDIT.pinnedInputs.v3ClientSha256);
+  assert.equal(VALIDATION.pinRefresh.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(VALIDATION.pinRefresh.v3Client.changedBy, 'w499 low UI cleanup + w504 Project Health UI status/severity honesty');
+  assert.deepEqual(VALIDATION.pinRefresh.v3Client.commits.map((entry) => entry.worker), ['w499', 'w504']);
+  assert.equal(VALIDATION.pinRefresh.v3Client.commits[0].sha256, 'dc12b5ccfe1eab34590c42709b9c4ae73d634d965e31ea2d594eb7f4ebafa912');
+  assert.equal(VALIDATION.pinRefresh.v3Client.commits[1].commit, '14cd727afd21c6913c241f3b404568e4f70b79ef');
+  assert.equal(VALIDATION.pinRefresh.v3Client.commits[1].merge, '112b62b931a20c303958bdc567c01dac8eef2189');
+  assert.equal(VALIDATION.pinRefresh.v3Client.commits[1].sha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(VALIDATION.pinRefresh.v3Client.commit, '14cd727afd21c6913c241f3b404568e4f70b79ef');
+  assert.equal(VALIDATION.pinRefresh.v3Client.merge, '112b62b931a20c303958bdc567c01dac8eef2189');
+  assert.equal(VALIDATION.pinRefresh.v3Client.bytes, 2509193);
+  assert.match(VALIDATION.pinRefresh.v3Client.summary, /payload|KPI|Project Health/i);
+  assert.match(VALIDATION.pinRefresh.v3Client.note, /No DOM controls|no hook/i);
+  assert.equal(VALIDATION.pinRefresh.countsUnchanged, true);
+  assert.equal(VALIDATION.pinRefresh.hookTableUnchanged, true);
+  assert.equal(VALIDATION.pinRefresh.sw500F1Fixed, true);
+  assert.equal(VALIDATION.headDelta.v3ClientHashStillMatchesW487Pin, false);
+  assert.deepEqual(VALIDATION.headDelta.fiveRenderedClientFilesChangedSinceInventoryBase, ['apps/local-runtime/src/v3-client.js']);
+  assert.match(VALIDATION.headDelta.v3ClientChangedBy, /w499/);
+  assert.match(VALIDATION.headDelta.v3ClientChangedBy, /w504/);
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, AUDIT.pinnedInputs.helpSourceSha256, 'help source hash unchanged since the w487 audit');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, AUDIT.pinnedInputs.committedInventorySha256, 'inventory hash equals the refreshed w487 pin');
   assert.equal(AUDIT.pinnedInputs.helpSourceReviewed, false);
@@ -898,7 +953,7 @@ const SKIP_LIVE = !LIVE_RERUN
   ? 'opt-in SW-500 live rerun: set SHALL_H08_INVENTORY_VALIDATION_LIVE=1 (uses the existing v10-h08 inventory harness; temp evidence only)'
   : false;
 
-test('SW-500 live (opt-in) — real Chromium rerun of the unmodified harness at HEAD to a TEMP evidence path reproduces 931/893/38 and never overwrites the tracked evidence', { skip: SKIP_LIVE }, () => {
+test('SW-500 live (opt-in) — real Chromium rerun of the unmodified harness at HEAD to a TEMP evidence path reproduces 931/893/38 within the documented ±1 Git-plugin fixture variance and never overwrites the tracked evidence', { skip: SKIP_LIVE }, () => {
   const before = sha256(readFileSync(INVENTORY_PATH));
   const tempDir = mkdtempSync(join(tmpdir(), 'shall-w500-h08-validation-'));
   const tempEvidence = join(tempDir, 'h08-live-evidence.json');
@@ -925,11 +980,59 @@ test('SW-500 live (opt-in) — real Chromium rerun of the unmodified harness at 
     assert.ok(existsSync(tempEvidence), 'the live harness wrote the temp evidence file');
     const live = JSON.parse(readFileSync(tempEvidence, 'utf8'));
     assert.equal(live.ok, true);
-    assert.deepEqual(live.counts, INVENTORY.counts, 'live counts equal the committed snapshot');
-    assert.deepEqual(live.inventory.surfaces, INVENTORY.inventory.surfaces, 'live per-surface summaries equal the committed snapshot');
-    assert.deepEqual(live.negativeControl, INVENTORY.negativeControl, 'live negative control equal');
-    assert.equal(live.inventory.items.length, ITEMS.length);
-    assert.equal(live.helpUi.questionMarkTriggerCount, 98);
+    // Documented ±1 Git-plugin fixture variance (w494 handoff §3 limit; w500
+    // handoff §4): the same code can report Git as "Unavailable for this
+    // connection" (disabled grant-help primary + one more grant help trigger)
+    // or as "Retry health check" (diagnostics.check help, enabled). That moves
+    // totalControls/withHelpHook/consequential/disabled/? by at most 1 in
+    // view:plugins:discover only. Missing stays 38 and every other surface and
+    // non-variable row must match the committed snapshot exactly.
+    const d = live.counts.totalControls - INVENTORY.counts.totalControls;
+    assert.ok([-1, 0, 1].includes(d), `live total ${live.counts.totalControls} is within the documented ±1 fixture variance of 931`);
+    assert.equal(live.counts.missingHelpHooks, 38, 'live missing hooks stay 38 in every fixture variant');
+    assert.equal(live.counts.withHelpHook, live.counts.totalControls - 38, 'live withHelpHook = totalControls - 38');
+    assert.equal(live.counts.helpHookCoveragePercent, Number(((live.counts.withHelpHook / live.counts.totalControls) * 100).toFixed(2)));
+    assert.equal(live.counts.surfacesWithControls, INVENTORY.counts.surfacesWithControls);
+    assert.equal(live.counts.surfacesWithAnyHelpHook, INVENTORY.counts.surfacesWithAnyHelpHook);
+    assert.deepEqual(live.counts.surfacesAllMissing, INVENTORY.counts.surfacesAllMissing);
+    assert.deepEqual(live.counts.missingHelpHookSurfaceIds, INVENTORY.counts.missingHelpHookSurfaceIds);
+    assert.equal(live.counts.consequential, INVENTORY.counts.consequential + d, 'consequential follows the same ±1 fixture row');
+    assert.equal(live.counts.disabled, INVENTORY.counts.disabled + d, 'disabled follows the same ±1 fixture row');
+    assert.equal(live.counts.ok, false);
+    assert.equal(live.counts.status, 'RED');
+
+    const isGitPluginVarianceRow = (item) => item.surfaceId === 'view:plugins:discover' && (
+      item.action === 'data-help-trigger=settings.plugins.grant'
+      || (item.action === 'data-pd-action=primary' && /(^|[^A-Za-z])Git([^A-Za-z]|$)/.test(String(item.label || '')))
+    );
+
+    const stableSurfaces = (surfaces) => surfaces.filter((surface) => surface.surfaceId !== 'view:plugins:discover');
+    assert.deepEqual(stableSurfaces(live.inventory.surfaces), stableSurfaces(INVENTORY.inventory.surfaces), 'every surface except the Git-plugin discovery surface equals the snapshot');
+    const liveDiscover = live.inventory.surfaces.find((surface) => surface.surfaceId === 'view:plugins:discover');
+    const committedDiscover = INVENTORY.inventory.surfaces.find((surface) => surface.surfaceId === 'view:plugins:discover');
+    assert.ok(liveDiscover && committedDiscover, 'view:plugins:discover exists in both snapshots');
+    for (const key of ['controlCount', 'withHelpHook', 'consequential', 'disabled']) {
+      assert.equal(liveDiscover[key], committedDiscover[key] + d, `view:plugins:discover ${key} moves by the same ±1 fixture delta`);
+    }
+    assert.equal(liveDiscover.missingHelpHooks, 0);
+
+    const liveTotal = live.counts.totalControls;
+    assert.equal(live.negativeControl.baseline.total, liveTotal);
+    assert.equal(live.negativeControl.baseline.withHelpHook, live.counts.withHelpHook);
+    assert.equal(live.negativeControl.baseline.missingHelpHooks, 38);
+    assert.equal(live.negativeControl.baseline.status, 'RED');
+    assert.equal(live.negativeControl.oneSyntheticHook.total, liveTotal);
+    assert.equal(live.negativeControl.oneSyntheticHook.withHelpHook, live.counts.withHelpHook + 1);
+    assert.equal(live.negativeControl.oneSyntheticHook.missingHelpHooks, 37);
+    assert.equal(live.negativeControl.oneSyntheticHook.status, 'RED');
+    assert.equal(live.negativeControl.allSyntheticHooks.total, liveTotal);
+    assert.equal(live.negativeControl.allSyntheticHooks.withHelpHook, liveTotal);
+    assert.equal(live.negativeControl.allSyntheticHooks.missingHelpHooks, 0);
+    assert.equal(live.negativeControl.allSyntheticHooks.status, 'GREEN');
+    assert.equal(live.negativeControl.baselineRedToGreenOnAuthorityChange, true);
+
+    assert.equal(live.inventory.items.length, liveTotal);
+    assert.equal(live.helpUi.questionMarkTriggerCount, INVENTORY.helpUi.questionMarkTriggerCount + d, '? triggers follow the same ±1 fixture row');
     assert.equal(live.helpUi.dataHelpIdElementsInFinalDom, 384);
     assert.equal(live.helpUi.ariaDescribedByControls, 9);
     assert.equal(live.helpUi.ariaDescribedByHelpControls, 0);
@@ -937,10 +1040,12 @@ test('SW-500 live (opt-in) — real Chromium rerun of the unmodified harness at 
     assert.equal(live.screenshots.length, 0);
     assert.equal(live.diagnostics.pageErrors.length, 0);
     assert.equal(live.diagnostics.unexpectedHttpErrors.length, 0);
-    // The hook/class vector must match exactly as a multiset (fixture nonces
-    // and the plugin-health Available/Unavailable split labels may differ).
+    // The hook/class vector must match exactly as a multiset outside the
+    // documented Git-plugin fixture rows (fixture nonces and the plugin-health
+    // Available/Unavailable split labels may differ).
     const vector = (rows) => rows.map((item) => [item.surfaceId, item.role, item.tag, item.helpId, item.helpHookKind, item.helpHookVia, item.consequential, item.disabled].join('|')).sort();
-    assert.deepEqual(vector(live.inventory.items), vector(ITEMS), 'per-row hook/class vector equal as a multiset');
+    const stableItems = (rows) => rows.filter((item) => !isGitPluginVarianceRow(item));
+    assert.deepEqual(vector(stableItems(live.inventory.items)), vector(stableItems(ITEMS)), 'per-row hook/class vector equal as a multiset outside the documented Git-plugin fixture rows');
     assert.equal(sha256(readFileSync(INVENTORY_PATH)), before, 'the tracked H08 evidence was not overwritten');
     assert.equal(before, INVENTORY_HASH);
   } finally {
