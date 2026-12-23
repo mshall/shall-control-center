@@ -1,0 +1,277 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p012-qualification-runtime-2026-12-23",
+  "kind": "v7-p012-qualification-runtime-independent-validation",
+  "workstream": "V7.1 P0-12 — independent validation of the durable owner-controlled qualification runtime (SW-376 / P0-12 / R06)",
+  "task": "SW-376/P0-12/R06",
+  "worker": "w376-qualification-validation",
+  "branch": "swarm/v7-p012-qualification-runtime-validation",
+  "baseCommit": "aaaa2138ee50ed7cd63c7e532281bac34d59949c",
+  "worktree": ".worktrees/worker-376-qualification-validation",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-376",
+      "P0-12",
+      "R06"
+    ]
+  },
+  "generatedAt": "2026-12-23T01:42:15Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "osVersion": "27.0.1",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS WITH OPEN FINDINGS",
+  "verdict": "17/17 new independent tests pass; 1 High + 2 Low findings OPEN (no source edits). Temp runtime/temp SQLite through 67 migrations/temp dataDir, loopback IdP owner+non-owner, real /api/v1/v7/qualification/* HTTP routes, injected v7Now clock (plus one real ~60ms Date.now observation), pure w327 performanceEvidence cross-check. 0 real qualification days; fixture windows are not real elapsed evidence.",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p012-qualification-runtime-independent.test.js",
+    "docs/implementation/workstreams/v7-p012-qualification-runtime-independent.md",
+    "reports/evidence/v7-p012-qualification-runtime-2026-12-23.json"
+  ],
+  "scopeNote": "The lead-approved independent-validation filenames were used because base aaaa213 already contains w276's v7-p012-qualification-runtime.test.js and v7-p012-qualification-runtime.md. No existing file was modified. git diff is empty; the commit contains only these three new files.",
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/qualificationRuntime.js",
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/src/readinessRuntime.js",
+    "packages/shall-product/src/qualificationRunner.js",
+    "packages/shall-product/src/executionReadiness.js",
+    "packages/shall-product/src/performanceEvidence.js",
+    "packages/shall-product/src/authIdentity.js",
+    "docs/implementation/workstreams/v7-p012-qualification-runner.md",
+    "docs/implementation/workstreams/v7-p012-qualification-runtime.md",
+    "docs/implementation/workstreams/v7-p012-qualification-ui.md",
+    "docs/implementation/workstreams/v7-p007-readiness-runtime.md",
+    "docs/implementation/workstreams/v7-p007-readiness.md",
+    "docs/implementation/workstreams/v10-r06-performance-evidence.md",
+    "docs/implementation/V7_1_TO_V8_REQUIREMENTS_REGISTER.md",
+    "apps/local-runtime/test/v7-p012-qualification-runtime.test.js",
+    "apps/local-runtime/test/v7-p012-qualification-ui.test.js",
+    "apps/local-runtime/test/v7-p012-qualification-ui-live-e2e.test.js",
+    "packages/shall-product/test/qualificationRunner.test.js",
+    "packages/shall-product/test/performanceEvidence.test.js"
+  ],
+  "method": {
+    "tempRuntime": true,
+    "tempSqliteThroughAllMigrations": true,
+    "migrations": 67,
+    "tempDataDirPerTest": true,
+    "loopbackIdp": "startLoopbackTestIdentityProvider on 127.0.0.1 + real Google start/authorize/callback/session cookie; owner linked through AccountMigrationService; second org/user account linked for non-owner",
+    "network": "loopback IdP only; all qualification HTTP via in-process app.request()",
+    "clock": "createApp v7Now fake clock for 15 tests; one real Date.now short observation (~60ms); one pure w327 evaluator test (no runtime)",
+    "policySeam": "createApp-only v7QualificationPolicy {maxObservationGapMs: 2*DAY} used only by the 14d test; durationMs unchanged; HTTP cannot alter policy (tested)",
+    "providerOrModelCalls": 0,
+    "realWindowWait": "none — no 30m/2h/8h/24h/7d/14d real wait; fixture arithmetic only",
+    "realRoutesUsed": [
+      "GET /api/v1/v7/readiness",
+      "GET /api/v1/v7/qualification/status",
+      "GET /api/v1/v7/qualification/windows",
+      "GET /api/v1/v7/qualification/plans",
+      "GET /api/v1/v7/qualification/plans/:runId",
+      "GET /api/v1/v7/qualification/summary",
+      "POST /api/v1/v7/qualification/plans",
+      "POST /api/v1/v7/qualification/start",
+      "POST /api/v1/v7/qualification/tick",
+      "POST /api/v1/v7/qualification/pause",
+      "POST /api/v1/v7/qualification/resume",
+      "POST /api/v1/v7/qualification/observe",
+      "POST /api/v1/v7/qualification/outcomes",
+      "GET /api/v1/v7/egress/policy",
+      "POST /api/v1/v7/egress/policy",
+      "POST /api/v1/auth/google/start",
+      "GET /api/v1/auth/google/callback"
+    ],
+    "authMatrix": {
+      "signedOut401AllRoutes": 17,
+      "nonOwner403AllRoutes": 17,
+      "routes": [
+        "GET status",
+        "GET windows",
+        "GET plans",
+        "GET plans/:runId",
+        "GET summary",
+        "POST plans",
+        "POST start",
+        "POST tick",
+        "POST pause",
+        "POST resume",
+        "POST observe",
+        "POST outcomes",
+        "POST incidents",
+        "POST incidents/resolve",
+        "POST defects",
+        "POST defects/resolve",
+        "POST daily-log"
+      ]
+    }
+  },
+  "checks": {
+    "tempRuntimeTempSqliteTempDataDir": true,
+    "loopbackIdpOwnerSignedIn": true,
+    "signedOut401AllRoutes": true,
+    "nonOwner403AllRoutes": true,
+    "nonOwnerWroteNothing": true,
+    "freshStateNotStartedZeroDaysZeroRows": true,
+    "windowsSixDurationsAndCheckpointsFixed": true,
+    "createValidationFailsClosed": true,
+    "flagsMustMatchServerReadiness": true,
+    "scopeSyntheticDisposableOnly": true,
+    "explicitStartBooleanRequired": true,
+    "unattendedGateEnforcedAtStart": true,
+    "supervisedWindowAllowedWhenUnattendedNotAllowed": true,
+    "bodyInjectedDatesStatusOwnerDurationIgnored": true,
+    "sameTimeTicksDoNotAdvance": true,
+    "allOutcomesAtDay0DoNotComplete": true,
+    "earlyObserveRejected": true,
+    "30mRequiresWallAndActiveAndCheckpoints": true,
+    "pauseTimeIsPausedNotActiveNotGap": true,
+    "observeWhilePaused409NoChange": true,
+    "resumeContinuesActiveOnly": true,
+    "lateCheckpointsCannotCompleteBeforeActive": true,
+    "gapOver5mInterruptsWholeGapAsSleep": true,
+    "exactly5mGapBoundaryStaysActive": true,
+    "manualResumeRequiredAfterGap": true,
+    "clockRollback409StateUnchanged": true,
+    "persistedSummaryIdenticalOnReopen": true,
+    "reopenDoesNotAutoTick": true,
+    "reopenSilenceGapBecomesInterrupted": true,
+    "outerTamper503StateUnchanged": true,
+    "snapshotTamperCannotFabricateCompletion": true,
+    "restoreOriginalBytesRecoversRunningState": true,
+    "buildChangeInvalidatesNoDays": true,
+    "liveFlagChangeInvalidatesNoDays": true,
+    "realDateNowShortObservationRecorded": true,
+    "realShortObservationClaimsZeroDays": true,
+    "14dCannotCompleteAtDay0Or13": true,
+    "14dCompletesOnlyAtDay14WithLastCheckpoint": true,
+    "14dPolicyCannotShortenDuration": true,
+    "qualificationDaysNotRounded": true,
+    "w327SixDurationsMatchP012": true,
+    "w327ClaimedElapsedSamplesCannotShorten": true,
+    "w327AttestationOnlyLimitConfirmed": true,
+    "unattendedReadinessReenforcedMidRun": false,
+    "qualificationDaysOverlapDeduplicated": false,
+    "pauseAfterSilencePersistsGapAndAllowsResume": false
+  },
+  "tests": {
+    "newIndependentSuite": {
+      "command": "node --test apps/local-runtime/test/v7-p012-qualification-runtime-independent.test.js",
+      "exitCode": 0,
+      "topLevelTests": 17,
+      "total": 17,
+      "pass": 17,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "observedDurationNote": "about 9 s in a quiet run; longer when host load from other workers was present"
+    },
+    "implementerAndPureRegression": {
+      "command": "node --test apps/local-runtime/test/v7-p012-qualification-runtime.test.js packages/shall-product/test/qualificationRunner.test.js",
+      "exitCode": 0,
+      "total": 39,
+      "pass": 39,
+      "fail": 0,
+      "breakdown": {
+        "implementerRuntime": 9,
+        "pureQualificationRunner": 30
+      }
+    },
+    "fullSuite": {
+      "command": "TMPDIR=$(mktemp -d /tmp/shall-w376-suite.XXXXXX) npm test",
+      "exitCode": 0,
+      "workspaceBlocks": 26,
+      "tests": 3750,
+      "pass": 3691,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 59,
+      "todo": 0,
+      "includesNewIndependentResults": 17,
+      "note": "A fresh private TMPDIR was used because other workers' full suites were running concurrently. The known side effect reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite and restored with git checkout --; it is not part of this commit."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "exitCode": 0,
+      "findings": 0,
+      "filesScanned": 1648,
+      "note": "script uses git ls-files --cached --others --exclude-standard; test CLIENT_ID/CLIENT_SECRET and example.invalid emails are invented loopback fixtures"
+    }
+  },
+  "findings": [
+    {
+      "id": "SW-376-F1",
+      "severity": "high",
+      "status": "open",
+      "category": "qualification-validity/readiness-coupling",
+      "title": "Unattended readiness (unattendedAllowed) is enforced only at start and never re-evaluated on tick; an 8h unattended run completed after live readiness became unattendedAllowed=false (backup_stale)",
+      "test": "FINDING SW-376-F1: an 8h unattended run keeps accruing active time and completes after live unattendedAllowed becomes false (backup stale)",
+      "observed": "Backup seeded at t0-7d+30m: at start supervisedReady=true, unattendedAllowed=true, backup check Enabled. Explicit 8h start 200. Ticking every 5m: fresh GET readiness at t0+30m still unattendedAllowed=true (exact 7d boundary); at t0+35m backup check Degraded reasonCode backup_stale and fresh unattendedAllowed=false, yet the tick returned 200 and activeMs=35m. 96 ticks with no gap: tick at t0+8h -> checkpoint_due; observing 8h-cp-03 -> completed wallMs=activeMs=8h, sleepGaps 0, qualificationDays=8h/24h=0.3333. At completion fresh readiness is still unattendedAllowed=false while summary.startReadiness holds the old true start snapshot. No outcomes recorded.",
+      "impact": "The window's own condition ('while all mandatory protections are effective (executionReadiness.unattendedAllowed)') is not enforced beyond start. A requiresUnattended 8h/24h/7d/14d window can keep accruing active time and complete after backup freshness / verified-restore freshness / other readiness evidence invalidates. This is a claim-validity gap; elapsed arithmetic itself stays honest (active advanced only by real tick increments).",
+      "remedy": "Re-evaluate execution readiness (or carry a server-side unattendedAllowed + evidence-validity gate) on every tick/checkpoint for requiresUnattended windows. On false, stop accruing active time and mark the run interrupted/invalidated with a persisted readiness reason. Regression: ready start, backup ages out -> next tick must not add active time and cannot complete; after fresh readiness evidence, explicit resume.",
+      "sourceRefs": [
+        "apps/local-runtime/src/qualificationRuntime.js#L555-L564",
+        "apps/local-runtime/src/app.js#L7810-L7834",
+        "packages/shall-product/src/qualificationRunner.js#L432-L443",
+        "packages/shall-product/src/qualificationRunner.js#L604-L660"
+      ]
+    },
+    {
+      "id": "SW-376-F2",
+      "severity": "low",
+      "status": "open",
+      "category": "reporting/claim-ambiguity",
+      "title": "qualificationDays sums completed windows with no overlap de-duplication: two 30m plans started at the same instant report 60m (2x the 30m wall elapsed)",
+      "test": "FINDING SW-376-F2: two 30m plans started at the same instant both complete and qualificationDays double-counts the same 30m of wall time",
+      "observed": "Two 30m plans (qr_w376_overlap_a, qr_w376_overlap_b) created+started at the same t0, both ticked every 5m and observed cp1/2/3 at 10/20/30m -> both completed at t0+30m. status.completedRuns=2, completedWindowMs=60m, qualificationDays=60m/DAY=0.041666 while clock.now-t0=30m. No one-active-plan guard and no interval union.",
+      "impact": "The 'Qualification days recorded' KPI can exceed real elapsed wall time (2x here) when an owner starts overlapping plans. Requires owner action to create several plans; a reporting ambiguity rather than elapsed-time fabrication.",
+      "remedy": "Count only non-overlapping completed intervals (interval union) or enforce one active plan / one plan per window and state the rule; or relabel the metric as cumulative completed-window durations. Add an overlap regression test.",
+      "sourceRefs": [
+        "apps/local-runtime/src/qualificationRuntime.js#L378-L391",
+        "apps/local-runtime/src/qualificationRuntime.js#L474-L485"
+      ]
+    },
+    {
+      "id": "SW-376-F3",
+      "severity": "low",
+      "status": "open",
+      "category": "usability/error-state",
+      "title": "Pause after >5m silence returns 409 code interrupted advising 'resume' but persists no interruption; the following resume is 409 invalid-state until a tick persists the gap",
+      "test": "FINDING SW-376-F3: pause after a silence gap reports interrupted but does not persist it; the suggested resume is invalid-state until a tick runs",
+      "observed": "Tick at t0+4m; at t0+12m (>5m gap) POST pause -> 409 code interrupted with text advising resume before pausing. State unchanged: stored status still running, same revision. POST resume -> 409 invalid-state. Only a subsequent tick persisted the gap (status interrupted, sleepGapMs 8m, activeMs 4m); then resume -> 200 checkpoint_due.",
+      "impact": "After a sleep/silence gap the error guidance is a dead end until the owner discovers they must tick first. No time is fabricated; low severity.",
+      "remedy": "In pauseQualification commit the detected observation gap before refusing (or return the interrupted snapshot); at minimum change the message to say tick first. Add a pause-after-gap -> resume regression test.",
+      "sourceRefs": [
+        "packages/shall-product/src/qualificationRunner.js#L846-L868",
+        "apps/local-runtime/src/qualificationRuntime.js#L537-L551"
+      ]
+    }
+  ],
+  "observations": [
+    "0 real qualification days: the 8h and 14d completions are fake-clock fixtures; the only real Date.now test records ~60ms and qualificationDays 0.",
+    "A completed window contributes qualificationDays even with zero outcomes recorded/verified (pause/resume test completed wall 45m / active 30m with outcomes.fullyVerified false -> qualificationDays 0.020833). qualificationDays is elapsed-window accounting, not a pass.",
+    "w327 performanceEvidence is attestation-only (its own documented limit confirmed): a fabricated but internally consistent 30m record (startedAt=endedAt-30m, activeMs=30m, constructed in memory) returns status pass; no trusted clock/signature/link to a P0-12 snapshot. It does reject short wall/active, a sleep bucket without a gap, and caller wallMs/durationMs/elapsedMs/sample count claims; its six durations match P0-12.",
+    "Boundary: exactly maxObservationGapMs (5m) counts as active; >5m is a sleep gap and interrupts. Verified at 5m and 7m.",
+    "HTTP JSON cannot alter the sealed policy; the createApp-only v7QualificationPolicy override is used only by the 14d test (maxObservationGapMs 2*DAY) and its durationMs stays 14d.",
+    "Auto-tick default OFF re-read from status.tickEnabled=false; timer behaviour is covered by the implementer's 9 tests included in the 39-test regression, not rewritten here.",
+    "Build identity is owner-attested; frozen-clock host sleep is undetectable; SHA-256 is unkeyed tamper-evidence; single-process SQLite only. These are inherited documented limits."
+  ],
+  "cleanup": {
+    "timerClearedInFinally": [
+      "scheduleTickTimer",
+      "v7WatchdogTimer"
+    ],
+    "schedulerStop": true,
+    "dbClosed": true,
+    "loopbackIdpClosed": true,
+    "tempDirectoriesRemoved": true,
+    "backgroundJobsLeft": 0
+  },
+  "limits": [
+    "Fixture-level independent validation only; not a release qualification and not a GO verdict.",
+    "No real model/provider/network call; loopback IdP only; no heavy load; no browser run in this file.",
+    "No real 30m/2h/8h/24h/7d/14d wait. All window completions are injected-clock fixtures except the one ~60ms real observation.",
+    "Single-process local SQLite; no multi-process race/stress test; no multi-tenant isolation tested (instance owner only by design).",
+    "Findings are OPEN and were not fixed (sourceEditsByValidation=0)."
+  ]
+}
