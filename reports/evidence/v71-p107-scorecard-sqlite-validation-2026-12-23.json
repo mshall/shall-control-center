@@ -1,0 +1,793 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v71-p107-scorecard-sqlite-validation-2026-12-23",
+  "kind": "v71-p107-scorecard-sqlite-validation",
+  "workstream": "V7.1 P1-07 — independent validation of the read-only SQLite adaptive-scorecard adapter",
+  "task": "SW-421/P1-07/R05",
+  "worker": "w421-scorecard-validation",
+  "branch": "swarm/v71-p107-scorecard-sqlite-validation",
+  "worktree": ".worktrees/worker-421-scorecard-validation",
+  "baseCommit": "822a84488cef490f42b0d015b042d477f243dc72",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-421/P1-07/R05"
+    ]
+  },
+  "asOf": "2026-12-23",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-p107-scorecard-sqlite-validation.test.js",
+      "docs/implementation/workstreams/v71-p107-scorecard-sqlite-validation.md",
+      "reports/evidence/v71-p107-scorecard-sqlite-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdits": false,
+    "runtimeCodeModified": false,
+    "validationOnly": true,
+    "independentVerificationOnly": true,
+    "selfCertification": false,
+    "wired": false
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "fixture": {
+    "synthetic": true,
+    "tempDirPrefix": "shall-w421-scorecard-validation-",
+    "migrationsApplied": 67,
+    "migrationFirst": "0001_init",
+    "migrationLast": "0067_v66_schedules",
+    "lifecycleRunsSeeded": [
+      "lr_w421_delivered",
+      "lr_w421_failed",
+      "lr_w421_pending",
+      "lr_w421_unrecordable"
+    ],
+    "integrationStateSeeded": true,
+    "sentinelsChecked": 22,
+    "secretMarkersAreSynthetic": true,
+    "now": "2026-12-23T07:00:00.000Z",
+    "options": {
+      "labels": {
+        "taskType": "coding",
+        "difficultyBucket": "standard",
+        "sensitivity": "synthetic",
+        "policyArm": "candidate"
+      },
+      "policy": {
+        "minSamples": 1
+      }
+    }
+  },
+  "command": "SHALL_W421_SCORECARD_SQLITE_VALIDATION_EVIDENCE=reports/evidence/v71-p107-scorecard-sqlite-validation-2026-12-23.json node --test apps/local-runtime/test/v7-p107-scorecard-sqlite-validation.test.js",
+  "evaluations": [
+    {
+      "group": "schema",
+      "name": "the real shall-store schema applies all 67 migrations to a fresh temp SQLite file",
+      "ok": true,
+      "detail": {
+        "migrationCount": 67,
+        "first": "0001_init",
+        "last": "0067_v66_schedules"
+      }
+    },
+    {
+      "group": "schema",
+      "name": "workforce_settings holds the synthetic lifecycle docs and integration state; no scorecard table exists",
+      "ok": true,
+      "detail": {
+        "settingsKeys": 5,
+        "tableCount": 169,
+        "scorecardTables": []
+      }
+    },
+    {
+      "group": "surface",
+      "name": "adapter schema constants and honest-limits list match the contract",
+      "ok": true,
+      "detail": {
+        "limitationCount": 7,
+        "charLimits": {
+          "identifier": 160,
+          "text": 200,
+          "statement": 500
+        }
+      }
+    },
+    {
+      "group": "unwired",
+      "name": "no runtime source imports the adapter, app/index do not mention it and package exports do not expose it",
+      "ok": true,
+      "detail": {
+        "runtimeSourceFilesScanned": 77,
+        "importers": [],
+        "appMentionsScorecard": false,
+        "indexMentionsScorecard": false,
+        "packageExportMentionsScorecard": false
+      }
+    },
+    {
+      "group": "read-only",
+      "name": "loadScorecardSqliteSources and buildScorecardFromSqlite leave file bytes and every row unchanged",
+      "ok": true,
+      "detail": {
+        "fileSha256Before": "13c106d765cb0ba814865ffde3fc3c609a3536f9217e96820a89bfbd1f4eeef4",
+        "fileSha256After": "13c106d765cb0ba814865ffde3fc3c609a3536f9217e96820a89bfbd1f4eeef4",
+        "bytes": 2523136,
+        "tableCount": 169,
+        "settingsRows": 5,
+        "settingsSha256": "39844cdeb98b727d1a01841163b40a39b66cc203541c082cb610535681c49bfe",
+        "rowCountsSha256Equal": true,
+        "directoryEntries": [
+          "scorecard.db"
+        ]
+      }
+    },
+    {
+      "group": "read-only",
+      "name": "a read-only DatabaseSync handle refuses a write and leaves the file bytes unchanged",
+      "ok": true,
+      "detail": {
+        "writeRejected": true,
+        "fileShaUnchanged": true,
+        "settingsRows": 5
+      }
+    },
+    {
+      "group": "read-only",
+      "name": "adapter source: one prepared SELECT, no mutating SQL, no wall clock/random/network/exec/run",
+      "ok": true,
+      "detail": {
+        "prepareCount": 1,
+        "statements": [
+          "SELECT value_json FROM workforce_settings WHERE key = ?"
+        ],
+        "readOnlyOpen": true
+      }
+    },
+    {
+      "group": "sanitize",
+      "name": "every prompt/goal/title/error/evidence sentinel is absent from the sanitized sources",
+      "ok": true,
+      "detail": {
+        "sentinelsChecked": 22,
+        "rawSecretMarkerPresent": false
+      }
+    },
+    {
+      "group": "sanitize",
+      "name": "the bundle (inputs + result + ledger + report) carries none of the dropped content or raw marker",
+      "ok": true,
+      "detail": {
+        "sentinelsChecked": 22,
+        "redactionPlaceholderPresent": true
+      }
+    },
+    {
+      "group": "sanitize",
+      "name": "non-allowlisted content keys are not carried by the sanitized lifecycle projection",
+      "ok": true,
+      "detail": {
+        "droppedTopLevelKeys": 8,
+        "droppedTaskKeys": 4,
+        "droppedReceiptKeys": 5,
+        "droppedEvidenceKeys": 3,
+        "droppedFindingKeys": 3,
+        "eventsKept": 4
+      }
+    },
+    {
+      "group": "sanitize",
+      "name": "retained acceptance-criterion prose is redacted and bounded; the secret marker never survives raw",
+      "ok": true,
+      "detail": {
+        "criterionCount": 2,
+        "firstDescription": "artifact matches the accepted sha api_key=[REDACTED]",
+        "maxStatementLength": 500
+      }
+    },
+    {
+      "group": "sanitize",
+      "name": "integration projection keeps only the requested candidate queues/binding and drops unrelated sentinels",
+      "ok": true,
+      "detail": {
+        "queuesKept": [
+          "queue-w421-delivered"
+        ],
+        "bindingsKept": [
+          "lr_w421_delivered"
+        ],
+        "bindingFound": true,
+        "candidateMatched": true
+      }
+    },
+    {
+      "group": "sanitize",
+      "name": "identifier projection: a long identity becomes a stable sha256 token and the raw doc is not mutated",
+      "ok": true,
+      "detail": {
+        "identityTokenShape": "sha256:<64 hex>",
+        "equalityPreserved": true,
+        "rawDocUnchanged": true
+      }
+    },
+    {
+      "group": "delivered",
+      "name": "two attempts: rejected with the finding id as regression, corrected attempt verified with retry linkage",
+      "ok": true,
+      "detail": {
+        "attemptStates": [
+          "rejected",
+          "verified"
+        ],
+        "regressions": [
+          "fd-w421-1"
+        ],
+        "retryLinked": true
+      }
+    },
+    {
+      "group": "delivered",
+      "name": "summary, ledger and pure report agree: 1 verified + 1 rejected outcome",
+      "ok": true,
+      "detail": {
+        "summary": {
+          "taskCount": 1,
+          "acceptanceCount": 1,
+          "attemptCount": 2,
+          "recordableAttempts": 2,
+          "unrecordableAttempts": 0,
+          "verified": 1,
+          "rejected": 1,
+          "pending": 0,
+          "failed": 0,
+          "completedAttempts": 2,
+          "costReceiptFailures": 0,
+          "unpricedAttempts": 2
+        },
+        "reportTotals": {
+          "groups": 1,
+          "attempts": 2,
+          "completedAttempts": 2,
+          "pendingAttempts": 0,
+          "verifiedOutcomes": 1,
+          "rejectedOutcomes": 1
+        },
+        "reportSchema": "shall.adaptiveRouting.scorecardReport.v1"
+      }
+    },
+    {
+      "group": "delivered",
+      "name": "delivery is verified only when persisted lifecycle delivery, event, binding, candidate and checks agree",
+      "ok": true,
+      "detail": {
+        "state": "verified",
+        "verified": true,
+        "reasons": [],
+        "corroboratedByIntegrationState": true
+      }
+    },
+    {
+      "group": "delivered",
+      "name": "rebuild is byte-identical (deterministic) and all returned objects are deeply frozen",
+      "ok": true,
+      "detail": {
+        "deterministic": true,
+        "deepFrozen": true,
+        "serializedSha256": "b4884003d21c6df276f833381a22c780f5bec02c941e618648d1296a70872144"
+      }
+    },
+    {
+      "group": "failed",
+      "name": "conflict + failed validation reports state failed with reasons; the reviewed attempt stays verified",
+      "ok": true,
+      "detail": {
+        "deliveryState": "failed",
+        "verified": false,
+        "reasons": [
+          "combined_check_failed",
+          "integration_validation_combined_checks"
+        ],
+        "attemptState": "verified"
+      }
+    },
+    {
+      "group": "inconsistent",
+      "name": "tampered persisted candidate integratedSha → state inconsistent + integration_integrated_sha_mismatch, attempt still verified",
+      "ok": true,
+      "detail": {
+        "state": "inconsistent",
+        "verified": false,
+        "reasons": [
+          "integration_integrated_sha_mismatch"
+        ]
+      }
+    },
+    {
+      "group": "inconsistent",
+      "name": "tampered persisted candidate status queued → state inconsistent + integration_candidate_not_integrated, attempt still verified",
+      "ok": true,
+      "detail": {
+        "state": "inconsistent",
+        "reasons": [
+          "integration_candidate_not_integrated"
+        ]
+      }
+    },
+    {
+      "group": "pending",
+      "name": "worker outcome without a review receipt → state pending, outcome null, review_outcome_missing, no completion",
+      "ok": true,
+      "detail": {
+        "state": "pending",
+        "blockers": [
+          "review_outcome_missing"
+        ],
+        "completionInputs": 0,
+        "verifiedOutcomes": 0
+      }
+    },
+    {
+      "group": "unrecordable",
+      "name": "null provider/model on the worker receipt → state unrecordable with both blockers and no ledger attempt",
+      "ok": true,
+      "detail": {
+        "state": "unrecordable",
+        "recordable": false,
+        "provider": null,
+        "modelVersion": null,
+        "blockers": [
+          "model_version_missing",
+          "provider_missing",
+          "review_outcome_missing"
+        ]
+      }
+    },
+    {
+      "group": "cost",
+      "name": "no receipts → both attempts cost status missing, costBasis unpriced, costMinor null, report totals null and costComplete false",
+      "ok": true,
+      "detail": {
+        "totalCostMinor": null,
+        "costComplete": false,
+        "unpricedAttempts": 2,
+        "flag": "unpriced_not_free"
+      }
+    },
+    {
+      "group": "cost",
+      "name": "explicit measured 40+60 receipts → total 100, per verified outcome 100, failed attempt cost 40, costComplete true",
+      "ok": true,
+      "detail": {
+        "totalCostMinor": 100,
+        "costPerVerifiedOutcomeMinor": 100,
+        "failedAttemptCostMinor": 40,
+        "costComplete": true,
+        "unpricedNotFreeFlag": false
+      }
+    },
+    {
+      "group": "cost",
+      "name": "object-keyed receipts link by adapter attemptId and still measure 40+60",
+      "ok": true,
+      "detail": {
+        "totalCostMinor": 100,
+        "linkedByAttemptId": true
+      }
+    },
+    {
+      "group": "cost",
+      "name": "provider metadata mismatch → metadata_mismatch, unpriced, costMinor null, receipts failure counted, totals incomplete",
+      "ok": true,
+      "detail": {
+        "status": "metadata_mismatch",
+        "reason": "cost_receipt_provider_mismatch",
+        "costBasis": "unpriced",
+        "costMinor": null,
+        "costReceiptFailures": 1
+      }
+    },
+    {
+      "group": "labels",
+      "name": "missing labels / policy / now and unknown fields fail with ScorecardSqliteAdapterError codes at every entry point",
+      "ok": true,
+      "detail": {
+        "codes": {
+          "mapNoOptions": "scorecard_sqlite/missing_labels",
+          "mapMissingPolicy": "scorecard_sqlite/missing_policy",
+          "mapMissingNow": "scorecard_sqlite/missing_now",
+          "mapUnknownOption": "scorecard_sqlite/invalid_options",
+          "mapBadSources": "scorecard_sqlite/invalid_sources",
+          "buildMissingLabels": "scorecard_sqlite/missing_labels",
+          "sqliteMissingLabels": "scorecard_sqlite/missing_labels",
+          "sqliteMissingPolicy": "scorecard_sqlite/missing_policy",
+          "sqliteMissingNow": "scorecard_sqlite/missing_now",
+          "sqliteUnknownOption": "scorecard_sqlite/invalid_options"
+        }
+      }
+    },
+    {
+      "group": "labels",
+      "name": "unknown label fields and non-object labels are refused by the outcome adapter (invalid-labels)",
+      "ok": true,
+      "detail": {
+        "unknownField": "scorecardOutcome/invalid-labels",
+        "notObject": "scorecardOutcome/invalid-labels"
+      }
+    },
+    {
+      "group": "labels",
+      "name": "non-allowlisted sensitivity (internal) and missing per-task labels produce blockers and zero recordable attempts",
+      "ok": true,
+      "detail": {
+        "sensitivityInternalBlockers": [
+          "label_sensitivity_not_allowed",
+          "acceptance_not_definable"
+        ],
+        "missingLabelsBlockers": [
+          "label_task_type_missing",
+          "label_difficulty_bucket_missing",
+          "label_policy_arm_missing",
+          "acceptance_not_definable"
+        ],
+        "acceptanceCount": 0,
+        "recordableAttempts": 0
+      }
+    },
+    {
+      "group": "policy",
+      "name": "invalid policy values/unknown fields fail with AdaptiveRoutingScorecardError invalid-policy",
+      "ok": true,
+      "detail": {
+        "minSamplesZero": "adaptiveRouting/invalid-policy",
+        "unknownField": "adaptiveRouting/invalid-policy"
+      }
+    },
+    {
+      "group": "now",
+      "name": "an unparseable clock and a clock before dispatch fail with AdaptiveRoutingScorecardError invalid-time / future-timestamp",
+      "ok": true,
+      "detail": {
+        "invalidClock": "adaptiveRouting/invalid-time",
+        "clockBeforeDispatch": "adaptiveRouting/future-timestamp",
+        "injectedNow": "2026-12-23T07:00:00.000Z"
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "missing lifecycle run row → scorecard_sqlite/run_not_found",
+      "ok": true,
+      "detail": {
+        "code": "scorecard_sqlite/run_not_found"
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "invalid lifecycle JSON, runId mismatch and wrong schema each fail closed with typed codes",
+      "ok": true,
+      "detail": {
+        "invalidJson": "scorecard_sqlite/invalid_lifecycle_json",
+        "runIdMismatch": "scorecard_sqlite/lifecycle_run_mismatch",
+        "wrongSchema": "scorecard_sqlite/invalid_lifecycle_doc"
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "invalid integration JSON fails closed; missing integration row yields doc-only verification with an explicit note",
+      "ok": true,
+      "detail": {
+        "invalidJson": "scorecard_sqlite/invalid_integration_json",
+        "found": false,
+        "deliveryState": "verified",
+        "corroboratedByIntegrationState": false,
+        "notePrefix": "integration_state_not_supplied:"
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "tampered delivery verifiedRefSha → inconsistent + verified_ref_sha_mismatch (never verified)",
+      "ok": true,
+      "detail": {
+        "state": "inconsistent",
+        "reasons": [
+          "verified_ref_sha_mismatch"
+        ]
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "missing integration binding or missing candidate → inconsistent with the precise missing reason",
+      "ok": true,
+      "detail": {
+        "missingBinding": {
+          "state": "inconsistent",
+          "reasons": [
+            "integration_binding_missing"
+          ]
+        },
+        "missingCandidate": {
+          "state": "inconsistent",
+          "reasons": [
+            "integration_candidate_missing"
+          ]
+        }
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "the same candidate appearing in two queues is kept visible by sanitization and reported as integration_candidate_ambiguous",
+      "ok": true,
+      "detail": {
+        "state": "inconsistent",
+        "reasons": [
+          "integration_candidate_missing",
+          "integration_candidate_ambiguous"
+        ],
+        "queuesKept": 2
+      }
+    },
+    {
+      "group": "probe F1",
+      "name": "mapScorecardSqliteInput / buildScorecardFromSqlite freeze caller-owned labels and policy objects in place",
+      "ok": true,
+      "detail": {
+        "labelsFrozenAfterCall": true,
+        "policyFrozenAfterCall": true,
+        "mutationAfterCallThrows": true
+      }
+    },
+    {
+      "group": "probe F2",
+      "name": "a runId changed by redaction is hashed, so the persisted raw-key binding is no longer found → inconsistent/integration_binding_missing (fail-closed)",
+      "ok": true,
+      "detail": {
+        "runIdLength": 23,
+        "redactionChangesRunId": true,
+        "sanitizedRunIdIsSha256": true,
+        "provenanceBindingFound": false,
+        "deliveryState": "inconsistent",
+        "reasons": [
+          "integration_binding_missing"
+        ]
+      }
+    },
+    {
+      "group": "probe F3",
+      "name": "a present integration state row with a non-string (BLOB) value_json is treated exactly like an absent row (doc-only verification) instead of invalid_integration_json",
+      "ok": true,
+      "detail": {
+        "rowPresent": true,
+        "provenanceFound": false,
+        "deliveryState": "verified",
+        "deliveryVerified": true,
+        "corroboratedByIntegrationState": false,
+        "notePrefix": "integration_state_not_supplied:"
+      }
+    }
+  ],
+  "evaluationSummary": {
+    "total": 40,
+    "passed": 40,
+    "failed": 0
+  },
+  "observed": {
+    "delivered": {
+      "attemptStates": [
+        "rejected",
+        "verified"
+      ],
+      "regressions": [
+        "fd-w421-1"
+      ],
+      "summary": {
+        "taskCount": 1,
+        "acceptanceCount": 1,
+        "attemptCount": 2,
+        "recordableAttempts": 2,
+        "unrecordableAttempts": 0,
+        "verified": 1,
+        "rejected": 1,
+        "pending": 0,
+        "failed": 0,
+        "completedAttempts": 2,
+        "costReceiptFailures": 0,
+        "unpricedAttempts": 2
+      },
+      "delivery": {
+        "state": "verified",
+        "verified": true,
+        "reasons": [],
+        "corroboratedByIntegrationState": true
+      }
+    },
+    "failed": {
+      "delivery": {
+        "state": "failed",
+        "verified": false,
+        "reasons": [
+          "combined_check_failed",
+          "integration_validation_combined_checks"
+        ]
+      },
+      "attemptState": "verified"
+    },
+    "inconsistent": {
+      "tamperedCandidateSha": {
+        "state": "inconsistent",
+        "verified": false,
+        "reasons": [
+          "integration_integrated_sha_mismatch"
+        ]
+      },
+      "candidateQueued": {
+        "state": "inconsistent",
+        "reasons": [
+          "integration_candidate_not_integrated"
+        ]
+      }
+    },
+    "pending": {
+      "state": "pending",
+      "outcomeNull": true,
+      "blockers": [
+        "review_outcome_missing"
+      ],
+      "summary": {
+        "taskCount": 1,
+        "acceptanceCount": 1,
+        "attemptCount": 1,
+        "recordableAttempts": 1,
+        "unrecordableAttempts": 0,
+        "verified": 0,
+        "rejected": 0,
+        "pending": 1,
+        "failed": 0,
+        "completedAttempts": 0,
+        "costReceiptFailures": 0,
+        "unpricedAttempts": 1
+      }
+    },
+    "unrecordable": {
+      "state": "unrecordable",
+      "recordable": false,
+      "provider": null,
+      "modelVersion": null,
+      "blockers": [
+        "model_version_missing",
+        "provider_missing",
+        "review_outcome_missing"
+      ]
+    },
+    "cost": {
+      "absent": {
+        "totalCostMinor": null,
+        "costComplete": false,
+        "unpricedAttempts": 2,
+        "flag": "unpriced_not_free"
+      },
+      "explicit": {
+        "totalCostMinor": 100,
+        "costPerVerifiedOutcomeMinor": 100,
+        "failedAttemptCostMinor": 40,
+        "costComplete": true,
+        "unpricedNotFreeFlag": false
+      },
+      "mismatch": {
+        "status": "metadata_mismatch",
+        "reason": "cost_receipt_provider_mismatch",
+        "costBasis": "unpriced",
+        "costMinor": null,
+        "costReceiptFailures": 1
+      }
+    },
+    "tamper": {
+      "missingIntegrationRow": {
+        "found": false,
+        "deliveryState": "verified",
+        "corroboratedByIntegrationState": false,
+        "notePrefix": "integration_state_not_supplied:"
+      },
+      "deliveryVerifiedRefSha": {
+        "state": "inconsistent",
+        "reasons": [
+          "verified_ref_sha_mismatch"
+        ]
+      },
+      "missingBinding": {
+        "state": "inconsistent",
+        "reasons": [
+          "integration_binding_missing"
+        ]
+      },
+      "missingCandidate": {
+        "state": "inconsistent",
+        "reasons": [
+          "integration_candidate_missing"
+        ]
+      },
+      "ambiguousCandidate": {
+        "state": "inconsistent",
+        "reasons": [
+          "integration_candidate_missing",
+          "integration_candidate_ambiguous"
+        ],
+        "queuesKept": 2
+      }
+    },
+    "probes": {
+      "callerObjectsFrozen": {
+        "labelsFrozenAfterCall": true,
+        "policyFrozenAfterCall": true,
+        "mutationAfterCallThrows": true
+      },
+      "redactedRunIdBindingLoss": {
+        "runIdLength": 23,
+        "redactionChangesRunId": true,
+        "sanitizedRunIdIsSha256": true,
+        "provenanceBindingFound": false,
+        "deliveryState": "inconsistent",
+        "reasons": [
+          "integration_binding_missing"
+        ]
+      },
+      "nonStringIntegrationRow": {
+        "rowPresent": true,
+        "provenanceFound": false,
+        "deliveryState": "verified",
+        "deliveryVerified": true,
+        "corroboratedByIntegrationState": false,
+        "notePrefix": "integration_state_not_supplied:"
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "status": "open",
+      "title": "mapScorecardSqliteInput / buildScorecardSqliteBundle / buildScorecardFromSqlite freeze the caller-owned labels and policy objects in place",
+      "observed": "Fresh labels and policy objects are mutable before the call and Object.isFrozen(...) === true after it; later property assignment throws in strict mode. The frozen bundle embeds these caller objects by reference.",
+      "impact": "No persisted/user data is changed and values are preserved, but the sqlite-adapter handoff says caller labels/policy are \"not mutated by this layer\"; a caller that reuses or augments its label object after the call sees a surprising TypeError. No security or read-only-byte impact.",
+      "recommendation": "Clone labels/policy (structuredClone / JSON round-trip for label fields) before deep-freezing the returned wrapper, or correct the doc wording to say caller objects are adopted and frozen.",
+      "reproducibleCheck": "probe F1 evaluation"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "documented-limit",
+      "title": "a runId changed by redaction (e.g. a secret-shaped token) is hashed, so the raw-key integration binding is not found; delivery degrades to inconsistent/integration_binding_missing",
+      "observed": "A <=160-char runId containing a secret-shaped value (lr_w421-secret=abcd1234) with a matching lifecycle row, matching raw persisted binding and matching integrated candidate becomes sha256:<hex> after sanitization and still reports provenance.integration.bindingFound=false and delivery state inconsistent (integration_binding_missing). This is fail-closed and already noted in SCORECARD_SQLITE_LIMITATIONS (\"a sanitized lookup key that no longer matches raw keys (e.g. a very long runId) fails closed\"). Note: the documented \"very long runId\" example is not reachable — loadScorecardSqliteSources rejects runId > 160 chars with scorecard_sqlite/invalid_run_id; the reachable triggers are redaction-changing runIds (secret-shaped tokens, odd whitespace).",
+      "impact": "Secret-shaped run ids can never receive a corroborated delivery verdict even when the persisted records agree. Verification is not weakened (it fails closed), but a legitimate delivered run loses its delivery verification.",
+      "recommendation": "Keep the fail-closed behaviour, record it as a known limit and correct the doc example (runId >160 is rejected earlier); a future owner could keep a separate raw lookup key (never returned in the sanitized output) for binding lookup.",
+      "reproducibleCheck": "probe F2 evaluation"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "open",
+      "title": "a present integration state row with a non-string (BLOB) value_json is silently classified as \"not found\" instead of invalid_integration_json",
+      "observed": "Replacing only the integration settings row value_json with a BLOB makes provenance.integration.found=false and integrationState=null; the adapter then verifies delivery from the lifecycle doc only (corroboratedByIntegrationState=false, integration_state_not_supplied note). A malformed/typed-corrupt row is therefore indistinguishable from a genuinely absent row. (value_json is NOT NULL, so NULL is impossible in this schema.)",
+      "impact": "No false \"verified\" is produced for a doc that was not already doc-only-verifiable (doc-only verification is an accepted documented mode with the note), but a corrupt integration row bypasses the invalid_integration_json path and loses explicit corruption signal.",
+      "recommendation": "If the row exists but value_json is not a string, fail with scorecard_sqlite/invalid_integration_json (or a distinct invalid type code), or document the absent-row equivalence explicitly.",
+      "reproducibleCheck": "probe F3 evaluation"
+    }
+  ],
+  "result": {
+    "ok": true,
+    "failedEvaluations": [],
+    "verdict": "PASS",
+    "note": "Independent validation evidence only; NOT a certification, release approval or routing-readiness claim. The adapter remains unwired and no source was edited by this slice."
+  },
+  "limits": [
+    "Independent validation only: no source file, wiring, route, UI, scheduler, migration, package export or provider was changed. The adapter remains imported by no runtime source (asserted by the unwired evaluation).",
+    "Synthetic fixtures only: 4 synthetic shall.v7Lifecycle.run.v1 docs + 1 synthetic integration state in a fresh temp SQLite file with the real 67 shall-store migrations; no real owner DB, account, network or credential was used and all temp dirs were removed.",
+    "This is record verification of a sanitized projection, not proof that a real review, git ref, artifact or lifecycle digest is valid; reviewer identity comparison is not proof of independence and userAcceptance stays unknown.",
+    "Cost receipts exist only as explicit caller input (no scorecard cost receipt table exists after 67 migrations); absent stays unpriced/null and is never zero. No FX, estimation or summing logic was tested because none exists.",
+    "Read-only byte-unchanged proof is on a WAL-free (journal_mode=DELETE) temp database; a WAL-mode database would have SQLite-managed -wal/-shm sidecars. A caller-supplied database handle is trusted read-only.",
+    "Finding probes record observed issues without editing source: F1 caller label/policy objects are frozen in place; F2 redaction-changed runIds fail closed and lose binding corroboration (already a documented limit, with an inaccurate \"very long runId\" example); F3 a present integration row with a non-string (BLOB) value_json is treated as absent rather than invalid.",
+    "The validation test default run writes nothing to the repository; evidence JSON is written only when SHALL_W421_SCORECARD_SQLITE_VALIDATION_EVIDENCE is set. No self-certification or release-ready claim is made."
+  ]
+}
