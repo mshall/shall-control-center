@@ -1,7 +1,7 @@
 // V7.1 P0-12 / R05 — independent read-only validation of the V10 HIGH/MEDIUM
 // findings remediation ledger, refreshed for the SW-546 follow-up 8 snapshot
-// (ledger base 56d2a476; merged at main 39f1034b). SW-547 re-pins the audit
-// input hashes after the SW-546 ledger refresh.
+// (ledger base 56d2a476; merged at main 39f1034b). SW-552 re-pins the audit
+// input hashes after the SW-550 R05 evidence refresh; the ledger is unchanged.
 //
 // SCOPE: validation only. This file does not edit the ledger, the ledger
 // evidence JSON, the ledger consistency test, or any product source. It
@@ -93,6 +93,20 @@
 // 3dd1b201 / 15c40a36 snapshot fields. Counts, the one-flip delta, cited
 // commits, paths and gate facts are re-derived from the 56d2a476 ledger; the
 // negative controls (NC-1..NC-7, extended) are preserved and re-pointed.
+//
+// SW-552/P0-12/R05 pin refresh (validation-only, 2026-12-23): the ledger is
+// unchanged from 56d2a476 — 70 rows, 56 FIXED_VERIFIED / 12 PARTIAL / 2 OPEN
+// (High 16/8/1, Medium 38/4/1, Low 2/0/0), one matrix flip W378-G4
+// OPEN -> PARTIAL since 9bc5ccd1, no active lane. After the SW-547 refresh,
+// SW-549 (122640b9, merged eaea4553) added the server-owned runtime build
+// observation and changed app.js to 999901 bytes; SW-550 (22f405c8, merged
+// dce524db) then refreshed the R05 evidence files (w417/w434/w436/w480
+// evidence JSONs, tests, docs) and the w543 source digest. Three of the eleven
+// audit input pins changed again — the w417, w436 and w480 evidence JSONs —
+// and are re-pinned to current actual; the other eight inputs are unchanged.
+// w434 is refreshed through the w480 fingerprint chain but has no ledger-audit
+// input pin. Counts, cited commits, paths, gate facts and the negative
+// controls (NC-1..NC-7, extended) are unchanged.
 //
 // Harness: node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js
 
@@ -1181,29 +1195,33 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(createSha256(bytes), input.sha256, `${input.path}: recorded sha256 must match`);
   }
 
-  // NC-7a: SW-547 records exactly the three ledger inputs that changed after
-  // the SW-537 refresh (the ledger MD/JSON and the ledger consistency test,
-  // changed by SW-546); before equals the SW-537 after pin, after equals the
-  // current recorded pin, and all three byte lengths/digests changed. The
+  // NC-7a: SW-552 records exactly the three R05 evidence inputs that changed
+  // after the SW-550 refresh (w417/w436/w480 evidence JSONs); before equals
+  // the SW-535 recorded pin (unchanged through SW-537/SW-547), after equals
+  // the current recorded pin, and all three byte lengths/digests changed. The
   // earlier refresh blocks are kept as history.
-  const refresh = audit.inputPinRefreshW547;
-  assert.ok(refresh, 'SW-547 input-pin refresh block present');
+  const refresh = audit.inputPinRefreshW552;
+  assert.ok(refresh, 'SW-552 input-pin refresh block present');
   assert.equal(refresh.changedInputs.length, 3);
   assert.equal(refresh.unchangedInputCount, 8);
   assert.deepEqual(refresh.changedInputs.map((c) => c.path).sort(), [
-    'apps/local-runtime/test/v10-high-findings-ledger.test.js',
-    'docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md',
-    'reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json',
+    'reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json',
+    'reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json',
+    'reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json',
   ]);
-  assert.equal(refresh.ledgerRefresh.rows, 70);
-  assert.deepEqual(refresh.ledgerRefresh.byStatus,
+  assert.equal(refresh.ledgerSnapshotUnchanged.rows, 70);
+  assert.deepEqual(refresh.ledgerSnapshotUnchanged.byStatus,
     { FIXED_VERIFIED: 56, PARTIAL: 12, OPEN: 2, STALE_EVIDENCE: 0, UNQUALIFIED: 0 });
-  assert.equal(refresh.ledgerRefresh.baseCommit, LEDGER_BASE_COMMIT);
-  assert.equal(refresh.ledgerRefresh.previousBaseCommit, LEDGER_PREVIOUS_BASE_COMMIT);
-  assert.deepEqual(refresh.ledgerRefresh.activeLanes, []);
-  assert.deepEqual(refresh.ledgerRefresh.flips, [
+  assert.equal(refresh.ledgerSnapshotUnchanged.baseCommit, LEDGER_BASE_COMMIT);
+  assert.equal(refresh.ledgerSnapshotUnchanged.previousBaseCommit, LEDGER_PREVIOUS_BASE_COMMIT);
+  assert.deepEqual(refresh.ledgerSnapshotUnchanged.activeLanes, []);
+  assert.deepEqual(refresh.ledgerSnapshotUnchanged.flips, [
     'W378-G4:OPEN->PARTIAL',
   ]);
+  assert.equal(refresh.evidenceRefresh.appJs.bytes, 999901);
+  assert.equal(refresh.evidenceRefresh.appJs.sha256,
+    'f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034');
+  assert.equal(refresh.evidenceRefresh.w434AuditPin, null);
   assert.equal(refresh.snapshotAudit.jsonDistinct40HexTokens, 142);
   assert.equal(refresh.snapshotAudit.markdownDistinctCommitTokens, 236);
   assert.equal(refresh.snapshotAudit.distinctCitedCommits, 231);
@@ -1216,27 +1234,38 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.deepEqual(refresh.snapshotAudit.digestPrefixes, Object.keys(DOCUMENTED_DIGEST_PREFIXES).sort());
   const pins = new Map(audit.inputs.map((i) => [i.path, i]));
   const previousInputs = [
-    ['docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md', 148987,
-      'bab0c79638100dcddebabf4b6cbf8ced5ab11fce92bf3cdab7e68846e285624e'],
-    ['reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json', 183180,
-      'e25b895f656006efa530a642ebe586e02851670fbf3582ca827f5a5e2f843f92'],
-    ['apps/local-runtime/test/v10-high-findings-ledger.test.js', 42026,
-      '9ca8ac8e1779810f49061a7ffd3e9d73b7d2e8134c68c85ce526bf1b68cd10ea'],
+    ['reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json', 64441,
+      'ca61669b667d77d016495ca559f6ecde89cb0f4b4710f49e827f3090f7d00a63'],
+    ['reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json', 58777,
+      '15de8ac78f96eb34ad72d22e7461fdcb3ddcfc09d12f72a1bddbe035587fe82f'],
+    ['reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json', 58133,
+      '6028d527bbae3d342db651db77038af1489fec15caa7e3bb84a9990416104909'],
   ];
-  const priorRefresh = audit.inputPinRefreshW537;
-  assert.ok(priorRefresh, 'SW-537 input-pin refresh block preserved');
+  const priorRefresh = audit.inputPinRefreshW535;
+  assert.ok(priorRefresh, 'SW-535 input-pin refresh block preserved');
   for (const [path, bytes, sha256] of previousInputs) {
     const change = refresh.changedInputs.find((c) => c.path === path);
-    assert.ok(change, `${path}: recorded in SW-547 changedInputs`);
-    assert.deepEqual(change.before, { bytes, sha256 }, `${path}: before equals the SW-537 after pin`);
+    assert.ok(change, `${path}: recorded in SW-552 changedInputs`);
+    assert.deepEqual(change.before, { bytes, sha256 }, `${path}: before equals the SW-535 after pin`);
     const prior = priorRefresh.changedInputs.find((c) => c.path === path);
-    assert.ok(prior, `${path}: recorded in SW-537 changedInputs`);
+    assert.ok(prior, `${path}: recorded in SW-535 changedInputs`);
     assert.deepEqual(prior.after, { bytes, sha256 },
-      `${path}: SW-547 before equals the SW-537 after pin`);
+      `${path}: SW-552 before equals the SW-535 after pin`);
     assert.equal(pins.get(path).bytes, change.after.bytes, `${path}: after.bytes equals the input pin`);
     assert.equal(pins.get(path).sha256, change.after.sha256, `${path}: after.sha256 equals the input pin`);
     assert.notEqual(change.after.sha256, change.before.sha256, `${path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${path}: byte length changed`);
+  }
+  // The SW-547 ledger re-pin (ledger MD/JSON and ledger consistency test) is
+  // preserved and its after pins still equal the current input pins.
+  const ledgerRefresh = audit.inputPinRefreshW547;
+  assert.ok(ledgerRefresh, 'SW-547 ledger input-pin refresh block preserved');
+  assert.equal(ledgerRefresh.changedInputs.length, 3);
+  for (const change of ledgerRefresh.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes,
+      `${change.path}: current pin keeps the SW-547 after bytes`);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256,
+      `${change.path}: current pin keeps the SW-547 after sha256`);
   }
   assert.equal(pins.size, 11, 'the 11 input pins have distinct paths');
   // The unchanged eight inputs are all still recorded (three changed + eight
@@ -1267,7 +1296,7 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.notEqual(createSha256(readFileSync(resolve(REPO_ROOT, mutatedPin.path))), mutatedPin.sha256,
     'NC-7c: a mutated pin digest is detected');
   // NC-7d: newFilesSha256 records the current hashes of the edited validation
-  // test, the audit doc and the w511/w530/w535/w537/w547 handoff docs.
+  // test, the audit doc and the w511/w530/w535/w537/w547/w552 handoff docs.
   for (const [path, sha256] of Object.entries(audit.newFilesSha256)) {
     assert.equal(createSha256(readFileSync(resolve(REPO_ROOT, path))), sha256,
       `${path}: newFilesSha256 must match the current file`);
