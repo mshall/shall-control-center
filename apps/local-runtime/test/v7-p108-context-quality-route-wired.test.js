@@ -614,6 +614,6 @@ test('W438 wiring is minimal and additive: app.js stays under budget, registers 
   assert.equal(/c\.req\b|requestRecord|\.req\.query|\.req\.header/.test(helperCode), false,
     'the wiring never reads request fields');
   assert.equal(/writeFile|appendFile|mkdirSync|renameSync|unlinkSync|createWriteStream/.test(helperCode), false);
-  assert.equal(readFileSync(join(HERE, '../src/v3-client.js'), 'utf8').includes('contextQuality'), false,
-    'UI wiring is explicitly out of this slice');
+  assert.equal(readFileSync(join(HERE, '../src/v3-client.js'), 'utf8').includes('v3-v7-context-quality-refresh'), true,
+    'the owner-only on-demand Context Quality UI is wired after SW-457');
 });

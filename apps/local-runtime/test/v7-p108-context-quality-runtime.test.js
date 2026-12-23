@@ -1214,13 +1214,13 @@ test('V7.1 P1-08 independent: assessContextQualityFromSqlite leaves the SQLite d
 // v7ContextQualityWiring.js; app.js still has no direct adapter symbols and the
 // UI remains absent. The assertions are unchanged (wording only).
 // ===========================================================================
-test('SW-396-F1 (wording refreshed SW-444): the owner route is wired via v7ContextQualityWiring; app.js has no direct adapter symbols or route literal, and the UI has no Context Quality client', () => {
+test('SW-396-F1 (wording refreshed SW-457): the owner route is wired via v7ContextQualityWiring; app.js has no direct adapter symbols or route literal, and the owner on-demand Context Quality UI client exists', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const clientSource = readFileSync(new URL('../src/v3-client.js', import.meta.url), 'utf8');
   for (const symbol of ['contextQualityAdapter', 'assessContextQualityFromSqlite', 'buildContextQualityBundle', 'mapContextQualityInput']) {
     assert.equal(appSource.includes(symbol), false, `runtime app.js must reach the adapter only through v7ContextQualityWiring.js (direct symbol: ${symbol})`);
   }
   assert.equal(appSource.includes('/api/v1/v7/context/quality'), false, 'the route path literal stays in contextQualityRoute.js; app.js registers via v7ContextQualityWiring.js');
-  assert.equal(clientSource.includes('contextQuality'), false, 'no Context Quality UI client exists');
-  assert.equal(clientSource.toLowerCase().includes('context quality'), false, 'no Context Quality UI copy exists');
+  assert.equal(clientSource.includes('v3-v7-context-quality-refresh'), true, 'the owner on-demand Context Quality UI refresh control exists');
+  assert.equal(clientSource.toLowerCase().includes('context quality'), true, 'the Context Quality UI copy exists');
 });

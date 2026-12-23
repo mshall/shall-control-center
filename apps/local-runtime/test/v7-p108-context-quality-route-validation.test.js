@@ -923,6 +923,8 @@ test('W446 static wiring: app.js registers the helper exactly once with the shar
   assert.ok(route.includes('app.all(CONTEXT_QUALITY_ROUTE_PATH'));
   assert.equal((route.match(/app\.all\(CONTEXT_QUALITY_ROUTE_PATH/g) ?? []).length, 1);
 
-  // The UI is still not wired (documented route-only closure; no source edit here).
-  assert.equal(readFileSync(join(HERE, '../src/v3-client.js'), 'utf8').includes('contextQuality'), false);
+  // The UI is wired after SW-457 as an owner-only, read-only on-demand section.
+  const client = readFileSync(join(HERE, '../src/v3-client.js'), 'utf8');
+  assert.equal(client.includes('v3-v7-context-quality-refresh'), true);
+  assert.equal(client.includes('v3-v7-context-quality'), true);
 });
