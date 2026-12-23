@@ -2,6 +2,10 @@
 // (SW-326 / H05 / R04, worker w326-a11y-audit), re-audited on the merged
 // Help Center / help-hook / touch-target state (SW-371 / H05 / R04,
 // worker w371-ui-a11y-reaudit).
+// Refreshed after the merged w368 residual fixes and the w384 Stop Control
+// audit (SW-392 / H05, worker w392-a11y-refresh): evidence metadata, the
+// stop-control scope probe (UI now present; audited separately by w384) and
+// one additive #v3-goal-button containment check. No threshold was weakened.
 //
 // INDEPENDENT AUDIT ONLY — no product source is edited by this file. It is a
 // new opt-in real-Chromium audit of the rendered UI, written from the task
@@ -14,7 +18,7 @@
 // Opt-in live run (real headless Chromium, temp SQLite, temp dataDir,
 // loopback-only test IdP, synthetic owner + synthetic project/goal/prompt):
 //   SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 \
-//   SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-full-a11y-reaudit-2026-12-23.json \
+//   SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-full-a11y-reaudit-refresh-2026-12-23.json \
 //   SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR=reports/screenshots \
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js
 //
@@ -55,10 +59,10 @@ const ENV_PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
 const ENV_EVIDENCE_PATH = process.env.SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE || '';
 const ENV_SCREENSHOT_DIR = process.env.SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR;
 
-const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h05-full-a11y-reaudit-2026-12-23.json');
+const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h05-full-a11y-reaudit-refresh-2026-12-23.json');
 const EVIDENCE_PATH = ENV_EVIDENCE_PATH ? resolve(process.cwd(), ENV_EVIDENCE_PATH) : DEFAULT_EVIDENCE_PATH;
 const SCREENSHOT_DIR = ENV_SCREENSHOT_DIR === undefined ? join(REPO_ROOT, 'reports/screenshots') : (ENV_SCREENSHOT_DIR ? resolve(process.cwd(), ENV_SCREENSHOT_DIR) : '');
-const SCREENSHOT_PREFIX = 'v10-h05-reaudit-';
+const SCREENSHOT_PREFIX = 'v10-h05-refresh-';
 
 function loadPlaywright() {
   const req = createRequire(import.meta.url);
@@ -877,27 +881,39 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
   const store = createStore();
   const evidence = {
     schema: 'shall.evidence.v1',
-    id: 'v10-h05-full-a11y-reaudit-2026-12-23',
-    kind: 'v10-h05-full-a11y-reaudit',
-    workstream: 'V10 H05 full independent accessibility re-audit after Help Center + help hooks + touch-target fixes (read-only, no source edits)',
-    task: 'SW-371 / H05 / R04',
-    worker: 'w371-ui-a11y-reaudit',
-    branch: 'swarm/v10-h05-full-ui-a11y-reaudit',
-    baseCommit: '64aa793',
-    worktree: '.worktrees/worker-371-ui-a11y-reaudit',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-371', 'H05', 'R04'] },
+    id: 'v10-h05-full-a11y-reaudit-refresh-2026-12-23',
+    kind: 'v10-h05-full-a11y-reaudit-refresh',
+    workstream: 'V10 H05 independent full accessibility refresh after the merged w368 residual fixes and the w384 Stop Control a11y audit (read-only, no source edits)',
+    task: 'SW-392 / H05',
+    worker: 'w392-a11y-refresh',
+    branch: 'swarm/v10-h05-a11y-refresh-after-w368',
+    baseCommit: '7546106',
+    worktree: '.worktrees/worker-392-a11y-refresh',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-392', 'H05'] },
     reauditOf: {
-      id: 'v10-h05-accessibility-audit-2026-12-23',
-      task: 'SW-326 / H05 / R04',
-      worker: 'w326-a11y-audit',
-      baseCommit: '0ec3002',
-      result: '174 checks, 166 pass, 8 findings (3 medium touch-target, 5 low advisory) — help hooks 0, 3 medium targets open',
+      id: 'v10-h05-full-a11y-reaudit-2026-12-23',
+      task: 'SW-371 / H05 / R04',
+      worker: 'w371-ui-a11y-reaudit',
+      baseCommit: '64aa793',
+      result: '232 checks, 222 pass, 10 findings (1 high, 2 medium, 7 low) — Help Center + 887/924 hooks; queue-delete focus, goal-button 24px, help-search ring and skip-link inert open',
+      residualRerun: {
+        id: 'v10-h05-full-a11y-reaudit-w368-2026-12-23',
+        worker: 'w368 (temp-copy rerun of the w371 test)',
+        result: '232 checks, 225 pass, 7 findings (all low: six 44px advisories + the stop-control scope probe); w364 Help audit 126/126 PASS',
+      },
+      helpCenterAudit: {
+        id: 'v10-h04-helpcenter-a11y-reaudit-2026-12-23',
+        task: 'SW-364 / H04 / H05',
+        worker: 'w364-help-a11y-reaudit',
+        baseCommit: 'e924f07',
+        result: '126 checks — 123 pass / 3 fail, 1 low finding (w343-002 skip-link + w343-005 enabled queue focus residual; both fixed by w368)',
+      },
     },
     startedAt,
     finishedAt: null,
     ok: false,
     optInEnv: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1',
-    command: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-full-a11y-reaudit-2026-12-23.json SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js',
+    command: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-full-a11y-reaudit-refresh-2026-12-23.json SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR= node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js',
     environment: {},
     scope: {
       surfaces: ['signed-out landing', 'signed-in Chat', 'Settings (appearance + language + diagnostics)', 'Queue view', 'Chat composer queue tray', 'Emergency dialog', 'Queue delete dialog', 'Diagnostics & safe repairs dialog', 'Help Center modal (home / search results / article)', 'Help Center mobile 390×844'],
@@ -1246,6 +1262,48 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     recordSurfaceAudit(store, 'chat-mobile', chatMobile, { lang: 'en', dir: 'ltr', checkTargets: true, checkOverflow: true });
     store.narrowMobile.chat = { ...chatMobile.targets, overflow: chatMobile.overflow };
     await captureShot(page, '12-chat-mobile-390');
+    // Refresh (w392): the w371 fix made #v3-goal-button >=24px, but at 390px
+    // the flex-shrink:0 button now overflows the composer row and is covered
+    // by the composer-right controls. Measure the rendered rect against the
+    // viewport/composer row and the topmost element at sampled points of its
+    // in-viewport area (no threshold change to the existing target checks).
+    const goalButtonProbe = await page.evaluate(() => {
+      const el = document.querySelector('#v3-goal-button');
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const bar = el.closest('.composer-bar');
+      const barRect = bar ? bar.getBoundingClientRect() : null;
+      const leftRect = el.parentElement ? el.parentElement.getBoundingClientRect() : null;
+      const cy = Math.min(window.innerHeight - 1, r.top + r.height / 2);
+      const samples = [];
+      for (let x = Math.max(1, r.left + 2); x < Math.min(window.innerWidth - 1, r.right); x += 4) {
+        const hit = document.elementFromPoint(x, cy);
+        samples.push({
+          x: Math.round(x * 10) / 10,
+          topId: hit?.id || null,
+          topClass: hit ? String(hit.className || '').slice(0, 50) : null,
+          topLabel: hit ? (hit.getAttribute('aria-label') || hit.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50) : null,
+          isGoal: hit === el,
+        });
+      }
+      return {
+        rect: { left: Math.round(r.left * 10) / 10, right: Math.round(r.right * 10) / 10, top: Math.round(r.top * 10) / 10, width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10 },
+        innerWidth: window.innerWidth,
+        withinViewport: r.left >= 0 && r.right <= window.innerWidth + 1,
+        parentRight: leftRect ? Math.round(leftRect.right * 10) / 10 : null,
+        composerBarRight: barRect ? Math.round(barRect.right * 10) / 10 : null,
+        withinComposerRow: barRect ? r.right <= barRect.right + 1 : false,
+        inViewportSamples: samples.length,
+        unobscuredInViewportSamples: samples.filter((s) => s.isGoal).length,
+        samples,
+      };
+    });
+    store.targetFixMeasures.goalButton = goalButtonProbe;
+    recordCheck(store, 'chat-mobile.goal-button-within-composer', 'chat-mobile',
+      Boolean(goalButtonProbe) && goalButtonProbe.withinViewport && goalButtonProbe.withinComposerRow
+        && goalButtonProbe.inViewportSamples > 0 && goalButtonProbe.unobscuredInViewportSamples === goalButtonProbe.inViewportSamples,
+      `390px #v3-goal-button rect left=${goalButtonProbe?.rect?.left} right=${goalButtonProbe?.rect?.right} width=${goalButtonProbe?.rect?.width} (viewport ${goalButtonProbe?.innerWidth}, composer row right=${goalButtonProbe?.composerBarRight}, parent right=${goalButtonProbe?.parentRight}); in-viewport topmost samples: goal on top at ${goalButtonProbe?.unobscuredInViewportSamples}/${goalButtonProbe?.inViewportSamples} sampled points (${JSON.stringify((goalButtonProbe?.samples || []).filter((s) => !s.isGoal).slice(0, 4).map((s) => ({ x: s.x, top: s.topId ? `#${s.topId}` : s.topClass, label: s.topLabel })))})`,
+      { severity: 'medium', category: 'touch-target', selector: '#v3-goal-button', title: '390px #v3-goal-button overflows the composer row and is covered by composer-right controls after the >=24px fix', detail: JSON.stringify(goalButtonProbe), remedy: 'Let the composer row wrap (flex-wrap), allow the goal button to shrink down to a working min-width:24px, or hide lower-value composer controls at <=520px so the goal button keeps a clear, unobscured >=24px target inside the viewport.' });
     // Explicit re-measure of the w326 medium finding (queue-row-toggle 23.4 tall).
     const queueToggleMeasure = await page.evaluate(() => {
       const els = [...document.querySelectorAll('.queue-row-toggle')].filter((el) => el.getClientRects().length > 0);
@@ -1629,22 +1687,59 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       `current H08 inventory: withHelpHook=${w303?.withHelpHook} of ${w303?.totalControls} rendered controls (${w303?.helpHookCoveragePercent}%), missing=${w303?.missingHelpHooks}, surfaces=${w303?.surfaces}; source data-help-id occurrences=${dataHelpIdSourceOccurrences}`,
       { severity: 'low', category: 'help-hooks', selector: 'body', title: 'Help-hook count does not match the current 887/924 H08 inventory', detail: `inventory=${JSON.stringify(w303)}; own live totals=${JSON.stringify(appSurfaceTotals)}`, remedy: 'Re-run the H08 help-hook inventory and update the recorded baseline.' });
 
-    // Stop-control ledger UI presence (scope statement): P0-09 wires the
-    // ledger API in app.js; v3-client.js has no stop-control markup/handler.
+    // Stop-control ledger UI presence (scope statement). At the w371 audit the
+    // P0-09 ledger was API-only; since w368/w384 the owner Stop Control section
+    // exists in v3-client.js. Its rendered section is audited by the separate
+    // w384 test (v10-stop-control-ui-a11y.test.js), NOT in this file. This
+    // probe only records presence and points at that dedicated evidence; it
+    // does not claim Stop Control coverage.
     const stopClientText = readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8');
+    const STOP_UI_AUDIT_TEST = 'apps/local-runtime/test/v10-stop-control-ui-a11y.test.js';
+    const STOP_UI_AUDIT_EVIDENCE = 'reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json';
+    let stopUiSeparateAudit = {
+      testFile: STOP_UI_AUDIT_TEST,
+      testFileExists: existsSync(join(REPO_ROOT, STOP_UI_AUDIT_TEST)),
+      evidencePath: STOP_UI_AUDIT_EVIDENCE,
+      evidenceExists: existsSync(join(REPO_ROOT, STOP_UI_AUDIT_EVIDENCE)),
+      coverageClaimedByThisFile: false,
+    };
+    if (stopUiSeparateAudit.evidenceExists) {
+      try {
+        const stopAuditJson = JSON.parse(readFileSync(join(REPO_ROOT, STOP_UI_AUDIT_EVIDENCE), 'utf8'));
+        stopUiSeparateAudit = {
+          ...stopUiSeparateAudit,
+          id: stopAuditJson.id ?? null,
+          task: stopAuditJson.task ?? null,
+          worker: stopAuditJson.worker ?? null,
+          baseCommit: stopAuditJson.baseCommit ?? null,
+          summary: stopAuditJson.summary ?? null,
+          checks: stopAuditJson.summary?.checks ?? null,
+          passed: stopAuditJson.summary?.passed ?? null,
+          failed: stopAuditJson.summary?.failed ?? null,
+          contractChecks: stopAuditJson.summary?.contractChecks ?? null,
+          contractFailed: stopAuditJson.summary?.contractFailed ?? null,
+          findings: stopAuditJson.summary?.findings ?? null,
+          findingsBySeverity: stopAuditJson.summary?.findingsBySeverity ?? null,
+        };
+      } catch { stopUiSeparateAudit = { ...stopUiSeparateAudit, parseError: true }; }
+    }
     const stopControlUi = {
       uiPresent: false,
       clientStopControlRouteReferences: (stopClientText.match(/\/api\/v1\/v7\/stop-control/g) || []).length,
       clientStopControlIdentifiers: (stopClientText.match(/stop-control|stopControl/g) || []).length,
       domMarkers: await page.evaluate(() => document.querySelectorAll('[data-stop-control], [data-v7-stop-control], [data-stop-barrier], [data-stop-control-id]').length),
       runtimeRoutes: ['POST /api/v1/v7/stop-control/{request,ack,outcome,effect,reconcile,sweep,preview-resume,resume}', 'GET /api/v1/v7/stop-control/status'],
-      note: 'The V7.1 P0-09 stop-control ledger is wired to app.js routes only; v3-client.js has no stop-control markup/handler at 64aa793. The existing emergency dialog and chat cancel affordance remain in the audited set; there is no new stop-control UI surface to audit.',
+      separateAudit: stopUiSeparateAudit,
+      note: 'The V7.1 P0-09 Stop Control UI is present in v3-client.js (lazily rendered under Settings → V7 Controls). This file does NOT audit that section: its dedicated independent audit is apps/local-runtime/test/v10-stop-control-ui-a11y.test.js (SW-384, w384) with its own evidence (132 checks, 127 pass, 5 fail, 31/31 contract, 10 findings: 1 high, 2 medium, 7 low — open, not fixed). The existing emergency dialog and chat cancel affordance remain in the audited set here.',
     };
-    stopControlUi.uiPresent = stopControlUi.clientStopControlRouteReferences > 0;
+    stopControlUi.uiPresent = stopControlUi.clientStopControlRouteReferences > 0 && stopControlUi.clientStopControlIdentifiers > 0;
     evidence.stopControl = stopControlUi;
-    recordCheck(store, 'stop-control.ui-scope', 'stop-control', stopControlUi.clientStopControlRouteReferences === 0 && stopControlUi.domMarkers === 0,
-      `no stop-control ledger UI: ${stopControlUi.clientStopControlRouteReferences} /api/v1/v7/stop-control references in v3-client.js, ${stopControlUi.domMarkers} data-stop-control DOM markers; runtime routes exist but are API-only`,
-      { severity: 'low', category: 'scope', selector: 'body', title: 'Stop-control ledger UI appeared and needs its own a11y audit', detail: JSON.stringify(stopControlUi), remedy: 'If a stop-control UI is added, extend this audit to its dialog/controls before claiming coverage.' });
+    const stopUiSeparateAuditMatches = stopUiSeparateAudit.testFileExists === true && stopUiSeparateAudit.evidenceExists === true
+      && stopUiSeparateAudit.checks === 132 && stopUiSeparateAudit.passed === 127 && stopUiSeparateAudit.failed === 5
+      && stopUiSeparateAudit.contractChecks === 31 && stopUiSeparateAudit.contractFailed === 0 && stopUiSeparateAudit.findings === 10;
+    recordCheck(store, 'stop-control.ui-scope', 'stop-control', stopControlUi.uiPresent && stopUiSeparateAuditMatches,
+      `stop-control UI present in v3-client.js (${stopControlUi.clientStopControlRouteReferences} /api/v1/v7/stop-control references, ${stopControlUi.clientStopControlIdentifiers} identifiers, ${stopControlUi.domMarkers} lazy DOM markers at rest); NOT audited by this file — separate w384 audit: test=${STOP_UI_AUDIT_TEST} exists=${stopUiSeparateAudit.testFileExists}, evidence exists=${stopUiSeparateAudit.evidenceExists}, checks=${stopUiSeparateAudit.checks}, pass=${stopUiSeparateAudit.passed}, fail=${stopUiSeparateAudit.failed}, contract=${stopUiSeparateAudit.contractChecks}/${stopUiSeparateAudit.contractFailed}, findings=${stopUiSeparateAudit.findings} (${JSON.stringify(stopUiSeparateAudit.findingsBySeverity)}) — open, not fixed`,
+      { severity: 'medium', category: 'scope', selector: 'body', title: 'Stop-control ledger UI is present but its dedicated a11y audit evidence is missing or does not match the recorded w384 state', detail: JSON.stringify(stopControlUi), remedy: 'Keep the separate w384 Stop Control audit (apps/local-runtime/test/v10-stop-control-ui-a11y.test.js + its evidence) in sync with the UI and re-run it when the section changes; this file does not claim Stop Control coverage.' });
 
     // =====================================================================
     // 11. Negative control: mutate the live DOM with deliberately
@@ -1759,7 +1854,8 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       'The seeded fixture is synthetic (one project, one active goal, one queued prompt via the signed-in owner session); the scheduler is off in the temp runtime, so the prompt stays queued. No real account, credential, project or model was used and no external service was contacted.',
       'The help-hook cross-check reads the current H08 inventory evidence (887/924 rendered controls, 96%, 73 surfaces); that is the full-app denominator. Live counts here cover only the audited surfaces and count controls with a hooked ancestor; the 12 literal data-help-id source occurrences undercount the runtime-injected hooks.',
       'Help Center is audited in the theme active at that point of the run at 1440×900 and 390×844 (home/search/article); the Help Center dark and Arabic RTL states are covered by the w343 Help Center audit evidence, not re-sampled here.',
-      'The V7.1 P0-09 stop-control ledger has no UI at this commit (API-only); no stop-control dialog/controls exist to audit. The existing emergency dialog and chat cancel affordance remain in the audit set.',
+      'The V7.1 P0-09 Stop Control UI exists (v3-client.js, lazily rendered under Settings → V7 Controls) but is NOT audited by this file; its dedicated independent 132-check audit (apps/local-runtime/test/v10-stop-control-ui-a11y.test.js, SW-384 evidence 2026-12-23) reports 127 pass / 5 fail, 31/31 contract, 10 open findings (1 high, 2 medium, 7 low). This audit only records presence/reference in stop-control.ui-scope. The existing emergency dialog and chat cancel affordance remain in the audit set.',
+      'Target-size checks measure the rendered box only (>=24px passes); they do not by themselves prove the control is inside its container/above covering controls. The additive chat-mobile.goal-button-within-composer check records the 390px overflow/overlap of #v3-goal-button (rect right 410.5 vs 390 viewport; 58.1px wide with the w371 min-width fix).',
       'Touch-target pass/fail uses 24×24 CSS px (WCAG 2.2 AA minimum); the 44×44 mobile recommendation is advisory only and the WCAG 2.5.8 spacing exception is not evaluated.',
       'Arabic localization is partial by design at this commit; the RTL audit checks document/sidebar direction, layout overflow and heading levels, not translation completeness.',
       'A synthetic inaccessible fixture is injected via DOM mutation only for the checker negative control and is removed before the run ends.',
