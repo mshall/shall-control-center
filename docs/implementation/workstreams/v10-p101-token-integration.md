@@ -192,3 +192,13 @@ The evidence written by that run is `reports/evidence/v10-p101-token-integration
 - Independent w387 re-audit owner (or lead) to review the re-baselined assertions/evidence, then mark P1-01 fully verified if satisfied.
 - Land/merge w405's test-only a11y refresh for the stale help-hook cross-check baseline; re-run a11y after merge if desired.
 - Optional follow-ups: W387-F6 display-family contract decision + component font-size migration; W387-F8 remaining special-surface hex; W387-F7 midnight/high-contrast palettes; revisit `categoryOf` failed/paused/verifying mapping.
+
+## 10. Commits (branch `swarm/v10-p101-token-css-integration`, base `9a32febc`)
+
+| Commit | Content |
+|---|---|
+| `9c9c7bac` | **feat** — product wiring (`v3-style.css`, `v3-client.js`), NEW `v10-p101-token-integration.test.js`, this doc, post-fix evidence/screenshots |
+| `70a3d9a3` | **test-only** — w387 conformance audit re-baseline to the post-fix contract (separate commit for independent review) |
+| `bae24b42` | **test-only** — consequence updates: queue label assertions, logical-RTL static contract, opt-in e2e labels |
+
+No merge/rebase/push performed by the worker; the lead is the integrator.
