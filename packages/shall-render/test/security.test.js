@@ -45,11 +45,11 @@ test('allows only http(s) and mailto links with rel and safe target attributes',
   );
   assert.ok(
     html.includes(
-      '<a href="https://example.com/a?b=1&amp;c=2" title="Example" target="_blank" rel="noopener noreferrer">web</a>',
+      '<a href="https://example.com/a?b=1&amp;c=2" title="Example" target="_blank" rel="noopener noreferrer"><bdi>web</bdi></a>',
     ),
   );
-  assert.ok(html.includes('<a href="mailto:security@example.com" rel="noopener noreferrer">mail</a>'));
-  assert.ok(html.includes('<a href="HTTPS://EXAMPLE.COM/x" target="_blank" rel="noopener noreferrer">upper</a>'));
+  assert.ok(html.includes('<a href="mailto:security@example.com" rel="noopener noreferrer"><bdi>mail</bdi></a>'));
+  assert.ok(html.includes('<a href="HTTPS://EXAMPLE.COM/x" target="_blank" rel="noopener noreferrer"><bdi>upper</bdi></a>'));
   assert.equal((html.match(/<a /g) ?? []).length, (html.match(/rel="noopener noreferrer"/g) ?? []).length);
   assert.equal(sanitizeLinkUrl('http://example.com'), 'http://example.com');
   assert.equal(sanitizeLinkUrl('mailto:x@y.example'), 'mailto:x@y.example');
@@ -61,10 +61,10 @@ test('attribute-escapes quotes in allowed href and title values', () => {
   );
   assert.ok(
     html.includes(
-      '<a href="https://example.com/&quot;onmouseover=&quot;alert(1)" target="_blank" rel="noopener noreferrer">x</a>',
+      '<a href="https://example.com/&quot;onmouseover=&quot;alert(1)" target="_blank" rel="noopener noreferrer"><bdi>x</bdi></a>',
     ),
   );
-  assert.ok(html.includes('<a href="https://example.com" title="say &quot;hi&quot; &lt;img src=x&gt;" target="_blank" rel="noopener noreferrer">t</a>'));
+  assert.ok(html.includes('<a href="https://example.com" title="say &quot;hi&quot; &lt;img src=x&gt;" target="_blank" rel="noopener noreferrer"><bdi>t</bdi></a>'));
   assert.ok(!html.includes('"onmouseover="'));
   assert.ok(!html.includes('<img'));
 });
@@ -125,7 +125,7 @@ test('escapes table cells/captions and rejects invalid manual table alignment an
       '| X |\n| --- |\n| [evil](javascript:alert(9)) |',
   );
   assert.ok(!/<(?:script|img|svg)\b/i.test(html));
-  assert.ok(html.includes('<caption dir="auto">&lt;img src=x onerror=alert(1)&gt;</caption>'));
+  assert.ok(html.includes('<caption dir="ltr">&lt;img src=x onerror=alert(1)&gt;</caption>'));
   assert.ok(html.includes('&lt;script&gt;alert(2)&lt;/script&gt;'));
   assert.ok(html.includes('&lt;svg onload=alert(3)&gt;'));
   assert.ok(html.includes('<code dir="ltr">&lt;img src=x&gt;</code>'));

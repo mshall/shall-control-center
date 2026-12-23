@@ -20,6 +20,8 @@ export const BLOCK_TYPES = Object.freeze([
   'mermaid',
   'thematicBreak',
   'rawHtml',
+  'details',
+  'citations',
 ]);
 
 export const CALLOUT_KINDS = Object.freeze(['note', 'info', 'warning', 'error', 'success']);
@@ -207,6 +209,34 @@ function validateBlock(block, path, depth, maxDepth) {
       return;
     case 'rawHtml': {
       expectString(block.html, `${path}.html`, 'rawHtml html');
+      return;
+    }
+    case 'details': {
+      expectString(block.summary, `${path}.summary`, 'details summary');
+      if (!Array.isArray(block.blocks)) {
+        fail('invalid_details', `${path}.blocks`, 'details.blocks must be an array');
+      }
+      for (let i = 0; i < block.blocks.length; i += 1) {
+        validateBlock(block.blocks[i], `${path}.blocks[${i}]`, depth + 1, maxDepth);
+      }
+      expectOptionalBoolean(block.open, `${path}.open`, 'details open flag');
+      expectOptionalBoolean(block.incomplete, `${path}.incomplete`, 'details incomplete flag');
+      return;
+    }
+    case 'citations': {
+      if (!Array.isArray(block.items)) {
+        fail('invalid_citations', `${path}.items`, 'citations.items must be an array');
+      }
+      for (let i = 0; i < block.items.length; i += 1) {
+        const item = block.items[i];
+        if (!isObject(item)) fail('invalid_citations', `${path}.items[${i}]`, 'citation item must be an object');
+        expectString(item.id, `${path}.items[${i}].id`, 'citation id');
+        if (item.id.length === 0 || /\s/.test(item.id)) {
+          fail('invalid_citations', `${path}.items[${i}].id`, 'citation id must be non-empty and contain no whitespace');
+        }
+        expectString(item.text, `${path}.items[${i}].text`, 'citation text');
+      }
+      expectOptionalString(block.title, `${path}.title`, 'citations title');
       return;
     }
     default:

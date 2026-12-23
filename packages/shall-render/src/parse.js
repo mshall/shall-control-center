@@ -18,7 +18,48 @@ export function parseMarkdownToBlocks(markdown) {
     throw new TypeError('parseMarkdownToBlocks expects a markdown string');
   }
   const normalized = markdown.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  return parseBlocks(normalized.split('\n'), 0);
+  const extracted = extractFootnoteDefinitions(normalized.split('\n'));
+  const blocks = parseBlocks(extracted.lines, 0);
+  if (extracted.definitions.length > 0) {
+    blocks.push({ type: 'citations', items: extracted.definitions });
+  }
+  return blocks;
+}
+
+// Footnote definitions are line-based for this slice:
+//   `[^id]: text` at the top level (outside fenced code) becomes a citation
+// definition; a `citations` block is appended at the end of the document.
+// Anything else (multi-line definitions, definitions inside list items) stays
+// literal text. Definitions never consume the following paragraph line.
+function extractFootnoteDefinitions(lines) {
+  const definitions = [];
+  const kept = [];
+  const seen = new Set();
+  let fence = null;
+  for (const line of lines) {
+    if (fence) {
+      kept.push(line);
+      if (isFenceClose(line, fence.char, fence.length)) fence = null;
+      continue;
+    }
+    const fenceOpen = matchFenceOpen(line);
+    if (fenceOpen) {
+      fence = fenceOpen;
+      kept.push(line);
+      continue;
+    }
+    const match = /^ {0,3}\[\^([^\]\s]+)\]:[ \t]+(.*\S.*?)[ \t]*$/.exec(line);
+    if (match) {
+      if (!seen.has(match[1])) {
+        seen.add(match[1]);
+        definitions.push({ id: match[1], text: match[2] });
+      }
+      kept.push('');
+      continue;
+    }
+    kept.push(line);
+  }
+  return { lines: kept, definitions };
 }
 
 /** Parse Markdown into a versioned message document `{ version, blocks }`. */
@@ -163,6 +204,76 @@ function isDisplayMathStart(line) {
   return /^ {0,3}\$\$/.test(line);
 }
 
+// Collapsible details directive (rich-response extension; no raw HTML):
+//   :::details[Summary text]
+//   ...recursively parsed Markdown blocks...
+//   :::
+// `:::details Summary text` is also accepted. An unclosed directive at EOF
+// still produces a complete `details` block with `incomplete: true`.
+function matchDetailsOpen(line) {
+  const match = /^ {0,3}(:{3,})details(?:\[(.*)\]|[ \t]+(.*?))?[ \t]*$/i.exec(line);
+  if (!match) return null;
+  const rawSummary = match[2] !== undefined ? match[2] : match[3] !== undefined ? match[3] : '';
+  return { markerLength: match[1].length, summary: rawSummary.trim() || 'Details' };
+}
+
+function isDetailsClose(line, minLength) {
+  const match = /^ {0,3}(:{3,})[ \t]*$/.exec(line);
+  return Boolean(match) && match[1].length >= minLength;
+}
+
+function consumeDetails(lines, start, depth) {
+  const open = matchDetailsOpen(lines[start]);
+  const content = [];
+  let i = start + 1;
+  let nesting = 1;
+  let closed = false;
+  let fence = null;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (fence) {
+      content.push(line);
+      if (isFenceClose(line, fence.char, fence.length)) fence = null;
+      i += 1;
+      continue;
+    }
+    const fenceOpen = matchFenceOpen(line);
+    if (fenceOpen) {
+      fence = fenceOpen;
+      content.push(line);
+      i += 1;
+      continue;
+    }
+    if (matchDetailsOpen(line)) {
+      nesting += 1;
+      content.push(line);
+      i += 1;
+      continue;
+    }
+    if (isDetailsClose(line, open.markerLength)) {
+      nesting -= 1;
+      i += 1;
+      if (nesting === 0) {
+        closed = true;
+        break;
+      }
+      content.push(line);
+      continue;
+    }
+    content.push(line);
+    i += 1;
+  }
+  return {
+    block: {
+      type: 'details',
+      summary: open.summary,
+      blocks: parseBlocks(content, depth + 1),
+      incomplete: !closed,
+    },
+    next: i,
+  };
+}
+
 function splitTableRow(line) {
   const s = line.trim();
   const cells = [];
@@ -233,6 +344,7 @@ function startsNonTableBlock(line) {
   if (matchFenceOpen(line)) return true;
   if (matchHeading(line)) return true;
   if (matchThematicBreak(line)) return true;
+  if (matchDetailsOpen(line)) return true;
   if (isBlockquoteLine(line)) return true;
   if (isDisplayMathStart(line)) return true;
   const marker = matchListMarker(line);
@@ -486,6 +598,13 @@ function parseBlocks(lines, depth) {
     const fence = matchFenceOpen(line);
     if (fence) {
       const parsed = consumeFence(lines, i, fence);
+      blocks.push(parsed.block);
+      i = parsed.next;
+      continue;
+    }
+
+    if (matchDetailsOpen(line)) {
+      const parsed = consumeDetails(lines, i, depth);
       blocks.push(parsed.block);
       i = parsed.next;
       continue;
