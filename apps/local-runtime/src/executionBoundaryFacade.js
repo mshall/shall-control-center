@@ -327,6 +327,47 @@ export function createExecutionBoundaryFacade({
     return combined;
   }
 
+  /**
+   * V7.1 P0-03 SW-355 — the ONE explicit bootstrap final gate. Used only for
+   * the first local workspace/project creation on a fresh database (zero
+   * projects), when no project row exists yet to scope the ordinary prompt
+   * operation. It is NOT a bypass: the policy adapter re-validates the complete
+   * bootstrap contract (kind allowlist, zero projects, server-bound owner,
+   * internal classification, local destination, cost included 0, unattended
+   * false, workspace ownership) and evaluates the same admin policy rules and
+   * exact-digest approval with projectId null. No fake project id is invented.
+   */
+  function authorizeBootstrapSideEffect(input = {}) {
+    const classification = typeof input.classification === 'string' ? input.classification : null;
+    const destination = isRecord(input.destination) ? input.destination : null;
+    if (typeof policy.evaluateBootstrapOperation !== 'function') {
+      return syntheticDeny('execution_boundary/bootstrap_unsupported',
+        'the execution policy adapter does not support an explicit bootstrap scope',
+        { classification, destination, boundary: 'api' });
+    }
+    let result;
+    try {
+      result = policy.evaluateBootstrapOperation({
+        kind: input.kind,
+        workspaceId: input.workspaceId,
+        operationId: input.operationId,
+        revision: input.revision,
+        details: input.details,
+        classification,
+        destination,
+        userId: input.userId,
+        sessionId: input.sessionId ?? null,
+        deviceKind: input.deviceKind ?? 'local-instance',
+      });
+    } catch (error) {
+      result = syntheticDeny(errorCode(error, 'execution_policy/evaluation_failed'), errorMessage(error), { classification, destination, boundary: 'api' });
+    }
+    return combinePhase(result, 'side_effect', {
+      classification: result?.classification ?? classification,
+      destination: result?.destination ?? destination,
+    });
+  }
+
   /** Release the claim-time spending reservation (goal gate / dispatch deny). */
   function releasePromptClaim(promptRowOrId, { reason = 'boundary denied before dispatch' } = {}) {
     const runId = typeof promptRowOrId === 'string' ? promptRowOrId : promptRowOrId?.id;
@@ -452,6 +493,7 @@ export function createExecutionBoundaryFacade({
     claimPrompt,
     authorizePromptDispatch,
     authorizePromptSideEffect,
+    authorizeBootstrapSideEffect,
     releasePromptClaim,
     settlePrompt,
     authorizeDirectExecute,
