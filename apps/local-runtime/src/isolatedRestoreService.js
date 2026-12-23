@@ -1,0 +1,1489 @@
+// isolatedRestoreService.js — V10 R02 / C4 safe full-SQLite isolated restore path.
+//
+// ADDITIVE MODULE ONLY. It is not imported by app.js, has no HTTP route, no
+// runtime wiring and does not mutate a live dataDir. The service is a library
+// API for a later integration and is exercised only with synthetic temp state.
+//
+// The path is:
+//   live SQLite DB (read-only VACUUM INTO snapshot in a private temp dir)
+//     -> remove rows from the explicit session/account/identity table set
+//     -> VACUUM the sanitized temp snapshot, read the final bytes, delete temp
+//     -> add allow-listed profile files, with default secret path exclusions
+//     -> AES-256-GCM/scrypt encrypted archive via packages/shall-backup
+//   verify archive (AEAD + per-file SHA-256 + DB integrity/FK/schema/digest)
+//     -> preflight a brand-new target outside the live dataDir
+//     -> explicit confirm + passphrase + optional security epoch gate
+//     -> write profile files with exact modes; write + migrate + verify DB
+//     -> write hash-chained audit receipts + measured recovery/data-loss report
+//
+// What this deliberately does not do is documented in
+// docs/implementation/workstreams/v10-r02-isolated-restore.md. In particular:
+// no live restore, no promotion, no runtime collection sealing, and no call to
+// the legacy createBackup/verifyBackup/restoreBackup flow (it lacks the
+// exclusions, isolated-target gate, mode preservation and audit evidence).
+//
+// Imports of sibling workspace packages are relative on purpose: a worktree
+// must test its own copy of shall-backup/shall-store, not a parent checkout's
+// node_modules link.
+
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
+  readdirSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
+import {
+  ENCRYPTED_BACKUP_DEFAULT_MAX_BYTES,
+  applySecretExclusions,
+  assertBackupKey,
+  assertSafeRelativePath,
+  canonicalJson,
+  createEncryptedBackup,
+  decryptEncryptedBackup,
+  evaluateRestoreSecurityGate,
+  isDefaultSecretPath,
+  normalizeSecurityMetadata,
+} from '../../../packages/shall-backup/src/encryptedBackup.js';
+import { migrate as runStoreMigrations } from '../../../packages/shall-store/src/migrate.js';
+
+export const ISOLATED_RESTORE_SERVICE_SCHEMA = 'shall.isolated-full-restore.service.v1';
+export const ISOLATED_RESTORE_META_FORMAT = 'shall.isolated-full-restore.meta.v1';
+export const ISOLATED_RESTORE_RECEIPT_SCHEMA = 'shall.isolated-full-restore.receipt.v1';
+export const ISOLATED_RESTORE_REPORT_SCHEMA = 'shall.isolated-full-restore.recovery-report.v1';
+export const ISOLATED_RESTORE_AUDIT_DIRECTORY = 'restore-audit';
+export const ISOLATED_RESTORE_RECEIPTS_PATH = 'restore-audit/receipts.jsonl';
+export const ISOLATED_RESTORE_REPORT_PATH = 'restore-audit/recovery-report.json';
+export const ISOLATED_RESTORE_META_PATH = 'restore-meta/manifest.json';
+export const ISOLATED_RESTORE_ARCHIVED_DB_PATH = 'restore-meta/database.sqlite';
+
+/**
+ * Rows in these tables are never included in an archive. The schema stays so
+ * the restored copy can still migrate; the rows are emptied and VACUUMed out
+ * (secure_delete is enabled before DELETE). Names are lower-case SQLite table
+ * names, matched case-insensitively from sqlite_master below.
+ */
+export const EXCLUDED_IDENTITY_AND_SESSION_TABLES = Object.freeze([
+  'sessions',
+  'invites',
+  'pairing_tokens',
+  'remote_sessions',
+  'shall_accounts',
+  'shall_account_identities',
+  'shall_account_memberships',
+  'shall_account_membership_roles',
+  'shall_account_sessions',
+  'shall_account_owner_proofs',
+  'shall_account_migration_claims',
+  'shall_account_migration_audit',
+]);
+
+/**
+ * 0064 resource shares and their audit rows have foreign keys to
+ * shall_accounts. Because account rows are intentionally excluded, leaving a
+ * share behind would create a dangling authorization subject. They are
+ * excluded as one explicit dependency set, not silently via ON DELETE CASCADE.
+ */
+export const EXCLUDED_ACCOUNT_DEPENDENT_TABLES = Object.freeze([
+  'shall_resource_shares',
+  'shall_resource_share_audit',
+]);
+
+export const EXCLUDED_TABLE_ROWS = Object.freeze([
+  ...EXCLUDED_IDENTITY_AND_SESSION_TABLES,
+  ...EXCLUDED_ACCOUNT_DEPENDENT_TABLES,
+]);
+
+/**
+ * Profile roots this service is willing to read. Anything else in dataDir is
+ * unclassified and never read — in particular `.env`, credentials files and
+ * unknown subdirectories. Files inside these roots still go through the
+ * shall-backup default secret-path denylist before any bytes are read.
+ */
+export const DEFAULT_PROFILE_ROOT_FILES = Object.freeze([
+  'brand.json',
+  'capture-settings.json',
+  'resource-profile-state.json',
+  'repair-audit.sqlite',
+  'plugin-connections.json',
+]);
+export const DEFAULT_PROFILE_DIRECTORIES = Object.freeze([
+  'attachments',
+  'previews',
+  'game-projects',
+]);
+
+export const ISOLATED_RESTORE_ERROR_CODES = Object.freeze({
+  INVALID_INPUT: 'ERR_RESTORE_INVALID_INPUT',
+  CONFIRM_REQUIRED: 'ERR_RESTORE_CONFIRM_REQUIRED',
+  TARGET_REQUIRED: 'ERR_RESTORE_TARGET_REQUIRED',
+  TARGET_NOT_ISOLATED: 'ERR_RESTORE_TARGET_NOT_ISOLATED',
+  TARGET_EXISTS: 'ERR_RESTORE_TARGET_EXISTS',
+  TARGET_PARENT_INVALID: 'ERR_RESTORE_TARGET_PARENT_INVALID',
+  OUTPUT_INSIDE_LIVE: 'ERR_RESTORE_OUTPUT_INSIDE_LIVE',
+  OUTPUT_INVALID: 'ERR_RESTORE_OUTPUT_INVALID',
+  SOURCE_INVALID: 'ERR_RESTORE_SOURCE_INVALID',
+  SOURCE_NOT_AT_REST: 'ERR_RESTORE_SOURCE_NOT_AT_REST',
+  ARCHIVE_NOT_FULL_DATABASE: 'ERR_RESTORE_ARCHIVE_NOT_FULL_DATABASE',
+  ARCHIVE_CONTAINS_SECRET_PATH: 'ERR_RESTORE_ARCHIVE_CONTAINS_SECRET_PATH',
+  ARCHIVE_RESERVED_PATH: 'ERR_RESTORE_ARCHIVE_RESERVED_PATH',
+  ARCHIVE_META_MISMATCH: 'ERR_RESTORE_ARCHIVE_META_MISMATCH',
+  DB_INTEGRITY_FAILED: 'ERR_RESTORE_DB_INTEGRITY_FAILED',
+  DB_FOREIGN_KEY_VIOLATION: 'ERR_RESTORE_DB_FOREIGN_KEY_VIOLATION',
+  DB_INTEGRITY_MISMATCH: 'ERR_RESTORE_DB_INTEGRITY_MISMATCH',
+  EXCLUDED_TABLE_NOT_EMPTY: 'ERR_RESTORE_EXCLUDED_TABLE_NOT_EMPTY',
+  SCHEMA_MISMATCH: 'ERR_RESTORE_SCHEMA_MISMATCH',
+  MIGRATION_FAILED: 'ERR_RESTORE_MIGRATION_FAILED',
+  DATA_MISMATCH: 'ERR_RESTORE_DATA_MISMATCH',
+  SECURITY_EPOCH_STALE: 'ERR_RESTORE_SECURITY_EPOCH_STALE',
+  PROFILE_MISMATCH: 'ERR_RESTORE_PROFILE_MISMATCH',
+  AUDIT_TAMPERED: 'ERR_RESTORE_AUDIT_TAMPERED',
+});
+
+export class IsolatedRestoreError extends Error {
+  constructor(code, message, details) {
+    super(message);
+    this.name = 'IsolatedRestoreError';
+    this.code = code;
+    if (details !== undefined) this.details = details;
+  }
+}
+
+const E = ISOLATED_RESTORE_ERROR_CODES;
+const AUDIT_DIR = ISOLATED_RESTORE_AUDIT_DIRECTORY;
+
+// ---------------------------------------------------------------------------
+// Small pure helpers
+// ---------------------------------------------------------------------------
+
+function sha256Hex(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+function quoteIdent(name) {
+  return `"${String(name).replaceAll('"', '""')}"`;
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function toDate(value) {
+  if (value === undefined || value === null) return new Date();
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'now must be a valid Date, ISO string or epoch milliseconds');
+  }
+  return date;
+}
+
+function requireString(value, label) {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, `${label} must be a non-empty string`);
+  }
+  return value;
+}
+
+function isSameOrInside(parent, child) {
+  const rel = relative(parent, child);
+  return rel === '' || (!rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel));
+}
+
+function isStrictlyInside(parent, child) {
+  return isSameOrInside(parent, child) && parent !== child;
+}
+
+function databaseTableNames(db) {
+  return db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+  ).all().map((row) => row.name);
+}
+
+function schemaInfo(db) {
+  const exists = db.prepare(
+    "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
+  ).get();
+  if (!exists) return { version: 0, migrations: [] };
+  const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY rowid').all()
+    .map((row) => String(row.version));
+  return { version: migrations.length, migrations };
+}
+
+function assertDatabaseHealthy(db) {
+  const integrity = db.prepare('PRAGMA integrity_check').all().map((row) => Object.values(row)[0]);
+  if (integrity.length !== 1 || integrity[0] !== 'ok') {
+    throw new IsolatedRestoreError(E.DB_INTEGRITY_FAILED, `SQLite integrity_check failed: ${integrity.join('; ')}`, { integrity });
+  }
+  const foreignKeys = db.prepare('PRAGMA foreign_key_check').all();
+  if (foreignKeys.length !== 0) {
+    throw new IsolatedRestoreError(
+      E.DB_FOREIGN_KEY_VIOLATION,
+      `SQLite foreign_key_check reported ${foreignKeys.length} violation(s)`,
+      { count: foreignKeys.length, sample: foreignKeys.slice(0, 8) },
+    );
+  }
+}
+
+/**
+ * Deterministic, order-free row summary. No row values are returned: only
+ * per-table counts, JSON byte totals and SHA-256 over sorted canonical row
+ * JSON strings. `schema_migrations` is tracked separately as schema metadata.
+ */
+function databaseSummary(db) {
+  const tables = [];
+  let rowCount = 0;
+  let byteCount = 0;
+  for (const name of databaseTableNames(db)) {
+    if (name === 'schema_migrations') continue;
+    const rows = db.prepare(`SELECT * FROM ${quoteIdent(name)}`).all();
+    const rowJson = rows.map((row) => JSON.stringify({ ...row })).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    let bytes = 0;
+    const hash = createHash('sha256');
+    for (const json of rowJson) {
+      const buffer = Buffer.from(json, 'utf8');
+      bytes += buffer.length;
+      hash.update(buffer);
+      hash.update('\n');
+    }
+    tables.push({ name, rows: rowJson.length, bytes, sha256: hash.digest('hex') });
+    rowCount += rowJson.length;
+    byteCount += bytes;
+  }
+  tables.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return {
+    tableCount: tables.length,
+    rowCount,
+    byteCount,
+    digest: sha256Hex(canonicalJson(tables.map(({ name, rows, bytes, sha256 }) => ({ name, rows, bytes, sha256 })))),
+    tables,
+  };
+}
+
+function tableMap(summary) {
+  return new Map(summary.tables.map((table) => [table.name, table]));
+}
+
+function applyExcludedTablePolicy(db) {
+  const existing = new Set(databaseTableNames(db));
+  let removed = 0;
+  db.exec('PRAGMA foreign_keys = OFF;');
+  db.exec('PRAGMA secure_delete = ON;');
+  for (const name of EXCLUDED_TABLE_ROWS) {
+    if (!existing.has(name)) continue;
+    const triggers = db.prepare(
+      "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? ORDER BY name",
+    ).all(name);
+    for (const trigger of triggers) db.exec(`DROP TRIGGER IF EXISTS ${quoteIdent(trigger.name)}`);
+    removed += db.prepare(`DELETE FROM ${quoteIdent(name)}`).run().changes ?? 0;
+    for (const trigger of triggers) {
+      if (typeof trigger.sql === 'string' && trigger.sql.length > 0) db.exec(trigger.sql);
+    }
+  }
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec('PRAGMA secure_delete = OFF;');
+  const foreignKeys = db.prepare('PRAGMA foreign_key_check').all();
+  if (foreignKeys.length !== 0) {
+    throw new IsolatedRestoreError(
+      E.DB_FOREIGN_KEY_VIOLATION,
+      `sanitized snapshot has ${foreignKeys.length} foreign-key violation(s) after excluded-table rows were removed`,
+      { count: foreignKeys.length },
+    );
+  }
+  return removed;
+}
+
+/** VACUUM after exclusions rewrites the file so deleted row bytes are not left in free pages. */
+function vacuumAndClose(db) {
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec('VACUUM;');
+  db.exec('PRAGMA journal_mode = DELETE;');
+  db.close();
+}
+
+function removeEmptySidecars(dbFile) {
+  for (const suffix of ['-wal', '-shm', '-journal']) {
+    const path = `${dbFile}${suffix}`;
+    if (!existsSync(path)) continue;
+    const stat = lstatSync(path);
+    if (stat.size !== 0) {
+      throw new IsolatedRestoreError(E.DB_INTEGRITY_FAILED, `unexpected non-empty SQLite sidecar after restore: ${basename(path)}`);
+    }
+    rmSync(path, { force: true });
+  }
+}
+
+function isSafeTargetName(name) {
+  return typeof name === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name) && name !== '.' && name !== '..';
+}
+
+function isReservedRestorePath(path) {
+  return path === ISOLATED_RESTORE_META_PATH
+    || path === ISOLATED_RESTORE_ARCHIVED_DB_PATH
+    || path.startsWith('restore-meta/')
+    || path === AUDIT_DIR
+    || path.startsWith(`${AUDIT_DIR}/`);
+}
+
+function hashReceipt(receipt) {
+  const { receiptHash: ignored, ...unsigned } = receipt;
+  void ignored;
+  return sha256Hex(Buffer.from(canonicalJson(unsigned), 'utf8'));
+}
+
+// ---------------------------------------------------------------------------
+// Path preflight
+// ---------------------------------------------------------------------------
+
+/**
+ * Read-only preflight. The target itself must not exist (not even as a
+ * symlink) and its canonical path must be outside (and not an ancestor of)
+ * the canonical live dataDir. Existing parent symlinks (e.g. macOS /tmp) are
+ * resolved with realpath before containment is checked, so an alias into the
+ * live tree is refused instead of being believed by a string prefix check.
+ */
+export function preflightIsolatedRestoreTarget({ targetDir, liveDataDir } = {}) {
+  requireString(targetDir, 'targetDir');
+  requireString(liveDataDir, 'liveDataDir');
+  let liveAbs;
+  let targetAbs;
+  try { liveAbs = resolve(liveDataDir); targetAbs = resolve(targetDir); } catch (error) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, `invalid restore path: ${error.message}`);
+  }
+  let liveStat;
+  try { liveStat = lstatSync(liveAbs); } catch {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'liveDataDir must already exist and be a directory');
+  }
+  if (liveStat.isSymbolicLink() && !statSync(liveAbs).isDirectory()) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'liveDataDir symlink does not point to a directory');
+  }
+  if (!statSync(liveAbs).isDirectory()) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'liveDataDir must already exist and be a directory');
+  }
+  const liveReal = realpathSync(liveAbs);
+
+  const parent = dirname(targetAbs);
+  const leaf = basename(targetAbs);
+  if (!leaf || leaf === '.' || leaf === '..') {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'targetDir has an invalid leaf name');
+  }
+  let parentStat;
+  try { parentStat = lstatSync(parent); } catch {
+    throw new IsolatedRestoreError(E.TARGET_PARENT_INVALID, 'the parent directory of targetDir must already exist');
+  }
+  if (!statSync(parent).isDirectory()) {
+    throw new IsolatedRestoreError(E.TARGET_PARENT_INVALID, 'the parent of targetDir is not a directory');
+  }
+  const parentReal = realpathSync(parent);
+  const targetCanonical = join(parentReal, leaf);
+
+  let targetLstat = null;
+  try { targetLstat = lstatSync(targetAbs); } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+  if (targetLstat) {
+    throw new IsolatedRestoreError(E.TARGET_EXISTS, 'targetDir already exists; refusing to overwrite or merge into it', {
+      symlink: targetLstat.isSymbolicLink(),
+    });
+  }
+  // Also check the canonical spelling (relevant when an ancestor is a symlink).
+  let canonicalLstat = null;
+  try { canonicalLstat = lstatSync(targetCanonical); } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+  if (canonicalLstat) {
+    throw new IsolatedRestoreError(E.TARGET_EXISTS, 'targetDir already exists; refusing to overwrite or merge into it');
+  }
+
+  if (isSameOrInside(liveReal, targetCanonical)) {
+    throw new IsolatedRestoreError(
+      E.TARGET_NOT_ISOLATED,
+      'targetDir must be outside the live dataDir (the live tree is never a restore target)',
+      { reason: 'target-inside-or-equal-live' },
+    );
+  }
+  if (isSameOrInside(targetCanonical, liveReal)) {
+    throw new IsolatedRestoreError(
+      E.TARGET_NOT_ISOLATED,
+      'targetDir must not be an ancestor of the live dataDir',
+      { reason: 'live-inside-target' },
+    );
+  }
+  return {
+    ok: true,
+    targetDir: targetCanonical,
+    liveDataDir: liveReal,
+    parentDir: parentReal,
+    originalTargetDir: targetAbs,
+  };
+}
+
+function prepareArchiveOutputDirectory(outDir, liveReal) {
+  requireString(outDir, 'outDir');
+  const outAbs = resolve(outDir);
+  let existing = null;
+  try { existing = lstatSync(outAbs); } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+  let outReal;
+  if (existing) {
+    if (existing.isSymbolicLink() || !statSync(outAbs).isDirectory()) {
+      throw new IsolatedRestoreError(E.OUTPUT_INVALID, 'outDir must be a real directory, not a symlink or file');
+    }
+    outReal = realpathSync(outAbs);
+  } else {
+    const parent = dirname(outAbs);
+    let parentStat;
+    try { parentStat = lstatSync(parent); } catch {
+      throw new IsolatedRestoreError(E.OUTPUT_INVALID, 'the parent directory of outDir must already exist');
+    }
+    if (parentStat.isSymbolicLink() && !statSync(parent).isDirectory()) {
+      throw new IsolatedRestoreError(E.OUTPUT_INVALID, 'the parent of outDir is not a directory');
+    }
+    if (!statSync(parent).isDirectory()) {
+      throw new IsolatedRestoreError(E.OUTPUT_INVALID, 'the parent of outDir is not a directory');
+    }
+    outReal = join(realpathSync(parent), basename(outAbs));
+    try { lstatSync(outReal); throw new IsolatedRestoreError(E.OUTPUT_INVALID, 'outDir already exists unexpectedly'); }
+    catch (error) { if (error?.code !== 'ENOENT') throw error; }
+  }
+  if (isSameOrInside(liveReal, outReal)) {
+    throw new IsolatedRestoreError(E.OUTPUT_INSIDE_LIVE, 'archive outDir must be outside the live dataDir');
+  }
+  if (!existing) mkdirSync(outReal, { mode: 0o700 });
+  chmodSync(outReal, 0o700);
+  return outReal;
+}
+
+// ---------------------------------------------------------------------------
+// Profile file collection
+// ---------------------------------------------------------------------------
+
+function resolveLiveSource({ dbPath, dataDir }) {
+  requireString(dataDir, 'dataDir');
+  let dataAbs;
+  try { dataAbs = realpathSync(resolve(dataDir)); } catch {
+    throw new IsolatedRestoreError(E.SOURCE_INVALID, 'dataDir must exist');
+  }
+  if (!statSync(dataAbs).isDirectory()) {
+    throw new IsolatedRestoreError(E.SOURCE_INVALID, 'dataDir must be a directory');
+  }
+  const dbAbs = resolve(dbPath ?? join(dataAbs, 'shall-control-center.db'));
+  let dbStat;
+  try { dbStat = lstatSync(dbAbs); } catch {
+    throw new IsolatedRestoreError(E.SOURCE_INVALID, 'dbPath must exist');
+  }
+  if (dbStat.isSymbolicLink() || !dbStat.isFile()) {
+    throw new IsolatedRestoreError(E.SOURCE_INVALID, 'dbPath must be a regular, non-symlink SQLite file');
+  }
+  const dbReal = join(realpathSync(dirname(dbAbs)), basename(dbAbs));
+  if (!isStrictlyInside(dataAbs, dbReal)) {
+    throw new IsolatedRestoreError(E.SOURCE_INVALID, 'dbPath must be inside dataDir');
+  }
+  // A hot WAL/rollback journal belongs to a writer. Reading it with
+  // immutable=1 would silently ignore uncheckpointed data; opening it
+  // read-write would modify the live DB/sidecars. Fail closed and ask the
+  // caller to checkpoint/close the source, which is what a "temp live DB"
+  // snapshot drill supplies. This is not an online hot-backup claim.
+  for (const suffix of ['-wal', '-journal']) {
+    const sidecar = `${dbReal}${suffix}`;
+    if (existsSync(sidecar) && statSync(sidecar).size > 0) {
+      throw new IsolatedRestoreError(
+        E.SOURCE_NOT_AT_REST,
+        `source database has a non-empty ${basename(sidecar)}; checkpoint or close the source before backup (no live-write/hot-WAL backup)`,
+      );
+    }
+  }
+  return { dataDir: dataAbs, dbPath: dbReal, dbStat };
+}
+
+function walkProfileCandidates(dataDir) {
+  const candidates = new Map();
+  const skipped = [];
+  const addRegular = (abs, rel) => {
+    try { assertSafeRelativePath(rel); } catch {
+      skipped.push({ path: rel.replaceAll('\\', '_'), reason: 'unsafe-path' });
+      return;
+    }
+    let stat;
+    try { stat = lstatSync(abs); } catch { return; }
+    if (stat.isSymbolicLink()) {
+      skipped.push({ path: rel, reason: 'symlink-not-followed' });
+      return;
+    }
+    if (!stat.isFile()) {
+      skipped.push({ path: rel, reason: 'not-regular-file' });
+      return;
+    }
+    candidates.set(rel, { abs, stat });
+  };
+  const walkDirectory = (absDir, relPrefix) => {
+    let entries;
+    try { entries = readdirSync(absDir, { withFileTypes: true }); } catch { return; }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      const abs = join(absDir, entry.name);
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      let stat;
+      try { stat = lstatSync(abs); } catch { continue; }
+      if (stat.isSymbolicLink()) {
+        try { assertSafeRelativePath(rel); skipped.push({ path: rel, reason: 'symlink-not-followed' }); }
+        catch { skipped.push({ path: rel.replaceAll('\\', '_'), reason: 'symlink-not-followed' }); }
+        continue;
+      }
+      if (stat.isDirectory()) { walkDirectory(abs, rel); continue; }
+      addRegular(abs, rel);
+    }
+  };
+
+  for (const name of DEFAULT_PROFILE_ROOT_FILES) {
+    const abs = join(dataDir, name);
+    let stat;
+    try { stat = lstatSync(abs); } catch { continue; }
+    if (stat.isSymbolicLink()) { skipped.push({ path: name, reason: 'symlink-not-followed' }); continue; }
+    if (stat.isFile()) addRegular(abs, name);
+    else skipped.push({ path: name, reason: 'not-regular-file' });
+  }
+  for (const name of DEFAULT_PROFILE_DIRECTORIES) {
+    const abs = join(dataDir, name);
+    let stat;
+    try { stat = lstatSync(abs); } catch { continue; }
+    if (stat.isSymbolicLink()) { skipped.push({ path: name, reason: 'symlink-not-followed' }); continue; }
+    if (stat.isDirectory()) walkDirectory(abs, name);
+  }
+
+  // Root-level files that match the default secret denylist are added as
+  // placeholders so the encrypted manifest's exclusion report is honest.
+  // Their bytes are never read. Other unlisted root files are simply not read.
+  let rootEntries = [];
+  try { rootEntries = readdirSync(dataDir, { withFileTypes: true }); } catch { /* dataDir was already validated */ }
+  for (const entry of rootEntries) {
+    if (candidates.has(entry.name)) continue;
+    const abs = join(dataDir, entry.name);
+    let stat;
+    try { stat = lstatSync(abs); } catch { continue; }
+    if (stat.isSymbolicLink() || !stat.isFile()) continue;
+    let excluded;
+    try {
+      excluded = applySecretExclusions([{ path: entry.name, bytes: Buffer.alloc(0), mode: 0 }]).excluded;
+    } catch { continue; }
+    if (excluded.length > 0) candidates.set(entry.name, { abs, stat, secretPlaceholder: true });
+  }
+  return { candidates, skipped };
+}
+
+function buildProfileFileEntries(dataDir) {
+  const { candidates, skipped } = walkProfileCandidates(dataDir);
+  const classification = [...candidates.keys()].map((path) => ({ path, bytes: Buffer.alloc(0), mode: 0 }));
+  const { included, excluded } = applySecretExclusions(classification);
+  const includedSet = new Set(included.map((entry) => entry.path));
+  const files = [];
+  for (const entry of included) {
+    const candidate = candidates.get(entry.path);
+    if (!candidate || candidate.secretPlaceholder) continue;
+    // Re-check the path is still a regular non-symlink file before reading.
+    const stat = lstatSync(candidate.abs);
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      skipped.push({ path: entry.path, reason: 'changed-before-read' });
+      continue;
+    }
+    const bytes = readFileSync(candidate.abs);
+    files.push({
+      path: entry.path,
+      bytes,
+      mode: stat.mode & 0o777,
+      mtimeMs: Math.max(0, Math.floor(stat.mtimeMs)),
+    });
+  }
+  const cleanSkipped = skipped.filter((entry) => !includedSet.has(entry.path));
+  cleanSkipped.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return {
+    files,
+    excluded: excluded.map(({ path, reason, rule }) => ({ path, reason, ...(rule === undefined ? {} : { rule }) })),
+    skipped: cleanSkipped,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Backup: snapshot, sanitize, encrypt
+// ---------------------------------------------------------------------------
+
+/**
+ * Create an encrypted full-SQLite archive from a live DB snapshot taken in a
+ * private temp directory. The live DB is opened read-only for VACUUM INTO.
+ * Only a sanitized copy is ever encrypted; all temp state is removed.
+ */
+export function createFullDatabaseBackup({
+  dbPath,
+  dataDir,
+  outDir,
+  passphrase,
+  security,
+  now,
+  maxBytes = ENCRYPTED_BACKUP_DEFAULT_MAX_BYTES,
+} = {}) {
+  assertBackupKey(passphrase);
+  const createdAt = toDate(now);
+  const source = resolveLiveSource({ dbPath, dataDir });
+  const outReal = prepareArchiveOutputDirectory(outDir, source.dataDir);
+  const tempRoot = mkdtempSync(join(tmpdir(), 'shall-r02-c4-'));
+  chmodSync(tempRoot, 0o700);
+  const rawSnapshot = join(tempRoot, 'snapshot.db');
+  let sourceDb = null;
+  let snapshotDb = null;
+  try {
+    // Consistent snapshot without reading the live DB file mid-write. VACUUM
+    // INTO on a read-only connection does not modify the source DB.
+    try {
+      // immutable=1 + readOnly avoids SQLite creating -wal/-shm files in the
+      // live dataDir (observed when opening a WAL-mode DB readOnly normally).
+      // We already refused non-empty hot sidecars above, so the main file is
+      // the complete consistent state.
+      sourceDb = new DatabaseSync(`${pathToFileURL(source.dbPath).href}?immutable=1`, { readOnly: true });
+      assertDatabaseHealthy(sourceDb);
+      const escaped = rawSnapshot.replaceAll("'", "''");
+      sourceDb.exec(`VACUUM INTO '${escaped}'`);
+    } catch (error) {
+      if (error instanceof IsolatedRestoreError) throw error;
+      throw new IsolatedRestoreError(E.SOURCE_INVALID, `unable to snapshot the live database: ${error.message}`);
+    } finally {
+      try { sourceDb?.close(); } catch { /* already closed */ }
+      sourceDb = null;
+    }
+
+    snapshotDb = new DatabaseSync(rawSnapshot);
+    assertDatabaseHealthy(snapshotDb);
+    const sourceSummary = databaseSummary(snapshotDb);
+    const schemaBefore = schemaInfo(snapshotDb);
+    const excludedRowsRemoved = applyExcludedTablePolicy(snapshotDb);
+    vacuumAndClose(snapshotDb);
+    snapshotDb = null;
+
+    // Read the compact, sanitized snapshot only after VACUUM closed. Then
+    // delete the plaintext temp file before constructing any archive payload.
+    const snapshotAfter = (() => {
+      const check = new DatabaseSync(rawSnapshot, { readOnly: true });
+      try {
+        assertDatabaseHealthy(check);
+        for (const name of EXCLUDED_TABLE_ROWS) {
+          if (!databaseTableNames(check).includes(name)) continue;
+          const count = check.prepare(`SELECT COUNT(*) AS c FROM ${quoteIdent(name)}`).get().c;
+          if (count !== 0) {
+            throw new IsolatedRestoreError(E.EXCLUDED_TABLE_NOT_EMPTY, `excluded table ${name} still has ${count} row(s) in the snapshot`);
+          }
+        }
+        return { summary: databaseSummary(check), schema: schemaInfo(check) };
+      } finally { check.close(); }
+    })();
+    if (excludedRowsRemoved !== sourceSummary.rowCount - snapshotAfter.summary.rowCount) {
+      throw new IsolatedRestoreError(E.DB_INTEGRITY_MISMATCH, 'excluded-row accounting does not match the source/snapshot summaries');
+    }
+    if (canonicalJson(schemaBefore) !== canonicalJson(snapshotAfter.schema)) {
+      throw new IsolatedRestoreError(E.SCHEMA_MISMATCH, 'schema_migrations changed while sanitizing the snapshot');
+    }
+    const dbBytes = readFileSync(rawSnapshot);
+    rmSync(rawSnapshot, { force: true });
+    const dbSha256 = sha256Hex(dbBytes);
+    const snapshotSummary = snapshotAfter.summary;
+
+    const profile = buildProfileFileEntries(source.dataDir);
+    const sourceTableMap = tableMap(sourceSummary);
+    const snapshotTableMap = tableMap(snapshotSummary);
+    const excludedTables = EXCLUDED_TABLE_ROWS.map((name) => {
+      const before = sourceTableMap.get(name);
+      const after = snapshotTableMap.get(name);
+      if (!before) return { name, existed: false, rowsRemoved: 0, bytesRemoved: 0 };
+      return {
+        name,
+        existed: true,
+        rowsRemoved: before.rows - (after?.rows ?? 0),
+        bytesRemoved: before.bytes - (after?.bytes ?? 0),
+      };
+    });
+    const intentionalExcludedRows = excludedTables.reduce((sum, table) => sum + table.rowsRemoved, 0);
+    const intentionalExcludedBytes = excludedTables.reduce((sum, table) => sum + table.bytesRemoved, 0);
+    if (intentionalExcludedRows !== sourceSummary.rowCount - snapshotSummary.rowCount
+      || intentionalExcludedBytes !== sourceSummary.byteCount - snapshotSummary.byteCount) {
+      throw new IsolatedRestoreError(E.DB_INTEGRITY_MISMATCH, 'excluded-row byte/row totals do not reconcile');
+    }
+
+    const targetName = basename(source.dbPath);
+    if (!isSafeTargetName(targetName)) {
+      throw new IsolatedRestoreError(E.SOURCE_INVALID, 'the source database file name is not a safe restore target name');
+    }
+    const dbMode = source.dbStat?.mode & 0o777 || 0o600;
+    const dbMtimeMs = Math.max(0, Math.floor((source.dbStat?.mtimeMs ?? 0)));
+
+    const meta = {
+      format: ISOLATED_RESTORE_META_FORMAT,
+      version: 1,
+      createdAt: createdAt.toISOString(),
+      db: {
+        archivePath: ISOLATED_RESTORE_ARCHIVED_DB_PATH,
+        targetName,
+        sha256: dbSha256,
+        bytes: dbBytes.length,
+        mode: dbMode,
+        mtimeMs: dbMtimeMs,
+        schema: schemaBefore,
+        snapshot: snapshotSummary,
+        excludedTables,
+      },
+      source: {
+        tableCount: sourceSummary.tableCount,
+        rowCount: sourceSummary.rowCount,
+        byteCount: sourceSummary.byteCount,
+        tables: sourceSummary.tables.map(({ name, rows, bytes }) => ({ name, rows, bytes })),
+      },
+      profile: {
+        files: profile.files.map((file) => ({
+          path: file.path, size: file.bytes.length, sha256: sha256Hex(file.bytes), mode: file.mode, mtimeMs: file.mtimeMs,
+        })),
+        excluded: profile.excluded,
+        skipped: profile.skipped,
+      },
+    };
+    const normalizedSecurity = normalizeSecurityMetadata(security);
+    // Compute the manifest exclusions exactly as createEncryptedBackup will.
+    const classification = applySecretExclusions(
+      [...profile.files.map((file) => ({ path: file.path, bytes: file.bytes, mode: file.mode })),
+        ...profile.excluded.map((entry) => ({ path: entry.path, bytes: Buffer.alloc(0), mode: 0 }))],
+    );
+    const excludedFromBuild = classification.excluded.map(({ path, reason, rule }) => ({
+      path, reason, ...(rule === undefined ? {} : { rule }),
+    }));
+    if (canonicalJson(excludedFromBuild) !== canonicalJson(meta.profile.excluded)) {
+      throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'profile exclusion report changed between collection and encryption');
+    }
+
+    const metaBytes = Buffer.from(JSON.stringify(meta), 'utf8');
+    const fileEntries = [
+      { path: ISOLATED_RESTORE_ARCHIVED_DB_PATH, bytes: dbBytes, mode: dbMode, mtimeMs: dbMtimeMs },
+      { path: ISOLATED_RESTORE_META_PATH, bytes: metaBytes, mode: 0o600, mtimeMs: createdAt.getTime() },
+      ...profile.files,
+      ...profile.excluded.map((entry) => ({ path: entry.path, bytes: Buffer.alloc(0), mode: 0 })),
+    ];
+    const encrypted = createEncryptedBackup({
+      files: fileEntries,
+      passphrase,
+      now: createdAt,
+      security: normalizedSecurity,
+      schema: { version: schemaBefore.version, migrations: schemaBefore.migrations },
+      backupId: `full_${createdAt.getTime()}_${randomUUID()}`,
+      maxBytes,
+    });
+    const archivePath = join(outReal, `${encrypted.id}.shallenc`);
+    try {
+      writeFileSync(archivePath, encrypted.archive, { flag: 'wx', mode: 0o600 });
+      chmodSync(archivePath, 0o600);
+    } catch (error) {
+      if (error?.code === 'EEXIST') {
+        throw new IsolatedRestoreError(E.INVALID_INPUT, 'archive output already exists; refusing to overwrite');
+      }
+      throw error;
+    }
+    // Verify the bytes just written. If verification fails, remove only this
+    // archive; the caller's directory and live dataDir are untouched.
+    let verified;
+    try {
+      verified = verifyArchiveInternal({ archivePath, passphrase });
+    } catch (error) {
+      try { rmSync(archivePath, { force: true }); } catch { /* best effort */ }
+      throw error;
+    }
+    return {
+      ok: true,
+      archivePath,
+      archiveSha256: verified.archiveSha256,
+      backupId: verified.backupId,
+      createdAt: verified.createdAt,
+      bytes: verified.bytes,
+      manifest: verified.manifest,
+      meta,
+      summary: verified.summary,
+      security: verified.security,
+      schema: verified.schema,
+      excludedTables,
+      intentionalExclusions: {
+        rows: intentionalExcludedRows,
+        bytes: intentionalExcludedBytes,
+      },
+    };
+  } finally {
+    try { snapshotDb?.close(); } catch { /* already closed */ }
+    try { sourceDb?.close(); } catch { /* already closed */ }
+    try { rmSync(tempRoot, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Archive verification
+// ---------------------------------------------------------------------------
+
+function readArchiveMetadata(archivePath) {
+  let stat;
+  try { stat = lstatSync(archivePath); } catch {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'archivePath must point to an existing encrypted full-database archive');
+  }
+  if (stat.isSymbolicLink() || !stat.isFile()) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'archivePath must be a regular file');
+  }
+  return readFileSync(archivePath);
+}
+
+function parseMetaFile(entry) {
+  let meta;
+  try { meta = JSON.parse(entry.bytes.toString('utf8')); } catch {
+    throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'encrypted archive meta manifest is not valid JSON');
+  }
+  if (!isPlainObject(meta) || meta.format !== ISOLATED_RESTORE_META_FORMAT || meta.version !== 1) {
+    throw new IsolatedRestoreError(E.ARCHIVE_NOT_FULL_DATABASE, 'archive is not from the isolated full-database restore service');
+  }
+  if (!isPlainObject(meta.db) || meta.db.archivePath !== ISOLATED_RESTORE_ARCHIVED_DB_PATH
+    || !isPlainObject(meta.profile) || !Array.isArray(meta.profile.files)
+    || !isPlainObject(meta.source) || !Array.isArray(meta.db.excludedTables)
+    || !isPlainObject(meta.db.snapshot) || !Array.isArray(meta.db.snapshot.tables)) {
+    throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'encrypted archive meta manifest has an invalid shape');
+  }
+  return meta;
+}
+
+function inspectArchiveDatabase(dbBytes, meta) {
+  const dbDir = mkdtempSync(join(tmpdir(), 'shall-r02-c4-verify-'));
+  chmodSync(dbDir, 0o700);
+  const dbFile = join(dbDir, 'archived.sqlite');
+  try {
+    writeFileSync(dbFile, dbBytes, { flag: 'wx', mode: 0o600 });
+    let db = null;
+    try {
+      db = new DatabaseSync(dbFile, { readOnly: true });
+      assertDatabaseHealthy(db);
+      const schema = schemaInfo(db);
+      if (canonicalJson(schema) !== canonicalJson(meta.db.schema)) {
+        throw new IsolatedRestoreError(E.SCHEMA_MISMATCH, 'archived DB schema_migrations does not match the encrypted meta manifest');
+      }
+      const names = new Set(databaseTableNames(db));
+      for (const expected of EXCLUDED_TABLE_ROWS) {
+        const entry = meta.db.excludedTables.find((item) => item.name === expected);
+        if (!entry) {
+          throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, `archive meta manifest has no exclusion record for ${expected}`);
+        }
+        if (names.has(expected)) {
+          const count = db.prepare(`SELECT COUNT(*) AS c FROM ${quoteIdent(expected)}`).get().c;
+          if (count !== 0) {
+            throw new IsolatedRestoreError(E.EXCLUDED_TABLE_NOT_EMPTY, `archived DB still contains ${count} row(s) in excluded table ${expected}`);
+          }
+        }
+      }
+      const summary = databaseSummary(db);
+      if (canonicalJson(summary) !== canonicalJson(meta.db.snapshot)) {
+        throw new IsolatedRestoreError(E.DB_INTEGRITY_MISMATCH, 'archived DB row summary does not match the encrypted meta manifest');
+      }
+      return { schema, summary };
+    } finally {
+      try { db?.close(); } catch { /* already closed */ }
+    }
+  } finally {
+    try { rmSync(dbDir, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+}
+
+function verifyArchiveInternal({ archivePath, passphrase }) {
+  assertBackupKey(passphrase);
+  const archive = readArchiveMetadata(archivePath);
+  let decrypted;
+  try {
+    decrypted = decryptEncryptedBackup(archive, passphrase);
+  } catch (error) {
+    // Preserve shall-backup's typed ERR_BACKUP_AUTH_FAILED etc. A wrong key and
+    // tampering are intentionally indistinguishable.
+    throw error;
+  }
+  const metaEntry = decrypted.files.find((file) => file.path === ISOLATED_RESTORE_META_PATH);
+  const dbEntry = decrypted.files.find((file) => file.path === ISOLATED_RESTORE_ARCHIVED_DB_PATH);
+  if (!metaEntry || !dbEntry) {
+    throw new IsolatedRestoreError(E.ARCHIVE_NOT_FULL_DATABASE, 'archive is missing the opaque DB or service meta entry');
+  }
+  const meta = parseMetaFile(metaEntry);
+  if (!isSafeTargetName(meta.db.targetName)) {
+    throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'archive DB target name is unsafe');
+  }
+  if (meta.db.sha256 !== sha256Hex(dbEntry.bytes) || meta.db.bytes !== dbEntry.bytes.length) {
+    throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'archive DB bytes do not match the encrypted meta manifest');
+  }
+  const manifestSchema = decrypted.schema ?? decrypted.manifest?.schema ?? null;
+  if (!manifestSchema || canonicalJson(manifestSchema) !== canonicalJson(meta.db.schema)) {
+    throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'encrypted envelope schema metadata does not match the archive meta manifest');
+  }
+  const manifestExcluded = decrypted.excluded ?? decrypted.manifest?.excluded ?? [];
+  if (canonicalJson(manifestExcluded) !== canonicalJson(meta.profile.excluded)) {
+    throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'encrypted envelope exclusion report does not match the archive meta manifest');
+  }
+  if (decrypted.accountId !== null && decrypted.accountId !== undefined) {
+    throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'isolated full-database archives must not be account-bound');
+  }
+  if (manifestSchema.version !== meta.db.schema.version) {
+    throw new IsolatedRestoreError(E.SCHEMA_MISMATCH, 'archive schema version mismatch');
+  }
+
+  const profileEntries = decrypted.files.filter((file) => file.path !== ISOLATED_RESTORE_META_PATH
+    && file.path !== ISOLATED_RESTORE_ARCHIVED_DB_PATH);
+  const profileByPath = new Map(profileEntries.map((file) => [file.path, file]));
+  if (profileEntries.length !== meta.profile.files.length) {
+    throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, 'archive profile file count does not match the encrypted meta manifest');
+  }
+  for (const file of decrypted.files) {
+    if (file.path === ISOLATED_RESTORE_META_PATH || file.path === ISOLATED_RESTORE_ARCHIVED_DB_PATH) continue;
+    if (isReservedRestorePath(file.path)) {
+      throw new IsolatedRestoreError(E.ARCHIVE_RESERVED_PATH, `archive contains a reserved restore path: ${file.path}`);
+    }
+    if (isDefaultSecretPath(file.path)) {
+      throw new IsolatedRestoreError(E.ARCHIVE_CONTAINS_SECRET_PATH, `archive contains a path that the default secret denylist forbids: ${file.path}`);
+    }
+    if (file.path === meta.db.targetName) {
+      throw new IsolatedRestoreError(E.ARCHIVE_RESERVED_PATH, `profile file collides with the DB target name: ${file.path}`);
+    }
+  }
+  for (const expected of meta.profile.files) {
+    const actual = profileByPath.get(expected.path);
+    if (!actual || actual.sha256 !== expected.sha256 || actual.size !== expected.size || actual.mode !== expected.mode) {
+      throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, `profile file entry does not match the meta manifest: ${expected.path}`);
+    }
+  }
+  // Every profile entry in the manifest must be a profile path in the payload.
+  for (const file of profileEntries) {
+    if (!meta.profile.files.some((expected) => expected.path === file.path)) {
+      throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, `unexpected profile file in archive: ${file.path}`);
+    }
+  }
+
+  const dbInspect = inspectArchiveDatabase(dbEntry.bytes, meta);
+  const archiveSha256 = sha256Hex(archive);
+  const excludedRowCount = meta.db.excludedTables.reduce((sum, table) => sum + table.rowsRemoved, 0);
+  const excludedByteCount = meta.db.excludedTables.reduce((sum, table) => sum + table.bytesRemoved, 0);
+  return {
+    archive,
+    archiveSha256,
+    backupId: decrypted.backupId,
+    createdAt: decrypted.createdAt,
+    bytes: archive.length,
+    decrypted,
+    manifest: decrypted.manifest,
+    security: decrypted.security,
+    schema: decrypted.schema ?? decrypted.manifest?.schema,
+    meta,
+    dbBytes: dbEntry.bytes,
+    profileFiles: profileEntries,
+    summary: {
+      db: {
+        bytes: dbEntry.bytes.length,
+        sha256: meta.db.sha256,
+        schemaVersion: dbInspect.schema.version,
+        tableCount: dbInspect.summary.tableCount,
+        rowCount: dbInspect.summary.rowCount,
+        byteCount: dbInspect.summary.byteCount,
+      },
+      profileFileCount: meta.profile.files.length,
+      profileFileBytes: meta.profile.files.reduce((sum, file) => sum + file.size, 0),
+      excludedFileCount: (decrypted.excluded ?? decrypted.manifest?.excluded ?? []).length,
+      excludedTableRowCount: excludedRowCount,
+      excludedTableByteCount: excludedByteCount,
+      excludedTableNames: EXCLUDED_TABLE_ROWS.slice(),
+      securityEpochs: decrypted.security?.epochs ?? null,
+    },
+  };
+}
+
+/** Authenticated decrypt + complete archive/DB verification without restoring. */
+export function verifyFullDatabaseBackup({ archivePath, passphrase } = {}) {
+  const internal = verifyArchiveInternal({ archivePath, passphrase });
+  return {
+    ok: true,
+    archiveSha256: internal.archiveSha256,
+    backupId: internal.backupId,
+    createdAt: internal.createdAt,
+    bytes: internal.bytes,
+    manifest: internal.manifest,
+    meta: internal.meta,
+    security: internal.security,
+    schema: internal.schema,
+    summary: internal.summary,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Restore + receipts + measured comparison
+// ---------------------------------------------------------------------------
+
+function compareSummaryToRestored(baseline, restored, { allowAddedTables }) {
+  const before = tableMap(baseline);
+  const after = tableMap(restored);
+  const missing = [];
+  const digestMismatch = [];
+  const countMismatch = [];
+  for (const [name, expected] of before) {
+    const actual = after.get(name);
+    if (!actual) { missing.push(name); continue; }
+    if (actual.rows !== expected.rows) countMismatch.push({ name, expected: expected.rows, actual: actual.rows });
+    if (actual.sha256 !== expected.sha256) digestMismatch.push({ name, expectedRows: expected.rows, actualRows: actual.rows });
+  }
+  const added = restored.tables.filter((table) => !before.has(table.name)).map((table) => table.name);
+  const problems = [];
+  if (missing.length) problems.push('missing-table');
+  if (countMismatch.length) problems.push('row-count-mismatch');
+  if (digestMismatch.length) problems.push('row-digest-mismatch');
+  if (!allowAddedTables && added.length) problems.push('unexpected-table');
+  return { ok: problems.length === 0, problems, missing, countMismatch, digestMismatch, added };
+}
+
+function assertRestoredProfileFiles(targetDir, expectedFiles) {
+  for (const expected of expectedFiles) {
+    const absolute = join(targetDir, ...expected.path.split('/'));
+    let stat;
+    try { stat = lstatSync(absolute); } catch {
+      throw new IsolatedRestoreError(E.PROFILE_MISMATCH, `restored profile file is missing: ${expected.path}`);
+    }
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw new IsolatedRestoreError(E.PROFILE_MISMATCH, `restored profile path is not a regular file: ${expected.path}`);
+    }
+    if ((stat.mode & 0o777) !== (expected.mode & 0o777)) {
+      throw new IsolatedRestoreError(E.PROFILE_MISMATCH, `restored profile file mode does not match: ${expected.path}`, {
+        expected: expected.mode, actual: stat.mode & 0o777,
+      });
+    }
+    if (stat.size !== expected.size) {
+      throw new IsolatedRestoreError(E.PROFILE_MISMATCH, `restored profile file size does not match: ${expected.path}`);
+    }
+    if (sha256Hex(readFileSync(absolute)) !== expected.sha256) {
+      throw new IsolatedRestoreError(E.PROFILE_MISMATCH, `restored profile file digest does not match: ${expected.path}`);
+    }
+  }
+}
+
+function writeProfileFiles(targetDir, expectedFiles, decryptedFiles) {
+  const bytesByPath = new Map(decryptedFiles.map((file) => [file.path, file]));
+  for (const expected of expectedFiles) {
+    const file = bytesByPath.get(expected.path);
+    if (!file) throw new IsolatedRestoreError(E.ARCHIVE_META_MISMATCH, `restored profile bytes missing from archive: ${expected.path}`);
+    const absolute = join(targetDir, ...expected.path.split('/'));
+    const parent = dirname(absolute);
+    mkdirSync(parent, { recursive: true, mode: 0o700 });
+    chmodSync(parent, 0o700);
+    writeFileSync(absolute, file.bytes, { flag: 'wx', mode: 0o600 });
+    chmodSync(absolute, expected.mode & 0o777);
+    if (expected.mtimeMs > 0) {
+      const stamp = new Date(expected.mtimeMs);
+      utimesSync(absolute, stamp, stamp);
+    }
+  }
+}
+
+function writeReceiptChain(targetDir, receipts, reportBytes) {
+  const auditDir = join(targetDir, AUDIT_DIR);
+  mkdirSync(auditDir, { mode: 0o700 });
+  chmodSync(auditDir, 0o700);
+  const reportPath = join(auditDir, 'recovery-report.json');
+  writeFileSync(reportPath, reportBytes, { flag: 'wx', mode: 0o600 });
+  chmodSync(reportPath, 0o600);
+  const receiptsPath = join(auditDir, 'receipts.jsonl');
+  const lines = receipts.map((receipt) => JSON.stringify(receipt)).join('\n') + '\n';
+  writeFileSync(receiptsPath, lines, { flag: 'wx', mode: 0o600 });
+  chmodSync(receiptsPath, 0o600);
+}
+
+/**
+ * Verify the restore receipt hash chain and the referenced recovery report.
+ * The chain starts at previousHash:null / chainEpoch:1 and every next receipt
+ * carries the previous receiptHash; receiptHash covers canonical JSON of the
+ * whole receipt without its receiptHash field.
+ */
+export function verifyRestoreAuditChain({ targetDir } = {}) {
+  requireString(targetDir, 'targetDir');
+  const root = resolve(targetDir);
+  const receiptsPath = join(root, ...ISOLATED_RESTORE_RECEIPTS_PATH.split('/'));
+  let text;
+  try { text = readFileSync(receiptsPath, 'utf8'); } catch {
+    throw new IsolatedRestoreError(E.AUDIT_TAMPERED, 'restore audit receipts are missing or unreadable');
+  }
+  const lines = text.split('\n').filter((line) => line.trim().length > 0);
+  if (lines.length === 0) throw new IsolatedRestoreError(E.AUDIT_TAMPERED, 'restore audit receipts are empty');
+  const receipts = [];
+  let previousHash = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    let receipt;
+    try { receipt = JSON.parse(lines[index]); } catch {
+      throw new IsolatedRestoreError(E.AUDIT_TAMPERED, `restore audit receipt ${index + 1} is not valid JSON`);
+    }
+    if (!isPlainObject(receipt) || receipt.schema !== ISOLATED_RESTORE_RECEIPT_SCHEMA) {
+      throw new IsolatedRestoreError(E.AUDIT_TAMPERED, `restore audit receipt ${index + 1} has an invalid schema`);
+    }
+    if (receipt.chainEpoch !== index + 1 || receipt.previousHash !== previousHash) {
+      throw new IsolatedRestoreError(E.AUDIT_TAMPERED, `restore audit receipt ${index + 1} does not link to the previous epoch`);
+    }
+    const recomputed = hashReceipt(receipt);
+    if (typeof receipt.receiptHash !== 'string' || receipt.receiptHash !== recomputed) {
+      throw new IsolatedRestoreError(E.AUDIT_TAMPERED, `restore audit receipt ${index + 1} hash does not match its content`);
+    }
+    const artifact = receipt.artifacts?.recoveryReport;
+    if (artifact) {
+      const artifactPath = join(root, ...String(artifact.path).split('/'));
+      if (!isSameOrInside(root, artifactPath)) {
+        throw new IsolatedRestoreError(E.AUDIT_TAMPERED, `restore audit receipt ${index + 1} references an artifact outside the target`);
+      }
+      let bytes;
+      try { bytes = readFileSync(artifactPath); } catch {
+        throw new IsolatedRestoreError(E.AUDIT_TAMPERED, `restore audit report is missing: ${artifact.path}`);
+      }
+      if (bytes.length !== artifact.bytes || sha256Hex(bytes) !== artifact.sha256) {
+        throw new IsolatedRestoreError(E.AUDIT_TAMPERED, 'restore audit report hash does not match the receipt');
+      }
+    }
+    receipts.push({ kind: receipt.kind, chainEpoch: receipt.chainEpoch, receiptHash: receipt.receiptHash });
+    previousHash = recomputed;
+  }
+  return {
+    ok: true,
+    count: receipts.length,
+    tipEpoch: receipts.length,
+    tipHash: previousHash,
+    receipts,
+  };
+}
+
+export function restoreFullDatabaseBackup({
+  archivePath,
+  passphrase,
+  targetDir,
+  liveDataDir,
+  confirm,
+  currentSecurity,
+  now,
+  migrateOnRestore = true,
+  migrations = runStoreMigrations,
+} = {}) {
+  if (confirm !== true) {
+    throw new IsolatedRestoreError(E.CONFIRM_REQUIRED, 'restore requires explicit confirm: true');
+  }
+  assertBackupKey(passphrase);
+  if (typeof migrations !== 'function') throw new IsolatedRestoreError(E.INVALID_INPUT, 'migrations must be a function');
+  const startedDate = toDate(now);
+  const startHr = performance.now();
+  const internal = verifyArchiveInternal({ archivePath, passphrase });
+
+  let currentEpochs = null;
+  if (currentSecurity !== undefined) {
+    const gate = evaluateRestoreSecurityGate({ backupSecurity: internal.security, currentSecurity });
+    if (!gate.ok) {
+      throw new IsolatedRestoreError(
+        E.SECURITY_EPOCH_STALE,
+        'backup security epochs/revocations are stale relative to currentSecurity; refusing isolated restore',
+        { issues: gate.issues, backupEpochs: gate.backupEpochs, currentEpochs: gate.currentEpochs },
+      );
+    }
+    currentEpochs = gate.currentEpochs;
+  }
+
+  const preflight = preflightIsolatedRestoreTarget({ targetDir, liveDataDir });
+  const target = preflight.targetDir;
+  let created = false;
+  let db = null;
+  let tempDbPath = null;
+  try {
+    // Re-check immediately before creation to keep the brand-new guarantee.
+    try { lstatSync(target); throw new IsolatedRestoreError(E.TARGET_EXISTS, 'targetDir appeared before restore creation'); }
+
+    catch (error) { if (error?.code !== 'ENOENT') throw error; }
+    mkdirSync(target, { mode: 0o700 });
+    created = true;
+    chmodSync(target, 0o700);
+
+    writeProfileFiles(target, internal.meta.profile.files, internal.profileFiles);
+
+    const targetName = internal.meta.db.targetName;
+    const finalDbPath = join(target, targetName);
+    tempDbPath = join(target, `.restore-${randomUUID()}.db`);
+    writeFileSync(tempDbPath, internal.dbBytes, { flag: 'wx', mode: 0o600 });
+    db = new DatabaseSync(tempDbPath);
+    db.exec('PRAGMA journal_mode = WAL;');
+    db.exec('PRAGMA foreign_keys = ON;');
+    assertDatabaseHealthy(db);
+    const schemaBefore = schemaInfo(db);
+    if (canonicalJson(schemaBefore) !== canonicalJson(internal.meta.db.schema)) {
+      throw new IsolatedRestoreError(E.SCHEMA_MISMATCH, 'restored DB schema does not match the archived schema');
+    }
+
+    let applied = [];
+    if (migrateOnRestore) {
+      let returned;
+      try {
+        returned = migrations(db);
+      } catch (error) {
+        throw new IsolatedRestoreError(E.MIGRATION_FAILED, `schema migration failed on restored DB: ${error.message}`);
+      }
+      applied = Array.isArray(returned) ? returned.map(String) : [];
+      // A migration can backfill an excluded table (e.g. 0062 backfills
+      // accounts from users). Apply the exclusion policy again, then VACUUM,
+      // so the restored DB still has no excluded rows and no residue.
+      applyExcludedTablePolicy(db);
+    }
+    vacuumAndClose(db);
+    db = null;
+    removeEmptySidecars(tempDbPath);
+
+    // db mode: preserve the source DB permission bits.
+    chmodSync(tempDbPath, internal.meta.db.mode & 0o777);
+    renameSync(tempDbPath, finalDbPath);
+    tempDbPath = null;
+    if (internal.meta.db.mtimeMs > 0) {
+      const stamp = new Date(internal.meta.db.mtimeMs);
+      utimesSync(finalDbPath, stamp, stamp);
+    }
+
+    db = new DatabaseSync(finalDbPath, { readOnly: true });
+    assertDatabaseHealthy(db);
+    const schemaAfter = schemaInfo(db);
+    const restoredSummary = databaseSummary(db);
+    db.close();
+    db = null;
+    const comparison = compareSummaryToRestored(internal.meta.db.snapshot, restoredSummary, {
+      allowAddedTables: migrateOnRestore,
+    });
+    if (!comparison.ok) {
+      throw new IsolatedRestoreError(
+        E.DATA_MISMATCH,
+        `restored DB does not match the archived snapshot: ${comparison.problems.join(', ')}`,
+        comparison,
+      );
+    }
+    if (migrateOnRestore) {
+      const expected = [...schemaBefore.migrations, ...applied];
+      if (canonicalJson(schemaAfter.migrations) !== canonicalJson(expected)) {
+        throw new IsolatedRestoreError(E.SCHEMA_MISMATCH, 'migrated schema_migrations do not equal the archived migrations plus the applied migration list', {
+          expected, actual: schemaAfter.migrations,
+        });
+      }
+    } else if (canonicalJson(schemaAfter) !== canonicalJson(schemaBefore)) {
+      throw new IsolatedRestoreError(E.SCHEMA_MISMATCH, 'schema changed even though migrations were disabled');
+    }
+    assertRestoredProfileFiles(target, internal.meta.profile.files);
+
+    // Everything below is measurement/reporting after the restored state has
+    // been verified. Timing stops just before audit files are written.
+    const elapsedMs = Math.max(0, Math.round(performance.now() - startHr));
+    const finishedDate = new Date(startedDate.getTime() + elapsedMs);
+    const startedAt = startedDate.toISOString();
+    const finishedAt = finishedDate.toISOString();
+    const excludedTables = internal.meta.db.excludedTables.filter((table) => table.existed);
+    const intentionalRows = excludedTables.reduce((sum, table) => sum + table.rowsRemoved, 0);
+    const intentionalBytes = excludedTables.reduce((sum, table) => sum + table.bytesRemoved, 0);
+    const commonRestoredRows = restoredSummary.tables
+      .filter((table) => internal.meta.db.snapshot.tables.some((baseline) => baseline.name === table.name))
+      .reduce((sum, table) => sum + table.rows, 0);
+    const unintendedRows = Math.max(0, internal.meta.db.snapshot.rowCount - commonRestoredRows);
+    const unintendedBytes = Math.max(0, internal.meta.db.snapshot.byteCount - restoredSummary.tables
+      .filter((table) => internal.meta.db.snapshot.tables.some((baseline) => baseline.name === table.name))
+      .reduce((sum, table) => sum + table.bytes, 0));
+    if (unintendedRows !== 0 || unintendedBytes !== 0 || comparison.digestMismatch.length) {
+      throw new IsolatedRestoreError(E.DATA_MISMATCH, 'restored data loss was not zero after verified exclusions');
+    }
+    const schemaStatus = migrateOnRestore
+      ? (applied.length > 0 ? 'migrated' : 'up_to_date')
+      : 'pending';
+    const schemaVerified = migrateOnRestore === true;
+    const schemaEvidence = {
+      status: schemaStatus,
+      verified: schemaVerified,
+      migrationsBefore: schemaBefore.version,
+      migrationsAfter: schemaAfter.version,
+      applied,
+      pending: !migrateOnRestore,
+      ...(migrateOnRestore ? {} : { reason: 'migrateOnRestore=false; restored schema was compared with the archive but not advanced to latest' }),
+    };
+    const addedTables = comparison.added.slice().sort();
+    const profileBytes = internal.meta.profile.files.reduce((sum, file) => sum + file.size, 0);
+    const dataLoss = {
+      status: 'measured',
+      rows: intentionalRows + unintendedRows,
+      bytes: intentionalBytes + unintendedBytes,
+      intentionalRows,
+      intentionalBytes,
+      unintendedRows,
+      unintendedBytes,
+      includesIntentionalPolicyExclusions: true,
+    };
+    const dataComparison = {
+      status: 'measured',
+      source: {
+        tableCount: internal.meta.source.tableCount,
+        rowCount: internal.meta.source.rowCount,
+        byteCount: internal.meta.source.byteCount,
+      },
+      archivedAfterPolicy: {
+        tableCount: internal.meta.db.snapshot.tableCount,
+        rowCount: internal.meta.db.snapshot.rowCount,
+        byteCount: internal.meta.db.snapshot.byteCount,
+      },
+      restored: {
+        tableCount: restoredSummary.tableCount,
+        rowCount: restoredSummary.rowCount,
+        byteCount: restoredSummary.byteCount,
+      },
+      intentionalExclusions: {
+        rows: intentionalRows,
+        bytes: intentionalBytes,
+        tables: excludedTables,
+      },
+      unintendedLoss: { rows: unintendedRows, bytes: unintendedBytes, tablesMissing: [], digestMismatch: [] },
+      dataLoss,
+      tablesAddedByMigration: migrateOnRestore ? addedTables : [],
+      commonTablesDigestMatched: true,
+      schemaMigrationsCountedAsSchemaNotData: true,
+    };
+    const reportBase = {
+      schema: ISOLATED_RESTORE_REPORT_SCHEMA,
+      version: 1,
+      generatedAt: finishedAt,
+      outcome: schemaVerified ? 'restored_and_schema_verified' : 'restored_schema_pending',
+      archive: {
+        backupId: internal.backupId,
+        archiveSha256: internal.archiveSha256,
+        bytes: internal.bytes,
+        createdAt: internal.createdAt,
+        schemaVersion: internal.meta.db.schema.version,
+        securityEpochs: internal.security.epochs,
+        excludedFiles: internal.decrypted.excluded,
+        excludedTableNames: EXCLUDED_TABLE_ROWS.slice(),
+      },
+      target: {
+        isolated: true,
+        canonicalPath: target,
+        liveDataDir: preflight.liveDataDir,
+        createdNew: true,
+      },
+      recoveryTime: {
+        status: 'measured',
+        startedAt,
+        finishedAt,
+        elapsedMs,
+        clock: 'performance.now (monotonic)',
+        scope: 'archive authentication/verification, target preflight, profile restore, DB write/migration/verification; before audit file writes',
+      },
+      schema: schemaEvidence,
+      dataComparison,
+      profileFiles: {
+        restored: internal.meta.profile.files.length,
+        bytes: profileBytes,
+        modesPreserved: true,
+        modesVerifiedByPostRestoreStat: true,
+        excluded: internal.decrypted.excluded.length,
+        skipped: internal.meta.profile.skipped,
+      },
+      audit: {
+        directory: AUDIT_DIR,
+        receiptsPath: ISOLATED_RESTORE_RECEIPTS_PATH,
+        reportPath: ISOLATED_RESTORE_REPORT_PATH,
+        chainEpochCount: 2,
+        hashChain: 'sha256(canonicalJson(receipt without receiptHash)); previousHash links epoch N to N-1',
+        securityEpochs: {
+          backup: internal.security.epochs,
+          currentChecked: currentSecurity !== undefined,
+          current: currentEpochs,
+        },
+      },
+    };
+
+    const receiptSchema = ISOLATED_RESTORE_RECEIPT_SCHEMA;
+    const archiveEvidence = {
+      backupId: internal.backupId,
+      sha256: internal.archiveSha256,
+      bytes: internal.bytes,
+      createdAt: internal.createdAt,
+    };
+    const receipt1 = {
+      schema: receiptSchema,
+      chainEpoch: 1,
+      kind: 'backup-verified',
+      recordedAt: startedAt,
+      previousHash: null,
+      archive: archiveEvidence,
+      schemaVersion: internal.meta.db.schema.version,
+      securityEpochs: internal.security.epochs,
+      manifestSummary: {
+        fileCount: internal.manifest.files.length,
+        excludedFileCount: internal.manifest.excluded.length,
+        tableCount: internal.meta.db.snapshot.tableCount,
+        rowCount: internal.meta.db.snapshot.rowCount,
+        dbSha256: internal.meta.db.sha256,
+      },
+    };
+    receipt1.receiptHash = hashReceipt(receipt1);
+
+    const reportForHash = { ...reportBase };
+    const reportBytes = Buffer.from(JSON.stringify(reportForHash, null, 2), 'utf8');
+    const reportSha256 = sha256Hex(reportBytes);
+    const receipt2 = {
+      schema: receiptSchema,
+      chainEpoch: 2,
+      kind: 'isolated-restore',
+      recordedAt: finishedAt,
+      previousHash: receipt1.receiptHash,
+      archive: archiveEvidence,
+      schemaResult: schemaEvidence,
+      securityEpochs: {
+        backup: internal.security.epochs,
+        currentChecked: currentSecurity !== undefined,
+        current: currentEpochs,
+      },
+      timing: { status: 'measured', startedAt, finishedAt, elapsedMs },
+      dataLoss,
+      profileFiles: {
+        restored: internal.meta.profile.files.length,
+        bytes: profileBytes,
+        modesPreserved: true,
+        excludedFiles: internal.decrypted.excluded.length,
+        skippedFiles: internal.meta.profile.skipped.length,
+      },
+      artifacts: {
+        recoveryReport: {
+          path: ISOLATED_RESTORE_REPORT_PATH,
+          sha256: reportSha256,
+          bytes: reportBytes.length,
+        },
+      },
+    };
+    receipt2.receiptHash = hashReceipt(receipt2);
+
+    writeReceiptChain(target, [receipt1, receipt2], reportBytes);
+    const chain = verifyRestoreAuditChain({ targetDir: target });
+    return {
+      ok: true,
+      outcome: reportBase.outcome,
+      complete: schemaVerified,
+      targetDir: target,
+      liveDataDir: preflight.liveDataDir,
+      archive: archiveEvidence,
+      schema: schemaEvidence,
+      recoveryTime: reportBase.recoveryTime,
+      dataLoss,
+      dataComparison,
+      profileFiles: reportBase.profileFiles,
+      report: reportBase,
+      manifest: internal.manifest,
+      receipts: {
+        count: chain.count,
+        tipEpoch: chain.tipEpoch,
+        tipHash: chain.tipHash,
+        path: ISOLATED_RESTORE_RECEIPTS_PATH,
+        reportPath: ISOLATED_RESTORE_REPORT_PATH,
+      },
+    };
+  } catch (error) {
+    try { db?.close(); } catch { /* already closed */ }
+    if (created) {
+      try { rmSync(target, { recursive: true, force: true }); } catch { /* best effort */ }
+    }
+    throw error;
+  }
+}
