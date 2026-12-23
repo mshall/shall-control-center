@@ -25150,8 +25150,67 @@ const HELP_EXTRA_ENTRIES = {
     slug: 'automations-and-schedules', anchor: 'recovery', tier: 'consequential',
     en: { title: 'Schedules and the opt-in executor', answer: 'The ScheduleExecutor is opt-in and OFF by default (SHALL_SCHEDULE_EXECUTOR=1, no UI toggle). Until the owner enables it, a rule is not reliable scheduled execution; external_write stays queued for approval.' },
     ar: { title: 'الجداول والمنفّذ الاختياري', answer: 'منفّذ الجداول اختياري ومغلق افتراضياً (SHALL_SCHEDULE_EXECUTOR=1، ولا مفتاح في الواجهة). قبل تمكينه لا تُعتبر القاعدة تنفيذاً مجدولاً موثوقاً، وما يكتب خارجياً يبقى في الانتظار للموافقة.' },
-  },
+  },  "chat.send": {"slug":"home-and-chat","anchor":"send","tier":"consequential","en":{"title":"Send a prompt","answer":"Send submits the prompt to the selected project with the chosen mode, model, permission mode, optional Goal and attachments. A mode changes what the agent is asked to do; it does not by itself grant permission."},"ar":{"title":"إرسال طلب","answer":"الإرسال يرسل الطلب إلى المشروع المحدد بالنمط والنموذج ووضع الأذونات والهدف والمرفقات المختارة. النمط يغيّر ما يُطلب من الوكيل لكنّه لا يمنح إذناً من تلقاء نفسه."}},
+  "chat.attach": {"slug":"home-and-chat","anchor":"attach","tier":"routine","en":{"title":"Attach files","answer":"Attach accepts multiple files for the current project; each uploads when you press Send, and a removed chip is not uploaded. Files are limited to 25 MiB and empty files are rejected."},"ar":{"title":"إرفاق ملفات","answer":"يتيح الإرفاق عدة ملفات للمشروع الحالي؛ يُرفع كل ملف عند الضغط على إرسال، والرقاقة المحذوفة لا تُرفع. الحد 25 ميغابايت والملفات الفارغة مرفوضة."}},
+  "chat.cancel": {"slug":"home-and-chat","anchor":"cancel","tier":"consequential","en":{"title":"Stop a prompt","answer":"Stop asks the runtime to cancel a queued, waiting or running prompt. A running prompt stays unconfirmed until the runtime acknowledges cancellation, and an already-performed action may not be reversible."},"ar":{"title":"إيقاف طلب","answer":"الإيقاف يطلب من التشغيل إلغاء طلب في الانتظار أو قيد التشغيل. الطلب الجاري لا يُعتبر ملغياً قبل تأكيد التشغيل، وقد لا يكون الإجراء الذي نُفّذ قابلاً للتراجع."}},
+  "goals.pause": {"slug":"goals-pause-resume-delete","anchor":"pause","tier":"consequential","en":{"title":"Pause a Goal","answer":"Pause sets the Goal to paused and freezes its dispatch at once; queued attached prompts wait with goal_paused. It does not cancel work that is already running."},"ar":{"title":"إيقاف هدف مؤقتاً","answer":"الإيقاف المؤقت يجعل حالة الهدف paused ويجمّد إرساله فوراً؛ الطلبات المرتبطة تنتظر بحالة goal_paused. لا يُلغي العمل الذي يجري بالفعل."}},
+  "goals.resume": {"slug":"goals-pause-resume-delete","anchor":"resume","tier":"consequential","en":{"title":"Resume a Goal","answer":"Resume is valid only from paused. It runs a preflight and, if it passes, makes the Goal active and releases held prompts; a failed preflight leaves the Goal paused."},"ar":{"title":"استئناف هدف","answer":"الاستئناف صالح من حالة paused فقط. يُجري فحصاً مسبقاً، وإن نجح يُفعّل الهدف ويحرّر الطلبات المحجوبة؛ الفشل يُبقي الهدف paused."}},
+  "goals.delete": {"slug":"goals-pause-resume-delete","anchor":"delete","tier":"consequential","en":{"title":"Delete and restore a Goal","answer":"Delete is a soft delete: state becomes deleted, dispatch is frozen and active prompt attachments are detached while revisions and evidence stay. A deleted or archived Goal can be restored paused."},"ar":{"title":"حذف هدف واستعادته","answer":"الحذف ناعم: تصبح الحالة deleted ويُجمّد الإرسال وتُفصل ارتباطات الطلبات النشطة مع بقاء المراجعات والأدلة. يمكن استعادة الهدف المحذوف أو المؤرشف وهو paused."}},
+  "goals.restore": {"slug":"goals-pause-resume-delete","anchor":"delete","tier":"consequential","en":{"title":"Restore a Goal","answer":"Restore brings a deleted or archived Goal back in the paused state with dispatch still frozen. Nothing restarts automatically; resume explicitly when you are ready."},"ar":{"title":"استعادة هدف","answer":"الاستعادة تُعيد الهدف المحذوف أو المؤرشف بحالة paused مع استمرار تجميد الإرسال. لا شيء يبدأ تلقائياً؛ استأنف يدوياً عندما تكون جاهزاً."}},
+  "goals.activate": {"slug":"goals-pause-resume-delete","anchor":"what","tier":"consequential","en":{"title":"Activate a Goal","answer":"Activating a Goal releases prompts held by that Goal so the scheduler may claim them. A draft, paused or archived Goal does not dispatch work."},"ar":{"title":"تفعيل هدف","answer":"تفعيل الهدف يحرّر الطلبات المحجوبة به كي يستطيع المجدول التقاطها. الهدف المسوّدة أو المتوقف أو المؤرشف لا يرسل عملاً."}},
+  "goal.create": {"slug":"goal-create-verify","anchor":"create","tier":"routine","en":{"title":"Create a draft Goal","answer":"New goal creates a Draft Goal with title, objective, acceptance criteria, priority, max rounds and an optional deadline. Criteria drive verified progress; a Goal with no criteria shows Assessing scope."},"ar":{"title":"إنشاء هدف مسوّدة","answer":"الهدف الجديد يُنشئ مسوّدة بالعنوان والهدف ومعايير القبول والأولوية والحد الأقصى للجولات والموعد النهائي اختيارياً. المعايير تحدد التقدم المتحقق؛ الهدف بلا معايير يعرض Assessing scope."}},
+  "goal.verify": {"slug":"goal-create-verify","anchor":"verify","tier":"consequential","en":{"title":"Verify with evidence","answer":"Verification records evidence for one acceptance criterion; a criterion becomes verified only after the runtime accepts it. Reopening or removing scope changes the weighted total and invalidates earlier verification."},"ar":{"title":"التحقق بالأدلة","answer":"التحقق يسجّل دليلاً لمعيار قبول واحد، ولا يصبح المعيار متحققاً إلا بعد قبول التشغيل. إعادة الفتح أو حذف النطاق يغيّر المجموع الموزون ويُبطل التحقق السابق."}},
+  "permission.grant-full-admin": {"slug":"full-admin-access","anchor":"how","tier":"consequential","en":{"title":"Grant Full Admin Access","answer":"Full Admin Access is an explicit owner grant scoped to one project for a limited time (60 seconds to 30 days). It never bypasses spending authorization, provider policy, data classification, project isolation or deployment gates."},"ar":{"title":"منح وصول المدير الكامل","answer":"وصول المدير الكامل منح صريح من المالك لمشروع واحد ولمدة محدودة (60 ثانية إلى 30 يوماً). لا يتجاوز تخويل الإنفاق أو سياسة المزوّد أو تصنيف البيانات أو عزل المشروع أو بوابات النشر."}},
+  "permission.revoke-full-admin": {"slug":"full-admin-access","anchor":"revoke","tier":"consequential","en":{"title":"Revoke Full Admin","answer":"Revoke takes effect for new submissions and the next model turn or checkpoint; in-flight runs receive an abort signal. A grant that is missing, expired or revoked fails closed with permission/grant-required."},"ar":{"title":"سحب وصول المدير الكامل","answer":"السحب يسري على الإرسالات الجديدة والدورة أو نقطة التفتيش التالية؛ العمليات الجارية تصلها إشارة إلغاء. المنح المفقود أو المنتهي أو المسحوب يفشل مغلقاً برمز permission/grant-required."}},
+  "permission.manual-approve": {"slug":"full-admin-access","anchor":"manual-approval","tier":"consequential","en":{"title":"Approve a manual proposal","answer":"Approve / Resolve records one approval for this request. A manual approval is single-use and consumed before any state change; policy, capacity or spending gates can still block afterwards."},"ar":{"title":"الموافقة على اقتراح يدوي","answer":"الموافقة أو الحل يسجّل موافقة واحدة لهذا الطلب. الموافقة اليدوية تُستخدم مرة واحدة وتُستهلك قبل أي تغيير، وقد تظل سياسات السعة أو الإنفاق عائقاً بعدها."}},
+  "permission.manual-reject": {"slug":"full-admin-access","anchor":"manual-approval","tier":"consequential","en":{"title":"Reject a manual proposal","answer":"Reject records your decision against this manual proposal and it is not restored by clicking again. Re-read the authoritative list before acting on another item."},"ar":{"title":"رفض اقتراح يدوي","answer":"الرفض يسجّل قرارك على هذا الاقتراح اليدوي ولا يُستعاد بالنقر مرة أخرى. أعد قراءة القائمة المعتمدة قبل التصرف في بند آخر."}},
+  "model.discover": {"slug":"model-discovery","anchor":"discovery","tier":"routine","en":{"title":"Discover installed models","answer":"Auto-detect reads the local Ollama list and adds new models to the catalog; it never re-enables a disabled model or uploads chats. If Ollama is offline, no toggle is offered."},"ar":{"title":"اكتشاف النماذج المثبتة","answer":"الاكتشاف التلقائي يقرأ قائمة Ollama المحلية ويضيف النماذج الجديدة إلى الكتالوج؛ ولا يعيد تمكين نموذج معطّل ولا يرفع المحادثات. إن كان Ollama متوقفاً فلا يُعرض مفتاح."}},
+  "ui.model.enable": {"slug":"model-discovery","anchor":"enable","tier":"consequential","en":{"title":"Enable or disable a model","answer":"The switch excludes a disabled model from the composer selector. Changes are confirmed by the runtime, not shown optimistically, and only work on models reported as toggleable."},"ar":{"title":"تمكين نموذج أو تعطيله","answer":"المفتاح يستبعد النموذج المعطّل من قائمة اختيار النموذج. يؤكد التشغيل التغيير ولا يُعرض متفائلاً، ويعمل فقط على النماذج القابلة للتبديل."}},
+  "ui.model.install": {"slug":"model-discovery","anchor":"marketplace","tier":"consequential","en":{"title":"Install a curated model","answer":"Marketplace installs are limited to the curated allowlist and start an Ollama pull with a tracked job. Only curated names are accepted and a disabled lifecycle is preserved."},"ar":{"title":"تثبيت نموذج منسّق","answer":"تثبيتات المتجر محصورة في القائمة المنسّقة وتبدأ سحباً من Ollama بمهمة متتبعة. تُقبل الأسماء المنسّقة فقط وتُحفظ حالة التعطيل."}},
+  "egress.view": {"slug":"models-privacy-budget","anchor":"destination","tier":"consequential","en":{"title":"Data destination and egress","answer":"A model or tool can be a separate data destination. Egress policy classifies the payload and channel, allows local, can quarantine unknown data and requires an exact approval for an external destination."},"ar":{"title":"وجهة البيانات والتصدير","answer":"قد يكون النموذج أو الأداة وجهة بيانات منفصلة. سياسة التصدير تصنّف الحمولة والقناة وتسمح بالمحلي وقد تعزل البيانات المجهولة وتطلب موافقة صريحة للوجهة الخارجية."}},
+  "budget.view": {"slug":"models-privacy-budget","anchor":"budget","tier":"routine","en":{"title":"Budget and spending limits","answer":"The default additional monthly budget is $0 and only local or existing-subscription categories are enabled. Paid categories need a scoped, expiring owner authorization; there is no silent paid fallback."},"ar":{"title":"الميزانية وحدود الإنفاق","answer":"الميزانية الشهرية الإضافية الافتراضية 0 دولار ولا تُفعّل إلا الفئات المحلية أو المشترك بها. الفئات المدفوعة تحتاج تخويلاً من المالك محدود النطاق والصلاحية؛ ولا يوجد تحويل مدفوع صامت."}},
+  "plugin.enable": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"consequential","en":{"title":"Enable a plugin","answer":"Installing starts a plugin disabled. Enabling requires the installed-registry permission review and an acknowledgement of the requested capabilities; the declared permissions are what the plugin gets."},"ar":{"title":"تمكين إضافة","answer":"التثبيت يبدأ الإضافة معطّلة. التمكين يتطلب مراجعة صلاحيات السجل المثبّت والإقرار بالقدرات المطلوبة؛ الصلاحيات المعلنة هي ما تحصل عليه الإضافة."}},
+  "plugin.install": {"slug":"plugin-permissions-oauth","anchor":"permissions","tier":"consequential","en":{"title":"Install a plugin","answer":"An install uses a versioned manifest with explicit capabilities and starts disabled. The manifest id, semantic version, apiVersion and declared permissions must be valid."},"ar":{"title":"تثبيت إضافة","answer":"التثبيت يستخدم بياناً مؤرّخاً بقدرات صريحة ويبدأ معطّلاً. يجب أن يكون معرّف البيان والإصدار الدلالي وapiVersion والصلاحيات المعلنة صالحة."}},
+  "plugin.oauth.connect": {"slug":"plugin-permissions-oauth","anchor":"oauth-return","tier":"consequential","en":{"title":"Connect an OAuth provider","answer":"Connect starts a browser authorization attempt bound to PKCE, state, nonce and your user. A callback is not proof of success: the runtime verifies identity, credential and at least one useful capability."},"ar":{"title":"ربط مزوّد OAuth","answer":"الربط يبدأ محاولة تفويض في المتصفح مرتبطة بـ PKCE والحالة والـ nonce والمستخدم. العودة ليست دليل نجاح: يتحقق التشغيل من الهوية والاعتماد وقدرة مفيدة واحدة على الأقل."}},
+  "plugin.disconnect": {"slug":"plugin-permissions-oauth","anchor":"sign-out","tier":"consequential","en":{"title":"Disconnect a provider","answer":"Disconnect removes the stored credential and marks the connection Disconnected; history stays and the default clears with no silent switch. It does not sign you out at the provider."},"ar":{"title":"فصل مزوّد","answer":"الفصل يزيل الاعتماد المخزن ويعلّم الاتصال Disconnected؛ ويبقى السجل ويُمسح الافتراضي دون تبديل صامت. ولا يسجّل خروجك من المزوّد."}},
+  "plugin.update": {"slug":"plugin-update-rollback","anchor":"update","tier":"consequential","en":{"title":"Update or recheck a plugin","answer":"A plugin update uses a full manifest; if permissions changed, the runtime disables the plugin and requires review before enabling again. Reloading the registry after a failure means nothing changed."},"ar":{"title":"تحديث إضافة أو إعادة فحصها","answer":"تحديث الإضافة يستخدم بياناً كاملاً؛ إن تغيّرت الصلاحيات يعطّل التشغيل الإضافة ويطلب المراجعة قبل التمكين. إعادة تحميل السجل بعد فشل تعني أن شيئاً لم يتغير."}},
+  "ui.plugin.setup": {"slug":"plugin-update-rollback","anchor":"recovery","tier":"routine","en":{"title":"Plugin setup and repair steps","answer":"The setup and repair guide is read-only guidance for connecting, verifying or repairing this integration. Following it does not run a plugin action or change permissions by itself."},"ar":{"title":"خطوات إعداد الإضافة وإصلاحها","answer":"دليل الإعداد والإصلاح إرشاد للقراءة فقط لربط هذا التكامل أو التحقق منه أو إصلاحه. اتباعه لا ينفّذ إجراء إضافة ولا يغيّر الصلاحيات وحده."}},
+  "schedules.create": {"slug":"automations-and-schedules","anchor":"schedules","tier":"consequential","en":{"title":"Create a schedule","answer":"A schedule records a recurring daily or weekly rule with timezone, recurrence, quiet hours, action safety (safe or external_write) and policies. Preview shows the next occurrences without writing; changes are re-read after every operation."},"ar":{"title":"إنشاء جدولة","answer":"الجدولة تسجّل قاعدة يومية أو أسبوعية متكررة بالمنطقة الزمنية والتكرار وساعات الهدوء وسلامة الإجراء (safe أو external_write) والسياسات. المعاينة تعرض التكرارات التالية دون كتابة، وتُعاد القراءة بعد كل عملية."}},
+  "ui.schedules.manage": {"slug":"automations-and-schedules","anchor":"preview","tier":"consequential","en":{"title":"Pause, skip, edit or delete a schedule","answer":"These actions ask for confirmation; edits use expectedRevision and stale rows fail with schedules/stale-revision. Delete is a soft delete and history stays readable."},"ar":{"title":"إيقاف أو تخطي أو تعديل أو حذف جدولة","answer":"هذه الإجراءات تطلب التأكيد؛ التعديل يستخدم expectedRevision والصفوف القديمة تفشل برمز schedules/stale-revision. الحذف ناعم ويبقى السجل قابلاً للقراءة."}},
+  "backup.create": {"slug":"backup-restore","anchor":"create","tier":"routine","en":{"title":"Create and verify a backup","answer":"Create encrypts the database and regular attachment files with a passphrase; the passphrase is not stored, so losing it makes the backup unrecoverable. Verify a backup before relying on it."},"ar":{"title":"إنشاء نسخة احتياطية والتحقق منها","answer":"الإنشاء يشفّر قاعدة البيانات وملفات المرفقات بعبارة مرور؛ لا تُخزّن العبارة، وفقدها يجعل الاستعادة مستحيلة. تحقق من النسخة قبل الاعتماد عليها."}},
+  "backup.verify": {"slug":"backup-restore","anchor":"create","tier":"routine","en":{"title":"Verify a backup","answer":"Verify checks the payload hash, per-file attachment hashes, integrity, foreign keys and the migration count before anything is published. A failed verification leaves the live profile untouched."},"ar":{"title":"التحقق من نسخة احتياطية","answer":"التحقق يفحص بصمة الحمولة وبصمات المرفقات والسلامة والمفاتيح الأجنبية وعدد الترحيلات قبل نشر أي شيء. فشل التحقق يبقي الملف الحي دون تغيير."}},
+  "ui.diagnostics.repairs": {"slug":"errors-troubleshooting","anchor":"recovery","tier":"consequential","en":{"title":"Review safe repairs","answer":"Safe repairs preview the allow-listed fixes the runtime offers, and nothing is applied until you confirm a preview. Read the boundary and the audit before applying; a verification failure is reported honestly."},"ar":{"title":"مراجعة الإصلاحات الآمنة","answer":"الإصلاحات الآمنة تعرض معاينة للإصلاحات المسموح بها، ولا يُطبّق شيء قبل تأكيد المعاينة. اقرأ الحدود والسجل قبل التطبيق، وأي فشل تحقق يُعرض بصدق."}},
+  "diagnostics.check": {"slug":"errors-troubleshooting","anchor":"recovery","tier":"routine","en":{"title":"Run read-only diagnostics","answer":"Diagnose Shall and runtime diagnostics are read-only checks. Read the observed facts and limits, then fix the named error code; diagnostics do not repair or grant access by themselves."},"ar":{"title":"تشغيل تشخيصات للقراءة فقط","answer":"تشخيص Shall وتشخيصات التشغيل فحوص للقراءة فقط. اقرأ الحقائق والحدود ثم أصلح رمز الخطأ المسمّى؛ التشخيص لا يصلح ولا يمنح وصولاً وحده."}},
+  "ui.settings.privacy": {"slug":"models-privacy-budget","anchor":"privacy","tier":"routine","en":{"title":"Data and privacy settings","answer":"Data classification and policy still apply: restricted content is denied on AI channels, confidential content cannot go to paid APIs, and remote access requires a paired, unrevoked device. Review a destination before sending data there."},"ar":{"title":"إعدادات البيانات والخصوصية","answer":"تصنيف البيانات والسياسة ما زالا مطبّقين: المحتوى المقيّد مرفوض على قنوات الذكاء الاصطناعي، والسري لا يذهب إلى واجهات مدفوعة، والوصول البعيد يحتاج جهازاً مربوطاً غير مسحوب. راجع الوجهة قبل إرسال البيانات إليها."}},
+  "ui.system.permission": {"slug":"errors-troubleshooting","anchor":"symptoms","tier":"routine","en":{"title":"System permissions","answer":"If a control is disabled, read the nearby explanation before retrying: the capability is unavailable through this runtime in this build. Do not repeat the click expecting it to change."},"ar":{"title":"أذونات النظام","answer":"إن كان عنصر التحكم معطّلاً فاقرأ التوضيح المجاور قبل المحاولة: القدرة غير متاحة عبر هذا التشغيل في هذه النسخة. لا تكرر النقر متوقعاً تغييراً."}},
+  "ui.mission.overview": {"slug":"missions-lifecycle","anchor":"what","tier":"routine","en":{"title":"Missions overview","answer":"A Mission is a long-running measurable objective with explicit scope, success criteria, autonomy level, budget and stop conditions. The screen lists mission cards and append-only history; workforce labels are metadata only."},"ar":{"title":"نظرة عامة على المهام","answer":"المهمة هدف طويل الأمد قابل للقياس بنطاق ومعايير نجاح ومستوى استقلالية وميزانية وشروط إيقاف صريحة. تعرض الشاشة بطاقات المهام وسجلاً ملحقاً فقط؛ تسميات الفريق بيانات وصفية فقط."}},
+  "mission.authorize": {"slug":"missions-lifecycle","anchor":"authorize","tier":"consequential","en":{"title":"Authorize a bounded execution slice","answer":"Authorizing records a $0 execution slice with explicit limits (maxSteps 1–100, maxActiveSteps 1–10, maxCorrectionCycles 0–10). It records state only; no agent, tool, provider, payment or destructive action is run."},"ar":{"title":"تفويض شريحة تنفيذ محدودة","answer":"التفويض يسجّل شريحة تنفيذ بقيمة 0 دولار بحدود صريحة (maxSteps 1–100، maxActiveSteps 1–10، maxCorrectionCycles 0–10). يسجّل الحالة فقط ولا ينفّذ وكيلاً أو أداة أو مزوّداً أو دفعاً أو إجراءً مدمّراً."}},
+  "mission.stop": {"slug":"missions-lifecycle","anchor":"stop","tier":"consequential","en":{"title":"Stop mission execution","answer":"Stop execution records a terminal stop on the ledger and needs current authority. It does not erase history, evidence or the mission record, and there is no undo."},"ar":{"title":"إيقاف تنفيذ مهمة","answer":"إيقاف التنفيذ يسجّل توقفاً نهائياً على السجل ويحتاج الصلاحية الحالية. لا يمحو التاريخ أو الأدلة أو سجل المهمة ولا يوجد تراجع."}},
+  "ui.goal.overview": {"slug":"goals-pause-resume-delete","anchor":"what","tier":"routine","en":{"title":"Goal detail","answer":"A Goal is an owner-set outcome with acceptance criteria, a round guard and verified progress. Opening its detail shows state, dispatch blockers and revisions; it changes nothing."},"ar":{"title":"تفاصيل الهدف","answer":"الهدف نتيجة يحددها المالك بمعايير قبول وحد للجولات وتقدم متحقق. فتح التفاصيل يعرض الحالة وعوائق الإرسال والمراجعات، ولا يغيّر شيئاً."}},
+  "ui.goal.edit": {"slug":"goal-create-verify","anchor":"activate","tier":"consequential","en":{"title":"Edit a Goal","answer":"Saving edits creates a new immutable revision. Changing a criterion invalidates its earlier verification and resets approvals for that revision; history is preserved."},"ar":{"title":"تعديل هدف","answer":"حفظ التعديلات ينشئ مراجعة جديدة ثابتة. تغيير معيار يُبطل تحققه السابق ويعيد موافقات تلك المراجعة، ويُحفظ التاريخ."}},
+  "ui.goal.transition": {"slug":"goal-create-verify","anchor":"activate","tier":"consequential","en":{"title":"Goal workflow transition","answer":"Goal transitions are validated by the runtime. Verifying, cancelling, blocking or marking needs action may freeze or hold dispatch; a rejected transition leaves the state unchanged."},"ar":{"title":"انتقال سير عمل الهدف","answer":"التشغيل يتحقق من انتقالات الهدف. التحقق أو الإلغاء أو الحجب أو وسم الحاجة إلى إجراء قد يجمّد الإرسال أو يحجبه؛ الانتقال المرفوض يبقي الحالة كما هي."}},
+  "ui.goal.history": {"slug":"goal-create-verify","anchor":"recovery","tier":"routine","en":{"title":"Goal history and revisions","answer":"Every edit keeps the prior revision in append-only history. Changing a criterion invalidates earlier verification, so reopen the goal detail to read the authoritative state."},"ar":{"title":"تاريخ الهدف ومراجعاته","answer":"كل تعديل يحفظ المراجعة السابقة في سجل ملحق. تغيير المعيار يُبطل التحقق السابق، لذا أعد فتح تفاصيل الهدف لقراءة الحالة المعتمدة."}},
+  "ui.goals.archive": {"slug":"goals-pause-resume-delete","anchor":"delete","tier":"consequential","en":{"title":"Archive a Goal","answer":"Archiving keeps the Goal, its revisions, evidence and audit history; dispatch is frozen and active prompt attachments are detached. A deleted or archived Goal can be restored paused."},"ar":{"title":"أرشفة هدف","answer":"الأرشفة تُبقي الهدف ومراجعاته وأدلته وسجل تدقيقه؛ يُجمّد الإرسال وتُفصل ارتباطات الطلبات النشطة. يمكن استعادة الهدف المؤرشف أو المحذوف بحالة paused."}},
+  "remote.revoke-all-sessions": {"slug":"remote-device-loss","anchor":"lost-device","tier":"consequential","en":{"title":"Revoke all remote sessions","answer":"Revoke all invalidates remote browser sessions and the devices must pair again; signed device agents keep their own credential until revoked. It cannot erase a draft or screenshot already on a lost device."},"ar":{"title":"سحب جميع الجلسات البعيدة","answer":"سحب الكل يُبطل جلسات المتصفح البعيدة ويجب إعادة ربط الأجهزة؛ وكلاء الأجهزة الموقّعون يحتفظون باعتمادهم حتى يُسحب. لا يمكن محو مسودة أو لقطة شاشة موجودة على جهاز مفقود."}},
+  "game.new-project": {"slug":"code-game-files","anchor":"game","tier":"routine","en":{"title":"New game project","answer":"New game project records name, concept, genre, engine and platforms and creates a deterministic draft GDD; it is not an engine project or playable build. A project must be selected first."},"ar":{"title":"مشروع لعبة جديد","answer":"مشروع اللعبة الجديد يسجّل الاسم والفكرة والنوع والمحرك والمنصات وينشئ مسودة GDD حتمية؛ ليس مشروع محرك ولا بناءً قابلاً للعب. يجب اختيار مشروع أولاً."}},
+  "artifact.create": {"slug":"agents-and-artifacts","anchor":"artifacts","tier":"routine","en":{"title":"New artifact","answer":"New artifact stores a versioned report or document for the project with title, kind and content. Create artifact writes a new record; it does not run an agent."},"ar":{"title":"مخرج جديد","answer":"المخرج الجديد يخزّن تقريراً أو مستنداً مؤرّخاً للمشروع بالعنوان والنوع والمحتوى. الإنشاء يكتب سجلاً جديداً ولا يشغّل وكيلاً."}},
+  "artifact.share": {"slug":"agents-and-artifacts","anchor":"artifact-share","tier":"consequential","en":{"title":"Sharing and access","answer":"A share names one exact resource id, one recipient account id and the allowed actions; there is no public link or email invite. Revocation is one-way in the UI — check the account and actions before creating."},"ar":{"title":"المشاركة والوصول","answer":"المشاركة تحدد معرّف مورد واحداً دقيقاً وحساب مستلم واحداً والإجراءات المسموحة؛ لا يوجد رابط عام ولا دعوة بريد. السحب باتجاه واحد في الواجهة — تحقق من الحساب والإجراءات قبل الإنشاء."}},
+  "memory.create": {"slug":"knowledge-and-memory","anchor":"memory-maintain","tier":"routine","en":{"title":"Create a memory or context entry","answer":"New memory opens a form for title, content, scope, kind, optional source, expiry, pin and Save memory; only approved memory applies in its declared scope. Creating an entry does not bypass approval."},"ar":{"title":"إنشاء ذاكرة أو إدخال سياق","answer":"الذاكرة الجديدة تفتح نموذجاً للعنوان والمحتوى والنطاق والنوع والمصدر والتاريخ والثبات ثم الحفظ؛ لا تُطبّق إلا الذاكرة المعتمدة ضمن نطاقها المعلن."}},
+  "ui.memory.view": {"slug":"knowledge-and-memory","anchor":"memory-view","tier":"routine","en":{"title":"Read memory and context","answer":"Memory lists status, scope, kind, source, expiry, pin and version history; only approved memory applies in its declared scope. Project resolution includes project-scoped and global engineering standards, not personal memories."},"ar":{"title":"قراءة الذاكرة والسياق","answer":"الذاكرة تعرض الحالة والنطاق والنوع والمصدر والانتهاء والثبات وسجل الإصدارات؛ ولا تُطبّق إلا الذاكرة المعتمدة في نطاقها. يشمل حل المشروع ذاكرة المشروع ومعايير الهندسة العامة دون الذكريات الشخصية."}},
+  "queue.undo-delete": {"slug":"queue-actions","anchor":"delete","tier":"routine","en":{"title":"Undo a queue delete","answer":"Undo restores a deleted queued prompt while the undo window is open (60 seconds by default). The restored prompt returns to queued at its previous position when still eligible, otherwise to waiting with blockers."},"ar":{"title":"التراجع عن حذف من قائمة الانتظار","answer":"التراجع يعيد طلباً محذوفاً من قائمة الانتظار خلال نافذة التراجع (60 ثانية افتراضياً). يعود الطلب المستعاد إلى queued في موضعه السابق إن بقي مؤهلاً، وإلا إلى waiting مع العوائق."}},
+  "ui.surface.code": {"slug":"code-game-files","anchor":"code","tier":"routine","en":{"title":"Code workspace","answer":"Code is a landing workspace, not a second queue or executor. It links to Backlog, Progress and other views; everything uses the same scheduler and evidence trail as Chat."},"ar":{"title":"مساحة الكود","answer":"الكود مساحة هبوط وليست طابوراً أو منفّذاً ثانياً. روابطها إلى قائمة العمل والتقدّم وغيرها، وكل شيء يستخدم المجدول وسجل الأدلة نفسهما."}},
+  "ui.surface.game": {"slug":"code-game-files","anchor":"game","tier":"routine","en":{"title":"Game Studio","answer":"Game Studio creates a game project record and a deterministic draft GDD, not an engine project or playable build; builds and exports are claimed only when the runtime records them."},"ar":{"title":"استوديو الألعاب","answer":"استوديو الألعاب ينشئ سجل مشروع لعبة ومسودة GDD حتمية، لا مشروع محرك ولا بناءً قابلاً للعب؛ لا تُدّعى البناءات والتصديرات إلا عندما يسجّلها التشغيل."}},
+  "ui.surface.code-files": {"slug":"code-game-files","anchor":"files","tier":"routine","en":{"title":"Project files and worktrees","answer":"Files is project-scoped and lists linked repositories, their local path, default branch and isolated worktrees. The runtime stores metadata only; it does not merge, delete or clean worktrees."},"ar":{"title":"ملفات المشروع وأشجار العمل","answer":"الملفات مرتبطة بالمشروع وتعرض المستودعات المرتبطة ومسارها المحلي والفرع الافتراضي وأشجار العمل المعزولة. يخزّن التشغيل البيانات الوصفية فقط ولا يدمج أو يحذف أشجار العمل."}},
+  "ui.surface.goals": {"slug":"goals-pause-resume-delete","anchor":"what","tier":"routine","en":{"title":"Goal states","answer":"A Goal holds its attached prompt while it is not active. Pause freezes dispatch without cancelling running work; progress is verified from evidence, not from prompt count."},"ar":{"title":"حالات الأهداف","answer":"الهدف يحجب الطلب المرتبط به ما دام غير نشط. الإيقاف المؤقت يجمّد الإرسال دون إلغاء العمل الجاري؛ والتقدم يُتحقق منه بالأدلة لا بعدد الطلبات."}},
+  "ui.surface.backlog": {"slug":"backlog-progress-actions","anchor":"backlog","tier":"routine","en":{"title":"Backlog","answer":"Backlog views the same durable prompt scheduler: open chat, move backlog, change priority, release to queue or cancel cooperatively. New backlog creates a named collection."},"ar":{"title":"قائمة العمل","answer":"قائمة العمل تعرض المجدول الدائم نفسه: فتح المحادثة أو النقل أو تغيير الأولوية أو التحرير إلى الانتظار أو الإلغاء التعاوني. \"قائمة عمل جديدة\" تنشئ مجموعة باسم."}},
+  "ui.surface.progress": {"slug":"backlog-progress-actions","anchor":"progress","tier":"routine","en":{"title":"Progress and verified completion","answer":"Progress is verified acceptance weight over approved scope weight; no criteria shows Assessing scope, never a fake percentage. Verify, reopen or remove scope records evidence and recalculates."},"ar":{"title":"التقدّم والإكمال المتحقق","answer":"التقدّم هو الوزن المتحقق من معايير القبول مقسوماً على وزن النطاق المعتمد؛ بلا معايير يظهر Assessing scope دون نسبة مزيفة. التحقق أو إعادة الفتح أو حذف النطاق يسجّل الأدلة ويعيد الحساب."}},
+  "ui.surface.agents": {"slug":"agents-and-artifacts","anchor":"agents","tier":"routine","en":{"title":"Agents","answer":"Agents lists reported integrations and availability; it is read-only and has no enable, install or credential controls. Discover agents opens the legacy Integrations dashboard."},"ar":{"title":"الوكلاء","answer":"الوكلاء يعرضون التكاملات المتاحة وتوفرها؛ الشاشة للقراءة فقط ولا تحتوي تمكيناً أو تثبيتاً أو اعتمادات. اكتشاف الوكلاء يفتح لوحة التكاملات القديمة."}},
+  "ui.surface.automations": {"slug":"automations-and-schedules","anchor":"automations","tier":"routine","en":{"title":"Automations","answer":"Automations is a read-only list of scheduled prompts filtered from Progress. Schedule a prompt opens Chat; recurring rules live in Settings → Schedules."},"ar":{"title":"الأتمتة","answer":"الأتمتة قائمة للقراءة فقط بالطلبات المجدولة المأخوذة من التقدّم. جدولة طلب تفتح المحادثة؛ والقواعد المتكررة في الإعدادات ← الجداول."}},
+  "ui.surface.knowledge": {"slug":"knowledge-and-memory","anchor":"knowledge-view","tier":"routine","en":{"title":"Knowledge","answer":"Knowledge lists project-scoped records with verification state. This view is read-only in this build; records start unverified until evidence is recorded."},"ar":{"title":"المعرفة","answer":"المعرفة تعرض سجلات مرتبطة بالمشروع وحالة التحقق. هذه الشاشة للقراءة فقط في هذه النسخة؛ تبدأ السجلات غير متحققة إلى أن تُسجَّل الأدلة."}},
+  "ui.surface.artifacts": {"slug":"agents-and-artifacts","anchor":"artifacts","tier":"routine","en":{"title":"Artifacts","answer":"Artifacts lists versioned reports and outputs for the project. New artifact asks for title, kind and content; attachments chosen in chat stay with the prompt."},"ar":{"title":"المخرجات","answer":"المخرجات تعرض تقارير ومخرجات مؤرّخة للمشروع. المخرج الجديد يطلب العنوان والنوع والمحتوى؛ المرفقات المختارة في المحادثة تبقى مع الطلب."}},
+  "ui.surface.missions": {"slug":"missions-lifecycle","anchor":"what","tier":"routine","en":{"title":"Missions","answer":"A Mission records a long-running measurable objective with scope, success criteria, autonomy level, budget and stop conditions. Workforce labels are metadata and do not execute work."},"ar":{"title":"المهام","answer":"المهمة تسجّل هدفاً طويل الأمد قابلاً للقياس بنطاق ومعايير نجاح ومستوى استقلالية وميزانية وشروط إيقاف. تسميات الفريق بيانات وصفية ولا تنفّذ عملاً."}},
 };
+
 
 function helpContextualEntry(helpId) {
   const id = String(helpId || '');
@@ -25936,6 +25995,194 @@ const HELP_HOOK_SPECS = [
   { row: '.action-item', into: '.row', helpId: 'approvals.action-required' },
 ];
 
+// V10 SW-338 / H04 / H08 — expanded per-control hook map. This is deliberately
+// a separate array so the original 17-spec registry (and its 27 rendered hooks)
+// stays intact. `selector` matches one rendered control at a time; `trigger`
+// additionally inserts the contextual `?` sibling. Data-only specs still put
+// data-help-id on the exact control (never on a whole container / row).
+const HELP_HOOK_SPECS_EXPANDED = [
+  // --- primary navigation / mode tabs / sidebar context -------------------
+  { selector: '#v3-sidebar [data-sidebar-id="mode:chat"], #v3-primary-tabs [data-primary-tab="chat"]', helpId: 'chat.send' },
+  { selector: '#v3-sidebar [data-sidebar-id="mode:code"], #v3-primary-tabs [data-primary-tab="code"]', helpId: 'ui.surface.code' },
+  { selector: '#v3-sidebar [data-sidebar-id="mode:game"], #v3-primary-tabs [data-primary-tab="game"]', helpId: 'ui.surface.game' },
+  { selector: '#v3-sidebar [data-sidebar-id="quick:new"], #v3-new-chat', helpId: 'chat.send' },
+  { selector: '#v3-sidebar [data-sidebar-id="work:goals"]', helpId: 'ui.surface.goals' },
+  { selector: '#v3-sidebar [data-sidebar-id="work:queue"]', helpId: 'surface.queue' },
+  { selector: '#v3-sidebar [data-sidebar-id="work:backlog"]', helpId: 'ui.surface.backlog' },
+  { selector: '#v3-sidebar [data-sidebar-id="work:progress"]', helpId: 'ui.surface.progress' },
+  { selector: '#v3-sidebar [data-sidebar-id="work:needsAction"]', helpId: 'approvals.action-required' },
+  { selector: '#v3-sidebar [data-sidebar-id="tool:agents"]', helpId: 'ui.surface.agents' },
+  { selector: '#v3-sidebar [data-sidebar-id="tool:plugins"]', helpId: 'surface.settings.plugins' },
+  { selector: '#v3-sidebar [data-sidebar-id="tool:automations"]', helpId: 'ui.surface.automations' },
+  { selector: '#v3-sidebar [data-sidebar-id="tool:knowledge"]', helpId: 'ui.surface.knowledge' },
+  { selector: '#v3-sidebar [data-sidebar-id="tool:artifacts"]', helpId: 'ui.surface.artifacts' },
+  { selector: '#v3-sidebar [data-sidebar-id="modeView:code-files"]', helpId: 'ui.surface.code-files' },
+  { selector: '#v3-sidebar-workspace, #v3-sidebar-project, #v3-project-select', helpId: 'workspace.switch' },
+
+  // --- chat composer: send / attach / cancel / permissions ----------------
+  { selector: '#v3-input', helpId: 'chat.send' },
+  { selector: '#v3-send', helpId: 'chat.send', trigger: true },
+  { selector: '.composer-left label.tool-btn', helpId: 'chat.attach' },
+  { selector: '#v3-mode', helpId: 'chat.send' },
+  { selector: '#v3-goal-button', helpId: 'goal.create' },
+  { selector: '#v3-permission-revoke', helpId: 'permission.revoke-full-admin' },
+  { selector: '#v3-settings-revoke-permission', helpId: 'permission.revoke-full-admin', trigger: true },
+  { selector: '[data-remove-file]', helpId: 'chat.attach' },
+  { selector: '[data-cancel-prompt]', helpId: 'chat.cancel', trigger: true },
+  { selector: '[data-retry-prompt]', helpId: 'queue.retry' },
+
+  // --- queue tray (per-row actions are already hooked by HELP_HOOK_SPECS) --
+  { selector: '[data-queue-toggle], [data-queue-expand]', helpId: 'surface.queue' },
+  { selector: '[data-queue-send-strategy]', helpId: 'queue.send-now' },
+  { selector: '[data-queue-undo]', helpId: 'queue.undo-delete' },
+  { selector: '[data-queue-followup], [data-queue-duplicate]', helpId: 'chat.send' },
+  { selector: '[data-queue-md], [data-queue-edit-save], #queue-edit-title, #queue-edit-text', helpId: 'queue.edit' },
+  { selector: '#queue-delete-confirm', helpId: 'queue.delete', trigger: true },
+
+  // --- goals: new / pause / resume / delete / archive / verify -------------
+  { selector: '[data-goal-new]', helpId: 'goal.create' },
+  { selector: '[data-goal-open]', helpId: 'ui.goal.overview' },
+  { selector: '[data-goal-progress], [data-goal-complete], #goal-history-progress', helpId: 'goal.verify' },
+  { selector: '[data-goal-workflow="verifying"]', helpId: 'goal.verify' },
+  { selector: '[data-goal-history]', helpId: 'ui.goal.history' },
+  { selector: '[data-goal-archive]', helpId: 'ui.goals.archive', trigger: true },
+  { selector: '[data-goal-edit]', helpId: 'ui.goal.edit' },
+  { selector: '[data-goal-pause]', helpId: 'goals.pause', trigger: true },
+  { selector: '[data-goal-resume]', helpId: 'goals.resume', trigger: true },
+  { selector: '[data-goal-delete]', helpId: 'goals.delete', trigger: true },
+  { selector: '[data-goal-restore]', helpId: 'goals.restore' },
+  { selector: '[data-goal-use], [data-goal-pick], [data-goal-attach-prompt], [data-goal-attach-conversation], [data-goal-activate]', helpId: 'goals.activate' },
+  { selector: '[data-goal-detach-prompt], [data-goal-detach-conversation]', helpId: 'goals.activate' },
+  { selector: '[data-verify-criterion], [data-reopen-criterion], [data-remove-criterion], [data-add-scope]', helpId: 'goal.verify' },
+  { selector: '#goal-new-title, #goal-new-objective, #goal-new-criteria, #goal-new-priority, #goal-new-rounds, #goal-new-deadline, #goal-new-create', helpId: 'goal.create' },
+  { selector: '#goal-edit-title, #goal-edit-objective, #goal-edit-criteria, #goal-edit-priority, #goal-edit-rounds, #goal-edit-deadline, #goal-edit-save', helpId: 'ui.goal.edit' },
+  { selector: '#goal-transition-reason', helpId: 'ui.goal.transition' },
+  { selector: '#goal-transition-confirm', helpId: 'ui.goal.transition', trigger: true },
+  { selector: '#goal-delete-confirm', helpId: 'goals.delete', trigger: true },
+  { selector: '#goal-archive-reason', helpId: 'ui.goals.archive' },
+  { selector: '#goal-archive-confirm', helpId: 'ui.goals.archive', trigger: true },
+
+  // --- backlog / progress / approvals -------------------------------------
+  { selector: '[data-open-new-backlog], [data-select-prompt], [data-move-prompt], [data-priority-prompt], [data-bulk-move], [data-bulk-priority], [data-bulk-cancel], [data-bulk-clear], [data-backlog-filter], [data-backlog-category], [data-backlog-mode]', helpId: 'ui.surface.backlog' },
+  { selector: '[data-open-conversation]', helpId: 'chat.send' },
+  { selector: '[data-open-progress]', helpId: 'goal.verify' },
+  { selector: '[data-expand], [data-progress-filter]', helpId: 'ui.surface.progress' },
+  { selector: '[data-resolve-action][data-status="resolved"]', helpId: 'permission.manual-approve', trigger: true },
+  { selector: '[data-resolve-action][data-status="rejected"]', helpId: 'permission.manual-reject', trigger: true },
+  { selector: '[data-resolve-action][data-status="deferred"]', helpId: 'approvals.action-required' },
+  { selector: '#v3-view [data-view="chat"]', helpId: 'chat.send' },
+  { selector: '#v3-view [data-view="backlog"]', helpId: 'ui.surface.backlog' },
+  { selector: '#v3-view [data-view="progress"]', helpId: 'ui.surface.progress' },
+  { selector: '#v3-view [data-view="missions"]', helpId: 'ui.surface.missions' },
+  { selector: '#v3-view [data-view="actions"]', helpId: 'approvals.action-required' },
+  { selector: '#v3-view [data-view="code"]', helpId: 'ui.surface.code' },
+  { selector: '#v3-view [data-view="memory"]', helpId: 'ui.memory.view' },
+  { selector: '#v3-view [data-view="plugins"]', helpId: 'surface.settings.plugins' },
+  { selector: '#v3-view [data-view="verify"]', helpId: 'goal.verify' },
+  { selector: '[data-suggestion]', helpId: 'chat.send' },
+  { selector: '[data-game-new]', helpId: 'game.new-project' },
+  { selector: '[data-artifact-new]', helpId: 'artifact.create' },
+
+  // --- plugins: discover / health / connections / installed ---------------
+  { selector: '[data-pd-action="open"]', helpId: 'surface.settings.plugins' },
+  { selector: '[data-pd-action="primary"][data-pd-intent="setup"], [data-pd-action="primary"][data-pd-intent="blocked"], [data-pd-action="primary"][data-pd-intent="none"]', helpId: 'settings.plugins.grant', trigger: true },
+  { selector: '[data-pd-action="primary"][data-pd-intent="enable"]', helpId: 'plugin.enable', trigger: true },
+  { selector: '[data-pd-action="primary"][data-pd-intent="invoke"]', helpId: 'surface.settings.plugins' },
+  { selector: '[data-pd-action="primary"][data-pd-intent="retry"], [data-pd-action="primary"][data-pd-intent="check"]', helpId: 'diagnostics.check' },
+  { selector: '[data-pd-action="disconnect"]', helpId: 'plugin.disconnect', trigger: true },
+  { selector: '[data-pd-action="run-action"]', helpId: 'surface.settings.plugins' },
+  { selector: '[data-plugin-tab="discover"]', helpId: 'surface.settings.plugins' },
+  { selector: '[data-plugin-tab="health"]', helpId: 'diagnostics.check' },
+  { selector: '[data-plugin-tab="connections"]', helpId: 'plugin.oauth.connect' },
+  { selector: '[data-plugin-tab="installed"]', helpId: 'plugin.update' },
+  { selector: '[data-plugin-health-action="toggle-guide"], [data-plugin-health-action="primary"][data-plugin-health-intent="toggle-guide"]', helpId: 'ui.plugin.setup' },
+  { selector: '[data-plugin-health-action="recheck"], [data-plugin-health-action="refresh"]', helpId: 'diagnostics.check' },
+  { selector: '[data-plugin-health-action="primary"][data-plugin-health-intent="open-connections"]', helpId: 'plugin.oauth.connect' },
+  { selector: '[data-plugin-health-action="primary"][data-plugin-health-intent="open-installed"]', helpId: 'plugin.update' },
+  { selector: '[data-plugin-health-action="primary"][data-plugin-health-intent="open-discover"]', helpId: 'plugin.install' },
+  { selector: '[data-plugin-connection-action="connect"]', helpId: 'plugin.oauth.connect', trigger: true },
+  { selector: '[data-plugin-connection-action="disconnect"]', helpId: 'plugin.disconnect', trigger: true },
+  { selector: '[data-plugin-connection-action="refresh"], [data-plugin-connection-action="refresh-all"]', helpId: 'diagnostics.check' },
+  { selector: '[data-plugin-create]', helpId: 'plugin.install' },
+  { selector: '[data-settings-plugins-retry]', helpId: 'surface.settings.plugins' },
+
+  // --- settings navigation (one real anchor per destination) ---------------
+  { selector: '[data-settings-nav="workspace"]', helpId: 'surface.workspace' },
+  { selector: '[data-settings-nav="permissions"]', helpId: 'surface.settings.permissions' },
+  { selector: '[data-settings-nav="plugins"]', helpId: 'surface.settings.plugins' },
+  { selector: '[data-settings-nav="sharing"]', helpId: 'artifact.share' },
+  { selector: '[data-settings-nav="privacy"]', helpId: 'ui.settings.privacy' },
+  { selector: '[data-settings-nav="local-models"]', helpId: 'model.discover' },
+  { selector: '[data-settings-nav="trust"], [data-settings-nav="diagnostics"]', helpId: 'diagnostics.check' },
+  { selector: '[data-settings-nav="mode-guide"]', helpId: 'settings.permissions.mode' },
+  { selector: '[data-v7-settings-nav="v7-controls"]', helpId: 'budget.view' },
+  { selector: '[data-v7-data-nav="v7-data"]', helpId: 'surface.backup' },
+  { selector: '[data-v7-mission-nav="v7-mission"]', helpId: 'ui.mission.overview' },
+  { selector: '[data-schedules-nav="schedules"]', helpId: 'schedules.executor' },
+  { selector: '[data-remote-nav="remote-control"]', helpId: 'surface.remote' },
+  { selector: '[data-v7-routing-nav="v7-routing"]', helpId: 'settings.models.routing' },
+  { selector: '[data-settings-goto]', helpId: 'surface.settings.plugins' },
+
+  // --- settings cards: V7 controls / routing / mission ---------------------
+  { selector: '[data-v7-field], #v3-v7-limit-save, [data-v7-hardware-profile]', helpId: 'budget.view' },
+  { selector: '[data-v7-readiness-refresh], [data-v7-refresh], [data-v7q-refresh]', helpId: 'diagnostics.check' },
+  { selector: '[data-v7rt-field], [data-v7rt-action]', helpId: 'settings.models.routing' },
+  { selector: '[data-v7m-field], [data-v7m-night-preview], [data-v7m-night-start], [data-v7m-night-reconcile], [data-v7m-night-resume], [data-v7m-night-tick]', helpId: 'mission.authorize' },
+  { selector: '[data-v7m-filter], [data-v7m-filter-clear]', helpId: 'ui.mission.overview' },
+  { selector: '[data-v7m-refresh]', helpId: 'diagnostics.check' },
+  { selector: '[data-v7m-night-stop]', helpId: 'mission.stop', trigger: true },
+  { selector: '[data-v7m-night-decide][data-v7m-decision="approved"]', helpId: 'permission.manual-approve', trigger: true },
+  { selector: '[data-v7m-night-decide][data-v7m-decision="rejected"]', helpId: 'permission.manual-reject', trigger: true },
+
+  // --- schedules ----------------------------------------------------------
+  { selector: '[data-schedules-field], [data-schedules-day], [data-schedules-create], [data-schedules-preview], [data-schedules-refresh]', helpId: 'schedules.create' },
+  { selector: '[data-schedules-pause], [data-schedules-resume], [data-schedules-skip], [data-schedules-edit], [data-schedules-edit-cancel]', helpId: 'ui.schedules.manage' },
+  { selector: '[data-schedules-delete]', helpId: 'ui.schedules.manage', trigger: true },
+
+  // --- remote control / devices -------------------------------------------
+  { selector: '[data-remote-pairing-scope]', helpId: 'remote.scopes' },
+  { selector: '[data-remote-field]', helpId: 'remote.pair' },
+  { selector: '[data-remote-pairing-create]', helpId: 'remote.pair', trigger: true },
+  { selector: '[data-remote-claim]', helpId: 'remote.pair', trigger: true },
+  { selector: '[data-remote-phone-link], [data-remote-sweep]', helpId: 'remote.pair' },
+  { selector: '[data-remote-refresh], [data-remote-travel-check]', helpId: 'diagnostics.check' },
+  { selector: '#v3-revoke-all-sessions', helpId: 'remote.revoke-all-sessions', trigger: true },
+
+  // --- sharing & access ---------------------------------------------------
+  { selector: '[data-share-tab], [data-share-preset], [data-share-action], [data-share-action-choice], #v3-share-type, #v3-share-resource-id, #v3-share-account, #v3-share-expiry', helpId: 'artifact.share' },
+  { selector: '[data-share-action="create"], [data-share-revoke-confirm]', helpId: 'artifact.share', trigger: true },
+
+  // --- models / system permissions / v7 data ------------------------------
+  { selector: '#v3-sync-local-models, [data-models-refresh]', helpId: 'model.discover' },
+  { selector: '[data-model-toggle]', helpId: 'ui.model.enable', trigger: true },
+  { selector: '[data-model-install]', helpId: 'ui.model.install', trigger: true },
+  { selector: '[data-system-permission-toggle]', helpId: 'ui.system.permission', trigger: true },
+  { selector: '[data-v7data-field^="entry."]', helpId: 'memory.create' },
+  { selector: '[data-v7data-field^="filters."]', helpId: 'ui.memory.view' },
+  { selector: '[data-v7data-field^="retrieve."], [data-v7data-field^="summarize."]', helpId: 'egress.view' },
+  { selector: '[data-v7data-field^="policy."]', helpId: 'egress.view' },
+  { selector: '[data-v7data-field^="backup."]', helpId: 'backup.restore' },
+  { selector: '[data-v7data-field^="retention."]', helpId: 'backup.create' },
+  { selector: '[data-v7data-source]', helpId: 'backup.create' },
+  { selector: '#v3-v7data-entry-save, [data-v7data-rebuild]', helpId: 'memory.create' },
+  { selector: '#v3-v7data-retrieve-run, #v3-v7data-summarize-run, #v3-v7data-policy-save', helpId: 'egress.view' },
+  { selector: '#v3-v7data-backup-create, #v3-v7data-passphrase, #v3-v7data-retention-plan, [data-v7data-retention-apply], #v3-v7data-retention-apply', helpId: 'backup.create' },
+  { selector: '[data-v7data-backup-verify]', helpId: 'backup.verify' },
+  { selector: '[data-v7data-backup], [data-v7data-backup-preview], [data-v7data-backup-stage], [data-v7data-staging-commit], [data-v7data-staging-discard], [data-v7data-commit-target]', helpId: 'backup.restore' },
+  { selector: '[data-v7data-refresh]', helpId: 'diagnostics.check' },
+
+  // --- emergency / permissions / diagnostics ------------------------------
+  { selector: '[data-account-action="emergency"]', helpId: 'chat.emergency-stop' },
+  { selector: '#v3-sessions-remote', helpId: 'surface.remote' },
+  { selector: '#emergency-control, #emergency-scope-type, #emergency-scope-id, #emergency-reason, [data-emergency-action="toggle-history"]', helpId: 'chat.emergency-stop' },
+  { selector: '#emergency-review', helpId: 'chat.emergency-stop', trigger: true },
+  { selector: '[data-emergency-action="refresh"]', helpId: 'diagnostics.check' },
+  { selector: '#v6-perm-duration', helpId: 'settings.permissions.full-admin' },
+  { selector: '#v6-perm-grant', helpId: 'permission.grant-full-admin', trigger: true },
+  { selector: '#v3-diagnose, #v3-runtime-diagnostics, #runtime-diagnostics-refresh, #v3-repair-audit-refresh', helpId: 'diagnostics.check' },
+  { selector: '#v3-runtime-repairs, #runtime-diagnostics-repairs, #v3-repair-preview', helpId: 'ui.diagnostics.repairs', trigger: true },
+];
+
 function helpTriggerLabel(helpId) {
   const entry = helpContextualEntry(helpId);
   const loc = helpUiLocale();
@@ -25954,6 +26201,28 @@ function helpMakeTrigger(helpId) {
   btn.setAttribute('title', label);
   btn.textContent = '?';
   return btn;
+}
+
+function helpApplyExpandedHooks() {
+  for (const spec of HELP_HOOK_SPECS_EXPANDED) {
+    let nodes = [];
+    try { nodes = [...document.querySelectorAll(spec.selector)]; } catch { nodes = []; }
+    for (const el of nodes) {
+      if (!el || (typeof el.closest === 'function' && el.closest('#v3-help-center'))) continue;
+      const current = el.getAttribute('data-help-id');
+      if (current && current !== spec.helpId) continue;
+      if (!current) el.setAttribute('data-help-id', spec.helpId);
+      if (!spec.trigger) continue;
+      const marker = 'x:' + spec.helpId;
+      if (el.getAttribute('data-help-hooked') === marker) continue;
+      // A control that already got a contextual trigger from another spec (or
+      // from HELP_HOOK_SPECS) keeps that one trigger; never duplicate it.
+      if (el.getAttribute('data-help-hooked')) continue;
+      el.setAttribute('data-help-hooked', marker);
+      const btn = helpMakeTrigger(spec.helpId);
+      if (el.parentNode) el.parentNode.insertBefore(btn, el.nextSibling);
+    }
+  }
 }
 
 function syncHelpHooks() {
@@ -26006,6 +26275,7 @@ function syncHelpHooks() {
       }
     }
   }
+  helpApplyExpandedHooks();
 }
 
 function injectHelpOpeners() {

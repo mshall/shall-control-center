@@ -1,0 +1,503 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-help-hooks-expansion-2026-12-23",
+  "kind": "v10-help-hooks-expansion",
+  "workstream": "V10 H04/H08 expanded contextual/data-help-id instrumentation + w326 H05 medium touch-target fixes",
+  "task": "SW-338 / H04 / H08",
+  "worker": "w338-help-hooks",
+  "branch": "swarm/v10-h08-help-hooks-expansion",
+  "baseCommit": "fe27ed5",
+  "worktree": ".worktrees/worker-338-help-hooks",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-338",
+      "H04",
+      "H08"
+    ]
+  },
+  "startedAt": "2026-12-23T00:12:32.439Z",
+  "finishedAt": "2026-12-23T00:13:03.197Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_HELP_HOOKS_LIVE=1",
+  "command": "SHALL_V10_HELP_HOOKS_LIVE=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_HOOKS_EVIDENCE=reports/evidence/v10-help-hooks-expansion-2026-12-23.json SHALL_V10_HELP_HOOKS_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-help-hooks-expansion.test.js",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4"
+  },
+  "runtime": {
+    "port": 64469,
+    "db": "temp SQLite file (real migrations)",
+    "dataDirIsTemp": true,
+    "schedulerStarted": false,
+    "auth": "gated loopback test IdP only; real Google never contacted"
+  },
+  "fixture": {
+    "syntheticOnly": true,
+    "projectId": "prj_w338_synthetic_help_hooks",
+    "projectName": "W338 Synthetic Hooks Project",
+    "goalId": "goal_0e5d073e4f7ca1e839",
+    "queuedPromptId": "pr_2ddddfdd"
+  },
+  "before": {
+    "source": "w330 handoff + committed evidence at 7a4a719 (SW-330 post-wiring)",
+    "totalControls": 844,
+    "withHelpHook": 27,
+    "missingHelpHooks": 817,
+    "helpHookCoveragePercent": 3.2,
+    "surfacesWithAnyHelpHook": 11,
+    "questionMarkHelpTriggers": 17
+  },
+  "after": {
+    "evidenceFile": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "counts": {
+      "totalControls": 915,
+      "withHelpHook": 689,
+      "missingHelpHooks": 226,
+      "helpHookCoveragePercent": 75.3,
+      "helpHookKinds": {
+        "dataHelpId": 689,
+        "ariaDescribedByToHelp": 0
+      },
+      "surfacesWithControls": 73,
+      "surfacesWithAnyHelpHook": 59,
+      "surfacesAllMissing": [
+        "view:agents",
+        "settings:account",
+        "settings:experience-mode",
+        "settings:language",
+        "settings:appearance",
+        "settings:themes",
+        "settings:capture",
+        "settings:privacy",
+        "settings:owner-report",
+        "settings:updates",
+        "settings:build",
+        "settings:canonical-index",
+        "settings:canonical-registry",
+        "dialog:diagnose"
+      ],
+      "missingHelpHookSurfaceIds": [
+        "sidebar",
+        "shell:header",
+        "view:code",
+        "view:game",
+        "view:backlog",
+        "view:progress",
+        "view:agents",
+        "view:plugins:discover",
+        "view:plugins:health",
+        "settings:nav",
+        "settings:account",
+        "settings:workspace",
+        "settings:experience-mode",
+        "settings:language",
+        "settings:appearance",
+        "settings:themes",
+        "settings:plugins",
+        "settings:system-permissions",
+        "settings:capture",
+        "settings:privacy",
+        "settings:local-models",
+        "settings:owner-report",
+        "settings:updates",
+        "settings:build",
+        "settings:v7-controls",
+        "settings:v7-mission",
+        "settings:v7-routing",
+        "settings:canonical-index",
+        "settings:canonical-registry",
+        "dialog:account-menu",
+        "dialog:sessions",
+        "dialog:emergency",
+        "dialog:emergency-review",
+        "dialog:goal-detail",
+        "dialog:goal-history",
+        "dialog:goal-progress",
+        "dialog:goal-edit",
+        "dialog:goal-workflow",
+        "dialog:goal-delete",
+        "dialog:goal-archive",
+        "dialog:goal-new",
+        "dialog:queue-delete",
+        "inline:queue-edit",
+        "dialog:diagnose",
+        "dialog:runtime-diagnostics",
+        "dialog:safe-repairs"
+      ],
+      "consequential": 148,
+      "disabled": 19,
+      "ok": false,
+      "status": "RED"
+    },
+    "questionMarkTriggerCount": 88,
+    "finishedAt": "2026-12-23T00:10:04.729Z",
+    "worker": "w338-help-hooks (re-run of w303 inventory)"
+  },
+  "rendered": {
+    "dataHelpId": 45,
+    "triggers": 7,
+    "triggerIds": [
+      "chat.emergency-stop",
+      "chat.model",
+      "chat.send",
+      "queue.delete",
+      "queue.edit",
+      "queue.send-now",
+      "settings.permissions.mode"
+    ],
+    "hookIds": [
+      "approvals.action-required",
+      "chat.attach",
+      "chat.emergency-stop",
+      "chat.model",
+      "chat.send",
+      "goal.create",
+      "help.center",
+      "permission.revoke-full-admin",
+      "queue.delete",
+      "queue.edit",
+      "queue.send-now",
+      "settings.permissions.mode",
+      "surface.queue",
+      "surface.settings.plugins",
+      "ui.surface.agents",
+      "ui.surface.artifacts",
+      "ui.surface.automations",
+      "ui.surface.backlog",
+      "ui.surface.code",
+      "ui.surface.game",
+      "ui.surface.goals",
+      "ui.surface.knowledge",
+      "ui.surface.progress",
+      "workspace.switch"
+    ],
+    "sendHook": "chat.send",
+    "sendTrigger": true,
+    "inputHook": "chat.send",
+    "attachHook": "chat.attach",
+    "sidebarChatHook": "chat.send",
+    "sidebarGoalsHook": "ui.surface.goals",
+    "sidebarPluginsHook": "surface.settings.plugins",
+    "workspaceSelectHook": "workspace.switch",
+    "queueEditHook": "queue.edit",
+    "queueDeleteHook": "queue.delete",
+    "queueSendNowHook": "queue.send-now",
+    "duplicateSiblingTriggers": []
+  },
+  "checks": [
+    {
+      "name": "expandedHooksRenderedOnLoad",
+      "ok": true,
+      "detail": "{\"dataHelpId\":45,\"triggers\":7}"
+    },
+    {
+      "name": "chatComposerPerControlHooks",
+      "ok": true,
+      "detail": "{\"send\":\"chat.send\",\"input\":\"chat.send\",\"attach\":\"chat.attach\"}"
+    },
+    {
+      "name": "sidebarPrimaryNavHooks",
+      "ok": true,
+      "detail": "{\"chat\":\"chat.send\",\"goals\":\"ui.surface.goals\",\"plugins\":\"surface.settings.plugins\"}"
+    },
+    {
+      "name": "queueRowPerActionHooksRemain",
+      "ok": true,
+      "detail": "{\"edit\":\"queue.edit\",\"del\":\"queue.delete\",\"send\":\"queue.send-now\"}"
+    },
+    {
+      "name": "noDuplicateTriggerSiblings",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "sendHelpOpensContextualCard",
+      "ok": true,
+      "detail": "{\"title\":\"Send a prompt\",\"ref\":\"home-and-chat#send\",\"modalOpen\":false,\"helpOpen\":true}"
+    },
+    {
+      "name": "sendQuestionMarkDidNotSendTheDraft",
+      "ok": true,
+      "detail": "{\"draft\":\"W338 synthetic draft kept by help\",\"modalOpen\":false,\"before\":1,\"after\":1}"
+    },
+    {
+      "name": "queueDeleteHelpOpensCardWithoutModal",
+      "ok": true,
+      "detail": "{\"title\":\"Delete a queued prompt\",\"ref\":\"queue-actions#delete\",\"modalOpen\":false}"
+    },
+    {
+      "name": "queuedPromptStillQueuedAfterHelp",
+      "ok": true,
+      "detail": "queued"
+    },
+    {
+      "name": "goalsPerActionHooks",
+      "ok": true,
+      "detail": "{\"newGoal\":\"goal.create\",\"openGoal\":\"ui.goal.overview\",\"progress\":\"goal.verify\",\"archive\":\"ui.goals.archive\",\"archiveHasTrigger\":true}"
+    },
+    {
+      "name": "goalDetailHooksPerAction",
+      "ok": true,
+      "detail": "{\"pauseHelp\":\"goals.pause\",\"pauseTrigger\":true,\"deleteHelp\":\"goals.delete\",\"deleteTrigger\":true,\"progressHelp\":\"goal.verify\",\"workflowHelp\":\"goal.verify\"}"
+    },
+    {
+      "name": "goalPauseHelpPausedNothing",
+      "ok": true,
+      "detail": "{\"title\":\"Pause a Goal\",\"ref\":\"goals-pause-resume-delete#pause\",\"goalStillActive\":\"active\"}"
+    },
+    {
+      "name": "discoverPerCardActionsHooks",
+      "ok": true,
+      "detail": "{\"count\":80,\"allSelfHooked\":true,\"distinctIds\":[\"diagnostics.check\",\"settings.plugins.grant\",\"surface.settings.plugins\"],\"firstPrimaryHasHelpSibling\":true,\"helpTriggers\":38}"
+    },
+    {
+      "name": "pluginGrantHelpIsContextual",
+      "ok": true,
+      "detail": "plugin contextual title"
+    },
+    {
+      "name": "healthPerRowActionsHooks",
+      "ok": true,
+      "detail": "{\"actionable\":121,\"allSelfHooked\":true,\"recheckId\":\"diagnostics.check\",\"primaryIds\":[\"plugin.oauth.connect\",\"plugin.update\",\"ui.plugin.setup\"],\"tabs\":[\"diagnostics.check\",\"plugin.oauth.connect\",\"plugin.update\",\"surface.settings.plugins\"]}"
+    },
+    {
+      "name": "pluginTabsEachHooked",
+      "ok": true,
+      "detail": "[\"diagnostics.check\",\"plugin.oauth.connect\",\"plugin.update\",\"surface.settings.plugins\"]"
+    },
+    {
+      "name": "settingsSchedulesPerFieldHooks",
+      "ok": true,
+      "detail": "{\"fields\":24,\"allHooked\":true,\"executorTrigger\":true,\"navHook\":\"schedules.executor\",\"createHook\":\"schedules.create\"}"
+    },
+    {
+      "name": "help503ShowsStructuredErrorAndRetry",
+      "ok": true,
+      "detail": "{\"status\":\"503\",\"code\":\"help/source-unavailable\",\"reason\":\"source-missing\",\"retry\":true,\"articles\":0}"
+    },
+    {
+      "name": "helpRetryRecoversToHome",
+      "ok": true,
+      "detail": "help home articles rendered after retry"
+    },
+    {
+      "name": "hooksReappliedAfterRerenderWithoutDuplicates",
+      "ok": true,
+      "detail": "{\"sendHook\":\"chat.send\",\"triggers\":7,\"duplicates\":[]}"
+    },
+    {
+      "name": "mobile390NoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"viewport\":390,\"scrollWidth\":390,\"queueRowToggle\":{\"w\":190.4,\"h\":25.4}}"
+    },
+    {
+      "name": "w326QueueRowToggleMin24",
+      "ok": true,
+      "detail": "{\"w\":190.4,\"h\":25.4}"
+    },
+    {
+      "name": "w326DrawerMoreMin24",
+      "ok": true,
+      "detail": "{\"w\":24,\"h\":26.6}"
+    },
+    {
+      "name": "w326FontScaleMin24",
+      "ok": true,
+      "detail": "{\"w\":213.7,\"h\":24}"
+    },
+    {
+      "name": "w326ShareActionLabelsMin24",
+      "ok": true,
+      "detail": "[24,24,24,24,24,24,24,24,24]"
+    },
+    {
+      "name": "w326SystemPermissionSummariesMin24",
+      "ok": true,
+      "detail": "[25.4,25.4,25.4,25.4,25.4]"
+    },
+    {
+      "name": "w326ScheduleAndSoftDeletedLabelsMin24",
+      "ok": true,
+      "detail": "[28.5,25,25,25,25,25,25,25,25,25,25,25]"
+    },
+    {
+      "name": "w326RemoteScopeLabelsMin24",
+      "ok": true,
+      "detail": "[25,25,25,25]"
+    },
+    {
+      "name": "w326RoutingSummariesMin24",
+      "ok": true,
+      "detail": "[25.4,25.4]"
+    },
+    {
+      "name": "mobile390HelpDialogFits",
+      "ok": true,
+      "detail": "{\"vw\":390,\"dialogW\":390,\"overflow\":false,\"articles\":23}"
+    },
+    {
+      "name": "mobile390ContextualHelpFits",
+      "ok": true,
+      "detail": "{\"title\":\"Enable or disable a model\",\"overflow\":false}"
+    },
+    {
+      "name": "fixtureGoalStillActivePromptStillQueued",
+      "ok": true,
+      "detail": "{\"goalFinal\":\"active\",\"promptFinal\":\"queued\"}"
+    },
+    {
+      "name": "helpInteractionsIssuedNoMutatingRequest",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "zeroPageErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "onlyExpectedHttpErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "beforeAfterHooksGrewSubstantially",
+      "ok": true,
+      "detail": "{\"before\":27,\"after\":689,\"pct\":75.3}"
+    },
+    {
+      "name": "afterInventoryStillRedPartial",
+      "ok": true,
+      "detail": "{\"totalControls\":915,\"withHelpHook\":689,\"missingHelpHooks\":226,\"helpHookCoveragePercent\":75.3,\"helpHookKinds\":{\"dataHelpId\":689,\"ariaDescribedByToHelp\":0},\"surfacesWithControls\":73,\"surfacesWithAnyHelpHook\":59,\"surfacesAllMissing\":[\"view:agents\",\"settings:account\",\"settings:experience-mode\",\"settings:language\",\"settings:appearance\",\"settings:themes\",\"settings:capture\",\"settings:privacy\",\"settings:owner-report\",\"settings:updates\",\"settings:build\",\"settings:canonical-index\",\"settings:canonical-registry\",\"dialog:diagnose\"],\"missingHelpHookSurfaceIds\":[\"sidebar\",\"shell:header\",\"view:code\",\"view:game\",\"view:backlog\",\"view:progress\",\"view:agents\",\"view:plugins:discover\",\"view:plugins:health\",\"settings:nav\",\"settings:account\",\"settings:workspace\",\"settings:experience-mode\",\"settings:language\",\"settings:appearance\",\"settings:themes\",\"settings:plugins\",\"settings:system-permissions\",\"settings:capture\",\"settings:privacy\",\"settings:local-models\",\"settings:owner-report\",\"settings:updates\",\"settings:build\",\"settings:v7-controls\",\"settings:v7-mission\",\"settings:v7-routing\",\"settings:canonical-index\",\"settings:canonical-registry\",\"dialog:account-menu\",\"dialog:sessions\",\"dialog:emergency\",\"dialog:emergency-review\",\"dialog:goal-detail\",\"dialog:goal-history\",\"dialog:goal-progress\",\"dialog:goal-edit\",\"dialog:goal-workflow\",\"dialog:goal-delete\",\"dialog:goal-archive\",\"dialog:goal-new\",\"dialog:queue-delete\",\"inline:queue-edit\",\"dialog:diagnose\",\"dialog:runtime-diagnostics\",\"dialog:safe-repairs\"],\"c"
+    },
+    {
+      "name": "afterInventoryTriggerCountGrew",
+      "ok": true,
+      "detail": "{\"before\":17,\"after\":88}"
+    }
+  ],
+  "diagnostics": {
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "pageErrors": [],
+    "httpErrors": [
+      "503 GET /api/v1/updates/status",
+      "503 GET /api/v1/help/status",
+      "503 GET /api/v1/updates/status"
+    ],
+    "consoleWarnings": []
+  },
+  "screenshots": [
+    {
+      "slug": "01-chat-hooks",
+      "filename": "v10-help-hooks-01-chat-hooks.png"
+    },
+    {
+      "slug": "04-contextual-send-help",
+      "filename": "v10-help-hooks-04-contextual-send-help.png"
+    },
+    {
+      "slug": "02-goals-hooks",
+      "filename": "v10-help-hooks-02-goals-hooks.png"
+    },
+    {
+      "slug": "07-plugins-discover-hooks",
+      "filename": "v10-help-hooks-07-plugins-discover-hooks.png"
+    },
+    {
+      "slug": "03-plugins-health-hooks",
+      "filename": "v10-help-hooks-03-plugins-health-hooks.png"
+    },
+    {
+      "slug": "08-settings-schedules-hooks",
+      "filename": "v10-help-hooks-08-settings-schedules-hooks.png"
+    },
+    {
+      "slug": "05-retry-503",
+      "filename": "v10-help-hooks-05-retry-503.png"
+    },
+    {
+      "slug": "06-mobile-help",
+      "filename": "v10-help-hooks-06-mobile-help.png"
+    }
+  ],
+  "touchTargets": {
+    "queueRowToggle": {
+      "w": 190.4,
+      "h": 25.4
+    },
+    "drawerMore": {
+      "w": 24,
+      "h": 26.6
+    },
+    "fontScale": {
+      "w": 213.7,
+      "h": 24
+    },
+    "shareHeights": [
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24
+    ],
+    "helperSummaries": [
+      25.4,
+      25.4,
+      25.4,
+      25.4,
+      25.4
+    ],
+    "scheduleLabels": [
+      28.5,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25
+    ],
+    "remoteLabels": [
+      25,
+      25,
+      25,
+      25
+    ],
+    "routingSummaries": [
+      25.4,
+      25.4
+    ]
+  },
+  "limits": [
+    "Headless Chromium only, one synthetic fixture (one project, one active goal, one queued prompt, scheduler off). Other data sets may render different controls.",
+    "The hint \"before\" numbers are the committed SW-330 post-wiring evidence (27/844, 17 ? triggers); the \"after\" numbers come from the separately re-run opt-in inventory evidence (74 surfaces / 844+new triggers), not from a second independent audit.",
+    "Coverage is deliberately partial and the overall gate remains RED: routine/low-risk controls (theme, language, appearance, account/auth, canonical registry, canonical index, updates, search inputs, filters, disclosure summaries, favorites, sort/category controls) are intentionally unhooked.",
+    "Contextual ? triggers are added only where the target control is rendered and actionable (including disabled system-permission toggles); hidden controls get data-help-id without a visible trigger so no orphan ? appears.",
+    "Touch-target checks here cover the three w326 medium findings at 390x844 only (>=24px CSS per SC 2.5.8). The 44px advisory, the spacing exception, zoom and the full independent w326 audit are not re-run in this slice.",
+    "DOM-based checks are not a physical screen-reader, WKWebView or native macOS F1 tooltip/F1 menu proof.",
+    "No real project/user/model data is used; loopback IdP only; no external network.",
+    "Incidental expected 503s: /api/v1/updates/status from the temp profile and the one intercepted help/status 503 exercised for the Retry check."
+  ],
+  "tests": {
+    "file": "apps/local-runtime/test/v10-help-hooks-expansion.test.js",
+    "optIn": true,
+    "defaultRun": "always-on static/VM tests run; live Chromium is skipped unless SHALL_V10_HELP_HOOKS_LIVE=1",
+    "thisRun": "live Chromium hooks expansion"
+  },
+  "checkCount": 38,
+  "failedChecks": []
+}

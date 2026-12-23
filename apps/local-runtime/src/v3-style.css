@@ -91,7 +91,7 @@ a { color: inherit; }
 .conversation-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; border: 0; background: transparent; text-align: left; padding: 3px 0; color: inherit; }
 .conversation-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conv-pin { color: var(--warm); font-size: 11px; }
-.conv-more { border: 0; background: transparent; color: var(--muted); border-radius: 6px; padding: 2px 5px; font-size: 12px; }
+.conv-more { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; border: 0; background: transparent; color: var(--muted); border-radius: 6px; padding: 3px 6px; font-size: 12px; }
 .conversation-item:hover .conv-more, .conv-more:focus-visible { background: var(--surface-2); color: var(--text); }
 .side-foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 9px 4px 2px; margin-top: 2px; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--muted); }
@@ -577,7 +577,7 @@ html[dir="rtl"] .brand-name { font-family: "Segoe UI", Tahoma, Arial, sans-serif
 .queue-row { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 7px 8px; min-width: 0; }
 .queue-row-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .queue-order { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 18px; }
-.queue-row-toggle { flex: 1 1 140px; min-width: 0; display: flex; align-items: center; border: 0; background: transparent; color: var(--text); padding: 2px 0; text-align: start; }
+.queue-row-toggle { flex: 1 1 140px; min-width: 0; min-height: 24px; display: flex; align-items: center; border: 0; background: transparent; color: var(--text); padding: 3px 0; text-align: start; }
 .queue-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 12.5px; min-width: 0; }
 .queue-row-toggle[aria-expanded="true"] .queue-row-title { white-space: normal; overflow-wrap: anywhere; }
 .queue-row-model { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 42%; }
@@ -974,8 +974,8 @@ html[dir="rtl"] .sidebar-group-toggle { letter-spacing: 0; }
 .share-actions-fieldset { border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; margin: 0; min-width: 0; }
 .share-actions-fieldset legend { padding: 0 4px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .share-actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px 10px; margin-bottom: 5px; }
-.share-action-option { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
-.share-action-option input { flex: 0 0 auto; margin-top: 2px; }
+.share-action-option { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.4; min-width: 0; min-height: 24px; padding-block: 3px; overflow-wrap: anywhere; }
+.share-action-option input { flex: 0 0 auto; margin-top: 0; }
 .share-action-option code { font-size: 11px; opacity: .75; }
 .share-notice, .share-validation { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
 .share-notice { border-color: color-mix(in srgb, var(--green) 32%, var(--line)); background: color-mix(in srgb, var(--green) 7%, var(--surface)); }
@@ -1075,7 +1075,7 @@ html[dir="rtl"] .sidebar-group-toggle { letter-spacing: 0; }
 .font-scale-setting h4 { margin: 0; font-size: 13px; }
 .font-scale-setting p { margin: 0; }
 .font-scale-row { align-items: center; gap: 8px; flex-wrap: wrap; }
-.font-scale-input { flex: 1 1 180px; min-width: 120px; accent-color: var(--accent); }
+.font-scale-input { flex: 1 1 180px; min-width: 120px; min-height: 24px; padding-block: 3px; accent-color: var(--accent); }
 .font-scale-value { min-width: 48px; font-variant-numeric: tabular-nums; font-weight: 650; }
 html[data-font-scale]:not([data-font-scale="100"]) { zoom: var(--v3-font-scale, 1); height: calc(100vh / var(--v3-font-scale, 1)); height: calc(100dvh / var(--v3-font-scale, 1)); }
 html[data-font-scale]:not([data-font-scale="100"]) .v3-app { height: 100%; }
@@ -1238,7 +1238,7 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 .settings-permission-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
 .settings-permission-title { min-width: 0; overflow-wrap: anywhere; }
 .permission-helper { border-top: 1px solid var(--line); padding-top: 6px; min-width: 0; }
-.permission-helper > summary { cursor: pointer; font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
+.permission-helper > summary { cursor: pointer; font-weight: 600; font-size: 12.5px; min-height: 24px; padding-block: 3px; overflow-wrap: anywhere; }
 .permission-helper-facts { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 3px 10px; margin: 7px 0; font-size: 12.5px; min-width: 0; }
 .permission-helper-facts dt { color: var(--muted); }
 .permission-helper-facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -1372,7 +1372,7 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 .v7-event { border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; background: var(--surface-2); display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .v7-compact-list { margin: 0; padding-inline-start: 18px; display: grid; gap: 3px; font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
 .v7-details { border-top: 1px solid var(--line); padding-top: 5px; min-width: 0; }
-.v7-details > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+.v7-details > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; min-height: 24px; padding-block: 3px; overflow-wrap: anywhere; }
 .v7-dl { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); gap: 3px 10px; margin: 6px 0 0; font-size: 12px; min-width: 0; }
 .v7-dl dt { color: var(--muted); overflow-wrap: anywhere; }
 .v7-dl dd { margin: 0; overflow-wrap: anywhere; }
@@ -1466,7 +1466,7 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 /* Schedules — additive Settings card for the real /api/v1/schedules routes.
    Theme tokens only (no fixed colours, no external assets); long ids and
    timestamps wrap and the create/edit form collapses to one column on phones. */
-.v7s-check { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
+.v7s-check { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 24px; padding-block: 3px; font-weight: 400; overflow-wrap: anywhere; }
 .v7s-check input[type="checkbox"] { flex: 0 0 auto; }
 .v7s-field-wide { grid-column: 1 / -1; }
 .v7s-days { display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 0; font-weight: 400; }
