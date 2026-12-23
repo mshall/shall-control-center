@@ -74,16 +74,18 @@ const NEW_FILES = [
 // after SW-549's merge eaea4553 changed it from 999858 bytes
 // (3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d) to
 // 999901 bytes (f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034).
-// The other four base-source digests are unchanged from 5ff0e8ee. The new
+// SW-601/R05 re-pinned it again at base 3aa3f402 to the current 1001927 bytes
+// (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), still
+// 16276 lines. The other four base-source digests are unchanged from 5ff0e8ee.
 // runtimeBuildInfo.js is not part of the validated graph-route source set and
 // is intentionally not added. Findings, 64 evaluations and test logic are
-// unchanged. See docs/implementation/workstreams/v7-appjs-pins-after-w549.md.
+// unchanged. See docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md.
 const BASE_SOURCE_DIGESTS = Object.freeze({
   'apps/local-runtime/src/v7ProjectGraphWiring.js': '41fcf16326d08bfe2cd0e464ee2dffeb45cb95b8b326cf4586fe48737110205e',
   'apps/local-runtime/src/projectGraphRoute.js': 'bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698',
   'apps/local-runtime/src/projectGraphAdapter.js': 'b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a',
   'packages/shall-product/src/projectDependencyGraph.js': '7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b',
-  'apps/local-runtime/src/app.js': 'f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034',
+  'apps/local-runtime/src/app.js': 'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185',
 });
 const SOURCE_PATHS = Object.fromEntries(
   Object.keys(BASE_SOURCE_DIGESTS).map((relative) => [relative, join(HERE, '../../..', relative)]),
@@ -1996,6 +1998,30 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
       verdictChanged: false,
       sourceEdits: 0,
       doc: 'docs/implementation/workstreams/v7-appjs-pins-after-w549.md',
+    },
+    provenanceRefreshW601: {
+      task: 'SW-601/R05',
+      worker: 'w601-runtime-pins-batch',
+      branch: 'swarm/v7-r05-runtime-current-validation-reconcile',
+      worktree: '.worktrees/worker-601-runtime-pins-batch',
+      baseCommit: '3aa3f4028d135e5749968e0a8c08d04ffd51a4ae',
+      refreshedAt: '2026-12-23T13:05:26Z',
+      cause: 'SW-601/R05 current-validation provenance refresh at base 3aa3f402: later legitimate merges changed apps/local-runtime/src/app.js from 999901 bytes (f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034) to 1001927 bytes (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), still 16276 lines, after the W550 pins.',
+      method: 'Minimal re-pin of only the apps/local-runtime/src/app.js entry in BASE_SOURCE_DIGESTS and observed.source.baseSourceDigests; the other four graph-route source digests are unchanged. runtimeBuildInfo.js is intentionally not added: it is unrelated to the validated graph route and the guard remains the validated five-file set. Findings, 64 evaluations, counts, assertions and verdict are unchanged; baseCommit/validatedSourceCommit remain 5ff0e8ee as the original validation commit.',
+      changedDigests: [
+        {
+          path: 'apps/local-runtime/src/app.js',
+          before: 'f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034',
+          after: 'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185',
+        },
+      ],
+      unchangedSourceDigestCount: 4,
+      findingsChanged: false,
+      evaluationsChanged: false,
+      countsChanged: false,
+      verdictChanged: false,
+      sourceEdits: 0,
+      doc: 'docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md',
     },
     findings,
     result: {

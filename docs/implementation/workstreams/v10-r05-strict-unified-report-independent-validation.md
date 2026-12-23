@@ -3,8 +3,22 @@
 > **Status:** INDEPENDENT_REFERENCE_VALIDATED · FIXTURE_TESTED — **subject evidence is internally valid (evidence-level): the sealed plan/report digests recompute; 9/9 scenarios and 31/31 criteria pass; 0 failed / 0 missing / 0 blocked; 31/31 positive fact sets are non-vacuous; 31/31 deliberately broken negative controls are detected; the 31 catalog pairs are unique; the 5 w417/w560 supersessions are correct; the four historical evidence files are byte-unchanged.** New independent test: **9/9 pass**. **Two findings at base 3de37c89:** **W573-F1 (Medium)** — SW-568 changed `v7Runtime.js` after w570 and the R05 provenance pins were not refreshed, so w417 (7/8) and w434 (12/13) each fail one v7Runtime fingerprint assertion (98011 vs 99017 bytes); **W573-F2 (Low)** — w570's "SW-568 in progress / not imported" limit is superseded by the w568 merge. Evidence-level only — **not a release GO, not live qualification, not self-certification.**
 > **Task:** `SW-573/R05/P0` · **Branch:** `swarm/v10-r05-strict-nine-scenario-report-validation` · **Base / HEAD:** `3de37c8983c6dbfed9a6a9979834bb75e97f4fbc` (`3de37c89`) · **Worktree:** `.worktrees/worker-573-r05-strict-audit`
 > **Timeline:** tree `tree-5b69afa374319480`, task `SW-573/R05/P0` · **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · macOS arm64
-> **Under test (read-only):** SW-570 strict unified report — `reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json` SHA-256 `5e6ca9e79a8516a4b1ca125d402d9309184a9b6b44bcaafe2d58918e9356041f`; its test `apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js`; its doc `docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md`; and the four source R05 evidence files w417/w436/w560/w561.
+> **Under test (read-only):** SW-570 strict unified report — `reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json` SHA-256 `5e6ca9e79a8516a4b1ca125d402d9309184a9b6b44bcaafe2d58918e9356041f` (SW-601-refreshed current SHA-256 `5cc8c17fd9f19e43dd406490d446c481f691c99e86f157b76b8e2f2fa67309bc`, 157555 bytes; the plan/report digests are unchanged); its test `apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js`; its doc `docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md`; and the four source R05 evidence files w417/w436/w560/w561.
 > **Plan digest:** `sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa` · **Report digest:** `sha256:f765243ed9d19745439edb8910ea76db0defc83520d74ef578f151d6c0d40a86`
+
+> **SW-601/R05 current-validation amendment at base 3aa3f402 (2026-12-23).**
+> The sealed **w570 plan/report digests are unchanged**; this amendment only
+> refreshes provenance pins and supersedes the stale W573-F2 wording.
+> **W573-F1 is FIXED by the SW-601 pin refresh**: the current fingerprints now
+> recompute through `fingerprintRefreshW601` (app.js 1001927 bytes, v7Runtime.js
+> 99017 bytes, promptQueueOperations.js 66598 bytes; w417/w434/w436/w480 and
+> w570/w573 evidence re-pinned). **W573-F2 is superseded/amended**: at
+> 3aa3f402 SW-568's `watchdogRecovery` wiring is merged and SW-583's Steer
+> route/queue UI **is shipped** in `v3-client.js`; the w570 limits remain
+> retained verbatim as the w570 base-time snapshot, and the W573 test now
+> asserts the current Steer UI markers rather than "Steer UI is not shipped".
+> This does not rewrite the w570 evidence or any sealed report digest. See
+> `docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md`.
 
 ## 1. Scope — three NEW files, zero source edits
 

@@ -86,6 +86,15 @@
 > digests, counts and the strict `fail` verdict are unchanged. See
 > `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
 
+> **SW-601/R05 — current-validation pin refresh at 3aa3f402.** Later legitimate
+> merges changed `app.js` (`999901`→`1001927` bytes), `v7Runtime.js`
+> (`98011`→`99017` bytes) and this test after the W550 pins; the evidence JSON
+> records current bytes/SHA-256 through `fingerprintRefreshW601`. Facts,
+> mappings, `observedAt` values, plan/report digests, counts and the strict
+> `fail` verdict are unchanged (1/9 scenarios, 8/31 criteria, 23 missing, 46
+> blockers). See
+> `docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md`.
+
 > **Evidence label:** INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED for
 > watchdog-derived synthetic observations. **Not live qualification, not an R05 pass,
 > not self-certification.** No source file was edited; the commit contains exactly

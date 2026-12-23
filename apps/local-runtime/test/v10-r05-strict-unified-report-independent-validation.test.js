@@ -12,6 +12,12 @@
 //
 // Anchors this validation test's own evidence references:
 /* W573_ANCHOR independent strict unified report validation */
+//
+// SW-601/R05 amendment (base 3aa3f402): W573-F1 pins refreshed (w417/w436/
+// w434/w570 evidence + test/doc through fingerprintRefreshW601); W573-F2
+// stale 'Steer UI not shipped' wording superseded by SW-583, without changing
+// the sealed w570 plan/report digests or any w570 evidence bytes beyond pin
+// refresh. See docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -89,8 +95,10 @@ const EXPECTED_REPORT_COUNTS = Object.freeze({
   negativeControlsMissed: 0,
 });
 
-// Pinned historical snapshot written by SW-570; these are the expected
-// SHA-256 bytes of the four historical evidence files at base 3de37c89.
+// Pinned historical snapshot written by SW-570; SW-601/R05 refreshed the
+// w417/w436 file SHA-256 pins after the W601 evidence pin refresh (their plan
+// and report digests, counts and fail verdicts are unchanged). The w560/w561
+// file bytes are unchanged from the W570 snapshot.
 const HISTORICAL_PINS = Object.freeze([
   {
     file: W417_EVIDENCE_FILE,
@@ -98,7 +106,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:10:00.000Z',
     planDigest: 'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac',
     reportDigest: 'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c',
-    fileSha256: 'db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815',
+    fileSha256: '4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896',
     counts: {
       scenariosPassed: 1, criteriaPassed: 8, criteriaMissing: 23,
       negativeControlsDetected: 8, negativeControlsMissing: 23,
@@ -110,7 +118,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:10:00.000Z',
     planDigest: 'sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011',
     reportDigest: 'sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455',
-    fileSha256: '389e841fd79670829431e2cb91a746d1dcfc3716282126d0544b7a4e604e4ad1',
+    fileSha256: '36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91',
     counts: {
       scenariosPassed: 3, criteriaPassed: 11, criteriaMissing: 20,
       negativeControlsDetected: 11, negativeControlsMissing: 20,
@@ -122,7 +130,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:50:00.000Z',
     planDigest: 'sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96',
     reportDigest: 'sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0',
-    fileSha256: 'b1e739007e7a8a6d502e6cb1194fc1489a58f38b9ee5a6704a5b65ec4e999bff',
+    fileSha256: '5481ce48aa5c93d5cc2551b4c204032145d1775a98efec817cbe82a660f49a49',
     counts: {
       scenariosPassed: 7, criteriaPassed: 23, criteriaMissing: 8,
       negativeControlsDetected: 23, negativeControlsMissing: 8,
@@ -860,7 +868,7 @@ test('W573 tamper/removal negatives: one-count report tamper and plan tamper inv
   assert.deepEqual(fakeControlReport.blockers.map((b) => b.code), ['faultLab/negative-control-missed']);
 });
 
-test('W573 limits are evidence-level only: no qualification/release claim, no full suite/Keychain, w570 wiring limit is superseded by SW-568 at base 3de37c89, and Steer/queue/HTTP were not driven', () => {
+test('W573 limits are evidence-level only: no qualification/release claim, no full suite/Keychain, w570 wiring/Steer limits are base-time snapshots superseded by SW-568/SW-583 at 3aa3f402, and Steer/queue/HTTP were not driven by w570', () => {
   const ev = readJson(W570_EVIDENCE_FILE);
   assert.equal(ev.baseCommit, '55001ff5');
   assert.equal(ev.strictFaultLabVerdict, 'pass');
@@ -897,10 +905,14 @@ test('W573 limits are evidence-level only: no qualification/release claim, no fu
   assert.match(v7Runtime, /from '\.\/watchdogRecoveryWiring\.js'/);
   assert.match(v7Runtime, /createWatchdogRecoveryRuntime\(/);
   assert.match(goalPromptWorker, /watchdogRecovery/);
-  // Steer is still absent from the shipped runtime client and help mapping,
-  // and no report/evidence claims a Steer UI or a driven HTTP/queue path.
+  // W573-F2 was a snapshot wording finding at base 3de37c89; the w570 limits
+  // stay retained verbatim as history. At 3aa3f402 SW-583 ships the Steer
+  // route/queue UI in the runtime client (and SW-568 is wired), so assert the
+  // current UI markers rather than repeating the stale "not shipped" sentence.
   const client = readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8');
-  assert.equal(/\bsteer\b/i.test(client), false, 'current runtime client must not ship a Steer UI');
+  assert.match(client, /\bqueue-steer-confirm\b/, 'current runtime client ships the SW-583 Steer confirm control');
+  assert.match(client, /data-queue-steer=/, 'current runtime client ships the Steer queue row controls');
+  assert.match(client, /\bopenQueueSteerModal\b/, 'current runtime client opens the Steer modal');
   assert.match(limits, /Steer arm.*not exercised/);
   assert.match(limits, /The queue runtime[\s\S]*HTTP routes were NOT driven/);
   assert.match(limits, /module-level pure fixtures only/);

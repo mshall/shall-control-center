@@ -99,6 +99,20 @@
 > blockers), w434 13/13, w480 9/9. No assertion was dropped or weakened. See
 > `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
 
+>
+> **SW-601/R05 — current-validation pin refresh at 3aa3f402.** Later legitimate
+> merges changed `app.js` (`999901`→`1001927`), `v7Runtime.js`
+> (`98011`→`99017`) and `promptQueueOperations.js` (`64723`→`66598`), cascading
+> through the w417/w434/w436 evidence JSONs, their tests and docs, plus this
+> test/doc. All **48** current fingerprints were recomputed; **11** pins were
+> re-bound through `fingerprintRefreshW601` (the other 4 unchanged) and the
+> chain now ends **→ W550 → W601**. Facts, mappings, `observedAt` values,
+> plan/report digests, counts and the strict `fail` verdicts are unchanged:
+> w417 still `fail` (1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers),
+> w436 still `fail` (3/9, 11/31, 20 missing, 40 blockers), w434 13/13, w480
+> 9/9. No assertion was dropped or weakened. See
+> `docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md`.
+
 ## 1. Scope — three NEW files only, no source edits
 
 | File | Change |

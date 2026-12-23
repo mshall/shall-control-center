@@ -11,6 +11,21 @@
 >
 > **SW-550/R05 provenance re-pin (2026-12-23, after SW-549 merge `eaea4553`).** SW-549's runtime build observation changed `apps/local-runtime/src/app.js` from **999858** bytes (`3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d`) to **999901** bytes (`f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034`). The single `apps/local-runtime/src/app.js` entry in `BASE_SOURCE_DIGESTS` and in `observed.source.baseSourceDigests` was re-pinned to the current SHA-256; the other four graph-route source digests are unchanged. `runtimeBuildInfo.js` (new in SW-549) is not added to the graph-route digest guard — it is unrelated to the validated project-graph route and the guard is the validated five-file set. `baseCommit`/`validatedSourceCommit` remain `5ff0e8eef2f505a790afccfcfed7eb75502b310d` as the original validation commit. **Findings, 64 evaluations, counts, assertions and verdict are unchanged**; no product source was edited. See `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
 
+> **SW-601/R05 provenance re-pin (2026-12-23, base 3aa3f402).** Later legitimate
+> merges changed `apps/local-runtime/src/app.js` from **999901** bytes
+> (`f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034`) to
+> **1001927** bytes
+> (`b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185`), still
+> 16276 lines. Only the `apps/local-runtime/src/app.js` entry in
+> `BASE_SOURCE_DIGESTS` and in `observed.source.baseSourceDigests` was re-pinned;
+> the other four validated graph-route source digests are unchanged and
+> `runtimeBuildInfo.js` is intentionally not added to the five-file guard.
+> `provenanceRefreshW601` records the change. Findings (W543-DL1, W543-DL2),
+> **64/64 evaluations**, counts, assertions and the verdict are unchanged;
+> `baseCommit`/`validatedSourceCommit` remain `5ff0e8eef2f505a790afccfcfed7eb75502b310d`
+> as the original validation commit. See
+> `docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md`.
+
 ## 1. Scope files (all NEW)
 
 | File | Change |

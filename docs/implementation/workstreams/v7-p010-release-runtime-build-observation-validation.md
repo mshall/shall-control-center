@@ -4,6 +4,19 @@
 > **Worktree:** `.worktrees/worker-554-build-observation-audit` · **Worker:** `w554-build-observation-audit` · **Timeline tree:** `tree-5b69afa374319480` (plan owner `session-a7d34f07-38e5-4c38-acc8-cba035174500`)
 > **Verdict:** the server-owned build observation contract is independently verified by **14/14 new tests**. The fixed file under the runtime root and the trusted `createApp({ runtimeBuildInfo })` option are the only sources; the whitelist/channel validation is fail-closed; unknown/path/secret/signing keys are dropped; `observedBuild` is sanitized or `null`; a source checkout stays `Unknown`/never `Verified`, including with build info; the real createApp owner route fills running build/commit/channel/artifact/manifest from the trusted option while signing/testReceipt stay `Unknown`; query/header/cookie/body tamper is ignored; conflicts become contradictions and `Mismatched`; no write/network/child-process exists and no producer/real artifact/signing claim was added. **Two non-blocking findings** (W554-F1 latent manifest-claims false contradiction; W554-F2 stale core limitation/ledger wording) plus one Info observation (W554-O1). **W378-G4 stays PARTIAL/OPEN**; no release GO.
 
+> **SW-601/R05 provenance refresh at base 3aa3f402 (2026-12-23).** The SW-554
+> validation above is the base-time record. Later legitimate merges changed
+> `app.js` (16276 lines, 999901→**1001927** bytes, SHA-256
+> `b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185`) and
+> `releaseProvenanceAdapter.js`, `packages/shall-product/src/releaseProvenance.js`
+> and the referenced w549/this-validation tests after the original pins. The
+> static-scope test now pins the current app.js bytes; the evidence JSON's
+> `underTest` hashes and its `provenanceRefreshW601` block record the current
+> bytes. **14/14 validation tests** are unchanged in count and logic; the
+> findings (W554-F1 Low, W554-F2 Low, W554-O1 Info), the 64 evaluations and
+> every verdict are unchanged. See
+> `docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md`.
+
 ## 1. Files — NEW only, no source edits
 
 | File | Change |

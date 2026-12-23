@@ -27,16 +27,16 @@
   ],
   "underTest": {
     "runtimeBuildInfoSha256": "f1ab1e3e312ddaebdd54a4fdebd0a871d4a3c5b6a017536851a5757bebb267a9",
-    "releaseProvenanceAdapterSha256": "0b84c62f4ea19e4adaf6f5c061135e6a3b0c9ac79c4570315219feddf946df53",
+    "releaseProvenanceAdapterSha256": "bf4b6f56bc5a2ea04c9e9347b01fc07e524a956997fb593349fec6e592d3cc21",
     "releaseRouteSha256": "b7ad9b10978bbbb13fb51aa8a790c159069ce9340aa19fa9f3788613e0c6230b",
-    "appJsSha256": "f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034",
-    "appJsBytes": 999901,
+    "appJsSha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
+    "appJsBytes": 1001927,
     "appJsLines": 16276,
-    "releaseProvenanceCoreSha256": "da58bc29021261ae4fb02b0221a680d7bb612e1764695d412e6c1f8aed88b2bc",
-    "w549TestSha256": "231b097415cff483fbe1aad2e8217a1c7c6d2da5907267f9481a4078b299f5f4",
+    "releaseProvenanceCoreSha256": "b279b6637c5cdd8a23242373a9ec0df7e7ddb5deae82b1b8b763a5a47261ba17",
+    "w549TestSha256": "e95eee68f39ee98644837e1147438ffc250a85e353f4adc1e3435f1f278238a5",
     "w549DocSha256": "2de513580cce78f2586630c3025d8976fb9cecaaf0529030c26f442d24a30784",
-    "thisValidationTestSha256": "52b9247fd1424c3891cd51d82497e3f6348617eed9433c2a4e270f31697cac20",
-    "thisValidationDocSha256": "c533dd2624c488fa5967418802c2c57e860ba2979dffe227c710fe1e23ecc0d5",
+    "thisValidationTestSha256": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f",
+    "thisValidationDocSha256": "0136741f34b1ad9f75c62709f24c339bf20b6a28353b9a4755482d9dfaaac92f",
     "preFixAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
     "preFixRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
     "preFixAppSha256": "3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d"
@@ -324,5 +324,62 @@
     "Findings only, not fixed: W554-F1 is latent adapter-level (route does not pass packageManifestPath); W554-F2 is stale documentation/limitation text; W554-O1 is Info. No source edits are allowed in this task.",
     "Full npm test exit 1 is environmental (2 known worktree failures); focused batch green (219 tests, 216 pass, 3 opt-in skipped, 0 fail)."
   ],
-  "commit": "reported to Lead (new files only on the validation branch; SHA is the branch tip after commit)"
+  "commit": "reported to Lead (new files only on the validation branch; SHA is the branch tip after commit)",
+  "provenanceRefreshW601": {
+    "task": "SW-601/R05",
+    "worker": "w601-runtime-pins-batch",
+    "branch": "swarm/v7-r05-runtime-current-validation-reconcile",
+    "worktree": ".worktrees/worker-601-runtime-pins-batch",
+    "baseCommit": "3aa3f4028d135e5749968e0a8c08d04ffd51a4ae",
+    "refreshedAt": "2026-12-23T13:05:26Z",
+    "cause": "SW-601/R05 current-validation provenance refresh at base 3aa3f402: legitimate later merges/source changes produced the current snapshot (migration count 68, head 0069, 171 tables; app.js still 16276 lines but 1001927 bytes; releaseProvenanceAdapter.js, packages/shall-product/src/releaseProvenance.js and this validation test/doc changed) after the original W549/w550 pins.",
+    "method": "Refreshed the underTest SHA-256 values to current bytes, appJsBytes 999901→1001927, and added provenanceRefreshW601. appJsLines stayed 16276. The 14 validation tests, findings (W554-F1 Low, W554-F2 Low, W554-O1 Info), checks, counts and verdict are unchanged; sourceEdits 0.",
+    "changedUnderTestHashes": [
+      {
+        "field": "releaseProvenanceAdapterSha256",
+        "path": "apps/local-runtime/src/releaseProvenanceAdapter.js",
+        "before": "0b84c62f4ea19e4adaf6f5c061135e6a3b0c9ac79c4570315219feddf946df53",
+        "after": "bf4b6f56bc5a2ea04c9e9347b01fc07e524a956997fb593349fec6e592d3cc21"
+      },
+      {
+        "field": "appJsSha256",
+        "path": "apps/local-runtime/src/app.js",
+        "before": "f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034",
+        "after": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
+      },
+      {
+        "field": "releaseProvenanceCoreSha256",
+        "path": "packages/shall-product/src/releaseProvenance.js",
+        "before": "da58bc29021261ae4fb02b0221a680d7bb612e1764695d412e6c1f8aed88b2bc",
+        "after": "b279b6637c5cdd8a23242373a9ec0df7e7ddb5deae82b1b8b763a5a47261ba17"
+      },
+      {
+        "field": "w549TestSha256",
+        "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
+        "before": "231b097415cff483fbe1aad2e8217a1c7c6d2da5907267f9481a4078b299f5f4",
+        "after": "e95eee68f39ee98644837e1147438ffc250a85e353f4adc1e3435f1f278238a5"
+      },
+      {
+        "field": "thisValidationTestSha256",
+        "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
+        "before": "52b9247fd1424c3891cd51d82497e3f6348617eed9433c2a4e270f31697cac20",
+        "after": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f"
+      },
+      {
+        "field": "thisValidationDocSha256",
+        "path": "docs/implementation/workstreams/v7-p010-release-runtime-build-observation-validation.md",
+        "before": "c533dd2624c488fa5967418802c2c57e860ba2979dffe227c710fe1e23ecc0d5",
+        "after": "0136741f34b1ad9f75c62709f24c339bf20b6a28353b9a4755482d9dfaaac92f"
+      }
+    ],
+    "appJsBytesBefore": 999901,
+    "appJsBytesAfter": 1001927,
+    "appJsLines": 16276,
+    "testsUnchanged": true,
+    "findingsChanged": false,
+    "countsChanged": false,
+    "verdictChanged": false,
+    "sourceEdits": 0,
+    "doc": "docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md"
+  }
 }
