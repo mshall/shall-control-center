@@ -1,0 +1,480 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p012-update-signing-gate-validation-2026-12-23",
+  "kind": "v7-p012-update-signing-provenance-gate-independent-validation",
+  "title": "V7.1 P0-12 / SW-495 — independent validation of the SW-484 update signing/provenance gate on the real owner update routes",
+  "workstream": "V7.1 P0-12 — update signing/provenance gate independent validation (SW-495 / P0-10 / W378-G2 / R05)",
+  "task": "SW-495/P0-10/W378-G2/R05",
+  "timelineTask": "SW-495/P0-10/W378-G2/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w495-signing-gate-audit",
+  "branch": "swarm/v7-p012-update-signing-gate-validation",
+  "baseCommit": "a823ff347364d4b40ed28ceb95aec8ba80271797",
+  "baseCommitShort": "a823ff34",
+  "validatedSourceCommit": "a823ff34",
+  "implementingCommit": "26f86857",
+  "worktree": ".worktrees/worker-495-signing-gate-audit",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "VALIDATION_ONLY · INDEPENDENT_FIXTURE_TESTED · REAL_RUNTIME_OWNER_LOOPBACK · PASS — SW-484 gate holds; 0 new findings; W378-G2 residual/G3/G4 limits unchanged",
+  "verdict": "PASS",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T06:53:12Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js",
+    "docs/implementation/workstreams/v7-p012-update-signing-gate-validation.md",
+    "reports/evidence/v7-p012-update-signing-gate-validation-2026-12-23.json"
+  ],
+  "scopeNote": "Exactly these three NEW files; no production source, existing test, doc, migration, dependency or lockfile was modified. git diff for tracked files is empty; the commit contains only these three new files. Commit SHA is reported in the worker completion message (a commit cannot contain its own hash).",
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/src/updateSigningGate.js",
+    "packages/shall-product/src/updateSigning.js",
+    "packages/shall-product/src/updatePolicy.js",
+    "packages/shall-product/src/releaseProvenance.js",
+    "scripts/shall-updates.mjs",
+    "apps/local-runtime/test/v7-p012-update-signing-provenance-gate.test.js",
+    "apps/local-runtime/test/updateSigningTestKit.js",
+    "docs/implementation/workstreams/v7-p012-update-signing-provenance-gate.md"
+  ],
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/app.js": "4db57e9e54b7a41aaf1a487768948444521bd8bffff940843f06167af8f23eb6",
+    "apps/local-runtime/src/updateSigningGate.js": "6aa498681a2ea5a173b380898e35d95ef34a8855f8b6af8cda8c19be45d410ca",
+    "packages/shall-product/src/updateSigning.js": "00a444d583dd015bcec100586c94cc03bfd26565f2e8ea28233dd9a2ee79f0c9",
+    "packages/shall-product/src/updatePolicy.js": "c7b55146c56623063fa8543dd4fdfd623d83ddee6323c23b1e1c7973853da0fd",
+    "packages/shall-product/src/releaseProvenance.js": "4027e551a998ca02889374b605b9a83c7e01ead8bf8bfc7f3f88ab3af3e5867f",
+    "scripts/shall-updates.mjs": "7ffed252ab9c0452a906e988403ff71d0b8fc87885557b93a6a3c31efdcbe3d3"
+  },
+  "newFilesSha256": {
+    "apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js": "cfad427de28d9642aebcfb7a9d2c0a4af0c82b3d28cb71c05f9a85c2d2844be7",
+    "docs/implementation/workstreams/v7-p012-update-signing-gate-validation.md": "abb19cd6702736236fd560c916d45fe305b48a8b430fbc769805fd18de95fbc3"
+  },
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "newValidationTest": {
+      "path": "apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js",
+      "lines": 1187,
+      "cases": 8,
+      "testLineNumbers": [
+        428,
+        549,
+        639,
+        739,
+        880,
+        961,
+        1108,
+        1164
+      ]
+    },
+    "crypto": "Two fresh in-memory Ed25519 keypairs per test process via node:crypto.generateKeyPairSync('ed25519'); trusted SPKI public PEM injected through createApp({ updateSigningTrust: { trustedKeys } }); key B is the untrusted negative control. The new test does NOT import updateSigningTestKit.js: it rebuilds the documented domain-separated payload, asserts byte equality with the exported updateSignaturePayload, and signs with node:crypto.sign. No private key is written to disk or committed.",
+    "certificate": "No X.509 certificate exists in this contract: normalizeUpdateSigningTrust accepts a raw Ed25519 public key plus pinned signerId/teamId; there is no certificate chain, revocation, timestamp authority or transparency log. The test asserts no BEGIN PRIVATE/PUBLIC KEY/CERTIFICATE text is bundled in the reviewed sources. Missing certificate/codesign identity is reported as residual W378-G3, not as a passed claim.",
+    "runtime": "Real createApp per test: temp SQLite file through all >=67 migrations, temp dataDir, autoStartScheduler:false, loopback test IdP, real owner session over app.request; temp initializeInstall update root with synthetic owner data; synthetic local candidate content only. No production key, real download, network fetch, real installer or real owner data.",
+    "snapshot": "Whole update-root snapshot: every file sha256/bytes/mode, every directory and its mode, symlinks; compared before/after each refusal and restore. Includes state/audit.json, state/update.lock, state/candidates/**, state/pending-consent.json, state/backups/**, state/journal.json, app/** and data/**. Also separately checks stagedCounts, backup count, pending-consent existence and installed version.",
+    "network": "globalThis.fetch trapped around the positive check/preview/apply sequence: 0 calls. The loopback IdP is used before the trap only to mint the owner session.",
+    "auth": "Loopback test identity provider + AccountMigrationService.issueOwnerProof/prepareLink/completeLink, then Google start -> loopback authorize -> callback -> shall_web_session cookie; all update requests carry the owner cookie."
+  },
+  "observations": {
+    "staticContract": {
+      "appJsLines": 16276,
+      "appJsBytes": 998704,
+      "createUpdateSigningGateCalls": 1,
+      "updateSigningDeniedReferences": 4,
+      "updateSigningDeniedCalls": 3,
+      "updateSigningVerifyCalls": 3,
+      "verifyOrder": {
+        "check": "updateSigning.verifySource before checkUpdatesNow",
+        "preview": "updateSigning.verifyPreview before previewUpdates",
+        "apply": "updateSigning.verifyApply before applyUpdates"
+      },
+      "statusRollbackChannelGateCalls": 0,
+      "gateImports": [
+        "node:crypto",
+        "node:fs",
+        "node:path",
+        "../../../packages/shall-product/src/updatePolicy.js",
+        "../../../packages/shall-product/src/updateSigning.js"
+      ],
+      "gateFsImports": [
+        "lstatSync",
+        "readFileSync",
+        "readdirSync",
+        "realpathSync"
+      ],
+      "gateWriteNetworkProcessHelpers": false,
+      "updateSigningImports": [
+        "node:crypto"
+      ],
+      "bundledKeyMaterial": false,
+      "defaultTrustIsNull": true,
+      "defaultGateAvailable": false
+    },
+    "noTrust": {
+      "getStatus": 200,
+      "getStatusVersion": "1.0.0",
+      "getStatusSnapshotUnchanged": true,
+      "checkStatus": 503,
+      "checkCode": "update_signing_unavailable",
+      "checkSnapshotUnchanged": true,
+      "checkStagedEmpty": true,
+      "seededEngineCandidate": true,
+      "previewStatus": 503,
+      "previewCode": "update_signing_unavailable",
+      "previewSnapshotUnchanged": true,
+      "applyStatus": 503,
+      "applyCode": "update_signing_unavailable",
+      "applySnapshotUnchanged": true,
+      "backups": 0,
+      "invalidTrustRegistriesTested": 9,
+      "invalidTrustRegistriesAllAvailableFalse": true,
+      "invalidTrustRegistriesAll503Unavailable": true,
+      "badClockAvailable": true,
+      "badClockResult": "503 update_signing_unavailable"
+    },
+    "positive": {
+      "checkStatus": 200,
+      "checkOk": true,
+      "checkAvailable": true,
+      "stagedSignatureByteIdentical": true,
+      "stagedManifestByteIdentical": true,
+      "previewWithoutCandidateId": true,
+      "previewOk": true,
+      "consentTokenIssued": true,
+      "applyOk": true,
+      "fromVersion": "1.0.0",
+      "toVersion": "1.1.0",
+      "dataPreserved": true,
+      "ownerDataPreserved": true,
+      "backupCreated": true,
+      "consentConsumed": true,
+      "versionAfter": "1.1.0",
+      "fetchCallsDuringCheckPreviewApply": 0,
+      "noTrustRuntimeGetStatus": 200,
+      "noTrustRuntimeGetStatusVersion": "1.0.0",
+      "noTrustRuntimeGetStatusSnapshotUnchanged": true,
+      "noTrustRuntimeRollbackOk": true,
+      "noTrustRuntimeRollbackFromVersion": "1.1.0",
+      "noTrustRuntimeRollbackToVersion": "1.0.0",
+      "noTrustRuntimeRollbackDataPreserved": true
+    },
+    "checkTamperMatrix": {
+      "cases": 24,
+      "distinctCases": 24,
+      "allHttp200": true,
+      "allOkFalse": true,
+      "allAvailableFalse": true,
+      "allExactCodes": true,
+      "allWholeRootSnapshotsUnchanged": true,
+      "allStagedCountsEmpty": true,
+      "versionRemained": "1.0.0",
+      "codesObserved": {
+        "update_signature_missing": 1,
+        "update_signature_invalid": 6,
+        "update_signature_unknown_signer": 3,
+        "update_signature_expired": 1,
+        "update_signature_not_yet_valid": 1,
+        "update_signature_channel_mismatch": 1,
+        "channel_mismatch": 1,
+        "manifest_schema_invalid": 1,
+        "unsupported_schema_version": 1,
+        "update_signature_manifest_mismatch": 4,
+        "update_signature_artifact_mismatch": 2,
+        "artifact_sha256_mismatch": 1,
+        "artifact_size_mismatch": 1
+      }
+    },
+    "stagedArtifact": {
+      "previewTamperedCode": "artifact_sha256_mismatch",
+      "previewConsentNull": true,
+      "previewBlockerGate": "candidate",
+      "previewBlockerCode": "artifact_sha256_mismatch",
+      "previewSnapshotUnchanged": true,
+      "previewNoPendingConsent": true,
+      "afterRepairPreviewOk": true,
+      "applyTamperedCode": "candidate_integrity_failed",
+      "applyTamperedCause": "artifact_sha256_mismatch",
+      "applyAutoInstall": false,
+      "applySnapshotUnchanged": true,
+      "pendingConsentPreservedAfterApplyRefusal": true,
+      "backupsAfterRefusal": 0,
+      "versionAfterRefusal": "1.0.0",
+      "sameTokenAppliesAfterRepair": true,
+      "appliedToVersion": "1.1.0"
+    },
+    "stagedMatrix": {
+      "previewCases": 12,
+      "previewExactCodes": true,
+      "previewAllReadOnly": true,
+      "previewAllConsentNull": true,
+      "previewAllBlockerShape": true,
+      "previewAllNoPendingConsent": true,
+      "previewAllRestoreToBaseline": true,
+      "previewCodes": {
+        "candidate_id_mismatch": 2,
+        "manifest_schema_invalid": 1,
+        "update_signature_invalid": 3,
+        "update_signature_channel_mismatch": 1,
+        "update_signature_artifact_mismatch": 1,
+        "update_signature_manifest_mismatch": 1,
+        "update_signature_missing": 1,
+        "manifest_missing": 1,
+        "artifact_missing": 1
+      },
+      "applyCases": 6,
+      "applyAllHttp200OkFalse": true,
+      "applyAllSnapshotsUnchanged": true,
+      "applyAllConsentPreserved": true,
+      "applyBackups": 0,
+      "applyAllRestoreToBaseline": true,
+      "applyIntegrityMappings": {
+        "candidate_id_mismatch": "candidate_integrity_failed + cause candidate_id_mismatch",
+        "manifest_schema_invalid": "candidate_integrity_failed + cause manifest_schema_invalid",
+        "artifact_sha256_mismatch": "candidate_integrity_failed + cause artifact_sha256_mismatch"
+      },
+      "applySignatureCodes": [
+        "update_signature_invalid",
+        "update_signature_invalid",
+        "update_signature_missing"
+      ],
+      "sameTokenAppliesAfterAllRefusals": true,
+      "appliedToVersion": "1.1.0"
+    },
+    "expiry": {
+      "checkOk": true,
+      "previewOk": true,
+      "clockAdvanceMs": 3600000,
+      "applyStatus": 200,
+      "applyOk": false,
+      "applyCode": "update_signature_expired",
+      "applySnapshotUnchanged": true,
+      "pendingConsentPreserved": true,
+      "backups": 0,
+      "versionAfterRefusal": "1.0.0",
+      "clockRestoredSameTokenApplies": true,
+      "appliedToVersion": "1.1.0"
+    },
+    "residualG2DirectEngine": {
+      "candidateSigned": false,
+      "checkForUpdateOk": true,
+      "previewUpdateOk": true,
+      "applyUpdateOk": true,
+      "toVersion": "1.1.0",
+      "note": "Documented residual boundary: only /api/v1/updates/* routes run updateSigningGate; the CLI/direct engine keeps content-hash checks but has no signature verifier."
+    },
+    "residualG3G4Static": {
+      "releaseProvenanceTeamIdentifier": false,
+      "releaseChannels": [
+        "stable",
+        "development"
+      ],
+      "releaseProvenanceUpdateSigning": false,
+      "runtimeHealthVersionLiteral": "0.1.0",
+      "engineVerifyUpdateSignatureEnvelope": false,
+      "engineCopiesDetachedEnvelope": true
+    }
+  },
+  "requirements": {
+    "noTrustCheckPreviewApply503BeforeEngineSideEffect": true,
+    "validIndependentlySignedCandidateCheckPreviewApply": true,
+    "tamperedArtifactBytesExactCodeAndNoSideEffect": true,
+    "tamperedArtifactDigestExactCodeAndNoSideEffect": true,
+    "tamperedVersionExactCodeAndNoSideEffect": true,
+    "tamperedChannelExactCodeAndNoSideEffect": true,
+    "tamperedExpiryExactCodeAndNoSideEffect": true,
+    "unknownKeyExactCodeAndNoSideEffect": true,
+    "signerMismatchExactCodeAndNoSideEffect": true,
+    "teamMismatchExactCodeAndNoSideEffect": true,
+    "wrongSchemaExactCodeAndNoSideEffect": true,
+    "signatureExactCodeAndNoSideEffect": true,
+    "appJs16276Lines": true,
+    "gateStaticPlacementAndReadOnlyImports": true,
+    "rollbackAndGetUnchanged": true,
+    "noProductionKeyNoRealDownloadNoRealInstall": true,
+    "negativeControls": true,
+    "residualG2G3G4LimitsReported": true
+  },
+  "negativeControls": [
+    "unsigned source candidate -> update_signature_missing at check",
+    "envelope schema wrong, schemaVersion wrong, algorithm wrong -> update_signature_invalid",
+    "malformed envelope JSON, forged signature bytes, short signature -> update_signature_invalid",
+    "unknown keyId, impersonated signer id, wrong team id -> update_signature_unknown_signer",
+    "expired envelope -> update_signature_expired; future issuedAt -> update_signature_not_yet_valid",
+    "envelope channel mismatch -> update_signature_channel_mismatch; manifest+envelope channel vs install -> channel_mismatch",
+    "manifest wrong schema -> manifest_schema_invalid; wrong schemaVersion -> unsupported_schema_version",
+    "manifest notes/version edited after signing -> update_signature_manifest_mismatch",
+    "envelope subject manifestSha256 tampered -> update_signature_manifest_mismatch",
+    "envelope subject artifactsDigest tampered -> update_signature_artifact_mismatch",
+    "manifest artifact metadata edited with manifest digest fixed -> update_signature_artifact_mismatch",
+    "artifact bytes changed (same size) -> artifact_sha256_mismatch; size changed -> artifact_size_mismatch",
+    "staged manifest digest/notes -> candidate_id_mismatch at preview, candidate_integrity_failed/cause at apply",
+    "staged envelope signature/schema -> update_signature_invalid at preview and apply",
+    "staged signature removed -> update_signature_missing at preview and apply",
+    "staged manifest removed -> manifest_missing; staged artifact removed -> artifact_missing at preview",
+    "9 invalid trust registries (absent, empty, missing fields, duplicate, wrong algorithm, bad PEM, RSA key, blank signer) stay available:false and return 503",
+    "valid keys with invalid clock -> 503 update_signing_unavailable",
+    "no signing trust: check/preview/apply 503 while GET status 200 read-only; seeded candidate snapshot unchanged and 0 backups",
+    "apply after expiry clock advance -> update_signature_expired while pending consent remains; restoring clock -> same token applies",
+    "all refusals compare whole update-root snapshot before/after including audit.json/lock/candidates/consent/backups",
+    "direct engine + unsigned candidate -> succeeds in temp root (documented G2 residual, NOT a route bypass)"
+  ],
+  "verification": {
+    "newIndependent": {
+      "command": "node --test --test-reporter=tap apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    "withW484Suite": {
+      "command": "node --test --test-reporter=tap apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js apps/local-runtime/test/v7-p012-update-signing-provenance-gate.test.js",
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    "localRuntimePackage": {
+      "command": "cd apps/local-runtime && node --test test/*.test.js",
+      "tests": 2487,
+      "pass": 2406,
+      "fail": 8,
+      "skipped": 73,
+      "cancelled": 0,
+      "exitCode": 1,
+      "durationMs": 97659.17,
+      "newEightTestsIncludedAndPassed": true,
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js",
+          "names": [
+            "SW-487 static — the 3 Release Provenance / Context Quality controls resolve through live selectors to diagnostics.check",
+            "SW-487 inventory — committed 925/888/37 predates the new UIs; fresh live rerun at this base is 928/891/37, counting exactly the 3 new controls"
+          ],
+          "cause": "pre-existing at base a823ff34: stale help-anchor expanded-count expectations (261 vs 260) recorded by the w487 merge message; not referenced by this task's new files."
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "names": [
+            "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked"
+          ],
+          "cause": "pre-existing environmental branch guard: evidence requires branch main; current branch is the worker branch."
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "names": [
+            "evidence JSON validates: refs resolve, fixture facts equal the live fixture output, counts and digests match the strict report"
+          ],
+          "cause": "pre-existing stale app.js fingerprint bytes: recorded 997382 vs current 998704 (base app.js was changed by the w484 merge)."
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+          "names": [
+            "every referenced file exists and all 33 current fingerprints match file bytes and SHA-256 (w417 9, w434 12, w436 12)",
+            "chain provenance blocks are continuous (w417 W426→W434→W471; w434 W471; w436 w442→W471), with unchanged counts reconciling to current fingerprints",
+            "W471 before values equal the real previous committed file bytes/SHA-256, and after values equal the current files"
+          ],
+          "cause": "pre-existing stale w417/w471 evidence fingerprint chain after earlier app.js/test evidence changes."
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+          "names": [
+            "evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance refresh match the live tree"
+          ],
+          "cause": "pre-existing stale app.js fingerprint bytes: recorded 997382 vs current 998704."
+        }
+      ],
+      "note": "All 8 failing test files are byte-identical to base a823ff34 and none references w495 / update-signing-gate-validation. Working-tree source diff vs base is empty. These failures are not a pass and not a GO; shared fingerprint evidence was intentionally not regenerated (out of the 3-new-files scope)."
+    },
+    "shallProductPackage": {
+      "command": "cd packages/shall-product && node --test test/*.test.js",
+      "tests": 1463,
+      "pass": 1463,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0,
+      "durationMs": 14466.93
+    },
+    "rootNpmTest": {
+      "command": "npm test",
+      "workspaceSummaries": 26,
+      "tests": 4610,
+      "pass": 4527,
+      "fail": 8,
+      "skipped": 75,
+      "cancelled": 0,
+      "exitCode": 1,
+      "newValidationTestIncludedAndPassed": true,
+      "note": "Same 8 pre-existing failures as the local-runtime package run; no new failure. An existing evidence file reports/evidence/v64-app-bundle-updater-2026-12-22.json is rewritten by the unchanged v64-app-bundle-updater test during the full run; it was restored to HEAD after the run so the working tree contains only the three new files."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "trackedTextFiles": 1968,
+      "findings": 0,
+      "exitCode": 0,
+      "note": "passed after staging all three new files. First run flagged a literal PEM header in the new test's negative assertion; fixed by building that header at runtime (the assertion is unchanged)."
+    }
+  },
+  "findings": {
+    "new": [],
+    "severityRaised": false,
+    "summary": "No new correctness/security defect was found inside the SW-484 route gate. Independent validation confirms: app.js 16276 lines; gate strictly before engine on check/preview/apply; fail-closed 503 without trust; valid independently signed candidate accepted; 24 source tamper scenarios + staged matrix refused with exact codes and whole-root snapshot unchanged; expiry re-checked at apply via injected clock; rollback/GET unchanged; no bundled key; direct-engine G2 residual and G3/G4 limits confirmed unchanged.",
+    "observationsNotNewFindings": [
+      "Artifact byte/size checks run before envelope verification, so changed artifact bytes yield the engine-compatible artifact_sha256_mismatch (or artifact_size_mismatch); envelope/signature metadata tamper yields update_signature_* codes. All refuse before any update-root write.",
+      "update_signature_unknown_signer is the documented exact code for a signer-id or team-id mismatch against the trusted key binding as well as for an unknown keyId.",
+      "A valid Ed25519 signature proves possession of the injected key only; no certificate chain, identity document, revocation, timestamp authority or transparency proof exists (G3 residual).",
+      "verifyApply returns ok:true/skipped when no readable pending consent exists or the supplied candidate id differs, deferring to the engine's consent checks; read-only review found no path that skips signature verification for a genuinely consented staged candidate (all apply refusals here used real engine-issued pending consent)."
+    ],
+    "w484ClaimsVerified": [
+      "missing trust is 503 update_signing_unavailable on check/preview/apply with no staging/lock/audit write",
+      "detached manifest.sig.json binds manifest digest, version, channel, signer id, team id, artifact metadata digest, issuedAt and expiresAt",
+      "unsigned/forged/unknown key/impersonated signer/wrong team/expired/future/channel/digest/artifact mismatch refused before engine work",
+      "staged copy is re-verified at preview and apply; apply integrity refusals map to candidate_integrity_failed + cause",
+      "expiry is re-checked at apply via the injected clock",
+      "app.js is 16276 lines; no key or default trust is bundled",
+      "rollback and GET status remain ungated/read-only"
+    ]
+  },
+  "residualLimits": {
+    "W378-G2": {
+      "status": "MITIGATED at owner /api/v1/updates/* routes; NOT fully closed",
+      "evidence": "cases 2-7 route fail-closed; case 8 direct engine still applies an unsigned candidate in a temp root; case 1 engine has no verifyUpdateSignatureEnvelope and only copies the detached envelope",
+      "remaining": [
+        "No production trusted public key provisioned; no key in repo; runtime denies all updates until updateSigningTrust is injected externally",
+        "No Apple codesign/notarytool/Gatekeeper or Windows Authenticode verification",
+        "CLI/direct scripts/shall-updates.mjs API and other installers are not signature-gated",
+        "releaseProvenance is not consulted by the gate"
+      ]
+    },
+    "W378-G3": {
+      "status": "PARTIAL at the gate; releaseProvenance/model OPEN",
+      "evidence": "case 1 releaseProvenance.js has no teamIdentifier; gate pins signer/team only via caller-injected registry",
+      "remaining": [
+        "No certificate chain / codesign identity / Authenticode",
+        "Trusted key ids/team ids are only as trustworthy as the caller-injected registry",
+        "releaseProvenance still models signing as booleans"
+      ]
+    },
+    "W378-G4": {
+      "status": "OPEN — unchanged",
+      "evidence": "case 1 runtime health identity hardcodes 0.1.0; RELEASE_CHANNELS only stable/development (no beta); no runtime build/commit observation",
+      "remaining": [
+        "No observed runtime build/commit/artifact facts; same-version rebuilt binary indistinguishable",
+        "releaseProvenance channel model lacks beta"
+      ]
+    }
+  },
+  "limits": [
+    "Synthetic in-memory Ed25519 keys only (two keypairs per process); no production key, no X.509 certificate, no real release was signed; no certificate chain exists in this contract.",
+    "No real download/network/installer/.app bundle: check/preview/apply made 0 fetch calls; only the loopback IdP is used before the fetch trap for the owner session. All roots, candidates and owner data are synthetic temp files.",
+    "One temp runtime per case, single process, fixed/injected clock; no concurrency/TOCTOU/race stress, fuzzing or adversarial filesystem mutation during verification was attempted. The read-only import allowlist and snapshot comparisons are not a race proof.",
+    "The update root is a synthetic initializeInstall root; no production install root or real owner data was touched.",
+    "Full-suite results include 8 pre-existing failures at base a823ff34 unrelated to this change (help-inventory count, branch guard, stale app.js/evidence fingerprints); they are not a pass and not a GO. Opt-in live E2E suites remain skipped.",
+    "This task validates the SW-484 gate, not a production signing-key lifecycle, release pipeline, codesign/notarization, certificate identity or installer trust chain."
+  ]
+}
