@@ -18,6 +18,12 @@
 // Mapped scenarios: duplicate_events (3/3 criteria), model_exhaustion
 // (3/3), stalled_tool (2/3), worker_timeout (1/3). No other scenario is
 // mapped here: the three remaining w400 gaps stay gaps.
+//
+// SW-426/R05 (branch swarm/v10-r05-fault-evidence-refresh, base 8425a326):
+// re-bound the evidence JSON fingerprints to current main after the SW-409
+// readiness-history merge changed app.js. Fixture facts, plan/report digests
+// and the strict fail verdict are unchanged. See
+// docs/implementation/workstreams/v10-r05-fault-evidence-refresh.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -1026,6 +1032,33 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
     entry.path === 'packages/shall-product/src/faultLab.js')), true);
   assert.equal(evidence.referencedFileFingerprints.some((entry) => (
     entry.path === 'packages/shall-router/src/failover.js')), true);
+
+  // SW-426 refresh provenance: the only pre-existing evidence pin that was
+  // stale on current main was app.js after the readiness-history merge. The
+  // refresh recorded the real current bytes/digest without changing any fact,
+  // count or report digest. w425's future watchdog change is not adopted here.
+  const refresh = evidence.fingerprintRefresh;
+  assert.equal(refresh.task, 'SW-426/R05');
+  assert.equal(refresh.worker, 'w426-fault-refresh');
+  assert.equal(refresh.baseCommit, '8425a32695170b8e9edfd6f296f8b5d559b52a8d');
+  assert.equal(refresh.unchangedFingerprintCount, 7);
+  assert.equal(refresh.planDigestUnchanged, true);
+  assert.equal(refresh.reportDigestUnchanged, true);
+  assert.equal(refresh.watchdogFingerprint.path, 'packages/shall-execute/src/runWatchdog.js');
+  assert.equal(refresh.watchdogFingerprint.bytes, 41240);
+  assert.equal(refresh.watchdogFingerprint.sha256,
+    '75bfcbb53355de44327e905b1bf2ebd78e4131bf53ac818ead43c6f19e83493c');
+  assert.deepEqual(refresh.changedFingerprints.map((entry) => entry.path), [
+    'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js',
+    'apps/local-runtime/src/app.js',
+  ]);
+  for (const changed of refresh.changedFingerprints) {
+    const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
+    assert.ok(current, `refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.equal(changed.after.bytes, current.bytes);
+    assert.equal(changed.after.sha256, current.sha256);
+    assert.notEqual(changed.before.sha256, changed.after.sha256);
+  }
 
   // The w400 baseline really reports zero evidence for the seven gaps, and
   // its evidence file still resolves.

@@ -13,6 +13,112 @@
     "task": "SW-417/R05"
   },
   "generatedAt": "2026-12-23T03:54:13.693Z",
+  "fingerprintRefresh": {
+    "task": "SW-426/R05",
+    "worker": "w426-fault-refresh",
+    "branch": "swarm/v10-r05-fault-evidence-refresh",
+    "worktree": ".worktrees/worker-426-fault-refresh",
+    "baseCommit": "8425a32695170b8e9edfd6f296f8b5d559b52a8d",
+    "refreshedAt": "2026-12-23T04:11:48Z",
+    "cause": "w417 generated this evidence on base de70128a when app.js was 994446 bytes. SW-409 readiness history (6473a5e4, merged 481b2509) changed app.js by +16/-1 lines before w417 merged at 64c42062, so current main has app.js 995342 bytes. Before this refresh, the w417 test failed only the app.js bytes assertion (994446 !== 995342); all other recorded fingerprints matched.",
+    "method": "Minimal re-pin to actual bytes and SHA-256 on current main (the w417 test has no evidence-rewrite environment switch). The test file was also edited for refresh provenance, so its own fingerprint was recomputed. All fixture facts, plan/report digests, counts and verdicts are unchanged.",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 54263,
+          "sha256": "0da44912b88e2ab448e38d5ea0af58682291cf0121f28fe811597e54713a1eea"
+        },
+        "after": {
+          "bytes": 56209,
+          "sha256": "a4ce8a4437eba9ce45dee0e1b7c8c3d3e270e202167f7952a7580fd322b55d2d"
+        }
+      },
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 994446,
+          "sha256": "7fe57c4cd8ada60ddb24b4094dbf39c7dadffa3f0333e6f0e6aed86ed91e202a"
+        },
+        "after": {
+          "bytes": 995342,
+          "sha256": "4d3b7e8339e54cd424639c48a6b151c73d9ee9a280d181273576022898e1efca"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 7,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "watchdogFingerprint": {
+      "path": "packages/shall-execute/src/runWatchdog.js",
+      "bytes": 41240,
+      "sha256": "75bfcbb53355de44327e905b1bf2ebd78e4131bf53ac818ead43c6f19e83493c"
+    },
+    "w425Boundary": "w425 was not merged at base 8425a326; this refresh includes no future w425 watchdog change. runWatchdog.js still matches the w417 fingerprint. If w425 merges and changes it, refresh that fingerprint and re-check the mapped facts/digests then.",
+    "filesTouched": [
+      "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+      "docs/implementation/workstreams/v10-r05-fault-evidence-refresh.md",
+      "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+    ],
+    "verification": {
+      "scopedTest": {
+        "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "allEightAlsoPassedInsideFullSuite": true
+      },
+      "fullWorkspaceSuite": {
+        "command": "TMPDIR=$(mktemp -d /tmp/shall-w426-suite.XXXXXX) npm test",
+        "workspaceSummaryBlocks": 26,
+        "tests": 4168,
+        "pass": 4098,
+        "fail": 3,
+        "cancelled": 0,
+        "skipped": 67,
+        "todo": 0,
+        "exitCode": 1,
+        "note": "Full suite is NOT green on base 8425a326; none of the 3 failures is in the SW-417 evidence test (8/8 passed inside the suite). Two failures reproduce in an isolated rerun without any SW-426 file involved: the branch-name-bound r01 manifest assertion and a stale w410 in-memory-readiness assertion contradicted by SW-409 persisted readiness history. The third (v64 owner-migration loopback fetch ECONNRESET) passed in the isolated rerun (load-sensitive).",
+        "failures": [
+          {
+            "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:435",
+            "classification": "pre-existing branch-name-bound assertion",
+            "detail": "Committed w404 manifest records manifest.repo.branch=swarm/v10-r01-real-source-manifest while the test requires the current branch (swarm/v10-r05-fault-evidence-refresh). The w417 doc recorded the same assertion on its branch; no evidence/source file was edited to force a pass."
+          },
+          {
+            "test": "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js:1140",
+            "classification": "pre-existing stale assertion on base 8425a326; reproduces in isolation",
+            "detail": "SW-410 independent F4 still expects checkNumber to reset to 1 on restart (in-memory readiness only), but SW-409 readiness history in main persists the sequence: actual 5 !== expected 1. SW-426 touched none of these files."
+          },
+          {
+            "test": "apps/local-runtime/test/v64-owner-migration.test.js:492",
+            "classification": "load-sensitive loopback fetch ECONNRESET; passed in isolated rerun",
+            "detail": "TypeError: fetch failed with read ECONNRESET during full-suite loopback IdP request; passed when the three failing files were rerun in isolation."
+          }
+        ]
+      },
+      "isolatedRerunOfThreeFullSuiteFailures": {
+        "command": "TMPDIR=$(mktemp -d /tmp/shall-w426-retest.XXXXXX) node --test --test-reporter=spec apps/local-runtime/test/v10-r01-real-source-manifest.test.js apps/local-runtime/test/v64-owner-migration.test.js apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js",
+        "tests": 27,
+        "pass": 25,
+        "fail": 2,
+        "skipped": 0,
+        "exitCode": 1,
+        "note": "The two deterministic pre-existing failures remain (branch-bound manifest; stale readiness in-memory assertion); v64-owner-migration passed."
+      },
+      "secretScan": {
+        "command": "npm run secret-scan",
+        "passed": true,
+        "trackedTextFiles": 1801,
+        "findings": 0,
+        "scope": "current tree only"
+      },
+      "fullSuiteSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite; restored with git checkout -- before the secret scan; not part of this change."
+    }
+  },
   "evidenceLabel": "INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED (watchdog-derived synthetic fixtures) - not a live qualification, not an R05 pass, not self-certified",
   "sourceEditsByValidation": 0,
   "scope": {
@@ -820,8 +926,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 54263,
-      "sha256": "0da44912b88e2ab448e38d5ea0af58682291cf0121f28fe811597e54713a1eea"
+      "bytes": 56209,
+      "sha256": "a4ce8a4437eba9ce45dee0e1b7c8c3d3e270e202167f7952a7580fd322b55d2d"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -845,8 +951,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 994446,
-      "sha256": "7fe57c4cd8ada60ddb24b4094dbf39c7dadffa3f0333e6f0e6aed86ed91e202a"
+      "bytes": 995342,
+      "sha256": "4d3b7e8339e54cd424639c48a6b151c73d9ee9a280d181273576022898e1efca"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
