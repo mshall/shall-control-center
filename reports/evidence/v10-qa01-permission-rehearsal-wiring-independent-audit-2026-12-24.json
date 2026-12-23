@@ -1,0 +1,182 @@
+{
+  "schema": "shall.v10.qa01PermissionRehearsalWiringIndependentAudit.v1",
+  "id": "v10-qa01-permission-rehearsal-wiring-independent-audit-2026-12-24",
+  "kind": "independent-audit",
+  "title": "V10 QA-01 / SW-357-F2 - w650 independent audit of the w649 permissionRehearsal wiring (v7.qualification.permissionRehearsal.v1)",
+  "task": "QA01-PERMISSION-REHEARSAL-INDEPENDENT-AUDIT",
+  "worker": "w650-permission-rehearsal-audit",
+  "branch": "swarm/v10-qa01-permission-rehearsal-audit",
+  "worktree": ".worktrees/worker-650-permission-rehearsal-audit",
+  "baseCommit": "6e43e3742721ddd9830e5e8c3cba61355d4087ee",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "QA01-PERMISSION-REHEARSAL-INDEPENDENT-AUDIT"
+  },
+  "generatedAt": "2026-12-23T23:29:19Z",
+  "asOfLocal": "2026-12-24 03:29 GST",
+  "evidenceLabel": "INDEPENDENT_VALIDATED_WITH_FINDINGS · FIXTURE_TESTED",
+  "verdict": "pass_with_findings",
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "sourceEditsByValidation": [],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-qa01-permission-rehearsal-wiring-independent-audit.test.js",
+      "docs/implementation/workstreams/v10-qa01-permission-rehearsal-wiring-independent-audit.md",
+      "reports/evidence/v10-qa01-permission-rehearsal-wiring-independent-audit-2026-12-24.json"
+    ],
+    "productionFilesEdited": [],
+    "underTestFilesEdited": [],
+    "existingTestFilesEdited": [],
+    "ledgerOrR01Edited": false,
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false,
+    "credentialsOrSecureStoreTestsRun": false,
+    "externalNetworkActions": 0,
+    "loopbackTestIdpOnly": true,
+    "localOnly": true,
+    "pushPrMergeRemoteKiorly": false,
+    "underTestCommit": "6e43e3742721ddd9830e5e8c3cba61355d4087ee"
+  },
+  "underTest": {
+    "task": "QA01-PERMISSION-REHEARSAL-WIRING (w649)",
+    "docStatus": "4 of 5 pure cores wired (permissionRehearsal fourth); faultLab unwired / not_run; no GO",
+    "files": [
+      {
+        "path": "apps/local-runtime/src/v7QualificationWiring.js",
+        "bytes": 84346,
+        "lines": 1851,
+        "sha256": "e0bc1ff0affe60cd8315b997dbf3fb32888377c9575c12de7c0fa84eb5db60bf",
+        "unchangedByAudit": true
+      },
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "bytes": 1003917,
+        "lines": 16284,
+        "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+        "unchangedByAudit": true,
+        "note": "route already existed from w564; exactly one registration at line 7744; no rehearsal state key"
+      },
+      {
+        "path": "packages/shall-product/src/permissionRehearsal.js",
+        "bytes": 50458,
+        "lines": 1219,
+        "sha256": "48c49cbbacbb1682afae2ca91a8af87b9afcd220841d48aa7c1ad1506398794b",
+        "unchangedByAudit": true
+      },
+      {
+        "path": "apps/local-runtime/src/v3-client.js",
+        "bytes": 2831267,
+        "lines": 33240,
+        "sha256": "0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16",
+        "unchangedByAudit": true,
+        "note": "W649 copy + pin; four wired core ids, four-core pass label, faultLab unwired"
+      },
+      {
+        "path": "apps/local-runtime/test/v10-qa01-permission-rehearsal-wiring.test.js",
+        "bytes": 47469,
+        "lines": 1051,
+        "sha256": "88fc2c6c00856315791d3172b5f2f89ed379b40dd6fc62296251b56359957f81",
+        "unchangedByAudit": true
+      }
+    ],
+    "auditTest": {
+      "path": "apps/local-runtime/test/v10-qa01-permission-rehearsal-wiring-independent-audit.test.js",
+      "bytes": 104200,
+      "lines": 2028,
+      "sha256": "f07e95a7cc9c4802ad2556a19d52a34880a868e54b8566016a281d264da7e256",
+      "topLevelTests": 11,
+      "keychainFree": true,
+      "networkAccess": false,
+      "loopbackTestIdp": true,
+      "ownsFixtures": true,
+      "importsProductionUnmodified": true
+    },
+    "auditDoc": {
+      "path": "docs/implementation/workstreams/v10-qa01-permission-rehearsal-wiring-independent-audit.md",
+      "bytes": 23055,
+      "lines": 128,
+      "sha256": "f17897c468e89975b22e3515814d4edf728969a83627b8f7a1c4dea239704549"
+    }
+  },
+  "checks": [
+    { "id": "V1", "name": "persisted key/schema/digest/plan/array contract", "result": "pass", "tests": ["T1", "T2", "T3", "T4"] },
+    { "id": "V2", "name": "absent/corrupt/lookalike keys", "result": "pass", "tests": ["T1", "T4"] },
+    { "id": "V3", "name": "digest recompute with malformed plan; tamper", "result": "pass", "tests": ["T2", "T4", "T5"] },
+    { "id": "V4", "name": "observations/negativeControls/liveTests/liveAuthorizations evaluated by pure core", "result": "pass", "tests": ["T3", "T6"] },
+    { "id": "V5", "name": "duplicate-member scanner reuse", "result": "pass", "tests": ["T4", "T11"] },
+    { "id": "V6", "name": "extra keys / prototype pollution / malformed JSON", "result": "pass", "tests": ["T4", "T6"] },
+    { "id": "V7", "name": "sanitized response; secret sentinels/authorization records/titles/planId leakage", "result": "pass", "tests": ["T3", "T4", "T6"] },
+    { "id": "V8", "name": "invented pass with fail/pending/blocked patterns", "result": "pass", "tests": ["T6"] },
+    { "id": "V9", "name": "replay determinism; report digest", "result": "pass", "tests": ["T2", "T3"] },
+    { "id": "V10", "name": "mixed bundle swaps", "result": "pass", "tests": ["T5"] },
+    { "id": "V11", "name": "overall pass requires all four cores evaluated+pass", "result": "pass", "tests": ["T10", "T11"], "note": "overall pass unreachable via current wiring while ownerReadinessReport is NO-GO" },
+    { "id": "V12", "name": "owner-only GET / no request inputs / spoof", "result": "pass", "tests": ["T8", "T9"] },
+    { "id": "V13", "name": "read-only; no live test/authorization executed; writes only existing auth session touch", "result": "pass", "tests": ["T3", "T9", "T11"] },
+    { "id": "V14", "name": "core sizes/limitations/provenance/gaps honest; faultLab still unwired", "result": "pass_with_finding", "tests": ["T3", "T7", "T11"] },
+    { "id": "V15", "name": "v3-client copy / pins W649 0654995c...", "result": "pass", "tests": ["T11"] },
+    { "id": "V16", "name": "targeted regression suites", "result": "pass", "tests": ["207 tests: 206 pass, 0 fail, 1 skipped"] }
+  ],
+  "findings": [
+    {
+      "id": "W650-F1",
+      "severity": "low",
+      "blocking": false,
+      "kind": "honest-limits / gating-scope gap; accepted pure-core semantics",
+      "title": "a sealed subset-plan pass is presented and aggregated like a full 68-scenario pass",
+      "where": [
+        "apps/local-runtime/src/v7QualificationWiring.js:1190 (const passed = verdict === 'pass')",
+        "apps/local-runtime/src/v7QualificationWiring.js:1335 (sizes.scenarios: PERMISSION_REHEARSAL_SCENARIOS.length = 68)",
+        "apps/local-runtime/src/v7QualificationWiring.js:1032 (scenarioCount: report.scenarios.length)",
+        "apps/local-runtime/src/v7QualificationWiring.js:1239-1243 (four-core pass conjunction checks only status === 'pass')",
+        "apps/local-runtime/src/v7QualificationWiring.js:214 (limitations text)",
+        "packages/shall-product/src/permissionRehearsal.js:944-947 (scenarioList = input.plan.scenarios)",
+        "packages/shall-product/src/permissionRehearsal.js:607-661 (validatePermissionRehearsalPlan accepts any non-empty subset)"
+      ],
+      "actual": "Sealed one-scenario subset plan (predeclarePermissionRehearsalPlan({scenarioIds:[one allow scenario]})) plus matching observation, negative control and live authorization yields pure verdict 'pass'; reader returns wired:true, status:'pass', report.scenarioCount:1, report.summary.total:1, planDigest sha256 while cores[permissionRehearsal].sizes.scenarios === 68; aggregateQualificationStatus with that exact rehearsal object and the other three cores pass returns {status:'pass', statusReasons:[]}; limitations contain no subset/coverage statement and the report exposes no catalog-coverage field.",
+      "expected": "If a subset-plan pass can satisfy the fourth core of the overall gate, either the gate requires full-catalog coverage (e.g. report.scenarioCount === 68), or the response/limitations explicitly state that a sealed subset-plan pass covers only its plan scenarios and that sizes.scenarios is the catalog size (not the evaluated scope). Numeric counts themselves are honest (total:1, scenarioCount:1); pure core explicitly allows sealed subset plans.",
+      "recommendation": "Add a planScope/coverage field, add a limitations line, and/or make overall pass require full-catalog coverage. No code was changed by this audit.",
+      "reproducedBy": "T7 (W650 FINDING F1)",
+      "findingSourceLine": "apps/local-runtime/src/v7QualificationWiring.js:1190"
+    }
+  ],
+  "notDefects": [
+    "Unkeyed SHA-256 bundle and report digests; a local writer who rewrites the row and recomputes the digest is not detected (documented limitation).",
+    "A pass means recorded claims satisfy the pure matrix; the route executes no live test and grants no authorization (verified: 0 fetch calls during owner GET, no writes, static no network/process APIs, only node:crypto import).",
+    "No producer: the state key appears only in the read wiring and the v3-client copy across product source; there is no write route / UI / scheduler / CLI seed for v7.qualification.permissionRehearsal.v1.",
+    "w649 claims verified: four of five cores wired, faultLab unwired, four-core pass gate present, README/ledger/R01 untouched, v3-client pin correct."
+  ],
+  "verification": {
+    "audit": { "command": "node --test test/v10-qa01-permission-rehearsal-wiring-independent-audit.test.js", "tests": 11, "pass": 11, "fail": 0, "skipped": 0 },
+    "w649": { "command": "node --test test/v10-qa01-permission-rehearsal-wiring.test.js", "tests": 8, "pass": 8, "fail": 0, "skipped": 0 },
+    "w564_w625": { "command": "node --test test/v10-qa01-qualification-evidence-wiring.test.js", "tests": 14, "pass": 14, "fail": 0, "skipped": 0 },
+    "w645": { "command": "node --test test/v10-qa01-verification-dossier-wiring.test.js", "tests": 7, "pass": 7, "fail": 0, "skipped": 0 },
+    "w646_file": { "command": "node --test test/v10-qa01-verification-dossier-wiring-independent-audit.test.js", "tests": 13, "pass": 13, "fail": 0, "skipped": 0 },
+    "w647": { "command": "node --test test/v10-qa01-dossier-o1-fix.test.js", "tests": 5, "pass": 5, "fail": 0, "skipped": 0 },
+    "w648_ui": { "command": "node --test test/v7-p012-qualification-ui.test.js", "tests": 6, "pass": 6, "fail": 0, "skipped": 0 },
+    "qualification_runtime_group": { "command": "node --test test/v7-p012-qualification-runtime.test.js test/v7-p012-qualification-fixes.test.js test/v7-p012-qualification-runtime-independent.test.js", "tests": 31, "pass": 31, "fail": 0, "skipped": 0 },
+    "qualification_84_group": { "command": "node --test <9 files: w649, w564/w625, w645, w646-file, w647, w648-ui, p012-runtime, p012-fixes, p012-runtime-independent>", "tests": 84, "pass": 84, "fail": 0, "skipped": 0 },
+    "pure_cores": { "command": "node --test test/permissionRehearsal.test.js test/verificationDossier.test.js (from packages/shall-product)", "tests": 35, "pass": 35, "fail": 0, "skipped": 0 },
+    "ledger_governance": { "command": "node --test test/v10-high-findings-ledger.test.js test/v10-high-findings-ledger-validation.test.js test/v10-ci-governance.test.js", "tests": 24, "pass": 24, "fail": 0, "skipped": 0, "detail": "7 + 10 ledger, 7 CI governance" },
+    "help_pins": { "command": "node --test test/v10-help-new-ui-triggers.test.js test/v10-h08-help-ui-inventory-validation.test.js test/v7-help-pwr-v144.test.js test/v10-help-pwr-v145-independent.test.js test/v10-help-new-ui-content-validation.test.js", "tests": 53, "pass": 52, "fail": 0, "skipped": 1, "skipNote": "pre-existing opt-in live Chromium H08 rerun" },
+    "totalDeduplicated": { "tests": 207, "pass": 206, "fail": 0, "skipped": 1 }
+  },
+  "v3ClientPin": {
+    "sha256": "0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16",
+    "bytes": 2831267,
+    "lines": 33240,
+    "beforeSha256": "df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3",
+    "pinnedInputsMatches": true,
+    "pinRefreshW649Matches": true
+  },
+  "remainingLimits": [
+    "4/5 cores wired; faultLab unwired / not_run.",
+    "No producer route/UI/CLI/scheduler seeds v7.qualification.permissionRehearsal.v1.",
+    "The pure core evaluates persisted claims only; no live test is executed and no authorization is granted.",
+    "Bundle and report digests are unkeyed SHA-256 canonical JSON; report integrity is deterministic replay + count/verdict consistency, not a signature.",
+    "Overall pass is unreachable via current persisted wiring: ownerReadinessReport stays NO-GO because build/provenance/test/help/performance/scope facts are not persisted.",
+    "W650-F1: sealed subset-plan pass can satisfy the four-core gate; coverage is not disclosed.",
+    "No QA-01, R02, C4, R04, R05 or R07 acceptance; 0 real qualification days; no GO; not a release qualification.",
+    "R01 manifest, ledger rows, CP, README, Help source/content and H08 inventory were not edited."
+  ]
+}
