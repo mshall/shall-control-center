@@ -357,9 +357,9 @@ test('SW-484 no trusted verifier fails closed on check/preview/apply before any 
       // Seed a real staged candidate + engine consent directly to prove the
       // route gate refuses preview and apply even for a candidate staged by
       // an older/CLI path when no trusted verifier exists.
-      const engineCheck = checkForUpdate({ root, source: candidate.dir });
+      const engineCheck = checkForUpdate({ root, source: candidate.dir, updateSigningTrust: KIT.updateSigningTrust });
       assert.equal(engineCheck.ok, true, JSON.stringify(engineCheck));
-      const enginePreview = previewUpdate({ root, candidateId: engineCheck.candidateId, activeTasks: 0 });
+      const enginePreview = previewUpdate({ root, candidateId: engineCheck.candidateId, activeTasks: 0, updateSigningTrust: KIT.updateSigningTrust });
       assert.equal(enginePreview.ok, true, JSON.stringify(enginePreview));
       const seeded = snapshot(root);
 

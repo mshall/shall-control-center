@@ -24,8 +24,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import * as updates from '../../../scripts/shall-updates.mjs';
+import * as engineModule from '../../../scripts/shall-updates.mjs';
 import * as policy from '../../../packages/shall-product/src/updatePolicy.js';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
 
 const T0 = '2026-12-22T10:00:00.000Z';
 const T0_MS = Date.parse(T0);
@@ -33,6 +34,22 @@ const iso = (ms) => new Date(ms).toISOString();
 const CODE = 'unsupported_app_bundle';
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const shaFile = (path) => sha(readFileSync(path));
+
+// SW-565: direct-engine fixtures carry a verified detached Ed25519 envelope
+// and inject synthetic trust through the engine's documented option.
+const TEST_SIGNING = createUpdateSigningTestKit({
+  keyId: 'w565-v64-appbundle-key', signerId: 'w565-v64-appbundle-publisher', teamId: 'TEAM-W565-V64-APPBUNDLE',
+});
+const TEST_TRUST = TEST_SIGNING.updateSigningTrust;
+const withTestSigningTrust = (options = {}) => (
+  options.updateSigningTrust === undefined ? { ...options, updateSigningTrust: TEST_TRUST } : options
+);
+const updates = {
+  ...engineModule,
+  checkForUpdate: (options = {}) => engineModule.checkForUpdate(withTestSigningTrust(options)),
+  previewUpdate: (options = {}) => engineModule.previewUpdate(withTestSigningTrust(options)),
+  applyUpdate: (options = {}) => engineModule.applyUpdate(withTestSigningTrust(options)),
+};
 
 let candidateCounter = 0;
 
@@ -84,6 +101,7 @@ function makeCandidate(box, options = {}) {
     artifacts,
   };
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  TEST_SIGNING.signCandidate(dir, { now: T0_MS });
   return { dir, manifest, artifacts, version };
 }
 

@@ -33,8 +33,9 @@
 //     mapping; the tree does not change and the token stays usable;
 //   - expiry is re-evaluated at apply through the injected clock and refuses
 //     before consent consumption;
-//   - documented residuals: the direct scripts/shall-updates.mjs engine path
-//     still accepts an unsigned candidate in a temp root (G2). G4 remains open
+//   - SW-565 supersedes the old direct-engine residual (case 8): the engine
+//     path now requires the same detached signature gate and accepts a signed
+//     candidate only with injected trust. G4 remains open
 //     (no runtime build/commit observation); releaseProvenance now models beta
 //     alongside stable/development. W517 later
 //     superseded the G3 gap: releaseProvenance now models caller-attested
@@ -548,10 +549,12 @@ test('SW-495 static contract: app.js 16276 lines, gate-before-engine wiring only
   assert.ok(app.includes("version: '0.1.0'"),
     'G4: runtime health identity still hardcodes 0.1.0 (no build/commit observation)');
 
-  // Residual G2: the direct engine path has no verifier; it only copies the
-  // optional detached envelope during staging.
-  assert.equal(engine.includes('verifyUpdateSignatureEnvelope'), false,
-    'G2: the direct engine path does not verify the signature envelope');
+  // SW-565 fixed the W378-G2 residual: the direct engine path now runs the
+  // same owner-route signing gate and injects trust only from its caller.
+  assert.equal(/from\s+['"][^'"]*updateSigningGate\.js['"]/.test(engine), true,
+    'SW-565: the direct engine imports the shared owner update signing gate');
+  assert.ok(engine.includes('createUpdateSigningGate') && engine.includes('takeUpdateEngineSigningGate'));
+  assert.ok(engine.includes('updateSigningTrust'), 'the engine accepts injected trust, not ambient/default trust');
   assert.equal(engine.includes('UPDATE_SIGNATURE_FILENAME'), true,
     'the engine still carries the detached signature copy into the staged candidate');
 });
@@ -585,9 +588,9 @@ test('SW-495 no trust fails closed 503 on check/preview/apply with the whole upd
 
         // Seed a genuinely staged candidate + engine consent directly, then
         // prove preview and apply still answer 503 and touch nothing.
-        const engineCheck = checkForUpdate({ root, source: candidate.dir });
+        const engineCheck = checkForUpdate({ root, source: candidate.dir, updateSigningTrust: KEY_A.updateSigningTrust });
         assert.equal(engineCheck.ok, true, JSON.stringify(engineCheck));
-        const enginePreview = previewUpdate({ root, candidateId: engineCheck.candidateId, activeTasks: 0 });
+        const enginePreview = previewUpdate({ root, candidateId: engineCheck.candidateId, activeTasks: 0, updateSigningTrust: KEY_A.updateSigningTrust });
         assert.equal(enginePreview.ok, true, JSON.stringify(enginePreview));
         const seeded = snapshot(root);
         assert.equal(existsSync(join(root, 'state', 'pending-consent.json')), true);
@@ -1171,31 +1174,39 @@ test('SW-495 signature expiry at apply is denied through the injected clock befo
 });
 
 // ---------------------------------------------------------------------------
-// 8. Residual G2 characterisation: direct engine/CLI path is NOT signature-gated
-//    (documented residual, not a new regression introduced by SW-484).
+// 8. SW-565 parity: the direct engine path is now signature-gated too.
 // ---------------------------------------------------------------------------
 
-test('SW-495 residual G2: the direct scripts/shall-updates.mjs engine still accepts an unsigned candidate in a temp root', () => {
+test('SW-565 parity: the direct scripts/shall-updates.mjs engine refuses unsigned/no-trust candidates and accepts a signed one', () => {
   const base = mkdtempSync(join(tmpdir(), 'shall-w495-g2-residual-'));
   try {
     const root = newUpdateRoot(base, 'root');
     const candidate = writeCandidate(base, 'unsigned', { signing: false });
     assert.equal(existsSync(join(candidate.dir, SIG_FILE)), false);
 
-    const check = checkForUpdate({ root, source: candidate.dir });
+    const before = snapshot(root);
+    const noTrust = checkForUpdate({ root, source: candidate.dir });
+    assert.equal(noTrust.ok, false, JSON.stringify(noTrust));
+    assert.equal(noTrust.code, 'update_signing_unavailable');
+    assert.equal(snapshot(root), before, 'no trust: the direct check must not lock, audit or stage');
+
+    const unsigned = checkForUpdate({ root, source: candidate.dir, updateSigningTrust: KEY_A.updateSigningTrust });
+    assert.equal(unsigned.ok, false, JSON.stringify(unsigned));
+    assert.equal(unsigned.code, 'update_signature_missing');
+    assert.equal(snapshot(root), before, 'unsigned: the direct check must not lock, audit or stage');
+
+    const signed = writeCandidate(base, 'signed');
+    const check = checkForUpdate({ root, source: signed.dir, updateSigningTrust: KEY_A.updateSigningTrust });
     assert.equal(check.ok, true, JSON.stringify(check));
-    const preview = previewUpdate({ root, candidateId: check.candidateId, activeTasks: 0 });
+    const preview = previewUpdate({ root, candidateId: check.candidateId, activeTasks: 0, updateSigningTrust: KEY_A.updateSigningTrust });
     assert.equal(preview.ok, true, JSON.stringify(preview));
     assert.ok(preview.consent?.token);
     const applied = applyUpdate({
-      root, candidateId: check.candidateId, consentToken: preview.consent.token, activeTasks: 0,
+      root, candidateId: check.candidateId, consentToken: preview.consent.token, activeTasks: 0, updateSigningTrust: KEY_A.updateSigningTrust,
     });
     assert.equal(applied.ok, true, JSON.stringify(applied));
     assert.equal(applied.toVersion, '1.1.0');
     assert.equal(readFileSync(join(root, 'app', 'lib', 'feature.js'), 'utf8'), CANDIDATE_CONTENT);
     assert.equal(readFileSync(join(root, 'data', 'owner', 'note.txt'), 'utf8'), OWNER_DATA);
-    // This is the documented residual boundary: only the owner
-    // /api/v1/updates/* routes run updateSigningGate. The CLI/direct engine
-    // path keeps its content-hash checks but has no signature verifier.
   } finally { rmSync(base, { recursive: true, force: true }); }
 });

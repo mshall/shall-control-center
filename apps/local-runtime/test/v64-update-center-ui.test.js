@@ -10,8 +10,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import * as engine from '../../../scripts/shall-updates.mjs';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
 
 import * as updates from '../src/updateCenter.js';
+
+// SW-565: the real engine is signature-gated; use a synthetic per-process key.
+const TEST_SIGNING = createUpdateSigningTestKit({
+  keyId: 'w565-v64-update-center-key', signerId: 'w565-v64-update-center-publisher', teamId: 'TEAM-W565-V64-UPDATE-CENTER',
+});
+const TEST_TRUST = TEST_SIGNING.updateSigningTrust;
 
 const {
   UPDATE_CENTER_CHANNELS, UPDATE_CENTER_SETTINGS_SECTION, UPDATE_CENTER_SETTINGS_DEFINITIONS,
@@ -1223,6 +1230,7 @@ test('22. real update-engine results flow through controller → reducer → HTM
     }],
   };
   writeFileSync(join(source, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  TEST_SIGNING.signCandidate(source, { now: Date.parse(T0) });
 
   let activeTasks = 0;
   let nowMs = Date.parse(T0);
@@ -1231,15 +1239,15 @@ test('22. real update-engine results flow through controller → reducer → HTM
     getStatus: () => engine.getStatus({ root, now: isoNow() }),
     getActiveTasks: () => activeTasks,
     checkNow: () => {
-      const result = engine.checkForUpdate({ root, source, now: isoNow() });
+      const result = engine.checkForUpdate({ root, source, now: isoNow(), updateSigningTrust: TEST_TRUST });
       if (result.ok && result.available) {
         // Adapter enrichment: manifest-only facts the engine check result omits.
         return { ...result, notes: manifest.notes, compatibility: manifest.compatibility, releasedAt: manifest.releasedAt };
       }
       return result;
     },
-    previewUpdate: ({ candidateId, activeTasks: count }) => engine.previewUpdate({ root, candidateId, activeTasks: count, now: isoNow() }),
-    applyUpdate: ({ candidateId, consentToken, activeTasks: count }) => engine.applyUpdate({ root, candidateId, consentToken, activeTasks: count, now: isoNow() }),
+    previewUpdate: ({ candidateId, activeTasks: count }) => engine.previewUpdate({ root, candidateId, activeTasks: count, now: isoNow(), updateSigningTrust: TEST_TRUST }),
+    applyUpdate: ({ candidateId, consentToken, activeTasks: count }) => engine.applyUpdate({ root, candidateId, consentToken, activeTasks: count, now: isoNow(), updateSigningTrust: TEST_TRUST }),
     rollbackUpdate: ({ backupId, confirm }) => engine.rollbackUpdate({ root, backupId, confirm, now: isoNow() }),
     setChannel: ({ channel }) => engine.setChannel({ root, channel, now: isoNow() }),
     now: () => nowMs,

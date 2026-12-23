@@ -51,7 +51,12 @@ import {
   failureBudget, isSafeRelativePath, isSemver, makeCandidateId, summarizeAudit,
   validateInstallState, validateUpdateManifest,
 } from '../packages/shall-product/src/updatePolicy.js';
-import { UPDATE_SIGNATURE_FILENAME, UPDATE_SIGNATURE_MAX_BYTES } from '../packages/shall-product/src/updateSigning.js';
+import {
+  UPDATE_SIGNATURE_CODES, UPDATE_SIGNATURE_FILENAME, UPDATE_SIGNATURE_MAX_BYTES,
+} from '../packages/shall-product/src/updateSigning.js';
+import {
+  clearUpdateEngineSigningGateReceipt, createUpdateSigningGate, takeUpdateEngineSigningGate,
+} from '../apps/local-runtime/src/updateSigningGate.js';
 
 const CANDIDATE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,100}$/;
 const BACKUP_ID_RE = /^backup-[0-9a-f]{12}$/;
@@ -63,6 +68,87 @@ const CONSENT_SCHEMA = 'shall-update-consent';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const toIso = (value) => (value instanceof Date ? value.toISOString() : new Date(value).toISOString());
+
+// ---------------------------------------------------------------------------
+// SW-565 — CLI/direct engine signing gate (parity with the owner update routes)
+// ---------------------------------------------------------------------------
+//
+// Every candidate operation (check / preview / apply) verifies the same
+// detached Ed25519 envelope with the SAME gate module the owner routes use,
+// BEFORE the engine acquires a lock, writes an audit row, removes a consent or
+// stages anything. Trust is injected by the caller (`updateSigningTrust:
+// { trustedKeys, now? }`, the createApp contract) or, for the route path, is
+// the one-shot gate receipt left by that route's verify call. There is no
+// default key, no env variable and no unsigned mode: without trust the code is
+// `update_signing_unavailable`.
+
+function signingTrustConfig(updateSigningTrust, now) {
+  if (updateSigningTrust === null || typeof updateSigningTrust !== 'object') return updateSigningTrust;
+  const config = { ...updateSigningTrust };
+  if (typeof config.now !== 'function') {
+    config.now = () => {
+      try { return new Date(nowIso(now)); } catch { return new Date(NaN); }
+    };
+  }
+  return config;
+}
+
+function callSigningGate(kind, gate, { root, source, candidateId }) {
+  let verdict;
+  if (kind === 'check') verdict = gate.verifySource({ root, source });
+  else if (kind === 'preview') verdict = gate.verifyPreview({ root, candidateId });
+  else verdict = gate.verifyApply({ root, candidateId });
+  // The gate records a one-shot receipt for a successful verify. The engine's
+  // own verification must never leave a reusable receipt behind.
+  clearUpdateEngineSigningGateReceipt();
+  return verdict;
+}
+
+function beginSigningGate(kind, { root, source, candidateId, now, updateSigningTrust }) {
+  let gate;
+  if (updateSigningTrust !== undefined) gate = createUpdateSigningGate(signingTrustConfig(updateSigningTrust, now));
+  else gate = takeUpdateEngineSigningGate(kind);
+  if (!gate) {
+    return {
+      ok: false,
+      gate: null,
+      verdict: {
+        ok: false, status: 503, code: UPDATE_SIGNATURE_CODES.unavailable,
+        message: 'no trusted update signing key is configured; inject trusted update keys before updating',
+      },
+    };
+  }
+  const verdict = callSigningGate(kind, gate, { root, source, candidateId });
+  return { ok: verdict.ok, verdict, gate };
+}
+
+function signingRefusal(kind, verdict, extra = {}) {
+  const { ok: _ok, status: _status, code, message, ...rest } = verdict;
+  const integrity = rest.integrity === true;
+  if (kind === 'check') {
+    return {
+      ok: false, code, message, available: false, autoInstall: false,
+      ...(rest.candidates ? { candidates: rest.candidates } : {}),
+    };
+  }
+  if (kind === 'preview') {
+    return {
+      ok: false, code, message, candidateId: extra.candidateId ?? null, consent: null, autoInstall: false,
+      gates: [], blockers: [{ gate: 'candidate', code, message }],
+      ...(rest.candidates ? { candidates: rest.candidates } : {}),
+    };
+  }
+  // Apply mirrors the route mapper: an integrity refusal keeps the
+  // candidate_integrity_failed code and names the underlying cause.
+  return {
+    ok: false,
+    code: integrity ? 'candidate_integrity_failed' : code,
+    message,
+    ...(integrity ? { cause: code } : {}),
+    ...(extra.candidateId !== undefined ? { candidateId: extra.candidateId } : {}),
+    autoInstall: false,
+  };
+}
 
 class UpdateFailure extends Error {
   constructor(code, message, extra = undefined) {
@@ -855,11 +941,23 @@ function auditFields(install, extra = {}) {
  * sha256 and size, then stages a verified copy under
  * state/candidates/<channel>/<version>-<manifestDigest12>/.
  */
-export function checkForUpdate({ root, source, now } = {}) {
+export function checkForUpdate({ root, source, now, updateSigningTrust } = {}) {
+  const signing = beginSigningGate('check', { root, source, now, updateSigningTrust });
+  if (!signing.ok) return signingRefusal('check', signing.verdict);
   return workspace(root, now, ({ l, at, recovery }) => {
     const install = readInstall(l);
     const parsed = readSourceManifest(source);
     const { sourceReal, manifestBytes, manifestDigest, manifest } = parsed;
+    // Re-run the same gate inside the locked workspace before any write; the
+    // observed manifest digest must still be exactly the verified subject.
+    const gateCheck = callSigningGate('check', signing.gate, { root: l.root, source });
+    if (!gateCheck.ok) return signingRefusal('check', gateCheck);
+    if (gateCheck.manifestDigest !== manifestDigest) {
+      return signingRefusal('check', {
+        ok: false, code: UPDATE_SIGNATURE_CODES.manifestMismatch,
+        message: 'candidate manifest changed after signature verification',
+      });
+    }
     const candidateId = makeCandidateId(manifest.version, manifestDigest);
     if (manifest.channel !== install.channel) {
       recordAuditSafe(l, { at, action: 'check', outcome: 'rejected', code: 'channel_mismatch', candidateId, ...auditFields(install, { toVersion: manifest.version }) });
@@ -901,9 +999,15 @@ export const checkNow = checkForUpdate;
  * On success issues a one-time token bound to the install revision, candidate
  * manifest digest, backup id and expiry (default 15 minutes).
  */
-export function previewUpdate({ root, candidateId, activeTasks, now, reserveBytes } = {}) {
+export function previewUpdate({ root, candidateId, activeTasks, now, reserveBytes, updateSigningTrust } = {}) {
+  const signing = beginSigningGate('preview', { root, candidateId, now, updateSigningTrust });
+  if (!signing.ok) return signingRefusal('preview', signing.verdict, { candidateId });
   return workspace(root, now, ({ l, at, atMs, recovery }) => {
     const install = readInstall(l);
+    // Re-run the same gate inside the locked workspace before removing a
+    // consent or writing an audit row.
+    const gateCheck = callSigningGate('preview', signing.gate, { root: l.root, candidateId });
+    if (!gateCheck.ok) return signingRefusal('preview', gateCheck, { candidateId });
     rmSync(l.consent, { force: true });
     const id = resolveStagedCandidateId(l, install.channel, candidateId);
     let staged;
@@ -918,6 +1022,12 @@ export function previewUpdate({ root, candidateId, activeTasks, now, reserveByte
         };
       }
       throw error;
+    }
+    if (gateCheck.manifestDigest !== staged.manifestDigest) {
+      return signingRefusal('preview', {
+        ok: false, code: UPDATE_SIGNATURE_CODES.manifestMismatch,
+        message: 'staged candidate manifest changed after signature verification',
+      }, { candidateId: staged.candidateId });
     }
     const { manifest, manifestDigest } = staged;
     const compatibility = evaluateCompatibility({ manifest, currentVersion: install.version, dataSchemaVersion: install.dataSchemaVersion });
@@ -1011,9 +1121,15 @@ export function previewUpdate({ root, candidateId, activeTasks, now, reserveByte
 // Public API — apply (explicit consent + re-checked gates + backup/rollback)
 // ---------------------------------------------------------------------------
 
-export function applyUpdate({ root, candidateId, consentToken, activeTasks, now, reserveBytes, __faultAt, __simulateCrashAt } = {}) {
+export function applyUpdate({ root, candidateId, consentToken, activeTasks, now, reserveBytes, __faultAt, __simulateCrashAt, updateSigningTrust } = {}) {
+  const signing = beginSigningGate('apply', { root, candidateId, now, updateSigningTrust });
+  if (!signing.ok) return signingRefusal('apply', signing.verdict, { candidateId });
   return workspace(root, now, ({ l, at, atMs }) => {
     const install = readInstall(l);
+    // Re-run the same gate inside the locked workspace before removing a
+    // consent, writing an audit row, a backup or a journal.
+    const gateCheck = callSigningGate('apply', signing.gate, { root: l.root, candidateId });
+    if (!gateCheck.ok) return signingRefusal('apply', gateCheck, { candidateId });
     const audit = readAudit(l).entries;
     const block = (code, message, extra = {}) => {
       recordAuditSafe(l, { at, action: 'apply', outcome: 'blocked', code, candidateId: candidateId ?? null, ...auditFields(install, { toVersion: extra.toVersion ?? null }) });
@@ -1039,6 +1155,11 @@ export function applyUpdate({ root, candidateId, consentToken, activeTasks, now,
     if (!(Number.isFinite(Date.parse(pending.expiresAt)) && atMs < Date.parse(pending.expiresAt))) {
       return block('consent_expired', 'the consent token has expired; run preview again', { candidateId: id });
     }
+    // Final gate call at the consent boundary: the pending consent's staged
+    // candidate must still verify against the same injected trust before the
+    // single-use token is consumed.
+    const finalCheck = callSigningGate('apply', signing.gate, { root: l.root, candidateId: id });
+    if (!finalCheck.ok) return signingRefusal('apply', finalCheck, { candidateId: id });
     // Consume the token before any further check: consent is single-use.
     rmSync(l.consent, { force: true });
 
@@ -1317,13 +1438,16 @@ Usage:
   node scripts/shall-updates.mjs init --root <dir> --version <semver> [--channel stable|beta|development] [--data-schema <n>]
   node scripts/shall-updates.mjs status --root <dir>
   node scripts/shall-updates.mjs channel --root <dir> --channel <stable|beta|development>
-  node scripts/shall-updates.mjs check --root <dir> --source <candidate-dir>        (alias: check-now)
-  node scripts/shall-updates.mjs preview --root <dir> [--candidate <id>] --active-tasks <n>
-  node scripts/shall-updates.mjs apply --root <dir> --consent <token> [--candidate <id>] --active-tasks <n>
+  node scripts/shall-updates.mjs check --root <dir> --source <candidate-dir> [--trusted-keys <file>]   (alias: check-now)
+  node scripts/shall-updates.mjs preview --root <dir> [--candidate <id>] --active-tasks <n> [--trusted-keys <file>]
+  node scripts/shall-updates.mjs apply --root <dir> --consent <token> [--candidate <id>] --active-tasks <n> [--trusted-keys <file>]
   node scripts/shall-updates.mjs rollback --root <dir> [--backup <id>] --confirm
 
 Options:
   --now <iso>            override the clock (deterministic tests/ops)
+  --trusted-keys <file>  JSON trust registry for candidate commands:
+                         { "trustedKeys": [{ keyId, signerId, teamId, publicKey }] }
+                         (Ed25519 SPKI PEM; no default key, no env override, no unsigned mode)
   --json                 accepted for symmetry; output is always JSON
   --help                 this text
 
@@ -1344,9 +1468,15 @@ write-ahead journal, and rolls back automatically on failure. rollback --confirm
 restores a backed-up app while keeping live owner data; it refuses to cross a
 data-schema change. Automatic installation is not supported (autoInstall is
 always false). No command pulls git, runs npm, spawns a process or executes
-candidate content.`;
+candidate content.
 
-const FLAG_VALUES = new Set(['root', 'version', 'channel', 'data-schema', 'source', 'candidate', 'consent', 'active-tasks', 'now', 'reserve-bytes', 'backup']);
+Signing: check/preview/apply verify a detached Ed25519 manifest.sig.json
+envelope against the --trusted-keys registry (or the updateSigningTrust passed
+by an embedding caller) before any lock, audit, consent, staging or install
+write. Missing/invalid trust fails closed with update_signing_unavailable;
+there is no default key, no environment override and no unsigned mode.`;
+
+const FLAG_VALUES = new Set(['root', 'version', 'channel', 'data-schema', 'source', 'candidate', 'consent', 'active-tasks', 'now', 'reserve-bytes', 'backup', 'trusted-keys']);
 const FLAG_BOOLEANS = new Set(['confirm', 'json', 'help']);
 
 function camelCase(name) {
@@ -1386,7 +1516,26 @@ function parseCount(value) {
   return Number.NaN;
 }
 
-export function runCli(argv, io = { stdout: (line) => process.stdout.write(`${line}\n`), stderr: (line) => process.stderr.write(`${line}\n`) }) {
+function loadUpdateSigningTrustFile(file) {
+  const refused = (message) => ({ ok: false, code: UPDATE_SIGNATURE_CODES.unavailable, message });
+  if (typeof file !== 'string' || file.length === 0) return refused('--trusted-keys needs a readable JSON trust file');
+  try {
+    const stat = lstatSync(file);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 256 * 1024) {
+      return refused('trusted keys file must be a regular file no larger than 256 KiB');
+    }
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    const trustedKeys = Array.isArray(parsed) ? parsed : parsed?.trustedKeys;
+    if (!Array.isArray(trustedKeys) || trustedKeys.length === 0) {
+      return refused('trusted keys file must contain a non-empty trustedKeys array');
+    }
+    return { ok: true, updateSigningTrust: { trustedKeys } };
+  } catch (error) {
+    return refused(`trusted keys file could not be loaded: ${error?.message ?? 'invalid file'}`);
+  }
+}
+
+export function runCli(argv, io = { stdout: (line) => process.stdout.write(`${line}\n`), stderr: (line) => process.stderr.write(`${line}\n`) }, options = {}) {
   let parsed;
   try {
     parsed = parseArgs(argv);
@@ -1403,6 +1552,15 @@ export function runCli(argv, io = { stdout: (line) => process.stdout.write(`${li
   if (!command) {
     io.stdout(HELP_TEXT);
     return 2;
+  }
+  let updateSigningTrust = options && typeof options === 'object' ? options.updateSigningTrust : undefined;
+  if (['check', 'check-now', 'preview', 'apply'].includes(command) && flags.trustedKeys !== undefined) {
+    const loaded = loadUpdateSigningTrustFile(flags.trustedKeys);
+    if (!loaded.ok) {
+      io.stdout(JSON.stringify(loaded, null, 2));
+      return 1;
+    }
+    updateSigningTrust = loaded.updateSigningTrust;
   }
   const reserveBytes = flags.reserveBytes !== undefined ? Number(flags.reserveBytes) : undefined;
   let result;
@@ -1423,15 +1581,15 @@ export function runCli(argv, io = { stdout: (line) => process.stdout.write(`${li
         break;
       case 'check':
       case 'check-now':
-        result = checkForUpdate({ root: flags.root, source: flags.source, now: flags.now });
+        result = checkForUpdate({ root: flags.root, source: flags.source, now: flags.now, updateSigningTrust });
         break;
       case 'preview':
-        result = previewUpdate({ root: flags.root, candidateId: flags.candidate, activeTasks: parseCount(flags.activeTasks), now: flags.now, reserveBytes });
+        result = previewUpdate({ root: flags.root, candidateId: flags.candidate, activeTasks: parseCount(flags.activeTasks), now: flags.now, reserveBytes, updateSigningTrust });
         break;
       case 'apply':
         result = applyUpdate({
           root: flags.root, candidateId: flags.candidate, consentToken: flags.consent,
-          activeTasks: parseCount(flags.activeTasks), now: flags.now, reserveBytes,
+          activeTasks: parseCount(flags.activeTasks), now: flags.now, reserveBytes, updateSigningTrust,
         });
         break;
       case 'rollback':

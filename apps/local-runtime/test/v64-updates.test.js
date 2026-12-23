@@ -18,8 +18,9 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import * as updates from '../../../scripts/shall-updates.mjs';
+import * as engineModule from '../../../scripts/shall-updates.mjs';
 import * as policy from '../../../packages/shall-product/src/updatePolicy.js';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
 
 const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const SCRIPT = join(ROOT, 'scripts', 'shall-updates.mjs');
@@ -28,6 +29,24 @@ const T0_MS = Date.parse(T0);
 const iso = (ms) => new Date(ms).toISOString();
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const shaFile = (path) => sha(readFileSync(path));
+
+// SW-565: the direct engine path is signature-gated like the owner routes.
+// This file's fixtures share one synthetic per-process Ed25519 key and bind it
+// through the documented `updateSigningTrust` parameter on every candidate
+// operation. The same trust is supplied to CLI spawns as a JSON trust file.
+const TEST_SIGNING = createUpdateSigningTestKit({
+  keyId: 'w565-v64-updates-key', signerId: 'w565-v64-updates-publisher', teamId: 'TEAM-W565-V64-UPDATES',
+});
+const TEST_TRUST = TEST_SIGNING.updateSigningTrust;
+const withTestSigningTrust = (options = {}) => (
+  options.updateSigningTrust === undefined ? { ...options, updateSigningTrust: TEST_TRUST } : options
+);
+const updates = {
+  ...engineModule,
+  checkForUpdate: (options = {}) => engineModule.checkForUpdate(withTestSigningTrust(options)),
+  previewUpdate: (options = {}) => engineModule.previewUpdate(withTestSigningTrust(options)),
+  applyUpdate: (options = {}) => engineModule.applyUpdate(withTestSigningTrust(options)),
+};
 
 let candidateCounter = 0;
 
@@ -80,6 +99,7 @@ function makeCandidate(box, options = {}) {
   };
   const patched = options.manifestPatch ? options.manifestPatch(manifest) : manifest;
   writeFileSync(join(dir, 'manifest.json'), options.rawManifest ?? JSON.stringify(patched, null, 2));
+  if (options.rawManifest === undefined) TEST_SIGNING.signCandidate(dir, { now: T0_MS });
   return { dir, manifest: patched, artifacts, version };
 }
 
@@ -910,16 +930,22 @@ test('rollback after a data-schema-changing update is refused; the newer app and
 // ---------------------------------------------------------------------------
 
 function runCli(args) {
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+  const fullArgs = cliTrustFile === null ? args : [...args, '--trusted-keys', cliTrustFile];
+  const result = spawnSync(process.execPath, [SCRIPT, ...fullArgs], { encoding: 'utf8' });
   let json = null;
   try { json = JSON.parse(result.stdout); } catch { /* --help prints text */ }
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, json };
 }
 
+let cliTrustFile = null;
+
 test('CLI: JSON output, exit codes and explicit --confirm/--consent flow work in a temp root', (t) => {
   const ws = newBox(t);
   const root = join(ws, 'install');
   const candidate = makeCandidate(ws, { version: '1.1.0' });
+  cliTrustFile = join(ws, 'trusted-keys.json');
+  writeFileSync(cliTrustFile, JSON.stringify({ trustedKeys: TEST_SIGNING.trustedKeys }, null, 2));
+  t.after(() => { cliTrustFile = null; });
 
   const help = runCli(['--help']);
   assert.equal(help.status, 0);
@@ -990,7 +1016,11 @@ test('workflow source imports only local/Node stdlib modules and contains no net
   const importsOf = (code) => [...code.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((match) => match[1]).sort();
   // SW-484: the staging code also carries the pure detached-signature module
   // (no FS/network; the pure module's only import is node:crypto).
-  assert.deepEqual(importsOf(scriptCode), ['../packages/shall-product/src/updatePolicy.js', '../packages/shall-product/src/updateSigning.js', 'node:crypto', 'node:fs', 'node:path', 'node:url'].sort());
+  assert.deepEqual(importsOf(scriptCode), [
+    '../apps/local-runtime/src/updateSigningGate.js',
+    '../packages/shall-product/src/updatePolicy.js', '../packages/shall-product/src/updateSigning.js',
+    'node:crypto', 'node:fs', 'node:path', 'node:url',
+  ].sort());
   assert.deepEqual(importsOf(policyCode), ['node:crypto', 'node:path'].sort());
 
   for (const [label, code] of [['script', scriptCode], ['policy', policyCode]]) {
