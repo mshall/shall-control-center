@@ -139,7 +139,7 @@ import { authorizeProjectHealthGate, registerV7ProjectHealthRoute } from './v7Pr
 import { authorizeProjectGraphGate, registerV7ProjectGraphRoute } from './v7ProjectGraphWiring.js'; // V7.1 P1-08 SW-531 graph read
 import { registerV7PluginHealthRoute } from './v7PluginHealthWiring.js'; // V7.1 P1-06 SW-521 plugin health
 import { registerV7QualificationEvidenceRoute } from './v7QualificationWiring.js'; // V10 QA-01 SW-357-F2 read-only evidence status
-import { registerV7RestoreRoutes } from './v7RestoreWiring.js'; // V10 R02 SW-575 owner-only isolated restore readiness/preview/apply
+import { registerV7RestoreRoutes } from './v7RestoreWiring.js'; import { registerV7WorkspaceTreeRoutes } from './v7WorkspaceTreeWiring.js'; // V10 R02 SW-575 restore; V7-A1-06 workspace tree routes + /v3 modules
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -1359,7 +1359,7 @@ export function createApp({
   ]);
   const authPublicPaths = new Set([
     '/', '/classic', '/v3', '/app', '/game', '/manifest.webmanifest', '/sw.js',
-    '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/sidebarModel.js', '/v3/settingsRegistry.js',
+    '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/sidebarModel.js', '/v3/workspaceTree.js', '/v3/workspaceTreeUi.js', '/v3/settingsRegistry.js',
     '/v3/shortcuts.js', '/v3/pluginDiscover.js', '/v3/updateCenter.js', '/v3/logoMotion.js',
     '/game/icon.svg', '/game/icon-192.png', '/game/icon-512.png',
     ...branding.assets.keys(), ...gameReference.files.keys(),
@@ -2178,7 +2178,7 @@ export function createApp({
     // (account/workspace/project/agent/task). It must not fall through to the
     // instance-owner-only default deny, or authorized non-owner members could
     // never stop their own task or workspace.
-    if (path === '/api/v1/emergency' || path.startsWith('/api/v1/emergency/')) return null;
+    if (path === '/api/v1/emergency' || path.startsWith('/api/v1/emergency/')) return null; if (path === '/api/v1/workspace-tree' || path.startsWith('/api/v1/workspace-tree/')) { if (authIsInstanceOwner(ctx)) return null; return authGateDeny(c, 403, 'authz/route-not-wired', 'workspace tree is restricted to the instance owner'); } // emergency; workspace-tree: owner-only, and the store still authorizes every read/write (foreign scope 404)
 
     // ---- V7 D3 mobile remote control (owner-managed desktop API) -------------
     // Every route here is strictly instance-owner-only: pairing issuance,
@@ -6904,7 +6904,7 @@ export function createApp({
     security: v7BackupSecurity,
     safeSnapshot: v7BackupSafeSnapshot,
   });
-  registerV7RestoreRoutes(app, { db, liveDataDir: runtimeDataDir, databasePath: databasePath === ':memory:' ? null : databasePath, now: v7NowFn, isOwner: authIsInstanceOwner });
+  registerV7RestoreRoutes(app, { db, liveDataDir: runtimeDataDir, databasePath: databasePath === ':memory:' ? null : databasePath, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7WorkspaceTreeRoutes(app, { db, ownerUserId: bootstrap.owner.id, now: v7NowFn });
 
   // V7 D1 Mission Control + morning report and V7 C1 Night Shift controller
   // over the canonical store. Read-mostly owner-scoped service; Night Shift
