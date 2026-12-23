@@ -8,7 +8,17 @@
   "worktree": ".worktrees/worker-487-help-new-ui-audit",
   "timeline": {
     "treeId": "tree-5b69afa374319480",
-    "tasks": ["SW-487", "H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08"]
+    "tasks": [
+      "SW-487",
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06",
+      "H07",
+      "H08"
+    ]
   },
   "baseCommit": "3dd1b201b4e85ed1c5ed2acfe805c7ecbdf0d126",
   "asOf": "2026-12-23",
@@ -34,12 +44,13 @@
       "docs/help/shall-help.v1.json",
       "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
       "any existing test or evidence file"
-    ]
+    ],
+    "refreshedBy": "SW-494 / H08 (w494-help-inventory-refresh) updated inventory counts/pins at 45713ed2 (w478 merged); w487 findings and help review status unchanged."
   },
   "pinnedInputs": {
-    "v3ClientSha256": "7208fa9a279923b6d4d1df903b48bdcc4f1ed0c9ebdfe1c7a1c3d7f25b8b5f99",
+    "v3ClientSha256": "394c596939a1ae00c516dddc2cf356363eed21fb5d7d6dc6a325119c45787244",
     "helpSourceSha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
-    "committedInventorySha256": "a3aabc43455bc84f2a7e8c0e1459aeed0d5aa64ac537d68bbe1e34cee071d6bb",
+    "committedInventorySha256": "28d8e033443a0dc255cd0c6eb78bbd954b78127dfd37800d303b9138feaa1452",
     "helpSourceVersion": "1.3.0",
     "helpSourceUpdatedAt": "2026-12-23",
     "helpSourceReviewed": false,
@@ -85,7 +96,9 @@
         "hookKind": "data-help-id",
         "hookVia": "self",
         "contextualQuestionMarkTrigger": false,
-        "ariaDescribedBy": ["v3-v7-release-note"]
+        "ariaDescribedBy": [
+          "v3-v7-release-note"
+        ]
       },
       {
         "ui": "Context Quality (w457)",
@@ -99,21 +112,69 @@
         "hookKind": "data-help-id",
         "hookVia": "self",
         "contextualQuestionMarkTrigger": false,
-        "ariaDescribedBy": ["v3-v7-context-quality-note"]
+        "ariaDescribedBy": [
+          "v3-v7-context-quality-note"
+        ]
       }
     ],
     "loadedStateDisclosuresWithoutHook": {
-      "note": "Rendered only after an explicit owner read; not part of the 928-control unloaded inventory snapshot and not matched by any hook selector.",
-      "releaseProvenance": ["data-v7release-findings", "data-v7release-limitations"],
-      "contextQuality": ["data-v7cq-items", "data-v7cq-route-detail", "data-v7cq-provenance-notes", "data-v7cq-provenance-entries"]
+      "note": "Rendered only after an explicit owner read; not part of the 931-control unloaded inventory snapshot and not matched by any hook selector. Project Health report/unknowns/provenance/limitations content likewise only renders after an explicit owner click and is covered by the w478 UI test, not this inventory.",
+      "releaseProvenance": [
+        "data-v7release-findings",
+        "data-v7release-limitations"
+      ],
+      "contextQuality": [
+        "data-v7cq-items",
+        "data-v7cq-route-detail",
+        "data-v7cq-provenance-notes",
+        "data-v7cq-provenance-entries"
+      ]
     },
     "staticRegistryCounts": {
       "originalHookSpecs": 18,
-      "expandedHookSpecs": 260,
-      "uniqueExpandedSelectors": 260,
+      "expandedHookSpecs": 261,
+      "uniqueExpandedSelectors": 261,
       "expandedTriggerSpecs": 58,
       "expandedDistinctHelpIds": 117,
       "originalDistinctHelpIds": 15
+    },
+    "projectHealthUi": {
+      "mergedBy": "w478 (commit 3ebfdab1, merge a644c450)",
+      "addedAfterThisAudit": true,
+      "hookSpec": {
+        "selector": "[data-v7ph-refresh]",
+        "helpId": "diagnostics.check",
+        "trigger": false
+      },
+      "controls": [
+        {
+          "surfaceId": "settings:v7-controls",
+          "label": "Project",
+          "action": "data-v7ph-project",
+          "helpId": null,
+          "helpHookKind": null,
+          "helpHookVia": null,
+          "role": "combobox",
+          "tag": "select",
+          "ariaDescribedBy": [
+            "v3-v7-project-health-note"
+          ]
+        },
+        {
+          "surfaceId": "settings:v7-controls",
+          "label": "Check Project Health",
+          "action": "data-v7ph-refresh",
+          "helpId": "diagnostics.check",
+          "helpHookKind": "data-help-id",
+          "helpHookVia": "self",
+          "role": "button",
+          "tag": "button",
+          "ariaDescribedBy": [
+            "v3-v7-project-health-note"
+          ]
+        }
+      ],
+      "note": "Project Health adds 2 rendered controls in settings:v7-controls: the Check Project Health button is self-hooked to diagnostics.check; the Project <select> is unhooked (aria-describedby -> v3-v7-project-health-note, a read-only note, not help). Live run 931/893/38 (95.92%, RED)."
     }
   },
   "contextualAnchor": {
@@ -164,24 +225,168 @@
   "inventory": {
     "committedEvidence": {
       "file": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
-      "worker": "w388-stop-help",
-      "task": "SW-388 / H04 / H08",
-      "baseCommit": "13b44d552024e12b38dbaf87f6a74dca6289a05d",
-      "startedAt": "2026-12-23T02:34:41.237Z",
-      "finishedAt": "2026-12-23T02:35:36.426Z",
+      "worker": "w494-help-inventory-refresh",
+      "task": "SW-494 / H08 (refresh of SW-388 H04/H08 inventory)",
+      "baseCommit": "45713ed2",
+      "startedAt": "2026-12-23T06:39:04.687Z",
+      "finishedAt": "2026-12-23T06:39:53.347Z",
       "surfacesEnumerated": 74,
-      "totalControls": 925,
-      "withHelpHook": 888,
-      "missingHelpHooks": 37,
-      "helpHookCoveragePercent": 96,
+      "totalControls": 931,
+      "withHelpHook": 893,
+      "missingHelpHooks": 38,
+      "helpHookCoveragePercent": 95.92,
       "surfacesWithControls": 73,
       "surfacesWithAnyHelpHook": 69,
-      "questionMarkTriggerCount": 97,
-      "dataHelpIdElementsInFinalDom": 380,
+      "questionMarkTriggerCount": 98,
+      "dataHelpIdElementsInFinalDom": 384,
       "status": "RED",
-      "containsNewUiControls": false
+      "containsNewUiControls": true,
+      "containsProjectHealthControls": true
     },
     "currentLiveRerun": {
+      "runner": "apps/local-runtime/test/v10-h08-help-ui-inventory.test.js (opt-in live Chromium inventory, current refresh)",
+      "env": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
+      "result": "tests 2, pass 2, fail 0",
+      "startedAt": "2026-12-23T06:39:04.687Z",
+      "finishedAt": "2026-12-23T06:39:53.347Z",
+      "browser": "Headless Chromium 161.0.8219.4 (1440x900, light)",
+      "runtime": "temp SQLite file + temp dataDir + loopback test IdP + synthetic fixture; real Google never contacted",
+      "surfacesEnumerated": 74,
+      "surfacesWithControls": 73,
+      "surfacesWithAnyHelpHook": 69,
+      "totalControls": 931,
+      "withHelpHook": 893,
+      "missingHelpHooks": 38,
+      "helpHookCoveragePercent": 95.92,
+      "helpHookKinds": {
+        "dataHelpId": 893,
+        "ariaDescribedByToHelp": 0
+      },
+      "questionMarkTriggerCount": 98,
+      "dataHelpIdElementsInFinalDom": 384,
+      "ariaDescribedByControls": 9,
+      "ariaDescribedByHelpControls": 0,
+      "consequential": 155,
+      "disabled": 19,
+      "status": "RED",
+      "ok": false,
+      "missingBySurface": {
+        "sidebar": 2,
+        "shell:header": 3,
+        "settings:nav": 4,
+        "settings:account": 1,
+        "settings:experience-mode": 3,
+        "settings:appearance": 10,
+        "settings:themes": 9,
+        "settings:v7-controls": 1,
+        "settings:canonical-index": 3,
+        "settings:canonical-registry": 1,
+        "dialog:account-menu": 1
+      },
+      "missingHelpHookSurfaceIds": [
+        "sidebar",
+        "shell:header",
+        "settings:nav",
+        "settings:account",
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:v7-controls",
+        "settings:canonical-index",
+        "settings:canonical-registry",
+        "dialog:account-menu"
+      ],
+      "newUiControlsCounted": [
+        {
+          "surfaceId": "settings:build",
+          "label": "Open Release Provenance (owner only)",
+          "action": "data-v7release-open=1",
+          "helpId": "diagnostics.check",
+          "helpHookKind": "data-help-id",
+          "helpHookVia": "self"
+        },
+        {
+          "surfaceId": "settings:v7-controls",
+          "label": "Check release provenance",
+          "action": "data-v7release-refresh",
+          "helpId": "diagnostics.check",
+          "helpHookKind": "data-help-id",
+          "helpHookVia": "self"
+        },
+        {
+          "surfaceId": "settings:v7-controls",
+          "label": "Check Context Quality",
+          "action": "data-v7cq-refresh",
+          "helpId": "diagnostics.check",
+          "helpHookKind": "data-help-id",
+          "helpHookVia": "self"
+        }
+      ],
+      "projectHealthControlsCounted": [
+        {
+          "surfaceId": "settings:v7-controls",
+          "label": "Project",
+          "action": "data-v7ph-project",
+          "helpId": null,
+          "helpHookKind": null,
+          "helpHookVia": null,
+          "role": "combobox",
+          "tag": "select",
+          "ariaDescribedBy": [
+            "v3-v7-project-health-note"
+          ]
+        },
+        {
+          "surfaceId": "settings:v7-controls",
+          "label": "Check Project Health",
+          "action": "data-v7ph-refresh",
+          "helpId": "diagnostics.check",
+          "helpHookKind": "data-help-id",
+          "helpHookVia": "self",
+          "role": "button",
+          "tag": "button",
+          "ariaDescribedBy": [
+            "v3-v7-project-health-note"
+          ]
+        }
+      ],
+      "negativeControl": {
+        "description": "live negative control: clone one real currently-unhooked record and add a synthetic data-help-id (count must rise by exactly one); then hook all",
+        "baseline": {
+          "total": 931,
+          "withHelpHook": 893,
+          "missingHelpHooks": 38,
+          "status": "RED"
+        },
+        "oneSyntheticHook": {
+          "total": 931,
+          "withHelpHook": 894,
+          "missingHelpHooks": 37,
+          "status": "RED"
+        },
+        "allSyntheticHooks": {
+          "total": 931,
+          "withHelpHook": 931,
+          "missingHelpHooks": 0,
+          "status": "GREEN"
+        },
+        "baselineRedToGreenOnAuthorityChange": true
+      }
+    },
+    "deltaCommittedToCurrent": {
+      "totalControls": 3,
+      "withHelpHook": 2,
+      "missingHelpHooks": 1,
+      "explanation": "From the w487 rerun at 3dd1b201 (928/891/37) to the SW-494 refresh at 45713ed2 (931/893/38): the 2 w478 Project Health controls (+1 hooked button, +1 unhooked select) plus the documented ±1 fixture plugin-health variance (one extra hooked plugin-health row and its ? trigger) give +3 total / +2 hooked / +1 missing. The 38 missing are the prior 37 plus the Project Health Project <select> only."
+    },
+    "freshness": {
+      "committedIsStale": false,
+      "refreshedAt": "2026-12-23T06:39:53.347Z",
+      "refreshedBaseCommit": "45713ed2",
+      "reason": "SW-494 re-ran the same unmodified opt-in live inventory at 45713ed2 (after w439/w457/w478) and committed the 931/893/38 (95.92%, RED) snapshot. The file now contains data-v7release-open, data-v7release-refresh, data-v7cq-refresh and data-v7ph-project / data-v7ph-refresh; the stale 925..926 / 888..889 test pins were updated to the refreshed ranges.",
+      "stalePinsUpdated": true
+    },
+    "priorLiveRerunAt487Base": {
       "runner": "apps/local-runtime/test/v10-h08-help-ui-inventory.test.js (opt-in live Chromium inventory, unmodified)",
       "env": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=/tmp/w487-inventory-current.json node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
       "result": "tests 2, pass 2, fail 0",
@@ -196,7 +401,10 @@
       "withHelpHook": 891,
       "missingHelpHooks": 37,
       "helpHookCoveragePercent": 96.01,
-      "helpHookKinds": { "dataHelpId": 891, "ariaDescribedByToHelp": 0 },
+      "helpHookKinds": {
+        "dataHelpId": 891,
+        "ariaDescribedByToHelp": 0
+      },
       "questionMarkTriggerCount": 97,
       "dataHelpIdElementsInFinalDom": 383,
       "ariaDescribedByControls": 7,
@@ -218,32 +426,66 @@
         "dialog:account-menu": 1
       },
       "missingHelpHookSurfaceIds": [
-        "sidebar", "shell:header", "settings:nav", "settings:account",
-        "settings:experience-mode", "settings:appearance", "settings:themes",
-        "settings:canonical-index", "settings:canonical-registry", "dialog:account-menu"
+        "sidebar",
+        "shell:header",
+        "settings:nav",
+        "settings:account",
+        "settings:experience-mode",
+        "settings:appearance",
+        "settings:themes",
+        "settings:canonical-index",
+        "settings:canonical-registry",
+        "dialog:account-menu"
       ],
       "newUiControlsCounted": [
-        { "surfaceId": "settings:build", "label": "Open Release Provenance (owner only)", "action": "data-v7release-open=1", "helpId": "diagnostics.check", "helpHookKind": "data-help-id", "helpHookVia": "self" },
-        { "surfaceId": "settings:v7-controls", "label": "Check release provenance", "action": "data-v7release-refresh", "helpId": "diagnostics.check", "helpHookKind": "data-help-id", "helpHookVia": "self" },
-        { "surfaceId": "settings:v7-controls", "label": "Check Context Quality", "action": "data-v7cq-refresh", "helpId": "diagnostics.check", "helpHookKind": "data-help-id", "helpHookVia": "self" }
+        {
+          "surfaceId": "settings:build",
+          "label": "Open Release Provenance (owner only)",
+          "action": "data-v7release-open=1",
+          "helpId": "diagnostics.check",
+          "helpHookKind": "data-help-id",
+          "helpHookVia": "self"
+        },
+        {
+          "surfaceId": "settings:v7-controls",
+          "label": "Check release provenance",
+          "action": "data-v7release-refresh",
+          "helpId": "diagnostics.check",
+          "helpHookKind": "data-help-id",
+          "helpHookVia": "self"
+        },
+        {
+          "surfaceId": "settings:v7-controls",
+          "label": "Check Context Quality",
+          "action": "data-v7cq-refresh",
+          "helpId": "diagnostics.check",
+          "helpHookKind": "data-help-id",
+          "helpHookVia": "self"
+        }
       ],
       "negativeControl": {
-        "baseline": { "total": 928, "withHelpHook": 891, "missingHelpHooks": 37, "status": "RED" },
-        "oneSyntheticHook": { "total": 928, "withHelpHook": 892, "missingHelpHooks": 36, "status": "RED" },
-        "allSyntheticHooks": { "total": 928, "withHelpHook": 928, "missingHelpHooks": 0, "status": "GREEN" }
-      }
+        "baseline": {
+          "total": 928,
+          "withHelpHook": 891,
+          "missingHelpHooks": 37,
+          "status": "RED"
+        },
+        "oneSyntheticHook": {
+          "total": 928,
+          "withHelpHook": 892,
+          "missingHelpHooks": 36,
+          "status": "RED"
+        },
+        "allSyntheticHooks": {
+          "total": 928,
+          "withHelpHook": 928,
+          "missingHelpHooks": 0,
+          "status": "GREEN"
+        }
+      },
+      "note": "Original w487 rerun snapshot at 3dd1b201 (before w478 merged): 928/891/37, 96.01%, 97 ? triggers. Superseded by the SW-494 refresh."
     },
-    "deltaCommittedToCurrent": {
-      "totalControls": 3,
-      "withHelpHook": 3,
-      "missingHelpHooks": 0,
-      "explanation": "Exactly the 3 new UI controls (Release Provenance open, Release Provenance check, Context Quality check) are added; all 3 carry data-help-id=diagnostics.check. The 37 missing controls are unchanged."
-    },
-    "freshness": {
-      "committedIsStale": true,
-      "reason": "The committed 925/888/37 inventory has baseCommit 13b44d5 (w388) and zero items for data-v7release-open / data-v7release-refresh / data-v7cq-refresh; the w439 merge dd407526 and w457 merge 3dc3f85c came after it. A fresh live Chromium rerun at the audit base 3dd1b201 records 928/891/37.",
-      "existingTestStillPinsStaleCommittedEvidence": "apps/local-runtime/test/v10-help-hooks-remaining.test.js pins committed inventory 925..926 / 888..889 and still passes because the committed file was not modified by this audit (scope is new files only)."
-    }
+    "priorNote": "Historical w388 snapshot 925/888/37 at base 13b44d5 (removed from the committed inventory by the SW-494 refresh)."
   },
   "helpSourceInventory": {
     "screens": 27,
@@ -271,13 +513,31 @@
     "benchmarkReviewed": false,
     "coverageOk": false,
     "coverageFailures": 18,
-    "coverageByCode": { "missing-critical-verification": 18 },
+    "coverageByCode": {
+      "missing-critical-verification": 18
+    },
     "coverageSummary": {
-      "articles": { "total": 23, "critical": 18, "fullyLocalized": 23 },
-      "screens": { "total": 27, "mapped": 27, "missing": 0 },
-      "actions": { "total": 80, "mapped": 80, "missing": 0 },
-      "errorCodes": { "total": 60 },
-      "flags": { "total": 20 }
+      "articles": {
+        "total": 23,
+        "critical": 18,
+        "fullyLocalized": 23
+      },
+      "screens": {
+        "total": 27,
+        "mapped": 27,
+        "missing": 0
+      },
+      "actions": {
+        "total": 80,
+        "mapped": 80,
+        "missing": 0
+      },
+      "errorCodes": {
+        "total": 60
+      },
+      "flags": {
+        "total": 20
+      }
     },
     "releaseReady": false,
     "selfReviewedByThisAudit": false,
@@ -296,14 +556,28 @@
       "v7cq": false,
       "v7release": false
     },
-    "searchProvenance": { "locale": "en", "total": 0 },
-    "searchContextQuality": { "locale": "en", "total": 7, "note": "term matches only; no section documents Context Quality (the phrase itself is absent from the source)" },
+    "searchProvenance": {
+      "locale": "en",
+      "total": 0
+    },
+    "searchContextQuality": {
+      "locale": "en",
+      "total": 7,
+      "note": "term matches only; no section documents Context Quality (the phrase itself is absent from the source)"
+    },
     "genericAnchorOnly": true,
     "diagnosticsSectionMentionsNewUi": false,
     "diagnosticsSectionText": "For permissions, Full Admin failures name permission/grant-required, permission/grant-inactive or permission/grant-revoked-in-flight — re-grant only the scope you need. Workspace deletes name workspace/default-protected, workspace/confirmation-required or workspace/invalid-move-target. Emergency stops that are not yet confirmed report emergency/stop-not-confirmed. Model choices report model/not-found or model/unsupported. Use Settings Diagnose Shall and runtime diagnostics for read-only checks, and keep evidence of what you saw.",
     "dedicatedContextualEntriesForNewUi": 0,
     "contextualQuestionMarkTriggersForNewUi": 0,
-    "articleSectionsDocumentingReleaseProvenanceOrContextQuality": 0
+    "articleSectionsDocumentingReleaseProvenanceOrContextQuality": 0,
+    "projectHealthNotDocumented": {
+      "observedAt": "2026-12-23",
+      "helpSourceMentionsProjectHealth": false,
+      "dedicatedContextualEntry": false,
+      "hookedTo": "diagnostics.check",
+      "note": "Observation recorded by the SW-494 refresh (not a new SW-487 finding and not a review): the w478 Project Health UI is also absent from the help source; both its Check button and the select reference only the generic diagnostics.check / read-only note."
+    }
   },
   "a11y": {
     "newControlsHaveReadableLabels": true,
@@ -361,12 +635,14 @@
     {
       "id": "SW-487-F3",
       "severity": "Low",
-      "status": "OPEN",
+      "status": "RESOLVED_BY_SW-494_REFRESH",
       "area": "evidence freshness / inventory counts",
-      "title": "Committed H08 rendered inventory (925/888/37 at base 13b44d5 / w388) predates the two new UIs; a fresh live Chromium rerun at this base records 928/891/37 (96.01%, RED)",
+      "title": "RESOLVED by SW-494: committed H08 inventory refreshed at 45713ed2 — 931/893/38 (95.92%, RED); the w487 rerun at 3dd1b201 recorded 928/891/37",
       "detail": "The committed inventory has 0 items with data-v7release-open, data-v7release-refresh or data-v7cq-refresh. Fresh live rerun at 3dd1b201 adds exactly those 3 controls: all 3 have data-help-id=diagnostics.check (helpHookVia self, helpHookKind data-help-id), no '?' trigger. Missing stays 37. A stale test (v10-help-hooks-remaining.test.js) still pins the old committed counts 925..926 / 888..889; it passes only because the committed evidence file was not updated (this audit is new-files-only). Loaded-state disclosures (release findings / limitations; CQ items / route detail / provenance notes / entries) are not part of the 928 snapshot and are not hooked.",
       "impact": "The recorded H08 denominator under-reports the new controls by 3; coverage docs that quote 925/888/37 are stale.",
-      "fixDirection": "An owner of the existing inventory evidence should re-run and commit the 928/891/37 evidence and update the stale pinned assertions; no source change is needed for the 3 hooks themselves."
+      "fixDirection": "An owner of the existing inventory evidence should re-run and commit the 928/891/37 evidence and update the stale pinned assertions; no source change is needed for the 3 hooks themselves.",
+      "previousStatus": "OPEN",
+      "resolution": "SW-494 re-ran the unmodified opt-in Chromium inventory at 45713ed2 (w478 merged), wrote reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json with timestamp/commit/branch/task metadata, and updated the stale pins in v10-help-hooks-remaining.test.js, v10-help-hooks-expansion.test.js and v10-h05-accessibility-audit.test.js. New snapshot: 931/893/38, 95.92%, RED, 98 ? triggers; the added w478 Project Health button is hooked to diagnostics.check, its Project <select> is honestly unhooked (38 missing). Fixed by refresh, not by a source change."
     },
     {
       "id": "SW-487-O1",
@@ -390,19 +666,51 @@
       "file": "apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js",
       "kind": "always-on static + Node VM (no browser, no network)",
       "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js",
-      "result": { "tests": 6, "pass": 6, "fail": 0, "skipped": 0, "exit": 0 }
+      "result": {
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exit": 0
+      }
     },
     "focusedExistingHelpAndNewUiSuite": {
       "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-help-ui-wire.test.js apps/local-runtime/test/v10-help-hooks-expansion.test.js apps/local-runtime/test/v10-help-hooks-remaining.test.js apps/local-runtime/test/v10-h08-help-ui-inventory.test.js apps/local-runtime/test/v10-h08-help-coverage-ci.test.js apps/local-runtime/test/v10-stop-control-help-hooks.test.js apps/local-runtime/test/v10-h03-help-reaudit.test.js apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js apps/local-runtime/test/v10-help-a11y-residual.test.js apps/local-runtime/test/v10-h05-accessibility-audit.test.js apps/local-runtime/test/v10-p010-release-provenance-ui.test.js apps/local-runtime/test/v10-p108-context-quality-ui.test.js apps/local-runtime/test/v10-p010-release-provenance-ui-validation.test.js apps/local-runtime/test/v10-p108-context-quality-ui-validation.test.js",
-      "result": { "tests": 75, "pass": 64, "fail": 0, "skipped": 11, "exit": 0 }
+      "result": {
+        "tests": 75,
+        "pass": 64,
+        "fail": 0,
+        "skipped": 11,
+        "exit": 0
+      }
     },
     "combinedFocusedSuiteIncludingAuditTest": {
       "files": 15,
-      "result": { "tests": 81, "pass": 70, "fail": 0, "skipped": 11, "exit": 0 }
+      "result": {
+        "tests": 81,
+        "pass": 70,
+        "fail": 0,
+        "skipped": 11,
+        "exit": 0
+      }
     },
     "liveInventoryRerun": {
-      "result": { "tests": 2, "pass": 2, "fail": 0, "exit": 0 },
-      "counts": { "totalControls": 928, "withHelpHook": 891, "missingHelpHooks": 37, "helpHookCoveragePercent": 96.01, "status": "RED" }
+      "result": {
+        "tests": 2,
+        "pass": 2,
+        "fail": 0,
+        "exit": 0
+      },
+      "counts": {
+        "totalControls": 931,
+        "withHelpHook": 893,
+        "missingHelpHooks": 38,
+        "helpHookCoveragePercent": 95.92,
+        "status": "RED"
+      },
+      "startedAt": "2026-12-23T06:39:04.687Z",
+      "finishedAt": "2026-12-23T06:39:53.347Z",
+      "evidenceFile": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json"
     }
   },
   "helpCoverageGate": {
@@ -419,11 +727,22 @@
   },
   "limits": [
     "Read-only independent audit; no product source, help source or existing evidence/test was edited. This audit does not review or certify critical help content.",
-    "The fresh live inventory is the existing opt-in v10-h08-help-ui-inventory test run unmodified with its evidence redirected to /tmp; it never clicks the Release Provenance / Context Quality read buttons, so loaded-state <details> disclosures are not in the 928 denominator.",
+    "The fresh live inventory is the existing opt-in v10-h08-help-ui-inventory test run unmodified with its evidence redirected to /tmp; it never clicks the Release Provenance / Context Quality read buttons, so loaded-state <details> disclosures are not in the 931 denominator (the original w487 rerun recorded 928; SW-494 refreshed the committed evidence to 931 after w478).",
     "No new live Chromium a11y pass was run by this audit; existing w439/w469 live measurements are cited, not re-measured. Headless Chromium only, no screen reader, no physical device, no WCAG certification.",
     "The article-coverage gap is derived from the help source JSON and local searchHelp/buildHelpIndex; it is not a review of copy accuracy.",
     "H07 benchmark, H02 walkthrough and H03 content accuracy were not re-run.",
-    "Inventory count variance risk inherits the fixture's plugin-health state (the committed docs note ±1 runs); this rerun produced 928/891/37 and pinned no future run to it.",
-    "Timeline task IDs reported: task SW-487 / H01-H08; tree tree-5b69afa374319480 (from the session context; the assignment message named SW-487/H01-H08)."
-  ]
+    "Inventory count variance risk inherits the fixture's plugin-health state (the committed docs note ±1 runs); the w487 rerun at 3dd1b201 produced 928/891/37; the SW-494 refresh at 45713ed2 produced 931/893/38 (95.92%) because w478 adds 2 Project Health controls and the fixture plugin-health row varies by ±1. The refreshed committed evidence is pinned in the tests as a snapshot; no future run is forced to reproduce it.",
+    "Timeline task IDs reported: task SW-487 / H01-H08; tree tree-5b69afa374319480 (from the session context; the assignment message named SW-487/H01-H08).",
+    "SW-494 refresh: this evidence file was updated in place at base 45713ed2 to carry the refreshed inventory counts and static hook-table pins (261 expanded specs). SW-487-F1 (medium, missing dedicated Release Provenance / Context Quality help content) and SW-487-F2 (low, data-help-id-only triggers) stay OPEN; reviewed:false, 18 critical pending, 0 verified, coverage RED, not release ready. No product source, help content or review state was changed."
+  ],
+  "refreshedBy": {
+    "task": "SW-494 / H08",
+    "worker": "w494-help-inventory-refresh",
+    "branch": "swarm/v7-help-h08-inventory-refresh",
+    "worktree": ".worktrees/worker-494-help-inventory-refresh",
+    "baseCommit": "45713ed29af494745421139b5b5a51ef60045431",
+    "asOf": "2026-12-23",
+    "timezone": "Asia/Dubai",
+    "note": "Counts, static hook-table pins and stale-inventory findings refreshed after the w478 Project Health UI merged into main. No product source, no help content, no review/verification state changed."
+  }
 }

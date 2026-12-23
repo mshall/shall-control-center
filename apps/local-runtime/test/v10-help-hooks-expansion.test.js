@@ -320,8 +320,8 @@ test('V10 H04/H08 expansion — re-run inventory evidence records the honest bef
   assert.equal(after.counts.ok, false);
   assert.ok(after.counts.totalControls > baseline.totalControls, 'new contextual ? triggers add rendered controls (total grows)');
   assert.ok(after.helpUi.questionMarkTriggerCount > baseline.questionMarkHelpTriggers, `contextual triggers grew from ${baseline.questionMarkHelpTriggers} to ${after.helpUi.questionMarkTriggerCount}`);
-  assert.equal(after.worker, 'w388-stop-help (re-run of w351 inventory)');
-  assert.equal(after.task, 'SW-388 / H04 / H08 (re-run of SW-351 inventory)');
+  assert.equal(after.worker, 'w494-help-inventory-refresh');
+  assert.equal(after.task, 'SW-494 / H08 (refresh of SW-388 H04/H08 inventory)');
   assert.equal(after.timeline.treeId, 'tree-5b69afa374319480');
   // No false/unknown helpId in the rendered inventory (including help.center openers).
   const items = after.inventory.items;

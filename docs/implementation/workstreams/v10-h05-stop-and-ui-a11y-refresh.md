@@ -1,5 +1,7 @@
 # V10 H05 — independent Stop Control + full-page accessibility refresh after w388 (SW-405 / H05)
 
+> **Historical snapshot note (SW-494, 2026-12-23):** the H08 inventory counts quoted in this w405 handoff (925/888/37 at base `c26b6182`) are the snapshot at its audit base. The committed H08 inventory was later refreshed by SW-494 at `45713ed2` to **931 / 893 / 38 (95.92%, RED)** after the w478 Project Health UI — see `v7-help-h08-inventory-refresh.md`. The H05 audit's own measurements are unchanged history.
+
 > **Status:** AUDIT COMPLETE — **BUILT · FIXTURE_TESTED · LIVE_UI_VERIFIED** (opt-in real Chromium against an isolated temp runtime) · **no product source edits**.
 > **Branch:** `swarm/v10-h05-stop-and-ui-a11y-refresh` · **Base:** `c26b6182` · **Worktree:** `.worktrees/worker-405-a11y-refresh`
 > **Task:** `SW-405 / H05` · **Timeline tree:** `tree-5b69afa374319480`
