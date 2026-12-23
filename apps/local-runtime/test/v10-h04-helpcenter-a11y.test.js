@@ -1,6 +1,21 @@
-// V10 H04/H05/H08 — independent Help Center accessibility audit (SW-343, w343).
+// V10 H04/H05/H08 — independent Help Center accessibility audit (SW-343, w343),
+// re-run as the independent re-audit after the SW-351 fixes (SW-364, w364).
 //
 // INDEPENDENT AUDIT ONLY — no product source is edited by this file.
+//
+// Re-audit (SW-364) test-only changes, no check removed or loosened:
+//   - "focus returns to the exact opener" compares the returned focus target to
+//     the opener's STABLE identity (id / data-help-trigger within the same
+//     data-queue-row / data-help-open / data-sidebar-id) instead of the
+//     pre-poll node reference. SW-351 re-resolves a poll-replaced opener to its
+//     live equivalent node, which is the remedy the w343 audit itself stated.
+//   - the disabled Send now trigger is the retuned queue.send-now.disabled
+//     trigger/answer (SW-351 finding 006 fix); the old queue.send-now selector
+//     and "or /disabled/" fallback are replaced with the stricter expected id.
+//   - added explicit measurements for the six w343 findings: .help-q and
+//     .help-result-title target sizes, warn-chip contrast ratios, skip-link +
+//     toast inert (and released), dialog h1 outline, and an enabled
+//     queue.send-now steady-state focus-return check beside the disabled one.
 //
 // Default run (no env):
 //   node --test apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js
@@ -10,7 +25,7 @@
 // temp dataDir, loopback-only test IdP, synthetic owner/project/goal/prompt):
 //   SHALL_V10_H04_HELPCENTER_A11Y=1 \
 //   SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core \
-//   SHALL_V10_H04_HELPCENTER_A11Y_EVIDENCE=reports/evidence/v10-h04-helpcenter-a11y-2026-12-23.json \
+//   SHALL_V10_H04_HELPCENTER_A11Y_EVIDENCE=reports/evidence/v10-h04-helpcenter-a11y-reaudit-2026-12-23.json \
 //   SHALL_V10_H04_HELPCENTER_A11Y_SCREENSHOT_DIR=reports/screenshots \
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js
 //
@@ -46,7 +61,7 @@ const RUN_LIVE = process.env.SHALL_V10_H04_HELPCENTER_A11Y === '1';
 const ENV_PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
 const ENV_EVIDENCE_PATH = process.env.SHALL_V10_H04_HELPCENTER_A11Y_EVIDENCE || '';
 const ENV_SCREENSHOT_DIR = process.env.SHALL_V10_H04_HELPCENTER_A11Y_SCREENSHOT_DIR || '';
-const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h04-helpcenter-a11y-2026-12-23.json');
+const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h04-helpcenter-a11y-reaudit-2026-12-23.json');
 const EVIDENCE_PATH = ENV_EVIDENCE_PATH ? resolve(process.cwd(), ENV_EVIDENCE_PATH) : DEFAULT_EVIDENCE_PATH;
 const SCREENSHOT_DIR = ENV_SCREENSHOT_DIR ? resolve(process.cwd(), ENV_SCREENSHOT_DIR) : '';
 const SCREENSHOT_PREFIX = 'v10-h04-helpcenter-a11y-';
@@ -343,6 +358,19 @@ function collectHelpAudit() {
     }
   }
 
+  // Explicit warn-chip measurement (w343 finding 004): computed colour on the
+  // alpha-composited computed background, same contrast function as above.
+  const warnChips = [...dialog.querySelectorAll('.help-honesty-chip.warn')].filter(shown).map((el) => {
+    const cs = getComputedStyle(el);
+    const fg0 = parseColor(cs.color); const bg = backgroundOf(el);
+    const fg = fg0 && fg0.a < 1 ? over(fg0, bg) : fg0;
+    return {
+      selector: cssPath(el), text: textOf(el).slice(0, 60),
+      color: cs.color, background: `rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)})`,
+      ratio: fg0 ? round(ratioOf(fg, bg)) : null,
+    };
+  });
+
   const focusableSel = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
   const outsideFocusable = [...document.querySelectorAll(focusableSel)].filter((el) => !host.contains(el) && shown(el) && el.disabled !== true && !el.closest('[inert]')).map((el) => ({
     selector: cssPath(el), tag: el.tagName.toLowerCase(), name: accName(el).name.slice(0, 60),
@@ -352,6 +380,14 @@ function collectHelpAudit() {
     const el = document.getElementById(id);
     inert[id] = el ? { inert: el.inert === true, ariaHidden: el.getAttribute('aria-hidden') } : null;
   }
+  // w343 finding 002: the body-level skip-link and the #v3-toast status region
+  // were outside the inert set; measure them explicitly.
+  const skipLinkEl = document.querySelector('a.skip-link');
+  const toastEl = document.getElementById('v3-toast');
+  const auxInert = {
+    skipLink: skipLinkEl ? { inert: skipLinkEl.inert === true, hasInertAttr: skipLinkEl.hasAttribute('inert'), connected: skipLinkEl.isConnected } : null,
+    toast: toastEl ? { inert: toastEl.inert === true, hasInertAttr: toastEl.hasAttribute('inert'), connected: toastEl.isConnected } : null,
+  };
   const labelId = dialog.getAttribute('aria-labelledby');
   const labelEl = labelId ? document.getElementById(labelId) : null;
   const descId = dialog.getAttribute('aria-describedby');
@@ -370,7 +406,7 @@ function collectHelpAudit() {
       activeTag: active ? active.tagName.toLowerCase() : null,
       tabindex: dialog.getAttribute('tabindex'),
     },
-    inert, outsideFocusable,
+    inert, auxInert, outsideFocusable, warnChips,
     headings, visibleDocHeadings,
     controls: controls.length, nameless, placeholderOnly, nameSources, controlNames, brokenAriaRefs, targets,
     contrast: { checked: contrastChecked, failureCount: contrastFailures.length, failures: contrastFailures.slice(0, 30) },
@@ -410,6 +446,27 @@ function readDraftState() {
   const view = document.getElementById('v3-view');
   const a = document.activeElement;
   const host = document.getElementById('v3-help-center');
+  const opener = window.__w343Opener || null;
+  const openerTrigger = opener && opener.getAttribute ? opener.getAttribute('data-help-trigger') : null;
+  const openerOpen = opener && opener.getAttribute ? opener.getAttribute('data-help-open') : null;
+  const openerSidebar = opener && opener.getAttribute ? opener.getAttribute('data-sidebar-id') : null;
+  const openerQueueRow = opener
+    ? (opener.__w343QueueRow || (opener.closest && opener.closest('[data-queue-row]') ? opener.closest('[data-queue-row]').getAttribute('data-queue-row') : null))
+    : null;
+  const activeQueueRow = (a && a.closest && a.closest('[data-queue-row]')) ? a.closest('[data-queue-row]').getAttribute('data-queue-row') : null;
+  // Re-audit (SW-364): exact opener == same stable identity, not necessarily the
+  // same DOM node — the 1.8 s queue poll replaces the opener node and SW-351
+  // now re-resolves/focuses the live equivalent by stable identity.
+  let activeIsStableOpener = false;
+  if (opener && a && a !== document.body && a !== document.documentElement) {
+    if (a === opener) activeIsStableOpener = true;
+    else if (opener.id) activeIsStableOpener = a.id === opener.id;
+    else if (openerTrigger) activeIsStableOpener = a.getAttribute('data-help-trigger') === openerTrigger && (!openerQueueRow || activeQueueRow === openerQueueRow);
+    else if (openerOpen) activeIsStableOpener = a.getAttribute('data-help-open') === openerOpen;
+    else if (openerSidebar) activeIsStableOpener = a.getAttribute('data-sidebar-id') === openerSidebar;
+  }
+  const skipLinkNow = document.querySelector('a.skip-link');
+  const toastNow = document.getElementById('v3-toast');
   return {
     value: input ? input.value : null,
     start: input ? input.selectionStart : null,
@@ -422,8 +479,14 @@ function readDraftState() {
     activeTag: a ? a.tagName.toLowerCase() : null,
     activeTrigger: a && a.getAttribute ? a.getAttribute('data-help-trigger') : null,
     activeIsMarkedOpener: Boolean(window.__w343Opener && a === window.__w343Opener),
+    activeIsStableOpener,
+    activeQueueRow,
+    openerQueueRow,
+    openerTrigger,
     openerConnected: Boolean(window.__w343Opener && window.__w343Opener.isConnected),
     openerId: window.__w343Opener && window.__w343Opener.id ? window.__w343Opener.id : null,
+    skipLinkInert: skipLinkNow ? skipLinkNow.inert === true : null,
+    toastInert: toastNow ? toastNow.inert === true : null,
     hostHidden: host ? host.hidden : null,
     hostHtmlLen: host ? (host.innerHTML || '').length : -1,
     appInert: document.getElementById('v3-app') ? document.getElementById('v3-app').inert === true : null,
@@ -517,18 +580,19 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
 
   const evidence = {
     schema: 'shall.evidence.v1',
-    id: 'v10-h04-helpcenter-a11y-2026-12-23',
-    kind: 'v10-h04-helpcenter-a11y-audit',
-    workstream: 'V10 H04/H05/H08 Help Center accessibility audit',
-    task: 'SW-343 / H04 / H05 / H08',
-    worker: 'w343-helpcenter-a11y',
-    branch: 'swarm/v10-h04-helpcenter-a11y-audit',
-    baseCommit: '1980d84',
-    worktree: '.worktrees/worker-343-helpcenter-a11y',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-343', 'H04', 'H05', 'H08'] },
+    id: 'v10-h04-helpcenter-a11y-reaudit-2026-12-23',
+    kind: 'v10-h04-helpcenter-a11y-reaudit',
+    workstream: 'V10 H04/H05 Help Center accessibility independent re-audit (after SW-351 fixes)',
+    task: 'SW-364 / H04 / H05',
+    worker: 'w364-help-a11y-reaudit',
+    branch: 'swarm/v10-h04-helpcenter-a11y-reaudit',
+    baseCommit: 'e924f07',
+    worktree: '.worktrees/worker-364-help-a11y-reaudit',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-364', 'H04', 'H05'] },
+    priorAudit: { id: 'v10-h04-helpcenter-a11y-2026-12-23', task: 'SW-343 / H04 / H05 / H08', worker: 'w343-helpcenter-a11y', findings: 6 },
     startedAt, finishedAt: null, ok: false, verdict: null,
     optInEnv: 'SHALL_V10_H04_HELPCENTER_A11Y=1',
-    command: 'SHALL_V10_H04_HELPCENTER_A11Y=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_H04_HELPCENTER_A11Y_EVIDENCE=reports/evidence/v10-h04-helpcenter-a11y-2026-12-23.json SHALL_V10_H04_HELPCENTER_A11Y_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js',
+    command: 'SHALL_V10_H04_HELPCENTER_A11Y=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_H04_HELPCENTER_A11Y_EVIDENCE=reports/evidence/v10-h04-helpcenter-a11y-reaudit-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js',
     browser: { engine: 'chromium', headless: true, version: null, viewports: ['1440x900', '1440x560 (snapshot scroll)', '390x844 mobile'], themes: ['light', 'dark'], colorSchemes: ['light'], reducedMotion: 'emulated' },
     runtime: {
       port: null, db: 'temp SQLite file (real migrations)', dbIsTemp: true, dataDirIsTemp: true, schedulerStarted: false,
@@ -538,7 +602,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     owner: { name: OWNER.name, email: OWNER.email, subject: OWNER.sub },
     fixture: { syntheticOnly: true, projectId: PROJECT_ID, projectName: PROJECT_NAME, goalId: null, queuedPromptId: null, seededVia: 'same-origin fetch with the signed-in owner cookie' },
     checks: {}, checkLog: [], checkCount: 0, checksPassed: 0, checksFailed: 0, findings: [],
-    openers: {}, triggers: {}, snapshot: {}, dialog: null, search: {}, article: {}, contextual: {}, disabledState: {},
+    openers: {}, triggers: {}, snapshot: {}, dialog: null, search: {}, article: {}, contextual: {}, enabledState: {}, disabledState: {},
     rtl: {}, mobile: {}, dark: {}, contrast: {}, reducedMotion: {}, failClosed: {}, deepLink: {}, hashDeepLink: {},
     negativeControl: {}, network: {}, fixtureFinal: {},
     diagnostics: { consoleErrors: [], pageErrors: [], httpErrors: [] },
@@ -717,7 +781,15 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     await page.evaluate(() => {
       document.addEventListener('click', (e) => {
         const o = e.target && e.target.closest && e.target.closest('[data-help-open], [data-help-trigger]');
-        if (o) window.__w343Opener = o;
+        if (o) {
+          // Remember the queue row on the node itself: it survives detachment
+          // when the 1.8 s poll replaces the whole row (stable identity scope).
+          try {
+            const row = o.closest('[data-queue-row]');
+            o.__w343QueueRow = row ? row.getAttribute('data-queue-row') : null;
+          } catch { /* best effort */ }
+          window.__w343Opener = o;
+        }
       }, true);
     });
 
@@ -728,6 +800,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     check('openersHaveAccessibleLabelsAndF1Shortcut', ['header', 'footer', 'nav'].every((k) => openerInv[k].exists && /^Open Help Center/.test(openerInv[k].ariaLabel || '') && openerInv[k].keyshortcuts === 'F1' && openerInv[k].type === 'button'), JSON.stringify(openerInv));
     const triggerInv = await page.evaluate(collectTriggerInventory);
     evidence.triggers.initial = triggerInv;
+    evidence.targets = { helpQ: { count: triggerInv.count, sizes: triggerInv.sizes, under24: triggerInv.under24.length } };
     check('contextualHelpTriggersRenderedAndEachHasAccessibleLabel', triggerInv.count > 0 && triggerInv.nameless.length === 0 && triggerInv.distinct >= 3, JSON.stringify({ count: triggerInv.count, distinct: triggerInv.distinct, nameless: triggerInv.nameless.slice(0, 3) }),
       { group: 'trigger-accessible-name', severity: 'high', category: 'accessible-name', title: 'Contextual help triggers lack an accessible name', remedy: 'Give every .help-q trigger a non-empty aria-label that names the topic (not just "?").', detail: JSON.stringify(triggerInv.nameless.slice(0, 3)) });
     check('contextualHelpTriggersAreTypeButtonAndNotNestedInLabelOrButton', triggerInv.notButtonType.length === 0 && triggerInv.nested.length === 0, JSON.stringify({ notTypeButton: triggerInv.notButtonType.slice(0, 3), nested: triggerInv.nested.slice(0, 3) }),
@@ -758,6 +831,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     // --- 5. Dialog semantics + initial focus + inert + outline + contrast + targets.
     const auditHome = await page.evaluate(collectHelpAudit);
     evidence.dialog = auditHome.dialog;
+    evidence.outline = { home: auditHome.visibleDocHeadings.slice(0, 30) };
     evidence.snapshot.duringOpen = await page.evaluate(readDraftState);
     check('dialogRoleDialogAriaModalResolvedAccessibleNameAndDescription', auditHome.open && auditHome.dialog.role === 'dialog' && auditHome.dialog.ariaModal === 'true' && auditHome.dialog.labelExists && auditHome.dialog.label === 'Help Center' && auditHome.dialog.describedExists && auditHome.dialog.describedText.length > 0, JSON.stringify(auditHome.dialog));
     check('focusMovedInsideDialogToTitle', auditHome.dialog.activeInDialog && auditHome.dialog.activeId === 'v3-help-title', JSON.stringify({ activeId: auditHome.dialog.activeId, activeTag: auditHome.dialog.activeTag }));
@@ -775,11 +849,18 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     check('dialogAriaReferencesResolveToVisibleTargets', auditHome.brokenAriaRefs.length === 0, JSON.stringify(auditHome.brokenAriaRefs.slice(0, 5)),
       { group: 'aria-ref', severity: 'medium', category: 'aria-reference', title: 'A Help Center ARIA reference is dangling or points at a hidden target', remedy: 'Point aria-labelledby/aria-describedby/aria-controls at an existing, visible element id or remove the reference.', detail: JSON.stringify(auditHome.brokenAriaRefs.slice(0, 4)) });
     evidence.contrast.lightHome = auditHome.contrast;
+    evidence.contrast.warnChips = auditHome.warnChips;
+    evidence.auxInert = auditHome.auxInert;
+    evidence.auxInert.outsideFocusable = auditHome.outsideFocusable.length;
     check('lightContrastHomeNoFailures', auditHome.contrast.failureCount === 0, JSON.stringify({ checked: auditHome.contrast.checked, failures: auditHome.contrast.failures.slice(0, 4) }),
       { group: 'contrast', severity: 'medium', category: 'contrast', title: 'Help Center text below WCAG AA contrast', remedy: 'Adjust the failing text/background token pair to >=4.5:1 for normal text (>=3:1 for large text) in the affected theme.', detail: JSON.stringify(auditHome.contrast.failures.slice(0, 6)) });
     evidence.dark.lightHome = { failures: auditHome.contrast.failureCount, checked: auditHome.contrast.checked };
     check('lightHomeTargetsAtLeast24px', auditHome.targets.under24Count === 0, JSON.stringify({ under24: auditHome.targets.under24Count, groups: summarizeUnder24(auditHome.targets.under24) }),
       { group: 'target-size-under24', severity: 'medium', category: 'target-size', title: 'Help Center controls are below the 24×24 CSS px WCAG 2.2 AA target minimum', remedy: 'Raise the hit areas of .help-anchor-chip / .help-result-title and similar controls to at least 24×24 CSS px (44×44 advisory); the WCAG 2.5.8 spacing exception was NOT evaluated.', detail: `dialog home: ${auditHome.targets.under24Count} below 24 — ${JSON.stringify(summarizeUnder24(auditHome.targets.under24))}` });
+    check('warnChipsReachAaContrastInLightTheme', auditHome.warnChips.length >= 4 && auditHome.warnChips.every((c) => c.ratio !== null && c.ratio >= 4.5), JSON.stringify(auditHome.warnChips),
+      { group: 'contrast', severity: 'medium', category: 'contrast', title: 'Help Center text below WCAG AA contrast', remedy: 'Adjust the failing text/background token pair to >=4.5:1 for normal text (>=3:1 for large text) in the affected theme.', detail: JSON.stringify(auditHome.warnChips) });
+    check('skipLinkAndToastInertWhileHelpDialogOpen', Boolean(auditHome.auxInert.skipLink && auditHome.auxInert.skipLink.inert === true) && Boolean(auditHome.auxInert.toast && auditHome.auxInert.toast.inert === true), JSON.stringify(auditHome.auxInert),
+      { group: 'background-focusable', severity: 'low', category: 'inert', title: 'Focusable content outside #v3-app remained outside inert while Help modal is open', remedy: 'Inert (or aria-hidden) every body-level sibling region while the dialog is open — including a.skip-link and the #v3-toast status region — so only the dialog stays in the accessibility tree.', detail: JSON.stringify(auditHome.auxInert) });
     check('snapshotDraftAndSelectionPreservedWhileHelpOpen', evidence.snapshot.duringOpen.value === draftText && evidence.snapshot.duringOpen.start === 6 && evidence.snapshot.duringOpen.end === 17, JSON.stringify(evidence.snapshot.duringOpen));
     await shot('01-home-desktop-light');
 
@@ -835,8 +916,9 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     check('escapeRestoresDraft', afterEscape.value === draftText, String(afterEscape.value));
     check('escapeRestoresSelection', afterEscape.start === 6 && afterEscape.end === 17, JSON.stringify({ start: afterEscape.start, end: afterEscape.end }));
     check('escapeRestoresScroll', afterEscape.scrollTop === preState.scrollTop && afterEscape.scrollTop > 0, String(afterEscape.scrollTop));
-    check('escapeReturnsFocusToExactOpenerAndReleasesInert', afterEscape.activeIsMarkedOpener && afterEscape.appInert === false, JSON.stringify({ activeId: afterEscape.activeId, openerId: afterEscape.openerId, inert: afterEscape.appInert }),
+    check('escapeReturnsFocusToExactOpenerAndReleasesInert', afterEscape.activeIsStableOpener && afterEscape.appInert === false, JSON.stringify({ activeId: afterEscape.activeId, openerId: afterEscape.openerId, stableOpener: afterEscape.activeIsStableOpener, inert: afterEscape.appInert }),
       { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'On close, re-resolve the opener by a stable identity (id / data-help-trigger / data-sidebar-id) when the original node is disconnected, instead of falling back to the header Help button or leaving focus on the header; alternatively pause app re-renders of the opening region while the modal is open.', detail: `immediate: active=${afterEscape.activeId} opener=${afterEscape.openerId}` });
+    check('skipLinkAndToastInertReleasedOnClose', afterEscape.skipLinkInert === false && afterEscape.toastInert === false, JSON.stringify({ skipLinkInert: afterEscape.skipLinkInert, toastInert: afterEscape.toastInert }));
     check('helpContentClearedFromDomOnClose', afterEscape.hostHtmlLen === 0, String(afterEscape.hostHtmlLen));
     check('helpHashClearedOnClose', afterEscape.hash === '', afterEscape.hash);
 
@@ -846,6 +928,11 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     await page.waitForSelector('#v3-help-center:not([hidden]) .help-home-article', { state: 'visible', timeout: 20000 });
     await sleep(2700);
     const stillOpenAfterPoll = await page.evaluate(() => ({ open: !document.getElementById('v3-help-center').hidden, value: document.getElementById('v3-input')?.value, connected: Boolean(window.__w343Opener && window.__w343Opener.isConnected) }));
+    const auxAfterPoll = await page.evaluate(() => {
+      const s = document.querySelector('a.skip-link'); const t = document.getElementById('v3-toast');
+      return { skipLinkInert: s ? s.inert === true : null, toastInert: t ? t.inert === true : null };
+    });
+    evidence.snapshot.auxAfterPoll = auxAfterPoll;
     await page.keyboard.press('Escape');
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
     await sleep(350);
@@ -855,7 +942,9 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     check('draftSurvivesBackgroundPollAndIsRestored', afterSteady.value === draftText, JSON.stringify({ during: stillOpenAfterPoll.value, after: afterSteady.value }));
     check('selectionSurvivesBackgroundPollAndIsRestored', afterSteady.start === 6 && afterSteady.end === 17, JSON.stringify({ start: afterSteady.start, end: afterSteady.end }));
     check('scrollSurvivesBackgroundPollAndIsRestored', afterSteady.scrollTop === preState.scrollTop, JSON.stringify({ before: preState.scrollTop, after: afterSteady.scrollTop }));
-    check('steadyEscapeReturnsFocusToComposerOpenerAfterPoll', afterSteady.activeIsMarkedOpener, JSON.stringify({ openerConnected: stillOpenAfterPoll.connected, activeId: afterSteady.activeId, openerId: afterSteady.openerId }),
+    check('skipLinkAndToastStayInertAfterQueuePollWhileHelpOpen', auxAfterPoll.skipLinkInert === true && auxAfterPoll.toastInert === true, JSON.stringify(auxAfterPoll),
+      { group: 'background-focusable', severity: 'low', category: 'inert', title: 'Focusable content outside #v3-app remained outside inert while Help modal is open', remedy: 'Keep a.skip-link and #v3-toast inert for the whole time Help is open: syncSidebarChrome() removes the skip-link inert attribute on every sidebar re-render (renderQueueUi → renderSidebarModel) unless it also checks HELP_UI_STATE.open, or re-apply helpSetBackgroundInert(true) after the re-render.', detail: JSON.stringify(auxAfterPoll) });
+    check('steadyEscapeReturnsFocusToComposerOpenerAfterPoll', afterSteady.activeIsStableOpener, JSON.stringify({ openerConnected: stillOpenAfterPoll.connected, activeId: afterSteady.activeId, openerId: afterSteady.openerId, stableOpener: afterSteady.activeIsStableOpener }),
       { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'On close, re-resolve the opener by a stable identity (id / data-help-trigger / data-sidebar-id) when the original node is disconnected, instead of falling back to the header Help button; alternatively pause app re-renders of the opening region while the modal is open.', detail: `F1 composer opener after 2.7s poll: connected=${stillOpenAfterPoll.connected}; active=${afterSteady.activeId}; opener=${afterSteady.openerId}` });
     await page.setViewportSize({ width: 1440, height: 900 });
     await sleep(350);
@@ -873,7 +962,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
       await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
       await sleep(150);
       const imm = await page.evaluate(readDraftState);
-      check(`opener_${name}_immediateEscapeReturnsExactOpener`, imm.activeIsMarkedOpener, JSON.stringify({ active: imm.activeId, activeTag: imm.activeTag, opener: imm.openerId, activeMarker: imm.activeIsMarkedOpener }),
+      check(`opener_${name}_immediateEscapeReturnsExactOpener`, imm.activeIsStableOpener, JSON.stringify({ active: imm.activeId, activeTag: imm.activeTag, opener: imm.openerId, activeMarker: imm.activeIsMarkedOpener, stableOpener: imm.activeIsStableOpener }),
         { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'Re-resolve a disconnected opener by stable identity on close (id/data-help-open/data-help-trigger) instead of falling back to the header Help button.', detail: `immediate ${name}: active=${imm.activeId} opener=${imm.openerId}` });
       // steady (wait past the 1.8s queue poll and the 40ms hook sweep)
       await loc.click();
@@ -884,8 +973,8 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
       await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
       await sleep(150);
       const st = await page.evaluate(readDraftState);
-      evidence.openers[name] = { immediate: { activeId: imm.activeId, exact: imm.activeIsMarkedOpener }, steady: { connectedBefore, activeId: st.activeId, activeMarker: st.activeIsMarkedOpener, exact: st.activeIsMarkedOpener } };
-      check(`opener_${name}_steadyEscapeReturnsExactOpener`, st.activeIsMarkedOpener, JSON.stringify({ connectedBefore, active: st.activeId, opener: st.openerId, activeId: st.activeId }),
+      evidence.openers[name] = { immediate: { activeId: imm.activeId, exact: imm.activeIsStableOpener, sameNode: imm.activeIsMarkedOpener }, steady: { connectedBefore, activeId: st.activeId, activeMarker: st.activeIsMarkedOpener, exact: st.activeIsStableOpener } };
+      check(`opener_${name}_steadyEscapeReturnsExactOpener`, st.activeIsStableOpener, JSON.stringify({ connectedBefore, active: st.activeId, opener: st.openerId, activeId: st.activeId, stableOpener: st.activeIsStableOpener }),
         { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'Re-resolve a disconnected opener by stable identity on close (id/data-help-open/data-help-trigger) instead of falling back to the header Help button; or pause the app re-render while the modal is open.', detail: `${name} after 2.8s: openerConnected=${connectedBefore.connected}; activeId=${st.activeId}; openerId=${st.openerId}` });
     }
 
@@ -899,9 +988,9 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
     await sleep(150);
     const f1Immediate = await page.evaluate(readDraftState);
-    check('opener_F1_immediateEscapeReturnsExactComposerOpener', f1Immediate.activeIsMarkedOpener && f1Immediate.activeId === 'v3-input', JSON.stringify({ active: f1Immediate.activeId, marker: f1Immediate.activeIsMarkedOpener }),
+    check('opener_F1_immediateEscapeReturnsExactComposerOpener', f1Immediate.activeIsStableOpener && f1Immediate.activeId === 'v3-input', JSON.stringify({ active: f1Immediate.activeId, marker: f1Immediate.activeIsMarkedOpener, stableOpener: f1Immediate.activeIsStableOpener }),
       { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'Re-resolve the F1 opener by id (#v3-input / #v3-help-open-header) when it was disconnected by the queue poll instead of falling back to the header button.', detail: `F1 immediate: active=${f1Immediate.activeId}` });
-    evidence.openers.F1 = { immediate: { activeId: f1Immediate.activeId, exact: f1Immediate.activeIsMarkedOpener } };
+    evidence.openers.F1 = { immediate: { activeId: f1Immediate.activeId, exact: f1Immediate.activeIsStableOpener, sameNode: f1Immediate.activeIsMarkedOpener } };
     await page.evaluate(() => { document.getElementById('v3-input').focus(); window.__w343Opener = document.getElementById('v3-input'); });
     await page.keyboard.press('F1');
     await page.waitForSelector('#v3-help-center:not([hidden]) .help-home-article', { state: 'visible', timeout: 20000 });
@@ -911,8 +1000,8 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
     await sleep(150);
     const f1Steady = await page.evaluate(readDraftState);
-    evidence.openers.F1.steady = { connectedBefore: f1ConnectedBefore, activeId: f1Steady.activeId, activeMarker: f1Steady.activeIsMarkedOpener };
-    check('opener_F1_steadyEscapeReturnsExactComposerOpener', f1Steady.activeIsMarkedOpener, JSON.stringify({ connectedBefore: f1ConnectedBefore, active: f1Steady.activeId, opener: f1Steady.openerId }),
+    evidence.openers.F1.steady = { connectedBefore: f1ConnectedBefore, activeId: f1Steady.activeId, activeMarker: f1Steady.activeIsMarkedOpener, exact: f1Steady.activeIsStableOpener };
+    check('opener_F1_steadyEscapeReturnsExactComposerOpener', f1Steady.activeIsStableOpener, JSON.stringify({ connectedBefore: f1ConnectedBefore, active: f1Steady.activeId, opener: f1Steady.openerId, stableOpener: f1Steady.activeIsStableOpener }),
       { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'When the F1 opener (#v3-input) was replaced by the background queue poll, re-focus the re-rendered #v3-input (or the stable equivalent) instead of falling back to the header Help button.', detail: `F1 after 2.8s poll: openerConnected=${f1ConnectedBefore}; activeId=${f1Steady.activeId}; openerId=${f1Steady.openerId}` });
 
     // Palette: pre-palette focus (the composer) becomes the help opener because
@@ -934,8 +1023,8 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
     await sleep(150);
     const paletteAfter = await page.evaluate(readDraftState);
-    check('opener_palette_immediateEscapeReturnsToPrePaletteFocus', paletteAfter.activeIsMarkedOpener && paletteAfter.activeId === 'v3-palette-open', JSON.stringify({ active: paletteAfter.activeId, marker: paletteAfter.activeIsMarkedOpener }));
-    evidence.openers.palette.immediate = { activeId: paletteAfter.activeId, exact: paletteAfter.activeIsMarkedOpener };
+    check('opener_palette_immediateEscapeReturnsToPrePaletteFocus', paletteAfter.activeIsStableOpener && paletteAfter.activeId === 'v3-palette-open', JSON.stringify({ active: paletteAfter.activeId, marker: paletteAfter.activeIsMarkedOpener, stableOpener: paletteAfter.activeIsStableOpener }));
+    evidence.openers.palette.immediate = { activeId: paletteAfter.activeId, exact: paletteAfter.activeIsStableOpener, sameNode: paletteAfter.activeIsMarkedOpener };
     // steady palette opener
     await page.evaluate(() => { document.getElementById('v3-input').focus(); });
     await page.evaluate(() => { window.__w343Opener = document.getElementById('v3-palette-open'); });
@@ -951,8 +1040,8 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
     await sleep(150);
     const palSteady = await page.evaluate(readDraftState);
-    evidence.openers.palette.steady = { connectedBefore: palConnectedBefore, activeId: palSteady.activeId, exact: palSteady.activeIsMarkedOpener };
-    check('opener_palette_steadyEscapeReturnsExactPrePaletteFocus', palSteady.activeIsMarkedOpener, JSON.stringify({ connectedBefore: palConnectedBefore, active: palSteady.activeId }),
+    evidence.openers.palette.steady = { connectedBefore: palConnectedBefore, activeId: palSteady.activeId, exact: palSteady.activeIsStableOpener, sameNode: palSteady.activeIsMarkedOpener };
+    check('opener_palette_steadyEscapeReturnsExactPrePaletteFocus', palSteady.activeIsStableOpener, JSON.stringify({ connectedBefore: palConnectedBefore, active: palSteady.activeId, stableOpener: palSteady.activeIsStableOpener }),
       { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'When the palette return-focus node was replaced by the queue poll, re-focus its stable equivalent (#v3-input) instead of falling back to the header Help button.', detail: `palette after 2.8s poll: connected=${palConnectedBefore}; activeId=${palSteady.activeId}` });
 
     // --- 11. English search: labelled input, live announced results, ARIA.
@@ -1016,6 +1105,19 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
       { group: 'contrast', severity: 'medium', category: 'contrast', title: 'Help Center text below WCAG AA contrast', remedy: 'Adjust the failing text/background token pair to >=4.5:1 for normal text (>=3:1 for large text) in the affected theme.', detail: JSON.stringify(auditSearch.contrast.failures.slice(0, 6)) });
     check('lightSearchTargetsAtLeast24px', auditSearch.targets.under24Count === 0, JSON.stringify({ under24: auditSearch.targets.under24Count, groups: summarizeUnder24(auditSearch.targets.under24) }),
       { group: 'target-size-under24', severity: 'medium', category: 'target-size', title: 'Help Center controls are below the 24×24 CSS px WCAG 2.2 AA target minimum', remedy: 'Raise .help-result-title / .help-anchor-chip / .help-q hit areas to at least 24×24 CSS px (44×44 advisory); the WCAG 2.5.8 spacing exception was NOT evaluated.', detail: `search results: ${auditSearch.targets.under24Count} below 24 — ${JSON.stringify(summarizeUnder24(auditSearch.targets.under24))}` });
+    const resultTitleTargets = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('#v3-help-center .help-result-title')].filter((el) => {
+        const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden';
+      });
+      const heights = els.map((el) => Math.round(el.getBoundingClientRect().height * 10) / 10);
+      const widths = els.map((el) => Math.round(el.getBoundingClientRect().width * 10) / 10);
+      return { count: els.length, minWidth: widths.length ? Math.min(...widths) : null, minHeight: heights.length ? Math.min(...heights) : null, heights, widths };
+    });
+    evidence.targets.resultTitle = resultTitleTargets;
+    evidence.search.targets = { resultTitle: resultTitleTargets };
+    check('searchResultTitleTargetsAtLeast24px', resultTitleTargets.count > 0 && resultTitleTargets.minWidth >= 24 && resultTitleTargets.minHeight >= 24, JSON.stringify(resultTitleTargets),
+      { group: 'target-size-under24', severity: 'medium', category: 'target-size', title: 'Help Center controls are below the 24×24 CSS px WCAG 2.2 AA target minimum', remedy: 'Raise the .help-result-title hit area to at least 24×24 CSS px (44×44 advisory); the WCAG 2.5.8 spacing exception was NOT evaluated.', detail: JSON.stringify(resultTitleTargets) });
     check('searchStillHasNoNamelessControls', auditSearch.nameless.length === 0, JSON.stringify(auditSearch.nameless.slice(0, 3)));
     await shot('02-search-en');
 
@@ -1052,6 +1154,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     check('articleOpensAtExactDeepLinkedSection', articleUi.slug === 'backup-restore' && articleUi.targetId === 'restore' && articleUi.targetDomId === 'help-section-backup-restore-restore' && articleUi.targetInViewport, JSON.stringify(articleUi));
     check('articleTitleIsH2AndSectionsAreH3', articleUi.titleTag === 'H2' && articleUi.sections >= 4 && articleUi.sectionHeadingTags.every((t) => t === 'H3'), JSON.stringify({ title: articleUi.titleTag, sections: articleUi.sections, tags: [...new Set(articleUi.sectionHeadingTags)] }));
     const articleAudit = await page.evaluate(collectHelpAudit);
+    evidence.outline.article = articleAudit.visibleDocHeadings.slice(0, 30);
     check('articleHeadingOutlineStartsWithH1', headingOutlineIssues(articleAudit.visibleDocHeadings).length === 0, JSON.stringify({ outline: articleAudit.visibleDocHeadings.slice(0, 10), issues: headingOutlineIssues(articleAudit.visibleDocHeadings) }),
       { group: 'heading-no-h1', severity: 'low', category: 'heading-structure', title: 'Visible heading outline starts at h2: the only h1 is inside the inert app', remedy: 'Give the modal a visible h1 (the dialog or article title) when the background h1 is inert; keep section headings nested below it.', detail: JSON.stringify({ outline: articleAudit.visibleDocHeadings.slice(0, 8), issues: headingOutlineIssues(articleAudit.visibleDocHeadings) }) });
     check('articleHeadingLevelsDoNotSkip', !headingOutlineIssues(articleAudit.headings).some((i) => i.code === 'heading-level-skip'), JSON.stringify(articleAudit.headings.slice(0, 8)),
@@ -1128,6 +1231,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     check('contextualHelpNeverChangesTheDescribedControl', ctxUi.permission === permissionBefore, JSON.stringify({ before: permissionBefore, after: ctxUi.permission }));
     check('contextualFocusMovedToContextTitleInsideStillModalDialog', ctxUi.activeId === 'help-context-title' && ctxUi.activeInDialog && ctxUi.role === 'dialog' && ctxUi.modal === 'true', JSON.stringify({ active: ctxUi.activeId, inDialog: ctxUi.activeInDialog, role: ctxUi.role }));
     const ctxAudit = await page.evaluate(collectHelpAudit);
+    evidence.contrast.lightContextual = ctxAudit.contrast;
     evidence.contextual.audit = { nameless: ctxAudit.nameless, contrast: ctxAudit.contrast, targetsUnder24: ctxAudit.targets.under24Count, headings: ctxAudit.headings };
     check('contextualViewHasNoNamelessControls', ctxAudit.nameless.length === 0, JSON.stringify(ctxAudit.nameless.slice(0, 3)));
     check('lightContextualTargetsAtLeast24px', ctxAudit.targets.under24Count === 0, JSON.stringify({ under24: ctxAudit.targets.under24Count, groups: summarizeUnder24(ctxAudit.targets.under24) }),
@@ -1154,25 +1258,29 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
     await sleep(200);
     const ctxAfter = await page.evaluate(readDraftState);
-    check('contextualCloseReturnsFocusToItsExactQuestionMarkImmediate', ctxAfter.activeIsMarkedOpener && ctxAfter.activeTrigger === 'settings.permissions.mode', JSON.stringify({ active: ctxAfter.activeId, trigger: ctxAfter.activeTrigger, marker: ctxAfter.activeIsMarkedOpener }),
+    check('contextualCloseReturnsFocusToItsExactQuestionMarkImmediate', ctxAfter.activeIsStableOpener && ctxAfter.activeTrigger === 'settings.permissions.mode', JSON.stringify({ active: ctxAfter.activeId, trigger: ctxAfter.activeTrigger, marker: ctxAfter.activeIsMarkedOpener, stableOpener: ctxAfter.activeIsStableOpener }),
       { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'When the contextual trigger was re-rendered while Help was open, re-resolve the equivalent trigger by its stable data-help-trigger id and focus it on close.', detail: `immediate contextual: active=${ctxAfter.activeId} trigger=${ctxAfter.activeTrigger}` });
 
     // --- 14. Disabled consequential control (running row): explanation + read-only.
     runtime.db.prepare("UPDATE prompt_runs SET status = 'running' WHERE id = ?").run(seeded.promptId);
     await waitUntil(async () => (await page.locator('[data-queue-send-now][disabled]').count()) > 0, { timeout: 15000, label: 'queue row rendered with disabled Send now after fixture status change' });
-    await waitUntil(async () => (await page.locator('.help-q[data-help-trigger="queue.send-now"]').count()) > 0, { timeout: 5000, label: 'queue send-now contextual trigger hook' });
+    await waitUntil(async () => (await page.locator('.help-q[data-help-trigger="queue.send-now.disabled"]').count()) > 0, { timeout: 8000, label: 'queue send-now disabled contextual trigger hook' });
     const disabledBefore = await page.evaluate(() => {
       const buttons = [...document.querySelectorAll('[data-queue-send-now]')];
-      const q = [...document.querySelectorAll('.help-q[data-help-trigger="queue.send-now"]')];
+      const disabledButton = buttons.find((b) => b.disabled === true) || null;
+      const q = [...document.querySelectorAll('.help-q[data-help-trigger="queue.send-now.disabled"]')];
       return {
         sendNowCount: buttons.length, disabledCount: buttons.filter((b) => b.disabled === true).length,
         triggerCount: q.length, triggerLabels: q.map((el) => el.getAttribute('aria-label')),
+        triggerHelpIds: q.map((el) => el.getAttribute('data-help-id')),
         triggerEnabled: q.every((el) => el.disabled !== true),
+        buttonHelpId: disabledButton ? disabledButton.getAttribute('data-help-id') : null,
+        enabledTriggerStillPresent: Boolean(document.querySelector('.help-q[data-help-trigger="queue.send-now"]')),
         status: [...document.querySelectorAll('[data-queue-row]')].map((r) => r.getAttribute('data-queue-status')),
       };
     });
-    check('disabledSendNowHasAnEnabledNamedQuestionMarkTrigger', disabledBefore.disabledCount > 0 && disabledBefore.triggerCount > 0 && disabledBefore.triggerLabels.every((l) => l && l.startsWith('Help:')) && disabledBefore.triggerEnabled, JSON.stringify(disabledBefore));
-    const dq = page.locator('.help-q[data-help-trigger="queue.send-now"]').first();
+    check('disabledSendNowHasAnEnabledNamedQuestionMarkTrigger', disabledBefore.disabledCount > 0 && disabledBefore.triggerCount > 0 && disabledBefore.triggerLabels.every((l) => l === 'Help: Send now is disabled') && disabledBefore.triggerEnabled && disabledBefore.buttonHelpId === 'queue.send-now.disabled' && disabledBefore.triggerHelpIds.every((id) => id === 'queue.send-now.disabled') && disabledBefore.enabledTriggerStillPresent === false, JSON.stringify(disabledBefore));
+    const dq = page.locator('.help-q[data-help-trigger="queue.send-now.disabled"]').first();
     await dq.click();
     await page.waitForSelector('#help-context-title', { state: 'visible', timeout: 10000 });
     await sleep(300);
@@ -1184,29 +1292,51 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
       activeId: document.activeElement?.id || null,
     }));
     evidence.disabledState = { ...disabledBefore, context: disabledCtx, promptStillRunning: runtime.db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(seeded.promptId)?.status };
-    check('disabledSendNowHelpExplainsTheDisabledState', disabledCtx.id === 'queue.send-now.disabled' || /disabled/i.test(`${disabledCtx.title} ${disabledCtx.answer}`), JSON.stringify(disabledCtx),
+    check('disabledSendNowHelpExplainsTheDisabledState', disabledCtx.id === 'queue.send-now.disabled' && /disabled/i.test(disabledCtx.title) && /disabled/i.test(disabledCtx.answer), JSON.stringify(disabledCtx),
       { group: 'disabled-help-explanation', severity: 'medium', category: 'honest-contextual-help', title: 'A disabled consequential Send now control gets the enabled-state contextual answer, not the disabled-state explanation', remedy: 'When the hooked control is disabled (row.status === "running"), select the embedded disabled-state entry `queue.send-now.disabled` (plain answer: "Send now is disabled for this item…") instead of always `queue.send-now`; keep the trigger enabled and labelled for the disabled state.', detail: `context helpId=${disabledCtx.id}; title="${disabledCtx.title}"; answer="${String(disabledCtx.answer).slice(0, 160)}"` });
     check('disabledHelpIsReadOnlyAndDoesNotChangeTheRunningPrompt', evidence.disabledState.promptStillRunning === 'running' && /Help only/.test(disabledCtx.boundary), JSON.stringify({ status: evidence.disabledState.promptStillRunning, boundary: disabledCtx.boundary }));
 
     // Keep the dialog open across a queue poll: the opener node is replaced.
-    await sleep(2600);
+    await sleep(2800);
     const dqConnectedBefore = await page.evaluate(() => ({ connected: Boolean(window.__w343Opener && window.__w343Opener.isConnected), openerTrigger: window.__w343Opener && window.__w343Opener.getAttribute && window.__w343Opener.getAttribute('data-help-trigger') }));
     await page.keyboard.press('Escape');
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
     await sleep(200);
     const dqAfter = await page.evaluate(readDraftState);
-    evidence.disabledState.closeAfterPoll = { connectedBefore: dqConnectedBefore, active: dqAfter.activeId, activeTrigger: dqAfter.activeTrigger, marker: dqAfter.activeIsMarkedOpener };
-    check('contextualCloseAfterPollReturnsFocusToExactTrigger', dqAfter.activeIsMarkedOpener && dqAfter.activeTrigger === 'queue.send-now', JSON.stringify({ connectedBefore: dqConnectedBefore, active: dqAfter.activeId, trigger: dqAfter.activeTrigger, marker: dqAfter.activeIsMarkedOpener }),
-      { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'After the 1.8 s queue poll replaces the trigger, closeHelpCenter cannot return focus: re-locate the trigger by data-help-trigger or re-render-stable identity and focus the equivalent node.', detail: `contextual queue.send-now after poll: openerConnected=${dqConnectedBefore.connected}; activeId=${dqAfter.activeId}; activeTrigger=${dqAfter.activeTrigger}` });
+    evidence.disabledState.closeAfterPoll = { connectedBefore: dqConnectedBefore, active: dqAfter.activeId, activeTrigger: dqAfter.activeTrigger, activeQueueRow: dqAfter.activeQueueRow, openerQueueRow: dqAfter.openerQueueRow, stableOpener: dqAfter.activeIsStableOpener, marker: dqAfter.activeIsMarkedOpener };
+    check('contextualCloseAfterPollReturnsFocusToExactTrigger', dqAfter.activeIsStableOpener && dqAfter.activeTrigger === 'queue.send-now.disabled' && dqAfter.activeQueueRow === dqAfter.openerQueueRow, JSON.stringify({ connectedBefore: dqConnectedBefore, active: dqAfter.activeId, trigger: dqAfter.activeTrigger, activeQueueRow: dqAfter.activeQueueRow, openerQueueRow: dqAfter.openerQueueRow, stableOpener: dqAfter.activeIsStableOpener, marker: dqAfter.activeIsMarkedOpener }),
+      { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'After the 1.8 s queue poll replaces the trigger, closeHelpCenter cannot return focus: re-locate the trigger by data-help-trigger or re-render-stable identity and focus the equivalent node.', detail: `contextual queue.send-now.disabled after poll: openerConnected=${dqConnectedBefore.connected}; activeId=${dqAfter.activeId}; activeTrigger=${dqAfter.activeTrigger}` });
 
     // Restore the synthetic fixture to its original state.
     runtime.db.prepare("UPDATE prompt_runs SET status = 'queued' WHERE id = ?").run(seeded.promptId);
     await waitUntil(async () => (await page.locator('[data-queue-send-now]:not([disabled])').count()) > 0, { timeout: 15000, label: 'queue row restored to queued/enabled' });
+    await waitUntil(async () => (await page.locator('.help-q[data-help-trigger="queue.send-now"]').count()) > 0, { timeout: 8000, label: 'enabled queue.send-now trigger restored' });
     await sleep(300);
     const triggerInv2 = await page.evaluate(collectTriggerInventory);
     evidence.triggers.afterDisabledState = triggerInv2;
     check('allRenderedContextualTriggersStillNameTheirTopicAfterReRenders', triggerInv2.nameless.length === 0 && triggerInv2.count === triggerInv.count, JSON.stringify({ before: triggerInv.count, after: triggerInv2.count, nameless: triggerInv2.nameless.slice(0, 2) }),
       { group: 'trigger-accessible-name', severity: 'high', category: 'accessible-name', title: 'Contextual help triggers lack an accessible name', remedy: 'Give every .help-q trigger a non-empty aria-label that names the topic (not just "?").', detail: JSON.stringify(triggerInv2.nameless.slice(0, 3)) });
+
+    // --- 14b. Enabled queue.send-now across a 2.8 s poll: the other half of w343
+    // finding 005 (the trigger that was replaced by the queue poll, stable identity).
+    const qEnabled = page.locator('.help-q[data-help-trigger="queue.send-now"]').first();
+    await qEnabled.click();
+    await page.waitForSelector('#help-context-title', { state: 'visible', timeout: 10000 });
+    await sleep(300);
+    const qEnabledCtx = await page.evaluate(() => ({
+      id: document.querySelector('.help-context')?.getAttribute('data-help-context-id') || null,
+      title: document.getElementById('help-context-title')?.textContent || '',
+    }));
+    check('enabledQueueSendNowOpensTheEnabledContextEntry', qEnabledCtx.id === 'queue.send-now' && /^Send now$/i.test(qEnabledCtx.title.trim()), JSON.stringify(qEnabledCtx));
+    await sleep(2800);
+    const qEnabledConnectedBefore = await page.evaluate(() => ({ connected: Boolean(window.__w343Opener && window.__w343Opener.isConnected), openerTrigger: window.__w343Opener && window.__w343Opener.getAttribute && window.__w343Opener.getAttribute('data-help-trigger') }));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
+    await sleep(200);
+    const qEnabledAfter = await page.evaluate(readDraftState);
+    evidence.enabledState = { context: qEnabledCtx, closeAfterPoll: { connectedBefore: qEnabledConnectedBefore, active: qEnabledAfter.activeId, activeTrigger: qEnabledAfter.activeTrigger, activeQueueRow: qEnabledAfter.activeQueueRow, openerQueueRow: qEnabledAfter.openerQueueRow, stableOpener: qEnabledAfter.activeIsStableOpener, marker: qEnabledAfter.activeIsMarkedOpener } };
+    check('enabledQueueSendNowCloseAfterPollReturnsFocusToExactStableOpener', qEnabledAfter.activeIsStableOpener && qEnabledAfter.activeTrigger === 'queue.send-now' && qEnabledAfter.activeQueueRow === qEnabledAfter.openerQueueRow && qEnabledAfter.activeQueueRow !== null, JSON.stringify({ connectedBefore: qEnabledConnectedBefore, active: qEnabledAfter.activeId, trigger: qEnabledAfter.activeTrigger, activeQueueRow: qEnabledAfter.activeQueueRow, openerQueueRow: qEnabledAfter.openerQueueRow, stableOpener: qEnabledAfter.activeIsStableOpener, marker: qEnabledAfter.activeIsMarkedOpener }),
+      { group: 'focus-return-rendered-opener', severity: 'medium', category: 'focus-return', title: 'Escape/close does not return focus to the exact opener after background re-render', remedy: 'After the 1.8 s queue poll replaces the trigger, closeHelpCenter must re-locate the trigger by data-help-trigger within its queue row and focus the equivalent node.', detail: `enabled queue.send-now after poll: openerConnected=${qEnabledConnectedBefore.connected}; activeId=${qEnabledAfter.activeId}; activeTrigger=${qEnabledAfter.activeTrigger}; row=${qEnabledAfter.activeQueueRow}` });
 
     // --- 15. Arabic + RTL: query results and article heading outline.
     await page.locator('#v3-quick-locale').click();
@@ -1226,6 +1356,7 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     evidence.rtl = { chrome: arChrome };
     check('arabicHelpDialogIsRtlWithLangArAndLocalizedAccessibleName', arChrome.dir === 'rtl' && arChrome.lang === 'ar' && arChrome.docLang === 'ar' && arChrome.docDir === 'rtl' && arChrome.title === 'مركز المساعدة' && arChrome.searchLabel === 'ابحث في المساعدة', JSON.stringify(arChrome));
     const arAuditHome = await page.evaluate(collectHelpAudit);
+    evidence.outline.arabicHome = arAuditHome.visibleDocHeadings.slice(0, 30);
     check('arabicHomeHeadingOutlineCheck', headingOutlineIssues(arAuditHome.visibleDocHeadings).length === 0, JSON.stringify({ issues: headingOutlineIssues(arAuditHome.visibleDocHeadings) }),
       { group: 'heading-no-h1', severity: 'low', category: 'heading-structure', title: 'Visible heading outline starts at h2: the only h1 is inside the inert app', remedy: 'Give the modal a visible h1 when the background h1 is inert; keep section headings nested below it.', detail: JSON.stringify(arAuditHome.visibleDocHeadings.slice(0, 6)) });
     await page.locator('#v3-help-search').fill('ازاي أوقف الوكيل؟');
@@ -1551,7 +1682,36 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
       'The synthetic fixture is synthetic only (one project, one active goal, one queued prompt; scheduler off). The disabled consequence check temporarily marks the prompt run `running` in the temp SQLite DB to render the disabled Send now row, then restores it to queued; no real project/user/model data is used.',
       'Arabic checks cover dir/lang, localized accessible names/query/article headings; translation completeness is out of scope.',
       'Background polling (1.8 s while a queued/running prompt exists) re-renders the composer/sidebar; the steady-state opener checks deliberately wait past that poll to test exact focus return. This is a DOM/Chromium observation, not a screen-reader test.',
+      'Re-audit (SW-364): the same w343 audit re-run on merged main e924f07 after the SW-351 fixes. The opener check compares the returned focus target by STABLE identity (id / data-help-trigger within the same data-queue-row / data-help-open / data-sidebar-id) because SW-351 re-resolves a poll-replaced opener to its live equivalent node (the remedy w343 itself stated). Node identity is still recorded as activeIsMarkedOpener/sameNode. No check was removed or loosened.',
+      'Re-audit (SW-364) is test/evidence/doc only: no product source was changed; no screen-reader, WKWebView, physical-mobile or WCAG 2.5.8 spacing-exception evaluation was added.',
     ];
+    const allChecksOk = (...names) => names.every((name) => evidence.checks[name] === true);
+    const findingChecks = {
+      'V10-H04-A11Y-001': ['contextualHelpTriggerTargetsAtLeast24px', 'lightHomeTargetsAtLeast24px', 'lightSearchTargetsAtLeast24px', 'lightArticleTargetsAtLeast24px', 'lightContextualTargetsAtLeast24px', 'searchResultTitleTargetsAtLeast24px'],
+      'V10-H04-A11Y-002': ['noFocusableBackgroundControlOutsideDialogOrInert', 'skipLinkAndToastInertWhileHelpDialogOpen', 'skipLinkAndToastStayInertAfterQueuePollWhileHelpOpen', 'skipLinkAndToastInertReleasedOnClose'],
+      'V10-H04-A11Y-003': ['homeHeadingOutlineStartsAtH1', 'articleHeadingOutlineStartsWithH1', 'dialogHeadingLevelsDoNotSkipLevels', 'arabicHomeHeadingOutlineCheck'],
+      'V10-H04-A11Y-004': ['lightContrastHomeNoFailures', 'lightContrastSearchNoFailures', 'lightContrastArticleNoFailures', 'lightContrastContextualNoFailures', 'warnChipsReachAaContrastInLightTheme'],
+      'V10-H04-A11Y-005': ['opener_nav_immediateEscapeReturnsExactOpener', 'opener_nav_steadyEscapeReturnsExactOpener', 'enabledQueueSendNowCloseAfterPollReturnsFocusToExactStableOpener', 'contextualCloseAfterPollReturnsFocusToExactTrigger', 'opener_header_steadyEscapeReturnsExactOpener', 'opener_footer_steadyEscapeReturnsExactOpener', 'opener_F1_steadyEscapeReturnsExactComposerOpener', 'opener_palette_steadyEscapeReturnsExactPrePaletteFocus'],
+      'V10-H04-A11Y-006': ['disabledSendNowHasAnEnabledNamedQuestionMarkTrigger', 'disabledSendNowHelpExplainsTheDisabledState', 'disabledHelpIsReadOnlyAndDoesNotChangeTheRunningPrompt'],
+    };
+    evidence.reaudit = {
+      previousAudit: evidence.priorAudit,
+      base: 'e924f07',
+      independent: true,
+      sourceEditsByThisReaudit: false,
+      w343Findings: [
+        { id: 'V10-H04-A11Y-001', severity: 'medium', area: 'target size', status: allChecksOk(...findingChecks['V10-H04-A11Y-001']) ? 'fixed-verified' : 'still-failing', checks: findingChecks['V10-H04-A11Y-001'], evidence: { helpQ: evidence.targets.helpQ, resultTitle: evidence.targets.resultTitle } },
+        { id: 'V10-H04-A11Y-002', severity: 'low', area: 'skip-link/toast inert', status: allChecksOk(...findingChecks['V10-H04-A11Y-002']) ? 'fixed-verified' : 'still-failing', checks: findingChecks['V10-H04-A11Y-002'], evidence: { whileOpen: evidence.auxInert, afterQueuePoll: evidence.snapshot.auxAfterPoll, afterClose: { skipLinkInert: evidence.snapshot.afterImmediate?.skipLinkInert, toastInert: evidence.snapshot.afterImmediate?.toastInert } } },
+        { id: 'V10-H04-A11Y-003', severity: 'low', area: 'dialog h1 outline', status: allChecksOk(...findingChecks['V10-H04-A11Y-003']) ? 'fixed-verified' : 'still-failing', checks: findingChecks['V10-H04-A11Y-003'], evidence: { outline: evidence.outline } },
+        { id: 'V10-H04-A11Y-004', severity: 'medium', area: 'light warn-chip contrast', status: allChecksOk(...findingChecks['V10-H04-A11Y-004']) ? 'fixed-verified' : 'still-failing', checks: findingChecks['V10-H04-A11Y-004'], evidence: { warnChips: evidence.contrast.warnChips, lightFailures: { home: evidence.contrast.lightHome.failureCount, search: evidence.contrast.lightSearch.failureCount, article: evidence.contrast.lightArticle.failureCount, contextual: evidence.contrast.lightContextual?.failureCount ?? null } } },
+        { id: 'V10-H04-A11Y-005', severity: 'medium', area: 'focus return after 2.8s queue poll', status: allChecksOk(...findingChecks['V10-H04-A11Y-005']) ? 'fixed-verified' : 'still-failing', checks: findingChecks['V10-H04-A11Y-005'], evidence: { nav: evidence.openers.nav, queueEnabled: evidence.enabledState.closeAfterPoll, queueDisabled: evidence.disabledState.closeAfterPoll } },
+        { id: 'V10-H04-A11Y-006', severity: 'medium', area: 'disabled Send now contextual answer', status: allChecksOk(...findingChecks['V10-H04-A11Y-006']) ? 'fixed-verified' : 'still-failing', checks: findingChecks['V10-H04-A11Y-006'], evidence: { buttonHelpId: evidence.disabledState.buttonHelpId, triggerHelpIds: evidence.disabledState.triggerHelpIds, triggerLabels: evidence.disabledState.triggerLabels, context: evidence.disabledState.context, promptStillRunning: evidence.disabledState.promptStillRunning } },
+      ],
+      remainingFindings: findings.map((f) => ({
+        id: f.id, group: f.group || null, severity: f.severity, title: f.title, checks: f.checks, detail: f.detail,
+        w343Finding: f.group === 'background-focusable' ? 'V10-H04-A11Y-002' : (f.group === 'focus-return-rendered-opener' ? 'V10-H04-A11Y-005' : null),
+      })),
+    };
     evidence.ok = true;
   } catch (error) {
     evidence.error = { message: String((error && error.message) || error).slice(0, 3000), stack: String((error && error.stack) || '').slice(0, 5000) };
