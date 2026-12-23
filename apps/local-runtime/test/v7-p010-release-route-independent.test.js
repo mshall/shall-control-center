@@ -851,102 +851,122 @@ test('W435 fail-closed 503: empty/non-string/throwing source root, invalid clock
 });
 
 // ===========================================================================
-// FINDING SW-435-F1 (Medium, OPEN — no source fix in this validation slice)
+// SW-435-F1 (Medium) — FIXED in SW-443 / P0-10 (fail-closed route hardening).
 //
 // A source root that is a non-empty string but does NOT exist, or is an empty
-// directory, is accepted by the route: it returns 200 (not 503) and four
-// report checks are reported "Verified" with empty findings even though the
-// running/installed candidate and its facts are entirely absent. The overall
-// verdict stays Unknown/verified:false, so no release-verified claim is made,
-// but the per-check projection shows vacuous "Verified" rows (identity,
-// channelIsolation, database, source) and missing.fields is empty.
+// directory, is no longer accepted: the HTTP handler answers the exact
+// content-free 503 (never a 200 Unknown with vacuous per-check Verified rows)
+// and no verdict is returned. A valid source-checkout root still answers 200
+// Unknown / verified:false.
 // ===========================================================================
-test('FINDING SW-435-F1: a nonexistent or empty source root returns 200 with vacuous Verified sub-checks instead of fail-closed 503', async () => {
+test('SW-435-F1 fixed: a nonexistent or empty source root returns the exact content-free 503 instead of 200 with vacuous Verified sub-checks', async () => {
   const now = () => new Date().toISOString();
   const nonexistent = join(tmpdir(), `shall-w435-missing-root-${randomUUID()}`);
   assert.throws(() => lstatSync(nonexistent), 'the nonexistent root really does not exist');
   const emptyDir = mkdtempSync(join(tmpdir(), 'shall-w435-empty-root-'));
+  const expected503 = {
+    error: 'release provenance is unavailable',
+    code: 'release_provenance_route/unavailable',
+    readOnly: true,
+  };
   try {
     for (const [label, root] of [['nonexistent', nonexistent], ['empty directory', emptyDir]]) {
       const app = handlerApp({ now, runtimeRoot: root });
       const res = await app.request(`http://localhost${PATH}`);
-      const body = await res.json();
-      assert.equal(res.status, 200, `${label}: accepted with 200 (not the requested fail-closed 503)`);
-      assert.equal(body.runtimeKind, 'source-checkout');
-      assert.equal(body.status, 'Unknown');
-      assert.equal(body.verified, false);
-      assert.ok(body.missing.records.includes('running'), `${label}: the running record is missing`);
-      assert.deepEqual(body.missing.fields, {}, `${label}: no missing identity fields listed`);
-      const byId = checksById(body);
-      for (const id of ['identity', 'channelIsolation', 'database', 'source']) {
-        assert.equal(byId[id].status, 'Verified', `${label}: ${id} is vacuously Verified`);
-        assert.equal(byId[id].ok, true);
-        assert.deepEqual(byId[id].findings, []);
-      }
-      assert.equal(byId.observations.status, 'Unknown');
-      assert.equal(byId.signing.status, 'Unknown');
-      assert.equal(byId.testReceipt.status, 'Unknown');
-      // This path is also read-only (it did not create anything under the root).
-      assert.equal(readdirSync(root === nonexistent ? tmpdir() : emptyDir).includes(`${SENTINEL}`), false);
+      const text = await res.text();
+      assert.equal(res.status, 503, `${label}: fail-closed 503`);
+      assert.deepEqual(JSON.parse(text), expected503, `${label}: exact content-free body`);
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.equal(res.headers.get('allow'), null);
+      assert.equal(text.includes(SENTINEL), false, `${label}: no sentinel leak`);
+      assert.equal(text.includes('/Users/'), false, `${label}: no path leak`);
+      assert.equal(/"(status|verified|checks|report|missing|contradictions)"\s*:/.test(text), false,
+        `${label}: no verdict is returned on failure`);
     }
 
     // With the observations the real app.js wiring always passes (health,
-    // diagnostics, database readiness, versions) the same invalid root still
-    // returns 200 Unknown rather than 503; its sub-checks are then honest
-    // Unknowns. So "invalid root => 503" is not implemented either way.
-    const appLike = handlerApp({
-      now,
-      runtimeRoot: nonexistent,
-      health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
-      databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 67 }, (_v, index) => index + 1) }),
-      readinessLatest: () => null,
-      runtimeVersion: '0.1.0', packageVersion: '0.1.0',
-    });
-    const appLikeRes = await appLike.request(`http://localhost${PATH}`);
-    const appLikeBody = await appLikeRes.json();
-    assert.equal(appLikeRes.status, 200, 'app-like observations + invalid root still 200 (not 503)');
-    assert.equal(appLikeBody.status, 'Unknown');
-    assert.equal(appLikeBody.verified, false);
-    const appLikeById = checksById(appLikeBody);
-    assert.equal(appLikeById.identity.status, 'Unknown');
-    assert.equal(appLikeById.identity.reasonCode, 'candidate_incomplete');
-    assert.equal(appLikeById.source.status, 'Unknown');
-    assert.equal(appLikeById.source.reasonCode, 'source_state_unknown');
-    assert.equal(appLikeBody.missing.records.includes('running'), false);
-    assert.ok(appLikeBody.missing.fields.running.includes('effectiveFlags'));
+    // diagnostics, database readiness, versions) the same invalid root is 503
+    // as well — the observation set cannot turn an unobservable root into 200.
+    for (const [label, root] of [['nonexistent', nonexistent], ['empty directory', emptyDir]]) {
+      const appLike = handlerApp({
+        now,
+        runtimeRoot: root,
+        health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
+        databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 67 }, (_v, index) => index + 1) }),
+        readinessLatest: () => null,
+        runtimeVersion: '0.1.0', packageVersion: '0.1.0',
+      });
+      const appLikeRes = await appLike.request(`http://localhost${PATH}`);
+      const appLikeText = await appLikeRes.text();
+      assert.equal(appLikeRes.status, 503, `${label} + app-like observations: 503`);
+      assert.deepEqual(JSON.parse(appLikeText), expected503);
+      assert.equal(appLikeText.includes(SENTINEL), false);
+      assert.equal(appLikeText.includes('/Users/'), false);
+    }
+
+    // The fix is not "always 503": a valid source-checkout root still answers
+    // 200 Unknown / verified:false (the real-runtime proof is the owner GET test
+    // above; this is the same handler path with the repo root).
+    const valid = await handlerApp({ now, runtimeRoot: REPO }).request(`http://localhost${PATH}`);
+    const validBody = await valid.json();
+    assert.equal(valid.status, 200, 'a valid source-checkout root still answers 200');
+    assert.equal(validBody.runtimeKind, 'source-checkout');
+    assert.equal(validBody.status, 'Unknown');
+    assert.equal(validBody.verified, false);
   } finally {
     rmSync(emptyDir, { recursive: true, force: true });
   }
 });
 
 // ===========================================================================
-// FINDING SW-435-F2 (Low, OPEN — no source fix in this validation slice)
+// SW-435-F2 (Low) — FIXED in SW-443 / P0-10 (fail-closed route hardening).
 //
-// The route doc says an invalid clock, missing required dependency or any
-// collector/evaluator throw is answered 503. Observation-source failures thrown
-// by health/databaseReadiness/readinessLatest are caught by readSource() and
-// silently become a MISSING observation instead: 200 Unknown/verified:false.
-// The overall verdict stays honest (Unknown), but it is not the documented 503.
+// Observation-source failures thrown by health/databaseReadiness/readinessLatest
+// now propagate to the 503 catch instead of silently becoming a missing
+// observation (200 Unknown). The thrown message/path is never echoed.
 // ===========================================================================
-test('FINDING SW-435-F2: a throwing observation source becomes a missing observation (200 Unknown), not the documented 503', async () => {
+test('SW-435-F2 fixed: a throwing observation source returns the exact content-free 503 (not a swallowed Unknown)', async () => {
   const now = () => new Date().toISOString();
-  const app = handlerApp({
-    now, runtimeRoot: REPO,
-    health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
-    databaseReadiness: () => { throw new Error(`/Users/private/${SENTINEL} boom`); },
-    readinessLatest: () => null,
-    runtimeVersion: '0.1.0', packageVersion: '0.1.0',
-  });
-  const res = await app.request(`http://localhost${PATH}`);
-  const text = await res.text();
-  const body = JSON.parse(text);
-  assert.equal(res.status, 200, 'an observation-source throw does not reach the 503 catch');
-  assert.equal(body.status, 'Unknown');
-  assert.equal(body.verified, false);
-  assert.equal(checksById(body).database.status, 'Unknown');
-  assert.equal(checksById(body).database.reasonCode, 'database_migration_missing');
-  assert.equal(text.includes(SENTINEL), false, 'the thrown error message/path is not echoed');
-  assert.equal(text.includes('/Users/'), false);
+  const expected503 = {
+    error: 'release provenance is unavailable',
+    code: 'release_provenance_route/unavailable',
+    readOnly: true,
+  };
+  for (const [label, deps] of [
+    ['databaseReadiness', {
+      now, runtimeRoot: REPO,
+      health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
+      databaseReadiness: () => { throw new Error(`/Users/private/${SENTINEL} boom`); },
+      readinessLatest: () => null,
+      runtimeVersion: '0.1.0', packageVersion: '0.1.0',
+    }],
+    ['health', {
+      now, runtimeRoot: REPO,
+      health: () => { throw new Error(`/Users/private/${SENTINEL} boom`); },
+      databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 67 }, (_v, index) => index + 1) }),
+      readinessLatest: () => null,
+      runtimeVersion: '0.1.0', packageVersion: '0.1.0',
+    }],
+    ['readinessLatest', {
+      now, runtimeRoot: REPO,
+      health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
+      databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 67 }, (_v, index) => index + 1) }),
+      readinessLatest: () => { throw new Error(`/Users/private/${SENTINEL} boom`); },
+      runtimeVersion: '0.1.0', packageVersion: '0.1.0',
+    }],
+  ]) {
+    const app = handlerApp(deps);
+    const res = await app.request(`http://localhost${PATH}`);
+    const text = await res.text();
+    assert.equal(res.status, 503, `${label}: observation-source throw reaches the 503 catch`);
+    assert.deepEqual(JSON.parse(text), expected503, `${label}: exact content-free body`);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.equal(res.headers.get('allow'), null);
+    assert.equal(text.includes(SENTINEL), false, `${label}: the thrown error message/path is not echoed`);
+    assert.equal(text.includes('/Users/'), false);
+    assert.equal(/"(status|verified|checks|report|missing|contradictions)"\s*:/.test(text), false,
+      `${label}: no verdict is returned on failure`);
+  }
 });
 
 test('W435 static wiring: the route helper has no write/network/child-process/request-input API, is registered once, and app.js keeps the owner-only GET/HEAD gate', () => {
