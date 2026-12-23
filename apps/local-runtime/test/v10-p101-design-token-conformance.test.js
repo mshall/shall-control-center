@@ -1,0 +1,1368 @@
+// V10 P1-01 / SW-387 / H05 — independent design-token conformance audit.
+//
+// Default runs skip the live audit. Run explicitly (real Chromium, temp runtime,
+// loopback test IdP):
+//
+//   SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE=1 \
+//   SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE_EVIDENCE=reports/evidence/v10-p101-design-token-conformance-2026-12-23.json \
+//   node --test --test-reporter=spec apps/local-runtime/test/v10-p101-design-token-conformance.test.js
+//
+// The audit is read-only: it imports the frozen `designSystemTokens.js` core and
+// compares it with the actual runtime CSS/computed styles in Chromium. It adds
+// no runtime wiring and changes no product source. The always-run static test
+// records the raw-hex baseline; the opt-in live test boots an isolated temp
+// runtime (in-memory SQLite through migrations, temp dataDir, dynamic loopback
+// port, loopback test IdP), signs in as the owner, samples the six primary
+// surfaces in light and dark, and measures:
+//   - palette CSS custom properties and computed colours
+//   - spacing / radius / typography values
+//   - the focus-visible ring and effective touch targets (label-aware)
+//   - rendered status labels + non-colour cues, and an all-status CSS probe
+//   - RTL mirroring + physical vs logical CSS properties
+//   - prefers-reduced-motion computed behaviour
+//   - a deliberately wrong computed colour and size (negative control)
+// It also counts raw hardcoded hex values in v3-style.css / v3-client.js.
+//
+// A successful test means "the audit ran and its recorded findings are
+// reproduced", not that every sampled value conforms to the frozen tokens.
+// The evidence JSON carries the exact observations and open drift findings.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createServer as createNetServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { serve } from '@hono/node-server';
+import {
+  DESIGN_TOKENS,
+  DESIGN_SYSTEM_FORMAT,
+  auditDesignSystem,
+  evaluateTouchTarget,
+  focusRing,
+  normalizeStatusKey,
+} from '../../../packages/shall-product/src/designSystemTokens.js';
+
+const RUN_LIVE = process.env.SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE === '1';
+const PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
+const EVIDENCE_RAW = process.env.SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE_EVIDENCE || '';
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const CSS_PATH = resolve(REPO_ROOT, 'apps/local-runtime/src/v3-style.css');
+const CLIENT_PATH = resolve(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
+const RUNTIME_SRC_DIR = resolve(REPO_ROOT, 'apps/local-runtime/src');
+const SCOPE_FILES = [
+  'apps/local-runtime/test/v10-p101-design-token-conformance.test.js',
+  'docs/implementation/workstreams/v10-p101-design-token-conformance.md',
+  'reports/evidence/v10-p101-design-token-conformance-2026-12-23.json',
+];
+const THEMES = ['light', 'dark'];
+
+function loadPlaywright() {
+  const req = createRequire(import.meta.url);
+  const attempts = [PLAYWRIGHT_CORE_PATH, 'playwright-core', '/tmp/w47-pw/node_modules/playwright-core'].filter(Boolean);
+  for (const candidate of attempts) {
+    try { const mod = req(candidate); if (mod && mod.chromium) return mod; } catch { /* try next */ }
+  }
+  return null;
+}
+const playwright = RUN_LIVE ? loadPlaywright() : null;
+const SKIP = !RUN_LIVE
+  ? 'opt-in live V10 P1-01 design-token conformance audit: set SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE=1'
+  : (playwright ? false : 'playwright-core not resolvable — set SHALL_PLAYWRIGHT_CORE_PATH');
+
+// ---------------------------------------------------------------------------
+// Static source probe (always runs)
+// ---------------------------------------------------------------------------
+const HEX_COLOR_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/g;
+
+function hexOccurrences(text) {
+  const out = [];
+  for (const match of text.matchAll(HEX_COLOR_RE)) {
+    out.push({
+      value: match[0],
+      normalized: match[0].toLowerCase(),
+      line: text.slice(0, match.index).split('\n').length,
+    });
+  }
+  return out;
+}
+function summarizeHex(list) {
+  return {
+    occurrences: list.length,
+    unique: new Set(list.map((item) => item.normalized)).size,
+    lines: new Set(list.map((item) => item.line)).size,
+  };
+}
+
+function sourceAudit() {
+  const css = readFileSync(CSS_PATH, 'utf8');
+  const client = readFileSync(CLIENT_PATH, 'utf8');
+  const cssHex = hexOccurrences(css);
+  const cssLines = css.split('\n');
+  const firstBaseRule = cssLines.findIndex((line) => line.trimStart().startsWith('* {'));
+  assert.ok(firstBaseRule > 0, 'v3-style.css has the theme block before the base rules');
+  const inTheme = cssHex.filter((item) => item.line <= firstBaseRule + 1);
+  const outside = cssHex.filter((item) => item.line > firstBaseRule + 1);
+  const clientHex = hexOccurrences(client);
+  const cssCustomProperties = [...new Set([...css.matchAll(/--[a-zA-Z0-9-]+\s*:/g)].map((m) => m[0].replace(/\s*:$/, '')))].sort();
+  const runtimeFiles = readdirSync(RUNTIME_SRC_DIR).filter((name) => /\.(js|css|html)$/.test(name));
+  const wiringHits = runtimeFiles.filter((name) => {
+    const text = readFileSync(join(RUNTIME_SRC_DIR, name), 'utf8');
+    return /designSystemTokens|DESIGN_TOKENS\b|resolveToken\s*\(|tokenCssValue\s*\(/.test(text);
+  });
+  const physical = {
+    marginLeftRightDeclarations: (css.match(/(?<![-\w])margin-(?:left|right)\s*:/g) || []).length,
+    paddingLeftRightDeclarations: (css.match(/(?<![-\w])padding-(?:left|right)\s*:/g) || []).length,
+    borderLeftRightDeclarations: (css.match(/(?<![-\w])border-(?:left|right)(?:-[a-z]+)?\s*:/g) || []).length,
+    leftRightDeclarations: (css.match(/(?<![-\w])(?:left|right)\s*:/g) || []).length,
+    textAlignLeftRightDeclarations: (css.match(/text-align\s*:\s*(?:left|right)\b/g) || []).length,
+  };
+  const physicalPropertyCount = physical.marginLeftRightDeclarations + physical.paddingLeftRightDeclarations
+    + physical.borderLeftRightDeclarations + physical.leftRightDeclarations;
+  const rtlSelectorCount = (css.match(/\[dir=["']?rtl["']?\]/g) || []).length;
+  const logicalMentions = (css.match(/(?:margin|padding)-(?:inline|block)-(?:start|end)\b/g) || []).length;
+  const transitionDeclarations = [...new Set((css.match(/transition\s*:[^;]+;/g) || []).map((text) => text.replace(/\s+/g, ' ').trim()))].sort();
+  const transitionDurationsMs = [...new Set((css.match(/transition\s*:[^;]+;?/g) || [])
+    .flatMap((text) => (text.match(/(?:\d+(?:\.\d+)?|\.\d+)(?:ms|s)\b/g) || []))
+    .map((token) => (token.endsWith('ms') ? Number.parseFloat(token) : Number.parseFloat(token) * 1000))
+    .filter((value) => Number.isFinite(value)))].sort((a, b) => a - b);
+  const tokenDurationsMs = Object.values(DESIGN_TOKENS.motion.duration).map(Number);
+  const offScaleDurationsMs = transitionDurationsMs.filter((value) => !tokenDurationsMs.includes(value));
+  const extraThemes = [...new Set([...css.matchAll(/\[data-theme=["'](midnight|high-contrast)["']\]/g)].map((m) => m[1]))].sort();
+  return {
+    cssFile: 'apps/local-runtime/src/v3-style.css',
+    clientFile: 'apps/local-runtime/src/v3-client.js',
+    tokenFile: 'packages/shall-product/src/designSystemTokens.js',
+    rawHex: {
+      css: { ...summarizeHex(cssHex), inThemeBlocks: inTheme.length, inThemeBlocksUnique: new Set(inTheme.map((item) => item.normalized)).size, outsideThemeBlocks: outside.length, outsideThemeBlocksUnique: new Set(outside.map((item) => item.normalized)).size, outsideThemeBlockLines: new Set(outside.map((item) => item.line)).size },
+      client: summarizeHex(clientHex),
+      combinedOccurrences: cssHex.length + clientHex.length,
+      combinedUnique: new Set([...cssHex, ...clientHex].map((item) => item.normalized)).size,
+      topOutsideThemeBlockColors: [...new Set(outside.map((item) => item.normalized))].slice(0, 40),
+    },
+    cssCustomProperties: { names: cssCustomProperties, count: cssCustomProperties.length },
+    tokenWiring: {
+      runtimeFilesScanned: runtimeFiles.length,
+      filesReferencingTokenCore: wiringHits,
+      wired: wiringHits.length > 0,
+      borderControlValuesPresentInCss: /#877763|#948a7d|border-control|borderControl/i.test(css),
+      cssCustomPropertiesForSpacing: cssCustomProperties.filter((name) => /^--space/.test(name)),
+      cssCustomPropertiesForFocus: cssCustomProperties.filter((name) => /^--focus/.test(name)),
+      cssCustomPropertiesForMotion: cssCustomProperties.filter((name) => /^--motion/.test(name)),
+      cssCustomPropertiesForTouch: cssCustomProperties.filter((name) => /^--touch/.test(name)),
+    },
+    themes: {
+      shippedThemeSelectors: ['light', ...extraThemes, 'dark'],
+      extraThemesWithoutFrozenTokens: extraThemes,
+    },
+    rtl: {
+      selectorCount: rtlSelectorCount,
+      physicalPropertyDeclarations: physical,
+      physicalPropertyDeclarationTotal: physicalPropertyCount,
+      logicalMarginPaddingMentions: logicalMentions,
+    },
+    motion: {
+      transitionDeclarations,
+      transitionDeclarationsCount: transitionDeclarations.length,
+      durationsMsObservedInSource: transitionDurationsMs,
+      tokenDurationsMs,
+      offScaleDurationsMs,
+    },
+  };
+}
+
+test('V10 P1-01 design-token conformance — static raw-hex and unwired-token baseline', () => {
+  const audit = auditDesignSystem();
+  assert.equal(audit.ok, true, 'the frozen token self-audit is clean');
+  assert.equal(DESIGN_SYSTEM_FORMAT, 'shall-design-system-tokens-v1');
+  assert.equal(Object.isFrozen(DESIGN_TOKENS), true);
+  const source = sourceAudit();
+  // Exact baseline at the audited base commit, recorded so a silent source
+  // change changes this audit result rather than being averaged away.
+  assert.equal(source.rawHex.css.occurrences, 129, 'v3-style.css raw hex baseline');
+  assert.equal(source.rawHex.css.inThemeBlocks, 70, 'v3-style.css theme-block hex baseline');
+  assert.equal(source.rawHex.css.outsideThemeBlocks, 59, 'v3-style.css non-theme raw hex baseline');
+  assert.equal(source.rawHex.css.outsideThemeBlocksUnique, 42);
+  assert.equal(source.rawHex.css.outsideThemeBlockLines, 22);
+  assert.equal(source.rawHex.client.occurrences, 52, 'v3-client.js raw hex baseline');
+  assert.equal(source.cssCustomProperties.count, 21, 'only 21 custom properties exist (palette/shadow/radius)');
+  assert.deepEqual(source.rawHex.topOutsideThemeBlockColors.includes('#f97316'), true);
+  assert.equal(source.tokenWiring.wired, false, 'designSystemTokens is not imported/wired by apps/local-runtime/src');
+  assert.equal(source.tokenWiring.borderControlValuesPresentInCss, false, 'borderControl token values are absent from the runtime CSS');
+  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForSpacing, []);
+  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForFocus, []);
+  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForMotion, []);
+  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForTouch, []);
+  assert.deepEqual(source.themes.extraThemesWithoutFrozenTokens, ['high-contrast', 'midnight']);
+  assert.equal(source.rtl.selectorCount, 23, '23 physical [dir=rtl] selector overrides');
+  assert.equal(source.rtl.physicalPropertyDeclarationTotal, 39, '39 physical margin/padding/border/left-right declarations');
+  assert.deepEqual(source.motion.offScaleDurationsMs, [150, 200], 'transition durations 150ms/200ms are absent from token durations');
+  assert.equal(source.motion.tokenDurationsMs.includes(150), false);
+  assert.equal(source.motion.tokenDurationsMs.includes(200), false);
+});
+
+// ---------------------------------------------------------------------------
+// Colour / scale helpers shared by the live audit and its negative controls
+// ---------------------------------------------------------------------------
+function hexToRgbString(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) return null;
+  const n = Number.parseInt(m[1], 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+function rgbToHex(value) {
+  const m = /^rgba?\(\s*([0-9.]+)[,\s]+([0-9.]+)[,\s]+([0-9.]+)(?:[,\s/]+([0-9.]+))?\s*\)$/i.exec(String(value || '').trim());
+  if (!m) return null;
+  const alpha = m[4] === undefined ? 1 : Number.parseFloat(m[4]);
+  if (Number.isFinite(alpha) && alpha < 1) return null;
+  const toHex = (v) => Number.parseFloat(v).toString(16).padStart(2, '0');
+  return `#${toHex(m[1])}${toHex(m[2])}${toHex(m[3])}`;
+}
+function compareColor(observed, expectedHex) {
+  const observedHex = rgbToHex(observed);
+  const expected = String(expectedHex || '').toLowerCase();
+  return { observed: observed ?? null, observedHex, expectedHex: expected, match: observedHex === expected };
+}
+function pxValues(value) {
+  return (String(value || '').match(/-?\d*\.?\d+px/g) || []).map((token) => Number.parseFloat(token));
+}
+function durationMs(value) {
+  return (String(value || '').match(/(?:\d+(?:\.\d+)?|\.\d+)(?:ms|s)\b/g) || []).map((token) => (token.endsWith('ms') ? Number.parseFloat(token) : Number.parseFloat(token) * 1000));
+}
+function normalizeEasing(value) { return String(value || '').replace(/\s+/g, ' ').trim(); }
+
+const SPACING_BY_VALUE = new Map(Object.entries(DESIGN_TOKENS.spacing).map(([key, value]) => [Number(value), `spacing.${key}`]));
+const RADIUS_BY_VALUE = new Map(Object.entries(DESIGN_TOKENS.radius).map(([key, value]) => [Number(value), `radius.${key}`]));
+const TOKEN_EASINGS_NORMALIZED = Object.values(DESIGN_TOKENS.motion.easing).map(normalizeEasing);
+
+// Palette role -> CSS custom property candidates (the frozen token core owns the
+// expected value; the candidate list catches any likely naming convention for a
+// wired borderControl property without inventing a value).
+const PALETTE_VAR_CANDIDATES = {
+  bg: ['--bg'], surface: ['--surface'], surface2: ['--surface-2'], surface3: ['--surface-3'],
+  text: ['--text'], muted: ['--muted'], line: ['--line'], lineStrong: ['--line-strong'],
+  borderControl: ['--border-control', '--borderControl', '--color-border-control'],
+  accent: ['--accent'], accentHover: ['--accent-hover'], accentInk: ['--accent-ink'], accentSoft: ['--accent-soft'],
+  warm: ['--warm'], green: ['--green'], red: ['--red'], orange: ['--orange'], blue: ['--blue'],
+};
+const EXTRA_VAR_CANDIDATES = ['--space-4', '--focus-width', '--motion-fast', '--touch-minimum'];
+const ALL_VAR_CANDIDATES = [...new Set([...Object.values(PALETTE_VAR_CANDIDATES).flat(), ...EXTRA_VAR_CANDIDATES])];
+
+// Token status key -> the CSS class the current client actually emits
+// (categoryOf maps failed/blocked -> st-blocked and running -> st-in_progress).
+const STATUS_CLASS_BY_KEY = {
+  in_progress: 'st-in_progress', done: 'st-done', blocked: 'st-blocked', pending: 'st-pending',
+  needs_action: 'st-action_required', paused: 'st-paused', failed: 'st-failed',
+  cancelled: 'st-cancelled', verifying: 'st-verifying',
+};
+
+const SURFACES = [
+  { id: 'landing', label: 'Landing / Home', view: 'home', scope: '#v3-view', marker: 'home h2 + status cards' },
+  { id: 'chat', label: 'Chat', view: 'chat', scope: '#v3-view', marker: '#v3-input composer' },
+  { id: 'settings', label: 'Settings', view: 'settings', scope: '#v3-view', marker: '#v3-settings-search + settings cards' },
+  { id: 'queue', label: 'Queue', view: 'queue', scope: '#v3-view', marker: '#v3-view article.card queue rows' },
+  { id: 'help', label: 'Help Center (modal)', view: 'help', scope: '#v3-help-center .help-dialog', marker: '#v3-help-center .help-dialog + #v3-help-search' },
+  { id: 'stop-control', label: 'Stop control (Settings V7 Controls)', view: 'stop-control', scope: '#v3-settings-v7-controls', marker: '#v7stop-request-btn after owner status read' },
+];
+
+const SPACING_SELECTORS = [
+  '.card', '.btn', '.btn.small', '.btn.primary', '.input', '.composer', '.sidebar', '.topbar', '.view', '.status',
+  '.queue-tray', '.queue-row', '.view-title-row', '.primary-tabs', '.primary-tab', '.help-dialog', '.help-search-input',
+  '.help-nav-item', '#v7stop-request-btn', '.v7stop-form', '.v7-fieldset', '#v3-settings-v7-controls .v7-row', '.toast',
+];
+
+const LIMITS = [
+  'One desktop Chromium viewport 1440x900 only (no phone/tablet/native app/screen-reader pass).',
+  'Six sampled surfaces in light and dark: landing, chat, settings, queue, help modal, and the owner-read stop-control section. This is a sample, not full coverage of every route, dialog, settings card, generated component or interaction state.',
+  'Computed style sampling uses visible elements only and covers a fixed selector set; spacing/radius/touch counts are sample counts, not an exhaustive component inventory.',
+  'Spacing/radius/touch on hidden/offscreen cards are included when they have a layout box (scroll position is not clipped); visibility depends on the settings card state. Disabled controls are counted for size but not treated as actionable.',
+  'Touch-target minimum is measured on the effective box: a wrapped label enlarges a checkbox input target. The WCAG 2.5.8 spacing exception is not evaluated. Inline text links are not included in the control sample.',
+  'RTL is exercised with the real language switch (English -> Arabic) on the Settings view; the synthetic .conversation-list CSS probe demonstrates one unmirrored physical declaration, not every RTL layout.',
+  'Reduced motion is checked with Chromium emulation prefers-reduced-motion: reduce on the landing view for a representative element set; the existing documented logo-motion explicit-On exception is not exercised end to end here.',
+  'The deliberately wrong #00ff00/23x24 probe element is a negative control for the comparator, not a runtime UI defect.',
+  'Raw hex counts are lexical occurrences (3/4/6/8-digit #hex) in v3-style.css and v3-client.js; color-mix, rgb()/rgba(), named colours and inline SVG attributes are outside that lexical count.',
+  'This audit records drift; it does not modify or wire any runtime source, token, CSS or client file. Token contrast/self-audit results are the frozen module self-check, not a new independent contrast evaluation of every rendered pair.',
+];
+
+// ---------------------------------------------------------------------------
+// Live Chromium audit helpers
+// ---------------------------------------------------------------------------
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+async function reserveLoopbackPort() {
+  const probe = createNetServer();
+  await new Promise((res, rej) => { probe.once('error', rej); probe.listen(0, '127.0.0.1', res); });
+  const { port } = probe.address();
+  await new Promise((res) => probe.close(res));
+  return port;
+}
+function setCookieInfo(response, name) {
+  for (const line of response.headers.getSetCookie()) {
+    const [pair] = line.split(';');
+    const eq = pair.indexOf('=');
+    if (pair.slice(0, eq).trim() !== name) continue;
+    return { value: pair.slice(eq + 1).trim(), raw: line };
+  }
+  return null;
+}
+async function nodeSignIn(app) {
+  const startRes = await app.request('http://localhost/api/v1/auth/google/start', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnTo: '/v3' }),
+  });
+  assert.equal(startRes.status, 200, `node start failed: ${await startRes.clone().text()}`);
+  const started = await startRes.json();
+  const binding = setCookieInfo(startRes, 'shall_auth_binding');
+  assert.ok(binding, 'node start must set a binding cookie');
+  const response = await fetch(new URL(started.authorizationUrl), { redirect: 'manual' });
+  assert.equal(response.status, 302, `node IdP authorize status ${response.status}`);
+  const callbackUrl = new URL(response.headers.get('location'));
+  const callbackRes = await app.request(`http://localhost${callbackUrl.pathname}${callbackUrl.search}`, {
+    headers: { cookie: `shall_auth_binding=${binding.value}` },
+  });
+  assert.equal(callbackRes.status, 302, `node callback failed: ${await callbackRes.clone().text()}`);
+  const session = setCookieInfo(callbackRes, 'shall_web_session');
+  assert.ok(session, 'node callback must set a session cookie');
+  return `shall_web_session=${session.value}`;
+}
+async function linkOwner(runtime, subject) {
+  const { AccountMigrationService } = await import('../../../packages/shall-product/src/accountMigration.js');
+  const service = new AccountMigrationService(runtime.db, {
+    verifyIdentity: async (_confirmation, claim) => ({
+      verified: true, issuer: claim.issuer, subject: claim.subject,
+      verifiedAt: new Date().toISOString(), method: 'w387-design-audit-verified-identity',
+    }),
+  });
+  const proof = service.issueOwnerProof({ ownerUserId: runtime.bootstrap.owner.id, ttlMs: 60_000 });
+  const claim = service.prepareLink({
+    ownerUserId: runtime.bootstrap.owner.id, issuer: 'https://accounts.google.com',
+    subject, idempotencyKey: `w387-design-audit-link-${subject}`,
+  });
+  return service.completeLink({ claimId: claim.id, proofToken: proof.token, confirmation: { type: 'w387-design-audit-verified-identity' } });
+}
+
+async function waitForLanding(page) {
+  await page.waitForFunction(() => {
+    const view = document.querySelector('#v3-view');
+    return Boolean(view && view.querySelector('h2') && view.querySelectorAll('.status').length >= 1 && view.innerText.trim().length > 20);
+  }, null, { timeout: 30000 });
+}
+async function waitForChat(page) {
+  await page.waitForFunction(() => Boolean(document.querySelector('#v3-input') && document.querySelector('#v3-view h2')), null, { timeout: 30000 });
+}
+async function waitForSettings(page) {
+  await page.waitForSelector('#v3-settings-search', { state: 'visible', timeout: 30000 });
+  await page.waitForFunction(() => document.querySelectorAll('#v3-view [data-settings-card]').length > 0, null, { timeout: 30000 });
+}
+async function waitForQueue(page) {
+  await page.waitForFunction(() => {
+    const view = document.querySelector('#v3-view');
+    return view?.querySelector('h2')?.innerText.trim() === 'Queue' && view.querySelectorAll('article.card').length > 0;
+  }, null, { timeout: 20000 });
+}
+
+// Collect all audit-relevant computed facts for one surface while the real page
+// is loaded. The evaluator is deliberately DOM-only (the v3 client is an ES
+// module, so its state is not a window global).
+async function collectSurface(page, { id, label, theme, scopeSelector, varCandidates }) {
+  return page.evaluate(({ id, label, theme, scopeSelector, varCandidates }) => {
+    const docEl = document.documentElement;
+    const isVisible = (el) => {
+      if (!el || !(el instanceof Element)) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      const style = getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden';
+    };
+    const firstVisible = (selector, root = document) => {
+      for (const el of root.querySelectorAll(selector)) if (isVisible(el)) return el;
+      return null;
+    };
+    const scope = document.querySelector(scopeSelector) || document.body;
+    const colorOf = (el) => {
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      return { backgroundColor: style.backgroundColor, color: style.color, borderTopColor: style.borderTopColor };
+    };
+    const view = document.querySelector('#v3-view');
+    const scopedCard = scope.matches('.card') && isVisible(scope) ? scope : null;
+    const card = scopedCard || firstVisible('.card.setting-card:not(.update-center)', scope) || firstVisible('.card', scope) || firstVisible('.card', document);
+    const primary = firstVisible('.btn.primary:not(:disabled)', document);
+    const composer = firstVisible('.composer', document);
+    const dialog = firstVisible('.help-dialog', document);
+
+    const cssVars = Object.fromEntries(Object.keys(varCandidates).map((role) => {
+      const names = varCandidates[role];
+      let chosen = names[0];
+      let value = '';
+      for (const name of names) {
+        const found = getComputedStyle(docEl).getPropertyValue(name).trim();
+        if (found) { chosen = name; value = found; break; }
+      }
+      return [role, { name: chosen, candidates: names, value, defined: Boolean(value) }];
+    }));
+    // Candidate vars that are not palette roles.
+    const extraVars = {};
+    for (const name of ['--space-4', '--focus-width', '--motion-fast', '--touch-minimum']) {
+      extraVars[name] = getComputedStyle(docEl).getPropertyValue(name).trim();
+    }
+
+    const spacing = [];
+    const selectors = [
+      '.card', '.btn', '.btn.small', '.btn.primary', '.input', '.composer', '.sidebar', '.topbar', '.view', '.status',
+      '.queue-tray', '.queue-row', '.view-title-row', '.primary-tabs', '.primary-tab', '.help-dialog', '.help-search-input',
+      '.help-nav-item', '#v7stop-request-btn', '.v7stop-form', '.v7-fieldset', '#v3-settings-v7-controls .v7-row', '.toast',
+    ];
+    for (const selector of selectors) {
+      const el = firstVisible(selector, document);
+      if (!el) continue;
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      spacing.push({
+        selector,
+        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].join(' '),
+        gap: style.gap || style.rowGap || '',
+        borderRadius: style.borderRadius,
+        transitionDuration: style.transitionDuration,
+        transitionTimingFunction: style.transitionTimingFunction,
+        width: Math.round(rect.width * 10) / 10,
+        height: Math.round(rect.height * 10) / 10,
+      });
+    }
+
+    const statuses = [...scope.querySelectorAll('.status')].filter(isVisible).map((el) => {
+      const style = getComputedStyle(el);
+      const before = getComputedStyle(el, '::before');
+      return {
+        className: typeof el.className === 'string' ? el.className : '',
+        label: (el.innerText || '').trim(),
+        color: style.color,
+        backgroundColor: style.backgroundColor,
+        borderColor: style.borderTopColor,
+        beforeContent: before.content,
+        hasElementIcon: Boolean(el.querySelector('svg,img,[data-icon]')),
+        hasAriaHiddenGlyph: Boolean(el.querySelector('[aria-hidden="true"]')),
+      };
+    });
+
+    // Touch targets: the effective target may be a wrapping <label>, which is
+    // the browser/assistive hit target for a checkbox/radio. Raw box and
+    // effective box are both recorded so the choice is auditable.
+    const rawControls = [...scope.querySelectorAll('button, select, input, textarea, a.btn, [role="button"]')].filter(isVisible);
+    const controls = rawControls.map((el) => {
+      const rawRect = el.getBoundingClientRect();
+      const raw = { width: Math.round(rawRect.width * 10) / 10, height: Math.round(rawRect.height * 10) / 10 };
+      let effective = raw;
+      let effectiveKind = 'element';
+      const label = el.tagName === 'INPUT' ? el.closest('label') : null;
+      if (label && isVisible(label)) {
+        const lr = label.getBoundingClientRect();
+        const labelRect = { width: Math.round(lr.width * 10) / 10, height: Math.round(lr.height * 10) / 10 };
+        if (labelRect.width >= raw.width && labelRect.height >= raw.height) {
+          effective = labelRect; effectiveKind = 'wrapping-label';
+        }
+      }
+      return {
+        tag: el.tagName.toLowerCase(),
+        id: el.id || '',
+        className: typeof el.className === 'string' ? el.className.slice(0, 100) : '',
+        type: el.getAttribute('type') || '',
+        text: (el.innerText || el.getAttribute('aria-label') || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 60),
+        labelText: label ? label.innerText.trim().replace(/\s+/g, ' ').slice(0, 140) : null,
+        disabled: el.disabled === true,
+        raw, effective, effectiveKind,
+      };
+    });
+    const touch = {
+      total: controls.length,
+      belowMinimum: controls.filter((c) => c.effective.width < 24 || c.effective.height < 24),
+      belowAdvisory: controls.filter((c) => c.effective.width < 44 || c.effective.height < 44).length,
+      rawBelowMinimum: controls.filter((c) => c.raw.width < 24 || c.raw.height < 24).length,
+      rawCheckboxes: controls.filter((c) => c.tag === 'input' && ['checkbox', 'radio'].includes(c.type)).length,
+      controls,
+    };
+
+    const headingEl = firstVisible('h2', scope) || firstVisible('h2', document);
+    return {
+      id, label, theme,
+      url: location.href,
+      themeObserved: docEl.dataset.theme,
+      dir: docEl.dir,
+      lang: docEl.lang,
+      heading: headingEl ? headingEl.innerText.trim().slice(0, 160) : '',
+      scopeSelector,
+      scopeIsVisible: Boolean(firstVisible(scopeSelector, document)),
+      scopeTextLength: (scope.innerText || '').trim().length,
+      markers: {
+        view: Boolean(view),
+        scopePresent: Boolean(document.querySelector(scopeSelector)),
+        cardCount: document.querySelectorAll(scopeSelector + ' .card').length,
+        statusCount: scope.querySelectorAll('.status').length,
+        buttonCount: scope.querySelectorAll('button').length,
+        helpDialog: Boolean(document.querySelector('#v3-help-center .help-dialog')),
+        helpSearch: Boolean(document.querySelector('#v3-help-search')),
+        stopRequestButton: Boolean(document.querySelector('#v7stop-request-btn')),
+        stopToolbar: Boolean(document.querySelector('#v7stop-toolbar-btn')) || Boolean(document.querySelector('[data-v7stop-refresh]')),
+        stopNoBarrier: Boolean(document.querySelector('[data-v7stop-no-barriers]')),
+      },
+      paletteVars: cssVars,
+      extraVars,
+      colors: {
+        body: colorOf(document.body),
+        view: colorOf(view),
+        scope: colorOf(scope),
+        card: colorOf(card),
+        primary: colorOf(primary),
+        composer: colorOf(composer),
+        dialog: colorOf(dialog),
+      },
+      statuses,
+      spacing,
+      touch,
+    };
+  }, { id, label, theme, scopeSelector, varCandidates });
+}
+
+async function readStatusProbe(page, classByKey, labels) {
+  return page.evaluate(({ classByKey, labels }) => {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;color:rgb(1,2,3);';
+    document.body.appendChild(host);
+    const out = {};
+    for (const [key, className] of Object.entries(classByKey)) {
+      const el = document.createElement('span');
+      el.className = `status ${className}`;
+      el.textContent = labels[key] || 'Probe';
+      host.appendChild(el);
+      const style = getComputedStyle(el);
+      const before = getComputedStyle(el, '::before');
+      out[key] = {
+        className,
+        text: labels[key] || 'Probe',
+        color: style.color,
+        backgroundColor: style.backgroundColor,
+        borderColor: style.borderTopColor,
+        beforeContent: before.content,
+        display: style.display,
+        padding: style.padding,
+      };
+    }
+    host.remove();
+    return out;
+  }, { classByKey, labels });
+}
+
+async function readRtlProbe(page) {
+  return page.evaluate(() => {
+    const root = getComputedStyle(document.querySelector('.sidebar'));
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;';
+    document.body.appendChild(host);
+    const conv = document.createElement('div'); conv.className = 'conversation-list'; host.appendChild(conv);
+    const fake = document.createElement('div'); fake.className = 'new-chat'; host.appendChild(fake);
+    const entry = document.createElement('button'); entry.className = 'sidebar-entry'; entry.textContent = 'Probe'; host.appendChild(entry);
+    const convStyle = getComputedStyle(conv);
+    const fakeStyle = getComputedStyle(fake);
+    const entryStyle = getComputedStyle(entry);
+    const out = {
+      dir: document.documentElement.dir,
+      lang: document.documentElement.lang,
+      direction: getComputedStyle(document.documentElement).direction,
+      sidebarBorderLeftWidth: root.borderLeftWidth,
+      sidebarBorderRightWidth: root.borderRightWidth,
+      conversationListPaddingLeft: convStyle.paddingLeft,
+      conversationListPaddingRight: convStyle.paddingRight,
+      newChatTextAlign: fakeStyle.textAlign,
+      sidebarEntryTextAlign: entryStyle.textAlign,
+      sidebarEntryJustifyContent: entryStyle.justifyContent,
+    };
+    host.remove();
+    return out;
+  });
+}
+
+async function readTypography(page) {
+  return page.evaluate(() => {
+    const body = getComputedStyle(document.body);
+    const heading = document.querySelector('#v3-view h2');
+    const brand = document.querySelector('.brand-name');
+    const hs = heading ? getComputedStyle(heading) : null;
+    const bs = brand ? getComputedStyle(brand) : null;
+    return {
+      body: { fontSize: body.fontSize, lineHeight: body.lineHeight, fontFamily: body.fontFamily },
+      heading: hs ? { fontSize: hs.fontSize, lineHeight: hs.lineHeight, fontFamily: hs.fontFamily, text: heading.innerText.slice(0, 80) } : null,
+      brand: bs ? { fontFamily: bs.fontFamily, fontSize: bs.fontSize } : null,
+    };
+  });
+}
+
+async function readFocus(page) {
+  // A real Tab keystroke establishes Chromium's keyboard modality, then focus
+  // lands on a real settings theme button so :focus-visible is truthfully true.
+  await page.keyboard.press('Tab');
+  return page.evaluate(() => {
+    const el = document.querySelector('[data-theme-set="dark"]');
+    if (!el) return { found: false };
+    el.focus();
+    const s = getComputedStyle(el);
+    return {
+      found: true,
+      selector: '[data-theme-set="dark"]',
+      matchesFocusVisible: el.matches(':focus-visible'),
+      outlineWidth: s.outlineWidth,
+      outlineStyle: s.outlineStyle,
+      outlineColor: s.outlineColor,
+      outlineOffset: s.outlineOffset,
+      outline: s.outline,
+      theme: document.documentElement.dataset.theme,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The opt-in live audit
+// ---------------------------------------------------------------------------
+test('V10 P1-01 design-token conformance — real Chromium runtime light/dark surfaces, status, RTL, reduced motion, negative control', { skip: SKIP }, async () => {
+  const { chromium } = playwright;
+  const evidencePath = EVIDENCE_RAW ? resolve(process.cwd(), EVIDENCE_RAW) : null;
+  const startedAt = new Date().toISOString();
+  const savedShallEnv = new Map(Object.keys(process.env).filter((key) => key.startsWith('SHALL_')).map((key) => [key, process.env[key]]));
+  for (const key of Object.keys(process.env)) if (key.startsWith('SHALL_')) delete process.env[key];
+  process.env.SHALL_OWNER_EMAIL = 'w387-design-owner@shall.test';
+  process.env.SHALL_OWNER_NAME = 'W387 Design Owner';
+
+  const git = (args) => { try { return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' }).trim(); } catch { return null; } };
+  const evidence = {
+    schema: 'shall.v10.p101DesignTokenConformanceAudit.v1',
+    kind: 'v10-p101-design-token-conformance',
+    title: 'V10 P1-01 design-token conformance — independent live runtime/computed-style audit (SW-387/P1-01/H05)',
+    task: 'SW-387/P1-01/H05',
+    generatedAt: null, asOfLocal: '2026-12-23 (Asia/Dubai)',
+    branch: git(['branch', '--show-current']),
+    baseCommit: git(['rev-parse', 'HEAD']),
+    baseCommitShort: (git(['rev-parse', '--short', 'HEAD']) || '').slice(0, 7),
+    worktree: '.worktrees/worker-387-design-audit',
+    node: process.version, platform: process.platform, architecture: process.arch,
+    browserVersion: null,
+    evidenceLabel: 'INDEPENDENT_FIXTURE_TESTED_PARTIAL',
+    sourceEditsByAudit: 0,
+    scopeFilesAdded: SCOPE_FILES,
+    noSourceEdits: true,
+    harness: {
+      runtime: 'fresh temp backend: in-memory SQLite through all migrations, temp dataDir, dynamic loopback port, autoStartScheduler:false',
+      idp: 'loopback test IdP (startLoopbackTestIdentityProvider, SHALL_TEST_ONLY_IDP=1) + browser sign-in click; owner session; real workspace/project route access',
+      browser: 'Playwright playwright-core 1.66.1, headless Chromium (real browser binary), 1440x900 viewport',
+      auth: 'one linked owner; real /v3 owner UI; no production data, no external network, no provider call',
+      fixture: 'one temp project + one queued prompt created through real owner API so queue/status surfaces have queued data. Prompt worker not started; no model/provider call.',
+      screenshots: 'none (evidence JSON only, per scope)',
+      code: 'apps/local-runtime/src/v3-client.js + v3-style.css served by createApp temp runtime',
+    },
+    sourceAudit: null,
+    tokenSelfAudit: null,
+    tokenValues: {
+      format: DESIGN_SYSTEM_FORMAT,
+      colors: DESIGN_TOKENS.colors,
+      spacing: DESIGN_TOKENS.spacing,
+      radius: DESIGN_TOKENS.radius,
+      focus: DESIGN_TOKENS.focus,
+      touch: DESIGN_TOKENS.touch,
+      motion: DESIGN_TOKENS.motion,
+      typography: DESIGN_TOKENS.typography,
+    },
+    sampledSurfaces: [],
+    themes: {},
+    paletteChecks: null,
+    computedColorChecks: null,
+    statusChecks: null,
+    spacing: null,
+    radius: null,
+    typographyChecks: null,
+    focusChecks: null,
+    touchTargets: null,
+    rtl: null,
+    reducedMotion: null,
+    negativeControl: null,
+    findings: [],
+    passes: [],
+    limits: LIMITS,
+    consoleErrors: [], pageErrors: [], requestFailures: [], httpFailures: [],
+    startedAt, finishedAt: null, ok: false,
+  };
+  const writeEvidence = () => {
+    evidence.finishedAt = new Date().toISOString();
+    if (!evidencePath) return;
+    mkdirSync(dirname(evidencePath), { recursive: true });
+    writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
+  };
+
+  let browser = null; let server = null; let runtime = null; let idp = null; let tempBase = null;
+  let context = null; let reducedContext = null;
+  try {
+    evidence.sourceAudit = sourceAudit();
+    evidence.tokenSelfAudit = auditDesignSystem();
+    assert.equal(evidence.tokenSelfAudit.ok, true, 'frozen token self-audit is OK');
+    assert.ok(evidence.baseCommit && evidence.baseCommit.startsWith('3c1b20a'), 'audit base commit is the assigned 3c1b20a');
+
+    browser = await chromium.launch({ headless: true });
+    evidence.browserVersion = browser.version();
+    assert.ok(typeof evidence.browserVersion === 'string' && evidence.browserVersion.length > 0);
+
+    tempBase = mkdtempSync(join(tmpdir(), 'shall-w387-design-audit-'));
+    const dataDir = join(tempBase, 'data'); mkdirSync(dataDir, { recursive: true });
+    const port = await reserveLoopbackPort();
+    const base = `http://127.0.0.1:${port}`;
+
+    const AUTH_CLIENT_ID = '1234567890-w387design.apps.googleusercontent.com';
+    const AUTH_CLIENT_SECRET = 'w387-design-audit-test-only-client-secret';
+    const AUTH_ISSUER = 'https://accounts.google.com';
+    const OWNER_USER = { sub: 'google-sub-w387-design-owner', email: 'w387-design-owner@example.invalid', email_verified: true, name: 'W387 Design Owner', picture: 'https://example.invalid/w387.png' };
+
+    const { startLoopbackTestIdentityProvider } = await import('../../../packages/shall-product/src/authIdentity.js');
+    const previousIdpFlag = process.env.SHALL_TEST_ONLY_IDP;
+    process.env.SHALL_TEST_ONLY_IDP = '1';
+    try {
+      idp = await startLoopbackTestIdentityProvider({
+        clientId: AUTH_CLIENT_ID, clientSecret: AUTH_CLIENT_SECRET,
+        redirectUri: `${base}/api/v1/auth/google/callback`, users: [OWNER_USER], issuer: AUTH_ISSUER,
+      });
+    } finally {
+      if (previousIdpFlag === undefined) delete process.env.SHALL_TEST_ONLY_IDP; else process.env.SHALL_TEST_ONLY_IDP = previousIdpFlag;
+    }
+    process.env.SHALL_GOOGLE_CLIENT_ID = AUTH_CLIENT_ID;
+    process.env.SHALL_GOOGLE_CLIENT_SECRET = AUTH_CLIENT_SECRET;
+    process.env.SHALL_GOOGLE_REDIRECT_URI = `${base}/api/v1/auth/google/callback`;
+    process.env.SHALL_AUTH_TEST_IDP = '1';
+    process.env.SHALL_AUTH_TEST_DATA = '1';
+    delete process.env.SHALL_AUTH_COOKIE_SECURE;
+    delete process.env.NODE_ENV; delete process.env.SHALL_RELEASE; delete process.env.SHALL_CHANNEL; delete process.env.SHALL_API_TOKEN;
+
+    const { createApp } = await import('../src/app.js');
+    runtime = createApp({ dbPath: ':memory:', dataDir, autoStartScheduler: false, authTestIdp: idp });
+    await linkOwner(runtime, OWNER_USER.sub);
+    server = serve({ fetch: runtime.app.fetch, port, hostname: '127.0.0.1' });
+    await once(server, 'listening');
+
+    const ownerCookie = await nodeSignIn(runtime.app);
+    const call = (method, path, body) => runtime.app.request(`http://localhost${path}`, {
+      method,
+      headers: { cookie: ownerCookie, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    let apiRes = await call('POST', '/api/v1/projects', { name: 'W387 design audit sample project', workspaceId: runtime.bootstrap.workspaceId });
+    assert.equal(apiRes.status, 201, await apiRes.clone().text());
+    const projectId = (await apiRes.json()).project.id;
+    apiRes = await call('POST', '/api/v1/prompts', { projectId, promptText: 'W387 design audit sample prompt', mode: 'ask' });
+    assert.equal(apiRes.status, 201, await apiRes.clone().text());
+
+    context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    page.on('console', (msg) => { if (msg.type() === 'error') evidence.consoleErrors.push(msg.text().slice(0, 300)); });
+    page.on('pageerror', (err) => { evidence.pageErrors.push(err.message.slice(0, 300)); });
+    page.on('requestfailed', (req) => { evidence.requestFailures.push(`${req.url()} ${req.failure()?.errorText || ''}`); });
+    page.on('response', (res) => { if (res.status() >= 400) evidence.httpFailures.push(`${res.status()} ${res.url()}`); });
+
+    await page.goto(`${base}/v3`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-auth-action="signin"]', { state: 'visible', timeout: 30000 });
+    await page.locator('[data-auth-action="signin"]').first().click();
+    await page.waitForFunction(() => {
+      const u = new URL(location.href);
+      return u.pathname === '/v3' && Boolean(u.searchParams.get('workspaceId'));
+    }, null, { timeout: 30000 });
+    await page.waitForFunction(() => Boolean(document.querySelector('.v3-app')), null, { timeout: 30000 });
+    await page.waitForTimeout(800);
+    const workspaceId = new URL(page.url()).searchParams.get('workspaceId');
+    assert.ok(workspaceId, 'browser owner sign-in yields a workspace route');
+    const route = (view, extra = {}) => `${base}/v3?${new URLSearchParams({ workspaceId, experience: 'chat', view, ...extra })}`;
+
+    const landingUrl = route('home', { projectId });
+    const chatUrl = route('chat', { projectId });
+    const settingsUrl = route('settings', { projectId });
+    const queueUrl = route('queue', { projectId });
+
+    const setStoredTheme = (theme) => page.evaluate((value) => localStorage.setItem('shall.v3.theme', value), theme);
+    const allSurfaces = [];
+    const themeSeen = {};
+    let storageStateBeforeRtl = null;
+
+    for (const theme of THEMES) {
+      await page.goto(landingUrl, { waitUntil: 'domcontentloaded' });
+      await waitForLanding(page);
+      await setStoredTheme(theme);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await waitForLanding(page);
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
+
+      // Landing (home)
+      const landingSample = await collectSurface(page, { id: 'landing', label: 'Landing / Home', theme, scopeSelector: '#v3-view', varCandidates: PALETTE_VAR_CANDIDATES });
+      allSurfaces.push(landingSample);
+      assert.equal(landingSample.themeObserved, theme);
+      assert.equal(landingSample.scopeIsVisible, true);
+      assert.ok(landingSample.statuses.length >= 1, 'landing renders real .status elements');
+
+      // Chat
+      await page.goto(chatUrl, { waitUntil: 'domcontentloaded' });
+      await waitForChat(page);
+      allSurfaces.push(await collectSurface(page, { id: 'chat', label: 'Chat', theme, scopeSelector: '#v3-view', varCandidates: PALETTE_VAR_CANDIDATES }));
+
+      // Queue
+      await page.goto(queueUrl, { waitUntil: 'domcontentloaded' });
+      await waitForQueue(page);
+      allSurfaces.push(await collectSurface(page, { id: 'queue', label: 'Queue', theme, scopeSelector: '#v3-view', varCandidates: PALETTE_VAR_CANDIDATES }));
+
+      // Settings
+      await page.goto(settingsUrl, { waitUntil: 'domcontentloaded' });
+      await waitForSettings(page);
+      allSurfaces.push(await collectSurface(page, { id: 'settings', label: 'Settings', theme, scopeSelector: '#v3-view', varCandidates: PALETTE_VAR_CANDIDATES }));
+
+      // Focus ring in this theme (settings page; after a real Tab keypress).
+      const focus = await readFocus(page);
+      assert.equal(focus.found, true, 'settings theme button exists for focus sampling');
+      themeSeen[theme] = { focus };
+
+      // Typography and real status probe (once per theme, settings is stable).
+      themeSeen[theme].typography = await readTypography(page);
+      themeSeen[theme].statusProbe = await readStatusProbe(page, STATUS_CLASS_BY_KEY, Object.fromEntries(Object.entries(DESIGN_TOKENS.status.semantics).map(([key, value]) => [key, value.label])));
+
+      // Help Center modal (opened from real landing with the real help opener).
+      await page.goto(landingUrl, { waitUntil: 'domcontentloaded' });
+      await waitForLanding(page);
+      const opener = page.locator('[data-help-open]').first();
+      assert.ok(await opener.count() > 0, 'help opener exists');
+      await opener.click();
+      await page.waitForSelector('#v3-help-center .help-dialog', { state: 'visible', timeout: 30000 });
+      await page.waitForSelector('#v3-help-search', { state: 'visible', timeout: 30000 });
+      await page.waitForFunction(() => document.querySelectorAll('#v3-help-center .help-nav-item').length > 0, null, { timeout: 20000 });
+      const helpSample = await collectSurface(page, { id: 'help', label: 'Help Center (modal)', theme, scopeSelector: '#v3-help-center .help-dialog', varCandidates: PALETTE_VAR_CANDIDATES });
+      allSurfaces.push(helpSample);
+      assert.equal(helpSample.markers.helpDialog, true);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(200);
+
+      // Stop control: settings -> V7 Controls nav -> explicit owner read button.
+      await page.goto(settingsUrl, { waitUntil: 'domcontentloaded' });
+      await waitForSettings(page);
+      await page.locator('[data-v7-settings-nav="v7-controls"]').click();
+      await page.waitForSelector('#v7stop-refresh-btn', { state: 'visible', timeout: 20000 });
+      await page.locator('#v7stop-refresh-btn').click();
+      await page.waitForSelector('#v7stop-request-btn', { state: 'visible', timeout: 20000 });
+      await page.waitForFunction(() => Boolean(document.querySelector('#v3-settings-v7-controls')) && document.querySelectorAll('#v7stop-request-btn').length > 0, null, { timeout: 10000 });
+      const stopSample = await collectSurface(page, { id: 'stop-control', label: 'Stop control (Settings V7 Controls)', theme, scopeSelector: '#v3-settings-v7-controls', varCandidates: PALETTE_VAR_CANDIDATES });
+      allSurfaces.push(stopSample);
+      assert.equal(stopSample.markers.stopRequestButton, true, 'owner stop-control request form is really loaded');
+
+      // At the end of this theme, fetch the full variable snapshot from the
+      // current page (all palette + probe vars). It is tiny and theme-specific.
+      themeSeen[theme].cssVars = await page.evaluate((names) => Object.fromEntries(names.map((name) => [name, getComputedStyle(document.documentElement).getPropertyValue(name).trim()])), ALL_VAR_CANDIDATES);
+      themeSeen[theme].cssVarDetails = landingSample.paletteVars;
+      themeSeen[theme].extraVars = landingSample.extraVars;
+
+      // Negative control (only once, deliberately wrong computed colour and size).
+      if (theme === 'light') {
+        const negative = await page.evaluate(() => {
+          const el = document.createElement('div');
+          el.id = 'w387-negative-control';
+          el.style.cssText = 'position:fixed;left:-9999px;top:0;width:23px;height:24px;background-color:#00ff00;';
+          document.body.appendChild(el);
+          const s = getComputedStyle(el); const r = el.getBoundingClientRect();
+          const out = { backgroundColor: s.backgroundColor, width: r.width, height: r.height };
+          el.remove();
+          return out;
+        });
+        const wrongColorAgainstBody = compareColor(negative.backgroundColor, DESIGN_TOKENS.colors.light.bg);
+        const actualBody = landingSample.colors.body.backgroundColor;
+        const actualBodyAgainstToken = compareColor(actualBody, DESIGN_TOKENS.colors.light.bg);
+        const wrongSize = evaluateTouchTarget({ width: negative.width, height: negative.height });
+        evidence.negativeControl = {
+          what: 'a deliberately wrong computed colour (#00ff00) and 23x24px probe element, evaluated by the same comparator used for the audit',
+          observed: negative,
+          wrongColor: { comparedAgainst: DESIGN_TOKENS.colors.light.bg, ...wrongColorAgainstBody, detected: wrongColorAgainstBody.match === false },
+          realBodyBackground: { ...actualBodyAgainstToken, detectedAsMatch: actualBodyAgainstToken.match === true },
+          wrongSize: { evaluated: wrongSize, detected: wrongSize.passesMinimum === false },
+        };
+        assert.equal(wrongColorAgainstBody.match, false, 'negative control: wrong computed colour is detected');
+        assert.equal(actualBodyAgainstToken.match, true, 'negative control: real body background is recognised');
+        assert.equal(wrongSize.passesMinimum, false, 'negative control: 23x24 probe is below the 24px minimum');
+        assert.equal(negative.backgroundColor, 'rgb(0, 255, 0)');
+      }
+    }
+
+    evidence.themes = Object.fromEntries(THEMES.map((theme) => [theme, {
+      cssVars: themeSeen[theme].cssVars,
+      extraVars: themeSeen[theme].extraVars,
+      focus: themeSeen[theme].focus,
+    }]));
+
+    // At this point storage has theme=dark and locale=en. Save it for the
+    // reduced-motion context before the RTL switch persists a locale.
+    storageStateBeforeRtl = await context.storageState();
+
+    // ---------------- RTL: real language switch + CSS fixture probe ----------
+    await page.goto(landingUrl, { waitUntil: 'domcontentloaded' });
+    await waitForLanding(page);
+    await setStoredTheme('light');
+    await page.goto(settingsUrl, { waitUntil: 'domcontentloaded' });
+    await waitForSettings(page);
+    await page.waitForSelector('[data-settings-section="language"] [data-locale-set="ar"]', { state: 'visible', timeout: 15000 });
+    const ltr = await readRtlProbe(page);
+    await page.locator('[data-settings-section="language"] [data-locale-set="ar"]').click();
+    await page.waitForFunction(() => document.documentElement.dir === 'rtl', null, { timeout: 10000 });
+    const rtl = await readRtlProbe(page);
+    const ltrLazy = await page.evaluate(() => Boolean(document.querySelector('[data-settings-section="language"] [data-locale-set="en"]')));
+    evidence.rtl = {
+      method: 'real settings Language & direction -> العربية (RTL) click; computed sidebar border swap; synthetic CSS probe of .conversation-list/.new-chat/.sidebar-entry in both directions',
+      ltr, rtl,
+      source: evidence.sourceAudit.rtl,
+      internalConformance: {
+        directionIsRtl: rtl.dir === 'rtl' && rtl.direction === 'rtl',
+        languageIsArabic: rtl.lang === 'ar',
+        sidebarBorderMirrored: ltr.sidebarBorderRightWidth !== '0px' && ltr.sidebarBorderLeftWidth === '0px' && rtl.sidebarBorderLeftWidth !== '0px' && rtl.sidebarBorderRightWidth === '0px',
+        unmirroredPhysicalProbe: ltr.conversationListPaddingRight === rtl.conversationListPaddingRight && ltr.conversationListPaddingLeft === rtl.conversationListPaddingLeft,
+      },
+    };
+    assert.equal(evidence.rtl.internalConformance.directionIsRtl, true, 'real RTL switch sets html dir=rtl');
+    assert.equal(evidence.rtl.internalConformance.sidebarBorderMirrored, true, 'sidebar border visually swaps in RTL');
+    assert.equal(evidence.rtl.internalConformance.unmirroredPhysicalProbe, true, '.conversation-list padding-right stays 2px in RTL because it has no logical property');
+    assert.ok(evidence.sourceAudit.rtl.physicalPropertyDeclarationTotal > 0);
+    assert.ok(evidence.sourceAudit.rtl.selectorCount > 0);
+    assert.equal(ltrLazy, true, 'settings has the language switch button after the swap');
+    evidence.httpFailureClassification = {
+      unrelatedUpdatesStatus503: evidence.httpFailures.filter((line) => line.startsWith('503 ') && line.includes('/api/v1/updates/status')),
+      other: evidence.httpFailures.filter((line) => !(line.startsWith('503 ') && line.includes('/api/v1/updates/status'))),
+      note: 'the known unrelated update-center status route answers 503 in this temp runtime; recorded, not part of the design-token evidence',
+    };
+
+    // ---------------- Reduced motion: real emulated media preference -------
+    reducedContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', storageState: storageStateBeforeRtl });
+    const reducedPage = await reducedContext.newPage();
+    await reducedPage.goto(landingUrl, { waitUntil: 'domcontentloaded' });
+    await waitForLanding(reducedPage);
+    evidence.reducedMotion = await reducedPage.evaluate(() => {
+      const pick = (selector) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const s = getComputedStyle(el);
+        return {
+          transitionProperty: s.transitionProperty, transitionDuration: s.transitionDuration,
+          animationName: s.animationName, scrollBehavior: s.scrollBehavior,
+        };
+      };
+      return {
+        mediaMatches: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        html: pick('html'), sidebar: pick('.sidebar'), btn: pick('.btn'), composer: pick('.composer'), primaryTab: pick('.primary-tab'),
+        logoMotionNodeCount: document.querySelectorAll('.shall-lm-mascot,.shall-lm-eyes,.shall-lm-pupil').length,
+      };
+    });
+    const reducedChecks = ['html', 'sidebar', 'btn', 'composer', 'primaryTab'].filter((key) => evidence.reducedMotion[key]);
+    const reducedAllPass = evidence.reducedMotion.mediaMatches === true && reducedChecks.length > 0 && reducedChecks.every((key) => {
+      const s = evidence.reducedMotion[key];
+      return s.transitionProperty === 'none' && s.animationName === 'none' && s.scrollBehavior === 'auto' && durationMs(s.transitionDuration).every((ms) => ms === 0);
+    });
+    evidence.reducedMotion.checkedSelectors = reducedChecks;
+    evidence.reducedMotion.allCheckedPass = reducedAllPass;
+    assert.equal(evidence.reducedMotion.mediaMatches, true);
+    assert.equal(reducedAllPass, true, 'prefers-reduced-motion disables transitions/animations on the sampled UI');
+
+    // ---------------- aggregate the sampled data -----------------------------
+    evidence.sampledSurfaces = allSurfaces.map((surface) => ({
+      theme: surface.theme, id: surface.id, label: surface.label, heading: surface.heading, scope: surface.scopeSelector,
+      present: surface.scopeIsVisible && surface.scopeTextLength > 0, url: surface.url,
+      markers: surface.markers, statusSampleCount: surface.statuses.length,
+      touchTotal: surface.touch.total, rawBelowMinimum: surface.touch.rawBelowMinimum, belowMinimumEffective: surface.touch.belowMinimum.length,
+      belowAdvisory: surface.touch.belowAdvisory,
+    }));
+    const surfaceKey = (surface) => `${surface.theme}:${surface.id}`;
+    for (const surface of allSurfaces) {
+      assert.equal(surface.scopeIsVisible, true, `${surfaceKey(surface)} is present`);
+      assert.equal(surface.themeObserved, surface.theme, `${surfaceKey(surface)} uses the requested theme`);
+      assert.ok(surface.scopeTextLength > 0, `${surfaceKey(surface)} has non-empty visible content`);
+    }
+
+    // ---------- palette CSS custom properties vs frozen tokens ------------
+    const paletteChecks = {};
+    for (const theme of THEMES) {
+      const cssVars = themeSeen[theme].cssVars;
+      const details = themeSeen[theme].cssVarDetails;
+      paletteChecks[theme] = Object.entries(PALETTE_VAR_CANDIDATES).map(([role, candidates]) => {
+        const chosen = candidates.find((name) => (cssVars[name] || '').trim());
+        const observed = chosen ? cssVars[chosen] : null;
+        const expected = DESIGN_TOKENS.colors[theme][role];
+        const defined = Boolean(observed);
+        return {
+          role, candidates, cssVariable: chosen || null, expected, observed,
+          match: defined && String(observed).trim().toLowerCase() === expected.toLowerCase(),
+          defined,
+        };
+      });
+      const missing = paletteChecks[theme].filter((entry) => !entry.defined).map((entry) => entry.role);
+      const mismatched = paletteChecks[theme].filter((entry) => entry.defined && !entry.match).map((entry) => entry.role);
+      paletteChecks[theme] = { roles: paletteChecks[theme], matched: paletteChecks[theme].filter((entry) => entry.match).length, missing, mismatched };
+      assert.deepEqual(missing, ['borderControl'], `${theme}: only borderControl is missing from CSS custom properties`);
+      assert.deepEqual(mismatched, [], `${theme}: all defined palette variables equal their frozen token values`);
+      assert.equal(paletteChecks[theme].matched, 17, `${theme}: 17/18 palette roles defined and exact`);
+      assert.equal(details.borderControl.defined, false, `${theme}: no borderControl variable is defined`);
+      assert.equal(themeSeen[theme].extraVars['--space-4'], '');
+      assert.equal(themeSeen[theme].extraVars['--focus-width'], '');
+      assert.equal(themeSeen[theme].extraVars['--motion-fast'], '');
+      assert.equal(themeSeen[theme].extraVars['--touch-minimum'], '');
+    }
+    evidence.paletteChecks = paletteChecks;
+
+    // ---------- actual computed colour samples on all surfaces ------------
+    const computedChecks = [];
+    const role = (theme, name) => DESIGN_TOKENS.colors[theme][name];
+    for (const surface of allSurfaces) {
+      const t = surface.theme;
+      const checks = [
+        ['bodyBackground', surface.colors.body?.backgroundColor, role(t, 'bg')],
+        ['bodyColor', surface.colors.body?.color, role(t, 'text')],
+        ['viewColor', surface.colors.view?.color, role(t, 'text')],
+        ['cardBackground', surface.colors.card?.backgroundColor, role(t, 'surface')],
+        ['cardColor', surface.colors.card?.color, role(t, 'text')],
+        ['cardBorderTopColor', surface.colors.card?.borderTopColor, role(t, 'line')],
+        ['composerBackground', surface.colors.composer?.backgroundColor, role(t, 'surface')],
+        ['composerColor', surface.colors.composer?.color, role(t, 'text')],
+        ['composerBorderTopColor', surface.colors.composer?.borderTopColor, role(t, 'lineStrong')],
+        ['primaryBackground', surface.colors.primary?.backgroundColor, role(t, 'accent')],
+        ['primaryColor', surface.colors.primary?.color, role(t, 'accentInk')],
+        ['primaryBorderTopColor', surface.colors.primary?.borderTopColor, role(t, 'accent')],
+        ['dialogBackground', surface.colors.dialog?.backgroundColor, role(t, 'surface')],
+        ['dialogColor', surface.colors.dialog?.color, role(t, 'text')],
+        ['dialogBorderTopColor', surface.colors.dialog?.borderTopColor, role(t, 'line')],
+      ];
+      for (const [key, observed, expected] of checks) {
+        if (observed === null || observed === undefined) continue;
+        const comparison = compareColor(observed, expected);
+        computedChecks.push({ theme: t, surface: surface.id, key, ...comparison });
+      }
+    }
+    const computedMismatches = computedChecks.filter((entry) => !entry.match);
+    evidence.computedColorChecks = {
+      checks: computedChecks, total: computedChecks.length,
+      matched: computedChecks.length - computedMismatches.length,
+      mismatched: computedMismatches,
+      note: 'computed colours from real visible elements only; color-mix()/derived backgrounds are recorded in raw samples but not treated as exact palette matches here',
+    };
+    assert.equal(computedChecks.length > 0, true);
+    assert.deepEqual(computedMismatches, [], `all exact expected computed colours match frozen palette: ${JSON.stringify(computedMismatches.slice(0, 5))}`);
+
+    // ---------- real status badges + synthetic all-status CSS probe -------
+    const statusChecks = { renderedClasses: {}, realSamples: [], syntheticProbe: {}, summary: {} };
+    const realStatusKey = (theme, className, label, raw) => `${theme}|${className}|${label}`;
+    const seenReal = new Map();
+    for (const surface of allSurfaces) {
+      for (const status of surface.statuses) {
+        const cls = /(?:^|\s)st-([a-z_]+)(?:\s|$)/.exec(status.className);
+        const rawClass = cls ? cls[1] : null;
+        const tokenKey = normalizeStatusKey(rawClass || '');
+        assert.ok(tokenKey, `rendered status class maps to a token key: ${status.className}`);
+        const key = realStatusKey(surface.theme, status.className, status.label);
+        if (!seenReal.has(key)) seenReal.set(key, { ...status, theme: surface.theme, surface: surface.id, rawClass, tokenKey });
+      }
+    }
+    for (const sample of seenReal.values()) {
+      const colors = DESIGN_TOKENS.status.colors[sample.theme][sample.tokenKey];
+      const check = {
+        theme: sample.theme, tokenKey: sample.tokenKey, className: sample.className, label: sample.label,
+        expected: colors,
+        foreground: compareColor(sample.color, colors.foreground),
+        background: compareColor(sample.backgroundColor, colors.background),
+        border: compareColor(sample.borderColor, colors.border),
+        labelNonEmpty: sample.label.length > 0,
+        labelMatchesToken: sample.label === DESIGN_TOKENS.status.semantics[sample.tokenKey].label,
+        beforeContent: sample.beforeContent,
+        hasElementIcon: sample.hasElementIcon,
+      };
+      statusChecks.realSamples.push(check);
+      statusChecks.renderedClasses[sample.tokenKey] = true;
+    }
+    const realFgMismatch = statusChecks.realSamples.filter((s) => !s.foreground.match);
+    const realBgMismatch = statusChecks.realSamples.filter((s) => !s.background.match);
+    const realBorderMismatch = statusChecks.realSamples.filter((s) => !s.border.match);
+    const realLabelsEmpty = statusChecks.realSamples.filter((s) => !s.labelNonEmpty);
+    const realLabelMismatch = statusChecks.realSamples.filter((s) => !s.labelMatchesToken);
+    statusChecks.summary = {
+      distinctRealSamples: statusChecks.realSamples.length,
+      renderedTokenKeys: Object.keys(statusChecks.renderedClasses).sort(),
+      foregroundMatched: statusChecks.realSamples.length - realFgMismatch.length,
+      backgroundMatched: statusChecks.realSamples.length - realBgMismatch.length,
+      borderMatched: statusChecks.realSamples.length - realBorderMismatch.length,
+      borderMismatched: realBorderMismatch.length,
+      labelsNonEmpty: realLabelsEmpty.length === 0,
+      labelsMismatchingToken: realLabelMismatch.map((s) => s.label),
+      beforeContents: [...new Set(statusChecks.realSamples.map((s) => s.beforeContent))],
+      elementIconCount: statusChecks.realSamples.filter((s) => s.hasElementIcon).length,
+      uniquePerStateIcon: false,
+    };
+
+    for (const theme of THEMES) {
+      const probe = themeSeen[theme].statusProbe;
+      const rows = Object.entries(STATUS_CLASS_BY_KEY).map(([tokenKey, className]) => {
+        const observed = probe[tokenKey];
+        const colors = DESIGN_TOKENS.status.colors[theme][tokenKey];
+        const before = observed.beforeContent;
+        const hasRule = !(observed.backgroundColor === 'rgba(0, 0, 0, 0)' && observed.color === 'rgb(1, 2, 3)');
+        return {
+          tokenKey, className, expected: colors, observed,
+          hasCssRule: hasRule,
+          foreground: compareColor(observed.color, colors.foreground),
+          background: compareColor(observed.backgroundColor, colors.background),
+          border: compareColor(observed.borderColor, colors.border),
+          beforeContent: before,
+        };
+      });
+      statusChecks.syntheticProbe[theme] = rows;
+      const missing = rows.filter((row) => !row.hasCssRule).map((row) => row.tokenKey);
+      statusChecks.summary[`${theme}MissingCssStates`] = missing;
+      statusChecks.summary[`${theme}MismatchedForeground`] = rows.filter((row) => row.hasCssRule && !row.foreground.match).map((row) => row.tokenKey);
+      statusChecks.summary[`${theme}MismatchedBackground`] = rows.filter((row) => row.hasCssRule && !row.background.match).map((row) => row.tokenKey);
+      statusChecks.summary[`${theme}MismatchedBorder`] = rows.filter((row) => row.hasCssRule && !row.border.match).map((row) => row.tokenKey);
+      assert.deepEqual(missing.sort(), ['failed', 'paused', 'verifying'], `${theme}: exactly three token states have no CSS rule`);
+      assert.ok(rows.filter((row) => row.hasCssRule && !row.border.match).length > 0, `${theme}: status border colours drift from the token contract`);
+    }
+    evidence.statusChecks = statusChecks;
+    assert.equal(realLabelsEmpty.length, 0, 'every rendered status carries a visible text label');
+    assert.equal(realFgMismatch.length, 0, 'rendered status foregrounds match token foreground values');
+    assert.equal(realBgMismatch.length, 0, 'rendered status backgrounds match token background values');
+    assert.ok(realBorderMismatch.length > 0, 'rendered status borders drift from token border values');
+    assert.equal(realLabelMismatch.length > 0, true, 'at least one actual status label differs from the frozen semantics label (needs_action)');
+    assert.equal(statusChecks.summary.beforeContents.length, 1, 'every real status uses the same ::before glyph');
+    assert.equal(statusChecks.summary.elementIconCount, 0, 'no per-status element icon is rendered');
+    assert.equal(statusChecks.summary.uniquePerStateIcon, false);
+
+    // ---------- spacing / radius / motion / typography from real computed styles ----------
+    const spacingMap = new Map();
+    const radiusValues = new Set();
+    const radiusMap = new Map();
+    const motionMap = new Map();
+    for (const surface of allSurfaces) {
+      for (const row of surface.spacing) {
+        const spacingKey = `${surface.theme}|${row.selector}|${row.padding}|${row.gap}|${row.borderRadius}`;
+        if (!spacingMap.has(spacingKey)) spacingMap.set(spacingKey, { theme: surface.theme, selector: row.selector, padding: row.padding, gap: row.gap, borderRadius: row.borderRadius, transitionDuration: row.transitionDuration, transitionTimingFunction: row.transitionTimingFunction, surfaces: [] });
+        spacingMap.get(spacingKey).surfaces.push(surface.id);
+        const radius = pxValues(row.borderRadius);
+        for (const value of radius) { radiusValues.add(value); if (!radiusMap.has(value)) radiusMap.set(value, []); radiusMap.get(value).push(`${surface.id}:${row.selector}`); }
+        const dur = durationMs(row.transitionDuration);
+        if (dur.some((ms) => ms > 0)) {
+          motionMap.set(`${surface.theme}|${row.selector}|${row.transitionDuration}|${row.transitionTimingFunction}`, {
+            theme: surface.theme, selector: row.selector, transitionDuration: row.transitionDuration,
+            transitionTimingFunction: row.transitionTimingFunction, durationsMs: dur,
+          });
+        }
+      }
+    }
+    const spacingRows = [...spacingMap.values()];
+    const spacingValues = new Set();
+    for (const row of spacingRows) {
+      for (const raw of [row.padding, row.gap]) for (const value of pxValues(raw)) spacingValues.add(value);
+    }
+    const spacingValuesSorted = [...spacingValues].sort((a, b) => a - b);
+    evidence.spacing = {
+      sampledSelectorObservations: spacingRows.length,
+      distinctObservedPxValues: spacingValuesSorted,
+      expectedScalePx: Object.values(DESIGN_TOKENS.spacing),
+      tokenByObservedValue: Object.fromEntries(spacingValuesSorted.map((value) => [value, SPACING_BY_VALUE.get(value) || null])),
+      onScaleValues: spacingValuesSorted.filter((value) => SPACING_BY_VALUE.has(value)),
+      offScaleValues: spacingValuesSorted.filter((value) => !SPACING_BY_VALUE.has(value)),
+      observations: spacingRows.map((row) => ({ ...row, tokenByPx: Object.fromEntries(pxValues(row.padding).concat(pxValues(row.gap)).map((value) => [value, SPACING_BY_VALUE.get(value) || null])) })),
+      note: 'computed padding + gap on visible elements from the fixed selector set; 0 is a token value (spacing.0)',
+    };
+    const radiusValuesSorted = [...radiusValues].sort((a, b) => a - b);
+    evidence.radius = {
+      distinctObservedPxValues: radiusValuesSorted,
+      expectedScalePx: Object.values(DESIGN_TOKENS.radius),
+      tokenByObservedValue: Object.fromEntries(radiusValuesSorted.map((value) => [value, RADIUS_BY_VALUE.get(value) || null])),
+      exactOnScaleValues: radiusValuesSorted.filter((value) => RADIUS_BY_VALUE.has(value)),
+      offScaleValues: radiusValuesSorted.filter((value) => !RADIUS_BY_VALUE.has(value)),
+      examples: Object.fromEntries(radiusValuesSorted.map((value) => [value, [...new Set(radiusMap.get(value))].slice(0, 8)])),
+      pillEquivalenceNote: '999px is visually a pill but is not exactly the frozen radius.full value 9999px',
+    };
+    const motionRows = [...motionMap.values()];
+    const durationValues = [...new Set(motionRows.flatMap((row) => row.durationsMs))].sort((a, b) => a - b);
+    evidence.typographyChecks = { observed: themeSeen.light.typography, dark: themeSeen.dark.typography, expected: DESIGN_TOKENS.typography };
+    evidence.motion = {
+      observations: motionRows,
+      observedDurationsMs: durationValues,
+      expectedDurationsMs: Object.values(DESIGN_TOKENS.motion.duration),
+      offScaleDurationsMs: durationValues.filter((value) => !Object.values(DESIGN_TOKENS.motion.duration).includes(value)),
+      timingFunctionsObserved: [...new Set(motionRows.map((row) => row.transitionTimingFunction))],
+      expectedEasings: DESIGN_TOKENS.motion.easing,
+      note: 'computed transitionDuration on selectors in the spacing sample that have a non-zero transition',
+    };
+    assert.ok(evidence.spacing.offScaleValues.length > 0, 'computed spacing uses values outside the frozen 4px scale');
+    assert.ok(evidence.radius.offScaleValues.length > 0, 'computed radii use values outside the frozen radius scale');
+    assert.ok(evidence.motion.offScaleDurationsMs.length > 0, 'computed transition durations use values outside the frozen motion scale');
+    assert.equal(evidence.motion.timingFunctionsObserved.some((value) => TOKEN_EASINGS_NORMALIZED.includes(normalizeEasing(value))) === false, true, 'sampled CSS transitions use browser ease, not the token cubic-bezier easings');
+
+    // ---------- focus ring (value conformance) ------------
+    const focusChecks = {};
+    for (const theme of THEMES) {
+      const observed = themeSeen[theme].focus;
+      const expected = focusRing(theme);
+      const check = {
+        theme, observed, expected,
+        widthMatches: observed.outlineWidth === `${expected.width}px`,
+        styleMatches: observed.outlineStyle === expected.style,
+        colorMatches: observed.outlineColor === hexToRgbString(expected.color),
+        offsetMatches: observed.outlineOffset === expected.outlineOffset,
+        focusVisibleMatches: observed.matchesFocusVisible === true,
+      };
+      check.allMatch = Object.entries(check).filter(([key]) => key !== 'theme' && key !== 'observed' && key !== 'expected').every(([, value]) => value === true);
+      focusChecks[theme] = check;
+      assert.equal(check.allMatch, true, `${theme}: :focus-visible outline/offset equals the frozen focus ring`);
+    }
+    evidence.focusChecks = focusChecks;
+
+    // ---------- touch targets (label-aware effective box) ------------
+    const touchBySurface = allSurfaces.map((surface) => ({
+      theme: surface.theme, id: surface.id, total: surface.touch.total,
+      rawBelowMinimum: surface.touch.rawBelowMinimum, rawCheckboxes: surface.touch.rawCheckboxes,
+      belowMinimumEffective: surface.touch.belowMinimum.map((control) => ({ ...control, raw: control.raw, effective: control.effective, effectiveKind: control.effectiveKind })),
+      belowAdvisory: surface.touch.belowAdvisory,
+    }));
+    const belowMinAll = allSurfaces.flatMap((surface) => surface.touch.belowMinimum.map((control) => ({ theme: surface.theme, surface: surface.id, ...control })));
+    const rawBelowAll = allSurfaces.reduce((sum, surface) => sum + surface.touch.rawBelowMinimum, 0);
+    const rawCheckboxAll = allSurfaces.reduce((sum, surface) => sum + surface.touch.rawCheckboxes, 0);
+    const totals = allSurfaces.reduce((acc, surface) => ({ total: acc.total + surface.touch.total, belowAdvisory: acc.belowAdvisory + surface.touch.belowAdvisory }), { total: 0, belowAdvisory: 0 });
+    evidence.touchTargets = {
+      minimumPx: DESIGN_TOKENS.touch.minimum, advisoryPx: DESIGN_TOKENS.touch.advisory,
+      method: 'visible button/select/input/textarea/a.btn/[role=button] in the surface scope; effective target uses a wrapping <label> box when larger than the raw input; WCAG spacing exception not evaluated; inline links excluded',
+      totals, rawBelowMinimum: rawBelowAll, rawCheckboxCount: rawCheckboxAll,
+      belowMinimumEffective: belowMinAll,
+      bySurface: touchBySurface.map((item) => ({ theme: item.theme, id: item.id, total: item.total, rawBelowMinimum: item.rawBelowMinimum, rawCheckboxes: item.rawCheckboxes, belowMinimumEffective: item.belowMinimumEffective.length, belowAdvisory: item.belowAdvisory, examples: item.belowMinimumEffective.slice(0, 10) })),
+      rawCheckboxNote: 'native 13x13 checkbox inputs are wrapped in labels whose measured box is >=24px in the sampled desktop surfaces; they are recorded as raw-below-min but effective pass',
+      smallestEffective: allSurfaces.flatMap((surface) => surface.touch.controls.filter((c) => c !== undefined).map((control) => ({ theme: surface.theme, surface: surface.id, text: control.text, tag: control.tag, effective: control.effective, raw: control.raw, kind: control.effectiveKind }))).sort((a, b) => Math.min(a.effective.width, a.effective.height) - Math.min(b.effective.width, b.effective.height)).slice(0, 25),
+    };
+
+    // compact per-surface touch data (avoid storing every control twice)
+    evidence.surfacesTouchSummary = touchBySurface.map(({ max: _unused, belowMinimumEffective, ...rest }) => ({ ...rest, belowMinimumEffectiveCount: belowMinimumEffective.length }));
+
+    // ---------- reduced motion was computed above ----------
+    evidence.reducedMotion.note = 'computed on a new context created with Playwright reducedMotion: reduce using the real signed-in storageState; html/sidebar/.btn/composer/primary-tab sampled';
+
+    // ---------- findings: severity + remedy, derived from measured values ----
+    const findings = [];
+    findings.push({
+      id: 'W387-F1', severity: 'High', category: 'token wiring', status: 'open',
+      title: 'The frozen design-token core is not wired into the runtime CSS/client; palette is seeded but not the source of truth',
+      observed: `runtime src files referencing designSystemTokens/DESIGN_TOKENS: ${evidence.sourceAudit.tokenWiring.filesReferencingTokenCore.length} (0 of ${evidence.sourceAudit.tokenWiring.runtimeFilesScanned}); CSS custom properties: ${evidence.sourceAudit.cssCustomProperties.count}; missing token role in CSS: borderControl; spacing/focus/motion/touch custom properties: 0; runtime CSS contains borderControl values: ${evidence.sourceAudit.tokenWiring.borderControlValuesPresentInCss}`,
+      evidence: { sourceAudit: evidence.sourceAudit.tokenWiring, paletteMismatchMissing: { light: paletteChecks.light.missing, dark: paletteChecks.dark.missing }, cssCustomProperties: evidence.sourceAudit.cssCustomProperties.names },
+      remedy: 'Make DESIGN_TOKENS the single source: generate :root/[data-theme] CSS custom properties from the frozen palette/spacing/radius/motion/focus/touch tokens (or a checked-in generated artifact with a drift test), import token helpers in the client, and add a computed-style conformance test per primary surface. Do not hand-copy borderControl or status values.',
+      impact: 'Any palette/formula change can drift from the contract; the newly added borderControl and non-colour token semantics have no runtime effect yet.',
+    });
+    findings.push({
+      id: 'W387-F2', severity: 'Medium', category: 'status semantics', status: 'open',
+      title: 'Status contract only partly realised: foreground/background match for 5 rendered states, but borders drift; 3 token states have no CSS and the icon cue is one shared dot glyph',
+      observed: `real rendered states: ${statusChecks.summary.renderedTokenKeys.join(', ')}; foreground ${statusChecks.summary.foregroundMatched}/${statusChecks.summary.distinctRealSamples} match, background ${statusChecks.summary.backgroundMatched}/${statusChecks.summary.distinctRealSamples} match, border ${statusChecks.summary.borderMatched}/${statusChecks.summary.distinctRealSamples} match; CSS probe missing: ${statusChecks.summary.lightMissingCssStates.join(', ')}; ::before contents: ${JSON.stringify(statusChecks.summary.beforeContents)}; element icons: ${statusChecks.summary.elementIconCount}; labels differing from token semantics: ${JSON.stringify(statusChecks.summary.labelsMismatchingToken)}`,
+      evidence: { realSamples: statusChecks.realSamples, syntheticProbeLight: statusChecks.syntheticProbe.light, syntheticProbeDark: statusChecks.syntheticProbe.dark, missingLight: statusChecks.summary.lightMissingCssStates, missingDark: statusChecks.summary.darkMissingCssStates },
+      remedy: 'Generate the 9 st-* status rules from STATUS_COLORS[theme] (including border = token border, not the brighter v3 border), map every semantic key or alias explicitly (needs_action -> action_required), and render the token icon id per state (with the visible label; never colour alone). Keep labels consistent with STATUS_SEMANTICS.',
+      impact: 'The palette is partly correct, so the gap is easy to miss: three statuses (paused/failed/verifying) fall back to inherited text/transparent background, cancelled is off-contract, and blocked/failed are visually merged into one badge.',
+    });
+    findings.push({
+      id: 'W387-F3', severity: 'Medium', category: 'spacing & radius', status: 'open',
+      title: 'Computed spacing and radii use many off-scale values, with no spacing/radius token custom properties in the runtime CSS',
+      observed: `off-scale spacing px values: ${JSON.stringify(evidence.spacing.offScaleValues)} (scale ${JSON.stringify(evidence.spacing.expectedScalePx)}); off-scale radius px values: ${JSON.stringify(evidence.radius.offScaleValues)} (scale ${JSON.stringify(evidence.radius.expectedScalePx)}); examples: card radius ${evidence.radius.examples['14']?.length ? '14' : '?'}px, .btn 9px, .btn.small 7px, .composer 18px, .status 999px; card padding 14px 16px; topbar padding 11px 22px`,
+      evidence: { spacing: { offScaleValues: evidence.spacing.offScaleValues, onScaleValues: evidence.spacing.onScaleValues, observations: evidence.spacing.observations.slice(0, 80) }, radius: evidence.radius },
+      remedy: 'Map component padding/gap/radius declarations to token values (or deliberately extend the scale and regenerate the contract); expose scale variables and replace magic numbers like 9/11/14/18/22 where they are not one of the frozen token steps. Re-run this audit after changing the contract.',
+      impact: 'Visual rhythm is close but not token-governed; a token change will not propagate and the 4px/radius scales are aspirational rather than enforced.',
+    });
+    findings.push({
+      id: 'W387-F4', severity: 'Medium', category: 'RTL / logical properties', status: 'open',
+      title: 'RTL mirroring relies on physical CSS plus 23 [dir=rtl] override selector blocks rather than logical properties; at least one physical declaration is not mirrored',
+      observed: `rtl selectors: ${evidence.sourceAudit.rtl.selectorCount}; physical declarations: ${JSON.stringify(evidence.sourceAudit.rtl.physicalPropertyDeclarations)} (total ${evidence.sourceAudit.rtl.physicalPropertyDeclarationTotal}); logical margin/padding mentions: ${evidence.sourceAudit.rtl.logicalMarginPaddingMentions}; sidebar border swap: LTR left=${ltr.sidebarBorderLeftWidth}, right=${ltr.sidebarBorderRightWidth} -> RTL left=${rtl.sidebarBorderLeftWidth}, right=${rtl.sidebarBorderRightWidth}; .conversation-list padding-right stays ${ltr.conversationListPaddingRight} in both directions`,
+      evidence: { ltr, rtl, source: evidence.sourceAudit.rtl },
+      remedy: 'Convert physical margin/padding/border/left/right/text-align declarations to logical properties (margin-inline-start/end, padding-inline-start/end, border-inline-end, text-align: start/end, inset-inline-*), remove or shrink the [dir=rtl] override block, and add a computed RTL mirroring test over the same sampled selectors.',
+      impact: 'The sampled sidebar border mirrors correctly, but the physical override approach is incomplete and regresses as new physical properties are added.',
+    });
+    findings.push({
+      id: 'W387-F9', severity: 'Medium', category: 'touch target minimum', status: 'open',
+      title: 'One effective touch target (Settings routing tester localOnly checkbox label) is below the 24px minimum in both themes',
+      observed: `below-24 effective targets: ${belowMinAll.length}; ${belowMinAll.map((c) => `${c.theme}/${c.surface}: #${c.id} label box ${c.effective.width}x${c.effective.height}px (raw ${c.raw.width}x${c.raw.height}px; ${c.effectiveKind})`).join('; ')}. All other sampled effective targets are >= ${DESIGN_TOKENS.touch.minimum}px; ${totals.belowAdvisory} of ${totals.total} sampled controls are below the 44px advisory.`,
+      evidence: { belowMinimumEffective: belowMinAll, source: 'v7rtCheckField / .v7rt-check in v3-client.js/v3-style.css' },
+      remedy: 'Give .v7rt-check (and the same checkbox-label pattern) a minimum block size of 24px (e.g. min-height: var(--touch-minimum, 24px) or padding-block that reaches 24px) without reducing width; keep the raw checkbox hit area enabled via its wrapping label, then re-run the touch audit for both themes.',
+      impact: 'WCAG 2.2 AA SC 2.5.8 target size minimum (24x24 CSS px) is not met for this single label by 1.5px in block size; all other sampled desktop controls pass the minimum (advisory 44px remains widely unmet).',
+    });
+    findings.push({
+      id: 'W387-F5', severity: 'Low', category: 'motion', status: 'open',
+      title: 'Transitions use durations/easings outside the frozen motion scale (150ms/200ms, CSS ease) while prefers-reduced-motion itself passes',
+      observed: `computed durations ms: ${JSON.stringify(evidence.motion.observedDurationsMs)}; frozen durations ms: ${JSON.stringify(evidence.motion.expectedDurationsMs)}; off-scale: ${JSON.stringify(evidence.motion.offScaleDurationsMs)}; computed timing functions: ${JSON.stringify(evidence.motion.timingFunctionsObserved)}; source declarations: ${evidence.sourceAudit.motion.transitionDeclarationsCount}; reduced-motion allCheckedPass=${reducedAllPass}`,
+      evidence: { motion: evidence.motion, reducedMotion: { mediaMatches: evidence.reducedMotion.mediaMatches, allCheckedPass: reducedAllPass, checkedSelectors: reducedChecks } },
+      remedy: 'Use MOTION_DURATIONS/MOTION_EASINGS token values (e.g. replace .15s/.2s ease with base/slow and the cubic-bezier easings) or explicitly extend the motion token contract; keep the reduced-motion media rule and test it after token wiring. Note the existing logo-motion explicit-On reduced-motion exception is documented and out of this probe.',
+      impact: 'Transitions feel consistent today, but changing the motion token has no effect; reduced-motion behaviour is a separate pass.',
+    });
+    findings.push({
+      id: 'W387-F6', severity: 'Low', category: 'typography', status: 'open',
+      title: 'Body type is 14.5px/22.475px and display headings use Georgia, outside the frozen typography scale/families',
+      observed: `body ${themeSeen.light.typography.body.fontSize}/${themeSeen.light.typography.body.lineHeight} family ${themeSeen.light.typography.body.fontFamily}; #v3-view h2 ${themeSeen.light.typography.heading?.fontSize}/${themeSeen.light.typography.heading?.lineHeight} family ${themeSeen.light.typography.heading?.fontFamily}; frozen body ${DESIGN_TOKENS.typography.scale.body.fontSize}/${DESIGN_TOKENS.typography.scale.body.lineHeight}; frozen heading scale has 24/32 or 32/40 and only sans/mono families`,
+      evidence: { typography: evidence.typographyChecks, source: evidence.sourceAudit },
+      remedy: 'Choose the token body step (14/22) or add an explicit bodyLarge/0.5px alias to the contract; add the serif display family to TYPOGRAPHY_FAMILIES if Georgia is intended, and expose font-size/line-height via variables or token-driven CSS.',
+      impact: 'Typography is visually close but cannot be validated from the token catalogue; the contract and runtime disagree on the default reading size and display family.',
+    });
+    findings.push({
+      id: 'W387-F7', severity: 'Low', category: 'theme coverage', status: 'open',
+      title: 'Two shipped themes (midnight, high-contrast) are outside the frozen light/dark token catalogue',
+      observed: `CSS theme selectors: ${JSON.stringify(evidence.sourceAudit.themes.shippedThemeSelectors)}; runtime appearance controls expose Light/System, Dark, Midnight and High contrast; DESIGN_TOKENS only models light and dark.`,
+      evidence: { themes: evidence.sourceAudit.themes, clientThemePreferences: ['light', 'dark', 'system', 'midnight', 'high-contrast'] },
+      remedy: 'Either add midnight/high-contrast palettes (and contrast pairs) to the frozen token catalogue or explicitly scope the design-token contract to the two core themes and mark the other themes out of scope in the UI/audit contract.',
+      impact: 'Any token-based contrast/audit guarantee is silent for two user-selectable themes.',
+    });
+    findings.push({
+      id: 'W387-F8', severity: 'Low', category: 'raw colour values', status: 'open',
+      title: 'Raw hardcoded hex colors remain widespread in v3-style.css and v3-client.js',
+      observed: `CSS hex occurrences=${evidence.sourceAudit.rawHex.css.occurrences} (${evidence.sourceAudit.rawHex.css.unique} unique); in theme blocks=${evidence.sourceAudit.rawHex.css.inThemeBlocks}; outside theme blocks=${evidence.sourceAudit.rawHex.css.outsideThemeBlocks} (${evidence.sourceAudit.rawHex.css.outsideThemeBlocksUnique} unique) across ${evidence.sourceAudit.rawHex.css.outsideThemeBlockLines} lines; client inline hex occurrences=${evidence.sourceAudit.rawHex.client.occurrences} (${evidence.sourceAudit.rawHex.client.unique} unique); combined occurrences=${evidence.sourceAudit.rawHex.combinedOccurrences}`,
+      evidence: evidence.sourceAudit.rawHex,
+      remedy: 'Route state/syntax/auth-provider/special-surface colors through semantic tokens or scoped local variables; keep hex only in the generated token definition block. Add a lint/audit limit for non-theme hex counts.',
+      impact: 'Rebranding/theme updates need manual sweeps and dark-mode misses are likely (e.g. status and markdown hardcoded colors).',
+    });
+    evidence.findings = findings;
+    evidence.passes = [
+      { id: 'P1', title: 'Light/dark palette variables that exist equal 17/18 frozen roles (0 mismatches; only borderControl missing)', evidence: 'paletteChecks' },
+      { id: 'P2', title: 'Computed colors of sampled real elements match the expected palette tokens (background/text/surface/accent/line)', evidence: `computedColorChecks ${evidence.computedColorChecks.matched}/${evidence.computedColorChecks.total}` },
+      { id: 'P3', title: 'Focus ring conforms by value in both themes: 2px solid accent, 2px offset, :focus-visible true', evidence: focusChecks },
+      { id: 'P4', title: 'prefers-reduced-motion disables transitions/animations on html/sidebar/.btn/.composer (media matches)', evidence: reducedAllPass },
+      { id: 'P5', title: `All sampled effective touch targets meet 24px except ${belowMinAll.length} sample points: #v3-v7rt-decide-localOnly label (${belowMinAll[0] ? `${belowMinAll[0].effective.width}x${belowMinAll[0].effective.height}` : 'n/a'}px, light+dark). Raw 13px checkboxes are within larger wrapping labels. Advisory <44px: ${totals.belowAdvisory}/${totals.total}`, evidence: `belowMinAll=${belowMinAll.length}; rawBelow=${rawBelowAll}` },
+      { id: 'P6', title: 'Rendered statuses always carry a visible text label (non-colour cue), labels are unique for the 5 rendered states', evidence: statusChecks.summary },
+      { id: 'P7', title: 'Negative controls detect wrong colour and size; real body color is recognised', evidence: evidence.negativeControl },
+    ];
+    evidence.notes = {
+      statuses: 'STATUS_SEMANTICS has unique label + icon ids; the runtime renders a text label plus one shared ::before "●" glyph. This is not colour-only, but the unique-icon part of the contract is not implemented.',
+      computedScope: 'all surface samples use the real served runtime; same selector values may repeat across surfaces because the fixed sample selector set is document-scoped. The surface-specific scope is used for touch/status counts.',
+      extraTheme: 'Only light and dark were sampled; midnight/high-contrast were not rendered in this audit (source/theme-control presence recorded).',
+    };
+
+    // The audit must reproduce the measured minimum-target failure rather than
+    // smooth it into a pass. In this baseline it is one label box, sampled in
+    // both themes; every other effective sampled target is >= 24px.
+    assert.ok(belowMinAll.length > 0, 'the measured below-24px effective target is retained as a finding');
+    assert.deepEqual([...new Set(belowMinAll.map((c) => `${c.surface}:${c.id}`))], ['settings:v3-v7rt-decide-localOnly'], 'only the routing-tester localOnly checkbox label is below the effective minimum');
+    assert.ok(belowMinAll.some((c) => c.effective.height === 22.5 && c.effective.width >= 24), 'the failed checkbox label is 22.5px high in the effective wrapping-label box');
+    assert.ok(totals.total > 0);
+
+    const nonAbortedRequestFailures = evidence.requestFailures.filter((line) => !line.includes('net::ERR_ABORTED'));
+    evidence.requestFailuresNote = 'ERR_ABORTED entries are in-flight polls cancelled by deliberate page navigation; non-aborted failures are asserted zero';
+    assert.equal(evidence.pageErrors.length, 0, `no uncaught page errors: ${JSON.stringify(evidence.pageErrors.slice(0, 3))}`);
+    assert.equal(nonAbortedRequestFailures.length, 0, `no non-navigation failed requests: ${JSON.stringify(nonAbortedRequestFailures.slice(0, 3))}`);
+
+    evidence.ok = true;
+    evidence.generatedAt = new Date().toISOString();
+    writeEvidence();
+  } catch (error) {
+    evidence.ok = false;
+    evidence.error = String(error?.stack || error);
+    writeEvidence();
+    throw error;
+  } finally {
+    try { if (context) await context.close(); } catch { /* best effort */ }
+    try { if (reducedContext) await reducedContext.close(); } catch { /* best effort */ }
+    try { if (runtime?.scheduler?.stop) await runtime.scheduler.stop({ timeoutMs: 200 }); } catch { /* best effort */ }
+    try { if (runtime?.db) runtime.db.close(); } catch { /* best effort */ }
+    try { if (server && typeof server.close === 'function') await new Promise((res) => server.close(res)); } catch { /* best effort */ }
+    try { if (idp && typeof idp.close === 'function') await idp.close(); } catch { /* best effort */ }
+    try { if (browser) await browser.close(); } catch { /* best effort */ }
+    try { if (tempBase) rmSync(tempBase, { recursive: true, force: true }); } catch { /* best effort */ }
+    for (const key of Object.keys(process.env)) if (key.startsWith('SHALL_')) delete process.env[key];
+    for (const [key, value] of savedShallEnv) process.env[key] = value;
+    if (!evidence.ok) writeEvidence();
+  }
+});
