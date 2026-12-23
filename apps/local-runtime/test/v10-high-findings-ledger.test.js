@@ -1,4 +1,4 @@
-// V10 HIGH/MEDIUM findings remediation ledger — SW-618 / P0-12 (follow-up of SW-600 / SW-557 / SW-546 / SW-536 / SW-510 / SW-502 / SW-492 / SW-486 / SW-483 / SW-475 / SW-465; originally SW-397 / R07 / R08).
+// V10 HIGH/MEDIUM findings remediation ledger — SW-632 / CI-STABLE-VALIDATION / P0-12 (follow-up of SW-618 / SW-600 / SW-557 / SW-546 / SW-536 / SW-510 / SW-502 / SW-492 / SW-486 / SW-483 / SW-475 / SW-465; originally SW-397 / R07 / R08).
 //
 // Static, deterministic audit test. It starts no runtime, makes no network calls and uses no
 // clock or randomness. It asserts that the consolidated ledger
@@ -27,8 +27,8 @@ const STATUSES = ['FIXED_VERIFIED', 'PARTIAL', 'OPEN', 'STALE_EVIDENCE', 'UNQUAL
 const SEVERITY_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
 const REPO_PATH_FIELDS = ['fixDocs', 'verificationDocs', 'verificationTests', 'relatedDocs', 'relatedTests'];
 const COMMIT_HASH = /^[0-9a-f]{40}$/;
-const BASE = '6292561cdb15aa002b9d3acffc6075aa42cc8941';
-const PREVIOUS = '3aa3f4028d135e5749968e0a8c08d04ffd51a4ae';
+const BASE = '580ab2c73875fad225223ec0612b50dfc1663677';
+const PREVIOUS = '6292561cdb15aa002b9d3acffc6075aa42cc8941';
 
 function readLedger() {
   return JSON.parse(readFileSync(resolve(REPO_ROOT, LEDGER_JSON), 'utf8'));
@@ -84,18 +84,18 @@ test('ledger JSON is valid, has the expected schema and unique well-formed rows'
   assert.equal(ledger.schema, LEDGER_SCHEMA);
   assert.equal(ledger.taskId, 'SW-397 / R07 / R08');
   assert.equal(ledger.generatedAt, '2026-12-23');
-  assert.equal(ledger.asOf, '2026-12-23T18:40:00+04:00');
-  assert.equal(ledger.branch, 'swarm/v7-high-findings-ledger-followup-11');
-  assert.equal(ledger.refreshTaskId, 'SW-618 / P0-12');
+  assert.equal(ledger.asOf, '2026-12-23T20:05:00+04:00');
+  assert.equal(ledger.branch, 'ci/stable-validation-finalization');
+  assert.equal(ledger.refreshTaskId, 'SW-632 / CI-STABLE-VALIDATION / P0-12');
   assert.equal(ledger.previousBaseCommit, PREVIOUS);
   assert.equal(ledger.baseCommit, BASE);
   assert.equal(ledger.ledgerDoc, LEDGER_MD);
   assert.match(ledger.baseCommit, COMMIT_HASH);
   assert.ok(isCommit(ledger.baseCommit), 'baseCommit must be a real commit');
   assert.ok(isAncestor(ledger.baseCommit, 'HEAD'), 'baseCommit must be an ancestor of HEAD');
-  // At 6292561c all w599-w617 workstreams are merged; no active/unmerged lane
+  // At 580ab2c7 all round-129 w620-w630 workstreams are merged; no active/unmerged lane
   // contributes a status or count.
-  assert.deepEqual(ledger.activeWorkstreams, [], 'no active/unmerged lane at 6292561c');
+  assert.deepEqual(ledger.activeWorkstreams, [], 'no active/unmerged lane at 580ab2c7');
 
   for (const status of STATUSES) {
     assert.equal(typeof ledger.statusDefinitions[status], 'string', `missing status definition ${status}`);
@@ -207,9 +207,9 @@ test('matrix counts recomputed from rows match the JSON matrix exactly', () => {
     ledger.matrix.total);
   assert.equal(Object.values(ledger.matrix.byStatus).reduce((a, b) => a + b, 0), ledger.matrix.total);
 
-  // Snapshot at 6292561c: 70 rows (25 high / 43 medium / 2 legacy named low),
+  // Snapshot at 580ab2c7: 70 rows (25 high / 43 medium / 2 legacy named low),
   // 66 FIXED_VERIFIED / 4 PARTIAL / 0 OPEN (High 23/2/0, Medium 41/2/0, Low 2/0/0).
-  // No matrix flip since the previous snapshot (3aa3f402; same 66/4/0).
+  // No matrix flip since the previous snapshot (6292561c; same 66/4/0).
   assert.equal(ledger.matrix.total, 70);
   assert.equal(ledger.matrix.bySeverity.high, 25);
   assert.equal(ledger.matrix.bySeverity.medium, 43);
@@ -336,17 +336,17 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(byId.get('V10-R02-F05').remainingLimitation, /runtime-wired owner-only isolated restore path/);
   assert.match(byId.get('V10-R02-F04').remainingLimitation, /migration 0069|0069/);
 
-  // SW-357-F2: w564 wired one core (evidenceGate via lifecycleEvidenceAdapter); four pure
-  // cores remain unwired -> PARTIAL.
+  // SW-357-F2: w564 wired evidenceGate; w625 wired ownerReadinessReport (2 of 5 cores);
+  // three pure cores remain unwired -> PARTIAL.
   const sw357 = byId.get('SW-357-F2');
   assert.equal(sw357.status, 'PARTIAL');
-  assert.equal(sw357.fixWorkstream, 'w564');
-  assert.deepEqual(sw357.fixCommits, ['419ba17be902f8d074747bb0427e1635f235a896']);
+  assert.equal(sw357.fixWorkstream, 'w564+w625');
+  assert.deepEqual(sw357.fixCommits, ['419ba17be902f8d074747bb0427e1635f235a896', '13884d7fba37ad4d063b8348d6edb6daef60a866']);
   assert.match(sw357.remainingLimitation, /verificationDossier/);
   assert.match(sw357.remainingLimitation, /ownerReadinessReport/);
   assert.match(sw357.remainingLimitation, /permissionRehearsal/);
   assert.match(sw357.remainingLimitation, /faultLab/);
-  assert.match(sw357.remainingLimitation, /four pure cores remain NOT wired/i);
+  assert.match(sw357.remainingLimitation, /three pure cores remain NOT wired/i);
   assert.ok(sw357.verificationTests.includes('apps/local-runtime/test/v10-qa01-qualification-evidence-wiring.test.js'));
 
   // W378-G2: CLI parity closed by w565 + independent w571, still PARTIAL (production key /
@@ -369,7 +369,7 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(g1.remainingLimitation, /unsigned declaration/i);
   const g4 = byId.get('W378-G4');
   assert.equal(g4.status, 'PARTIAL');
-  assert.match(g4.remainingLimitation, /Stays PARTIAL at 6292561c/);
+  assert.match(g4.remainingLimitation, /Stays PARTIAL at 580ab2c7/);
   assert.match(g4.remainingLimitation, /no producer emits build-info/i);
   assert.match(g4.remainingLimitation, /unchanged|unsigned|never Verified/i);
   assert.equal(byId.get('W378-G3').status, 'FIXED_VERIFIED');
@@ -399,25 +399,25 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(md, /SW-566-F1/);
 
   // Wave facts pinned in the Markdown.
-  assert.match(md, /REFRESHED AT MERGED BASE 6292561c/);
+  assert.match(md, /REFRESHED AT MERGED BASE 580ab2c7/);
   assert.match(md, /\*\*70 rows\*\* tracked: \*\*High 25\*\*, \*\*Medium 43\*\*/);
   assert.match(md, /\*\*66 FIXED_VERIFIED\*\*, \*\*4 PARTIAL\*\*, \*\*0 OPEN\*\*/);
-  assert.match(md, /\*\*No matrix flip since the previous snapshot \(3aa3f402\)\*\*/);
+  assert.match(md, /\*\*No matrix flip since the previous snapshot \(6292561c\)\*\*/);
   assert.match(md, /High \*\*23\/2\/0\*\*, Medium \*\*41\/2\/0\*\*, legacy Low \*\*2\/0\/0\*\*/);
   assert.match(md, /R05 strict faultLab — evidence-level PASS, not qualification/);
   assert.match(md, /R02\/C4 — genuine model pass, NOT qualified/);
   assert.match(md, /Help — RED/);
-  assert.match(md, /995 controls \/ 957 hooked \/ 38 missing \/ 96\.18% RED/);
-  assert.match(md, /128 `\?` triggers/);
-  assert.match(md, /324 expanded specs/);
-  assert.match(md, /29 articles \/ 18 critical \/ 150 EN \+ 150 AR sections \/ 58 examples/);
-  assert.match(md, /aab487ec/);
-  assert.match(md, /5c014b49/);
+  assert.match(md, /1,039 controls \/ 997 hooked \/ 42 missing \/ 95\.96% RED/);
+  assert.match(md, /164 `\?` triggers/);
+  assert.match(md, /384 expanded specs/);
+  assert.match(md, /30 articles \/ 18 critical \/ 160 EN \+ 160 AR sections \/ 60 examples/);
+  assert.match(md, /c4a50834/);
+  assert.match(md, /12a655a3/);
   assert.match(md, /9\/9 scenarios/);
   assert.match(md, /31\/31 criteria/);
   assert.match(md, /31\/31 negative controls detected/);
   assert.match(md, /0 real qualification days/);
-  assert.match(md, /Active lanes at 6292561c \| \*\*none at assignment — all w599–w617 merged\*\*/);
+  assert.match(md, /Active lanes at 580ab2c7 \| \*\*none at assignment — all round-129 w620–w630 merged\*\*/);
   assert.match(md, /\bNo GO\b/);
   assert.match(md, /blocked exactly 2 `account_manifest_missing`/);
   assert.match(md, /W598-F1/);
@@ -499,7 +499,7 @@ test('ledger derivation is deterministic: same inputs produce the same canonical
   assert.equal(canonical(a), canonical(b));
   assert.equal(readMarkdown(), readMarkdown());
   assert.equal(a.generatedAt, '2026-12-23', 'snapshot date must be fixed, not derived from the clock');
-  assert.equal(a.asOf, '2026-12-23T18:40:00+04:00', 'snapshot as-of must be fixed, not derived from the clock');
+  assert.equal(a.asOf, '2026-12-23T20:05:00+04:00', 'snapshot as-of must be fixed, not derived from the clock');
   // Row order is the deterministic source-workstream order used by the register.
   assert.deepEqual(a.rows.map((r) => r.id), b.rows.map((r) => r.id));
   const ids = a.rows.map((r) => r.id);
