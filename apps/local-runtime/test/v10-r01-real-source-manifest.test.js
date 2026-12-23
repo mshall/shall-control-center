@@ -1,4 +1,6 @@
 // V10 R01 / SW-404/R01 — real checkout source-to-build manifest evidence.
+// SW-416/R01 refreshes the readiness-flag premise after the SW-401 refactor:
+// the budget flag is helper-emitted and the backup anchor left app.js.
 //
 // The synthetic repo cases exercise the script end to end in a temp git repo.
 // The real-evidence case reads the committed reports/evidence JSON, revalidates

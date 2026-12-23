@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * V10 R01 / SW-404/R01 — build source-to-build manifest evidence from a real
- * current checkout.
+ * current checkout. Refreshed by SW-416/R01 after the SW-401 readiness
+ * refactor moved the budget flag into a local helper and removed the old
+ * `v7ReadinessBackupObservation` anchor from app.js.
  *
  * This script is deliberately read-only with respect to tracked checkout
  * content. It reads git object ids/branch, package metadata, the lockfile,
