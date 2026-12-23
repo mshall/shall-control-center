@@ -10,11 +10,12 @@
 //     verification evidence is report.schemaResult;
 //   - the report now carries completed ordered steps, an actual statfs space
 //     observation, a real security-ledger snapshot, explicit sanctioned row
-//     exclusion categories with row/byte accounting, and an honest
-//     runtimeSnapshot that says sealing is NOT implemented;
+//     exclusion categories with row/byte accounting, and a sealed
+//     restored-runtime manifest verified against the actual restored state
+//     (SW-398; proof in v10-r02-runtime-manifest-proof.test.js);
 //   - restoreDrill evaluates the real evidence with the sanctioned row
-//     exclusions applied and no fabricated account/runtime proof: blockers drop
-//     from 27 to exactly 3 (account_manifest_missing x2 + runtime_manifest_missing);
+//     exclusions applied and no fabricated account proof: blockers drop from
+//     27 to exactly 2 account_manifest_missing;
 //   - tampered evidence, missing/unknown evidence and an early/pending restore
 //     remain blocked.
 
@@ -40,6 +41,7 @@ import {
   ISOLATED_RESTORE_RECEIPTS_PATH,
   ISOLATED_RESTORE_REPORT_PATH,
   ISOLATED_RESTORE_REPORT_SCHEMA,
+  ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
   createFullDatabaseBackup,
   restoreFullDatabaseBackup,
   verifyFullDatabaseBackup,
@@ -326,8 +328,9 @@ test('SW-372/R02 real isolated restore evidence maps into restoreDrill: 27 -> 3 
   assert.equal(snapshot.revocationEpoch, null);
   assert.ok(snapshot.unavailableFields && Object.keys(snapshot.unavailableFields).length === 3);
 
-  assert.equal(reportOnDisk.runtimeSnapshot.sealed, false);
-  assert.match(reportOnDisk.runtimeSnapshot.reason, /does not implement/);
+  assert.equal(reportOnDisk.runtimeSnapshot.sealed, true);
+  assert.equal(reportOnDisk.runtimeSnapshot.manifestSchema, ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA);
+  assert.equal(reportOnDisk.runtimeSnapshot.sealDigest, reportOnDisk.runtimeManifest.seal.digest);
   assert.equal(reportOnDisk.runtimeSnapshot.restoredTableRows.devices, 1);
 
   const chain = verifyRestoreAuditChain({ targetDir: restored.targetDir });
@@ -424,21 +427,21 @@ test('SW-372/R02 real isolated restore evidence maps into restoreDrill: 27 -> 3 
   assert.equal(drill.dataLoss.unintendedRows, 0);
   assert.equal(drill.dataLoss.unintendedBytes, 0);
 
-  for (const check of ['isolation', 'backup', 'restore', 'space', 'schema', 'data', 'files', 'audit', 'exclusions', 'measured']) {
+  for (const check of ['isolation', 'backup', 'restore', 'space', 'schema', 'data', 'files', 'audit', 'exclusions', 'measured', 'runtime']) {
     assert.equal(drill.checks[check].ok, true, `restoreDrill check ${check} is ok on real evidence`);
   }
 
-  // The ONLY remaining honest blockers: no account consent/revocation epoch model
-  // and no sealed runtime manifest exist in the service product evidence.
+  // Runtime is now a sealed manifest verified against the actual restored
+  // state. The ONLY remaining honest blockers: no account consent/revocation
+  // epoch model exists in the service product evidence.
   assert.equal(drill.verdict, 'blocked');
   assert.equal(drill.ok, false);
-  assert.equal(drill.blockers.length, 3);
+  assert.equal(drill.blockers.length, 2);
   assert.deepEqual(countBlockers(drill), {
     account_manifest_missing: 2,
-    runtime_manifest_missing: 1,
   });
   assert.equal(drill.checks.security.ok, false);
-  assert.equal(drill.checks.runtime.ok, false);
+  assert.equal(drill.checks.runtime.ok, true);
   assert.equal(drill.diff.identical, false);
 
   // -----------------------------------------------------------------------

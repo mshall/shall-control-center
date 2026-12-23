@@ -6,8 +6,10 @@
 // source/restored DB+file observations) into the restoreDrill evaluator's
 // input contract. It never invents an evaluator field: when the service has
 // no honest evidence for a contract field (account consent/revocation epochs,
-// a sealed runtime manifest, restore steps or a space observation on an older
-// report) the field stays omitted and the evaluator blocks.
+// restore steps or a space observation on an older report) the field stays
+// omitted and the evaluator blocks. A sealed restored-runtime manifest is
+// mapped into `targetAfter.runtime` only when its SHA-256 seal and its
+// restored-state facts agree with the actual target manifest.
 //
 // Two kinds of helpers live here:
 //   - collectors that read actual SQLite rows / file stat data into the
@@ -24,6 +26,8 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
+import { canonicalJson } from '../../../packages/shall-backup/src/encryptedBackup.js';
+import { ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA } from './isolatedRestoreService.js';
 import {
   createRestoreDrillPlan,
   evaluateRestoreRehearsal,
@@ -212,6 +216,133 @@ export function mapServiceRowExclusions(report) {
   return categories;
 }
 
+const RUNTIME_COLLECTION_NAMES = Object.freeze(['schedules', 'devices', 'approvals', 'inFlightWrites']);
+const RUNTIME_COLLECTION_TABLES = Object.freeze({
+  schedules: 'schedules',
+  devices: 'devices',
+  approvals: 'approvals',
+});
+
+function isPlainRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Verify a sealed restored-runtime manifest against the caller-collected
+ * `targetAfter` manifest (actual restored DB rows + file observations) and
+ * return its runtime collections for the restoreDrill input.
+ *
+ * Requirements: a valid SHA-256 seal over canonical JSON without `seal`; all
+ * four runtime collections present with counts that match; and restored-state
+ * facts that agree with targetAfter (schema version + migration head, table
+ * row counts/bytes, profile file hashes/sizes/modes, runtime row counts).
+ * Any problem returns ok:false and runtime:null, so the adapter omits the
+ * runtime evidence and restoreDrill blocks with runtime_manifest_missing.
+ */
+export function verifyServiceRuntimeManifest(manifest, { targetAfter } = {}) {
+  const problems = [];
+  if (!isPlainRecord(manifest)) return { ok: false, problems: ['runtime_manifest_missing'], runtime: null };
+  if (manifest.schema !== ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA || manifest.version !== 1) {
+    problems.push('runtime_manifest_schema_invalid');
+  }
+  const seal = manifest.seal;
+  if (!isPlainRecord(seal) || seal.algorithm !== 'sha256' || seal.canonicalization !== 'canonicalJson'
+    || typeof seal.digest !== 'string' || !/^[0-9a-f]{64}$/.test(seal.digest)) {
+    problems.push('runtime_manifest_seal_invalid');
+  } else {
+    const { seal: ignoredSeal, ...unsigned } = manifest;
+    void ignoredSeal;
+    if (sha256Hex(canonicalJson(unsigned)) !== seal.digest) problems.push('runtime_manifest_seal_mismatch');
+  }
+  const runtime = manifest.runtime;
+  let collections = null;
+  if (!isPlainRecord(runtime) || runtime.sealed !== true
+    || !isPlainRecord(runtime.collections) || !isPlainRecord(runtime.counts)) {
+    problems.push('runtime_manifest_collections_invalid');
+  } else {
+    collections = runtime.collections;
+    for (const collection of RUNTIME_COLLECTION_NAMES) {
+      if (!Array.isArray(collections[collection])) {
+        problems.push('runtime_manifest_collections_invalid');
+        continue;
+      }
+      if (runtime.counts[collection] !== collections[collection].length) {
+        problems.push('runtime_manifest_count_mismatch');
+      }
+      const tableName = RUNTIME_COLLECTION_TABLES[collection];
+      if (tableName && isPlainRecord(targetAfter?.data)) {
+        const table = Array.isArray(targetAfter.data.tables)
+          ? targetAfter.data.tables.find((entry) => entry?.name === tableName)
+          : null;
+        const rowCount = Array.isArray(table?.rows) ? table.rows.length : 0;
+        if (collections[collection].length !== rowCount) problems.push('runtime_manifest_target_table_mismatch');
+      }
+    }
+  }
+  const restoredState = manifest.restoredState;
+  if (!isPlainRecord(restoredState) || !Array.isArray(restoredState.tables)
+    || !Array.isArray(restoredState.profileFiles)) {
+    problems.push('runtime_manifest_restored_state_invalid');
+  } else if (!isPlainRecord(targetAfter)) {
+    problems.push('runtime_manifest_target_manifest_required');
+  } else {
+    const schema = targetAfter.schema;
+    if (!isPlainRecord(schema) || schema.version !== restoredState.schemaVersion) {
+      problems.push('runtime_manifest_schema_mismatch');
+    }
+    if (!isPlainRecord(schema) || !Array.isArray(schema.migrations)
+      || (schema.migrations[schema.migrations.length - 1] ?? null) !== restoredState.migrationHead) {
+      problems.push('runtime_manifest_schema_mismatch');
+    }
+    if (isPlainRecord(targetAfter.data) && Array.isArray(targetAfter.data.tables)) {
+      const collected = targetAfter.data.tables;
+      if (collected.length !== restoredState.tableCount || collected.length !== restoredState.tables.length) {
+        problems.push('runtime_manifest_table_set_mismatch');
+      }
+      if (restoredState.tablesDigest !== sha256Hex(canonicalJson(restoredState.tables))) {
+        problems.push('runtime_manifest_tables_digest_invalid');
+      }
+      let totalRows = 0;
+      let totalBytes = 0;
+      for (const table of restoredState.tables) {
+        const actual = collected.find((entry) => entry?.name === table?.name);
+        const actualRows = Array.isArray(actual?.rows) ? actual.rows.length : 0;
+        const actualBytes = Array.isArray(actual?.rows)
+          ? actual.rows.reduce((sum, row) => sum + (Number.isSafeInteger(row?.bytes) ? row.bytes : 0), 0)
+          : 0;
+        totalRows += actualRows;
+        totalBytes += actualBytes;
+        if (!actual || actualRows !== table.rows || actualBytes !== table.bytes) {
+          problems.push('runtime_manifest_table_mismatch');
+        }
+      }
+      if (totalRows !== restoredState.rowCount) problems.push('runtime_manifest_row_count_mismatch');
+      if (totalBytes !== restoredState.byteCount) problems.push('runtime_manifest_byte_count_mismatch');
+    } else {
+      problems.push('runtime_manifest_target_tables_required');
+    }
+    if (Array.isArray(targetAfter.files)) {
+      if (targetAfter.files.length !== restoredState.profileFiles.length) {
+        problems.push('runtime_manifest_profile_files_mismatch');
+      }
+      for (const file of restoredState.profileFiles) {
+        const actual = targetAfter.files.find((entry) => entry?.path === file?.path);
+        if (!actual || actual.sha256 !== file.sha256 || actual.bytes !== file.bytes || actual.mode !== file.mode) {
+          problems.push('runtime_manifest_profile_files_mismatch');
+        }
+      }
+    } else {
+      problems.push('runtime_manifest_target_files_required');
+    }
+  }
+  const unique = [...new Set(problems)];
+  return {
+    ok: unique.length === 0,
+    problems: unique,
+    runtime: unique.length === 0 ? collections : null,
+  };
+}
+
 function mapServiceSteps(steps) {
   if (!Array.isArray(steps)) return undefined;
   return steps.map((step) => ({
@@ -300,11 +431,23 @@ export function mapServiceRestoreToDrillInput({
   const dataLoss = mapServiceDataLoss(report);
   if (dataLoss !== undefined) receiptsOut.dataLoss = dataLoss;
 
+  // The sealed restored-runtime manifest is actual evidence only when its
+  // SHA-256 seal and restored-state facts verify against the caller-collected
+  // target manifest. Otherwise the runtime evidence is omitted and the
+  // evaluator keeps reporting runtime_manifest_missing.
+  let targetAfterOut = targetAfter;
+  if (report.runtimeManifest !== undefined && report.runtimeManifest !== null) {
+    const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter });
+    if (verifiedRuntime.ok) {
+      targetAfterOut = { ...targetAfter, runtime: verifiedRuntime.runtime };
+    }
+  }
+
   return {
     sourceBefore: withExclusions(sourceBefore),
     sourceAfter: withExclusions(sourceAfter),
     targetBefore,
-    targetAfter,
+    targetAfter: targetAfterOut,
     backup,
     restore,
     receipts: receiptsOut,
