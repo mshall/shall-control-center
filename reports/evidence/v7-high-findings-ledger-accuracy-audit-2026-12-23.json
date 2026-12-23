@@ -1,0 +1,486 @@
+{
+  "schema": "shall.v7.highFindingsLedgerAccuracyAudit.v1",
+  "id": "v7-high-findings-ledger-accuracy-audit-2026-12-23",
+  "kind": "independent-read-only-ledger-accuracy-audit",
+  "title": "SW-490/P0-12/R05 independent read-only accuracy audit of the V10 HIGH/MEDIUM findings remediation ledger at audit HEAD 15c40a36",
+  "task": "SW-490/P0-12/R05",
+  "worker": "w490-ledger-audit",
+  "branch": "swarm/v7-high-findings-ledger-accuracy-audit",
+  "worktree": ".worktrees/worker-490-ledger-audit",
+  "timelineTree": "tree-5b69afa374319480",
+  "baseCommit": "15c40a3648baa239cc86149607c90b345403703e",
+  "ledgerBaseCommit": "3dd1b201b4e85ed1c5ed2acfe805c7ecbdf0d126",
+  "ledgerPreviousBaseCommit": "86f37fc5f5414f1643c9e3adbaa47ef05ddf7ca7",
+  "ledgerDoc": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
+  "ledgerJson": "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json",
+  "ledgerTest": "apps/local-runtime/test/v10-high-findings-ledger.test.js",
+  "generatedAt": "2026-12-23",
+  "asOfLocal": "2026-12-23T10:45:00+04:00",
+  "timezone": "Asia/Dubai",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "VALIDATION_ONLY · INDEPENDENT_READ_ONLY · NO_SOURCE_EDIT · NO_LEDGER_EDIT · NO_GO",
+  "qualificationClaimed": false,
+  "r05PassClaimed": false,
+  "goClaimed": false,
+  "sourceEditsByValidation": [],
+  "verdict": {
+    "status": "COUNTS_REPRODUCED_WITH_FOUR_ACCURACY_FINDINGS",
+    "headline": "Matrix counts, commit ancestry, evidence paths and gate facts reproduce from the source evidence. Four ledger-accuracy findings are recorded read-only: W490-F1 (Medium, R05 progress parenthetical wrong), W490-F2 (Medium, post-base w474/w480/w481/w485 merges not reflected at audit HEAD), W490-F3 (Low, stale At 86f37fc5 label in V10-R02-F01 Markdown), W490-F4 (Low, W359 caveat missing). No matrix status changed; no GO; no R05 pass."
+  },
+  "counts": {
+    "rows": 69,
+    "byStatus": {
+      "FIXED_VERIFIED": 52,
+      "PARTIAL": 10,
+      "OPEN": 7,
+      "STALE_EVIDENCE": 0,
+      "UNQUALIFIED": 0
+    },
+    "bySeverity": {
+      "high": 25,
+      "medium": 42,
+      "low": 2
+    },
+    "matrix": {
+      "high": {
+        "FIXED_VERIFIED": 16,
+        "PARTIAL": 7,
+        "OPEN": 2,
+        "STALE_EVIDENCE": 0,
+        "UNQUALIFIED": 0,
+        "total": 25
+      },
+      "medium": {
+        "FIXED_VERIFIED": 34,
+        "PARTIAL": 3,
+        "OPEN": 5,
+        "STALE_EVIDENCE": 0,
+        "UNQUALIFIED": 0,
+        "total": 42
+      },
+      "low": {
+        "FIXED_VERIFIED": 2,
+        "PARTIAL": 0,
+        "OPEN": 0,
+        "STALE_EVIDENCE": 0,
+        "UNQUALIFIED": 0,
+        "total": 2
+      }
+    },
+    "highOpen": [
+      "W350-R02-RESIDUAL",
+      "W378-G2"
+    ],
+    "highPartial": [
+      "V10-R02-F01",
+      "V10-R02-F02",
+      "V10-R02-F03",
+      "V10-R02-F04",
+      "V10-R02-F06",
+      "V10-R02-F08",
+      "W378-G1"
+    ],
+    "mediumOpen": [
+      "SW-357-F2",
+      "W374-F2",
+      "W374-O1",
+      "W378-G3",
+      "W378-G4"
+    ],
+    "mediumPartial": [
+      "V10-R02-F07",
+      "V10-R02-F09",
+      "V10-R02-F10"
+    ],
+    "bySource": {
+      "w350": 11,
+      "w353": 3,
+      "w356": 4,
+      "w357": 2,
+      "w362": 2,
+      "w359": 3,
+      "w370": 2,
+      "w374": 3,
+      "w373": 3,
+      "w376": 1,
+      "w378": 4,
+      "w382": 2,
+      "w384": 3,
+      "w386": 1,
+      "w387": 5,
+      "w392": 1,
+      "w371": 3,
+      "w395": 1,
+      "w396": 3,
+      "w414": 1,
+      "w417": 1,
+      "w435": 1,
+      "w436": 1,
+      "w440": 4,
+      "w447": 3,
+      "w452": 1
+    },
+    "agreesWithJsonMatrix": true,
+    "agreesWithMarkdownMatrix": true,
+    "agreesWithMarkdownHeadline": true,
+    "agreesWithMarkdownBySourceProse": true,
+    "markdownRegisterRows": 69
+  },
+  "commitAudit": {
+    "jsonDistinct40HexTokens": 90,
+    "markdownDistinctHexTokens": 107,
+    "distinctCitedCommits": 108,
+    "everyTokenResolvesToCommit": true,
+    "everyCitedCommitAncestorOfLedgerBase": true,
+    "everyCitedCommitAncestorOfHead": true,
+    "notAncestorOfLedgerBase": 0,
+    "notAncestorOfHead": 0,
+    "ledgerBaseIsAncestorOfHead": true,
+    "assignedBaseIsAncestorOfHead": true
+  },
+  "evidencePathAudit": {
+    "references": 734,
+    "distinctFiles": 188,
+    "missing": 0,
+    "allRepoRelativeRegularFiles": true,
+    "markdownRegisterRowsWithMatchingSeveritySourceStatus": 69,
+    "markdownFixCommitPrefixesMatchJson": true,
+    "markdownAnchorBasenamesResolveToRowJsonPathFields": true
+  },
+  "fixedVerifiedAudit": {
+    "rows": 52,
+    "allHaveFixCommit": true,
+    "allHaveFixDoc": true,
+    "allHaveVerificationDocs": true,
+    "allHaveVerificationTests": true,
+    "allHaveFixWorkstream": true,
+    "artifactContractViolations": 0,
+    "distinctVerificationTestFiles": 65,
+    "allVerificationTestsContainTestCase": true,
+    "explicitNoIndependentCaveatRows": [
+      "SW-382-F1",
+      "SW-395-F01",
+      "SW-396-F2",
+      "SW-396-F3",
+      "W376-F1",
+      "W414-F1"
+    ],
+    "rowsMissingPromisedNoIndependentCaveat": [
+      "W359-F1",
+      "W359-F2",
+      "W359-G1"
+    ],
+    "findingForMissingCaveat": "W490-F4",
+    "openRowsWithFixCommit": 0,
+    "partialRowsWithoutPartialReference": 0
+  },
+  "gateVerification": {
+    "r05": {
+      "strictVerdict": "fail",
+      "w417": {
+        "scenarios": 9,
+        "scenariosPassed": 1,
+        "scenariosBlocked": 8,
+        "criteria": 31,
+        "criteriaPassed": 8,
+        "criteriaMissing": 23,
+        "blockers": 46,
+        "passedScenarios": [
+          "duplicate_events"
+        ]
+      },
+      "w436": {
+        "scenarios": 9,
+        "scenariosPassed": 3,
+        "scenariosBlocked": 6,
+        "criteria": 31,
+        "criteriaPassed": 11,
+        "criteriaMissing": 20,
+        "blockers": 40,
+        "passedScenarios": [
+          "process_loss_during_write",
+          "network_interruption",
+          "disk_pressure"
+        ],
+        "blockedScenarios": [
+          "worker_timeout",
+          "model_exhaustion",
+          "duplicate_events",
+          "stalled_tool",
+          "partial_backup",
+          "concurrent_pause_cancel_steer_send_now"
+        ]
+      },
+      "r05PassClaimed": false,
+      "qualificationClaimed": false,
+      "ledgerToplineCountsCorrect": true,
+      "ledgerProgressParentheticalCorrect": false,
+      "progressFinding": "W490-F1"
+    },
+    "r02": {
+      "restoreDrillVerdict": "blocked",
+      "restoreDrillOk": false,
+      "blockerCount": 2,
+      "blockerCounts": {
+        "account_manifest_missing": 2
+      },
+      "ledgerClaimCorrect": true
+    },
+    "help": {
+      "gate": "RED",
+      "criticalArticles": 18,
+      "criticalPendingReview": 18,
+      "independentReviewed": "0/18",
+      "screens": "27/27",
+      "actions": "80/80",
+      "benchmarkQueries": 262,
+      "benchmarkReviewed": false,
+      "ledgerClaimCorrect": true
+    },
+    "releaseDecision": "NO GO",
+    "w378": {
+      "G1": "PARTIAL",
+      "G2": "OPEN",
+      "G3": "OPEN",
+      "G4": "OPEN"
+    },
+    "cp331AtLedgerBase": {
+      "tests": 4527,
+      "pass": 4450,
+      "fail": 4,
+      "skipped": 73,
+      "base": "63834e99",
+      "note": "historical at the ledger pinned base; superseded at audit HEAD by w485 4563/4485/4/74 at c2a23416 after w474 fixed three stale probes"
+    },
+    "cp331ClaimCorrectAtPinnedBase": true
+  },
+  "postBaseMerges": [
+    {
+      "lane": "w474",
+      "merge": "38743934838799f33c20fd43a1b1f1272d5c5899",
+      "tip": "3612c3a0481cdd72e4efa883f3fd760f12ef3f57",
+      "fact": "project-health wired revalidation 16/16 after w455; no new findings",
+      "inHead": true,
+      "inLedgerBase": false
+    },
+    {
+      "lane": "w480",
+      "merge": "0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10",
+      "tip": "f2889487d63488d0a92389a1a5b48a8b0bfbe30a",
+      "fact": "R05 evidence-chain validation 9/9; findings W480-F1 Medium and W480-F2 Low open",
+      "inHead": true,
+      "inLedgerBase": false
+    },
+    {
+      "lane": "w481",
+      "merge": "db72d6b4385bd1b6d09709f5642de8c39fe5012f",
+      "tip": "64f85c05fe6343d9dace55d95ce4cc41d0741c20",
+      "fact": "independent plugin-action wiring validation 9/9 PASS, 51/51 focused, 0 new findings; now independent post-fix validation of SW-395-F01",
+      "inHead": true,
+      "inLedgerBase": false
+    },
+    {
+      "lane": "w485",
+      "merge": "c4ae0957714a6cbb77cc618f365f7c60ceb2e3a1",
+      "tip": "f4970391bfc5d61591c9ad7f62b104a78e02087b",
+      "fact": "full-suite baseline 4563/4485/4/74 at c2a23416; secret scan 1944 files / 0 findings",
+      "inHead": true,
+      "inLedgerBase": false
+    }
+  ],
+  "findings": [
+    {
+      "id": "W490-F1",
+      "severity": "Medium",
+      "status": "open",
+      "title": "R05 progress parenthetical contradicts w417/w436 evidence: w417 is 1/9 not 2/9, and the passing w436/w442 triple is wrong",
+      "detail": "Ledger §7.1 says \"w400 (0/9) → w417 (2/9) → w436 → w442 (3/9: duplicate_events, model_exhaustion, disk_pressure)\". w417 evidence is 1/9 scenarios passed (duplicate_events only; 8 blocked; 8/31 criteria, 23 missing, 46 blockers). w436/w442 evidence is 3/9 passed (process_loss_during_write, network_interruption, disk_pressure); model_exhaustion and duplicate_events are blocked at w436. The same section's top-line 3/9, 11/31, 20 missing, 6/9 blocked and 40 blockers is correct.",
+      "evidence": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json report.counts/passedScenarios/blockerCount",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json report.counts/passedScenarios/blockedScenarios",
+        "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json verifiedCounts.w417/w436",
+        "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md §7.1 line 206"
+      ],
+      "recommendation": "Replace the parenthetical: w400 (0/9) → w417 (1/9: duplicate_events) → w436 → w442 (3/9: process_loss_during_write, network_interruption, disk_pressure)."
+    },
+    {
+      "id": "W490-F2",
+      "severity": "Medium",
+      "status": "open",
+      "title": "Ledger is stale on arrival at merge HEAD: w474/w480/w481/w485 merged after its pinned base but are still listed active; w481 now validates SW-395-F01",
+      "detail": "The refresh is honestly pinned to 3dd1b201 and its <3dd1b201 statements are true, but it was merged at 15c40a36 after w474, w480, w481 and w485 had merged. It still lists them active/unmerged, says SW-395-F01 has no independent post-fix audit, and never mentions W480-F1 (Medium) or W480-F2 (Low). w481 (9/9 PASS, 0 new findings) now independently validates SW-395-F01. w485 records 4563/4485/4/74 at c2a23416 vs the ledger's CP-331 4527/4450/4/73 at 63834e99, and w474 fixed three of those four failures. No matrix row flips were found.",
+      "evidence": [
+        "git merge-base --is-ancestor for 3612c3a0/38743934 (w474), f2889487/0a5d36fa (w480), 64f85c05/db72d6b4 (w481), f4970391/c4ae0957 (w485): in HEAD, not in 3dd1b201",
+        "reports/evidence/v7-p011-plugin-action-boundary-wiring-validation-2026-12-23.json verification.newSuite 9/9, findings.new=[]",
+        "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json findings W480-F1 Medium / W480-F2 Low",
+        "reports/evidence/v7-full-suite-baseline-audit-2026-12-23.json fullSuite.totals 4563/4485/4/74",
+        "reports/evidence/v71-p108-project-health-wired-fixes-validation-2026-12-23.json verification.newFile 16/16; findings=[]",
+        "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md §7.1 Active lanes; SW-395-F01 limitation"
+      ],
+      "recommendation": "Refresh the base or add a merge-time addendum citing w474/w480/w481/w485 (and the W480-F1/F2 findings); update SW-395-F01 to cite the independent w481 PASS at HEAD."
+    },
+    {
+      "id": "W490-F3",
+      "severity": "Low",
+      "status": "open",
+      "title": "V10-R02-F01 Markdown limitation still says At 86f37fc5 while its JSON row says At 3dd1b201",
+      "detail": "The §6 Markdown register row for V10-R02-F01 says \"At 86f37fc5 restoreDrill reports blocked...\" while the JSON row says \"At 3dd1b201 restoreDrill reports blocked...\". The two strings differ only by that stale snapshot label; the JSON label matches the refreshed ledger base.",
+      "evidence": [
+        "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md §6 row V10-R02-F01",
+        "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json rows[V10-R02-F01].remainingLimitation"
+      ],
+      "recommendation": "Change the Markdown row label from 86f37fc5 to 3dd1b201."
+    },
+    {
+      "id": "W490-F4",
+      "severity": "Low",
+      "status": "open",
+      "title": "W359-F1/F2/G1 lack the promised no-separate-independent-post-fix-re-audit caveat; w366 itself rewrote the independent test probes",
+      "detail": "W359-F1/F2/G1 cite the pre-fix w359 independent validation (which raised W359-F1/F2) plus the w366 fix doc; their verificationNote cites no independent/re-audit and W359-F1/F2 say only \"fixture-tested only\" and W359-G1 says only the OPT-IN limitation. The w366 fix commit 03832f52 itself modified apps/local-runtime/test/v7-p005-integration-queue-runtime.test.js defect probes (queueDigest null -> real digest; shared-resource conflict 409 -> 200 blocked), so the post-fix pass is not a separate independent re-audit. The ledger's status definition says rows say when only fix-commit regression tests exist; contrast W376-F1 which carries the caveat.",
+      "evidence": [
+        "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json rows W359-F1/F2/G1 verificationNote/remainingLimitation",
+        "git show --name-only 03832f520696f0b6e06bcd258e90379951817265 includes apps/local-runtime/test/v7-p005-integration-queue-runtime.test.js",
+        "docs/implementation/workstreams/v7-p005-integration-queue-runtime.md (pre-fix independent audit)",
+        "docs/implementation/workstreams/v7-p005-integration-fixes.md (w366 fix doc)"
+      ],
+      "recommendation": "Add the same honest caveat wording used by W376-F1 to W359-F1/F2/G1: no separate independent post-fix re-audit; the w359 validator's probes were flipped by w366."
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "NC-1",
+      "action": "flip OPEN W378-G2 to FIXED_VERIFIED in a cloned rows[]",
+      "expected": "recomputed matrix differs from 52/10/7",
+      "observed": "detected"
+    },
+    {
+      "id": "NC-2",
+      "action": "ancestry check of post-base w481 tip 64f85c05 against HEAD vs ledger base",
+      "expected": "in HEAD ancestor set; NOT in 3dd1b201 ancestor set",
+      "observed": "detected"
+    },
+    {
+      "id": "NC-3",
+      "action": "resolve a fake 40-character hash",
+      "expected": "null / not a commit",
+      "observed": "detected"
+    },
+    {
+      "id": "NC-4",
+      "action": "remove fixCommits from W376-F1 in a cloned rows[]",
+      "expected": "fixedArtifactProblems reports W376-F1: no fix commit",
+      "observed": "detected"
+    },
+    {
+      "id": "NC-5",
+      "action": "assertRepoFile on docs/implementation/__w490_missing__.md",
+      "expected": "throws missing evidence file",
+      "observed": "detected"
+    },
+    {
+      "id": "NC-6",
+      "action": "compare w417 report.counts.scenariosPassed with 2",
+      "expected": "1 !== 2; W490-F1 contradiction detectable",
+      "observed": "detected"
+    },
+    {
+      "id": "NC-7",
+      "action": "recompute recorded input bytes/SHA-256 for three pinned ledger artifacts",
+      "expected": "matches audit.inputs fingerprints",
+      "observed": "matches"
+    }
+  ],
+  "spotChecks": [
+    {
+      "what": "W374-D1 unchanged independent runtime permission matrix DEFECT probe re-run at audit HEAD",
+      "command": "node --test --test-name-pattern='DEFECT W374-D1' apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "result": "1 test, 1 pass, 0 fail",
+      "note": "independent test not modified by the fix; supports W374-D1 FIXED_VERIFIED and excludes it from W490-F4"
+    }
+  ],
+  "verification": {
+    "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-high-findings-ledger-validation.test.js",
+    "tests": 10,
+    "pass": 10,
+    "fail": 0,
+    "skipped": 0,
+    "exitCode": 0
+  },
+  "inputs": [
+    {
+      "path": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
+      "bytes": 77185,
+      "sha256": "8dd9c37ed4ed2833d45efcfe7a1179e02177fe016367e5cf3640310b75dd41b0"
+    },
+    {
+      "path": "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json",
+      "bytes": 147932,
+      "sha256": "a550b42811b1448f8b863bc652f743454232982369cd100a78ee384d443806ff"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-high-findings-ledger.test.js",
+      "bytes": 28191,
+      "sha256": "e8d2a5baa327e80d3ef3bae781ca166add10146b5a91c9bb759f5b676879024a"
+    },
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "bytes": 50906,
+      "sha256": "e37c4290bde7158f62bb2129f118de2519c083579f4caa9795fe63f61ce72c81"
+    },
+    {
+      "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "bytes": 45680,
+      "sha256": "9b57534c24309f911e689c0c2aabf02e3550f1bf43d76b443d652b3e45ac7e9c"
+    },
+    {
+      "path": "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json",
+      "bytes": 24301,
+      "sha256": "48fa7858449028e4a8bab8da4b5837c1aac7bd4f45ad525acf819d0e8e01e491"
+    },
+    {
+      "path": "reports/evidence/v10-r02-runtime-manifest-validation-2026-12-23.json",
+      "bytes": 27768,
+      "sha256": "1ee80add417c44e31275d751c7948715dddd250eb4f328fbd7125ce3969c0235"
+    },
+    {
+      "path": "reports/evidence/v10-help-coverage-2026-12-23.json",
+      "bytes": 14954,
+      "sha256": "4e1a252ffea77e4ba01f5da1b18dd895b8d10f8f3f815ce9a75ae6d19e39ce69"
+    },
+    {
+      "path": "reports/evidence/v7-p011-plugin-action-boundary-wiring-validation-2026-12-23.json",
+      "bytes": 22061,
+      "sha256": "536956970cd9f63bec22558a713d524a898ffd0924ba3be216cb173fd363e1b7"
+    },
+    {
+      "path": "reports/evidence/v71-p108-project-health-wired-fixes-validation-2026-12-23.json",
+      "bytes": 16440,
+      "sha256": "b294b7d99d53ade4a51a76935f36fe2dcd71e26fdabd4674f8ac99349236804b"
+    },
+    {
+      "path": "reports/evidence/v7-full-suite-baseline-audit-2026-12-23.json",
+      "bytes": 30072,
+      "sha256": "6f167dfb9c22bafe2a3c1385fc9d652eacabc02a0bcde0fcd45c22e6f042a915"
+    }
+  ],
+  "newFilesSha256": {
+    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "c71004fc739d9c97356428ae15c7c5f4087fc76775effa90ce00830298886cf3",
+    "docs/implementation/workstreams/v7-high-findings-ledger-accuracy-audit.md": "cd6aefd2e621e06b2724bdd57d42669cc6542f57239be1df849cdc01d64f70fa"
+  },
+  "secretScan": {
+    "command": "node scripts/secret-scan.mjs",
+    "when": "staged tree containing the three new files only",
+    "status": "passed",
+    "exitCode": 0,
+    "findings": 0,
+    "scannedTextFiles": 1957
+  },
+  "limits": [
+    "Read-only evidence audit: re-derives counts, ancestry, paths, artifact contract and gate facts from merged evidence; it does not re-run the 52 fixes, browser suites or the full workspace suite.",
+    "Audit is scoped to the assigned HEAD 15c40a36; main has later merges (w478, w484, w487) that are not in this branch and were not evaluated.",
+    "W490-F1/F3/F4 are documentation-accuracy findings left to the lead; fixing them does not change the 52/10/7 matrix. W490-F2 is a staleness finding at merge HEAD, not a claim that the base snapshot was false.",
+    "No ledger/source edit, no network, no GO, no R05 pass, no R02 qualification, no real qualification day.",
+    "No node_modules were installed in this worktree; only the ledger and ledger-validation node:test files plus one W374-D1 defect probe were run."
+  ]
+}

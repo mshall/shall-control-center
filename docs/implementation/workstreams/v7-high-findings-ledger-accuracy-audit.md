@@ -1,0 +1,107 @@
+# V7.1 P0-12 / R05 — SW-490 independent read-only accuracy audit of the V10 HIGH/MEDIUM findings ledger (audit HEAD 15c40a36)
+
+> **Status:** **VALIDATION_ONLY · INDEPENDENT_READ_ONLY · LEDGER ACCURACY AUDIT — matrix counts reproduced exactly; 4 accuracy findings (2 Medium, 2 Low); no ledger/source edits.**
+> **Task:** SW-490 / P0-12 / R05 · **Branch:** `swarm/v7-high-findings-ledger-accuracy-audit`
+> **Audit base:** `15c40a3648baa239cc86149607c90b345403703e` · **Ledger pinned base:** `3dd1b201b4e85ed1c5ed2acfe805c7ecbdf0d126`
+> **Worker:** w490-ledger-audit · **Worktree:** `.worktrees/worker-490-ledger-audit` · **Timeline tree:** `tree-5b69afa374319480`
+> **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · darwin arm64
+> **Labels:** VALIDATION_ONLY · INDEPENDENT_READ_ONLY · NO_SOURCE_EDIT · NO_LEDGER_EDIT · NO_GO
+
+## 1. Verdict
+
+At audit HEAD `15c40a36`, the ledger's numbers reproduce exactly from the JSON rows: **69 rows · 52 FIXED_VERIFIED / 10 PARTIAL / 7 OPEN**, with **High 16/7/2 · Medium 34/3/5 · Low 2/0/0**; the JSON matrix, Markdown matrix, headline and by-source counts all agree. **108 distinct cited commits** (90 distinct 40-hex JSON tokens + 107 hex Markdown tokens, after abbreviation resolution) are all ancestors of **both** the ledger base `3dd1b201` and HEAD; **734 path references (188 distinct files)** all exist. All **52 FIXED_VERIFIED** rows have a merged fix commit, a fix doc, verification docs, and verification tests that contain real `test()` cases.
+
+The gate picture is also correct: **R05 strict faultLab `fail` — 3/9 scenarios pass, 11/31 criteria passed, 20 missing, 6/9 blocked, 40 blocking blockers**; **R02/C4 blocked with exactly 2 `account_manifest_missing` blockers**; **Help RED — 18 critical articles, 0/18 independent review, 27/27 screens, 80/80 actions, 262-query benchmark `reviewed=false`**; **no GO**; **W378-G1 PARTIAL**, **W378-G2/G3/G4 OPEN**; **SW-395-F01 FIXED_VERIFIED**.
+
+**Four ledger-accuracy findings were recorded** (`W490-F1` Medium, `W490-F2` Medium, `W490-F3` Low, `W490-F4` Low). None changes the 52/10/7 matrix or turns R05 into a pass. **No ledger, evidence, test or source file was edited**; the lead owns the refresh.
+
+## 2. Findings (all open, recorded read-only)
+
+| ID | Severity | Finding | Evidence | Recommendation |
+|---|---|---|---|---|
+| **W490-F1** | **Medium** | The R05 progress parenthetical in ledger §7.1 is wrong: it says `w400 (0/9) → w417 (2/9) → w436 → w442 (3/9: duplicate_events, model_exhaustion, disk_pressure)`. w417 is **1/9** (only `duplicate_events`); w436/w442's three passing scenarios are **`process_loss_during_write`, `network_interruption`, `disk_pressure`**. `model_exhaustion` and `duplicate_events` are **blocked** at w436. The top-line 3/9 · 11/31 · 20 missing · 6/9 blocked · 40 blockers is correct. | `v10-r05-additional-fault-evidence-2026-12-23.json` `report.counts.scenariosPassed=1`, `passedScenarios=["duplicate_events"]`, `blockerCount=46`; `v10-r05-remaining-fault-scenarios-2026-12-23.json` `report.counts.scenariosPassed=3`, `passedScenarios=["process_loss_during_write","network_interruption","disk_pressure"]`, `blockedScenarios` includes `model_exhaustion` and `duplicate_events`; w480 `verifiedCounts.w417/w436`. | Replace the parenthetical with `w400 (0/9) → w417 (1/9: duplicate_events) → w436 → w442 (3/9: process_loss_during_write, network_interruption, disk_pressure)`. |
+| **W490-F2** | **Medium** | **Stale on arrival at HEAD.** The refresh is honestly pinned to `3dd1b201`, but it was merged at `15c40a36` after four lanes it lists as active/unmerged had merged: **w474** (project-health wired revalidation 16/16), **w480** (9/9 chain validation; findings **W480-F1 Medium / W480-F2 Low**), **w481** (9/9 **PASS**, 0 new findings — independent post-fix validation of **SW-395-F01** now exists), **w485** (full-suite baseline **4563/4485/4/74** at `c2a23416`, secret scan 1944 files/0). At base the "not merged / no independent post-fix audit" statements are true; at merge HEAD they are stale and the W480-F1/F2 findings are absent from the ledger. | `git merge-base --is-ancestor` for `3612c3a0`/`38743934` (w474), `f2889487`/`0a5d36fa` (w480), `64f85c05`/`db72d6b4` (w481), `f4970391`/`c4ae0957` (w485): in HEAD, **not** in `3dd1b201`; w481 evidence `verification.newSuite 9/9`, `findings.new=[]`; w480 `findings=[W480-F1 Medium, W480-F2 Low]`; w485 `fullSuite.totals 4563/4485/4/74`; ledger still says w481 is "active at assignment and not merged at base" and does not mention W480-F1/F2. | Refresh to the current base or add a merge-time addendum citing w474/w480/w481/w485; record that w481 independently validates SW-395-F01 (no new findings) and that W480-F1 (w417 mapping `observedAt` predates plan) / W480-F2 (stale w417 handoff counts) remain open provenance/doc findings. |
+| **W490-F3** | **Low** | The Markdown limitation for `V10-R02-F01` still says **"At 86f37fc5 restoreDrill reports blocked…"** while its JSON row says **"At 3dd1b201 restoreDrill reports blocked…"** — a stale snapshot label carried into the refreshed register. | `HIGH_FINDINGS_REMEDIATION_LEDGER.md` §6 row `V10-R02-F01` vs `v10-high-findings-remediation-ledger-2026-12-23.json` row `.remainingLimitation`. The two strings differ only by that label; the JSON's `3dd1b201` matches the refreshed base. | Change the Markdown row's `86f37fc5` to `3dd1b201`. |
+| **W490-F4** | **Low** | `W359-F1/F2/G1` do not state the ledger's promised **"no separate independent post-fix re-audit"** caveat. Their verification docs are the **pre-fix w359 independent validation** (which raised W359-F1/F2) plus the w366 fix doc. The w366 fix commit **`03832f52` itself rewrote the independent test's defect probes** (e.g. `queueDigest === null` → real digest; shared-resource conflict 409 → 200 blocked), so the post-fix pass is not a separate independent re-audit. The ledger's status definition says rows say when only fix-commit regression tests exist; W359-F1/F2 say only "fixture-tested only" and W359-G1 says only the OPT-IN limitation. | w359 rows `verificationNote` has no `independent`/`re-audit`; `remainingLimitation` has no caveat; `git show --name-only 03832f52` includes `apps/local-runtime/test/v7-p005-integration-queue-runtime.test.js` and the w366 doc; contrast `W376-F1` which states "No separate independent post-fix re-audit; the validator's own defect probe was flipped". | Add the same honest caveat wording to W359-F1/F2/G1 ("no separate independent post-fix re-audit; the w359 validator's probes were flipped by w366"). |
+
+**Observation, not a finding:** the unchanged independent w374 matrix test whose name is `DEFECT W374-D1` (it is written to be red only while the bypass exists) **passes when re-run at this HEAD — 1 test / 1 pass / 0 fail**. So W374-D1 does have a post-fix independent test pass and is not in W490-F4. That rerun did not touch source.
+
+## 3. Independently reproduced counts
+
+| Severity | FIXED_VERIFIED | PARTIAL | OPEN | STALE_EVIDENCE | UNQUALIFIED | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| High | 16 | 7 | 2 | 0 | 0 | 25 |
+| Medium | 34 | 3 | 5 | 0 | 0 | 42 |
+| Low | 2 | 0 | 0 | 0 | 0 | 2 |
+| **Total** | **52** | **10** | **7** | **0** | **0** | **69** |
+
+Recomputed from `rows[]` (not from the ledger's own matrix). The JSON `matrix.counts`, `matrix.byStatus`, `matrix.bySeverity`, `matrix.bySource`, the Markdown §3 matrix, the headline, the by-source prose and the §6 register (69 rows, same order, same status/severity/source) all match.
+
+- Exactly the two High OPEN rows are `W350-R02-RESIDUAL`, `W378-G2`.
+- The seven High PARTIAL rows are `V10-R02-F01/F02/F03/F04/F06/F08` and `W378-G1`.
+- Medium OPEN: `SW-357-F2`, `W374-F2`, `W374-O1`, `W378-G3`, `W378-G4`; Medium PARTIAL: `V10-R02-F07/F09/F10`.
+- `W378-G1` is **PARTIAL** (route + UI wired, source-checkout facts still missing); `W378-G2/G3/G4` are **OPEN**; `W378-G2.fixCommits=[]`; the ledger says w484 was active/not merged at base — at this HEAD w484 is **not** in the branch (it exists only on later `main`, out of this audit's scope).
+
+## 4. Commit, path and FIXED_VERIFIED integrity
+
+- **Commit ancestry.** All `fixCommits`, `relatedCommits`, `commit:` evidence entries and every hex token in the Markdown resolve to commits; **108 distinct commits** are ancestors of `3dd1b201` **and** of HEAD. No cited commit falls outside the ledger's own base. Every commit in the ledger is real (`git rev-parse --verify <token>^{commit}`); 90 distinct 40-hex JSON tokens and 107 distinct Markdown hex tokens (some abbreviated) were resolved and checked.
+- **Evidence paths.** 734 path references across the path fields and non-commit evidence entries, 188 distinct files; all exist, are regular files, repo-relative and non-escaping. Every §6 "Verification anchor" basename maps to one of the row's own JSON path fields; every short fix-commit shown in §6 is a prefix of a JSON `fixCommits` member and the counts agree.
+- **FIXED_VERIFIED artifact contract.** 52/52 have a fix commit (ancestor of base and HEAD), a fix doc, verification docs and at least one verification test; 65 distinct verification test files all contain at least one `test()` case. OPEN rows claim no fix commit; PARTIAL rows cite a fix or related commit.
+- **Independent validation vs honest caveat.** Six FIXED_VERIFIED rows carry an explicit no-separate-independent-post-fix-re-audit caveat: `SW-382-F1`, `SW-395-F01`, `SW-396-F2`, `SW-396-F3`, `W376-F1`, `W414-F1`. The remaining rows cite independent-validation/audit evidence; **W359-F1/F2/G1 are the only gap** (W490-F4). W374-D1 passes its unchanged independent defect test (see §2).
+- **w481 after the ledger base.** The ledger correctly says w481's audit is active/not merged **at 3dd1b201**; at HEAD `15c40a36` w481 is merged (`db72d6b4`, test `64f85c05`): 9/9 new tests PASS, 51/51 focused, **0 new findings**. The ledger has not cited it. This is the W490-F2 stale pin, not a claim that was false at its pinned base.
+
+## 5. Gate facts re-derived from source evidence (not from the ledger)
+
+| Gate | Re-derived fact | Source |
+|---|---|---|
+| R05 strict faultLab | **FAIL** — w417 **1/9** (8/31 criteria, 23 missing, 46 blockers; only `duplicate_events` passes); w436/w442 **3/9**, **11/31**, 20 missing, **6/9 blocked**, **40 blocking blockers**; passing = `process_loss_during_write`, `network_interruption`, `disk_pressure` | w417 JSON (`report.counts`, `passedScenarios`, `blockerCount`), w436 JSON (`report.counts`, `strictVerdict`, `passedScenarios`), w480 `verifiedCounts.w436.blockerCount=40`, `r05PassClaimed=false` |
+| R02/C4 restore | **blocked**, `restoreDrillOk=false`, `blockerCount=2`, `blockerCounts={account_manifest_missing:2}` | `v10-r02-runtime-manifest-validation-2026-12-23.json` `verdict` |
+| Help H01/H07/H08 | **RED**: `after.ok=false`, 18 critical, 18 pending review, 0/18 reviewed; 27/27 screens mapped, 80/80 actions mapped; benchmark 262 queries `reviewed=false`, top1/top3 262/262 provisional | `v10-help-coverage-2026-12-23.json` `after`/`source.reviewQueue`/`benchmark`; CP-331 checkpoint |
+| Release decision | **no GO**; R05/qualification claim flags are false; CP-331 checkpoint says "No release GO" | w436/w480 claim flags; CP-331 doc; ledger §7.1 |
+| W378 | G1 PARTIAL; G2/G3/G4 OPEN; G2 no fix commit | ledger JSON rows; `w484` not in HEAD |
+| CP-331 baseline (at 3dd1b201) | 4527 tests · 4450 pass · 4 fail · 73 skipped at 63834e99; superseded at HEAD by w485's **4563/4485/4/74** at c2a23416 after w474 fixed three stale probes | CP-331 doc; w485 evidence |
+
+`w474` (16/16 after w455; no findings), `w480` (9/9 chain validation; W480-F1 Medium / W480-F2 Low open), `w481` (9/9 PASS; 0 findings), and `w485` (full-suite baseline 4563/4485/4/74; secret scan 1944 files / 0 findings) were read from their merged evidence JSON/docs and are not yet reflected in the ledger (W490-F2).
+
+## 6. Scope, method, commands
+
+**Only three NEW files** (no edits to existing ledger, JSON, test, source, or docs):
+
+| File | What it is |
+|---|---|
+| `apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` | **NEW** — 10 read-only `node:test` checks: exact counts/Markdown agreement; commit ancestry to base and HEAD; path/anchor integrity; FIXED_VERIFIED artifact contract and caveat set; gate facts vs source evidence; findings W490-F1..F4; negative controls (count flip, post-base ancestry, fake hash, removed fix commit, missing path, recorded input fingerprints). |
+| `docs/implementation/workstreams/v7-high-findings-ledger-accuracy-audit.md` | **NEW** — this handoff. |
+| `reports/evidence/v7-high-findings-ledger-accuracy-audit-2026-12-23.json` | **NEW** — machine-readable audit result, recomputed counts, findings, negative controls, input SHA-256/byte fingerprints, limits. |
+
+Read-only inputs: `docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md`, `reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json`, `apps/local-runtime/test/v10-high-findings-ledger.test.js`, plus the w417/w436/w480/w481/w474/w485/r02/help evidence JSONs, their docs, and `git` history. No network. No full workspace suite or browser suite was run by this audit (no `node_modules` installed in this worktree); a single cited independent defect probe (W374-D1) was re-run and passed 1/1.
+
+```bash
+node --test --test-reporter=spec apps/local-runtime/test/v10-high-findings-ledger-validation.test.js
+node --test --test-reporter=spec apps/local-runtime/test/v10-high-findings-ledger.test.js   # unchanged, 7/7
+node scripts/secret-scan.mjs                                                              # staged tree, 0 findings
+node --test --test-name-pattern='DEFECT W374-D1' apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js
+```
+
+## 7. Negative controls
+
+1. Flipping one OPEN row to FIXED_VERIFIED changes the recomputed matrix away from 52/10/7 → detected.
+2. w481's post-base `64f85c05` is in HEAD's ancestor set but **not** in `3dd1b201`'s → the ancestry test distinguishes base from HEAD.
+3. A 40-character fake hash does not resolve → `fullCommit` returns null.
+4. Removing `fixCommits` from a FIXED_VERIFIED row is reported as `W376-F1: no fix commit`.
+5. A nonexistent evidence path is rejected, not silently accepted.
+6. w417 `scenariosPassed=1`, not 2 → the W490-F1 contradiction is detectable from the source counts.
+7. Recorded input byte lengths/SHA-256 match the three pinned ledger artifacts → the audit is read-only/deterministic.
+
+## 8. Limits — what this audit does not claim
+
+- **Read-only evidence audit, not a re-run of the fixes.** It recomputes the ledger's counts and checks ancestry/paths/artifacts against merged evidence; it does not re-run the 52 fixes, browser suites or the full workspace suite, and it does not make the ledger's statuses production-verified.
+- **Audit HEAD is `15c40a36`.** `main` has later commits (w478 Project Health UI, w484 update-signing gate, w487 Help anchors) that are **not** in this branch and were not evaluated. The ledger's base `3dd1b201` is an ancestor of HEAD; the w481/w480/w474/w485 merges are in the assigned HEAD and are the basis of W490-F2.
+- **No ledger or product edits.** W490-F1..F4 are left open for the lead's refresh; fixing the wording does not change 52/10/7, and **no GO, no R05 pass, no R02 qualification, no real qualification day** is claimed.
+- **Timing/host:** one Darwin arm64 host, Node v24.15.0, 2026-12-23 Asia/Dubai. No network.
+
+## 9. Lead next steps
+
+1. Correct the R05 parenthetical (W490-F1) and `V10-R02-F01`'s stale `At 86f37fc5` label (W490-F3).
+2. Add the W359-F1/F2/G1 independent-validation caveat (W490-F4).
+3. Refresh or add a merge-time addendum for w474/w480/w481/w485, including w481's independent PASS for SW-395-F01 and W480-F1/F2 (W490-F2); re-check against `main` before any onward claim.
+4. Keep the gate statement **R05 fail 3/9 · 11/31 · 20 missing · 6/9 blocked · 40 blockers; R02 blocked on 2 account blockers; Help RED; no GO**.
