@@ -1,0 +1,329 @@
+{
+  "schema": "shall.v7.uiLowCleanupValidation.evidence.v1",
+  "kind": "v7-ui-low-cleanup-validation",
+  "title": "V7 UI low cleanup independent validation — SW-503/P1-01/P1-08/H05/R05",
+  "task": "SW-503/P1-01/P1-08/H05/R05",
+  "validatedTask": "SW-499/P1-01/P1-08/H05 (W477-O1, W477-O2, W469-O1)",
+  "validatedFixCommit": "1cec2c5e5bae67fcc8f75f0945f1d02b392c5f13",
+  "validatedFixMergeCommit": "bccf034e4c850fb361b154cdea602517bb43e37e",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-503/P1-01/P1-08/H05/R05"
+  },
+  "branch": "swarm/v7-ui-low-cleanup-validation",
+  "baseCommit": "bccf034e4c850fb361b154cdea602517bb43e37e",
+  "baseCommitShort": "bccf034e",
+  "worktree": ".worktrees/worker-503-ui-low-audit",
+  "generatedAt": "2026-12-23T07:09:17Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS, NO FINDINGS AGAINST THE FIX",
+  "sourceEditsByValidation": 0,
+  "verdict": "PASS — SW-499 W477-O1/O2/W469-O1 are independently confirmed fixed at base bccf034e. The client shape validator rejects unverified-package all-Verified without help_packaging_unverified, zero checks and duplicate check ids; accepts the adapter-shaped capped Mismatched/false result, one unique check and nine unique checks; keeps source Unknown/false and packaged Verified/true valid; CQ KPI says exactly 'not observed' with route currentRequirements 0 honesty. No blocking, medium, high or new low findings against the fix.",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-ui-low-cleanup-validation.test.js",
+      "docs/implementation/workstreams/v7-ui-low-cleanup-validation.md",
+      "reports/evidence/v7-ui-low-cleanup-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": [],
+    "productSourceFilesModified": [],
+    "note": "NEW files only; sourceEditsByValidation 0. A test-generated change to reports/evidence/v64-app-bundle-updater-2026-12-22.json was restored with git checkout -- and is not in the validation commit. No merge/rebase/push/server/background process is part of this validation."
+  },
+  "inputsRead": [
+    "docs/implementation/workstreams/v7-ui-release-context-low-cleanup.md",
+    "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
+    "apps/local-runtime/src/v3-client.js",
+    "apps/local-runtime/src/releaseProvenanceAdapter.js",
+    "packages/shall-product/src/releaseProvenance.js",
+    "apps/local-runtime/src/contextQualityAdapter.js",
+    "apps/local-runtime/src/contextQualityRoute.js",
+    "apps/local-runtime/src/v7ContextQualityWiring.js",
+    "packages/shall-product/src/contextManager.js",
+    "apps/local-runtime/test/v10-p010-release-provenance-ui.test.js",
+    "apps/local-runtime/test/v10-p010-release-provenance-ui-validation.test.js",
+    "apps/local-runtime/test/v10-p010-release-ui-nested-forgery.test.js",
+    "apps/local-runtime/test/v10-p010-release-ui-nested-forgery-validation.test.js",
+    "apps/local-runtime/test/v10-p108-context-quality-ui.test.js",
+    "apps/local-runtime/test/v10-p108-context-quality-ui-validation.test.js",
+    "apps/local-runtime/test/v7-p108-context-quality-adapter.test.js",
+    "apps/local-runtime/test/v7-p108-context-quality-route.test.js",
+    "git show 1cec2c5e^:apps/local-runtime/src/v3-client.js",
+    "git diff 1ce9bd79..1cec2c5e -- apps/local-runtime/src/v3-client.js",
+    "SW-499 workstream report and rerun evidence written under /tmp/w503-evidence/"
+  ],
+  "method": {
+    "newTest": "apps/local-runtime/test/v10-ui-low-cleanup-validation.test.js — VM/static over real v3-client.js plus real adapter/route/ContextManager imports.",
+    "matrix": "30 rows: 11 accept / 19 reject. Built from evaluator/route contract independently of SW-499 fixtures: check.ok === (status==='Verified'); report.status is severity-max check status; report.verified requires Verified + exactCandidateMatch + testReceiptVerified; contradictions cap top at Mismatched/false; source checkout Unknown/false at both levels. Includes positive controls (source Unknown/false, packaged Verified/true, Limited, Blocked, one and nine unique checks, adapter-shaped capped unverified package, extra contradiction, generic capped packaged), W477-O1/O2 boundary rejects and unchanged cross-field guards.",
+    "preFixSensitivity": "The same 30-row matrix runs against git show 1cec2c5e^:apps/local-runtime/src/v3-client.js. Expected rejects accepted before the fix: exactly the 11 marked boundary rows; after the fix 0 of 19 accepts. All 11 positive controls were accepted before and after (no widened rejection).",
+    "stateMachine": "For each of the 11 newly closed reject shapes, load a valid source payload, replace the mocked fetch response with the forged payload, and call the real loadSettingsV7Release/rendering path: one exact GET, release null, releaseError invalid/ui/unexpected-shape, role=alert, no view/badge/check/stale text, then a later valid payload recovers. Accepted capped and single-check payloads are loaded and inspected too.",
+    "realAdapter": "evaluateReleaseProvenanceFromObservations on minimal observations {capturedAt, runtimeKind:'unverified-package'} → help_packaging_unverified, status Mismatched, verified false, report Unknown/false, 8 unique checks; its route-shaped projection passes v7CheckedReleasePayload. packaged and source-checkout minimal observations do not receive that contradiction.",
+    "realCq": "A real persisted ContextManager document (one real entry, digestVerified true) goes through buildContextQualityBundle(state, {}, {now}) and the real createContextQualityRouteHandler with an owner session context. The 200 body is validated by v7CqCheckedPayload and rendered via the real loadSettingsV7Cq/v7CqSectionHtml path. Asserted report.currentRequirements [], ignoredRequirements [], provenance.requirements.total 0 and the exact KPI text/honesty paragraph. A synthetic non-empty currentRequirements variant stays 'not observed' (reported 2).",
+    "static": "Anchors assert the W499 constant, zero-check guard, checkIds Set, packaging some predicate, literal CQ KPI markup, absence of the old 'Current prompt requirements observed' label, one zero-input GET call site per on-demand route, and empty CQ wiring inputs ({}).",
+    "priorTests": "All six prior default release/CQ UI tests were run with the new file. Existing opt-in real-Chromium gates were rerun with evidence/screenshot paths redirected to /tmp so tracked evidence was not rewritten."
+  },
+  "claims": [
+    {
+      "id": "W503-C1",
+      "claim": "W477-O1: unverified-package all-Verified missing help_packaging_unverified is rejected; unrelated/bare-string/wrong-case/limitations-only code does not satisfy; adapter-shaped capped Mismatched/false is accepted.",
+      "result": "pass",
+      "detail": "7 W477-O1 reject rows (no contradiction, unrelated contradiction, limitations-only code, bare string, wrong-case code, packaging code not capped, capped but verified:true) return invalid/ui/unexpected-shape; 3 accept controls (capped 8-check, capped 1-check, capped with extra contradiction) accepted unchanged."
+    },
+    {
+      "id": "W503-C2",
+      "claim": "W477-O2: zero checks and duplicate check ids are rejected; one unique check is the accepted lower bound; empty/non-string ids stay refused.",
+      "result": "pass",
+      "detail": "Zero checks refused for packaged Verified and unverified capped; duplicates refused adjacent, non-adjacent, two-check same id and mixed-status Mismatched; one unique check and nine unique checks accepted and render 1 of 1 / Checks — 9; empty-string and non-string ids rejected by unchanged guards."
+    },
+    {
+      "id": "W503-C3",
+      "claim": "Source checkout Unknown/false and packaged Verified/true remain valid; unchanged cross-field guards hold.",
+      "result": "pass",
+      "detail": "Source 8-check Unknown/false accepted and renders Unknown/false, 1 Verified of 8, never 'Verified by server'; packaged 8-check Verified/true accepted and renders Verified by server, 8 of 8; source top Verified, missing exactCandidateMatch, top/report mismatch and uncapped contradiction reject."
+    },
+    {
+      "id": "W503-C4",
+      "claim": "Pre-fix sensitivity: the pre-SW-499 validator accepts exactly the newly closed W477-O1/O2 shapes.",
+      "result": "pass",
+      "detail": "Pre-fix 1cec2c5e^ accepted 11 of 19 expected rejects, exactly the marked boundary ids; all 19 refused after. Pre-fix accepted all 11 positive controls."
+    },
+    {
+      "id": "W503-C5",
+      "claim": "Rejected boundary payloads fail closed through the live UI state machine; accepted payloads still paint.",
+      "result": "pass",
+      "detail": "All 11 sensitive rejects: one GET (exact path, method GET, body null), state cleared, invalid alert, no badge/check, no stale source text, recovery after; accepted capped unverified package and single-check payloads load and paint."
+    },
+    {
+      "id": "W503-C6",
+      "claim": "The real adapter records help_packaging_unverified and the capped Mismatched/false result; its route-shaped output passes the client validator.",
+      "result": "pass",
+      "detail": "evaluateReleaseProvenanceFromObservations minimal unverified-package: contradiction help_packaging_unverified, status Mismatched, verified false, report Unknown/false, 8 unique checks; route-shaped projection accepted by v7CheckedReleasePayload; packaged/source do not get the packaging contradiction."
+    },
+    {
+      "id": "W503-C7",
+      "claim": "W469-O1: CQ KPI exact 'not observed' with no bold 0; route currentRequirements 0 honesty and honesty paragraph preserved.",
+      "result": "pass",
+      "detail": "Real buildContextQualityBundle + real route handler (real persisted ContextManager state) returns currentRequirements [] and provenance.requirements.total 0; KPI has 'Current requirements observed' + <strong>not observed</strong> + exact subtext 'Route does not observe currentRequirements (reported 0) · ignored 0 · provenance.requirements.total 0'; no bold numeric 0; old label absent; honesty paragraph preserved; synthetic reported 2 still shows 'not observed'."
+    },
+    {
+      "id": "W503-C8",
+      "claim": "Prior forged/release/CQ UI tests still pass in default and opt-in real Chromium runs.",
+      "result": "pass",
+      "detail": "Default focused: 36 tests, 31 pass, 0 fail, 5 skipped (opt-in). Live reruns: W477 nested-forgery 8/8; CQ validation 2/2; release provenance UI validation 2/2; release provenance UI E2E 6/6; CQ UI E2E 6/6."
+    },
+    {
+      "id": "W503-C9",
+      "claim": "Package suite and secret scan run; pre-existing failures separated from this validation.",
+      "result": "pass_with_preexisting_failures",
+      "detail": "apps/local-runtime: 2505 tests, 2422 pass, 10 fail, 73 skipped; identical 10 failing names when the new file is moved out (9 in v10-high-findings-ledger-validation.test.js, 1 in v10-r01-real-source-manifest.test.js branch guard). Secret scan passed with 0 findings."
+    }
+  ],
+  "findings": [],
+  "findingsNote": "No blocking, medium, high or new low findings against the SW-499 fix within the stated scope.",
+  "nonBlockingObservations": [
+    "The release validator remains client-side shape validation defense-in-depth, not payload authentication: a self-consistent fabricated packaged Verified/true payload with >=1 unique check id and all required flags is still structurally acceptable (pre-existing W477/W499 limit).",
+    "Check-id uniqueness is exact string equality; the fix does not inspect package files, receipts or signatures.",
+    "Package suite has 10 pre-existing failures at base bccf034e (9 ledger validation pins, 1 main-branch manifest guard); they are not caused by this validation and no source/ledger edit was made.",
+    "W469-O2 (RTL bidi numeric typography, Info) remains open; only W469-O1 was validated.",
+    "The new test file contains no browser gate; real Chromium evidence is from rerunning the prior opt-in gates."
+  ],
+  "limits": [
+    "VM/static independent tests over real v3-client.js plus real adapter/route/ContextManager imports, and rerun existing real-Chromium gates; no new browser test, live provider/model, owner data, external network, production path or credential used.",
+    "Focused 30-row W499 boundary matrix; the prior 76-row W477 matrix was rerun separately (8/8 live pass), not replaced.",
+    "Pre-fix sensitivity uses read-only git history; test skips only if 1cec2c5e^ is unavailable.",
+    "Package suite is not green: 10 pre-existing failures at base; full workspace (all packages/*) suite was not run.",
+    "Evidence JSON is a snapshot of fingerprints at base bccf034e and will go stale after later source edits.",
+    "The validation commit SHA is reported to the Lead, not embedded in the new files."
+  ],
+  "preFixSensitivity": {
+    "fixCommit": "1cec2c5e5bae67fcc8f75f0945f1d02b392c5f13",
+    "preFixCommit": "1ce9bd7991508fca1b86f6f34e069569c26c417b",
+    "matrixTotal": 30,
+    "expectedAccept": 11,
+    "expectedReject": 19,
+    "preFixAcceptedRejects": 11,
+    "postFixAcceptedRejects": 0,
+    "preFixAcceptedRejectIds": [
+      "unverified-package-all-Verified-no-contradiction",
+      "unverified-package-capped-by-unrelated-contradiction-only",
+      "unverified-package-capped-packaging-code-only-in-limitations",
+      "unverified-package-capped-code-as-string-contradiction",
+      "unverified-package-capped-wrong-case-code",
+      "packaged-Verified-zero-checks",
+      "unverified-package-capped-zero-checks",
+      "packaged-Verified-duplicate-id-adjacent",
+      "packaged-Verified-duplicate-id-nonadjacent",
+      "packaged-Verified-two-checks-same-id",
+      "packaged-Mismatched-duplicate-id-mixed-status"
+    ],
+    "allAcceptControlsAcceptedBeforeAndAfter": true
+  },
+  "verification": {
+    "newIndependentTest": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-ui-low-cleanup-validation.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "matrix": {
+        "total": 30,
+        "accept": 11,
+        "reject": 19,
+        "failures": 0
+      },
+      "note": "Includes static anchors, positive controls, W477-O1/O2 rejections, pre-fix sensitivity, VM fail-closed state machine, real adapter premise, real CQ route/KPI, and static CQ honesty."
+    },
+    "focusedPriorAndNewDefaults": {
+      "command": "node --test --test-reporter=spec <6 prior default release/CQ tests> apps/local-runtime/test/v10-ui-low-cleanup-validation.test.js",
+      "tests": 36,
+      "pass": 31,
+      "fail": 0,
+      "skipped": 5,
+      "exitCode": 0,
+      "skippedReason": "the five opt-in live tests in the six prior files",
+      "priorFiles": [
+        "v10-p010-release-provenance-ui.test.js",
+        "v10-p010-release-provenance-ui-validation.test.js",
+        "v10-p010-release-ui-nested-forgery.test.js",
+        "v10-p010-release-ui-nested-forgery-validation.test.js",
+        "v10-p108-context-quality-ui.test.js",
+        "v10-p108-context-quality-ui-validation.test.js"
+      ]
+    },
+    "fullLocalRuntimePackage": {
+      "command": "npm test --workspace apps/local-runtime -- --test-reporter=dot",
+      "tests": 2505,
+      "pass": 2422,
+      "fail": 10,
+      "skipped": 73,
+      "cancelled": 0,
+      "exitCode": 1,
+      "durationMs": 102709.276625,
+      "failures": [
+        "ledger JSON counts recompute exactly: 69 rows, 52 FIXED_VERIFIED / 10 PARTIAL / 7 OPEN; High 16/7/2, Medium 34/3/5, Low 2/0/0",
+        "every cited commit exists and is an ancestor of the ledger base 3dd1b201 AND of audit HEAD 15c40a36",
+        "every evidence path exists, every Markdown register row matches JSON, and every verification anchor resolves to a JSON path",
+        "FIXED_VERIFIED artifact contract: 52 rows have a merged fix commit, fix doc, verification docs/tests; six rows carry the honest no-independent caveat",
+        "finding W490-F4: W359-F1/F2/G1 do not state the promised no-separate-independent-post-fix-re-audit caveat; w366 itself rewrote the independent test probes",
+        "finding W490-F1: the R05 progress parenthetical contradicts the w417/w436 evidence",
+        "finding W490-F2: at audit HEAD four post-base lanes are merged",
+        "finding W490-F3: V10-R02-F01 Markdown limitation still says At 86f37fc5 while its JSON row says At 3dd1b201",
+        "negative controls: count flips, post-base ancestry, missing artifacts, missing paths and gate mutations are all detected",
+        "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked"
+      ],
+      "preExistingCheck": "With apps/local-runtime/test/v10-ui-low-cleanup-validation.test.js temporarily moved out, v10-high-findings-ledger-validation.test.js and v10-r01-real-source-manifest.test.js were rerun: the same 10 failure names occurred. The package run also rewrote reports/evidence/v64-app-bundle-updater-2026-12-22.json; it was restored with git checkout -- and is not in scope.",
+      "failureFiles": [
+        "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js",
+        "apps/local-runtime/test/v10-r01-real-source-manifest.test.js"
+      ]
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "result": "PASS — 0 findings",
+      "trackedTextFiles": 1984,
+      "note": "Run after the three new files existed (current tree, untracked included via git ls-files --others --exclude-standard)."
+    },
+    "liveChromiumReruns": {
+      "note": "Existing opt-in real-Chromium gates rerun by SW-503 from base bccf034e; evidence/screenshots redirected to /tmp/w503-evidence so tracked evidence was not rewritten. These are regression evidence, not a new browser audit.",
+      "W477NestedForgeryValidation": {
+        "file": "apps/local-runtime/test/v10-p010-release-ui-nested-forgery-validation.test.js",
+        "envGate": "SHALL_V7_P010_RELEASE_UI_NESTED_FORGERY_VALIDATION=1",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "exitCode": 0,
+        "durationMs": 13240.355125,
+        "matrix": {
+          "total": 76,
+          "accept": 13,
+          "reject": 63,
+          "allPass": true
+        },
+        "emulatedForgedClasses": 9,
+        "forgedOutcome": "all 9 → invalid alert, view false, 0 badges, stale cleared, recovery to real source Unknown/false",
+        "acceptedPackagedControl": "view true, status Verified, verified true, 8 checks, 10 Verified badges",
+        "contrast": {
+          "lightChecked": 195,
+          "darkChecked": 195,
+          "bothPass": true
+        },
+        "targets": {
+          "checked": 9,
+          "under24": 0,
+          "mobileUnder24": 0
+        },
+        "mobileOverflow": false,
+        "rtlOverflow": false,
+        "unresolvedAriaRefs": 0,
+        "namelessControls": 0
+      },
+      "W469ContextQualityValidation": {
+        "file": "apps/local-runtime/test/v10-p108-context-quality-ui-validation.test.js",
+        "envGate": "SHALL_V10_P108_CONTEXT_QUALITY_UI_VALIDATION=1",
+        "tests": 2,
+        "pass": 2,
+        "fail": 0,
+        "exitCode": 0,
+        "durationMs": 22010.949417,
+        "verdict": "PASS_WITH_ONE_OPEN_INFO_OBSERVATION_AND_W469_O1_FIXED_IN_W499 — no functional, auth, read-only or fail-closed defect found",
+        "realRoute": {
+          "ownerGet": 200,
+          "currentRequirements": 0,
+          "requirementProvenanceTotal": 0,
+          "realPromptRequirementExists": true,
+          "promptRequirementObservedByServerReader": 1,
+          "digestVerified": true
+        },
+        "kpiRequirements": "Current requirements observed\\nnot observed\\nRoute does not observe currentRequirements (reported 0) · ignored 0 · provenance.requirements.total 0",
+        "kpiRequirementsValue": "not observed",
+        "forgedPayloadsRejected": 9,
+        "openInfoObservation": "W469-O2 (RTL bidi numeric typography) remains open"
+      },
+      "W439ReleaseProvenanceUiValidation": {
+        "file": "apps/local-runtime/test/v10-p010-release-provenance-ui-validation.test.js",
+        "envGate": "SHALL_V10_P010_RELEASE_UI_VALIDATION=1",
+        "tests": 2,
+        "pass": 2,
+        "fail": 0,
+        "exitCode": 0,
+        "durationMs": 28744.764583
+      },
+      "W439ReleaseProvenanceUiE2e": {
+        "file": "apps/local-runtime/test/v10-p010-release-provenance-ui.test.js",
+        "envGate": "SHALL_V10_P010_RELEASE_UI_E2E=1",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "exitCode": 0,
+        "durationMs": 6390.248333
+      },
+      "W457ContextQualityUiE2e": {
+        "file": "apps/local-runtime/test/v10-p108-context-quality-ui.test.js",
+        "envGate": "SHALL_V10_P108_CONTEXT_QUALITY_UI_E2E=1",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "exitCode": 0,
+        "durationMs": 6159.487875
+      }
+    }
+  },
+  "referencedFileFingerprints": {
+    "apps/local-runtime/src/v3-client.js": "dc12b5ccfe1eab34590c42709b9c4ae73d634d965e31ea2d594eb7f4ebafa912",
+    "apps/local-runtime/src/releaseProvenanceAdapter.js": "b12deb9318541f746f0b895df5082de0800e30dd5ad018867aa64bd3ecdabcc5",
+    "packages/shall-product/src/releaseProvenance.js": "4027e551a998ca02889374b605b9a83c7e01ead8bf8bfc7f3f88ab3af3e5867f",
+    "apps/local-runtime/src/contextQualityAdapter.js": "9c007da806e2ea3990756169814c79692a0c3006eea9f32d2527a4b711b5d0e9",
+    "apps/local-runtime/src/contextQualityRoute.js": "2e6d17ffebe71359e7bbb4629b8389acb02a26e97369028f0a352e262ef2e989",
+    "apps/local-runtime/src/v7ContextQualityWiring.js": "99473247b4c9088e45cf97ef8f7cb361bb2b2bf2074367959321d0d533e99cf4",
+    "packages/shall-product/src/contextManager.js": "e947c422582b6b2e92051adedb6452d9949dc1a728f3cb91a7b6c680c56fd59a",
+    "apps/local-runtime/test/v10-ui-low-cleanup-validation.test.js": "56afafde9744e499a5f50e08882ac8e3655ba0f9ae9c3ec0c992e18a334498c8",
+    "apps/local-runtime/test/v10-p010-release-provenance-ui.test.js": "e16afe23e50266f0903ff631df9740ca0be3409e5e8ed9dba7b643a27b21cbd4",
+    "apps/local-runtime/test/v10-p010-release-provenance-ui-validation.test.js": "875ec9f836defeaca294d5885d49d20dac67c3c4c0376457458ec602cb83905b",
+    "apps/local-runtime/test/v10-p010-release-ui-nested-forgery.test.js": "206fad4b9a29a4794e43121ad5079f6cf7f2aa31e39dd90038329e52693eab13",
+    "apps/local-runtime/test/v10-p010-release-ui-nested-forgery-validation.test.js": "7ba5c75ac05225f337e2eb6c7486b017831be28a66fef43279374fef77a17fcc",
+    "apps/local-runtime/test/v10-p108-context-quality-ui.test.js": "5a6da697ad73f7671199cf59e6d4bf57a8a27815e6d5b66dd368cd3a425568d3",
+    "apps/local-runtime/test/v10-p108-context-quality-ui-validation.test.js": "5b3041295d7cf82d504f01c18bf653f1c097c226a91fd624858609263d925a30"
+  }
+}
