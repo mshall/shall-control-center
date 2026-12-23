@@ -1,0 +1,617 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r05-evidence-chain-validation-2026-12-23",
+  "kind": "v10-r05-evidence-chain-validation",
+  "title": "SW-480/R05/R05-evidence — independent validation of the w417/w434/w436 R05 evidence chain",
+  "task": "SW-480/R05/R05-evidence",
+  "worker": "w480-r05-evidence-audit",
+  "branch": "swarm/v10-r05-evidence-chain-validation",
+  "worktree": ".worktrees/worker-480-r05-evidence-audit",
+  "baseCommit": "35b922aa80847b163c180dcfe1d50425bf7019e7",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-480/R05/R05-evidence"
+  },
+  "generatedAt": "2026-12-23T06:24:57.508Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_CHAIN_VALIDATION / FIXTURE_TESTED — not an R05 pass, not a live qualification, no release GO, not self-certification",
+  "qualificationClaimed": false,
+  "r05PassClaimed": false,
+  "sourceEditsByValidation": 0,
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+      "docs/implementation/workstreams/v10-r05-evidence-chain-validation.md",
+      "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": []
+  },
+  "inputsRead": [
+    "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+    "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+    "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+    "reports/evidence/v7-offline-outbox-disk-pressure-retry-2026-12-23.json",
+    "reports/evidence/v7-offline-outbox-disk-pressure-validation-2026-12-23.json",
+    "reports/evidence/v7-offline-outbox-http-disk-validation-2026-12-23.json",
+    "reports/evidence/v7-watchdog-expired-backoff-cleanup-validation-2026-12-23.json",
+    "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+    "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+    "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+    "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md",
+    "docs/implementation/workstreams/v7-watchdog-quota-retry.md",
+    "docs/implementation/workstreams/v7-watchdog-expired-backoff-cleanup.md",
+    "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md",
+    "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-validation.md",
+    "docs/implementation/workstreams/v7-offline-outbox-http-disk-validation.md",
+    "packages/shall-product/src/faultLab.js",
+    "packages/shall-execute/src/runWatchdog.js",
+    "packages/shall-router/src/failover.js",
+    "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+    "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+    "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js"
+  ],
+  "verifiedCounts": {
+    "w417": {
+      "task": "SW-417/R05",
+      "worker": "w417-fault-evidence",
+      "verdict": "fail",
+      "strictVerdict": "fail",
+      "r05Status": "blocked",
+      "selfCertified": false,
+      "counts": {
+        "scenarios": 9,
+        "scenariosPassed": 1,
+        "scenariosFailed": 0,
+        "scenariosBlocked": 8,
+        "criteria": 31,
+        "criteriaPassed": 8,
+        "criteriaFailed": 0,
+        "criteriaMissing": 23,
+        "criteriaBlocked": 0,
+        "criticalCriteria": 31,
+        "observations": 8,
+        "negativeControls": 8,
+        "negativeControlsRequired": 31,
+        "negativeControlsDetected": 8,
+        "negativeControlsMissing": 23,
+        "negativeControlsMissed": 0
+      },
+      "blockerCount": 46,
+      "blockersByCode": {
+        "faultLab/evidence-missing": 23,
+        "faultLab/negative-control-missing": 23
+      },
+      "passedScenarios": [
+        "duplicate_events"
+      ],
+      "blockedScenarios": [
+        "process_loss_during_write",
+        "network_interruption",
+        "disk_pressure",
+        "worker_timeout",
+        "model_exhaustion",
+        "stalled_tool",
+        "partial_backup",
+        "concurrent_pause_cancel_steer_send_now"
+      ],
+      "scenarioStatuses": [
+        {
+          "scenarioId": "process_loss_during_write",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 4,
+          "blocked": 0,
+          "failed": 0
+        },
+        {
+          "scenarioId": "network_interruption",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 4,
+          "blocked": 0,
+          "failed": 0
+        },
+        {
+          "scenarioId": "disk_pressure",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 3,
+          "blocked": 0,
+          "failed": 0
+        },
+        {
+          "scenarioId": "worker_timeout",
+          "status": "blocked",
+          "passed": 1,
+          "missing": 2,
+          "blocked": 0,
+          "failed": 0
+        },
+        {
+          "scenarioId": "model_exhaustion",
+          "status": "blocked",
+          "passed": 2,
+          "missing": 1,
+          "blocked": 0,
+          "failed": 0
+        },
+        {
+          "scenarioId": "duplicate_events",
+          "status": "pass",
+          "passed": 3,
+          "missing": 0,
+          "blocked": 0,
+          "failed": 0
+        },
+        {
+          "scenarioId": "stalled_tool",
+          "status": "blocked",
+          "passed": 2,
+          "missing": 1,
+          "blocked": 0,
+          "failed": 0
+        },
+        {
+          "scenarioId": "partial_backup",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 3,
+          "blocked": 0,
+          "failed": 0
+        },
+        {
+          "scenarioId": "concurrent_pause_cancel_steer_send_now",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 5,
+          "blocked": 0,
+          "failed": 0
+        }
+      ],
+      "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+      "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+      "digestReplay": "plan and report digests reproduce from the stored mappings only when observedAt is the documented 2026-12-23T10:00:09.000Z fixed clock; stored observedAt 2026-12-23T06:00:09.000Z raises faultLab/observation-before-plan (W480-F1); counts/verdict/digest value unchanged"
+    },
+    "w436": {
+      "task": "SW-436/R05",
+      "worker": "w436-fault-remaining",
+      "verdict": "fail",
+      "strictVerdict": "fail",
+      "qualificationClaimed": false,
+      "r05PassClaimed": false,
+      "counts": {
+        "scenarios": 9,
+        "scenariosPassed": 3,
+        "scenariosFailed": 0,
+        "scenariosBlocked": 6,
+        "criteria": 31,
+        "criteriaPassed": 11,
+        "criteriaFailed": 0,
+        "criteriaMissing": 20,
+        "criteriaBlocked": 0,
+        "criticalCriteria": 31,
+        "observations": 11,
+        "negativeControls": 11,
+        "negativeControlsRequired": 31,
+        "negativeControlsDetected": 11,
+        "negativeControlsMissing": 20,
+        "negativeControlsMissed": 0
+      },
+      "blockerCount": 40,
+      "blockersByCode": {
+        "faultLab/evidence-missing": 20,
+        "faultLab/negative-control-missing": 20
+      },
+      "passedScenarios": [
+        "process_loss_during_write",
+        "network_interruption",
+        "disk_pressure"
+      ],
+      "blockedScenarios": [
+        "worker_timeout",
+        "model_exhaustion",
+        "duplicate_events",
+        "stalled_tool",
+        "partial_backup",
+        "concurrent_pause_cancel_steer_send_now"
+      ],
+      "scenarioStatuses": [
+        {
+          "scenarioId": "process_loss_during_write",
+          "status": "pass",
+          "passed": 4,
+          "missing": 0,
+          "blocked": 0
+        },
+        {
+          "scenarioId": "network_interruption",
+          "status": "pass",
+          "passed": 4,
+          "missing": 0,
+          "blocked": 0
+        },
+        {
+          "scenarioId": "disk_pressure",
+          "status": "pass",
+          "passed": 3,
+          "missing": 0,
+          "blocked": 0
+        },
+        {
+          "scenarioId": "worker_timeout",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 3,
+          "blocked": 0
+        },
+        {
+          "scenarioId": "model_exhaustion",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 3,
+          "blocked": 0
+        },
+        {
+          "scenarioId": "duplicate_events",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 3,
+          "blocked": 0
+        },
+        {
+          "scenarioId": "stalled_tool",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 3,
+          "blocked": 0
+        },
+        {
+          "scenarioId": "partial_backup",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 3,
+          "blocked": 0
+        },
+        {
+          "scenarioId": "concurrent_pause_cancel_steer_send_now",
+          "status": "blocked",
+          "passed": 0,
+          "missing": 5,
+          "blocked": 0
+        }
+      ],
+      "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+      "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+      "digestReplay": "plan and report digests reproduce exactly from the stored mappings; 40 blocking blockers recomputed (20 + 20); verifyFaultLabReport(report).valid true; disk_pressure 3/3, process_loss_during_write 4/4, network_interruption 4/4; model_exhaustion blocked 0/3"
+    },
+    "w434": {
+      "task": "SW-434/R05",
+      "validatedTask": "SW-425/P1-04/R05",
+      "claims": 12,
+      "claimsPass": 12,
+      "newTest": 13,
+      "newTestPass": 13,
+      "w417Test": 8,
+      "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS WITH LOW OBSERVATIONS",
+      "r05Pass": false
+    }
+  },
+  "chainValidation": {
+    "referencedFilesExist": true,
+    "totalCurrentFingerprintsChecked": 33,
+    "currentFingerprintMismatches": 0,
+    "perFile": {
+      "w417": {
+        "fingerprints": 9,
+        "refreshBlocks": [
+          "fingerprintRefresh (SW-426)",
+          "fingerprintRefreshW434",
+          "fingerprintRefreshW471"
+        ],
+        "unchangedFingerprintCounts": [
+          7,
+          7,
+          6
+        ],
+        "chainContinuous": true
+      },
+      "w434": {
+        "fingerprints": 12,
+        "refreshBlocks": [
+          "w417Refresh",
+          "fingerprintRefreshW471"
+        ],
+        "unchangedFingerprintCounts": [
+          7
+        ],
+        "chainContinuous": true
+      },
+      "w436": {
+        "fingerprints": 12,
+        "refreshBlocks": [
+          "w442Refresh",
+          "fingerprintRefreshW471"
+        ],
+        "unchangedFingerprintCounts": [
+          10
+        ],
+        "chainContinuous": true
+      }
+    },
+    "w471BeforeEqualsPreviousCommittedBytes": true,
+    "w471AfterEqualsCurrentFiles": true,
+    "references": "all repo: references and mapping #anchors resolve; path-like inputsRead/scope entries exist"
+  },
+  "negativeControls": [
+    "tampered report digest (one hex nibble) -> verifyFaultLabReport.valid false",
+    "tampered report count (criteriaPassed +1) -> verifyFaultLabReport.valid false",
+    "tampered recorded sha256 -> exactly one fingerprint mismatch detected",
+    "tampered recorded bytes -> exactly one fingerprint mismatch detected",
+    "missing referenced path -> exactly one fingerprint mismatch detected",
+    "altered mapped facts -> evaluateInvariant false; all stored positive facts pass and all deliberately broken negative controls fail their invariant"
+  ],
+  "findings": [
+    {
+      "id": "W480-F1",
+      "severity": "Medium",
+      "status": "open",
+      "title": "w417 stored mapping observedAt predates its plan; stored mappings cannot replay to their recorded report digest without the documented fixed clock",
+      "detail": "All 16 w417 mapping observation/negativeControl observedAt values are 2026-12-23T06:00:09.000Z while plan predeclaredAt is 2026-12-23T09:00:00.000Z. Rebuilding the report from the JSON stored mappings exactly raises faultLab/observation-before-plan. The w417 doc/test fix observations at 2026-12-23T10:00:09.000Z (T0 10:00:00Z + 9s); using that clock re-derives report digest sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c, all counts, blocker codes and nine scenario statuses exactly; verifyFaultLabReport valid.",
+      "impact": "Provenance reproducibility only: counts, plan/report digest values, mappings and the fail verdict are unchanged; the intended recorded report is valid. No R05 pass exists either way.",
+      "recommendation": "Correct the w417 mapping observedAt fields to 2026-12-23T10:00:09.000Z, re-run the w417 test, and refresh the cascading w417 JSON fingerprints in w434/w436 evidence if its bytes change. Not edited by this read-only validation."
+    },
+    {
+      "id": "W480-F2",
+      "severity": "Low",
+      "status": "open",
+      "title": "The original w417 handoff doc still quotes pre-SW-425 counts and a superseded report digest",
+      "detail": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md still states 2 passed scenarios (including model_exhaustion), criteria 9/22/0 and 44 blockers, and report digest sha256:1b4047b25e046246bf1be3b2e6670e62686d619a4b8f3de0470eca00d1dec231; it does not contain the current digest. The current JSON/test/w471 doc say 1 pass (duplicate_events), 8/31 passed, 23 missing, 46 blockers and 4c07...; the JSON amendments[0] records the SW-425 amendment. The w471 doc marks original docs as historical snapshots, but the w417 doc itself has no SW-425 note.",
+      "impact": "Stale documentation only; the doc still says fail and not an R05 pass, so this is not a pass overclaim. Counts/history could be misread without the amendment.",
+      "recommendation": "Add an SW-425 amendment note/refresh to the w417 doc, matching the JSON amendments[0] record."
+    }
+  ],
+  "observations": [
+    "w442Refresh records the w417 JSON fingerprint transition 43388 -> 45698 B but not before/after for its own w436-test edit (74300 -> 80334 B documented in the w442 doc table). W471 before = 80334 matches the previous committed file; chain is verifiable through the doc + W471, no discrepancy.",
+    "w434 PASS WITH LOW OBSERVATIONS is scoped to the SW-425 quota fixture validation (12/12 claims, 13 tests), not R05; its limits say not an R05 pass. W434-O1/O2 were fixed later by SW-448 and evidence text was unchanged (w471 doc)."
+  ],
+  "verification": {
+    "individuallyRerunExistingTests": {
+      "w417": {
+        "command": "node --test apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "w434": {
+        "command": "node --test apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "w436": {
+        "command": "node --test apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      }
+    },
+    "combinedLegacyRerun": {
+      "command": "node --test apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "tests": 27,
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "newChainValidationTest": {
+      "command": "node --test apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "combinedAllFourFiles": {
+      "tests": 36,
+      "pass": 36,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "packageTests": {
+      "@shall/shall-product": {
+        "tests": 1463,
+        "pass": 1463,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "@shall/shall-execute": {
+        "tests": 149,
+        "pass": 148,
+        "fail": 0,
+        "skipped": 1,
+        "exitCode": 0
+      },
+      "@shall/shall-router": {
+        "tests": 58,
+        "pass": 58,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "@shall/shall-store": {
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "total": {
+        "tests": 1676,
+        "pass": 1675,
+        "fail": 0,
+        "skipped": 1,
+        "exitCode": 0
+      }
+    },
+    "fullWorkspaceSuite": {
+      "command": "TMPDIR=$(mktemp -d /tmp/shall-w480-suite.XXXXXX) npm test",
+      "workspaceSummaries": 26,
+      "tests": 4536,
+      "pass": 4458,
+      "fail": 5,
+      "cancelled": 0,
+      "skipped": 73,
+      "todo": 0,
+      "exitCode": 1,
+      "newChainValidationTestPassedInsideSuite": true,
+      "failures": [
+        {
+          "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:390",
+          "reason": "main-generated evidence must be checked on that main branch (actual branch swarm/v10-r05-evidence-chain-validation)",
+          "classification": "branch-guard expected on a non-main branch"
+        },
+        {
+          "test": "apps/local-runtime/test/v64-account-providers.test.js:840",
+          "reason": "SecureStoreError store_failed under full-suite Keychain contention",
+          "classification": "transient environment; individually rerun 4/4 pass"
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js:998",
+          "reason": "W458 content safety expects 200 for /workspace label; current route returns 500 unsafe_response",
+          "classification": "pre-existing stale expectation; individually rerun fails"
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js:1063",
+          "reason": "W458 F3 expects internal_error; current returns invalid_configuration",
+          "classification": "pre-existing stale expectation; individually rerun fails"
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js:1100",
+          "reason": "W458 F1/F2 wired expects 200; current returns 500",
+          "classification": "pre-existing stale expectation; individually rerun fails"
+        }
+      ],
+      "noFailuresWaived": true,
+      "suiteSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite; restored with git restore -- before commit"
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "result": "secret scan passed: 1931 tracked text files, 0 findings (current tree only)",
+      "scannedTrackedTextFiles": 1931,
+      "findings": 0,
+      "exitCode": 0,
+      "includesNewFiles": true
+    }
+  },
+  "limits": [
+    "Read-only evidence-chain validation: it re-derives stored reports, recomputes fingerprints and re-runs scoped tests; it does not re-run the w417/w436 fixtures against their original clocks or execute product/live fault conditions.",
+    "w436 evidence is synthetic: temp SQLite SQLITE_FULL, an injected AbortError and a disposable child SIGKILL; no host disk, live network, real worker/tool or provider was used.",
+    "Fingerprint equality is exact for this commit only; any later change to a fingerprinted file needs a fresh refresh and rerun. This validation does not make evidence immutable.",
+    "W480-F1 is a provenance/timestamp defect in the w417 JSON mappings, not a product defect. W480-F2 is a stale-doc defect, not a pass claim. Both are left for the Lead/owner outside this no-source-edit scope.",
+    "Full-suite failures are reported exactly, none waived. One host (macOS arm64), Node v24.15.0."
+  ],
+  "references": [
+    "repo:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+    "repo:reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+    "repo:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+    "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+    "repo:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+    "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+    "repo:apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+    "repo:docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+    "repo:docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+    "repo:docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+    "repo:docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md",
+    "repo:docs/implementation/workstreams/v10-r05-evidence-chain-validation.md",
+    "repo:packages/shall-product/src/faultLab.js",
+    "repo:packages/shall-execute/src/runWatchdog.js",
+    "repo:packages/shall-router/src/failover.js"
+  ],
+  "referencedFileFingerprints": [
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "bytes": 48423,
+      "sha256": "fb47be523a6d1b46bc9e7bc4f536d5a9d6f2c3c5bd0a180ff3802176d74fa077"
+    },
+    {
+      "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+      "bytes": 22852,
+      "sha256": "4aaf0fce6ef09087eaf8bc6cca76f261c1a360f28296221fcf075fe3d853dbf0"
+    },
+    {
+      "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "bytes": 43059,
+      "sha256": "96b6182372ac96b2336562dc36ec11670644fe86fe22f9c91b1c81ad8e64aaec"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "bytes": 62378,
+      "sha256": "35d7017bd87cb3b0eade4ba4c25fe6757c39b8912c94ae4d7b49578650466d3a"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "bytes": 43908,
+      "sha256": "4a80b48ba3bb05f79e356f8ac3e9cad1c249c6402da1159bebe5b3ed74cfb733"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "bytes": 82814,
+      "sha256": "716a90a69b72165360e0d03a4e628b77c4bcf08cf9ed47bf5e59acdf385e39ac"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+      "bytes": 41048,
+      "sha256": "44139d93b7051d6d0dea389ef3d4dc9e80c97f25eb0d91e98b72fde1da7482fc"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+      "bytes": 20335,
+      "sha256": "721a480a2756e097df8076d6ef126db65f7215e278315e64ed23761a185a3391"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+      "bytes": 18624,
+      "sha256": "b5bbcbdef554c86e1dad96814f0fbb07eb23f0dfb48e7f7dcb2f75da02894fbb"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+      "bytes": 27053,
+      "sha256": "62ba5682b286fdec96da960fb055939482780c6bc676efdfd520bea0bfce4c31"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md",
+      "bytes": 12298,
+      "sha256": "7ce043d039826f67988ef47044c1d18729cb5f0cf994f98a4c33a818710057b6"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-evidence-chain-validation.md",
+      "bytes": 15138,
+      "sha256": "1c11b94313e4d8a97a0fc213d4a2965579c99b2bd6429da16e6f7dd688de7bc1"
+    },
+    {
+      "path": "packages/shall-product/src/faultLab.js",
+      "bytes": 53184,
+      "sha256": "e1eb4ddaa0addd4579de0954ae8a89979971ea5907f93e1bdc2c735e2c5d37fe"
+    },
+    {
+      "path": "packages/shall-execute/src/runWatchdog.js",
+      "bytes": 45352,
+      "sha256": "61daf23a3feda2a81d4a697ed696edd6ae8d6a91fed864cebcd0b06dc2a6e44b"
+    },
+    {
+      "path": "packages/shall-router/src/failover.js",
+      "bytes": 36311,
+      "sha256": "1a3da8bd9c4c4d3a6b788d872a3acacd0d6e2bbd60bf0a2a7ad13dc00022953a"
+    }
+  ]
+}

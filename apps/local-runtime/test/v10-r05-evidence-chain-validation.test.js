@@ -1,0 +1,822 @@
+// V10 R05 / SW-480 — independent validation of the cascading w417/w434/w436
+// evidence chain (evidence files, fingerprints, plan/report digests, counts,
+// claims and refresh provenance).
+//
+// SCOPE: validation-only. Three NEW files: this test, its handoff doc and its
+// evidence JSON. No product source, existing test, existing evidence JSON or
+// existing doc is edited, and no fact/count/digest claim is changed.
+//
+// This audit re-derives the stored w417/w436 reports through the PUBLIC
+// faultLab API from the stored mappings (not from the originating test's
+// functions). Every recorded file fingerprint is recomputed from current
+// bytes. The chain blocks are read directly from the three evidence JSONs.
+//
+// FINDINGS recorded by this audit (full detail in
+// docs/implementation/workstreams/v10-r05-evidence-chain-validation.md):
+//   W480-F1 (Medium) w417 mappings store observedAt 2026-12-23T06:00:09.000Z,
+//                     which precedes the plan predeclaredAt
+//                     2026-12-23T09:00:00.000Z. Replaying the stored mappings
+//                     exactly raises faultLab/observation-before-plan. The
+//                     recorded report digest is reproducible when the fixed
+//                     observation clock documented in the w417 doc/test
+//                     (2026-12-23T10:00:09.000Z) is applied; counts and fail
+//                     verdict are unchanged.
+//   W480-F2 (Low)    The original w417 handoff doc still quotes pre-SW-425
+//                     counts (9/22/0, 44 blockers) and the superseded report
+//                     digest 1b4047...; the evidence JSON amendments, the
+//                     current test and the w471 refresh doc carry the updated
+//                     1/9, 8/31, 23 missing, 46 blockers and 4c07... digest.
+//
+// Harness: node --test apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  evaluateFaultLabRun,
+  evaluateInvariant,
+  faultLabCriterionTemplate,
+  predeclareFaultLabPlan,
+  verifyFaultLabReport,
+} from '../../../packages/shall-product/src/faultLab.js';
+
+const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
+
+const W417_JSON = 'reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json';
+const W434_JSON = 'reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json';
+const W436_JSON = 'reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json';
+const W417_TEST = 'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js';
+const W434_TEST = 'apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js';
+const W436_TEST = 'apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js';
+const W417_DOC = 'docs/implementation/workstreams/v10-r05-additional-fault-evidence.md';
+const W434_DOC = 'docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md';
+const W436_DOC = 'docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md';
+const W471_DOC = 'docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md';
+
+// Fixed comparison clock for the w417 failure (the JSON stores 06:00:09Z, four
+// hours before its plan; the w417 doc/test say the observations are
+// 2026-12-23T10:00:09.000Z, and that value re-derives the recorded digest).
+const W417_FIXED_OBSERVED_AT = Date.parse('2026-12-23T10:00:09.000Z');
+// The w436 report has no evaluatedAt field. Its test fixes EVALUATED_AT to
+// 2026-12-23T10:10:00.000Z; that clock re-derives the recorded report digest.
+const W436_EVALUATED_AT = Date.parse('2026-12-23T10:10:00.000Z');
+
+const W417_EXPECTED_COUNTS = {
+  scenarios: 9,
+  scenariosPassed: 1,
+  scenariosFailed: 0,
+  scenariosBlocked: 8,
+  criteria: 31,
+  criteriaPassed: 8,
+  criteriaFailed: 0,
+  criteriaMissing: 23,
+  criteriaBlocked: 0,
+  criticalCriteria: 31,
+  observations: 8,
+  negativeControls: 8,
+  negativeControlsRequired: 31,
+  negativeControlsDetected: 8,
+  negativeControlsMissing: 23,
+  negativeControlsMissed: 0,
+};
+
+const W436_EXPECTED_COUNTS = {
+  scenarios: 9,
+  scenariosPassed: 3,
+  scenariosFailed: 0,
+  scenariosBlocked: 6,
+  criteria: 31,
+  criteriaPassed: 11,
+  criteriaFailed: 0,
+  criteriaMissing: 20,
+  criteriaBlocked: 0,
+  criticalCriteria: 31,
+  observations: 11,
+  negativeControls: 11,
+  negativeControlsRequired: 31,
+  negativeControlsDetected: 11,
+  negativeControlsMissing: 20,
+  negativeControlsMissed: 0,
+};
+
+function readText(relPath) {
+  return readFileSync(join(REPO_ROOT, relPath), 'utf8');
+}
+
+function readJson(relPath) {
+  return JSON.parse(readText(relPath));
+}
+
+function sha256Hex(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+function currentFingerprint(relPath) {
+  const bytes = readFileSync(join(REPO_ROOT, relPath));
+  return { bytes: bytes.length, sha256: sha256Hex(bytes) };
+}
+
+function fingerprintMap(evidence) {
+  return Object.fromEntries(evidence.referencedFileFingerprints.map((entry) => [entry.path, {
+    bytes: entry.bytes,
+    sha256: entry.sha256,
+  }]));
+}
+
+function assertRepoRelativeFile(pathPart, context) {
+  assert.equal(typeof pathPart, 'string', `${context}: path must be a string`);
+  assert.ok(pathPart.length > 0 && !isAbsolute(pathPart), `${context}: path must be repo-relative: ${pathPart}`);
+  const absolute = resolve(REPO_ROOT, pathPart);
+  const rel = relative(REPO_ROOT, absolute);
+  assert.ok(rel.length > 0 && !rel.startsWith('..') && !isAbsolute(rel),
+    `${context}: path escapes the repository: ${pathPart}`);
+  assert.ok(existsSync(absolute) && statSync(absolute).isFile(), `${context}: file does not exist: ${pathPart}`);
+  return absolute;
+}
+
+function assertRepoReference(ref) {
+  assert.equal(typeof ref, 'string', 'evidenceRef must be a string');
+  assert.ok(ref.startsWith('repo:'), `evidenceRef must use repo:: ${ref}`);
+  const body = ref.slice('repo:'.length);
+  const hash = body.indexOf('#');
+  const pathPart = hash === -1 ? body : body.slice(0, hash);
+  const locator = hash === -1 ? null : body.slice(hash + 1);
+  const absolute = assertRepoRelativeFile(pathPart, 'evidenceRef');
+  const text = readFileSync(absolute, 'utf8');
+  assert.ok(text.length > 0, `evidenceRef file is empty: ${ref}`);
+  if (locator !== null) {
+    assert.ok(text.includes(locator), `evidenceRef text anchor does not occur: ${ref}`);
+  }
+}
+
+function fingerprintMismatches(evidence) {
+  const mismatches = [];
+  for (const entry of evidence.referencedFileFingerprints ?? []) {
+    const absolute = resolve(REPO_ROOT, entry.path);
+    if (!existsSync(absolute) || !statSync(absolute).isFile()) {
+      mismatches.push(`${entry.path}:missing`);
+      continue;
+    }
+    const actual = currentFingerprint(entry.path);
+    if (actual.bytes !== entry.bytes) mismatches.push(`${entry.path}:bytes:${entry.bytes}->${actual.bytes}`);
+    if (actual.sha256 !== entry.sha256) mismatches.push(`${entry.path}:sha256`);
+  }
+  return mismatches;
+}
+
+function buildReportFromStoredMappings(evidence, options = {}) {
+  const plan = predeclareFaultLabPlan(
+    { planId: evidence.plan.planId },
+    { now: Date.parse(evidence.plan.predeclaredAt) },
+  );
+  const observedAtFor = (record) => (
+    options.observedAt === undefined ? Date.parse(record.observedAt) : options.observedAt
+  );
+  const observations = evidence.mappings.map((mapping) => ({
+    scenarioId: mapping.scenarioId,
+    criterionId: mapping.criterionId,
+    outcome: mapping.observation.outcome,
+    facts: mapping.observation.facts,
+    evidenceRef: mapping.observation.evidenceRef,
+    fixtureId: mapping.observation.fixtureId,
+    observedAt: observedAtFor(mapping.observation),
+    notes: mapping.observation.notes,
+  }));
+  const negativeControls = evidence.mappings.map((mapping) => ({
+    scenarioId: mapping.scenarioId,
+    criterionId: mapping.criterionId,
+    outcome: mapping.negativeControl.outcome,
+    facts: mapping.negativeControl.facts,
+    evidenceRef: mapping.negativeControl.evidenceRef,
+    fixtureId: mapping.negativeControl.fixtureId,
+    observedAt: observedAtFor(mapping.negativeControl),
+    notes: mapping.negativeControl.notes,
+    deliberatelyBroken: mapping.negativeControl.deliberatelyBroken,
+    brokenFixture: mapping.negativeControl.brokenFixture,
+  }));
+  const report = evaluateFaultLabRun({ plan, observations, negativeControls }, { now: options.now });
+  return { plan, report };
+}
+
+function criterionFor(report, scenarioId, criterionId) {
+  const scenario = report.scenarios.find((entry) => entry.scenarioId === scenarioId);
+  assert.ok(scenario, `expected scenario ${scenarioId}`);
+  const criterion = scenario.criteria.find((entry) => entry.criterionId === criterionId);
+  assert.ok(criterion, `expected criterion ${scenarioId}/${criterionId}`);
+  return criterion;
+}
+
+function collectTruePassClaimPaths(value, pointer = '$') {
+  const hits = [];
+  if (Array.isArray(value)) {
+    value.forEach((entry, index) => hits.push(...collectTruePassClaimPaths(entry, `${pointer}[${index}]`)));
+    return hits;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      if (child === true && /r05pass|qualificationclaimed|qualifiedclaim/i.test(key)) {
+        hits.push(`${pointer}.${key}`);
+      }
+      hits.push(...collectTruePassClaimPaths(child, `${pointer}.${key}`));
+    }
+  }
+  return hits;
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. Parse + exact strict counts and verdicts                         */
+/* ------------------------------------------------------------------ */
+
+test('evidence JSONs parse: w417 1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers; w436 3/9, 11/31, 20 missing, 40 blockers — both verdict fail', () => {
+  const w417 = readJson(W417_JSON);
+  const w434 = readJson(W434_JSON);
+  const w436 = readJson(W436_JSON);
+
+  for (const [name, evidence] of [['w417', w417], ['w434', w434], ['w436', w436]]) {
+    assert.equal(typeof evidence, 'object', `${name} evidence must parse to an object`);
+    assert.ok(evidence !== null, `${name} evidence must not be null`);
+  }
+
+  assert.equal(w417.schema, 'shall.evidence.v1');
+  assert.equal(w417.task, 'SW-417/R05');
+  assert.equal(w417.worker, 'w417-fault-evidence');
+  assert.equal(w417.sourceEditsByValidation, 0);
+  assert.equal(w417.report.verdict, 'fail');
+  assert.deepEqual(w417.report.counts, W417_EXPECTED_COUNTS);
+  assert.equal(w417.report.counts.scenariosPassed, 1);
+  assert.equal(w417.report.counts.criteriaPassed, 8);
+  assert.equal(w417.report.counts.criteriaMissing, 23);
+  assert.equal(w417.report.blockerCount, 46);
+  assert.deepEqual(w417.report.blockersByCode, {
+    'faultLab/evidence-missing': 23,
+    'faultLab/negative-control-missing': 23,
+  });
+  assert.deepEqual(w417.passedScenarios, ['duplicate_events']);
+  assert.equal(w417.blockedScenarios.length, 8);
+  assert.equal(w417.blockedScenarios.includes('model_exhaustion'), true);
+  const w417Statuses = Object.fromEntries(w417.report.scenarioStatuses.map((entry) => [entry.scenarioId, entry]));
+  assert.equal(w417Statuses.duplicate_events.status, 'pass');
+  assert.deepEqual(
+    { passed: w417Statuses.duplicate_events.passed, missing: w417Statuses.duplicate_events.missing },
+    { passed: 3, missing: 0 },
+  );
+  assert.equal(w417Statuses.model_exhaustion.status, 'blocked');
+  assert.deepEqual(
+    { passed: w417Statuses.model_exhaustion.passed, missing: w417Statuses.model_exhaustion.missing },
+    { passed: 2, missing: 1 },
+  );
+  assert.equal(w417.report.scenarioStatuses.length, 9);
+
+  assert.equal(w436.schema, 'shall.evidence.v1');
+  assert.equal(w436.task, 'SW-436/R05');
+  assert.equal(w436.worker, 'w436-fault-remaining');
+  assert.equal(w436.sourceEditsByValidation, 0);
+  assert.equal(w436.report.verdict, 'fail');
+  assert.deepEqual(w436.report.counts, W436_EXPECTED_COUNTS);
+  assert.equal(w436.report.counts.scenariosPassed, 3);
+  assert.equal(w436.report.counts.criteriaPassed, 11);
+  assert.equal(w436.report.counts.criteriaMissing, 20);
+  assert.equal(w436.w442Refresh.countsAfter.blockers, 40);
+  assert.deepEqual(w436.passedScenarios, [
+    'process_loss_during_write', 'network_interruption', 'disk_pressure',
+  ]);
+  assert.deepEqual(w436.blockedScenarios, [
+    'worker_timeout', 'model_exhaustion', 'duplicate_events', 'stalled_tool',
+    'partial_backup', 'concurrent_pause_cancel_steer_send_now',
+  ]);
+  assert.equal(w436.blockedScenarios.includes('model_exhaustion'), true);
+
+  // w434 is the independent SW-425 watchdog validation: 13 tests, 12 claims,
+  // all recorded pass. Its PASS label is scoped to that fixture validation,
+  // not to R05 as a whole (limits are asserted in test 7).
+  assert.equal(w434.schema, 'shall.v10.r05WatchdogQuotaValidation.v1');
+  assert.equal(w434.task, 'SW-434/R05');
+  assert.equal(w434.validatedTask, 'SW-425/P1-04/R05');
+  assert.equal(w434.sourceEditsByValidation, 0);
+  assert.equal(w434.claims.length, 12);
+  assert.ok(w434.claims.every((claim) => claim.result === 'pass'));
+  assert.equal(w434.verification.newTest.tests, 13);
+  assert.equal(w434.verification.newTest.pass, 13);
+  assert.equal(w434.verification.w417Test.tests, 8);
+  assert.equal(w434.verification.w417Test.pass, 8);
+  assert.match(w434.evidenceLabel, /^INDEPENDENT_FIXTURE_TESTED/);
+  assert.deepEqual(w434.scope.newFiles, [W434_TEST, W434_DOC, W434_JSON]);
+  assert.deepEqual(w434.scope.productSourceFilesModified, []);
+});
+
+/* ------------------------------------------------------------------ */
+/* 2. References and current file fingerprints                         */
+/* ------------------------------------------------------------------ */
+
+test('every referenced file exists and all 33 current fingerprints match file bytes and SHA-256 (w417 9, w434 12, w436 12)', () => {
+  const w417 = readJson(W417_JSON);
+  const w434 = readJson(W434_JSON);
+  const w436 = readJson(W436_JSON);
+
+  let checked = 0;
+  for (const [name, evidence, expected] of [
+    ['w417', w417, 9], ['w434', w434, 12], ['w436', w436, 12],
+  ]) {
+    assert.ok(Array.isArray(evidence.referencedFileFingerprints), `${name}: referencedFileFingerprints must be an array`);
+    assert.equal(evidence.referencedFileFingerprints.length, expected, `${name}: fingerprint count`);
+    for (const entry of evidence.referencedFileFingerprints) {
+      assertEqFingerprint(entry, name);
+      checked += 1;
+    }
+    assert.deepEqual(fingerprintMismatches(evidence), [], `${name}: stale fingerprint`);
+  }
+  assert.equal(checked, 33);
+
+  // Every repo: reference (list and mapping observation/control) must resolve
+  // to an existing file; an optional #anchor must occur in that file.
+  for (const [name, evidence] of [['w417', w417], ['w436', w436]]) {
+    assert.ok(Array.isArray(evidence.references), `${name}: references must be an array`);
+    for (const ref of evidence.references) assertRepoReference(ref);
+    for (const mapping of evidence.mappings) {
+      assertRepoReference(mapping.observation.evidenceRef);
+      assertRepoReference(mapping.negativeControl.evidenceRef);
+    }
+    for (const path of evidence.scope.newFiles) assertRepoRelativeFile(path, `${name} scope.newFiles`);
+  }
+
+  function assertEqFingerprint(entry, name) {
+    assertRepoRelativeFile(entry.path, `${name} fingerprint`);
+    const actual = currentFingerprint(entry.path);
+    assert.equal(entry.bytes, actual.bytes, `${name}: bytes mismatch for ${entry.path}`);
+    assert.equal(entry.sha256, actual.sha256, `${name}: SHA-256 mismatch for ${entry.path}`);
+    assert.match(entry.sha256, /^[0-9a-f]{64}$/, `${name}: SHA-256 format for ${entry.path}`);
+    assert.ok(Number.isInteger(entry.bytes));
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* 3. w417 digest re-derivation and the observedAt finding (W480-F1)   */
+/* ------------------------------------------------------------------ */
+
+test('w417 plan/report digests re-derive from the stored mappings with the documented 10:00:09Z clock; the stored 06:00:09Z observedAt cannot replay (W480-F1)', () => {
+  const w417 = readJson(W417_JSON);
+  const plan = predeclareFaultLabPlan(
+    { planId: w417.plan.planId },
+    { now: Date.parse(w417.plan.predeclaredAt) },
+  );
+  assert.equal(plan.digest, w417.plan.digest, 'w417 plan digest must recompute');
+  assert.equal(plan.scenarios.length, w417.plan.scenarioCount);
+  assert.equal(plan.scenarios.reduce((sum, scenario) => sum + scenario.criteria.length, 0), w417.plan.criterionCount);
+  assert.equal(w417.report.planDigest, w417.plan.digest);
+  assert.equal(w417.report.scenarioStatuses.length, 9);
+
+  // Every stored mapping timestamp is exactly the same value, and it is
+  // before the plan's predeclaredAt.
+  const storedTimes = new Set();
+  for (const mapping of w417.mappings) {
+    storedTimes.add(mapping.observation.observedAt);
+    storedTimes.add(mapping.negativeControl.observedAt);
+  }
+  assert.deepEqual([...storedTimes], ['2026-12-23T06:00:09.000Z']);
+  assert.equal(Date.parse([...storedTimes][0]) < Date.parse(w417.plan.predeclaredAt), true,
+    'w417 stored observedAt must precede the plan (this is the finding)');
+  assert.equal(Date.parse(w417.plan.predeclaredAt), Date.parse('2026-12-23T09:00:00.000Z'));
+
+  // Exact replay of the JSON as stored is rejected before a report exists.
+  assert.throws(
+    () => buildReportFromStoredMappings(w417, { now: w417.report.evaluatedAt }),
+    (error) => error?.code === 'faultLab/observation-before-plan',
+    'stored w417 mappings must fail with faultLab/observation-before-plan',
+  );
+
+  // The w417 handoff doc fixes observations at 10:00:09Z and its test builds
+  // OBSERVED_AT = 10:00:00Z + 9s. Using that documented clock re-derives the
+  // recorded report digest, counts, blockers and per-scenario statuses.
+  const w417Doc = readText(W417_DOC);
+  const w417Test = readText(W417_TEST);
+  assert.ok(w417Doc.includes('2026-12-23T10:00:09.000Z'), 'w417 doc must document the fixed observation clock');
+  assert.ok(w417Test.includes("const T0 = Date.parse('2026-12-23T10:00:00.000Z')"));
+  assert.ok(w417Test.includes('const OBSERVED_AT = T0 + 9_000;'));
+
+  const { report } = buildReportFromStoredMappings(w417, {
+    now: w417.report.evaluatedAt,
+    observedAt: W417_FIXED_OBSERVED_AT,
+  });
+  assert.equal(report.digest, w417.report.digest, 'w417 report digest must recompute with the documented clock');
+  assert.equal(report.verdict, 'fail');
+  assert.deepEqual(report.counts, w417.report.counts);
+  assert.equal(report.blockers.length, 46);
+  const blockersByCode = {};
+  for (const blocker of report.blockers) blockersByCode[blocker.code] = (blockersByCode[blocker.code] ?? 0) + 1;
+  assert.deepEqual(blockersByCode, w417.report.blockersByCode);
+  assert.ok(report.blockers.every((blocker) => blocker.severity === 'blocking'));
+  assert.deepEqual(
+    report.scenarios.map((scenario) => ({
+      scenarioId: scenario.scenarioId,
+      status: scenario.status,
+      passed: scenario.counts.passed,
+      missing: scenario.counts.missing,
+      blocked: scenario.counts.blocked,
+      failed: scenario.counts.failed,
+    })),
+    w417.report.scenarioStatuses,
+  );
+  assert.equal(verifyFaultLabReport(report).valid, true);
+
+  // Every mapping is a passing observation paired with a detected deliberately
+  // broken negative control (the gate's adversarial direction).
+  for (const mapping of w417.mappings) {
+    const criterion = criterionFor(report, mapping.scenarioId, mapping.criterionId);
+    assert.equal(criterion.status, 'passed');
+    assert.equal(criterion.evidence?.outcome, 'pass');
+    assert.equal(criterion.negativeControl?.status, 'detected');
+    assert.equal(criterion.negativeControl?.deliberatelyBroken, true);
+  }
+
+  // The current digests are the literals used by the w417 test and by the
+  // current w434/w471 docs.
+  assert.ok(w417Test.includes(w417.plan.digest), 'w417 test must use the current plan digest');
+  assert.ok(w417Test.includes(w417.report.digest), 'w417 test must use the current report digest');
+  assert.ok(w417Doc.includes(w417.plan.digest), 'w417 doc must use the current plan digest');
+  assert.ok(readText(W434_DOC).includes(w417.report.digest), 'w434 doc must carry the current w417 report digest');
+  assert.ok(readText(W471_DOC).includes(w417.report.digest), 'w471 doc must carry the current w417 report digest');
+});
+
+/* ------------------------------------------------------------------ */
+/* 4. w436 digest re-derivation (exact from stored mappings)           */
+/* ------------------------------------------------------------------ */
+
+test('w436 plan/report digests and 40 blocking blockers re-derive exactly from the stored mappings; disk_pressure passes 3/3 and model_exhaustion stays blocked', () => {
+  const w436 = readJson(W436_JSON);
+  const { plan, report } = buildReportFromStoredMappings(w436, { now: W436_EVALUATED_AT });
+  assert.equal(plan.digest, w436.plan.digest, 'w436 plan digest must recompute');
+  assert.equal(w436.plan.scenarioCount, 9);
+  assert.equal(w436.plan.criterionCount, 31);
+  assert.equal(report.digest, w436.report.digest, 'w436 report digest must recompute exactly from the JSON');
+  assert.equal(report.verdict, 'fail');
+  assert.deepEqual(report.counts, w436.report.counts);
+  assert.equal(report.blockers.length, 40);
+  const blockersByCode = {};
+  for (const blocker of report.blockers) blockersByCode[blocker.code] = (blockersByCode[blocker.code] ?? 0) + 1;
+  assert.deepEqual(blockersByCode, {
+    'faultLab/evidence-missing': 20,
+    'faultLab/negative-control-missing': 20,
+  });
+  assert.ok(report.blockers.every((blocker) => blocker.severity === 'blocking'));
+  assert.equal(report.retestPaths.length, 40);
+  assert.equal(verifyFaultLabReport(report).valid, true);
+
+  const statuses = Object.fromEntries(report.scenarios.map((scenario) => [scenario.scenarioId, {
+    status: scenario.status,
+    passed: scenario.counts.passed,
+    missing: scenario.counts.missing,
+    blocked: scenario.counts.blocked,
+  }]));
+  assert.deepEqual(statuses, {
+    process_loss_during_write: { status: 'pass', passed: 4, missing: 0, blocked: 0 },
+    network_interruption: { status: 'pass', passed: 4, missing: 0, blocked: 0 },
+    disk_pressure: { status: 'pass', passed: 3, missing: 0, blocked: 0 },
+    worker_timeout: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
+    model_exhaustion: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
+    duplicate_events: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
+    stalled_tool: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
+    partial_backup: { status: 'blocked', passed: 0, missing: 3, blocked: 0 },
+    concurrent_pause_cancel_steer_send_now: { status: 'blocked', passed: 0, missing: 5, blocked: 0 },
+  });
+  const disk = report.scenarios.find((scenario) => scenario.scenarioId === 'disk_pressure');
+  assert.equal(disk.counts.passed, 3);
+  assert.equal(disk.criteria.length, 3);
+  assert.equal(disk.status, 'pass');
+  const diskRetry = criterionFor(report, 'disk_pressure', 'bounded_retry_backoff');
+  assert.equal(diskRetry.status, 'passed');
+  assert.equal(diskRetry.negativeControl?.status, 'detected');
+
+  for (const mapping of w436.mappings) {
+    const criterion = criterionFor(report, mapping.scenarioId, mapping.criterionId);
+    assert.equal(criterion.status, 'passed');
+    assert.equal(criterion.evidence?.outcome, 'pass');
+    assert.equal(criterion.negativeControl?.status, 'detected');
+    assert.equal(criterion.negativeControl?.deliberatelyBroken, true);
+  }
+
+  // Current digests match the literal constants in the w436 test and the
+  // current w436/w471 docs.
+  const w436Test = readText(W436_TEST);
+  const w436Doc = readText(W436_DOC);
+  assert.ok(w436Test.includes(w436.plan.digest));
+  assert.ok(w436Test.includes(w436.report.digest));
+  assert.ok(w436Doc.includes(w436.plan.digest));
+  assert.ok(w436Doc.includes(w436.report.digest));
+  assert.ok(readText(W471_DOC).includes(w436.plan.digest));
+  assert.ok(readText(W471_DOC).includes(w436.report.digest));
+  for (const fragment of ['3/9 scenarios pass', '11/31 criteria passed', '20 missing', '40 blocking blockers']) {
+    assert.ok(w436Doc.includes(fragment), `w436 doc should state "${fragment}"`);
+  }
+  for (const fragment of ['1` scenario passed', '8/31` criteria passed', '23` missing', '46` blockers']) {
+    assert.ok(readText(W434_DOC).includes(fragment), `w434 doc should state the current w417 count fragment "${fragment}"`);
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* 5. Chain provenance continuity across the three evidence files      */
+/* ------------------------------------------------------------------ */
+
+test('chain provenance blocks are continuous (w417 W426→W434→W471; w434 W471; w436 w442→W471), with unchanged counts reconciling to current fingerprints', () => {
+  const w417 = readJson(W417_JSON);
+  const w434 = readJson(W434_JSON);
+  const w436 = readJson(W436_JSON);
+
+  const current417 = fingerprintMap(w417);
+  const blocks417 = [
+    ['W426', w417.fingerprintRefresh],
+    ['W434', w417.fingerprintRefreshW434],
+    ['W471', w417.fingerprintRefreshW471],
+  ];
+  const changedPaths417 = new Set(blocks417.flatMap(([, block]) => block.changedFingerprints.map((entry) => entry.path)));
+  for (const path of changedPaths417) {
+    let previousAfter = null;
+    let name = null;
+    for (const [blockName, block] of blocks417) {
+      const change = block.changedFingerprints.find((entry) => entry.path === path);
+      if (!change) continue;
+      if (previousAfter !== null) {
+        assert.deepEqual(change.before, previousAfter,
+          `${path}: ${blockName}.before must equal the previous refresh after`);
+      }
+      assert.notEqual(change.before.sha256, change.after.sha256, `${path}: ${blockName} must change the sha256`);
+      previousAfter = change.after;
+      name = blockName;
+    }
+    assert.ok(previousAfter, `${path} must be in at least one block`);
+    assert.deepEqual(previousAfter, current417[path],
+      `${path}: the last ${name} after value must equal the current referenced fingerprint`);
+  }
+  for (const [blockName, block] of blocks417) {
+    assert.equal(
+      block.unchangedFingerprintCount,
+      w417.referencedFileFingerprints.length - block.changedFingerprints.length,
+      `w417 ${blockName}: unchangedFingerprintCount must reconcile`,
+    );
+    assert.equal(block.planDigestUnchanged, true);
+    assert.equal(block.reportDigestUnchanged, true);
+    if ('factsChanged' in block) assert.equal(block.factsChanged, false);
+    if ('countsChanged' in block) assert.equal(block.countsChanged, false);
+    if ('sourceEdits' in block) assert.equal(block.sourceEdits, 0);
+  }
+  for (const block of [w417.fingerprintRefreshW434, w417.fingerprintRefreshW471]) {
+    assert.equal(block.planDigest, w417.plan.digest);
+    assert.equal(block.reportDigest, w417.report.digest);
+  }
+  assert.equal(w417.fingerprintRefreshW434.worker, 'w434-watchdog-validation');
+  assert.equal(w417.fingerprintRefreshW471.worker, 'w471-fault-evidence-refresh');
+
+  // w434: the W471 block must end at the current fingerprints and reconcile
+  // its unchanged count (12 - 5 = 7). Its w417Refresh.appAfter must be the
+  // W471 before value for app.js (the SW-428 app.js refresh line).
+  const current434 = fingerprintMap(w434);
+  const block434 = w434.fingerprintRefreshW471;
+  for (const change of block434.changedFingerprints) {
+    assert.deepEqual(change.after, current434[change.path], `w434 W471 after != current for ${change.path}`);
+    assert.notEqual(change.before.sha256, change.after.sha256);
+  }
+  assert.equal(block434.unchangedFingerprintCount, 12 - block434.changedFingerprints.length);
+  assert.equal(block434.planDigest, w417.plan.digest);
+  assert.equal(block434.reportDigest, w417.report.digest);
+  const appChangeW434 = block434.changedFingerprints.find((entry) => entry.path === 'apps/local-runtime/src/app.js');
+  assert.ok(appChangeW434, 'w434 W471 must carry the app.js change');
+  assert.deepEqual(appChangeW434.before, w434.w417Refresh.appAfter);
+  assert.deepEqual(w434.w417Refresh.appAfter, appChangeW434.before);
+  assert.equal(w434.w417Refresh.planDigest, w417.plan.digest);
+  assert.equal(w434.w417Refresh.reportDigest, w417.report.digest);
+  assert.equal(w434.w417Refresh.factsChanged, false);
+  assert.equal(w434.w417Refresh.countsChanged, false);
+  assert.equal(w434.w417Refresh.w417Verdict, 'fail');
+
+  // Cross-file continuity: the w417 test fingerprint after W434 is the before
+  // value in both the w434 and w417 W471 blocks; app.js has one shared
+  // before/after across w417 and w434.
+  const w417TestW434After = w417.fingerprintRefreshW434.changedFingerprints
+    .find((entry) => entry.path === W417_TEST).after;
+  const w417TestW471Before = w417.fingerprintRefreshW471.changedFingerprints
+    .find((entry) => entry.path === W417_TEST).before;
+  const w434W417TestBefore = block434.changedFingerprints
+    .find((entry) => entry.path === W417_TEST).before;
+  assert.deepEqual(w417TestW434After, w417TestW471Before);
+  assert.deepEqual(w417TestW434After, w434W417TestBefore);
+  const app417 = w417.fingerprintRefreshW471.changedFingerprints
+    .find((entry) => entry.path === 'apps/local-runtime/src/app.js');
+  assert.deepEqual(app417.before, appChangeW434.before);
+  assert.deepEqual(app417.after, appChangeW434.after);
+
+  // w436: w442 refresh → W471 chain. w442's report digest after refresh must
+  // equal the stored digest; countsAfter must equal the stored counts; the
+  // w442 w417 JSON after value must be the W471 before value and the shared
+  // 45698 → 48423 step must match the w434 W471 before value.
+  const current436 = fingerprintMap(w436);
+  const w442 = w436.w442Refresh;
+  assert.equal(w442.reportDigestAfter, w436.report.digest);
+  assert.notEqual(w442.reportDigestBefore, w442.reportDigestAfter);
+  assert.equal(w442.planDigest, w436.plan.digest);
+  assert.equal(w442.planDigestUnchanged, true);
+  assert.equal(w442.strictVerdict, 'fail');
+  assert.deepEqual(w442.countsAfter, {
+    scenariosPassed: w436.report.counts.scenariosPassed,
+    scenariosBlocked: w436.report.counts.scenariosBlocked,
+    criteriaPassed: w436.report.counts.criteriaPassed,
+    criteriaMissing: w436.report.counts.criteriaMissing,
+    observations: w436.report.counts.observations,
+    negativeControls: w436.report.counts.negativeControls,
+    negativeControlsDetected: w436.report.counts.negativeControlsDetected,
+    negativeControlsMissing: w436.report.counts.negativeControlsMissing,
+    blockers: 40,
+  });
+  assert.equal(w442.countsBefore.scenariosPassed, 2);
+  assert.equal(w442.countsBefore.criteriaPassed, 10);
+  assert.equal(w442.countsBefore.blockers, 42);
+
+  const block436 = w436.fingerprintRefreshW471;
+  for (const change of block436.changedFingerprints) {
+    assert.deepEqual(change.after, current436[change.path], `w436 W471 after != current for ${change.path}`);
+    assert.notEqual(change.before.sha256, change.after.sha256);
+  }
+  assert.equal(block436.unchangedFingerprintCount, 12 - block436.changedFingerprints.length);
+  assert.equal(block436.planDigest, w436.plan.digest);
+  assert.equal(block436.reportDigest, w436.report.digest);
+  const w417JsonChangeW436 = block436.changedFingerprints
+    .find((entry) => entry.path === W417_JSON);
+  assert.ok(w417JsonChangeW436);
+  assert.deepEqual(w417JsonChangeW436.before, w442.w417FingerprintRefresh.after);
+  assert.deepEqual(w417JsonChangeW436.before, w434.fingerprintRefreshW471.changedFingerprints
+    .find((entry) => entry.path === W417_JSON).before);
+  assert.deepEqual(w417JsonChangeW436.after, w434.fingerprintRefreshW471.changedFingerprints
+    .find((entry) => entry.path === W417_JSON).after);
+  assert.deepEqual(w417JsonChangeW436.after, current436[W417_JSON]);
+
+});
+
+/* ------------------------------------------------------------------ */
+/* 6. W471 before values are the previous committed bytes               */
+/* ------------------------------------------------------------------ */
+
+test('W471 before values equal the real previous committed file bytes/SHA-256, and after values equal the current files', () => {
+  for (const evidencePath of [W417_JSON, W434_JSON, W436_JSON]) {
+    const evidence = readJson(evidencePath);
+    const previousRevision = execFileSync(
+      'git', ['log', '-2', '--format=%H', '--', evidencePath],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    ).trim().split('\n')[1];
+    assert.match(previousRevision, /^[0-9a-f]{40}$/, `${evidencePath}: previous revision must exist`);
+    for (const change of evidence.fingerprintRefreshW471.changedFingerprints) {
+      const previousBytes = execFileSync(
+        'git', ['show', `${previousRevision}:${change.path}`],
+        { cwd: REPO_ROOT, maxBuffer: 64 * 1024 * 1024 },
+      );
+      assert.equal(change.before.bytes, previousBytes.length,
+        `${evidencePath}: W471 before bytes != previous committed bytes for ${change.path}`);
+      assert.equal(change.before.sha256, sha256Hex(previousBytes),
+        `${evidencePath}: W471 before sha256 != previous committed bytes for ${change.path}`);
+      assert.deepEqual(change.after, currentFingerprint(change.path),
+        `${evidencePath}: W471 after != current bytes for ${change.path}`);
+    }
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* 7. No R05 pass / qualification claim, no overclaim                   */
+/* ------------------------------------------------------------------ */
+
+test('no R05 pass or qualification is claimed: true claim flags are absent, strict verdicts fail, and the docs keep the limitation language', () => {
+  const w417 = readJson(W417_JSON);
+  const w434 = readJson(W434_JSON);
+  const w436 = readJson(W436_JSON);
+
+  for (const [name, evidence] of [['w417', w417], ['w434', w434], ['w436', w436]]) {
+    assert.deepEqual(
+      collectTruePassClaimPaths(evidence),
+      [],
+      `${name}: a true r05Pass/qualificationClaimed-style flag must not exist`,
+    );
+  }
+  assert.equal(w436.qualificationClaimed, false);
+  assert.equal(w436.r05PassClaimed, false);
+  assert.equal(w417.report.verdict, 'fail');
+  assert.equal(w436.report.verdict, 'fail');
+  assert.deepEqual(w417.strictVerdict.overall, 'fail');
+  assert.equal(w417.strictVerdict.r05Status, 'blocked');
+  assert.equal(w417.strictVerdict.selfCertified, false);
+  assert.equal(w436.strictVerdict, 'fail');
+  assert.ok(w417.evidenceLabel.includes('not an R05 pass'));
+  assert.ok(w417.evidenceLabel.includes('not a live qualification'));
+  assert.ok(w434.limits.some((line) => /not an R05 pass/i.test(line)));
+  assert.ok(w434.limits.some((line) => /not a live qualification/i.test(line)));
+
+  const docs = [
+    ['w417 doc', readText(W417_DOC)],
+    ['w434 doc', readText(W434_DOC)],
+    ['w436 doc', readText(W436_DOC)],
+    ['w471 doc', readText(W471_DOC)],
+  ];
+  for (const [name, doc] of docs) {
+    assert.match(doc, /(not an R05 pass|R05 remains BLOCKED|not live qualification|not a live qualification)/i,
+      `${name} must retain the not-an-R05-pass / blocked limitation`);
+    assert.equal(/\bR05\s+(PASS|PASSED)\b/.test(doc), false, `${name}: no uppercase R05 PASS claim`);
+  }
+  // The w434 "PASS with low observations" is scoped to SW-425 behavior
+  // validation; the same file's limits say it is not an R05 pass.
+  assert.match(w434.evidenceLabel, /PASS WITH LOW OBSERVATIONS/);
+  assert.ok(w434.limits.join(' ').includes('not an R05 pass'));
+});
+
+/* ------------------------------------------------------------------ */
+/* 8. Negative controls: tampering must be detected                     */
+/* ------------------------------------------------------------------ */
+
+test('negative controls: altering a report digest, a recorded fingerprint, or a mapped fact is detected', () => {
+  const w417 = readJson(W417_JSON);
+  const w436 = readJson(W436_JSON);
+
+  // Every stored mapping must be a real pass/fail pair for its invariant.
+  for (const [name, evidence] of [['w417', w417], ['w436', w436]]) {
+    for (const mapping of evidence.mappings) {
+      const template = faultLabCriterionTemplate(mapping.scenarioId, mapping.criterionId);
+      assert.equal(template.critical, true, `${name}: criterion must be catalog-critical`);
+      assert.deepEqual(
+        Object.keys(mapping.observation.facts).sort(),
+        [...template.facts].sort(),
+        `${name}: observation fact keys must match the catalog template`,
+      );
+      assert.deepEqual(
+        Object.keys(mapping.negativeControl.facts).sort(),
+        [...template.facts].sort(),
+        `${name}: negative-control fact keys must match the catalog template`,
+      );
+      assert.equal(evaluateInvariant(mapping.invariant, mapping.observation.facts).ok, true,
+        `${name}: positive facts must satisfy the invariant`);
+      assert.equal(evaluateInvariant(mapping.invariant, mapping.negativeControl.facts).ok, false,
+        `${name}: deliberately broken facts must fail the invariant`);
+      assert.equal(mapping.negativeControl.deliberatelyBroken, true);
+      assert.equal(mapping.observation.outcome, 'pass');
+      assert.equal(mapping.negativeControl.outcome, 'fail');
+    }
+  }
+
+  const { report } = buildReportFromStoredMappings(w436, { now: W436_EVALUATED_AT });
+  assert.equal(verifyFaultLabReport(report).valid, true);
+
+  const badDigest = structuredClone(report);
+  badDigest.digest = `${badDigest.digest.slice(0, -1)}${badDigest.digest.endsWith('0') ? '1' : '0'}`;
+  assert.notEqual(badDigest.digest, report.digest);
+  const digestVerdict = verifyFaultLabReport(badDigest);
+  assert.equal(digestVerdict.valid, false, 'an altered report digest must be rejected');
+  assert.match(String(digestVerdict.reason), /digest/i);
+
+  const badCount = structuredClone(report);
+  badCount.counts.criteriaPassed += 1;
+  assert.equal(verifyFaultLabReport(badCount).valid, false, 'an altered count must be rejected');
+
+  assert.deepEqual(fingerprintMismatches(w436), []);
+  const badSha = structuredClone(w436);
+  badSha.referencedFileFingerprints[0].sha256 = badSha.referencedFileFingerprints[0].sha256
+    .replace(/^./, (char) => (char === '0' ? '1' : '0'));
+  assert.equal(fingerprintMismatches(badSha).length, 1, 'an altered sha256 must be detected');
+  const badBytes = structuredClone(w436);
+  badBytes.referencedFileFingerprints[0].bytes += 1;
+  assert.equal(fingerprintMismatches(badBytes).length, 1, 'altered bytes must be detected');
+  const badPath = structuredClone(w436);
+  badPath.referencedFileFingerprints[0].path = 'does/not/exist.txt';
+  assert.equal(fingerprintMismatches(badPath).length, 1, 'a missing referenced file must be detected');
+
+  const badFact = structuredClone(w436.mappings[0]);
+  for (const key of Object.keys(badFact.observation.facts)) badFact.observation.facts[key] = null;
+  assert.equal(evaluateInvariant(badFact.invariant, badFact.observation.facts).ok, false,
+    'altered mapped facts must fail the invariant');
+});
+
+/* ------------------------------------------------------------------ */
+/* 9. W480-F2: stale original w417 handoff doc                          */
+/* ------------------------------------------------------------------ */
+
+test('finding W480-F2: the original w417 handoff doc still quotes pre-SW-425 counts (9/22/0, 44 blockers) and a superseded report digest; the JSON amendments supersede them', () => {
+  const w417 = readJson(W417_JSON);
+  const w417Doc = readText(W417_DOC);
+  const w471Doc = readText(W471_DOC);
+
+  assert.equal(w417Doc.includes('**9 / 22 / 0**'), true, 'w417 doc still shows the pre-SW-425 9/22/0 criteria row');
+  assert.equal(w417Doc.includes('**44** — 22 evidence-missing + 22 negative-control-missing'), true);
+  assert.equal(w417Doc.includes('1b4047b25e046246bf1be3b2e6670e62686d619a4b8f3de0470eca00d1dec231'), true,
+    'w417 doc still shows the superseded report digest');
+  assert.equal(w417Doc.includes(w417.report.digest), false,
+    'w417 doc does not contain the current report digest — this is the finding');
+
+  assert.ok(Array.isArray(w417.amendments) && w417.amendments.length >= 1);
+  const amendment = w417.amendments.find((entry) => entry.task === 'SW-425/P1-04/R05');
+  assert.ok(amendment, 'w425 amendment must be recorded in the JSON');
+  assert.match(amendment.summary, /1 scenario passed/);
+  assert.match(amendment.summary, /8\/31 criteria passed/);
+  assert.match(amendment.summary, /23 missing/);
+  assert.match(amendment.summary, /46 blockers/);
+  assert.match(amendment.summary, /still fail/i);
+  assert.match(amendment.summary, /no R05 pass/i);
+  assert.match(w471Doc, /Historical prose\/docs out of scope still quote earlier hashes/);
+  assert.ok(w471Doc.includes(W417_DOC), 'w471 doc must name the stale w417 doc among the historical snapshots');
+});
