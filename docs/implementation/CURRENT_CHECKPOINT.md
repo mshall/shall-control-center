@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-23-327 — MY DEVICES steer incorporated at goal rev 20; help UI/static/bundle/evidence and QA cores merged; 8/8 active
+
+**Status: active; Goal revision 20; 8/8 active (harness cap 8 vs owner target up to 20).**
+
+- MY DEVICES STEER incorporated: crosswalk §18 (issuer+subject registry, My Devices/Devices & Compute desktop/mobile, same-account approval + expiring single-use QR/manual, headless Linux trusted-device approval, sign-in grants no host access, isolate accounts/sessions/caches/tasks/workspaces, device rename/pause/session sign-out/Unlink remote incl offline, immediate authority revocation/leases/stale writes, honest pending offline ack, fresh pairing, job reconciliation no duplicates, never wipe files/alter Google account); evidence reports/evidence/v10-my-devices-incorporation-2026-12-23.json; Timeline v94-mydev-*; implementation deferred to V9.4 gate, no live account/device changes.
+- Newly merged since CP-326: w320 verificationDossier 16; w323 helpStaticRenderer 18; w324 helpRuntime API 9; w325 syntheticHealthcarePortfolio 18; w327 performanceEvidence 31; w328 contextQuality adapter 12; w329 permissionRehearsal 19; w330 Help UI wired (27/844 hooks, live Chromium 6/6), w331 boundary sinks 10; w332 ownerReadinessReport 24; w333 scorecard adapter 20; w335? pending; w334 static help browser 126 checks; w337 F-002 wording/re-audit 20 tests; w336 help packaging 5 tests incl temp macOS/Windows; w310 providerEvidence 35; w311 contextual anchor fix; w315 help metadata; w316 helpBundle 19; w317 UI copy; w322 context seams 23; w318 replay adapter 11; w321 reaudit 20; w319 manifest 34. See workstream docs/evidence.
+- Current active 8/8: w335 evidence adapter, w338 help hooks expansion/touch-targets, w339 remaining boundary sinks, w340 mobile negative validation, w341 HTTP help benchmark, w342 projectHealth, w343 Help Center a11y audit, w344 onboarding discovery.
+- Known: F-002 test/docs fixed via w337 (reaudit 20/20; full 3368/3318/50 in its worktree); help package staging test passes after removing generated ignored iOS build artifact; integrated main suite must be rerun after latest merges; 18 critical help articles still pending independent review; 0 real qualification days; 5/40 live plugins.
+
 ## CP-2026-12-23-326 — Integrated main 3052 tests; help/QA/project/release/stop/provider cores merged; 8/8 active and device steer incorporated
 
 **Status: active; Goal revision 19; active 8/8 (harness cap 8, owner target up to 20); integrated core 3052/3003/0/49; secret scan 1486 files 0.**

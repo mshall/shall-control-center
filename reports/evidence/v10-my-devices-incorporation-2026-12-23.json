@@ -1,0 +1,38 @@
+{
+  "schema": "shall.v10.myDevicesIncorporation.v1",
+  "recordedAt": "2026-12-23",
+  "type": "owner_directive_incorporation_not_delivery",
+  "source": "MY DEVICES STEER — Mohamed, Shall Control Center (received in active run)",
+  "goal": {
+    "id": "goal-598fc364-edae-4346-adb4-4cc2e2ba2281",
+    "revision": 20,
+    "previousRevision": 19,
+    "phase": "active",
+    "maxGoalRounds": 10000
+  },
+  "status": "INCORPORATED_NOT_DELIVERED",
+  "extends": ["V6.4 Google identity", "V9.4 CP-01", "V9.4 CP-02", "V9.4 CP-03"],
+  "requirements": {
+    "registry": "Profile → My Devices (أجهزتي) and Devices & Compute on desktop/mobile show one synchronized Shall registry scoped to current verified Google identity by issuer + subject, never email alone",
+    "isolation": "Server-side account/session/cache/task/workspace isolation on account switch; standalone local use isolated",
+    "trustedPairing": "Same-account approval + expiring single-use QR/manual pairing to trust a computer/phone; headless Linux via signed-in approval on trusted device; sign-in alone grants no host access",
+    "deviceVisibility": "Current device, name, OS, role, last seen, status, permissions, active jobs",
+    "controls": "Rename, pause, sign out this Shall session, separately Unlink Device remotely after confirmation incl lost/offline devices",
+    "authorityFirstRevocation": "Immediately revoke Shall sessions, keys, grants, scheduling, stale writes at the authority; expire local leases; reconcile outstanding jobs without duplicates; pending offline acknowledgement shown honestly; fresh pairing required on return",
+    "safety": "Never wipe project files or alter Google account; no live account/device changes authorized now",
+    "tests": "Two users on shared hardware, multiple devices, account switching, offline revocation, stale reconnect, new pairing; bilingual help"
+  },
+  "acceptanceHooks": ["MYDEV-IDENTITY", "MYDEV-PAIR", "MYDEV-SWITCH", "MYDEV-REVOKE", "MYDEV-JOBS", "MYDEV-HELP"],
+  "gate": {
+    "implementation": "deferred",
+    "waitsFor": ["existing V6.4 identity", "CP-01–CP-03/V9.4 dependency gate", "current critical P0/G1"],
+    "noRealAccountsOrDevices": true,
+    "noSpend": true
+  },
+  "evidencePaths": [
+    "docs/implementation/V7_1_AUTHORITATIVE_CROSSWALK.md#18-my-devices-steer--same-account-trusted-device-registry-and-revocation-extends-v64--cp-01cp-03",
+    "reports/evidence/v10-my-devices-incorporation-2026-12-23.json",
+    "docs/implementation/CURRENT_CHECKPOINT.md"
+  ],
+  "validation": {"goalRevisionUpdated": true, "crosswalkAppendedInPlace": true, "notDelivery": true}
+}

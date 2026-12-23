@@ -740,3 +740,32 @@ These checks validate the crosswalk's bookkeeping, not the product. Product evid
 | CP03-EVIDENCE | Per-OS install/connection/failover/rollback | Installed-build evidence per OS; untested Windows/macOS/Linux variants remain Pending; no real enrollment/public ports |
 
 **Accountable owner / status:** V9.4 CP-01–CP-02 remain **Deferred/P1** and CP-03 **Deferred/P0**; device enrollment implementation waits for validated local execution + V9.0–V9.3 prerequisites and G1. This incorporation adds acceptance criteria and architecture intent only. **Evidence of incorporation:** goal revision 19, this §17, `reports/evidence/v10-device-enrollment-incorporation-2026-12-23.json`, and Timeline CP-01/CP-02/CP-03 notes plus `v94-device-*` test leaves. No real device/enrollment/network changes performed.
+
+## 18. MY DEVICES STEER — same-account trusted device registry and revocation (extends V6.4 + CP-01–CP-03)
+
+**Source:** owner MY DEVICES STEER (received 2026-12-23). **Goal revision:** 20. Incorporated into the same cumulative goal, crosswalk, worker criteria and acceptance tests; **incorporation only — not implementation or delivery**. Preserves V6.4 Google identity, V9.4 CP-01–CP-03, §17 Device Enrollment, FR-01 freeze, G0–G6, H01–H08/R01–R08, execution order and all stricter prior gates. No live account/device changes, real Google/credential changes, spend, real Kiorly or external deployment are authorized.
+
+| Requirement area | Mandatory behavior | Existing link / gate |
+|---|---|---|
+| One synchronized device registry | Profile → **My Devices (أجهزتي)** and Devices & Compute (desktop + mobile) show the same Shall registry scoped to current verified Google identity (**issuer + subject**, never email alone) | V6.4 identity + CP-01; dependency gate |
+| Account isolation | Server-side isolation of accounts, sessions, caches, tasks and workspaces on account switch; standalone local use remains isolated from Google accounts | V6.4/A1/V6.4 account switch; P0-03 |
+| Trusted pairing | Same-account approval PLUS expiring single-use QR or manual pairing to trust a computer or phone; headless Linux trusts via signed-in approval on a trusted device; **sign-in alone grants no host access** | CP-01 §17 + P0-03/P0-09 |
+| Device visibility | Show current device, name, OS, role, last seen, status, permissions, active jobs; consistent desktop/mobile views | CP-01 + P1-01/D3 |
+| User controls | Rename; pause; sign out **this Shall session**; separately **Unlink Device remotely** after confirmation, including lost/offline devices | CP-02/D3; P0-09 |
+| Authority-first revocation | On unlink/revoke, immediately revoke Shall sessions, keys, grants, scheduling and stale writes at the authority; expire local leases; reconcile outstanding jobs without duplicates; show pending offline acknowledgement honestly; returning device requires fresh pairing | CP-01/02 + P0-03/04/09 + P0-05 |
+| Safety boundary | Never wipe project files; never alter the Google account; no implicit access from identity sign-in; offline device ack is pending, not confirmed | §17 + zero-spend/synthetic constraints |
+| Tests (future synthetic only) | Two users on shared hardware; multiple devices; account switching; offline revocation; stale reconnect; new pairing; headless Linux trust; pending ack honesty; duplicate-free job reconciliation; local standalone isolated | `MYDEV-*` hooks below; real Google/accounts not used now |
+| Help | Bilingual Arabic/English searchable articles + contextual `?` for My Devices, trusted pairing, session sign-out, Unlink Device/lost device, revocation/pending offline state, lease/job behavior and fresh pairing | H01/H04/H06/H07/H08 |
+
+### Predeclared acceptance hooks (synthetic, future gate; no real accounts/devices now)
+
+| Test ID | Scenario | Pass condition |
+|---|---|---|
+| MYDEV-IDENTITY | Same email in different issuer/subject or different accounts; shared hardware | Registry strictly issuer+subject scoped; account A never lists/controls B; sign-in alone no host access |
+| MYDEV-PAIR | Trust computer/phone via same-account approval + expiring single-use QR/manual code; headless Linux via trusted device approval | Replay/expired/wrong-account pairing refused; fresh pairing required after unlink |
+| MYDEV-SWITCH | Account switch on same hardware; standalone local profile | Server-side sessions/caches/tasks/workspaces isolated; local standalone remains isolated |
+| MYDEV-REVOKE | Unlink lost/offline device; revoke this session; pending offline ack | Authority revokes sessions/keys/grants/scheduling/stale writes immediately; local leases expire; offline ack shown pending; return requires fresh pairing |
+| MYDEV-JOBS | Outstanding jobs at revocation and reconnect | Reconcile without duplicates; no project files wiped; Google account unchanged |
+| MYDEV-HELP | Arabic/English My Devices help and `?` | Searchable articles/anchors + read-only contextual help; no action triggered |
+
+**Status:** **Incorporated — Deferred to dependency gate** (after existing V6.4 identity + CP-01–CP-03/V9.4 prerequisites; not implemented now). **Evidence of incorporation:** goal revision 20, this §18, `reports/evidence/v10-my-devices-incorporation-2026-12-23.json`, Timeline `v94-cp01/v94-cp02` notes + `v94-mydev-*` test leaves. Synthetic tests only when eligible; no live account/device change performed.
