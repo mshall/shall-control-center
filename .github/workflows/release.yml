@@ -32,6 +32,18 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install workspace dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium and OS dependencies for read-only browser tests
+        run: node node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Detect Linux Chrome/Chromium for preview tests
+        run: |
+          for candidate in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium /usr/bin/chromium-browser; do
+            if [ -x "$candidate" ]; then
+              echo "SHALL_CHROME_PATH=$candidate" >> "$GITHUB_ENV"
+              echo "CHROME_PATH=$candidate" >> "$GITHUB_ENV"
+              echo "preview browser: $candidate"
+              break
+            fi
+          done
       - name: Secret scan
         timeout-minutes: 5
         run: node scripts/secret-scan.mjs

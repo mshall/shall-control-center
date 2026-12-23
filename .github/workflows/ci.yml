@@ -81,7 +81,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install Chromium for read-only browser tests
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: node node_modules/playwright-core/cli.js install chromium
+        run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - name: Detect Linux Chrome/Chromium for preview tests
         run: |
           for candidate in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium /usr/bin/chromium-browser; do

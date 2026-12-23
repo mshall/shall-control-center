@@ -37,7 +37,7 @@ test('CI workflow: Linux chrome, budgeted suite, dependency/browser caches, full
   assert.match(ci, /cache: npm/);
   assert.match(ci, /cache-dependency-path: package-lock\.json/);
   assert.match(ci, /actions\/cache@v4/);
-  assert.match(ci, /playwright-core\/cli\.js install chromium/);
+  assert.match(ci, /playwright-core\/cli\.js install --with-deps chromium/);
   assert.match(ci, /SHALL_CHROME_PATH=/);
   assert.match(ci, /CHROME_PATH=/);
   assert.match(ci, /run-budgeted-tests\.mjs -- node --test --test-concurrency=2 --test-timeout=120000 apps\/local-runtime\/test\/\*\.test\.js packages\/\*\/test\/\*\.test\.js/);
