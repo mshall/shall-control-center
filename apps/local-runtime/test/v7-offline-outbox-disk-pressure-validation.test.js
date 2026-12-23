@@ -14,9 +14,10 @@
 // partition, provider, external network, worker or real owner data is touched.
 // The only socket is the loopback test IdP during owner sign-in.
 //
-// No source file is modified. Finding F1 (documented in the handoff): the
-// HTTP POST /api/v1/outbox route still calls the synchronous service.enqueue(),
-// so under real SQLITE_FULL it returns an unhandled 500 without retry facts.
+// T4 was originally the defect probe for F1 (the HTTP POST /api/v1/outbox route
+// still called the synchronous service.enqueue()). SW-461 wired the route to
+// enqueueWithDiskPressureRetry() and mapped the terminal failure to 507
+// storage/full, so T4 now asserts the fixed contract instead of the gap.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -595,9 +596,9 @@ test('W452 independent: capacity restored by a real timer during the first [1000
 });
 
 // ===========================================================================
-// T4 — FINDING F1: the HTTP /api/v1/outbox route still uses sync enqueue().
+// T4 — F1 FIXED (w461): the HTTP /api/v1/outbox route awaits the retry seam.
 // ===========================================================================
-test('W452 independent FINDING F1: the HTTP POST /api/v1/outbox route still calls the synchronous service.enqueue — a real SQLITE_FULL returns an unhandled 500 without retry facts or the 1000/2000 wait, and writes no row/event (the bounded retry is not wired into that route)', async (t) => {
+test('W452 independent F1 FIXED (w461): the HTTP POST /api/v1/outbox route awaits enqueueWithDiskPressureRetry — a real SQLITE_FULL waits ~3 s with retries [1000,2000], returns 507 storage/full + safe retry facts and writes no row/event; restored capacity enqueues the same commandId once and replay is 200 duplicate', async (t) => {
   const dir = tempDir(t, 'shall-w452-http-outbox-');
   const runtime = createApp({
     dbPath: join(dir, 'runtime.sqlite'),
@@ -612,10 +613,12 @@ test('W452 independent FINDING F1: the HTTP POST /api/v1/outbox route still call
   let db = runtime.db;
   const legacy = clientFor(runtime.app, null);
 
-  // Static wiring check at this base: no app.js caller of the retry seam.
+  // Static wiring check: the route awaits the retry seam and maps its terminal error.
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.equal(appSource.includes('enqueueWithDiskPressureRetry'), false,
-    'app.js does not call the bounded outbox retry seam at base cf0175cd');
+  assert.equal(appSource.includes('await service.enqueueWithDiskPressureRetry({'), true,
+    'the HTTP outbox route must await the bounded retry seam');
+  assert.equal(appSource.includes("'outbox/storage-full': 507"), true,
+    'OUTBOX_HTTP_STATUS must map the terminal outbox/storage-full to 507');
 
   const workspaces = await legacy.get('/api/v1/workspaces');
   assert.equal(workspaces.status, 200, workspaces.text);
@@ -634,8 +637,8 @@ test('W452 independent FINDING F1: the HTTP POST /api/v1/outbox route still call
     const outboxEventsBefore = db.prepare('SELECT COUNT(*) c FROM shall_offline_outbox_events').get().c;
     const commandId = 'w452-http-outbox-gap';
 
-    // Capture the default Hono error-handler stderr log for this one request
-    // (the route lets the raw SQLITE_FULL escape; the assertion below records it).
+    // Capture the default Hono error-handler stderr log for this one request:
+    // a handled 507 must not log the raw SQLITE_FULL server-side.
     const originalConsoleError = console.error;
     let logged = '';
     console.error = (...args) => { logged += args.map(String).join(' '); };
@@ -663,19 +666,53 @@ test('W452 independent FINDING F1: the HTTP POST /api/v1/outbox route still call
 
     let body = null;
     try { body = JSON.parse(text); } catch { body = null; }
-    assert.equal(response.status, 500,
-      `at base cf0175cd the sync route surfaces SQLITE_FULL as the unhandled 500 (observed ${response.status}: ${text.slice(0, 200)})`);
-    assert.equal(body, null, 'the 500 is the generic Internal Server Error, not a JSON outbox error');
-    assert.ok(elapsedMs < 2000,
-      `the sync route must not run the bounded 1000/2000 retry schedule (observed ${elapsedMs} ms)`);
-    assert.match(logged, /database or disk is full/i,
-      'the server-side log shows the real SQLITE_FULL error escaping the route');
+    assert.equal(response.status, 507,
+      `the wired route must surface SQLITE_FULL as 507 storage/full (observed ${response.status}: ${text.slice(0, 200)})`);
+    assert.equal(body?.code, 'storage/full');
+    assert.match(String(body?.error), /full/i);
+    assert.deepEqual(body?.retry, {
+      attempts: 3,
+      retries: 2,
+      delaysMs: [1000, 2000],
+      maxRetries: 2,
+      exhausted: true,
+      escalated: true,
+    });
+    assert.ok(elapsedMs >= 3000,
+      `the default bounded retry sleeps must be REAL wall time (observed ${elapsedMs} ms for 1000+2000)`);
+    assert.equal(logged, '', 'a handled 507 must not log the raw SQLITE_FULL error');
+    assert.equal(/SQLITE_FULL|errcode|errorCode|stack/i.test(text), false,
+      'the HTTP body must not carry raw SQLite fields, a stack or an error code from the driver');
     assert.equal(db.prepare('SELECT COUNT(*) c FROM shall_offline_outbox').get().c, outboxRowsBefore);
     assert.equal(db.prepare('SELECT COUNT(*) c FROM shall_offline_outbox_events').get().c, outboxEventsBefore);
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
 
-    // The service seam itself exists; only the route is not wired to it.
+    // The service seam exists and the route is wired to it.
     assert.equal(typeof runtime.offlineOutbox.enqueueWithDiskPressureRetry, 'function');
+
+    // Lift the page cap; the SAME commandId + payload enqueues exactly once,
+    // and the replay is the existing idempotent 200 duplicate.
+    restoreCapacity(db);
+    restored = true;
+    const requestBody = {
+      commandId,
+      kind: 'prompt.create',
+      scopeType: 'project',
+      scopeId: projectId,
+      payload: { promptText: 'w452-http-outbox-' + 'y'.repeat(16384) },
+    };
+    const created = await legacy.post('/api/v1/outbox', requestBody);
+    assert.equal(created.status, 201, created.text.slice(0, 400));
+    assert.equal(created.body?.duplicate, false);
+    assert.equal(created.body?.entry?.commandId, commandId);
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM shall_offline_outbox').get().c, outboxRowsBefore + 1);
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM shall_offline_outbox_events').get().c, outboxEventsBefore + 1);
+    const replay = await legacy.post('/api/v1/outbox', requestBody);
+    assert.equal(replay.status, 200, replay.text.slice(0, 400));
+    assert.equal(replay.body?.duplicate, true);
+    assert.deepEqual(replay.body?.entry, created.body?.entry);
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM shall_offline_outbox').get().c, outboxRowsBefore + 1);
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM shall_offline_outbox_events').get().c, outboxEventsBefore + 1);
   } finally {
     if (!restored) {
       try { db.exec(`PRAGMA max_page_count = ${originalMaxPageCount}`); } catch { /* best effort */ }
