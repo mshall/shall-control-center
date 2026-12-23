@@ -170,3 +170,32 @@ SW-502 (`7eb61796`, merged at main `063a40b6`) refreshed the ledger from base `5
 - Negative controls preserved and extended: NC-1 flips `W378-G2` PARTIAL → FIXED_VERIFIED; NC-1b reverts `W480-F1` FIXED_VERIFIED → OPEN and NC-1c reverts `W378-G3` PARTIAL → OPEN (both break the 53/12/5 matrix); NC-2 uses the post-base SW-502 commits `7eb61796`/`063a40b6`; NC-3 fake hash; NC-4/NC-4b remove a fix commit / verification doc from a FIXED_VERIFIED row; NC-5 missing path; NC-6 w417 source-count contradiction; NC-7 recomputes all 11 recorded input pins.
 
 Verification (w505 worktree, base main `063a40b6`): `node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10**, `node --test apps/local-runtime/test/v10-high-findings-ledger.test.js` → **7/7**, `node scripts/secret-scan.mjs` → 0 findings. Pins are exact only for this HEAD; any later ledger or evidence edit needs another re-pin. Handoff: `docs/implementation/workstreams/v7-ledger-validation-pins-final.md`.
+
+---
+
+## 12. Post-audit refresh — SW-510 ledger follow-up 6 and SW-511 input-pin refresh (w511)
+
+> **Status:** FIXTURE_TESTED / VALIDATION_ONLY PIN REFRESH — ledger validation **10/10**, ledger consistency **7/7**; ledger is **70 rows · 53 FIXED_VERIFIED / 12 PARTIAL / 5 OPEN** at base `87cc1ced` (High 16/8/1, Medium 35/4/4, Low 2/0/0); **no matrix row flips**; one active lane (`w509`); 3 of the 11 recorded input pins re-pinned, 8 unchanged; **no ledger or product source edit by w511**.
+
+SW-510 (`ed8821be`, merged at main `52e37dae`) refreshed the ledger from base `88631d50` to base `87cc1ced`; the matrix is unchanged (no row added/removed, no status flip). Low-only changes are recorded in §7.2 but are not matrix rows: `W477-O1`, `W477-O2`, `W469-O1` FIXED_VERIFIED (w499; independently confirmed w503 PASS), `W491-O1` fixed by w504 (w509 independent validation pending), `SW-500-F1` fixed by w507; `W491-O2` Info and `SW-487-F1/F2` stay OPEN.
+
+- **Active lane at 87cc1ced:** only `w509` (independent validation of the w504 Project Health UI W491-O1 status-consistency fix). The six lanes active at 88631d50 (`w491`, `w495`, `w498`, `w499`, `w500`, `w501`) are merged; the validation test asserts their merge commits are ancestors of 87cc1ced. The previous snapshot (read via `git show 87cc1ced:...ledger.json`) records those six.
+- **W490-F1..F4 stay fixed** at the new snapshot: R05 progression unchanged; w481 independent PASS cited for SW-395-F01; V10-R02-F01 Markdown/JSON agree at `At 87cc1ced`; W359-F1/F2/G1 carry the no-separate-independent-post-fix-re-audit caveat.
+- Snapshot facts: **117** distinct 40-hex JSON tokens and **167** distinct Markdown commit tokens resolve to **164** distinct commits; all are ancestors of HEAD and of base `87cc1ced`. The only non-commit hex tokens are the four documented digest prefixes `4c07f7c6…` (w417 report), `4c8b64e0…` (plan), `6ca115a9…` (w504 v3-client sha256) and `e3c25ebe…` (w500 inventory doc). **814** path references across 70 rows (**215** distinct files); **71** distinct verification test files across the 53 FIXED_VERIFIED rows; **8** rows carry the honest no-independent caveat (unchanged set).
+- Gate facts unchanged: R05 fail 3/9 · 11/31 · 20 missing · 6/9 blocked · 40 blockers; R02 blocked on 2 account blockers; Help RED; **no GO**.
+
+**Input pins — three of the 11 `inputs` changed after the SW-505 refresh (all re-pinned to the current files):**
+
+| Input | Before bytes | After bytes | After SHA-256 |
+|---|---:|---:|---|
+| `docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md` | 108060 | 126801 | `12f6fcdf1b1a29ecc223f38e94aec7c04f0ad6cde1887d2c46e16238ae1b4931` |
+| `reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json` | 167086 | 172712 | `79bda38529d2c10befa23bca245b608433fb34c6eac4aff837c93b4a4454d60c` |
+| `apps/local-runtime/test/v10-high-findings-ledger.test.js` | 36984 | 38189 | `a2eed456b2d573e376f1089822d4f309af90fd3b797158a9def9fe6676f60b2c` |
+
+- The other **8** inputs (w417, w436, w480, r02, help, w481, w474, w485) are unchanged and still match. `w434` still has no ledger-audit pin.
+- `inputPinRefreshW511` in the audit JSON records before/after pins and rerun results; `newFilesSha256` was refreshed for the edited validation test and this audit doc, and records the new handoff doc. The SW-490 audit's historical snapshot fields (`counts` 69 rows, `ledgerBaseCommit` `3dd1b201`, `baseCommit` `15c40a36`, its four `findings`) and the `inputPinRefreshW498`/`inputPinRefreshW505` blocks are preserved.
+- Negative controls preserved and extended: NC-1 flips `W378-G2` PARTIAL → FIXED_VERIFIED; NC-1b reverts `W480-F1` FIXED_VERIFIED → OPEN and NC-1c reverts `W378-G3` PARTIAL → OPEN (all break 53/12/5); **NC-1d** proves the no-flip SW-510 delta is load-bearing (a single status change makes the delta non-empty); **NC-1e** says the previous snapshot's six active lanes are not the single `w509` lane; NC-2 uses the post-base SW-510 commits `ed8821be`/`52e37dae`; NC-3 fake hash; NC-4/NC-4b remove a fix commit / verification doc; NC-5 missing path; NC-6 w417 source-count contradiction; NC-7 recomputes all 11 recorded input pins.
+
+**Residual observation (Low, ledger content, not edited by w511):** the refreshed ledger's §5.4 w490 note still says the w490 audit is "an ancestor of this base `88631d50`" and "not ... evidence ... at `88631d50`". That is the historical base, but the phrase "this base" now reads stale at `87cc1ced` (the current base is stated in the header, and w490 is an ancestor of it). It changes no count, status, path or gate fact; out of scope for this validation-only pin refresh; left for the lead/ledger owner.
+
+Verification (w511 worktree, base main `52e37dae`): `node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10**, `node --test apps/local-runtime/test/v10-high-findings-ledger.test.js` → **7/7**, `node scripts/secret-scan.mjs` → 0 findings. Pins are exact only for this HEAD; any later ledger or evidence edit needs another re-pin. Handoff: `docs/implementation/workstreams/v7-ledger-validation-pins-last.md`.
