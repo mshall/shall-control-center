@@ -59,6 +59,7 @@ import {
   ISOLATED_RESTORE_RECEIPTS_PATH,
   ISOLATED_RESTORE_REPORT_PATH,
   ISOLATED_RESTORE_REPORT_SCHEMA,
+  ISOLATED_RESTORE_HARDENING_TABLES,
   createFullDatabaseBackup,
   preflightIsolatedRestoreTarget,
   restoreFullDatabaseBackup,
@@ -70,6 +71,7 @@ import {
   evaluateRestoreRehearsal,
   canonicalJson,
 } from '../../../packages/shall-product/src/restoreDrill.js';
+import { verifyServiceRestoreHardening } from '../src/restoreEvidenceAdapter.js';
 import { canonicalJson as backupCanonicalJson } from '../../../packages/shall-backup/src/encryptedBackup.js';
 
 const RUN = process.env.SHALL_V10_R02_RESTORE_DRILL_RECEIPTS === '1';
@@ -765,9 +767,16 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       const entry = restored.dataComparison.intentionalExclusions.tables.find((table) => table.name === name);
       assert.ok(entry && entry.existed && entry.rowsRemoved > 0 && entry.bytesRemoved > 0, `${name} recorded as intentionally excluded`);
     }
-    // The kept (non-excluded) rows are byte-for-byte identical, independent of the service's report.
+    // Kept (non-excluded) rows are byte-for-byte identical, except for the
+    // sanctioned hardening tables whose rows are physically neutralised (same
+    // row count; the service report lists the changed row ids/digests).
     for (const table of sourceBeforeData.tables) {
       if (EXCLUDED_TABLE_ROWS.includes(table.name)) continue;
+      if (ISOLATED_RESTORE_HARDENING_TABLES.includes(table.name)) {
+        assert.equal(restoredDataTable.get(table.name).rows.length, table.rows.length,
+          `hardening table ${table.name} keeps its row count`);
+        continue;
+      }
       assert.deepEqual(restoredDataTable.get(table.name), table, `kept table ${table.name} is identical`);
     }
 
@@ -832,6 +841,10 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
 
     assert.equal(canonicalJson(sourceAfter), canonicalJson(sourceBefore), 'sourceBefore === sourceAfter manifest digest');
     assert.equal(restored.report.target.canonicalPath, targetAfter.profile.path);
+    // The sanctioned target hardening is the only source→restored row change;
+    // its digest-bound evidence is required for the evaluator to accept it.
+    const verifiedHardening = verifyServiceRestoreHardening(reportOnDisk, { sourceBefore, targetAfter });
+    assert.equal(verifiedHardening.ok, true, `hardening evidence verifies: ${verifiedHardening.problems.join(', ')}`);
 
     const plan = createRestoreDrillPlan({
       planId: 'w367-v10-r02-restore-drill-real-receipts',
@@ -851,6 +864,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
 
     const evalInput = {
       plan,
+      hardening: verifiedHardening.hardening,
       sourceBefore,
       sourceAfter,
       targetBefore,

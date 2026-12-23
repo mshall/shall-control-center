@@ -51,6 +51,21 @@ export const RESTORE_DRILL_RUNTIME_STATES = Object.freeze([
   'revoked',
   'dropped_replay',
 ]);
+export const RESTORE_DRILL_HARDENING_SCHEMA = 'shall.isolated-full-restore.hardening.v1';
+export const RESTORE_DRILL_HARDENING_TABLES = Object.freeze([
+  'schedules',
+  'schedule_runs',
+  'schedule_occurrences',
+  'devices',
+  'approvals',
+  'permission_grants',
+  'spending_authorizations',
+  'compute_nodes',
+]);
+export const RESTORE_DRILL_DURABLE_JOB_COLLECTIONS = Object.freeze([
+  'schedule_runs',
+  'schedule_occurrences',
+]);
 export const RESTORE_DRILL_EXCLUSION_CATEGORIES = Object.freeze([
   'externalProjects',
   'binaries',
@@ -187,6 +202,7 @@ const ISSUE_SUFFIXES = Object.freeze({
   RUNTIME_ACTIVE: 'runtime_active',
   RUNTIME_PENDING_RECONCILIATION_MISSING: 'runtime_pending_reconciliation_missing',
   RUNTIME_STATE_INVALID: 'runtime_state_invalid',
+  HARDENING_EVIDENCE_INVALID: 'hardening_evidence_invalid',
   SCHEDULE_ENABLED: 'schedule_enabled',
   SCHEDULE_NEXT_RUN: 'schedule_next_run',
   DEVICE_TRUSTED: 'device_trusted',
@@ -1220,21 +1236,75 @@ function normalizeRowExclusions(container, side, add) {
   return out;
 }
 
+function normalizeHardeningEvidence(input, add) {
+  const raw = input ? input.hardening : undefined;
+  if (raw === undefined || raw === null) return null;
+  const invalid = (message) => add(I.HARDENING_EVIDENCE_INVALID, message, {});
+  if (!isPlainObject(raw) || raw.schema !== RESTORE_DRILL_HARDENING_SCHEMA
+    || raw.applied !== true || raw.transactional !== true) {
+    invalid('input.hardening has an unexpected schema/applied/transactional value');
+    return null;
+  }
+  if (!Array.isArray(raw.transformations)) {
+    invalid('input.hardening.transformations must be an array');
+    return null;
+  }
+  const byTable = new Map();
+  let declared = 0;
+  for (const entry of raw.transformations) {
+    if (!isPlainObject(entry) || typeof entry.table !== 'string'
+      || !RESTORE_DRILL_HARDENING_TABLES.includes(entry.table) || !Array.isArray(entry.changedRows)) {
+      invalid('input.hardening contains an invalid transformation entry');
+      continue;
+    }
+    if (byTable.has(entry.table)) {
+      invalid(`input.hardening repeats table ${entry.table}`);
+      continue;
+    }
+    const claims = new Map();
+    for (const claim of entry.changedRows) {
+      if (!isPlainObject(claim) || typeof claim.id !== 'string' || claim.id.length === 0
+        || claims.has(claim.id)
+        || typeof claim.beforeSha256 !== 'string' || typeof claim.afterSha256 !== 'string'
+        || !Number.isSafeInteger(claim.beforeBytes) || !Number.isSafeInteger(claim.afterBytes)) {
+        invalid(`input.hardening has an invalid/duplicate row claim in ${entry.table}`);
+        continue;
+      }
+      claims.set(claim.id, {
+        beforeSha256: claim.beforeSha256,
+        afterSha256: claim.afterSha256,
+        beforeBytes: claim.beforeBytes,
+        afterBytes: claim.afterBytes,
+      });
+    }
+    byTable.set(entry.table, claims);
+    declared += claims.size;
+  }
+  if (raw.rowsChanged !== undefined && raw.rowsChanged !== declared) {
+    invalid('input.hardening.rowsChanged does not match the listed changed rows');
+  }
+  return byTable;
+}
+
 function checkData(input, plan, add) {
   const source = normalizeDataManifest(input.sourceBefore, 'sourceBefore', add);
   const restored = normalizeDataManifest(input.targetAfter, 'targetAfter', add);
+  const hardening = normalizeHardeningEvidence(input, add);
+  const usedHardening = new Set();
+  let hardenedRows = 0;
   const diff = {
     missingTables: [],
     unexpectedTables: [],
     missingRows: [],
     unexpectedRows: [],
     changedRows: [],
+    hardenedRows: [],
     excludedRowsRestored: [],
   };
   const tables = [];
   const summary = {
     tables: { source: null, restored: null },
-    rows: { source: null, restored: null, missing: null, unexpected: null, changed: null, intentional: null },
+    rows: { source: null, restored: null, missing: null, unexpected: null, changed: null, intentional: null, hardened: null },
     bytes: { source: null, restored: null, missing: null, unexpected: null, intentional: null },
   };
   const digests = { source: null, restored: null };
@@ -1359,6 +1429,15 @@ function checkData(input, plan, add) {
             continue;
           }
           const fields = [];
+          const hardeningClaim = hardening?.get(name)?.get(id);
+          if (hardeningClaim && (a.sha256 !== b.sha256 || a.bytes !== b.bytes)
+            && a.sha256 === hardeningClaim.beforeSha256 && a.bytes === hardeningClaim.beforeBytes
+            && b.sha256 === hardeningClaim.afterSha256 && b.bytes === hardeningClaim.afterBytes) {
+            usedHardening.add(`${name}\u0000${id}`);
+            hardenedRows += 1;
+            diff.hardenedRows.push({ table: name, id });
+            continue;
+          }
           if (a.sha256 !== b.sha256) {
             fields.push('sha256');
             add(I.DATA_ROW_HASH_MISMATCH, `restored row ${name}/${id} has a different SHA-256`, {
@@ -1390,7 +1469,7 @@ function checkData(input, plan, add) {
     summary.tables = { source: source.size, restored: restored.size };
     summary.rows = {
       source: sourceRows, restored: restoredRows, missing: missingRows,
-      unexpected: unexpectedRows, changed: changedRows, intentional: intentionalRows,
+      unexpected: unexpectedRows, changed: changedRows, intentional: intentionalRows, hardened: hardenedRows,
     };
     summary.bytes = {
       source: sourceBytes, restored: restoredBytes, missing: missingBytes,
@@ -1400,11 +1479,29 @@ function checkData(input, plan, add) {
     digests.restored = sha256Hex(canonicalJson(restoredDigestList));
   }
 
+  if (hardening) {
+    for (const [table, ids] of hardening) {
+      for (const id of ids.keys()) {
+        if (!usedHardening.has(`${table}\u0000${id}`)) {
+          add(I.HARDENING_EVIDENCE_INVALID, `input.hardening claims a row change that is not exactly present: ${table}/${id}`, {
+            table, rowId: id,
+          });
+        }
+      }
+    }
+  }
+
   return {
     summary,
     tables,
     digests,
     diff,
+    hardening: hardening === null ? null : {
+      applied: true,
+      tables: [...hardening.keys()].sort(compareSortedStrings),
+      rowsChanged: hardenedRows,
+      declaredRows: [...hardening.values()].reduce((sum, ids) => sum + ids.size, 0),
+    },
     intentionalExclusions: {
       categories: [...requiredRowCategories],
       tables: intentionalTables,
@@ -1847,9 +1944,70 @@ function checkRuntime(input, add) {
     });
   }
 
+  // Durable schedule job rows (runs + occurrences) are a separate sealed
+  // collection from the runtime manifest's legacy four-collection contract.
+  // When present they must be inactive, pending reconciliation, and replay-safe.
+  const durable = isPlainObject(input.targetAfter?.durableJobs) ? input.targetAfter.durableJobs : null;
+  let durableJobCounts = null;
+  if (durable) {
+    if (!isPlainObject(durable.collections) || !isPlainObject(durable.counts)) {
+      add(I.RUNTIME_MANIFEST_MISSING, 'targetAfter.durableJobs collections/counts must be objects');
+      structural = false;
+    } else {
+      durableJobCounts = {};
+      for (const collection of RESTORE_DRILL_DURABLE_JOB_COLLECTIONS) {
+        const rows = durable.collections[collection];
+        if (!Array.isArray(rows)) {
+          add(I.RUNTIME_MANIFEST_MISSING, `targetAfter.durableJobs.collections.${collection} must be an array`, { collection });
+          durableJobCounts[collection] = null;
+          structural = false;
+          continue;
+        }
+        durableJobCounts[collection] = rows.length;
+        if (durable.counts[collection] !== rows.length) {
+          add(I.RUNTIME_MANIFEST_MISSING, `targetAfter.durableJobs.counts.${collection} does not match its rows`, { collection });
+          structural = false;
+        }
+        rows.forEach((record, index) => {
+          const id = isPlainObject(record) && typeof record.id === 'string' ? record.id : null;
+          function violation(code, field, expected, actual) {
+            const value = {
+              code,
+              collection,
+              index,
+              id,
+              field,
+              expected,
+              actual,
+            };
+            violations.push(value);
+            add(code, `restored durable job ${collection}[${index}] failed ${field} check`, value);
+          }
+          if (!isPlainObject(record)) {
+            violation(I.RUNTIME_RECORD_INVALID, 'record', 'object', null);
+            return;
+          }
+          if (record.state !== 'pending_reconciliation') {
+            violation(I.RUNTIME_STATE_INVALID, 'state', 'pending_reconciliation', record.state ?? null);
+          }
+          if (record.active !== false) violation(I.RUNTIME_ACTIVE, 'active', false, record.active ?? null);
+          if (record.pendingReconciliation !== true) {
+            violation(I.RUNTIME_PENDING_RECONCILIATION_MISSING, 'pendingReconciliation', true, record.pendingReconciliation ?? null);
+          }
+          if (record.inFlight !== false) violation(I.INFLIGHT_ACTIVE, 'inFlight', false, record.inFlight ?? null);
+          if (record.replayable !== false) violation(I.INFLIGHT_REPLAYABLE, 'replayable', false, record.replayable ?? null);
+          if (record.status === 'queued' || record.status === 'running') {
+            violation(I.RUNTIME_ACTIVE, 'status', 'terminal/sealed', record.status);
+          }
+        });
+      }
+    }
+  }
+
   return {
     allInactive: structural && violations.length === 0,
     counts,
+    durableJobCounts,
     violations,
   };
 }

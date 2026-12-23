@@ -28,6 +28,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { canonicalJson } from '../../../packages/shall-backup/src/encryptedBackup.js';
 import {
+  ISOLATED_RESTORE_HARDENING_SCHEMA,
+  ISOLATED_RESTORE_HARDENING_TABLES,
   ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
   verifyRestoreAccountEvidence,
   verifyRestoreRuntimeManifest,
@@ -233,6 +235,10 @@ const RUNTIME_COLLECTION_TABLES = Object.freeze({
   devices: 'devices',
   approvals: 'approvals',
 });
+const RUNTIME_DURABLE_JOB_TABLES = Object.freeze({
+  schedule_runs: 'schedule_runs',
+  schedule_occurrences: 'schedule_occurrences',
+});
 
 function isPlainRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -292,6 +298,31 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
           : null;
         const rowCount = Array.isArray(table?.rows) ? table.rows.length : 0;
         if (collections[collection].length !== rowCount) problems.push('runtime_manifest_target_table_mismatch');
+      }
+    }
+  }
+  const durableJobs = runtime?.durableJobs;
+  if (!isPlainRecord(durableJobs) || durableJobs.sealed !== true
+    || durableJobs.pendingReconciliation !== true
+    || !isPlainRecord(durableJobs.collections) || !isPlainRecord(durableJobs.counts)) {
+    problems.push('runtime_manifest_durable_jobs_missing');
+  } else {
+    for (const collection of Object.keys(RUNTIME_DURABLE_JOB_TABLES)) {
+      const rows = durableJobs.collections[collection];
+      if (!Array.isArray(rows)) {
+        problems.push('runtime_manifest_durable_jobs_invalid');
+        continue;
+      }
+      if (durableJobs.counts[collection] !== rows.length) {
+        problems.push('runtime_manifest_durable_job_count_mismatch');
+      }
+      const tableName = RUNTIME_DURABLE_JOB_TABLES[collection];
+      if (isPlainRecord(targetAfter?.data)) {
+        const table = Array.isArray(targetAfter.data.tables)
+          ? targetAfter.data.tables.find((entry) => entry?.name === tableName)
+          : null;
+        const rowCount = Array.isArray(table?.rows) ? table.rows.length : 0;
+        if (rows.length !== rowCount) problems.push('runtime_manifest_durable_job_target_table_mismatch');
       }
     }
   }
@@ -400,12 +431,181 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
       && canonicalJson(manifest.runtime.counts) !== canonicalJson(authoritative.runtimeCounts)) {
       problems.push('runtime_manifest_authoritative_runtime_counts_mismatch');
     }
+    if (authoritative !== null && isPlainRecord(manifest.runtime?.durableJobs)
+      && isPlainRecord(manifest.runtime.durableJobs.counts)
+      && canonicalJson(manifest.runtime.durableJobs.counts) !== canonicalJson(authoritative.durableJobCounts)) {
+      problems.push('runtime_manifest_authoritative_durable_job_counts_mismatch');
+    }
   }
   const unique = [...new Set(problems)];
   return {
     ok: unique.length === 0,
     problems: unique,
     runtime: unique.length === 0 ? collections : null,
+    durableJobs: unique.length === 0 && isPlainRecord(durableJobs)
+      ? { collections: durableJobs.collections, counts: durableJobs.counts }
+      : null,
+  };
+}
+
+const HARDENING_TABLE_SET = new Set(ISOLATED_RESTORE_HARDENING_TABLES);
+
+function collectedTableRowMap(container, tableName) {
+  const table = container?.data?.tables?.find?.((entry) => entry?.name === tableName);
+  if (!Array.isArray(table?.rows)) return null;
+  const map = new Map();
+  for (const row of table.rows) {
+    if (!isPlainRecord(row) || typeof row.id !== 'string') continue;
+    map.set(row.id, { sha256: row.sha256, bytes: row.bytes });
+  }
+  return map;
+}
+
+/**
+ * Verify that the report's sanctioned hardening record exactly explains every
+ * source→restored row difference in the caller-collected manifests and that
+ * no changed row lies outside the hardening table allow-list.
+ *
+ * The evaluator accepts sanctioned row changes only when this returns ok:true;
+ * otherwise the data check keeps its normal changed-row blockers.
+ */
+export function verifyServiceRestoreHardening(report, { sourceBefore, targetAfter } = {}) {
+  const problems = [];
+  const hardening = report?.hardening;
+  if (!isPlainRecord(hardening)) {
+    return { ok: false, problems: ['restore_hardening_missing'], hardening: null };
+  }
+  if (hardening.schema !== ISOLATED_RESTORE_HARDENING_SCHEMA) problems.push('restore_hardening_schema_invalid');
+  if (hardening.applied !== true) problems.push('restore_hardening_not_applied');
+  if (hardening.transactional !== true) problems.push('restore_hardening_not_transactional');
+  if (!Array.isArray(hardening.transformations)) problems.push('restore_hardening_transformations_invalid');
+
+  const claimed = new Map();
+  for (const entry of Array.isArray(hardening.transformations) ? hardening.transformations : []) {
+    if (!isPlainRecord(entry) || typeof entry.table !== 'string'
+      || !HARDENING_TABLE_SET.has(entry.table) || !Array.isArray(entry.changedRows)
+      || entry.changedRows.some((id) => typeof id !== 'string' || id.length === 0)
+      || new Set(entry.changedRows).size !== entry.changedRows.length
+      || (entry.changedCount !== undefined && entry.changedCount !== entry.changedRows.length)
+      || !Array.isArray(entry.changedRowDigests)
+      || entry.changedRowDigests.length !== entry.changedRows.length
+      || claimed.has(entry.table)) {
+      problems.push('restore_hardening_transformation_invalid');
+      continue;
+    }
+    const ids = new Set(entry.changedRows);
+    const digests = new Map();
+    for (const row of entry.changedRowDigests) {
+      if (!isPlainRecord(row) || typeof row.id !== 'string' || !ids.has(row.id)
+        || typeof row.beforeSha256 !== 'string' || typeof row.afterSha256 !== 'string'
+        || !Number.isSafeInteger(row.beforeBytes) || !Number.isSafeInteger(row.afterBytes)
+        || digests.has(row.id)) {
+        problems.push('restore_hardening_row_digest_invalid');
+        continue;
+      }
+      digests.set(row.id, {
+        beforeSha256: row.beforeSha256,
+        afterSha256: row.afterSha256,
+        beforeBytes: row.beforeBytes,
+        afterBytes: row.afterBytes,
+      });
+    }
+    if (digests.size !== ids.size) problems.push('restore_hardening_row_digest_invalid');
+    claimed.set(entry.table, { ids, digests });
+  }
+  let claimedTotal = 0;
+  for (const entry of claimed.values()) claimedTotal += entry.ids.size;
+  if (!Number.isSafeInteger(hardening.totals?.rowsChanged) || hardening.totals.rowsChanged !== claimedTotal) {
+    problems.push('restore_hardening_total_mismatch');
+  }
+
+  const sourceTables = new Map();
+  const targetTables = new Map();
+  const sourceList = sourceBefore?.data?.tables;
+  const targetList = targetAfter?.data?.tables;
+  if (!Array.isArray(sourceList) || !Array.isArray(targetList)) {
+    problems.push('restore_hardening_manifests_required');
+  } else {
+    for (const entry of sourceList) if (typeof entry?.name === 'string') sourceTables.set(entry.name, entry);
+    for (const entry of targetList) if (typeof entry?.name === 'string') targetTables.set(entry.name, entry);
+    for (const table of HARDENING_TABLE_SET) {
+      const sourceRows = collectedTableRowMap(sourceBefore, table) ?? new Map();
+      const targetRows = collectedTableRowMap(targetAfter, table) ?? new Map();
+      const changed = [];
+      for (const id of new Set([...sourceRows.keys(), ...targetRows.keys()])) {
+        const a = sourceRows.get(id);
+        const b = targetRows.get(id);
+        if (a && b && a.sha256 === b.sha256 && a.bytes === b.bytes) continue;
+        changed.push(id);
+      }
+      const claimedForTable = claimed.get(table) ?? { ids: new Set(), digests: new Map() };
+      const actual = changed.sort();
+      const expected = [...claimedForTable.ids].sort();
+      if (canonicalJson(actual) !== canonicalJson(expected)) {
+        problems.push(`restore_hardening_changed_rows_mismatch:${table}`);
+      }
+      for (const id of changed) {
+        const a = sourceRows.get(id);
+        const b = targetRows.get(id);
+        const claim = claimedForTable.digests.get(id);
+        if (!claim || !a || !b
+          || a.sha256 !== claim.beforeSha256 || a.bytes !== claim.beforeBytes
+          || b.sha256 !== claim.afterSha256 || b.bytes !== claim.afterBytes) {
+          problems.push(`restore_hardening_row_digest_mismatch:${table}`);
+        }
+      }
+    }
+    // No changed row may live outside the hardening allow-list (compare only
+    // tables present on both sides; added/missing tables are data blockers on
+    // their own and are not converted into sanctioned changes here).
+    // Sanctioned row-excluded tables are legitimately emptied and are covered
+    // by the evaluator's own row-exclusion check, not by this hardening record.
+    const sanctionedExcluded = new Set();
+    const rowExclusions = mapServiceRowExclusions(report);
+    if (rowExclusions) {
+      for (const list of Object.values(rowExclusions)) {
+        for (const name of list) sanctionedExcluded.add(name);
+      }
+    }
+    for (const name of sourceTables.keys()) {
+      if (!targetTables.has(name) || HARDENING_TABLE_SET.has(name) || sanctionedExcluded.has(name)) continue;
+      const sourceRows = collectedTableRowMap(sourceBefore, name);
+      const targetRows = collectedTableRowMap(targetAfter, name);
+      if (!sourceRows || !targetRows) continue;
+      for (const id of new Set([...sourceRows.keys(), ...targetRows.keys()])) {
+        const a = sourceRows.get(id);
+        const b = targetRows.get(id);
+        if (a && b && a.sha256 === b.sha256 && a.bytes === b.bytes) continue;
+        problems.push('restore_hardening_unexpected_change');
+        break;
+      }
+    }
+  }
+  const unique = [...new Set(problems)];
+  if (unique.length > 0) return { ok: false, problems: unique, hardening: null };
+  return {
+    ok: true,
+    problems: [],
+    hardening: {
+      schema: hardening.schema,
+      policy: hardening.policy,
+      applied: true,
+      transactional: true,
+      at: hardening.at,
+      transformations: hardening.transformations
+        .filter((entry) => entry.changedCount > 0)
+        .map((entry) => ({
+          table: entry.table,
+          changedRows: entry.changedRowDigests.map((row) => ({
+            id: row.id,
+            beforeSha256: row.beforeSha256,
+            afterSha256: row.afterSha256,
+            beforeBytes: row.beforeBytes,
+            afterBytes: row.afterBytes,
+          })),
+        })),
+      rowsChanged: claimedTotal,
+    },
   };
 }
 
@@ -507,6 +707,9 @@ export function mapServiceRestoreToDrillInput({
     const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter, targetDir });
     if (verifiedRuntime.ok) {
       targetAfterOut = { ...targetAfter, runtime: verifiedRuntime.runtime };
+      if (verifiedRuntime.durableJobs !== null) {
+        targetAfterOut = { ...targetAfterOut, durableJobs: verifiedRuntime.durableJobs };
+      }
     }
   }
   // Genuine product-db account evidence (schema v2) is attached to the default
@@ -532,6 +735,12 @@ export function mapServiceRestoreToDrillInput({
     }
   }
 
+  // Sanctioned hardening evidence is forwarded ONLY after it exactly explains
+  // every source→restored row difference in the collected manifests. If it is
+  // missing or inconsistent, `hardening` is absent and the evaluator's data
+  // check keeps its normal changed-row blockers.
+  const verifiedHardening = verifyServiceRestoreHardening(report, { sourceBefore, targetAfter });
+
   return {
     sourceBefore: sourceBeforeOut,
     sourceAfter: sourceAfterOut,
@@ -540,6 +749,7 @@ export function mapServiceRestoreToDrillInput({
     backup,
     restore,
     receipts: receiptsOut,
+    ...(verifiedHardening.ok ? { hardening: verifiedHardening.hardening } : {}),
   };
 }
 
