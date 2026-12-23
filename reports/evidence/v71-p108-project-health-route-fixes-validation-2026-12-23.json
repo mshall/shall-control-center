@@ -1,0 +1,527 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v71-p108-project-health-route-fixes-validation-2026-12-23",
+  "kind": "v7-p108-project-health-route-fixes-independent-validation",
+  "title": "V7.1 P1-08 — independent validation of the w455 project health route fixes (SW-462)",
+  "workstream": "V7.1 P1-08 — independent validation of w455 project health route F1-F4 fixes (SW-462/P1-08/R05)",
+  "task": "SW-462/P1-08/R05",
+  "timelineTask": "SW-462/P1-08/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w462-project-health-fixes-audit",
+  "branch": "swarm/v71-p108-project-health-route-fixes-validation",
+  "baseCommit": "cc7615339123f433d8948048e5ad1723ba60d344",
+  "validatedSourceCommit": "cc7615339123f433d8948048e5ad1723ba60d344",
+  "fixCommit": "00c08480beaf47c229504194ac46b35a3ed0d3a9",
+  "fixMergeCommit": "61eb5410324d4972aae2ed6bb42491283b36b3cd",
+  "worktree": ".worktrees/worker-462-project-health-fixes-audit",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "VALIDATED — F1–F4 FIXED · INDEPENDENT_FIXTURE_TESTED · NO_NEW_FINDINGS",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T05:44:25Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p108-project-health-route-fixes-validation.test.js",
+    "docs/implementation/workstreams/v71-p108-project-health-route-fixes-validation.md",
+    "reports/evidence/v71-p108-project-health-route-fixes-validation-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "docs/implementation/workstreams/v71-p108-project-health-route-fixes.md",
+    "docs/implementation/workstreams/v71-p108-project-health-route-audit.md",
+    "apps/local-runtime/test/v7-p108-project-health-route-fixes.test.js",
+    "apps/local-runtime/test/v7-p108-project-health-route-validation.test.js",
+    "apps/local-runtime/src/projectHealthRoute.js (650 lines, full)",
+    "apps/local-runtime/src/v7ProjectHealthWiring.js (82 lines)",
+    "apps/local-runtime/src/projectHealthAdapter.js (read-only referenced)",
+    "packages/shall-product/src/projectHealth.js (digestProjectHealth at 1670)",
+    "apps/local-runtime/test/v7-p108-project-health-route.test.js",
+    "apps/local-runtime/test/v7-p108-project-health-adapter.test.js",
+    "git diff 00c08480 (w455 route fix) and git log 61eb5410 / cc761533"
+  ],
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "fixture": "fresh mkdtemp under os.tmpdir() per test; health.sqlite built by real migrate() applying 67 SQL migrations; WAL then PRAGMA journal_mode=DELETE; foreign_keys ON; synthetic tenant/org/workspace/owner/account/membership/role and 2 projects in the same organization; temp dirs removed by t.after",
+    "fixtureIsIndependent": "new ids and new fixture/helper code; does not import or share helpers with the w455 or w447 tests",
+    "auth": "deep-frozen fake verified-session authContext objects in the central gate shape (kind:'session', principal, session); no live IdP, cookie/CSRF, server socket, network or owner data",
+    "authorizer": "real createProjectMembershipAuthorizer({db: new DatabaseSync(path,{readOnly:true})}); real SELECT-only project/user/account/membership/role reads on every call",
+    "reader": "real assessProjectHealthFromSqlite(path, projectId, {now}); tampered/other-project bundles are injected only via the reader dependency in negative cases",
+    "clock": "fake injected now() returning a Date / numeric value; counted by a wrapper; request-supplied clock fields are not used",
+    "orderingSpy": "dependency wrappers count authorize/now/read and record events; success events exactly ['authorize','now','read']; denials assert zero calls",
+    "readOnlyProof": "readdirSync + sha256 of every file in the temp dir before and after requests; only health.sqlite; read-only handle refuses UPDATE; directory snapshot unchanged",
+    "http": "direct handler calls (framework-free) with route-shaped request objects; no listening socket, origin or network",
+    "independentOfOwnerTests": true,
+    "fixturesSyntheticOnly": true
+  },
+  "observations": {
+    "fixture": {
+      "tempSqlite": true,
+      "migrationsApplied": 67,
+      "schemaMigrationsRows": 67,
+      "journalMode": "delete",
+      "foreignKeyCheckRows": 0,
+      "directoryFiles": [
+        "health.sqlite"
+      ],
+      "seeded": {
+        "tenants": 1,
+        "organizations": 1,
+        "workspaces": 1,
+        "users": 1,
+        "shall_accounts": 1,
+        "shall_account_memberships": 1,
+        "shall_account_membership_roles": 1,
+        "projects": 2
+      },
+      "projects": [
+        "p-health-w462-audit",
+        "p-other-w462-audit"
+      ],
+      "sameOrganizationForBothProjects": true,
+      "readOnlyHandleRefusesUpdate": true,
+      "directoryHashesUnchangedAfterReads": true
+    },
+    "preservedContract": {
+      "validGet": {
+        "status": 200,
+        "cacheControl": "no-store",
+        "readOnly": true,
+        "actor": {
+          "source": "verified_session",
+          "userId": "user-w462-audit",
+          "accountId": "acct-w462-audit"
+        },
+        "projectId": "p-health-w462-audit",
+        "reportProjectId": "p-health-w462-audit",
+        "provenanceProjectId": "p-health-w462-audit",
+        "evaluatedAt": "2026-12-23T11:30:00.000Z",
+        "digestMatchesRecomputed": true,
+        "calls": {
+          "authorize": 1,
+          "now": 1,
+          "read": 1
+        },
+        "events": [
+          "authorize",
+          "now",
+          "read"
+        ]
+      },
+      "auth": {
+        "missingAuth": {
+          "status": 401,
+          "code": "auth/not-signed-in",
+          "authorize": 0,
+          "now": 0,
+          "read": 0
+        },
+        "malformedAuthKind": {
+          "status": 401,
+          "code": "auth/invalid-context",
+          "authorize": 0,
+          "now": 0,
+          "read": 0
+        },
+        "missingAuthWithPost": {
+          "status": 401,
+          "code": "auth/not-signed-in"
+        },
+        "authenticatedPostWithInvalidId": {
+          "status": 405,
+          "code": "project_health_route/method_not_allowed",
+          "allow": "GET"
+        },
+        "methodBeforeId": true,
+        "callsUnchangedAfterRejections": true
+      },
+      "secondValidGetStatus": 200,
+      "directorySnapshotUnchangedAtEnd": true
+    },
+    "F1_digestRecompute": {
+      "validControlStatus": 200,
+      "validControlDigestMatchesRecomputed": true,
+      "mutations": [
+        {
+          "name": "status",
+          "digestStill64LowerHex": true,
+          "recomputedDigestDiffers": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result"
+        },
+        {
+          "name": "summary.reasonCount",
+          "digestStill64LowerHex": true,
+          "recomputedDigestDiffers": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result"
+        },
+        {
+          "name": "reasons[0].message",
+          "digestStill64LowerHex": true,
+          "recomputedDigestDiffers": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result"
+        },
+        {
+          "name": "dimensions.coverage.status",
+          "digestStill64LowerHex": true,
+          "recomputedDigestDiffers": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result"
+        },
+        {
+          "name": "policy.staleAfterHours",
+          "digestStill64LowerHex": true,
+          "recomputedDigestDiffers": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result"
+        },
+        {
+          "name": "digest last character flip",
+          "digestStill64LowerHex": true,
+          "recomputedDigestDiffers": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result"
+        }
+      ],
+      "errorBodyKeys": [
+        "code",
+        "error"
+      ],
+      "errorBodyHasReport": false,
+      "errorBodyEchoesTamperSentinel": false,
+      "rehashedTamperedStatusAccepted": true,
+      "boundary": "digest binding verifies report bytes only; recomputed digest for tampered status is accepted 200 again (no semantic re-evaluation)"
+    },
+    "F2_projectBinding": {
+      "otherProjectRealBundle": {
+        "generatedBy": "assessProjectHealthFromSqlite",
+        "projectId": "p-other-w462-audit",
+        "reportProjectId": "p-other-w462-audit",
+        "provenanceProjectId": "p-other-w462-audit",
+        "digestMatchesRecomputed": true,
+        "directRequestToOtherPathStatus": 200,
+        "servedUnderProjectPathStatus": 500,
+        "code": "project_health_route/invalid_reader_result",
+        "bodyEchoesOtherProjectId": false,
+        "headersEchoOtherProjectId": false,
+        "bodyEchoesAuthorizedProjectId": false,
+        "calls": {
+          "authorize": 1,
+          "now": 1,
+          "read": 1
+        }
+      },
+      "idCases": [
+        {
+          "name": "missing report.project.id",
+          "digestRecomputedAndValid": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result",
+          "echoOtherProjectId": false
+        },
+        {
+          "name": "mismatched report.project.id",
+          "digestRecomputedAndValid": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result",
+          "echoOtherProjectId": false
+        },
+        {
+          "name": "missing provenance.projectId",
+          "reportDigestValid": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result",
+          "echoOtherProjectId": false
+        },
+        {
+          "name": "mismatched provenance.projectId",
+          "reportDigestValid": true,
+          "status": 500,
+          "code": "project_health_route/invalid_reader_result",
+          "echoOtherProjectId": false
+        }
+      ],
+      "ownBundlePositiveControlStatus": 200
+    },
+    "F3_clockRange": {
+      "numericClockValues": [
+        "8640000000000001",
+        "-8640000000000001",
+        "1e20",
+        "-1e20",
+        "Infinity",
+        "-Infinity",
+        "NaN",
+        "Number.MAX_VALUE"
+      ],
+      "allStatus": 500,
+      "allCode": "project_health_route/invalid_configuration",
+      "allCalls": {
+        "authorize": 1,
+        "now": 1,
+        "read": 0
+      },
+      "allEvents": [
+        "authorize",
+        "now"
+      ],
+      "allErrorBodiesFixed": true,
+      "rangeErrorTextEchoed": false,
+      "inRangeEpochMsControl": {
+        "status": 200,
+        "evaluatedAt": "2026-12-23T11:30:00.000Z",
+        "calls": {
+          "authorize": 1,
+          "now": 1,
+          "read": 1
+        },
+        "events": [
+          "authorize",
+          "now",
+          "read"
+        ]
+      },
+      "unauthenticatedWithInfinityClock": {
+        "status": 401,
+        "code": "auth/not-signed-in",
+        "calls": {
+          "authorize": 0,
+          "now": 0,
+          "read": 0
+        }
+      }
+    },
+    "F4_unsafePaths": {
+      "formsProbed": [
+        "/workspace/w462-private/leak",
+        "D:/data/w462-private/leak",
+        "D:\\data\\w462-private\\leak",
+        "~/private-folder/w462-private",
+        "~\\private-folder\\w462-private",
+        "file:/w462-private/leak",
+        "file://w462-private/leak",
+        "file:///w462-private/leak"
+      ],
+      "allWithValidRecomputedDigest": true,
+      "allStatus": 500,
+      "allCode": "project_health_route/unsafe_response",
+      "allEchoSentinel": false,
+      "allErrorBodiesFixed": true,
+      "nestedReasons0MessageProbe": {
+        "status": 500,
+        "code": "project_health_route/unsafe_response",
+        "echoSentinel": false
+      },
+      "persistedLabelRealReader": {
+        "projectName": "/workspace/w462-private/persisted-label",
+        "bundleEchoedLabel": true,
+        "status": 500,
+        "code": "project_health_route/unsafe_response",
+        "echoSentinel": false,
+        "calls": {
+          "authorize": 1,
+          "now": 1,
+          "read": 1
+        }
+      },
+      "benignControls": [
+        {
+          "label": "W462 Health Project",
+          "status": 200
+        },
+        {
+          "label": "https://example.invalid/w462-public-docs",
+          "status": 200
+        }
+      ]
+    },
+    "preFixSensitivity": {
+      "source": "git show 015fa8d4:apps/local-runtime/src/projectHealthRoute.js",
+      "how": "loaded the old blob from git in an os.tmpdir() module after rewriting its relative import specifiers to absolute file URLs; mocked deps; no repo file changed; not part of the committed 5-test file",
+      "results": {
+        "valid": {
+          "status": 200,
+          "digestOk": true
+        },
+        "tamperedStatus": {
+          "status": 200,
+          "returnedStatus": "healthy",
+          "digestOk": false
+        },
+        "otherProjectBundle": {
+          "status": 200,
+          "bodyProjectId": "p-health-w462-audit",
+          "reportProjectId": "p-other-w462-audit"
+        },
+        "outOfRangeClock": {
+          "status": 500,
+          "code": "project_health_route/internal_error",
+          "readCallsBefore": 3,
+          "readCallsAfter": 3
+        },
+        "workspacePath": {
+          "status": 200,
+          "projectName": "/workspace/w462-private/leak"
+        }
+      },
+      "note": "matches w447 F1-F4 findings; fixed route rejects each probe in the committed test"
+    }
+  },
+  "findings": [],
+  "findingStatus": [
+    {
+      "id": "F1",
+      "w455Status": "fixed",
+      "validation": "verified_fixed",
+      "evidence": "tampered status and nested report fields with old 64-hex digest -> 500 invalid_reader_result; rehashed tamper accepted 200 (documented boundary)"
+    },
+    {
+      "id": "F2",
+      "w455Status": "fixed",
+      "validation": "verified_fixed",
+      "evidence": "real other-project bundle and missing/mismatched report.project.id/provenance.projectId -> 500 invalid_reader_result; no echo; direct other path 200"
+    },
+    {
+      "id": "F3",
+      "w455Status": "fixed",
+      "validation": "verified_fixed",
+      "evidence": "out-of-range/infinite/NaN numeric clocks -> 500 invalid_configuration; authorize 1 / now 1 / reader 0; in-range 200"
+    },
+    {
+      "id": "F4",
+      "w455Status": "fixed",
+      "validation": "verified_fixed",
+      "evidence": "/workspace, D:/, D:\\, ~/, ~\\, file:/, file:// and file:/// all -> 500 unsafe_response; persisted real-reader label withheld; benign labels 200"
+    }
+  ],
+  "limits": [
+    "Validation only: no source, existing test, doc, manifest or lockfile edited; only the 3 new files in scopeFiles were added.",
+    "Handler-level only: real route handler/authorizer/reader with frozen fake session contexts; no live HTTP server, real IdP/cookie/CSRF/origin, audit/log row, rate limit or concurrency snapshot. app.js wiring via v7ProjectHealthWiring.js was read (import line 135, registration line 8432) but not exercised end-to-end.",
+    "Synthetic only: temp SQLite with real 67 migrations and synthetic rows under os.tmpdir(); no owner data, network, provider or real credential; temp dirs removed by t.after.",
+    "F1/F2/F4 are defense-in-depth reader-bundle or persisted-label tamper probes, not request-reachable exploits in normal wiring; F3 changes error classification only and still fails closed with reader 0.",
+    "F1 verifies digest binding, not semantic re-evaluation: a report whose content is tampered and whose digest is recomputed is accepted 200 (observed boundary).",
+    "F4 is a fixed pattern safety net, not exhaustive path parsing: the required forms plus file:/// were probed; other POSIX roots, UNC paths, relative paths and other encodings were not. Adapter/evaluator redaction remains the primary boundary.",
+    "Read-only proof is directory listing + sha256 hashes + read-only handle refusal, not a kernel syscall audit; no concurrent-writer or WAL snapshot consistency test (journal_mode DELETE, no sidecars).",
+    "Full-suite failures are in untouched files: 5 baseline/environmental failures plus one intermittent ECONNRESET that passed standalone; not fixed, skipped or suppressed.",
+    "Pre-fix sensitivity ran ad hoc against old blob 015fa8d4 with mocked deps; the committed test asserts fixed behaviour and structural sensitivity (tampered digest remains 64 lowercase hex) only.",
+    "Probes are limited to the listed values/forms and a fresh minimal fixture; no fuzzing of arbitrary report shapes or clock representation was performed."
+  ],
+  "verification": {
+    "focusedNewValidationTest": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p108-project-health-route-fixes-validation.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0,
+      "durationMs": 6397.498958
+    },
+    "relatedFocusedSuite": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p108-project-health-route-fixes-validation.test.js apps/local-runtime/test/v7-p108-project-health-route-fixes.test.js apps/local-runtime/test/v7-p108-project-health-route-validation.test.js apps/local-runtime/test/v7-p108-project-health-route.test.js apps/local-runtime/test/v7-p108-project-health-adapter.test.js apps/local-runtime/test/v7-p108-project-health-route-wired.test.js packages/shall-product/test/projectHealth.test.js",
+      "files": 7,
+      "tests": 92,
+      "pass": 92,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 54119.50475
+    },
+    "fullSuite": {
+      "command": "npm test (root: npm test --workspaces --if-present)",
+      "workspaces": 26,
+      "tests": 4433,
+      "pass": 4357,
+      "fail": 6,
+      "skipped": 70,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 1,
+      "durationSeconds": 549,
+      "localRuntime": {
+        "tests": 2324,
+        "pass": 2250,
+        "fail": 6,
+        "skipped": 68
+      },
+      "otherWorkspaces": {
+        "count": 25,
+        "failures": 0
+      },
+      "newValidationTestsInFullRun": {
+        "passed": 5,
+        "logLines": "4557-4561"
+      },
+      "failures": [
+        {
+          "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:390",
+          "failure": "branch-name guard expected 'main', actual 'swarm/v71-p108-project-health-route-fixes-validation'",
+          "standalone": "fails on swarm branch (expected; unrelated)"
+        },
+        {
+          "test": "apps/local-runtime/test/v10-r03-synthetic-portfolio-rehearsal.test.js:2797",
+          "failure": "committed evidence vs fresh rehearsal differs only in observation.cleanup.remainingSamePrefixEntries (stored 0, live 2 in this run)",
+          "standalone": "rerun still showed 2 failures (environmental/temp-prefix activity; unrelated)"
+        },
+        {
+          "test": "apps/local-runtime/test/v10-r03-synthetic-portfolio-rehearsal.test.js:2818",
+          "failure": "cleanup.remainingSamePrefixEntries actual 2 expected 0; /tmp/shall-v10-r03-sw352-* physical leftovers were 0 after the run",
+          "standalone": "same temp-prefix activity; unrelated"
+        },
+        {
+          "test": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js:1006",
+          "failure": "fingerprint bytes mismatch for packages/shall-execute/src/runWatchdog.js: 44741 recorded vs 45352 live",
+          "standalone": "pre-existing stale evidence at base"
+        },
+        {
+          "test": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js:689",
+          "failure": "fingerprint bytes mismatch for packages/shall-execute/src/runWatchdog.js: 44741 recorded vs 45352 live",
+          "standalone": "pre-existing stale evidence at base"
+        },
+        {
+          "test": "apps/local-runtime/test/v64-owner-migration.test.js:492",
+          "failure": "TypeError fetch failed (ECONNRESET)",
+          "standalone": "14/14 pass on standalone rerun"
+        }
+      ],
+      "sideEffect": "full run modified reports/evidence/v64-app-bundle-updater-2026-12-22.json; restored with git restore; not committed",
+      "note": "All 6 failures are in files untouched by this branch; none is a project-health test. All 5 new validation tests passed inside the full run."
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "result": "passed: 1891 tracked text files, 0 findings",
+      "trackedTextFiles": 1891,
+      "findings": 0,
+      "note": "run after staging the three new files"
+    },
+    "gitDiffCheck": {
+      "exitCode": 0,
+      "clean": true
+    },
+    "scopeCommit": {
+      "message": "test(v7.1-p108): SW-462 independent validation of project health route F1-F4 fixes",
+      "filesAdded": [
+        "apps/local-runtime/test/v7-p108-project-health-route-fixes-validation.test.js",
+        "docs/implementation/workstreams/v71-p108-project-health-route-fixes-validation.md",
+        "reports/evidence/v71-p108-project-health-route-fixes-validation-2026-12-23.json"
+      ],
+      "filesModified": [],
+      "sha": "reported in final worker message"
+    }
+  },
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/projectHealthRoute.js": "cc2c7ecf9233bd614fc2719216400d8a37c0b40ebae4907f32ce8967f5cfe1cf",
+    "apps/local-runtime/src/projectHealthAdapter.js": "a5f17cf990193c6a18127e1638562ba01a297142d7a1cc0bcc4b016657014ffe",
+    "apps/local-runtime/src/v7ProjectHealthWiring.js": "93b1c1c526361fbe75cd17761bdd61ebc59e641ed20a3bb3feb0f119dfe9c083",
+    "packages/shall-product/src/projectHealth.js": "82f21d9c854a6763be6467086b181bbf4c9396ea6cb15c66b1718822a338fed1",
+    "apps/local-runtime/src/app.js": "3218664f30cbf29e6b4666eba6f77ffec86ad9ed267cb031119d25886a982602",
+    "apps/local-runtime/test/v7-p108-project-health-route-fixes.test.js": "78b215096482f676d9b6077f4f1ab8c034b332bca136377aae897e73eb570527"
+  },
+  "scopeFilesSha256": {
+    "apps/local-runtime/test/v7-p108-project-health-route-fixes-validation.test.js": "8bd28118cdaebe33acdb8eaa2197d28f313a67ac8ccb90c78d31f4ba96e7cfca",
+    "docs/implementation/workstreams/v71-p108-project-health-route-fixes-validation.md": "9355fb3bd19d423492d28c08115d9a2f6f08efed7c39dab0d6a989bfcea3be44"
+  }
+}
