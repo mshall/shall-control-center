@@ -2,13 +2,13 @@
   "schema": "shall.v10.highFindingsRemediationLedger.v1",
   "taskId": "SW-397 / R07 / R08",
   "generatedAt": "2026-12-23",
-  "asOf": "2026-12-23T06:33:35+04:00",
-  "baseCommit": "06d181573e567105c9bb357153fc1527756cef0a",
-  "branch": "swarm/v10-high-findings-remediation-ledger",
+  "asOf": "2026-12-23T10:05:00+04:00",
+  "baseCommit": "20ae087a6b10ef4b3cbe23b787e5f1c824ea4f45",
+  "branch": "swarm/v7-high-findings-ledger-refresh",
   "ledgerDoc": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
-  "scopeNote": "Consolidated HIGH/MEDIUM (plus two explicitly named resolved low) findings from w350, w353, w356, w357, w359/w366, w362, w370, w371 (revalidated by w392), w373, w374, w376, w378, w382, w384, w386, w387 and w392. Status is an evidence claim only: FIXED_VERIFIED = merged fix at baseCommit + passing test evidence; PARTIAL = additive/unwired remediation only; OPEN = no merged fix. Low-only findings not named by SW-397 are out of scope.",
+  "scopeNote": "Consolidated HIGH/MEDIUM findings from w350, w353, w356, w357, w359/w366, w362, w370, w371 (revalidated by w392), w373, w374, w376, w378, w382, w384, w386, w387, w392, plus the post-snapshot independent validation findings w395, w396, w414, w417, w435, w436, w440, w447, w452 (two legacy named low rows kept: W359-F2, W370-F2). Refreshed at 20ae087a by SW-465; FIXED_VERIFIED = merged fix at baseCommit + merged test evidence (an independent re-audit is cited where one exists and its absence is stated). Low-only findings after the snapshot are listed in the Markdown doc, not counted in this matrix.",
   "statusDefinitions": {
-    "FIXED_VERIFIED": "A fix commit is an ancestor of baseCommit and merged test evidence exercises the fixed behavior (test/doc exists). Not production-verified unless the row says so.",
+    "FIXED_VERIFIED": "A fix commit is an ancestor of baseCommit and merged test evidence exercises the fixed behavior (test/doc exists and, where available, an independent re-audit is cited). Not production-verified unless the row says so.",
     "PARTIAL": "Only a partial/additive (often unwired) remediation exists; the original finding is not fully fixed or lacks runtime wiring/evidence.",
     "OPEN": "No merged fix at baseCommit; reproduced by the cited validation/audit evidence.",
     "STALE_EVIDENCE": "Cited evidence predates relevant changes and was not revalidated; no current claim.",
@@ -17,26 +17,26 @@
   "severityDefinitions": {
     "high": "Blocks a stated release/qualification/trust promise or loses data/control.",
     "medium": "Important contract/security/UX defect or gap with a narrower blast radius.",
-    "low": "Minor/observability; included only where SW-397 explicitly names the resolved low finding."
+    "low": "Minor/observability; included in the matrix only for the two legacy named resolved low rows. Post-snapshot low-only findings are listed in the doc, not counted."
   },
   "matrix": {
-    "total": 53,
+    "total": 69,
     "counts": {
       "high": {
-        "FIXED_VERIFIED": 11,
-        "PARTIAL": 6,
-        "OPEN": 7,
+        "FIXED_VERIFIED": 16,
+        "PARTIAL": 7,
+        "OPEN": 2,
         "STALE_EVIDENCE": 0,
         "UNQUALIFIED": 0,
-        "total": 24
+        "total": 25
       },
       "medium": {
-        "FIXED_VERIFIED": 6,
-        "PARTIAL": 3,
-        "OPEN": 18,
+        "FIXED_VERIFIED": 31,
+        "PARTIAL": 5,
+        "OPEN": 6,
         "STALE_EVIDENCE": 0,
         "UNQUALIFIED": 0,
-        "total": 27
+        "total": 42
       },
       "low": {
         "FIXED_VERIFIED": 2,
@@ -48,15 +48,15 @@
       }
     },
     "byStatus": {
-      "FIXED_VERIFIED": 19,
-      "PARTIAL": 9,
-      "OPEN": 25,
+      "FIXED_VERIFIED": 49,
+      "PARTIAL": 12,
+      "OPEN": 8,
       "STALE_EVIDENCE": 0,
       "UNQUALIFIED": 0
     },
     "bySeverity": {
-      "high": 24,
-      "medium": 27,
+      "high": 25,
+      "medium": 42,
       "low": 2
     },
     "bySource": {
@@ -76,7 +76,16 @@
       "w386": 1,
       "w387": 5,
       "w392": 1,
-      "w371": 3
+      "w371": 3,
+      "w395": 1,
+      "w396": 3,
+      "w414": 1,
+      "w417": 1,
+      "w435": 1,
+      "w436": 1,
+      "w440": 4,
+      "w447": 3,
+      "w452": 1
     }
   },
   "rows": [
@@ -113,7 +122,7 @@
         "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js",
         "commit:9d7c02d5db932610cf0e844acb472fbbfb4130b4"
       ],
-      "remainingLimitation": "Only the additive isolatedRestoreService (w358) + restoreEvidenceAdapter (w372) address a new path, and both are NOT runtime-wired. On 06d1815 restoreDrill still reports blocked with 3 blockers; the V7 runtime route is unchanged. No R02 qualification."
+      "remainingLimitation": "Only the additive isolatedRestoreService (w358) + restoreEvidenceAdapter (w372) address a new path, and both are NOT runtime-wired. At 20ae087a restoreDrill reports blocked with exactly 2 account_manifest_missing blockers (runtime_manifest_missing resolved by w398); the V7 runtime route is unchanged. No R02 qualification."
     },
     {
       "aliases": [],
@@ -222,26 +231,40 @@
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
-      "verificationDocs": [],
-      "verificationTests": [],
+      "fixWorkstream": "w398",
+      "fixCommits": [
+        "a5fb23f4021f4c6db23b8e3eef5adb1a95c4f055"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-r02-runtime-manifest-proof.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v10-r02-runtime-manifest-proof.md",
+        "docs/implementation/workstreams/v10-r02-runtime-manifest-validation.md",
+        "docs/implementation/workstreams/v10-r02-authoritative-restore-verifier.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v10-r02-runtime-manifest-proof.test.js",
+        "apps/local-runtime/test/v10-r02-runtime-manifest-validation.test.js"
+      ],
       "relatedCommits": [],
       "relatedDocs": [],
       "relatedTests": [],
       "id": "V10-R02-F05",
       "severity": "medium",
       "sourceWorkstream": "w350",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Runtime collections are not captured/sealed (manifest.runtimeCounts all zeros; runtime checks vacuous).",
       "evidence": [
         "docs/implementation/workstreams/v10-r02-backup-restore-runtime.md",
         "reports/evidence/v10-r02-backup-restore-runtime-2026-12-23.json",
         "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js",
-        "commit:9d7c02d5db932610cf0e844acb472fbbfb4130b4"
+        "commit:9d7c02d5db932610cf0e844acb472fbbfb4130b4",
+        "commit:a5fb23f4021f4c6db23b8e3eef5adb1a95c4f055",
+        "commit:cbab13ff9917a17cc0e94496094a663701f9bb22"
       ],
-      "remainingLimitation": "Not addressed by w358/w372 (stay as recorded at 06d1815): runtime_manifest_missing x1; no sealed runtime manifest."
+      "remainingLimitation": "Resolved only in the additive isolated-restore path (still NOT runtime-wired; W350-R02-RESIDUAL stays OPEN). Real restoreDrill stays blocked with exactly 2 account_manifest_missing blockers; not R02/C4 qualification.",
+      "verificationNote": "w414 independently validated a sealed restored-runtime manifest bound to the actual restored target (schema, tables, profile files, runtime collections) and the 2-account-blocker verdict; w420 later hardened the adapter verifier (W414-F1..F3)."
     },
     {
       "aliases": [],
@@ -416,7 +439,7 @@
         "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js",
         "commit:9d7c02d5db932610cf0e844acb472fbbfb4130b4"
       ],
-      "remainingLimitation": "Preview/space/security gates exist only in the additive unwired service; the legacy path is unchanged; runtime sealing remains missing (F05)."
+      "remainingLimitation": "Preview/space/security gates exist only in the additive unwired service; the legacy path is unchanged; the w398 sealed runtime manifest now closes the original runtime-sealing gap (F05 fixed-verified) but is still not wired."
     },
     {
       "aliases": [],
@@ -442,7 +465,7 @@
       "severity": "high",
       "sourceWorkstream": "w350",
       "status": "OPEN",
-      "title": "R02/C4 residual: full-DB restore is not runtime-wired; account-consent/revocation and sealed runtime proof are missing; restoreDrill remains blocked (3 blockers).",
+      "title": "R02/C4 residual: full-DB restore is not runtime-wired; account-consent/revocation proof is missing; restoreDrill remains blocked (2 blockers).",
       "evidence": [
         "docs/implementation/workstreams/v10-r02-backup-restore-runtime.md",
         "reports/evidence/v10-r02-backup-restore-runtime-2026-12-23.json",
@@ -451,9 +474,13 @@
         "docs/implementation/workstreams/v10-r02-restore-evidence-contract.md",
         "apps/local-runtime/test/v10-r02-restore-evidence-contract.test.js",
         "docs/implementation/workstreams/v10-r02-isolated-restore.md",
-        "apps/local-runtime/test/v10-r02-isolated-restore.test.js"
+        "apps/local-runtime/test/v10-r02-isolated-restore.test.js",
+        "docs/implementation/workstreams/v10-r02-runtime-manifest-proof.md",
+        "apps/local-runtime/test/v10-r02-runtime-manifest-proof.test.js",
+        "docs/implementation/workstreams/v10-r02-authoritative-restore-verifier.md",
+        "docs/implementation/workstreams/v10-r02-account-manifest-proof.md"
       ],
-      "remainingLimitation": "No HTTP route, UI or app.js wiring for isolatedRestoreService/restoreEvidenceAdapter at 06d1815. W372 real-receipt verdict = blocked: account_manifest_missing x2 + runtime_manifest_missing x1. R02/C4 is NOT qualified."
+      "remainingLimitation": "No HTTP route, UI or app.js wiring for isolatedRestoreService/restoreEvidenceAdapter at 20ae087a. The sealed runtime manifest (w398) resolved runtime_manifest_missing; the real restoreDrill verdict is blocked with exactly 2 blockers: account_manifest_missing x2 (w411 confirms the product has no consent/revocation epoch model). R02/C4 is NOT qualified."
     },
     {
       "aliases": [],
@@ -757,7 +784,7 @@
         "apps/local-runtime/test/v10-r05-synthetic-runtime-journey.test.js",
         "commit:21c9cfc2011cf400ba3f7dc0e5c848f7dd52917d"
       ],
-      "remainingLimitation": "Still unwired at 06d1815: app.js import scan has 0 references to evidenceGate, verificationDossier, faultLab, permissionRehearsal, ownerReadinessReport and lifecycleEvidenceAdapter. QA-01/R04/R05/R07 and release status stay Deferred/LIMITED. No fix merged."
+      "remainingLimitation": "Still unwired at 20ae087a: app.js import scan has 0 references to evidenceGate, verificationDossier, permissionRehearsal, ownerReadinessReport and lifecycleEvidenceAdapter (faultLab still pure/unwired too). QA-01/R04/R05/R07 and release status stay Deferred/LIMITED; R05 strict report is still fail. No fix merged."
     },
     {
       "aliases": [],
@@ -1064,7 +1091,7 @@
         "commit:1d851694b241b9509fdb288bf3b64d41f2d3cf39",
         "docs/implementation/workstreams/v10-r04-scenario-evidence-traceability.md"
       ],
-      "remainingLimitation": "Still open/observation at 06d1815 (w390 GAP-12 records W374-F2 still open). No fix merged."
+      "remainingLimitation": "Still open at 20ae087a (w390 GAP-12 recorded it; no fix commit since). No source change."
     },
     {
       "aliases": [],
@@ -1093,18 +1120,26 @@
         "commit:1d851694b241b9509fdb288bf3b64d41f2d3cf39",
         "docs/implementation/workstreams/v10-r04-scenario-evidence-traceability.md"
       ],
-      "remainingLimitation": "Still open at 06d1815 (w390 GAP-12 records W374-O1 still open). No fix merged."
+      "remainingLimitation": "Still open at 20ae087a (w390 GAP-12 recorded it; no fix commit since). No source change."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w401",
+      "fixCommits": [
+        "eb4da5311aa87974b6fd7f7b13cb8580c65c01a8"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p007-readiness-fixes.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v7-p007-readiness-independent.md"
+        "docs/implementation/workstreams/v7-p007-readiness-independent.md",
+        "docs/implementation/workstreams/v7-p007-readiness-fixes.md",
+        "docs/implementation/workstreams/v7-p007-readiness-fixes-independent.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v7-p007-readiness-independent.test.js"
+        "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+        "apps/local-runtime/test/v7-p007-readiness-fixes.test.js",
+        "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js"
       ],
       "relatedCommits": [
         "d50b50fd98b43bf6a872c7ff5629abbb3edbec22"
@@ -1118,7 +1153,7 @@
       "id": "W373-F1",
       "severity": "high",
       "sourceWorkstream": "w373",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Real host facts are sampled once at app boot and mislabelled fresh (observedAt=now, ageMs=0, stale:false); hardware admission uses the frozen object.",
       "evidence": [
         "docs/implementation/workstreams/v7-p007-readiness-independent.md",
@@ -1126,20 +1161,31 @@
         "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
         "commit:43d2b30fd7bee7a80a1b33b8bf266956665e3288",
         "docs/implementation/workstreams/v7-p007-live-host-facts-cache.md",
-        "apps/local-runtime/test/v7-p007-live-host-facts-cache.test.js"
+        "apps/local-runtime/test/v7-p007-live-host-facts-cache.test.js",
+        "commit:eb4da5311aa87974b6fd7f7b13cb8580c65c01a8",
+        "commit:fdfd2ff187f9a4f9a9cd6598d03cd4cfb9098d6b"
       ],
-      "remainingLimitation": "w391 added a pure TTL liveHostFactsCache (18/18 tests) but it is NOT wired into app.js/readiness; 06d1815 still samples host facts at boot. Open; no fix merged."
+      "remainingLimitation": "Fixed by w401 and independently revalidated by w410 (live-OS statfs boundary + injected clock); no production/live scheduler verification and no real qualification day. Readiness history is persisted (w409) but w423 recorded a low delete-replay gap.",
+      "verificationNote": "w410 independently revalidated the real TTL host-facts path on real createApp routes: ageMs/observedAt real, exact TTL boundary, fail-closed on statfs error, recovery. w409/w423/w430 separately validated persisted monotonic readiness history."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w401",
+      "fixCommits": [
+        "eb4da5311aa87974b6fd7f7b13cb8580c65c01a8"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p007-readiness-fixes.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v7-p007-readiness-independent.md"
+        "docs/implementation/workstreams/v7-p007-readiness-independent.md",
+        "docs/implementation/workstreams/v7-p007-readiness-fixes.md",
+        "docs/implementation/workstreams/v7-p007-readiness-fixes-independent.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v7-p007-readiness-independent.test.js"
+        "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+        "apps/local-runtime/test/v7-p007-readiness-fixes.test.js",
+        "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1147,26 +1193,37 @@
       "id": "W373-F2",
       "severity": "medium",
       "sourceWorkstream": "w373",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Budget readiness is flag-only: budget enforcement Enabled with zero configured limits still yields unattendedAllowed:true.",
       "evidence": [
         "docs/implementation/workstreams/v7-p007-readiness-independent.md",
         "reports/evidence/v7-p007-readiness-independent-2026-12-23.json",
         "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
-        "commit:43d2b30fd7bee7a80a1b33b8bf266956665e3288"
+        "commit:43d2b30fd7bee7a80a1b33b8bf266956665e3288",
+        "commit:eb4da5311aa87974b6fd7f7b13cb8580c65c01a8",
+        "commit:fdfd2ff187f9a4f9a9cd6598d03cd4cfb9098d6b"
       ],
-      "remainingLimitation": "No fix merged at 06d1815; readiness evidence still ignores the real configured owner limit."
+      "remainingLimitation": "Fixed by w401 and independently revalidated by w410. Fixture + real temp SQLite routes; no production verification.",
+      "verificationNote": "w410 independent revalidation: budget gate ON with zero limits is Disabled budget_limit_missing; adding a real limit (legacy and unified) updates evidence to Enabled."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w401",
+      "fixCommits": [
+        "eb4da5311aa87974b6fd7f7b13cb8580c65c01a8"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p007-readiness-fixes.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v7-p007-readiness-independent.md"
+        "docs/implementation/workstreams/v7-p007-readiness-independent.md",
+        "docs/implementation/workstreams/v7-p007-readiness-fixes.md",
+        "docs/implementation/workstreams/v7-p007-readiness-fixes-independent.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v7-p007-readiness-independent.test.js"
+        "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+        "apps/local-runtime/test/v7-p007-readiness-fixes.test.js",
+        "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1174,26 +1231,35 @@
       "id": "W373-F3",
       "severity": "medium",
       "sourceWorkstream": "w373",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Egress enforcement is optional by default and no runtime/createApp/owner policy override exists to require it.",
       "evidence": [
         "docs/implementation/workstreams/v7-p007-readiness-independent.md",
         "reports/evidence/v7-p007-readiness-independent-2026-12-23.json",
         "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
-        "commit:43d2b30fd7bee7a80a1b33b8bf266956665e3288"
+        "commit:43d2b30fd7bee7a80a1b33b8bf266956665e3288",
+        "commit:eb4da5311aa87974b6fd7f7b13cb8580c65c01a8",
+        "commit:fdfd2ff187f9a4f9a9cd6598d03cd4cfb9098d6b"
       ],
-      "remainingLimitation": "No fix merged at 06d1815; unattendedAllowed=true remains reachable with egress enforcement Disabled."
+      "remainingLimitation": "Fixed by w401 and independently revalidated by w410. Fixture + real temp SQLite routes; no production verification.",
+      "verificationNote": "w410 independent revalidation: egress is required for unattended; egress Disabled -> unattendedAllowed false (required_controls_disabled); owner-persisted egress -> Enabled."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w381",
+      "fixCommits": [
+        "bdfcb8b50076bc756948b6cefe3e582a6cb7f290"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p012-qualification-fixes.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v7-p012-qualification-runtime-independent.md"
+        "docs/implementation/workstreams/v7-p012-qualification-runtime-independent.md",
+        "docs/implementation/workstreams/v7-p012-qualification-fixes.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v7-p012-qualification-runtime-independent.test.js"
+        "apps/local-runtime/test/v7-p012-qualification-runtime-independent.test.js",
+        "apps/local-runtime/test/v7-p012-qualification-fixes.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1201,28 +1267,44 @@
       "id": "W376-F1",
       "severity": "high",
       "sourceWorkstream": "w376",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Unattended readiness is enforced only at start, never re-evaluated mid-run (an 8h run keeps accruing active time and completes after unattendedAllowed becomes false).",
       "evidence": [
         "docs/implementation/workstreams/v7-p012-qualification-runtime-independent.md",
         "reports/evidence/v7-p012-qualification-runtime-2026-12-23.json",
         "apps/local-runtime/test/v7-p012-qualification-runtime-independent.test.js",
-        "commit:1367430b3bbe36656a70b7bc2dd9b41d77fae995"
+        "commit:1367430b3bbe36656a70b7bc2dd9b41d77fae995",
+        "commit:bdfcb8b50076bc756948b6cefe3e582a6cb7f290"
       ],
-      "remainingLimitation": "Still open at 06d1815; no fix merged. Fixture-tested reproduction (backup stale mid-run)."
+      "remainingLimitation": "Fixture arithmetic on an injected clock only: 0 real qualification days exist. No separate independent post-fix re-audit; the validator's own defect probe was flipped. F2/F3 lows were fixed in the same commit.",
+      "verificationNote": "The w376 defect assertions in v7-p012-qualification-runtime-independent.test.js were flipped to the fixed behaviour by w381 and pass (fresh readiness re-evaluated at every time-advancing mutation; interruption on invalid readiness; resume needs fresh readiness)."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w428+w439",
+      "fixCommits": [
+        "01607a046872dddbdc18f17a3302427a675b42c3",
+        "56e8206de225a53c63dc9cfbbcd59b81616771e3"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p010-release-provenance-route.md",
+        "docs/implementation/workstreams/v7-p010-release-provenance-ui.md",
+        "docs/implementation/workstreams/v7-p010-release-route-failclosed.md"
+      ],
       "verificationDocs": [
         "docs/implementation/workstreams/v7-p010-release-provenance-runtime.md",
-        "docs/implementation/workstreams/v7-p010-release-provenance-adapter.md"
+        "docs/implementation/workstreams/v7-p010-release-provenance-adapter.md",
+        "docs/implementation/workstreams/v7-p010-release-route-independent.md",
+        "docs/implementation/workstreams/v7-p010-release-route-failclosed-independent.md",
+        "docs/implementation/workstreams/v7-p010-release-provenance-ui-validation.md"
       ],
       "verificationTests": [
         "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
-        "apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js"
+        "apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js",
+        "apps/local-runtime/test/v7-p010-release-route-independent.test.js",
+        "apps/local-runtime/test/v7-p010-release-route-failclosed.test.js",
+        "apps/local-runtime/test/v7-p010-release-route-failclosed-independent.test.js",
+        "apps/local-runtime/test/v10-p010-release-provenance-ui-validation.test.js"
       ],
       "relatedCommits": [
         "21910e6afa6458f7668058891cd49a5547314162"
@@ -1236,7 +1318,7 @@
       "id": "W378-G1",
       "severity": "high",
       "sourceWorkstream": "w378",
-      "status": "OPEN",
+      "status": "PARTIAL",
       "title": "Release provenance is not wired to the runtime: no owner route/UI, no installed/running/tested facts exposed.",
       "evidence": [
         "docs/implementation/workstreams/v7-p010-release-provenance-runtime.md",
@@ -1245,9 +1327,16 @@
         "commit:a5bafd41f58bf76c89468db26ad67a819a97fd97",
         "docs/implementation/workstreams/v7-p010-release-provenance-adapter.md",
         "apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js",
-        "commit:21910e6afa6458f7668058891cd49a5547314162"
+        "commit:21910e6afa6458f7668058891cd49a5547314162",
+        "commit:01607a046872dddbdc18f17a3302427a675b42c3",
+        "commit:56e8206de225a53c63dc9cfbbcd59b81616771e3",
+        "commit:4b6e8cbf2c532cc933221363f85d3f53857b1465",
+        "commit:489984751495d3a3b436f7556d5ca4bb1b3b3e43",
+        "commit:9652f521a7fb81a6d789c687f5a0c00b708af3ca",
+        "commit:fe3df28a9cffdc102419c710bfd6437064239b98"
       ],
-      "remainingLimitation": "w386 added a read-only releaseProvenanceAdapter (17/17 tests) but it is NOT imported by app.js and exposes no route/UI; G1 remains open at 06d1815. Also needs real installed identity, artifact/manifest hashes, signing/notarization and a real test receipt."
+      "remainingLimitation": "PARTIAL: route + UI are wired at 20ae087a and stay honest (source checkout Unknown, verified:false), but G1 is NOT fully closed: no installed/running/build/commit/channel/artifact/signing/test-receipt facts are observed (source checkout). W454-F1 (low, nested report forgery accepted) is open. G2/G3/G4 remain OPEN.",
+      "verificationNote": "w428 wired the owner-only GET /api/v1/v7/release/provenance; w439 added the Settings -> V7 Controls About UI; w435 independent audit found SW-435-F1/F2 (fixed by w443, independently revalidated by w449); w454 independent Chromium validation passed with 1 open LOW W454-F1."
     },
     {
       "aliases": [],
@@ -1275,7 +1364,7 @@
         "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
         "commit:a5bafd41f58bf76c89468db26ad67a819a97fd97"
       ],
-      "remainingLimitation": "Still open at 06d1815; w386 adapter is not an update gate; content updater unchanged (signed_app_bundle_updater required only). No fix merged."
+      "remainingLimitation": "Still open at 20ae087a: the w386 adapter is not an update gate; content updater unchanged (signed_app_bundle_updater required only); the w428/w439 provenance route/UI is read-only and does not gate updates. No signature/notarization/provenance gate merged."
     },
     {
       "aliases": [],
@@ -1302,7 +1391,7 @@
         "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
         "commit:a5bafd41f58bf76c89468db26ad67a819a97fd97"
       ],
-      "remainingLimitation": "Still open at 06d1815; w386 adapter carries signing claims as metadata/attestation only (no team identity, no codesign/notarytool). No fix merged."
+      "remainingLimitation": "Still open at 20ae087a: the w386 adapter carries signing claims as metadata/attestation only (no team identity, no codesign/notarytool). No fix merged."
     },
     {
       "aliases": [],
@@ -1330,18 +1419,24 @@
         "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
         "commit:a5bafd41f58bf76c89468db26ad67a819a97fd97"
       ],
-      "remainingLimitation": "Still open at 06d1815; w386 collects more fields but is unwired and beta is still outside the pure evaluator channel plan. No fix merged."
+      "remainingLimitation": "Still open at 20ae087a: the w428 route/w439 UI expose honest Unknown source-checkout facts; no runtime build/commit/channel/artifact observation exists yet and beta is still channel_unsupported in the pure evaluator. No fix merged."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w399",
+      "fixCommits": [
+        "8982727e1e3c690af89ee2b1294abcfae1617939"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p106-plugin-oauth-error-redaction.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md"
+        "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md",
+        "docs/implementation/workstreams/v7-p106-plugin-oauth-error-redaction.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js"
+        "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+        "apps/local-runtime/test/v7-p106-plugin-oauth-error-redaction.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1349,26 +1444,40 @@
       "id": "SW-382-F1",
       "severity": "medium",
       "sourceWorkstream": "w382",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "A token-shaped OAuth callback error is echoed in the API error and persisted verbatim in the connection audit.",
       "evidence": [
         "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md",
         "reports/evidence/v7-p106-plugin-health-runtime-2026-12-23.json",
         "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
-        "commit:6336eadb011bed7613426f524bb4d3580eb7bd90"
+        "commit:6336eadb011bed7613426f524bb4d3580eb7bd90",
+        "commit:8982727e1e3c690af89ee2b1294abcfae1617939"
       ],
-      "remainingLimitation": "Still open at 06d1815; no fix merged. Credential-shaped providerError retains in response and plugin-connections.json audit."
+      "remainingLimitation": "Merged fix + regression tests, but no separate independent post-fix re-audit of the OAuth callback path was located. The plugin-health owner route handler (w432) remains unwired.",
+      "verificationNote": "w382's own defect probe in v7-p106-plugin-health-runtime.test.js was flipped to fixed; sanitizer tests cover the API response, audit ring, plugin-connections.json, SQLite, dataDir and restart hydration of a legacy raw value."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w408+w412+w424",
+      "fixCommits": [
+        "0fa51b7aee5d4258b8dbc4167a11e931cf002739",
+        "e9053b72514ce7e7aea7e22e73a439437bfb6923"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p106-plugin-connection-state.md",
+        "docs/implementation/workstreams/v7-p106-plugin-health-state-alignment.md",
+        "docs/implementation/workstreams/v7-p106-plugin-health-ui-canonical.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md"
+        "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md",
+        "docs/implementation/workstreams/v7-p106-plugin-health-ui-canonical.md",
+        "docs/implementation/workstreams/v10-p106-plugin-health-canonical-browser.md",
+        "docs/implementation/workstreams/v7-p106-plugin-health-adapter-validation.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js"
+        "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+        "apps/local-runtime/test/v10-p106-plugin-health-ui-canonical.test.js",
+        "apps/local-runtime/test/v10-p106-plugin-health-canonical-browser.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1376,27 +1485,37 @@
       "id": "SW-382-F2",
       "severity": "medium",
       "sourceWorkstream": "w382",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Client Health Center ignores credentialExpiresAt and revoked markers that the canonical evaluator maps to Authentication Expired.",
       "evidence": [
         "docs/implementation/workstreams/v7-p106-plugin-health-runtime.md",
         "reports/evidence/v7-p106-plugin-health-runtime-2026-12-23.json",
         "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
-        "commit:6336eadb011bed7613426f524bb4d3580eb7bd90"
+        "commit:6336eadb011bed7613426f524bb4d3580eb7bd90",
+        "commit:90269d900ccc8b3e88d99c2c15dc65247c75131f",
+        "commit:a5aeae052fa8798acf2778f5432276b253d02a1b"
       ],
-      "remainingLimitation": "Still open at 06d1815; dual derivation remains (canonical evaluatePluginHealth not wired; no aggregate health API). No fix merged."
+      "remainingLimitation": "Client uses a marked mirror of derivePluginConnectionState (differential parity test) because no app.js route serves the module; the w432 plugin-health owner route handler is still unwired, so no aggregate HTTP health API exists. Fixture-only, no live vendor verification.",
+      "verificationNote": "w437 independent real-Chromium audit: expired/revoked/reauthentication-required/missing-expiry connections show Authentication Expired or Unknown, never Verified, with canonical state/reason attributes; the dated 5/40 live-verified snapshot stays separate."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w388",
+      "fixCommits": [
+        "ebe27d19b151ad40eb80465027908fdd2bed32f9"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-stop-control-ui-help.md"
+      ],
       "verificationDocs": [
         "docs/implementation/workstreams/v10-stop-control-ui-a11y.md",
-        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md"
+        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md",
+        "docs/implementation/workstreams/v10-stop-control-ui-help.md",
+        "docs/implementation/workstreams/v10-h05-stop-and-ui-a11y-refresh.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js"
+        "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js",
+        "apps/local-runtime/test/v10-stop-control-help-hooks.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1404,28 +1523,38 @@
       "id": "W384-F1",
       "severity": "high",
       "sourceWorkstream": "w384",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "A refused resume confirmation leaves the step-up dialog open while the role=alert error sits behind the inert, aria-hidden background.",
       "evidence": [
         "docs/implementation/workstreams/v10-stop-control-ui-a11y.md",
         "reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json",
         "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js",
         "commit:ba8061c69dee875f94af0198f40a1ebb0542d938",
-        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md"
+        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md",
+        "commit:ebe27d19b151ad40eb80465027908fdd2bed32f9",
+        "commit:74093d35067e01b6ba721e897d35f8a6f7fb65ad"
       ],
-      "remainingLimitation": "OPEN at 06d1815. w388 fix is pending and NOT merged (no w388 commit exists on this base). w392 records all 10 w384 findings still open; no source fix merged."
+      "remainingLimitation": "w405 independent real-Chromium refresh: 140/140 checks, dialog stays open with the 409 refusal inside #v3-modal-box as a focused role=alert (not inert/aria-hidden), 0 background action errors. Automated Chromium DOM evidence only (no screen-reader/WCAG certification); the 44px advisory low remains. No production verification.",
+      "verificationNote": "w405 independent real-Chromium refresh (140/140 checks): dialog stays open with the 409 refusal inside #v3-modal-box as a focused role=alert, not inert/aria-hidden; 0 background action errors."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w388",
+      "fixCommits": [
+        "ebe27d19b151ad40eb80465027908fdd2bed32f9"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-stop-control-ui-help.md"
+      ],
       "verificationDocs": [
         "docs/implementation/workstreams/v10-stop-control-ui-a11y.md",
-        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md"
+        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md",
+        "docs/implementation/workstreams/v10-stop-control-ui-help.md",
+        "docs/implementation/workstreams/v10-h05-stop-and-ui-a11y-refresh.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js"
+        "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js",
+        "apps/local-runtime/test/v10-stop-control-help-hooks.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1433,28 +1562,38 @@
       "id": "W384-F2",
       "severity": "medium",
       "sourceWorkstream": "w384",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Repaints that disable or remove the active control drop keyboard focus to <body>.",
       "evidence": [
         "docs/implementation/workstreams/v10-stop-control-ui-a11y.md",
         "reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json",
         "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js",
         "commit:ba8061c69dee875f94af0198f40a1ebb0542d938",
-        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md"
+        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md",
+        "commit:ebe27d19b151ad40eb80465027908fdd2bed32f9",
+        "commit:74093d35067e01b6ba721e897d35f8a6f7fb65ad"
       ],
-      "remainingLimitation": "Still open at 06d1815; no fix merged (w392 confirms all w384 findings open)."
+      "remainingLimitation": "w405 independent Chromium refresh: focus restored to #v7stop-refresh-btn, #v7stop-request-btn, or the action notice target; never <body>. Automated Chromium DOM evidence only; 44px advisory low remains. No production verification.",
+      "verificationNote": "w405 independent Chromium refresh: focus restored to #v7stop-refresh-btn, #v7stop-request-btn, or the action notice target; never <body>."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w388",
+      "fixCommits": [
+        "ebe27d19b151ad40eb80465027908fdd2bed32f9"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-stop-control-ui-help.md"
+      ],
       "verificationDocs": [
         "docs/implementation/workstreams/v10-stop-control-ui-a11y.md",
-        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md"
+        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md",
+        "docs/implementation/workstreams/v10-stop-control-ui-help.md",
+        "docs/implementation/workstreams/v10-h05-stop-and-ui-a11y-refresh.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js"
+        "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js",
+        "apps/local-runtime/test/v10-stop-control-help-hooks.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1462,27 +1601,38 @@
       "id": "W384-F3",
       "severity": "medium",
       "sourceWorkstream": "w384",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Non-modal 400/409 errors are role=alert but off-screen and focus is lost; 503 alert is in view but focus is still lost.",
       "evidence": [
         "docs/implementation/workstreams/v10-stop-control-ui-a11y.md",
         "reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json",
         "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js",
         "commit:ba8061c69dee875f94af0198f40a1ebb0542d938",
-        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md"
+        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md",
+        "commit:ebe27d19b151ad40eb80465027908fdd2bed32f9",
+        "commit:74093d35067e01b6ba721e897d35f8a6f7fb65ad"
       ],
-      "remainingLimitation": "Still open at 06d1815; no fix merged (w392 confirms all w384 findings open)."
+      "remainingLimitation": "w405 independent Chromium refresh: real 400/409/503 alerts are role=alert, focused, in-viewport, inside Stop Control; active element is never <body>. Automated Chromium DOM evidence only. No production verification.",
+      "verificationNote": "w405 independent Chromium refresh: real 400/409/503 alerts are role=alert, focused, in-viewport, inside Stop Control; active element is never <body>."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w389",
+      "fixCommits": [
+        "e3e85d2ba0e20a13a270bcf7f40aeb57e9ba07f9"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-r01-package-version-alignment.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v7-p010-release-provenance-adapter.md"
+        "docs/implementation/workstreams/v7-p010-release-provenance-adapter.md",
+        "docs/implementation/workstreams/v10-r01-package-version-alignment.md",
+        "docs/implementation/workstreams/v10-r01-packaged-release-adapter-validation.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js"
+        "apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js",
+        "apps/local-runtime/test/v10-r01-package-version-alignment.test.js",
+        "apps/local-runtime/test/v10-r01-packaged-release-adapter-validation.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1490,25 +1640,36 @@
       "id": "W386-V1",
       "severity": "medium",
       "sourceWorkstream": "w386",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "Packaged installed version defaults to 3.1.0 while the running runtime/package.json/CLI semver is 0.1.0, producing installed_running_mismatch / version_disagreement (honest detection, not a fix).",
       "evidence": [
         "docs/implementation/workstreams/v7-p010-release-provenance-adapter.md",
         "apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js",
-        "commit:21910e6afa6458f7668058891cd49a5547314162"
+        "commit:21910e6afa6458f7668058891cd49a5547314162",
+        "commit:e3e85d2ba0e20a13a270bcf7f40aeb57e9ba07f9",
+        "commit:998faff227894484be6ea6d1d8ef5284cc797554"
       ],
-      "remainingLimitation": "Open packaging fact at 06d1815: packaging must pass --version matching the runtime semver or rewrite all version sources. The read-only adapter is not wired and this is not a release defect claim beyond the observed code."
+      "remainingLimitation": "Version alignment fixed and verified only on a disposable Development package; overall release provenance stays Unknown (signing ad-hoc). Real release signing/notarization and W378-G2/G3/G4 remain open.",
+      "verificationNote": "w415 independent temp-package validation: all present version facts 0.1.0, zero contradictions; overall status still Unknown (never Verified), signing Limited/signing_ad_hoc."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w406",
+      "fixCommits": [
+        "9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-p101-token-integration.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v10-p101-design-token-conformance.md"
+        "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
+        "docs/implementation/workstreams/v10-p101-token-integration.md",
+        "docs/implementation/workstreams/v10-p101-token-integration-independent-audit.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js"
+        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration-independent-audit.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1516,26 +1677,37 @@
       "id": "W387-F1",
       "severity": "high",
       "sourceWorkstream": "w387",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "evidence": [
         "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
         "reports/evidence/v10-p101-design-token-conformance-2026-12-23.json",
         "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
-        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301"
+        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301",
+        "commit:9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843",
+        "commit:abd0af569069bc6d5346897bd21dda798c4e20e6"
       ],
       "title": "Frozen token core is not wired to runtime CSS/client (0/68 runtime src files mention it; only 21 CSS custom properties).",
-      "remainingLimitation": "Still open at 06d1815; no fix merged. P1-01 audit is PARTIAL: runtime CSS does not consume DESIGN_TOKENS as the single source."
+      "remainingLimitation": "Wired via the generated DESIGN_TOKENS bridge embedded in v3-style.css. Verified on the w387 sampled surfaces, not a screen-reader/WCAG certification. Low drift W387-F6 (partial), F7 (open), F8 (partial) remains; P1-01 is not called complete.",
+      "verificationNote": "w422 independent real-Chromium audit on merged main: 0 core mismatches; embedded bridge sha256 matches generator manifest; 18/18 palette roles and 142/142 theme vars live in light+dark; 166 custom properties."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w406",
+      "fixCommits": [
+        "9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-p101-token-integration.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v10-p101-design-token-conformance.md"
+        "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
+        "docs/implementation/workstreams/v10-p101-token-integration.md",
+        "docs/implementation/workstreams/v10-p101-token-integration-independent-audit.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js"
+        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration-independent-audit.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1543,26 +1715,37 @@
       "id": "W387-F2",
       "severity": "medium",
       "sourceWorkstream": "w387",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "evidence": [
         "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
         "reports/evidence/v10-p101-design-token-conformance-2026-12-23.json",
         "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
-        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301"
+        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301",
+        "commit:9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843",
+        "commit:abd0af569069bc6d5346897bd21dda798c4e20e6"
       ],
       "title": "Status semantics partial: all 12 rendered border samples mismatch; failed/paused/verifying have no CSS rule; one shared dot glyph; label drift.",
-      "remainingLimitation": "Still open at 06d1815; no fix merged."
+      "remainingLimitation": "Fixed on the audited surfaces. paused/failed/cancelled/verifying verified only by synthetic CSS probe; categoryOf() still folds some runtime categories (not a regression).",
+      "verificationNote": "w422 independent audit: 9/9 token statuses (synthetic probe) and 10/10 real badges match fg/bg/border/label/icon; old shared dot removed."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w406",
+      "fixCommits": [
+        "9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-p101-token-integration.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v10-p101-design-token-conformance.md"
+        "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
+        "docs/implementation/workstreams/v10-p101-token-integration.md",
+        "docs/implementation/workstreams/v10-p101-token-integration-independent-audit.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js"
+        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration-independent-audit.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1570,26 +1753,37 @@
       "id": "W387-F3",
       "severity": "medium",
       "sourceWorkstream": "w387",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "evidence": [
         "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
         "reports/evidence/v10-p101-design-token-conformance-2026-12-23.json",
         "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
-        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301"
+        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301",
+        "commit:9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843",
+        "commit:abd0af569069bc6d5346897bd21dda798c4e20e6"
       ],
       "title": "Spacing/radii use many off-scale values; no spacing/radius custom properties.",
-      "remainingLimitation": "Still open at 06d1815; no fix merged."
+      "remainingLimitation": "Fixed on the sampled selectors only; not an exhaustive stylesheet census.",
+      "verificationNote": "w422 independent audit: sampled spacing [0,4,8,12,16,24], radius [0,6,10,14,22,9999], off-scale [] (46 distinct rows, 6 surfaces x light/dark)."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w406",
+      "fixCommits": [
+        "9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-p101-token-integration.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v10-p101-design-token-conformance.md"
+        "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
+        "docs/implementation/workstreams/v10-p101-token-integration.md",
+        "docs/implementation/workstreams/v10-p101-token-integration-independent-audit.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js"
+        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration-independent-audit.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1597,26 +1791,37 @@
       "id": "W387-F4",
       "severity": "medium",
       "sourceWorkstream": "w387",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "evidence": [
         "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
         "reports/evidence/v10-p101-design-token-conformance-2026-12-23.json",
         "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
-        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301"
+        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301",
+        "commit:9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843",
+        "commit:abd0af569069bc6d5346897bd21dda798c4e20e6"
       ],
       "title": "RTL relies on 23 [dir=rtl] physical override blocks, 39 physical declarations and 14 physical text-align values.",
-      "remainingLimitation": "Still open at 06d1815; no fix merged."
+      "remainingLimitation": "Fixed for the W387 lexical categories; w422 records a broader physical-inset/translateX residual outside those categories (observation, not counted as a regression).",
+      "verificationNote": "w422 independent audit: 3 [dir=rtl] selectors (language-specific only), 0 physical declarations/text-align in the W387 lexical categories; real Arabic switch mirrors the sidebar border/padding."
     },
     {
       "aliases": [],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w406",
+      "fixCommits": [
+        "9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-p101-token-integration.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v10-p101-design-token-conformance.md"
+        "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
+        "docs/implementation/workstreams/v10-p101-token-integration.md",
+        "docs/implementation/workstreams/v10-p101-token-integration-independent-audit.md"
       ],
       "verificationTests": [
-        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js"
+        "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration.test.js",
+        "apps/local-runtime/test/v10-p101-token-integration-independent-audit.test.js"
       ],
       "relatedCommits": [],
       "relatedDocs": [],
@@ -1624,25 +1829,34 @@
       "id": "W387-F9",
       "severity": "medium",
       "sourceWorkstream": "w387",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "evidence": [
         "docs/implementation/workstreams/v10-p101-design-token-conformance.md",
         "reports/evidence/v10-p101-design-token-conformance-2026-12-23.json",
         "apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
-        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301"
+        "commit:8addea4559fd0efd8b76c10e80dc86e566a1d301",
+        "commit:9c9c7bacb2b3f9f0b5494f9a75af1eb719e6c843",
+        "commit:abd0af569069bc6d5346897bd21dda798c4e20e6"
       ],
       "title": "Touch minimum fails for one control: #v3-v7rt-decide-localOnly is 672x22.5px (block minimum 24px; raw checkbox 13x13).",
-      "remainingLimitation": "Still open at 06d1815; no fix merged."
+      "remainingLimitation": "Fixed and independently revalidated; 44px advisory remains widely unmet (not a 24px failure, out of matrix).",
+      "verificationNote": "w422 independent audit: localOnly label 672x24 light+dark; 0 effective targets <24px across 878 sampled controls (56 raw checkboxes are label-wrapped)."
     },
     {
       "aliases": [
         "V10-H05-A11Y-003 (refresh)"
       ],
-      "fixWorkstream": null,
-      "fixCommits": [],
-      "fixDocs": [],
+      "fixWorkstream": "w388",
+      "fixCommits": [
+        "ebe27d19b151ad40eb80465027908fdd2bed32f9"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-stop-control-ui-help.md"
+      ],
       "verificationDocs": [
-        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md"
+        "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md",
+        "docs/implementation/workstreams/v10-stop-control-ui-help.md",
+        "docs/implementation/workstreams/v10-h05-stop-and-ui-a11y-refresh.md"
       ],
       "verificationTests": [
         "apps/local-runtime/test/v10-h05-accessibility-audit.test.js"
@@ -1653,15 +1867,18 @@
       "id": "W392-A11Y-003",
       "severity": "medium",
       "sourceWorkstream": "w392",
-      "status": "OPEN",
+      "status": "FIXED_VERIFIED",
       "title": "#v3-goal-button overflows the 390px composer row (right 410.5 > viewport 390) and its remaining visible area is mostly occluded by composer-right controls.",
       "evidence": [
         "docs/implementation/workstreams/v10-h05-full-a11y-reaudit-refresh.md",
         "reports/evidence/v10-h05-full-a11y-reaudit-refresh-2026-12-23.json",
         "apps/local-runtime/test/v10-h05-accessibility-audit.test.js",
-        "commit:1463dc487c7447785329f1028ee1e788dc802439"
+        "commit:1463dc487c7447785329f1028ee1e788dc802439",
+        "commit:ebe27d19b151ad40eb80465027908fdd2bed32f9",
+        "commit:74093d35067e01b6ba721e897d35f8a6f7fb65ad"
       ],
-      "remainingLimitation": "New at 06d1815; no fix merged. The w371 min-width size fix is verified but this containment/occlusion defect remains open."
+      "remainingLimitation": "Containment fixed by w388 and independently revalidated by w405. Only 6 low 44px advisories remain (out of matrix); automated Chromium evidence only.",
+      "verificationNote": "w405 independent Chromium refresh: #v3-goal-button at 390 is left 25 -> right 83.1 (58.1 wide) inside composer right 368; 15/15 in-viewport samples topmost = goal button; 0 targets under 24. 233 checks, 6 remaining LOW 44px advisories."
     },
     {
       "aliases": [
@@ -1773,6 +1990,559 @@
       "title": "Help Center search input had no >=2px focus ring.",
       "verificationNote": "w392: all 27/27 Help Center Tab stops have an outline/box-shadow ring >=2px; #v3-help-search included.",
       "remainingLimitation": "Fixed by w368 (13768be) and revalidated in real Chromium by w392; opt-in browser fixture only, no production verification."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w402+w418",
+      "fixCommits": [
+        "23ec53b5606af4ae58b7760408ee57711c260552",
+        "a1d407912e108a149c0dc71f3e71ba85dc365c15"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p011-plugin-action-egress.md",
+        "docs/implementation/workstreams/v7-plugin-action-boundary.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v7-p011-egress-channel-coverage-audit.md",
+        "docs/implementation/workstreams/v7-p011-plugin-action-egress.md",
+        "docs/implementation/workstreams/v7-plugin-action-boundary.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p011-egress-channel-coverage-audit.test.js",
+        "packages/shall-product/test/pluginEgressClassification.test.js",
+        "apps/local-runtime/test/v7-plugin-action-boundary.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v7-p011-egress-channel-coverage-audit.md",
+        "reports/evidence/v7-p011-egress-channel-coverage-audit-2026-12-23.json",
+        "commit:b3058c90f20bd070dfe8b00bb01d41a3b1d8f6a7",
+        "commit:23ec53b5606af4ae58b7760408ee57711c260552",
+        "commit:a1d407912e108a149c0dc71f3e71ba85dc365c15"
+      ],
+      "verificationNote": null,
+      "id": "SW-395-F01",
+      "severity": "medium",
+      "sourceWorkstream": "w395",
+      "status": "PARTIAL",
+      "title": "Plugin action route is policy-gated but has no egress final decision; allowed local adapters can reach the network.",
+      "remainingLimitation": "Additive only: the w402 pure egress classifier (19 tests) and the w418 plugin-action boundary composition helper (13 tests) are NOT imported by app.js; the plugin action route is unchanged. No egress final decision, no P0-11 closure."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w438",
+      "fixCommits": [
+        "cce00d0a9c622e66383523778c5d3155cba0c181"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-context-quality-route-wired.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v7-p108-context-quality-runtime.md",
+        "docs/implementation/workstreams/v71-p108-context-quality-route-wired.md",
+        "docs/implementation/workstreams/v71-p108-context-quality-route-validation.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-context-quality-route-wired.test.js",
+        "apps/local-runtime/test/v7-p108-context-quality-route-validation.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v7-p108-context-quality-runtime.md",
+        "reports/evidence/v7-p108-context-quality-runtime-2026-12-23.json",
+        "apps/local-runtime/test/v7-p108-context-quality-runtime.test.js",
+        "commit:8958a1e346a41a2639bf6f64b253032698e2e722",
+        "commit:cce00d0a9c622e66383523778c5d3155cba0c181"
+      ],
+      "verificationNote": null,
+      "id": "SW-396-F1",
+      "severity": "medium",
+      "sourceWorkstream": "w396",
+      "status": "PARTIAL",
+      "title": "The validated Context Quality path was not reachable from the runtime API or UI.",
+      "remainingLimitation": "PARTIAL: the owner-only GET /api/v1/v7/context/quality route is wired (w438) and independently validated by w446, but UI F1 is only partially closed - v3-client.js still has no Context Quality surface. The wired route is persisted-state-only (w446-F2)."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w407",
+      "fixCommits": [
+        "4934803aaa1c1002fc9f1b36b65f31ff5ac48158"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-context-quality-hints-fix.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-context-quality-hints-fix.md",
+        "docs/implementation/workstreams/v7-p108-context-quality-runtime.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-context-quality-hints-fix.test.js",
+        "apps/local-runtime/test/v7-p108-context-quality-runtime.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v7-p108-context-quality-runtime.md",
+        "reports/evidence/v7-p108-context-quality-runtime-2026-12-23.json",
+        "apps/local-runtime/test/v7-p108-context-quality-runtime.test.js",
+        "commit:8958a1e346a41a2639bf6f64b253032698e2e722",
+        "commit:4934803aaa1c1002fc9f1b36b65f31ff5ac48158"
+      ],
+      "verificationNote": "w407 flipped the w396 defect assertions in v7-p108-context-quality-runtime.test.js to the fixed behaviour; new runtime regression tests execute the emitted hints through the real context routes.",
+      "id": "SW-396-F2",
+      "severity": "medium",
+      "sourceWorkstream": "w396",
+      "status": "FIXED_VERIFIED",
+      "title": "The `edit` hint with {reviewAt:null} was declared complete but the real context route rejects it.",
+      "remainingLimitation": "Fixed in the adapter hint mapping with real-route regression tests. No separate independent post-fix re-audit of the hint mapping was located; independent w446 subsequently validated the wired route (low-only findings)."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w407",
+      "fixCommits": [
+        "4934803aaa1c1002fc9f1b36b65f31ff5ac48158"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-context-quality-hints-fix.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-context-quality-hints-fix.md",
+        "docs/implementation/workstreams/v7-p108-context-quality-runtime.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-context-quality-hints-fix.test.js",
+        "apps/local-runtime/test/v7-p108-context-quality-runtime.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v7-p108-context-quality-runtime.md",
+        "reports/evidence/v7-p108-context-quality-runtime-2026-12-23.json",
+        "apps/local-runtime/test/v7-p108-context-quality-runtime.test.js",
+        "commit:8958a1e346a41a2639bf6f64b253032698e2e722",
+        "commit:4934803aaa1c1002fc9f1b36b65f31ff5ac48158"
+      ],
+      "verificationNote": "w407 flipped the w396 defect assertions in v7-p108-context-quality-runtime.test.js to the fixed behaviour; new runtime regression tests execute the emitted hints through the real context routes.",
+      "id": "SW-396-F3",
+      "severity": "medium",
+      "sourceWorkstream": "w396",
+      "status": "FIXED_VERIFIED",
+      "title": "`set_trust low` is core-valid but was emitted to an approve route that only accepts untrusted/reviewed/trusted.",
+      "remainingLimitation": "Fixed in the adapter hint mapping with real-route regression tests. No separate independent post-fix re-audit of the hint mapping was located; independent w446 subsequently validated the wired route (low-only findings)."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w420",
+      "fixCommits": [
+        "b1cfe77e040ebd1320665bd25c783276c8fe2ebe"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v10-r02-authoritative-restore-verifier.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v10-r02-runtime-manifest-validation.md",
+        "docs/implementation/workstreams/v10-r02-authoritative-restore-verifier.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v10-r02-runtime-manifest-validation.test.js",
+        "apps/local-runtime/test/v10-r02-authoritative-restore-verifier.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v10-r02-runtime-manifest-validation.md",
+        "reports/evidence/v10-r02-runtime-manifest-validation-2026-12-23.json",
+        "apps/local-runtime/test/v10-r02-runtime-manifest-validation.test.js",
+        "commit:cbab13ff9917a17cc0e94496094a663701f9bb22",
+        "commit:b1cfe77e040ebd1320665bd25c783276c8fe2ebe"
+      ],
+      "verificationNote": null,
+      "id": "W414-F1",
+      "severity": "medium",
+      "sourceWorkstream": "w414",
+      "status": "FIXED_VERIFIED",
+      "title": "Adapter-level verifyServiceRuntimeManifest was weaker than verifyRestoreRuntimeManifest (wrong profile/migration/table hash/path accepted).",
+      "remainingLimitation": "Fixed by w420 with regression tests; no separate post-fix independent re-audit located. The real restoreDrill verdict remains blocked with exactly 2 account_manifest_missing blockers; not R02 qualification. Low-medium W414-F2 and low W414-F3 were fixed in the same commit."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w425",
+      "fixCommits": [
+        "3fe28ff00ec4f6d848323898d0072dcf6fa2e37c"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-watchdog-quota-retry.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+        "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md"
+      ],
+      "verificationTests": [
+        "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "commit:e41b36c6be1ad231b3f69e66f7c29cc59d3eaf91",
+        "commit:3fe28ff00ec4f6d848323898d0072dcf6fa2e37c",
+        "commit:30bc15a034587ef3de89e87158a30000fe98712a"
+      ],
+      "verificationNote": "w434 independent validation: first quota_exhausted observation with retryable:false immediately becomes non_retryable_failure (no retry); low observations W434-O1/O2 fixed by w448 and independently validated by w456.",
+      "id": "G-W417-5",
+      "severity": "medium",
+      "sourceWorkstream": "w417",
+      "status": "FIXED_VERIFIED",
+      "title": "Watchdog retry policy ignored retryable:false for quota_exhausted (classified non-retryable + handoffRecommended, yet scheduled two retries).",
+      "remainingLimitation": "Independently validated (w434). This closes one policy mismatch only: R05 strict faultLab verdict remains fail (3/9 scenarios pass after w442, 20/31 criteria missing, 6/9 blocked). Pure fixtures, no live provider/worker run."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w443",
+      "fixCommits": [
+        "4b6e8cbf2c532cc933221363f85d3f53857b1465"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-p010-release-route-failclosed.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v7-p010-release-route-independent.md",
+        "docs/implementation/workstreams/v7-p010-release-route-failclosed.md",
+        "docs/implementation/workstreams/v7-p010-release-route-failclosed-independent.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p010-release-route-independent.test.js",
+        "apps/local-runtime/test/v7-p010-release-route-failclosed.test.js",
+        "apps/local-runtime/test/v7-p010-release-route-failclosed-independent.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v7-p010-release-route-independent.md",
+        "reports/evidence/v7-p010-release-route-independent-2026-12-23.json",
+        "commit:489984751495d3a3b436f7556d5ca4bb1b3b3e43",
+        "commit:4b6e8cbf2c532cc933221363f85d3f53857b1465",
+        "commit:9652f521a7fb81a6d789c687f5a0c00b708af3ca"
+      ],
+      "verificationNote": "w449 independent revalidation: SW-435-F1 (Medium) and SW-435-F2 (Low) independently verified fixed; 7/7 new independent tests pass; invalid root/throw -> content-free 503, 405 first, valid checkout Unknown.",
+      "id": "SW-435-F1",
+      "severity": "medium",
+      "sourceWorkstream": "w435",
+      "status": "FIXED_VERIFIED",
+      "title": "Empty/unobservable source root returned 200 Unknown with vacuous per-check rows; an observation-source throw was swallowed into a missing observation.",
+      "remainingLimitation": "Independently revalidated by w449. A valid source checkout still returns Unknown (no real packaged candidate, no signature verification); release remains unqualified."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w442",
+      "fixCommits": [
+        "76517dc46df6077ad7d5e493ab6edc9dc1836de7"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md",
+        "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-validation.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+        "apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "commit:a4cc5bef7edad6a53ab344d36548805dd31e9df4",
+        "commit:76517dc46df6077ad7d5e493ab6edc9dc1836de7",
+        "commit:8dc7ff479d1b2686aa83357b3138a513a8181fae"
+      ],
+      "verificationNote": "w452 independent validation (5/5): owner-authenticated prompt-create returns bounded retry -> 507 with no partial row; OfflineOutboxService.enqueueWithDiskPressureRetry retries [1000,2000] then terminal outbox/storage-full; restore replay once. disk_pressure now passes 3/3 criteria.",
+      "id": "G-W436-1",
+      "severity": "high",
+      "sourceWorkstream": "w436",
+      "status": "FIXED_VERIFIED",
+      "title": "SQLITE_FULL disk_pressure fault was not handled: no bounded retry and no terminal 507/resources-exhausted path.",
+      "remainingLimitation": "Fixed for prompt-create and OfflineOutboxService.enqueueWithDiskPressureRetry; independent w452 pass. POST /api/v1/outbox is still synchronous 500 on SQLITE_FULL (SW-452-F1, OPEN). R05 strict faultLab report remains fail: 3/9 scenarios pass, 20/31 criteria missing, 6/9 blocked. Fixture only (PRAGMA max_page_count)."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w450",
+      "fixCommits": [
+        "747d0227808630159980fc3eadf5728c276b697a"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
+        "apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-validation-2026-12-23.json",
+        "commit:2221c20845e2831d37b16a2e65067fe2e812fdae",
+        "commit:747d0227808630159980fc3eadf5728c276b697a"
+      ],
+      "verificationNote": null,
+      "id": "SW-440-F1",
+      "severity": "medium",
+      "sourceWorkstream": "w440",
+      "status": "FIXED_VERIFIED",
+      "title": "Corrupt SQLite store was reported as state_unavailable, not state_corrupt, through the real project-graph adapter.",
+      "remainingLimitation": "Fixed with regression tests and updated w440 defect probes; no separate post-fix independent re-audit. Route remains UNWIRED (no app.js import)."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w450",
+      "fixCommits": [
+        "747d0227808630159980fc3eadf5728c276b697a"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
+        "apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-validation-2026-12-23.json",
+        "commit:2221c20845e2831d37b16a2e65067fe2e812fdae",
+        "commit:747d0227808630159980fc3eadf5728c276b697a"
+      ],
+      "verificationNote": null,
+      "id": "SW-440-F2",
+      "severity": "medium",
+      "sourceWorkstream": "w440",
+      "status": "FIXED_VERIFIED",
+      "title": "Project-graph reader validator was not full-type/enum/count/duplicate/referential and provenance was not digest-covered.",
+      "remainingLimitation": "Fixed with regression tests and updated w440 defect probes; no separate post-fix independent re-audit. Defense-in-depth: requires a buggy/compromised injected reader. Route remains UNWIRED."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w450",
+      "fixCommits": [
+        "747d0227808630159980fc3eadf5728c276b697a"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
+        "apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-validation-2026-12-23.json",
+        "commit:2221c20845e2831d37b16a2e65067fe2e812fdae",
+        "commit:747d0227808630159980fc3eadf5728c276b697a"
+      ],
+      "verificationNote": null,
+      "id": "SW-440-F3",
+      "severity": "medium",
+      "sourceWorkstream": "w440",
+      "status": "FIXED_VERIFIED",
+      "title": "Project-graph single-project scope trusted workspace/repository scope; foreign authorizedWorkspaceIds/workspaceId/repoId passed.",
+      "remainingLimitation": "Fixed with an optional injected expectedProjectScope anchor; no wiring supplies it yet and a self-consistent tampered projects.workspace_id link is accepted without it. Route remains UNWIRED; no separate post-fix independent re-audit."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w450",
+      "fixCommits": [
+        "747d0227808630159980fc3eadf5728c276b697a"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
+        "apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-validation-2026-12-23.json",
+        "commit:2221c20845e2831d37b16a2e65067fe2e812fdae",
+        "commit:747d0227808630159980fc3eadf5728c276b697a"
+      ],
+      "verificationNote": null,
+      "id": "SW-440-F4",
+      "severity": "medium",
+      "sourceWorkstream": "w440",
+      "status": "FIXED_VERIFIED",
+      "title": "Project-graph content-free safety net missed /workspace, D:/, ~/ and file:/ path forms.",
+      "remainingLimitation": "Fixed with regression tests and updated w440 defect probes; no separate post-fix independent re-audit. Route remains UNWIRED."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w455",
+      "fixCommits": [
+        "00c08480beaf47c229504194ac46b35a3ed0d3a9"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-fixes.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-audit.md",
+        "docs/implementation/workstreams/v71-p108-project-health-route-fixes.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-project-health-route-validation.test.js",
+        "apps/local-runtime/test/v7-p108-project-health-route-fixes.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-audit.md",
+        "reports/evidence/v71-p108-project-health-route-validation-2026-12-23.json",
+        "commit:901b081abb744c2b1cba900521e789a5dd76f9f4",
+        "commit:00c08480beaf47c229504194ac46b35a3ed0d3a9"
+      ],
+      "verificationNote": null,
+      "id": "SW-447-F1",
+      "severity": "medium",
+      "sourceWorkstream": "w447",
+      "status": "FIXED_VERIFIED",
+      "title": "Project-health route digest was format-checked only, never recomputed (status could be changed and the old valid digest served 200).",
+      "remainingLimitation": "Fixed with 5 regression tests + updated w447 probes; no separate post-fix independent re-audit. Route is wired (w445) with no UI; fix-commit tests use real temp SQLite."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w455",
+      "fixCommits": [
+        "00c08480beaf47c229504194ac46b35a3ed0d3a9"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-fixes.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-audit.md",
+        "docs/implementation/workstreams/v71-p108-project-health-route-fixes.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-project-health-route-validation.test.js",
+        "apps/local-runtime/test/v7-p108-project-health-route-fixes.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-audit.md",
+        "reports/evidence/v71-p108-project-health-route-validation-2026-12-23.json",
+        "commit:901b081abb744c2b1cba900521e789a5dd76f9f4",
+        "commit:00c08480beaf47c229504194ac46b35a3ed0d3a9"
+      ],
+      "verificationNote": null,
+      "id": "SW-447-F2",
+      "severity": "medium",
+      "sourceWorkstream": "w447",
+      "status": "FIXED_VERIFIED",
+      "title": "Project-health bundle was not bound to the path projectId: another project's valid bundle was served 200.",
+      "remainingLimitation": "Fixed with 5 regression tests + updated w447 probes; no separate post-fix independent re-audit. Route is wired (w445) with no UI; fix-commit tests use real temp SQLite."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": "w455",
+      "fixCommits": [
+        "00c08480beaf47c229504194ac46b35a3ed0d3a9"
+      ],
+      "fixDocs": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-fixes.md"
+      ],
+      "verificationDocs": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-audit.md",
+        "docs/implementation/workstreams/v71-p108-project-health-route-fixes.md"
+      ],
+      "verificationTests": [
+        "apps/local-runtime/test/v7-p108-project-health-route-validation.test.js",
+        "apps/local-runtime/test/v7-p108-project-health-route-fixes.test.js"
+      ],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v71-p108-project-health-route-audit.md",
+        "reports/evidence/v71-p108-project-health-route-validation-2026-12-23.json",
+        "commit:901b081abb744c2b1cba900521e789a5dd76f9f4",
+        "commit:00c08480beaf47c229504194ac46b35a3ed0d3a9"
+      ],
+      "verificationNote": null,
+      "id": "SW-447-F4",
+      "severity": "medium",
+      "sourceWorkstream": "w447",
+      "status": "FIXED_VERIFIED",
+      "title": "Project-health final unsafe-content scan missed /workspace/..., D:/..., ~/..., file:/... path forms.",
+      "remainingLimitation": "Fixed with 5 regression tests + updated w447 probes; no separate post-fix independent re-audit. Route is wired (w445) with no UI; fix-commit tests use real temp SQLite."
+    },
+    {
+      "aliases": [],
+      "fixWorkstream": null,
+      "fixCommits": [],
+      "fixDocs": [],
+      "verificationDocs": [],
+      "verificationTests": [],
+      "relatedCommits": [],
+      "relatedDocs": [],
+      "relatedTests": [],
+      "evidence": [
+        "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-validation.md",
+        "reports/evidence/v7-offline-outbox-disk-pressure-validation-2026-12-23.json",
+        "apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js",
+        "commit:8dc7ff479d1b2686aa83357b3138a513a8181fae"
+      ],
+      "verificationNote": null,
+      "id": "SW-452-F1",
+      "severity": "medium",
+      "sourceWorkstream": "w452",
+      "status": "OPEN",
+      "title": "HTTP POST /api/v1/outbox is still synchronous: under a real page-capped SQLITE_FULL it returns an unhandled 500, with no 507, retry facts or bounded wait.",
+      "remainingLimitation": "OPEN at 20ae087a: w442 fixed prompt-create + OfflineOutboxService.enqueueWithDiskPressureRetry but the HTTP outbox route is unchanged. No fix merged; the bounded SQLITE_FULL retry is not uniform across write routes."
     }
-  ]
+  ],
+  "refreshTaskId": "SW-465 / P0-12",
+  "previousBaseCommit": "06d181573e567105c9bb357153fc1527756cef0a"
 }

@@ -82,8 +82,10 @@ test('ledger JSON is valid, has the expected schema and unique well-formed rows'
   assert.equal(ledger.schema, LEDGER_SCHEMA);
   assert.equal(ledger.taskId, 'SW-397 / R07 / R08');
   assert.equal(ledger.generatedAt, '2026-12-23');
-  assert.equal(ledger.asOf, '2026-12-23T06:33:35+04:00');
-  assert.equal(ledger.branch, 'swarm/v10-high-findings-remediation-ledger');
+  assert.equal(ledger.asOf, '2026-12-23T10:05:00+04:00');
+  assert.equal(ledger.branch, 'swarm/v7-high-findings-ledger-refresh');
+  assert.equal(ledger.refreshTaskId, 'SW-465 / P0-12');
+  assert.equal(ledger.previousBaseCommit, '06d181573e567105c9bb357153fc1527756cef0a');
   assert.equal(ledger.ledgerDoc, LEDGER_MD);
   assert.match(ledger.baseCommit, COMMIT_HASH);
   assert.ok(isCommit(ledger.baseCommit), 'baseCommit must be a real commit');
@@ -197,15 +199,15 @@ test('matrix counts recomputed from rows match the JSON matrix exactly', () => {
     ledger.matrix.total);
   assert.equal(Object.values(ledger.matrix.byStatus).reduce((a, b) => a + b, 0), ledger.matrix.total);
 
-  // The snapshot this ledger captures: 53 rows (24 high / 27 medium / 2 named low),
-  // 19 FIXED_VERIFIED / 9 PARTIAL / 25 OPEN.
-  assert.equal(ledger.matrix.total, 53);
-  assert.equal(ledger.matrix.bySeverity.high, 24);
-  assert.equal(ledger.matrix.bySeverity.medium, 27);
+  // Refreshed snapshot at 20ae087a: 69 rows (25 high / 42 medium / 2 legacy named low),
+  // 49 FIXED_VERIFIED / 12 PARTIAL / 8 OPEN.
+  assert.equal(ledger.matrix.total, 69);
+  assert.equal(ledger.matrix.bySeverity.high, 25);
+  assert.equal(ledger.matrix.bySeverity.medium, 42);
   assert.equal(ledger.matrix.bySeverity.low, 2);
-  assert.equal(ledger.matrix.byStatus.FIXED_VERIFIED, 19);
-  assert.equal(ledger.matrix.byStatus.PARTIAL, 9);
-  assert.equal(ledger.matrix.byStatus.OPEN, 25);
+  assert.equal(ledger.matrix.byStatus.FIXED_VERIFIED, 49);
+  assert.equal(ledger.matrix.byStatus.PARTIAL, 12);
+  assert.equal(ledger.matrix.byStatus.OPEN, 8);
 });
 
 test('Markdown summary matrix matches the JSON matrix and the register matches the JSON rows', () => {
@@ -244,7 +246,7 @@ test('Markdown summary matrix matches the JSON matrix and the register matches t
 
   // Full register: parse only the table inside §6 (between "## 6." and "## 7.").
   const start = md.indexOf('## 6. Full register');
-  const end = md.indexOf('## 7. Reproduce and verify');
+  const end = md.indexOf('## 7. Post-snapshot gate status');
   assert.ok(start > 0 && end > start, 'full register section not found');
   const section = md.slice(start, end);
   const registerLines = section.split(/\r?\n/).filter((l) => /^\| `[^`]+` \|/.test(l));
@@ -268,16 +270,20 @@ test('Markdown summary matrix matches the JSON matrix and the register matches t
   assert.deepEqual(parsed, expected, 'Markdown register rows must match the JSON rows in order');
 });
 
-test('named open High findings, resolved rows and the w366 opt-in / w350 unwired caveats are pinned', () => {
+test('named open/partial High findings, resolved rows and the w366 opt-in / w350 unwired caveats are pinned', () => {
   const ledger = readLedger();
   const byId = new Map(ledger.rows.map((r) => [r.id, r]));
 
-  // Exactly these seven High rows are OPEN at the base.
+  // Exactly these two High rows are OPEN at 20ae087a.
   const openHigh = ledger.rows.filter((r) => r.severity === 'high' && r.status === 'OPEN')
     .map((r) => r.id).sort();
-  assert.deepEqual(openHigh, [
-    'W350-R02-RESIDUAL', 'W373-F1', 'W376-F1', 'W378-G1', 'W378-G2', 'W384-F1', 'W387-F1',
-  ].sort());
+  assert.deepEqual(openHigh, ['W350-R02-RESIDUAL', 'W378-G2'].sort());
+
+  // Seven High rows are PARTIAL: the six w350 additive/unwired rows plus the routed-but-incomplete W378-G1.
+  const partialHigh = ledger.rows.filter((r) => r.severity === 'high' && r.status === 'PARTIAL')
+    .map((r) => r.id).sort();
+  assert.deepEqual(partialHigh, ['V10-R02-F01', 'V10-R02-F02', 'V10-R02-F03', 'V10-R02-F04',
+    'V10-R02-F06', 'V10-R02-F08', 'W378-G1'].sort());
 
   // w350: only additive, unwired service — none of the high findings is fixed.
   for (const id of ['V10-R02-F01', 'V10-R02-F02', 'V10-R02-F03', 'V10-R02-F04', 'V10-R02-F06', 'V10-R02-F08']) {
@@ -288,9 +294,11 @@ test('named open High findings, resolved rows and the w366 opt-in / w350 unwired
   const residual = byId.get('W350-R02-RESIDUAL');
   assert.equal(residual.status, 'OPEN');
   assert.match(residual.remainingLimitation, /NOT qualified/i);
-  assert.match(`${residual.title} ${residual.remainingLimitation}`, /3 blockers/i);
+  assert.match(`${residual.title} ${residual.remainingLimitation}`, /2 blockers/i);
+  assert.match(residual.remainingLimitation, /account_manifest_missing/);
+  assert.match(residual.remainingLimitation, /20ae087a/);
 
-  // Named resolved set (parent assignment) is FIXED_VERIFIED.
+  // Named resolved set (kept from SW-397) is FIXED_VERIFIED.
   for (const id of ['W353-D1', 'W353-F1', 'W353-R1', 'W356-D1', 'W356-D2', 'W356-D3', 'W356-D4',
     'W362-F1', 'W362-F2', 'W370-F1', 'W370-F2', 'W374-D1', 'W359-F1', 'W359-F2', 'W359-G1']) {
     assert.equal(byId.get(id).status, 'FIXED_VERIFIED', `${id} must be FIXED_VERIFIED`);
@@ -304,20 +312,64 @@ test('named open High findings, resolved rows and the w366 opt-in / w350 unwired
   assert.match(g1.remainingLimitation, /DEFAULT OFF/);
   assert.match(g1.remainingLimitation, /SHALL_V7_INTEGRATION_REQUIRE_APPROVAL=1/);
 
-  // w384 F1 is open pending an unmerged w388 fix.
-  const w384 = byId.get('W384-F1');
-  assert.equal(w384.status, 'OPEN');
-  assert.match(w384.remainingLimitation, /w388/);
-  assert.match(w384.remainingLimitation.toLowerCase(), /pending/);
-  assert.match(w384.remainingLimitation.toLowerCase(), /not merged/);
+  // Post-snapshot flips: w388 + independent w405 close w384 and the goal-button containment defect.
+  for (const id of ['W384-F1', 'W384-F2', 'W384-F3', 'W392-A11Y-003']) {
+    assert.equal(byId.get(id).status, 'FIXED_VERIFIED', `${id} must be FIXED_VERIFIED after w388/w405`);
+  }
+  assert.match(byId.get('W384-F1').remainingLimitation, /w405/);
 
-  // w391 collector and w386 adapter exist but are explicitly unwired.
-  assert.match(byId.get('W373-F1').remainingLimitation, /NOT wired/);
-  assert.match(byId.get('W378-G1').remainingLimitation, /NOT imported by app\.js/);
+  // Readiness F1-F3 fixed by w401 and independently revalidated by w410.
+  for (const id of ['W373-F1', 'W373-F2', 'W373-F3']) {
+    assert.equal(byId.get(id).status, 'FIXED_VERIFIED', `${id} must be FIXED_VERIFIED after w401/w410`);
+  }
+  // Qualification mid-run readiness (w381) fixed; 0 real days stays explicit.
+  assert.equal(byId.get('W376-F1').status, 'FIXED_VERIFIED');
+  assert.match(byId.get('W376-F1').remainingLimitation, /0 real qualification days/i);
 
-  // The new w392 medium is OPEN; the old w371 medium size row is FIXED_VERIFIED.
-  assert.equal(byId.get('W392-A11Y-003').status, 'OPEN');
-  assert.equal(byId.get('W371-A11Y-003-SIZE').status, 'FIXED_VERIFIED');
+  // Token / status / RTL / touch drift fixed by w406 and independently audited by w422.
+  for (const id of ['W387-F1', 'W387-F2', 'W387-F3', 'W387-F4', 'W387-F9']) {
+    assert.equal(byId.get(id).status, 'FIXED_VERIFIED', `${id} must be FIXED_VERIFIED after w406/w422`);
+  }
+
+  // w378: G1 is only PARTIAL (route + UI wired, facts still missing); G2/G3/G4 stay OPEN.
+  const w378g1 = byId.get('W378-G1');
+  assert.equal(w378g1.status, 'PARTIAL');
+  assert.match(w378g1.remainingLimitation, /NOT fully closed/);
+  assert.match(w378g1.remainingLimitation, /W454-F1/);
+  for (const id of ['W378-G2', 'W378-G3', 'W378-G4']) {
+    assert.equal(byId.get(id).status, 'OPEN', `${id} must stay OPEN`);
+  }
+  assert.match(byId.get('W378-G2').remainingLimitation, /no signature\/notarization\/provenance gate/i);
+
+  // w382 F1 (w399) and F2 (w408/w412/w424 + w437) are fixed-verified; plugin-health route stays unwired.
+  assert.equal(byId.get('SW-382-F1').status, 'FIXED_VERIFIED');
+  assert.equal(byId.get('SW-382-F2').status, 'FIXED_VERIFIED');
+  assert.match(byId.get('SW-382-F2').remainingLimitation, /still unwired/i);
+
+  // w386 version mismatch fixed by w389 and validated by w415.
+  assert.equal(byId.get('W386-V1').status, 'FIXED_VERIFIED');
+
+  // w350-F05 runtime manifest sealed (w398, validated w414), still additive/unwired.
+  assert.equal(byId.get('V10-R02-F05').status, 'FIXED_VERIFIED');
+  assert.match(byId.get('V10-R02-F05').remainingLimitation, /NOT runtime-wired/);
+
+  // New post-snapshot rows and their statuses.
+  for (const id of ['SW-395-F01', 'SW-396-F1']) {
+    assert.equal(byId.get(id).status, 'PARTIAL', `${id} must stay PARTIAL`);
+  }
+  for (const id of ['SW-396-F2', 'SW-396-F3', 'W414-F1', 'G-W417-5', 'SW-435-F1', 'G-W436-1',
+    'SW-440-F1', 'SW-440-F2', 'SW-440-F3', 'SW-440-F4', 'SW-447-F1', 'SW-447-F2', 'SW-447-F4']) {
+    assert.equal(byId.get(id).status, 'FIXED_VERIFIED', `${id} must be FIXED_VERIFIED`);
+  }
+  assert.equal(byId.get('SW-452-F1').status, 'OPEN');
+
+  // Prerequisite caveats stay explicit in the Markdown.
+  const md = readMarkdown();
+  assert.match(md, /R05 strict faultLab verdict still FAIL \(3\/9 scenarios pass/);
+  assert.match(md, /0 real qualification days/);
+  assert.match(md, /18 critical articles still pending independent review/);
+  assert.match(md, /W454-F1[^\n]*OPEN/);
+  assert.match(md, /still blocked with exactly \*\*2\*\* `account_manifest_missing` blockers/);
 });
 
 test('ledger derivation is deterministic: same inputs produce the same canonical summary', () => {
@@ -336,7 +388,7 @@ test('ledger derivation is deterministic: same inputs produce the same canonical
   assert.equal(canonical(a), canonical(b));
   assert.equal(readMarkdown(), readMarkdown());
   assert.equal(a.generatedAt, '2026-12-23', 'snapshot date must be fixed, not derived from the clock');
-  assert.equal(a.asOf, '2026-12-23T06:33:35+04:00', 'snapshot as-of must be fixed, not derived from the clock');
+  assert.equal(a.asOf, '2026-12-23T10:05:00+04:00', 'snapshot as-of must be fixed, not derived from the clock');
   // Row order is the deterministic source-workstream order used by the register.
   assert.deepEqual(a.rows.map((r) => r.id), b.rows.map((r) => r.id));
   const ids = a.rows.map((r) => r.id);
