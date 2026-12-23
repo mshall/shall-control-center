@@ -2,6 +2,9 @@
 //
 // Scope: validation only. This file, its handoff doc and its evidence JSON are
 // the ONLY new files; no source, route, UI, migration or existing test is edited.
+// SW-399 update: the F1 assertion block alone was flipped to expect the fix in
+// packages/shall-plugins/src/connection-lifecycle.js (SW-382-F1 is now fixed);
+// F2 remains open and out of scope for SW-399.
 //
 // It boots its own temp runtime with a temp SQLite DB, a temp dataDir and a
 // loopback IdP (signed-in owner + signed-in non-owner), then reads the REAL
@@ -1571,11 +1574,11 @@ test('SW-382/P1-06 redaction: synthetic token-shaped credentials and a verifier-
 });
 
 // ===========================================================================
-// FINDING F1 — a credential-shaped OAuth callback `error` value is reflected
+// FINDING F1 — a credential-shaped OAuth callback `error` value was reflected
 // verbatim in the JSON failure response and persisted in the connection audit.
-// (Observed; no source fix in this validation-only task.)
+// SW-399 fixed the lifecycle gate; this regression test now asserts redaction.
 // ===========================================================================
-test('SW-382/P1-06 FINDING F1 (open, credential redaction): a token-shaped OAuth callback error is echoed in the API error details and persisted verbatim in the plugin-connections audit', async () => {
+test('SW-382-F1 / SW-399 regression (credential redaction): a token-shaped OAuth callback error is not echoed in the API error details or persisted in the plugin-connections audit', async () => {
   const synthetic = ['ghp_', 'F'.repeat(36)].join('');
   const vault = memoryVault();
   const ctx = bootRuntime(connectionRuntimeOptions(vault));
@@ -1593,20 +1596,20 @@ test('SW-382/P1-06 FINDING F1 (open, credential redaction): a token-shaped OAuth
       { cookie: owner.cookie });
     assert.equal(failed.status, 502, `callback provider-error status: ${failed.status}`);
     assert.equal(failed.json.code, 'authorization_failed');
-    // OBSERVED DEFECT: the credential-shaped providerError is reflected to the API caller.
-    assert.equal(failed.json.error.details.providerError, synthetic, 'providerError is echoed unredacted');
-    assert.equal(failed.text.includes(synthetic), true, 'the API failure response contains the token-shaped value');
+    // SW-399: the credential-shaped providerError is normalised before return.
+    assert.equal(failed.json.error.details.providerError, 'provider_error', 'providerError must be reduced to the generic code');
+    assert.equal(failed.text.includes(synthetic), false, 'the API failure response must not contain the token-shaped value');
     const metaPath = join(ctx.dataDir, 'plugin-connections.json');
     const metaText = readFileSync(metaPath, 'utf8');
-    assert.equal(metaText.includes(synthetic), true, 'the persisted connection audit contains the token-shaped value');
+    assert.equal(metaText.includes(synthetic), false, 'the persisted connection audit must not contain the token-shaped value');
     const meta = JSON.parse(metaText);
     let auditEntry = null;
     for (const scope of meta.scopes || []) {
       for (const entry of scope?.state?.audit || []) {
-        if (entry && entry.type === 'authorization_failed' && entry.providerError === synthetic) auditEntry = entry;
+        if (entry && entry.type === 'authorization_failed' && entry.providerError === 'provider_error') auditEntry = entry;
       }
     }
-    assert.ok(auditEntry, 'the audit entry records the token-shaped providerError verbatim');
+    assert.ok(auditEntry, 'the audit entry records the generic providerError code');
     assert.equal(auditEntry.reason, 'provider_error');
     const conns = await readConnectionPayload(ctx, owner.cookie);
     assert.equal(conns.json.connections.length, 0, 'no connection was created by the failed callback');
@@ -1622,20 +1625,20 @@ test('SW-382/P1-06 FINDING F1 (open, credential redaction): a token-shaped OAuth
     assert.equal(failed2.status, 502);
     assert.equal(failed2.json.error.details.providerError, 'provider_error');
 
-    EVIDENCE.observations.callbackErrorReflection = {
+    EVIDENCE.observations.callbackErrorRedaction = {
       status: failed.status, code: failed.json.code,
-      providerError: 'credential-shaped synthetic token (value not stored in this report)',
-      echoedInApi: true, persistedInAudit: true, auditType: auditEntry.type, auditReason: auditEntry.reason,
+      providerError: failed.json.error.details.providerError,
+      echoedInApi: false, persistedInAudit: false, auditType: auditEntry.type, auditReason: auditEntry.reason,
       sanitizedControlValue: failed2.json.error.details.providerError,
     };
     EVIDENCE.findings.push({
       id: 'SW-382-F1',
       severity: 'medium',
-      title: 'Credential-shaped OAuth callback error is reflected in the API failure response and persisted unredacted in the connection audit',
-      evidence: 'Real POST begin -> GET callback with a valid state and error=<synthetic ghp_... token>; HTTP 502 error.details.providerError equals the token; plugin-connections.json scope[].state.audit[] authorization_failed.providerError equals the token. The callback route reflects outcome.error verbatim and the lifecycle only treats providerError as a safe OAuth code when it matches /^[A-Za-z0-9_.:-]{1,80}$/; no pattern-based redaction is applied.',
-      impact: 'A credential-shaped value supplied in the OAuth error parameter (caller-controlled callback URL) is retained in the API error and connection audit file, contrary to the no-secret-tokens-in-API/audit requirement. It does not expose a stored vault credential; an in-flight state issued to the same signed-in principal is required.',
-      remedy: 'Redact providerError with pattern-based redaction (or restrict it to a closed allowlist of OAuth error codes) before building outcome.details and before recordAudit; add the same guard to persisted-state hydration.',
-      status: 'OPEN — validation-only task, no source edited',
+      title: 'Credential-shaped OAuth callback error was reflected in the API failure response and persisted unredacted in the connection audit',
+      evidence: 'Real POST begin -> GET callback with a valid state and error=<synthetic ghp_... token>; before SW-399 HTTP 502 error.details.providerError and plugin-connections.json scope[].state.audit[] authorization_failed.providerError equalled the token. SW-399 routes the value through sanitizeProviderError before outcome.details/recordAudit and on hydration.',
+      impact: 'Resolved: the credential-shaped value is now replaced by the generic provider_error code in the response and persisted audit.',
+      remedy: 'Fixed by SW-399 in packages/shall-plugins/src/connection-lifecycle.js; regression asserted by this test and the SW-399 redaction tests.',
+      status: 'FIXED by SW-399 — regression test updated to assert redaction',
     });
   } finally { try { ctx.runtime.db.close(); } catch { /* closed */ } }
 });
