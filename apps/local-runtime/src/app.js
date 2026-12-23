@@ -67,6 +67,11 @@ import {
 // V7.1 P0-02: ONE execution boundary facade composing policy + spending +
 // egress with a single classification/destination snapshot and one decision.
 import { createExecutionBoundaryFacade } from './executionBoundaryFacade.js';
+// V7.1 P0-03/P0-11 boundary gate for previously unwrapped owner side effects.
+import {
+  createBoundarySinkGate, boundarySinkBlockedResponse as v7SinkBlocked,
+  boundarySinkBodySha256 as v7SinkBodySha256, boundarySinkPluginOAuthDestination as v7PluginOAuthDestination,
+} from './boundarySinks.js';
 import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
 } from './lifecycleEvidence.js';
@@ -6836,6 +6841,21 @@ export function createApp({
     }
   }
 
+  // V7.1 P0-03/P0-11 boundary sinks (additive, same facade). These owner
+  // side-effect routes were previously unwrapped. `gate()` is a transparent
+  // no-op while the facade flag is OFF and drives the SAME final policy gate
+  // (exact-digest approval consumed once + one classification snapshot) and,
+  // for remote destinations, egress's shared final gate before the effect.
+  const v7BoundarySinks = createBoundarySinkGate({
+    db,
+    boundary: v7Boundary,
+    enabled: v7BoundaryFacadeOn,
+    now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
+    ownerUserId: bootstrap.owner.id,
+    defaultWorkspaceId: bootstrap.workspaceId,
+  });
+  const v7SinkGate = (c, input) => v7BoundarySinks.gate({ authContext: c.get('authContext') ?? null, ...input });
+
   // V7 C3 Context Manager + C4 encrypted backup runtime wiring. Two additive
   // workforce_settings rows (no migration); see docs/implementation/workstreams/
   // v7-context-backup-wiring.md. Routes below are owner-only through the
@@ -8743,6 +8763,13 @@ export function createApp({
   app.post('/api/v1/v7/backups/staging/:stagingId/commit', async (c) => {
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
+    if (v7BoundaryFacadeOn) {
+      const stagingId = c.req.param('stagingId');
+      const body = parsed.body ?? {};
+      const target = body.target === undefined ? 'restore-dir' : body.target;
+      const gate = await v7SinkGate(c, { kind: 'backup_restore_commit', operationKey: `backup-commit:${stagingId}`, classification: target === 'live' ? 'confidential' : 'internal', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/staging/:stagingId/commit', stagingId, target: typeof target === 'string' ? target : null, confirm: body.confirm === true, bodySha256: v7SinkBodySha256(body) }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try { return c.json(v7ContextBackup.backups.commit(c.req.param('stagingId'), parsed.body)); } catch (error) { return v7CbError(c, error); }
   });
   app.post('/api/v1/v7/backups/staging/:stagingId/discard', (c) => {
@@ -8756,6 +8783,11 @@ export function createApp({
   app.post('/api/v1/v7/backups/retention/apply', async (c) => {
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
+    if (v7BoundaryFacadeOn) {
+      const body = parsed.body ?? {};
+      const gate = await v7SinkGate(c, { kind: 'backup_retention_apply', operationKey: `backup-retention-apply:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/retention/apply', bodySha256: v7SinkBodySha256(body) }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     try { return c.json(v7ContextBackup.backups.applyRetention(parsed.body)); } catch (error) { return v7CbError(c, error); }
   });
   app.get('/api/v1/v7/backups', (c) => {
@@ -11819,6 +11851,11 @@ export function createApp({
     if (!action) return pluginJsonError(c, 404, 'action_not_found', 'the adapter does not support this action');
     if (action.access !== 'read') return pluginJsonError(c, 403, 'action_not_read_only', 'only read-only actions can be invoked');
 
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'plugin_action', operationKey: `plugin-action:${id}:${actionId}`, classification: 'confidential', destination: { id: 'local:plugin', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/plugins/:id/action', pluginId: id, actionId, paramsSha256: v7SinkBodySha256(params ?? {}) }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
+
     const projectId = 'catalog';
     const serviceGate = pluginServiceGate(plugins, { permission: 'project:read', defaultProjectId: projectId });
     const permissionCheck = async (input) => {
@@ -11927,6 +11964,7 @@ export function createApp({
     credential_expired: 409,
     refresh_failed: 502,
     operation_failed: 500,
+    execution_boundary_denied: 403,
   });
   const pluginConnectionFailure = (code, message, extra = {}) => ({
     ok: false,
@@ -12617,6 +12655,10 @@ export function createApp({
       const body = parsed.body;
       const resolved = pluginConnectionScope(c, body.workspaceId);
       if (!resolved.ok) return pluginJsonError(c, resolved.status, resolved.code, resolved.message);
+      if (v7BoundaryFacadeOn) {
+        const gate = await v7SinkGate(c, { kind: 'plugin_connection_begin', operationKey: `plugin-connection:begin:${providerId}:${resolved.scope.workspaceId}`, workspaceId: resolved.scope.workspaceId, classification: 'internal', destination: v7PluginOAuthDestination(providerId, pluginConnectionFlows.get(providerId)), remote: true, channel: 'dispatch', sourceKind: 'telemetry', sourceType: 'system', details: { version: 1, route: 'POST /api/v1/plugins/connections/:provider/begin', providerId, workspaceId: resolved.scope.workspaceId, bodySha256: v7SinkBodySha256(body) }, });
+        if (!gate.allowed) return v7SinkBlocked(c, gate);
+      }
       const entry = pluginConnectionEntry({ ...resolved.scope, providerId });
       if (!entry) return pluginJsonError(c, 404, 'unknown_provider', 'no provider flow is registered for this provider');
       const outcome = await entry.lifecycle.beginAuthorization({
@@ -12704,6 +12746,17 @@ export function createApp({
       const activeUserKey = c.get('authContext')
         ? ownerIdForRequest(c)
         : (indexed?.entry?.userKey ?? ownerIdForRequest(c));
+      if (v7BoundaryFacadeOn) {
+        let callbackAuth = c.get('authContext') ?? null;
+        if (!callbackAuth && indexed?.sessionId) {
+          callbackAuth = { kind: 'session', principal: { userId: activeUserKey }, session: { id: indexed.sessionId } };
+        }
+        const gate = await v7SinkGate(c, { kind: 'plugin_connection_callback', operationKey: `plugin-connection:callback:${providerId}:${createHash('sha256').update(String(c.req.query('state') ?? '')).digest('hex')}`, workspaceId: entry.workspaceId ?? indexed?.entry?.workspaceId ?? null, authContext: callbackAuth, classification: 'internal', destination: v7PluginOAuthDestination(providerId, pluginConnectionFlows.get(providerId)), remote: true, channel: 'dispatch', sourceKind: 'telemetry', sourceType: 'system', details: { version: 1, route: 'GET /api/v1/plugins/connections/:provider/callback', providerId, stateSha256: createHash('sha256').update(String(c.req.query('state') ?? '')).digest('hex'), codeSha256: createHash('sha256').update(String(c.req.query('code') ?? '')).digest('hex') }, });
+        if (!gate.allowed) {
+          if (!wantsHtml) return v7SinkBlocked(c, gate);
+          return pluginConnectionReply(c, pluginConnectionFailure('execution_boundary_denied', `the execution boundary blocked this connection callback (${gate.code})`), true);
+        }
+      }
       let outcome = await entry.lifecycle.completeAuthorization({
         callback: c.req.url,
         windowId,
@@ -12744,6 +12797,10 @@ export function createApp({
         return pluginConnectionOutcomeError(c, pluginConnectionFailure('not_found',
           'No connection was found in this user/workspace scope.'));
       }
+      if (v7BoundaryFacadeOn) {
+        const gate = await v7SinkGate(c, { kind: 'plugin_connection_disconnect', operationKey: `plugin-connection:disconnect:${connectionId}`, workspaceId: resolved.scope.workspaceId, classification: 'confidential', destination: { id: 'local:plugin', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/plugins/connections/:connectionId/disconnect', connectionId, providerId: found.entry.providerId ?? null, workspaceId: resolved.scope.workspaceId }, });
+        if (!gate.allowed) return v7SinkBlocked(c, gate);
+      }
       const outcome = await found.entry.lifecycle.disconnectConnection({ connectionId, ...resolved.scope });
       if (!outcome.ok) return pluginConnectionOutcomeError(c, outcome);
       pluginConnectionPersist();
@@ -12764,6 +12821,10 @@ export function createApp({
       if (!found) {
         return pluginConnectionOutcomeError(c, pluginConnectionFailure('not_found',
           'No connection was found in this user/workspace scope.'));
+      }
+      if (v7BoundaryFacadeOn) {
+        const gate = await v7SinkGate(c, { kind: 'plugin_connection_default', operationKey: `plugin-connection:default:${connectionId}`, workspaceId: resolved.scope.workspaceId, classification: 'internal', destination: { id: 'local:plugin', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/plugins/connections/:connectionId/default', connectionId, providerId: found.entry.providerId ?? null, workspaceId: resolved.scope.workspaceId }, });
+        if (!gate.allowed) return v7SinkBlocked(c, gate);
       }
       const outcome = await found.entry.lifecycle.setDefaultConnection({ connectionId, ...resolved.scope });
       if (!outcome.ok) return pluginConnectionOutcomeError(c, outcome);
@@ -13106,13 +13167,51 @@ export function createApp({
 
   // --- V6.0 permission engine (Auto / Manual / Full Admin Access) -------------
   app.get('/api/v1/permissions/status', (c) => { const projectId = c.req.query('projectId') ?? null; if (!projectId) return c.json({ modes: ['auto','manual','full_admin'], activeGrants: [], note: 'Project scope required for grants.' }); try { return c.json(permissions.effective({ projectId, userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/permissions/grants', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.createGrant({ ...body, userId: bootstrap.owner.id, mode: 'full_admin' }), 201); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/permissions/grants/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { const revoked = permissions.revokeGrant(c.req.param('id'), { reason: body.reason ?? 'owner revoked', userId: bootstrap.owner.id }); const abortedRuns = abortPermissionRuns(revoked.id); return c.json({ ...revoked, abortedRuns }); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/permissions/revoke-all', async (c) => { const body = await c.req.json().catch(() => ({})); try { const active = permissions.listGrants({ projectId: body.projectId ?? null, userId: bootstrap.owner.id }); const result = permissions.revokeAll({ projectId: body.projectId ?? null, userId: bootstrap.owner.id, reason: body.reason ?? 'owner emergency stop' }); let abortedRuns = 0; for (const grant of active) abortedRuns += abortPermissionRuns(grant.id); return c.json({ ...result, abortedRuns }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permissions/grants', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) {
+      const projectId = typeof body?.projectId === 'string' && body.projectId ? body.projectId : null;
+      const gate = await v7SinkGate(c, { kind: 'permission_grant_create', operationKey: `grant:${projectId ?? ''}:${v7SinkBodySha256({ projectId, scopeType: body?.scopeType ?? null, scopeId: body?.scopeId ?? null, ttlSeconds: body?.ttlSeconds ?? null })}`, projectId, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permissions/grants', projectId, scopeType: body?.scopeType ?? null, ttlSeconds: body?.ttlSeconds ?? null }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
+    try { return c.json(permissions.createGrant({ ...body, userId: bootstrap.owner.id, mode: 'full_admin' }), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/permissions/grants/:id/revoke', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) {
+      const existing = permissions.getGrant(c.req.param('id'));
+      if (existing) {
+        const gate = await v7SinkGate(c, { kind: 'permission_grant_revoke', operationKey: `grant-revoke:${existing.id}`, projectId: existing.projectId ?? null, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permissions/grants/:id/revoke', grantId: existing.id, projectId: existing.projectId ?? null, reasonSha256: v7SinkBodySha256(body?.reason ?? '') }, });
+        if (!gate.allowed) return v7SinkBlocked(c, gate);
+      }
+    }
+    try { const revoked = permissions.revokeGrant(c.req.param('id'), { reason: body.reason ?? 'owner revoked', userId: bootstrap.owner.id }); const abortedRuns = abortPermissionRuns(revoked.id); return c.json({ ...revoked, abortedRuns }); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/permissions/revoke-all', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) {
+      const projectId = typeof body?.projectId === 'string' && body.projectId ? body.projectId : null;
+      const gate = await v7SinkGate(c, { kind: 'permission_revoke_all', operationKey: `revoke-all:${projectId ?? 'account'}`, projectId, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permissions/revoke-all', projectId, reasonSha256: v7SinkBodySha256(body?.reason ?? '') }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
+    try { const active = permissions.listGrants({ projectId: body.projectId ?? null, userId: bootstrap.owner.id }); const result = permissions.revokeAll({ projectId: body.projectId ?? null, userId: bootstrap.owner.id, reason: body.reason ?? 'owner emergency stop' }); let abortedRuns = 0; for (const grant of active) abortedRuns += abortPermissionRuns(grant.id); return c.json({ ...result, abortedRuns }); } catch (error) { return productError(c, error); }
+  });
   app.get('/api/v1/permissions/audit', (c) => { try { const projectId = c.req.query('projectId') ?? null; const limit = Number(c.req.query('limit') ?? 100); if (c.get('authContext') && projectId) return c.json({ events: permissionEventsForRequest(c, { projectId, limit }) }); return c.json({ events: permissions.events({ projectId, userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id, limit }) }); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/permission-proposals', (c) => { try { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ proposals: permissions.listProposals({ projectId, userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id, state: c.req.query('state') ?? 'pending' }), manualApproval: 'Approve once permits one state-changing run; reject cancels it. No automatic approval and no paid fallback.' }); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/permission-proposals/:id', (c) => { try { const p = permissions.getProposal(c.req.param('id')); const selfId = c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id; if (!p || p.userId !== selfId) return c.json({ error: 'permission proposal not found' }, 404); return c.json(p); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/permission-proposals/:id/decide', async (c) => { const body = await c.req.json().catch(() => ({})); try { const proposal = permissions.decideProposal(c.req.param('id'), { userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id, decision: body.decision ?? 'reject', note: body.note ?? null }); const prompt = proposal.promptId ? db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(proposal.promptId) : null; let promptStatus = prompt?.status ?? null; if (prompt) { if (proposal.state === 'approved' && prompt.status === 'waiting') { db.prepare("UPDATE prompt_runs SET status='queued', updated_at=? WHERE id=?").run(new Date().toISOString(), prompt.id); promptStatus = 'queued'; pushStep(prompt.id, 'Manual proposal approved once', `proposal ${proposal.id} · one-shot owner approval; policy gates still apply`); scheduler.kick(); } else if (proposal.state === 'rejected' && ['waiting','queued'].includes(prompt.status)) { db.prepare("UPDATE prompt_runs SET status='cancelled', completed_at=?, updated_at=? WHERE id=?").run(new Date().toISOString(), new Date().toISOString(), prompt.id); promptStatus = 'cancelled'; pushStep(prompt.id, 'Manual proposal rejected', `proposal ${proposal.id} · ${body.note ?? 'owner rejected'}`); } } return c.json({ proposal, promptId: proposal.promptId ?? null, promptStatus }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permission-proposals/:id/decide', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (v7BoundaryFacadeOn) {
+      const existing = permissions.getProposal(c.req.param('id'));
+      const selfId = c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id;
+      if (existing && existing.userId === selfId) {
+        const requestedDecision = ['approve_once', 'approved'].includes(body.decision) ? 'approved'
+          : (['reject', 'rejected'].includes(body.decision) ? 'rejected' : String(body.decision ?? 'reject'));
+        const gate = await v7SinkGate(c, { kind: 'permission_proposal_decide', operationKey: `proposal:${existing.id}:${requestedDecision}`, projectId: existing.projectId ?? null, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permission-proposals/:id/decide', proposalId: existing.id, projectId: existing.projectId ?? null, promptId: existing.promptId ?? null, decision: requestedDecision, noteSha256: v7SinkBodySha256(body.note ?? '') }, });
+        if (!gate.allowed) return v7SinkBlocked(c, gate);
+      }
+    }
+    try { const proposal = permissions.decideProposal(c.req.param('id'), { userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id, decision: body.decision ?? 'reject', note: body.note ?? null }); const prompt = proposal.promptId ? db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(proposal.promptId) : null; let promptStatus = prompt?.status ?? null; if (prompt) { if (proposal.state === 'approved' && prompt.status === 'waiting') { db.prepare("UPDATE prompt_runs SET status='queued', updated_at=? WHERE id=?").run(new Date().toISOString(), prompt.id); promptStatus = 'queued'; pushStep(prompt.id, 'Manual proposal approved once', `proposal ${proposal.id} · one-shot owner approval; policy gates still apply`); scheduler.kick(); } else if (proposal.state === 'rejected' && ['waiting','queued'].includes(prompt.status)) { db.prepare("UPDATE prompt_runs SET status='cancelled', completed_at=?, updated_at=? WHERE id=?").run(new Date().toISOString(), new Date().toISOString(), prompt.id); promptStatus = 'cancelled'; pushStep(prompt.id, 'Manual proposal rejected', `proposal ${proposal.id} · ${body.note ?? 'owner rejected'}`); } } return c.json({ proposal, promptId: proposal.promptId ?? null, promptStatus }); } catch (error) { return productError(c, error); } });
 
   // --- V6.0 Game Studio foundation -------------------------------------------
   app.get('/api/v1/game-studio/games', (c) => {
@@ -14977,6 +15076,10 @@ export function createApp({
     const workspaceId = body.workspaceId.trim();
     if (!captureWorkspaceAllowed(ctx, workspaceId, 'write')) return captureNoStore(c,
       { error: 'workspace not found for this principal', code: 'authz/not-found' }, 404);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'capture_finder_preview', operationKey: `capture:finder-preview:${workspaceId}:${v7SinkBodySha256(body)}`, workspaceId, authContext: ctx, classification: 'confidential', destination: { id: 'local:capture', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/capture/finder/preview', workspaceId, action: body.action ?? null, bodySha256: v7SinkBodySha256(body) }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     const request = { userInitiated: true, workspaceId, action: body.action };
     if (body.kind !== undefined) request.kind = body.kind;
     if (body.selection !== undefined) request.selection = body.selection;
@@ -15007,6 +15110,10 @@ export function createApp({
     const workspaceId = body.workspaceId.trim();
     if (!captureWorkspaceAllowed(ctx, workspaceId, 'write')) return captureNoStore(c,
       { error: 'workspace not found for this principal', code: 'authz/not-found' }, 404);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'capture_screenshot_preview', operationKey: `capture:screenshot-preview:${workspaceId}:${v7SinkBodySha256(body)}`, workspaceId, authContext: ctx, classification: 'confidential', destination: { id: 'local:capture', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/capture/screenshots/preview', workspaceId, action: body.action ?? null, bodySha256: v7SinkBodySha256(body) }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     const request = { userInitiated: true, workspaceId, action: body.action };
     for (const key of ['kind', 'origin', 'image', 'crop', 'redactions', 'permission']) {
       if (body[key] !== undefined) request[key] = body[key];
@@ -15046,9 +15153,13 @@ export function createApp({
   }));
 
   // ---- explicit permission request / resolve (state transitions only) -----
-  app.post('/api/v1/capture/previews/:id/permission/request', withCaptureAuth((c, ctx) => {
+  app.post('/api/v1/capture/previews/:id/permission/request', withCaptureAuth(async (c, ctx) => {
     const id = c.req.param('id');
     if (!captureOwnedSnapshot(ctx, id, 'write')) return capturePreviewNotFound(c);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'capture_permission_request', operationKey: `capture:permission-request:${id}`, workspaceId: captureOwnedSnapshot(ctx, id, 'write')?.workspaceId ?? null, authContext: ctx, classification: 'confidential', destination: { id: 'local:capture', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/capture/previews/:id/permission/request', previewId: id }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     return captureNoStore(c, captureService.requestPermission(id), 200);
   }));
   app.post('/api/v1/capture/previews/:id/permission/resolve', withCaptureAuth(async (c, ctx) => {
@@ -15061,6 +15172,10 @@ export function createApp({
       { error: `unknown resolve field: ${unknown}`, code: 'capture/invalid-request' }, 400);
     if (typeof parsed.body.granted !== 'boolean') return captureNoStore(c,
       { error: 'granted must be a boolean', code: 'capture/invalid-request' }, 400);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'capture_permission_resolve', operationKey: `capture:permission-resolve:${id}`, workspaceId: captureOwnedSnapshot(ctx, id, 'write')?.workspaceId ?? null, authContext: ctx, classification: 'confidential', destination: { id: 'local:capture', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/capture/previews/:id/permission/resolve', previewId: id, granted: parsed.body.granted }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     return captureNoStore(c, captureService.resolvePermission(id, { granted: parsed.body.granted }), 200);
   }));
 
@@ -15077,6 +15192,10 @@ export function createApp({
     const unknown = captureUnknownFields(body, new Set(['digest', 'confirm']));
     if (unknown) return captureNoStore(c,
       { error: `unknown consent field: ${unknown}`, code: 'capture/invalid-request' }, 400);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'capture_consent', operationKey: `capture:consent:${id}`, workspaceId: captureOwnedSnapshot(ctx, id, 'write')?.workspaceId ?? null, authContext: ctx, classification: 'confidential', destination: { id: 'local:capture', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/capture/previews/:id/consent', previewId: id, digestSha256: v7SinkBodySha256(String(body.digest ?? '')), confirm: body.confirm === true }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     const consented = captureService.consent(id, approval);
     if (consented && typeof consented.consentId === 'string') rememberCaptureConsent(consented.consentId, id);
     return captureNoStore(c, consented, 200);
@@ -15118,6 +15237,10 @@ export function createApp({
         if (unknown) return captureNoStore(c,
           { error: `unknown ${action} field: ${unknown}`, code: 'capture/invalid-request' }, 400);
         details = captureReasonDetails(parsed.body);
+      }
+      if (v7BoundaryFacadeOn) {
+        const gate = await v7SinkGate(c, { kind: `capture_${action}`, operationKey: `capture:${action}:${id}`, workspaceId: captureOwnedSnapshot(ctx, id, 'write')?.workspaceId ?? null, authContext: ctx, classification: 'confidential', destination: { id: 'local:capture', locality: 'local' }, details: { version: 1, route: `POST /api/v1/capture/previews/:id/${action}`, previewId: id, action, reasonSha256: v7SinkBodySha256(String(details.reason ?? '')) }, });
+        if (!gate.allowed) return v7SinkBlocked(c, gate);
       }
       const snapshot = action === 'complete'
         ? captureService.complete(id)
@@ -15162,6 +15285,10 @@ export function createApp({
     const unknown = captureUnknownFields(parsed.body, new Set(['finder', 'screenshots']));
     if (unknown) return captureNoStore(c,
       { error: `unknown opt-in field: ${unknown}`, code: 'capture/invalid-opt-in' }, 400);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'capture_opt_in', operationKey: 'capture:opt-in', authContext: ctx, classification: 'internal', destination: { id: 'local:capture', locality: 'local' }, details: { version: 1, route: 'PUT /api/v1/capture/opt-in', finder: parsed.body.finder === true, screenshots: parsed.body.screenshots === true, bodySha256: v7SinkBodySha256(parsed.body) }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     return captureNoStore(c, captureService.setOptIn(parsed.body), 200);
   }));
   app.post('/api/v1/capture/revoke-all', withCaptureAuth(async (c, ctx) => {
@@ -15172,6 +15299,10 @@ export function createApp({
     const unknown = captureUnknownFields(parsed.body, new Set(['reason']));
     if (unknown) return captureNoStore(c,
       { error: `unknown revoke-all field: ${unknown}`, code: 'capture/invalid-request' }, 400);
+    if (v7BoundaryFacadeOn) {
+      const gate = await v7SinkGate(c, { kind: 'capture_revoke_all', operationKey: 'capture:revoke-all', authContext: ctx, classification: 'internal', destination: { id: 'local:capture', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/capture/revoke-all', reasonSha256: v7SinkBodySha256(String(parsed.body.reason ?? '')) }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
+    }
     return captureNoStore(c, captureService.revokeAll(captureReasonDetails(parsed.body)), 200);
   }));
 
@@ -15254,6 +15385,11 @@ export function createApp({
         ok: false, code: parsed.tooLarge ? 'repair/body-too-large' : 'repair/invalid-body',
         error: parsed.tooLarge ? 'repair request body is too large' : 'repair request body must be a JSON object',
       }, parsed.tooLarge ? 413 : 400);
+    }
+    if (v7BoundaryFacadeOn) {
+      const body = parsed.body ?? {};
+      const gate = await v7SinkGate(c, { kind: 'repair_apply', operationKey: `repair-apply:${typeof body.planFingerprint === 'string' ? body.planFingerprint : v7SinkBodySha256(body)}`, classification: 'internal', destination: { id: 'local:repair', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/repairs/apply', planFingerprint: typeof body.planFingerprint === 'string' ? body.planFingerprint.slice(0, 128) : null, confirm: body.confirm === true, bodySha256: v7SinkBodySha256(body), }, });
+      if (!gate.allowed) return v7SinkBlocked(c, gate);
     }
     try {
       const result = await repairService.apply(parsed.body, { requestUrl: c.req.url });
