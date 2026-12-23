@@ -87,7 +87,7 @@ export const RELEASE_PROVENANCE_ADAPTER_LIMITATIONS = Object.freeze([
   'Update status, update backup receipts and staged-candidate counts describe the managed content-update install. They are reported as facts only and never become installed/running/available/tested identity or a test receipt.',
   'No ambient clock: observations are stamped from the injected now/capturedAt, and evaluator freshness uses the caller-supplied now. Stale observations stay stale and become Unknown.',
   'Output is content-free: only whitelisted scalar/enum fields and a short set of enumerable codes are copied; raw payloads, summaries, messages, logs, dataDir paths and arbitrary object keys are dropped.',
-  'No release is qualified by this adapter. It does not close G1 on its own (no route/UI wiring) or G2 (no update signing gate). G3 signer/team identity is caller-attested text compared for consistency and against an optional caller-supplied trusted allowlist only; there is no certificate chain, revocation, Authenticode or codesign verification. The pure evaluator supports only stable|development channels (a beta channel claim is Mismatched).',
+  'No release is qualified by this adapter. It does not close G1 on its own (no route/UI wiring) or G2 (no update signing gate). G3 signer/team identity is caller-attested text compared for consistency and against an optional caller-supplied trusted allowlist only; there is no certificate chain, revocation, Authenticode or codesign verification. The pure evaluator models stable|beta|development channel plans from caller attestations; the adapter never observes the running build, commit, channel or artifact, so W378-G4 remains open.',
 ]);
 
 export const RELEASE_PROVENANCE_ADAPTER_ERROR_CODES = Object.freeze([

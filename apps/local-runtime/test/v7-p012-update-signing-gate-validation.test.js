@@ -34,8 +34,9 @@
 //   - expiry is re-evaluated at apply through the injected clock and refuses
 //     before consent consumption;
 //   - documented residuals: the direct scripts/shall-updates.mjs engine path
-//     still accepts an unsigned candidate in a temp root (G2). G4 is
-//     unchanged (no build observation, beta channel not modelled). W517 later
+//     still accepts an unsigned candidate in a temp root (G2). G4 remains open
+//     (no runtime build/commit observation); releaseProvenance now models beta
+//     alongside stable/development. W517 later
 //     superseded the G3 gap: releaseProvenance now models caller-attested
 //     teamIdentifier/signerId (no certificate chain/codesign verification).
 
@@ -536,10 +537,12 @@ test('SW-495 static contract: app.js 16276 lines, gate-before-engine wiring only
     'W517: an optional caller-injected trusted team allowlist is supported');
   assert.equal(releaseProvenance.includes('certificate chain'), true,
     'W517: the limit explicitly does not claim certificate-chain verification');
-  // Residual G4 facts (documented limits, not new regressions).
+  // Residual G4 facts (documented limits, not new regressions). Beta is now
+  // modelled by releaseProvenance; the runtime build/commit observation gap
+  // is unchanged.
   const releaseChannels = releaseProvenance.split('\n').find((line) => line.startsWith('export const RELEASE_CHANNELS'));
   assert.ok(releaseChannels && releaseChannels.includes("'stable'") && releaseChannels.includes("'development'")
-    && !releaseChannels.includes('beta'), 'G4: releaseProvenance still models only stable/development');
+    && releaseChannels.includes("'beta'"), 'releaseProvenance models stable, beta and development');
   assert.equal(releaseProvenance.includes('updateSigning'), false,
     'the update signing gate is not wired into releaseProvenance');
   assert.ok(app.includes("version: '0.1.0'"),
