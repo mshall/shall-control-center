@@ -3166,6 +3166,9 @@ async function loadCurrentView() {
       loadSettingsRemote({ reason: 'settings-open' }).catch(() => {});
       // V7 Routing & Auto Team: owner-only /api/v1/v7/routing + /team reads (on-demand; no timer).
       loadSettingsV7Routing({ reason: 'settings-open' }).catch(() => {});
+      // V10 R02 SW-592 Account security: owner-only GET status on open only
+      // (explicit Refresh/action-follow-up are the only other reads; no timer).
+      loadSettingsAccountSecurity({ reason: 'settings-open' }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -4566,6 +4569,24 @@ async function reloadQueueSteerAfterConflict() {
   st.notice = { tone: 'warning', text: `Reloaded the queue: this prompt is now revision ${st.revision}. Your guidance is kept — review it, then Confirm steer again. Nothing was overwritten.` };
   renderQueueSteerModal();
 }
+// W590-F1: a successful Steer confirm closes the dialog and then reloads the
+// queue; that reload replaces the queue DOM and detaches the Steer button that
+// closeModal() had just refocused, leaving focus on <body>. After the rerender
+// put focus on this prompt's new Steer control (or its row toggle / queue
+// toggle when no Steer control remains). Escape and "Keep without steering"
+// do not reload and keep the modal's ordinary return-focus behavior.
+function restoreQueueSteerFocusAfterConfirm(id) {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return false;
+  const escAttr = (value) => (typeof helpCssAttr === 'function' ? helpCssAttr(value) : String(value == null ? '' : value).replace(/"/g, '\\"'));
+  const pick = (selector) => { try { return document.querySelector(selector); } catch { return null; } };
+  let target = pick(`[data-queue-row="${escAttr(id)}"] [data-queue-steer="${escAttr(id)}"]`);
+  if (!target) target = pick(`[data-queue-row="${escAttr(id)}"] [data-queue-expand="${escAttr(id)}"]`);
+  if (!target) target = pick('[data-queue-toggle]');
+  if (target && typeof target.focus === 'function') {
+    try { target.focus({ preventScroll: false }); return true; } catch { try { target.focus(); return true; } catch { return false; } }
+  }
+  return false;
+}
 async function confirmQueueSteer() {
   const st = state.queueSteer; if (!st || st.busy) return;
   if (!String(st.guidance || '').trim()) {
@@ -4584,6 +4605,7 @@ async function confirmQueueSteer() {
     state.queueNotice = { tone: 'ok', text: `Steer guidance recorded at revision ${res?.version ?? '?'}${blocked ? ' — dispatch is still blocked by Stop' : ''}. It applies when this prompt next runs; status and Stop are unchanged.` };
     toast(blocked ? 'Steer guidance recorded — Stop still blocks dispatch.' : 'Steer guidance recorded — this prompt was not started, stopped or resumed.');
     await reloadQueueAfterAction();
+    restoreQueueSteerFocusAfterConfirm(st.id);
   } catch (error) {
     if (error?.code === 'auth/epoch-changed') return;
     if (state.queueSteer !== st) return;
@@ -14546,6 +14568,7 @@ function renderSettings() {
     <div class="setting-grid" id="v3-settings-sections">
       ${updatesSettingsHtml()}
       <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1" data-settings-section="account"${settingsSearchHiddenAttr('account', settingsFilter)}>${accountSettingsHtml()}</div>
+      ${settingsAccountSecurityHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="appearance"${settingsSearchHiddenAttr('appearance', settingsFilter)}><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}${fontScaleSettingsHtml()}</div>
       ${themeSettingsCardHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="language"${settingsSearchHiddenAttr('language', settingsFilter)}><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
@@ -14579,6 +14602,358 @@ function renderSettings() {
   if (shareTabFocusBefore) {
     const shareTab = document.getElementById(shareTabFocusBefore);
     if (shareTab && typeof shareTab.focus === 'function') { try { shareTab.focus({ preventScroll: true }); } catch { /* focus is best effort */ } }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// V10 R02 / SW-592 — Settings → Account security (owner-only).
+//
+// Real owner routes only (v7AccountSecurityWiring.js):
+//   GET  /api/v1/v7/account-security/status
+//   POST /api/v1/v7/account-security/consent/grant
+//   POST /api/v1/v7/account-security/consent/withdraw
+//   POST /api/v1/v7/account-security/revoke
+//   POST /api/v1/v7/account-security/delete
+//
+// Contract kept by this UI:
+//   * the status is read ONLY when Settings opens or when the owner presses
+//     Refresh (no timer, no polling, no write on render);
+//   * every action opens an explicit confirmation dialog first and POSTs only
+//     after the owner presses its Confirm button (no auto-submit);
+//   * the POST body is exactly {confirm:true, expectedRevision:<the revision
+//     shown in the rendered status/dialog>, commandId:<stable per dialog>} —
+//     never an accountId, actor/ownerId, epoch or reason field;
+//   * the displayed lifecycle/consent/epochs come from the server response
+//     verbatim (no local epoch arithmetic, no optimistic paint);
+//   * 403 account-security/recent-auth-required closes the dialog, shows the
+//     re-authenticate guidance and refreshes the status;
+//   * 409 account-security/stale-state re-reads the status, updates the
+//     dialog's expectedRevision and asks the owner to confirm again (nothing
+//     is re-sent automatically).
+//
+// Copy is English only in this slice: the Arabic/RTL translated help for this
+// new section is still open (documented gap); the shared Settings shell keeps
+// its own locale behavior.
+// ---------------------------------------------------------------------------
+const V7_ACCOUNT_SECURITY = Object.freeze({
+  schema: 'shall.v7AccountSecurity.v1',
+  statusPath: '/api/v1/v7/account-security/status',
+});
+const V7_ACCOUNT_SECURITY_ACTION_META = Object.freeze({
+  grantConsent: Object.freeze({
+    key: 'grantConsent', label: 'Grant consent', title: 'Grant account consent?', confirm: 'Confirm grant consent',
+    path: '/api/v1/v7/account-security/consent/grant', danger: false,
+    description: 'Records your explicit consent for this account. The consent epoch increases by one and the change is written to the append-only audit ledger with your verified session identity and server time.',
+  }),
+  withdrawConsent: Object.freeze({
+    key: 'withdrawConsent', label: 'Withdraw consent', title: 'Withdraw account consent?', confirm: 'Confirm withdraw consent',
+    path: '/api/v1/v7/account-security/consent/withdraw', danger: true,
+    description: 'Withdraws the recorded consent for this account. The consent epoch and the revocation epoch each increase by one and a consent revocation subject is added to the ledger.',
+  }),
+  revoke: Object.freeze({
+    key: 'revoke', label: 'Revoke account', title: 'Revoke this account?', confirm: 'Confirm revoke account',
+    path: '/api/v1/v7/account-security/revoke', danger: true,
+    description: 'Revoking is terminal. The lifecycle state becomes revoked, the revocation epoch increases by one and the account is disabled. Consent can no longer be granted or withdrawn; only delete remains afterwards.',
+  }),
+  delete: Object.freeze({
+    key: 'delete', label: 'Delete account', title: 'Delete this account?', confirm: 'Confirm delete account',
+    path: '/api/v1/v7/account-security/delete', danger: true,
+    description: 'Deleting is terminal. The lifecycle state becomes deleted, the revocation epoch increases by one and the account is disabled. This is a security tombstone, not a data purge: ledger history and other records are kept.',
+  }),
+});
+const settingsAccountSecurityUi = {
+  loaded: false, loading: false, loadedAt: null,
+  status: null, error: null, blocked: false, blockedMessage: null,
+  actionError: null, actionNotice: null, reauthNeeded: false,
+  dialog: null, requestSeq: 0,
+};
+let accountSecurityCommandSeq = 0;
+function accountSecurityCommandId() {
+  try { if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') return `accsec-${globalThis.crypto.randomUUID()}`; } catch { /* fall through */ }
+  accountSecurityCommandSeq += 1;
+  return `accsec_${Date.now().toString(36)}_${accountSecurityCommandSeq}`;
+}
+function accountSecurityStatusView(value) {
+  return Boolean(value && typeof value === 'object'
+    && value.schema === V7_ACCOUNT_SECURITY.schema && value.ok === true
+    && value.state && Number.isSafeInteger(value.state.revision) && value.state.revision >= 1
+    && value.capabilities && typeof value.capabilities === 'object'
+    && value.requirements && typeof value.requirements === 'object');
+}
+function accountSecurityReauthGuidanceHtml() {
+  return `<div class="v7-alert" role="alert" data-account-security-reauth-guidance="1"><strong>Recent sign-in required.</strong> Changing account consent or lifecycle needs a session authenticated in the last few minutes. Re-authenticate with Google, then press Refresh status. <div class="row" style="margin-top:6px;"><button type="button" class="btn small" data-account-security-reauth="1">Re-authenticate with Google</button><button type="button" class="btn small" data-account-security-refresh="1">Refresh status</button></div><div class="muted small" style="margin-top:4px;">Nothing is changed until you confirm an action after the refresh.</div></div>`;
+}
+function settingsAccountSecurityBodyHtml() {
+  const ui = settingsAccountSecurityUi;
+  if (ui.blocked) {
+    return `<div class="v7-alert" role="alert" data-account-security-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'Only the instance owner can read or change account security. No live state is shown.')} <button type="button" class="btn small" data-account-security-refresh="1"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  }
+  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn small" id="v3-account-security-refresh" data-account-security-refresh="1"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh status'}</button><span class="muted small" data-account-security-loaded-at="1">Last read: ${esc(ui.loadedAt ? fmtTime(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''}</span></div>`;
+  const err = ui.error ? `<div class="v7-alert" role="alert" data-account-security-load-error="1"><strong>Status unavailable.</strong> ${esc(ui.error)}</div>` : '';
+  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-account-security-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-account-security-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  const s = ui.status;
+  if (!s) {
+    return `<div aria-busy="${ui.loading ? 'true' : 'false'}" data-account-security-status="1">${toolbar}${err}${action}<p class="muted small" data-account-security-empty="1">${ui.loading ? 'Reading your account security status…' : 'No account security status is loaded. Press Refresh status to read it.'}</p></div>`;
+  }
+  const state = s.state || {};
+  const epochs = s.epochs || {};
+  const requirements = s.requirements || {};
+  const caps = s.capabilities || {};
+  const revoked = Array.isArray(s.revoked) ? s.revoked : [];
+  const revocations = Array.isArray(s.revocations) ? s.revocations : [];
+  const audit = s.audit && Array.isArray(s.audit.entries) ? s.audit : { count: 0, entries: [] };
+  const fresh = requirements.recentAuthSatisfied === true && !s.reauth && !ui.reauthNeeded;
+  const summary = `<div class="v7-kpi-grid" data-account-security-summary="1">
+      <div class="v7-kpi"><span class="muted small">Lifecycle</span><strong data-account-security-lifecycle="1">${esc(String(state.lifecycleState ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Consent</span><strong data-account-security-consent="1">${esc(String(state.consentState ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Consent epoch</span><strong data-account-security-consent-epoch="1">${esc(String(epochs.consent ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Revocation epoch</span><strong data-account-security-revocation-epoch="1">${esc(String(epochs.revocation ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Revision</span><strong data-account-security-revision="1">${esc(String(state.revision ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">Updated</span><strong>${esc(state.updatedAt ? fmtTime(state.updatedAt) : '—')}</strong></div>
+    </div>`;
+  const authLine = fresh
+    ? `<p class="muted small" data-account-security-recent-auth="1">Recent sign-in satisfied${requirements.recentAuthenticatedAt ? ` (verified ${esc(fmtTime(requirements.recentAuthenticatedAt))})` : ''}. The recent-auth window is ${esc(String(Math.round(Number(requirements.recentAuthWindowMs || 0) / 60000)))} minutes.</p>`
+    : accountSecurityReauthGuidanceHtml();
+  const actionBtn = (key, id, label) => `<button type="button" class="btn small" id="${id}" data-account-security-action="${key}" aria-haspopup="dialog" aria-describedby="v3-account-security-actions-help"${(ui.loading || caps[key] !== true) ? ' disabled' : ''}>${esc(label)}</button>`;
+  const actions = `<div class="row" data-account-security-actions="1">
+      ${actionBtn('grantConsent', 'v3-account-security-grant', 'Grant consent')}
+      ${actionBtn('withdrawConsent', 'v3-account-security-withdraw', 'Withdraw consent')}
+      ${actionBtn('revoke', 'v3-account-security-revoke', 'Revoke account')}
+      ${actionBtn('delete', 'v3-account-security-delete', 'Delete account')}
+    </div>
+    <p class="muted small" id="v3-account-security-actions-help">Each action opens a confirmation dialog first and is sent only when you press its confirm button. Only <code>confirm: true</code>, the revision shown above as <code>expectedRevision</code> and a generated <code>commandId</code> are sent — never an account id or actor. Disabled actions are not available in the current state.</p>`;
+  const terminal = s.terminal === true ? `<div class="v7-notice" role="status" data-account-security-terminal="1">This account's security lifecycle is terminal. Revoked and deleted states cannot be granted or withdrawn again.</div>` : '';
+  const revocationsHtml = revocations.length
+    ? `<ul class="v7-compact-list" data-account-security-revocations="1">${revocations.map((r) => `<li><code>${esc(String(r.subjectRef || '—'))}</code>${r.reasonCode ? ` · ${esc(String(r.reasonCode))}` : ''}${r.revokedAt ? ` · ${esc(fmtTime(r.revokedAt))}` : ''}</li>`).join('')}</ul>`
+    : '<p class="muted small" data-account-security-revocations-empty="1">No revocation subjects are recorded.</p>';
+  const auditHtml = audit.entries.length
+    ? `<ol class="v7-compact-list" data-account-security-audit="1">${audit.entries.slice(0, 20).map((e) => `<li>${esc(String(e.action || '—'))}${e.at ? ` · ${esc(fmtTime(e.at))}` : ''}${Number.isInteger(e.revisionBefore) && Number.isInteger(e.revisionAfter) ? ` · revision ${esc(String(e.revisionBefore))} → ${esc(String(e.revisionAfter))}` : ''}</li>`).join('')}</ol>`
+    : '<p class="muted small" data-account-security-audit-empty="1">No audit entries are recorded.</p>';
+  return `<div aria-busy="${ui.loading ? 'true' : 'false'}" data-account-security-status="1">${toolbar}${err}${action}${summary}${authLine}${actions}${terminal}
+    <div class="v7-subhead">Revocations (${esc(String(revoked.length))} revoked subject${revoked.length === 1 ? '' : 's'})</div>${revocationsHtml}
+    <div class="v7-subhead">Audit (${esc(String(audit.count ?? 0))} entries; latest ${esc(String(audit.entries.length))} shown)</div>${auditHtml}
+    <p class="muted small" data-account-security-readonly="1">Status is read-only until you confirm an action. Deleting is a terminal security tombstone and not a data purge.</p>
+  </div>`;
+}
+function settingsAccountSecurityHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card" id="v3-settings-account-security" data-settings-card="account-security"${settingsSearchHiddenAttr('account-security', filter)} aria-labelledby="v3-account-security-title">
+      <h3 id="v3-account-security-title" tabindex="-1">Account security</h3>
+      <p class="muted small">Owner-only: read your own account's consent and revocation ledger and make explicit changes. Status is read only when Settings opens or when you press Refresh; nothing is changed automatically. Copy in this section is English only in this slice.</p>
+      <div id="v3-account-security-body" aria-live="polite">${settingsAccountSecurityBodyHtml()}</div>
+    </section>`;
+}
+function paintSettingsAccountSecurityPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-account-security-body');
+  if (!body) return false;
+  const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+  let restoreId = null;
+  try { restoreId = active && active.id && typeof body.contains === 'function' && body.contains(active) ? active.id : null; } catch { restoreId = null; }
+  body.innerHTML = settingsAccountSecurityBodyHtml();
+  if (restoreId) {
+    const el = document.getElementById(restoreId);
+    if (el && !el.disabled && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch { /* best effort */ } }
+  }
+  return true;
+}
+function focusAccountSecurityStatus() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const el = document.getElementById('v3-account-security-title');
+  if (el && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); return true; } catch { try { el.focus(); return true; } catch { return false; } } }
+  return false;
+}
+async function loadSettingsAccountSecurity({ reason = 'manual' } = {}) {
+  const ui = settingsAccountSecurityUi;
+  // A positively identified non-owner signed-in session skips the owner-only
+  // read (same ownerOnlyUiAllowed() rule as the other owner-only Settings
+  // loaders) and shows the owner-only note instead of firing a request that
+  // can only 403. Pending/legacy sessions still ask the real server (which
+  // enforces the gate: 401 signed-out / 403 non-owner).
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true; ui.blocked = true;
+    ui.blockedMessage = 'This account is signed in but is not the instance owner. Account security cannot be read or changed; no request was sent.';
+    ui.status = null; ui.error = null; ui.loadedAt = null;
+    paintSettingsAccountSecurityPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  ui.loading = true;
+  ui.error = null;
+  const seq = ++ui.requestSeq;
+  let restoreId = null;
+  try {
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const body = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('v3-account-security-body') : null;
+    restoreId = active && active.id && body && typeof body.contains === 'function' && body.contains(active) ? active.id : null;
+  } catch { restoreId = null; }
+  paintSettingsAccountSecurityPanel();
+  try {
+    const data = await api(V7_ACCOUNT_SECURITY.statusPath);
+    if (seq !== ui.requestSeq) return false;
+    if (!accountSecurityStatusView(data)) throw new Error('The account security status response could not be verified.');
+    ui.status = data;
+    ui.loaded = true; ui.loadedAt = new Date().toISOString();
+    ui.blocked = false; ui.blockedMessage = null; ui.error = null;
+    ui.reauthNeeded = Boolean(data.reauth) || data.requirements.recentAuthSatisfied === false;
+    ui.loading = false;
+    paintSettingsAccountSecurityPanel();
+    if (restoreId) { const el = document.getElementById(restoreId); if (el && !el.disabled && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch { /* best effort */ } } }
+    return true;
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') { ui.loading = false; return false; }
+    if (seq !== ui.requestSeq) return false;
+    ui.loading = false;
+    if (error?.status === 403 || error?.status === 401) {
+      ui.blocked = true;
+      ui.blockedMessage = (error?.data && error.data.error) || 'Only the signed-in instance owner can read or change account security. No live state is shown.';
+      ui.status = null; ui.loaded = false; ui.loadedAt = null;
+    } else {
+      ui.error = error?.message || 'The account security status could not be read.';
+      ui.status = null; ui.loaded = false;
+    }
+    paintSettingsAccountSecurityPanel();
+    return false;
+  }
+}
+function refreshSettingsAccountSecurity({ reason = 'refresh' } = {}) { return loadSettingsAccountSecurity({ reason }); }
+function accountSecurityDialogHtml(dialog) {
+  const meta = V7_ACCOUNT_SECURITY_ACTION_META[dialog.action] || null;
+  if (!meta) return '';
+  const s = settingsAccountSecurityUi.status || {};
+  const state = s.state || {};
+  const epochs = s.epochs || {};
+  return `<h2 id="v3-modal-title">${esc(meta.title)}</h2>
+    <p id="v3-account-security-dialog-desc" class="muted small">${esc(meta.description)}</p>
+    <dl class="queue-facts" data-account-security-dialog-facts="1">
+      <div><dt>Lifecycle</dt><dd data-account-security-dialog-lifecycle="1">${esc(String(state.lifecycleState ?? '—'))}</dd></div>
+      <div><dt>Consent</dt><dd data-account-security-dialog-consent="1">${esc(String(state.consentState ?? '—'))}</dd></div>
+      <div><dt>Consent epoch</dt><dd>${esc(String(epochs.consent ?? '—'))}</dd></div>
+      <div><dt>Revocation epoch</dt><dd>${esc(String(epochs.revocation ?? '—'))}</dd></div>
+      <div><dt>Expected revision</dt><dd data-account-security-dialog-revision="1">${esc(String(dialog.revision))}</dd></div>
+    </dl>
+    <p class="muted small">Confirming sends <code>confirm: true</code>, <code>expectedRevision: ${esc(String(dialog.revision))}</code> and a generated <code>commandId</code>. Your account and actor are taken from the verified session; this page never sends an account id or actor.</p>
+    ${dialog.notice ? `<div class="v7-alert" role="status" tabindex="-1" data-account-security-dialog-notice="1">${esc(dialog.notice.text)}</div>` : ''}
+    ${dialog.error ? `<div class="v7-alert" role="alert" data-account-security-dialog-error="1">${esc(dialog.error)}</div>` : ''}
+    <div class="form-actions">
+      <button type="button" class="btn ${meta.danger ? 'danger' : 'primary'}" id="v3-account-security-confirm" data-account-security-confirm="1"${dialog.busy ? ' disabled' : ''}>${dialog.busy ? 'Recording…' : esc(meta.confirm)}</button>
+      <button type="button" class="btn" id="v3-account-security-cancel" data-account-security-cancel="1">Cancel</button>
+      <span class="muted small">Nothing is sent until you press ${esc(meta.confirm)}. Escape cancels.</span>
+    </div>`;
+}
+function bindAccountSecurityDialog() {
+  const confirm = document.getElementById('v3-account-security-confirm');
+  if (confirm) confirm.onclick = () => { confirmAccountSecurityAction().catch(() => {}); };
+  const cancel = document.getElementById('v3-account-security-cancel');
+  if (cancel) cancel.onclick = () => { closeAccountSecurityDialog(); };
+}
+function renderAccountSecurityDialog() {
+  const dialog = settingsAccountSecurityUi.dialog;
+  if (!dialog) return false;
+  const box = document.getElementById('v3-modal-box');
+  if (!box) return false;
+  box.innerHTML = accountSecurityDialogHtml(dialog);
+  bindAccountSecurityDialog();
+  let target = box;
+  try { target = (dialog.notice && typeof box.querySelector === 'function' && box.querySelector('[data-account-security-dialog-notice]')) || box; } catch { target = box; }
+  if (target && typeof target.focus === 'function') { try { target.focus({ preventScroll: true }); } catch { try { target.focus(); } catch { /* best effort */ } } }
+  return true;
+}
+function openAccountSecurityConfirm(action) {
+  const ui = settingsAccountSecurityUi;
+  const meta = V7_ACCOUNT_SECURITY_ACTION_META[action];
+  const s = ui.status;
+  if (!meta || !s || ui.dialog) return false;
+  if (!s.capabilities || s.capabilities[action] !== true) return false;
+  if (!Number.isSafeInteger(s.state.revision) || s.state.revision < 1) return false;
+  const dialog = { action, commandId: accountSecurityCommandId(), revision: s.state.revision, busy: false, notice: null, error: null };
+  ui.dialog = dialog;
+  ui.actionError = null; ui.actionNotice = null;
+  openModal(accountSecurityDialogHtml(dialog));
+  const box = document.getElementById('v3-modal-box');
+  if (box && typeof box.setAttribute === 'function') box.setAttribute('aria-describedby', 'v3-account-security-dialog-desc');
+  state.modalCleanup = () => {
+    const b = document.getElementById('v3-modal-box');
+    if (b && typeof b.removeAttribute === 'function') b.removeAttribute('aria-describedby');
+    if (settingsAccountSecurityUi.dialog === dialog) settingsAccountSecurityUi.dialog = null;
+  };
+  bindAccountSecurityDialog();
+  return true;
+}
+function closeAccountSecurityDialog() {
+  settingsAccountSecurityUi.dialog = null;
+  closeModal();
+}
+async function confirmAccountSecurityAction() {
+  const ui = settingsAccountSecurityUi;
+  const dialog = ui.dialog;
+  if (!dialog || dialog.busy) return false;
+  const meta = V7_ACCOUNT_SECURITY_ACTION_META[dialog.action];
+  if (!meta) return false;
+  dialog.busy = true; dialog.error = null; dialog.notice = null;
+  renderAccountSecurityDialog();
+  try {
+    const data = await post(meta.path, { confirm: true, expectedRevision: dialog.revision, commandId: dialog.commandId });
+    if (ui.dialog !== dialog) return false;
+    if (!accountSecurityStatusView(data)) throw new Error('The account security response could not be verified.');
+    ui.status = data;
+    ui.loaded = true; ui.loadedAt = new Date().toISOString();
+    ui.error = null; ui.blocked = false; ui.blockedMessage = null; ui.actionError = null;
+    ui.reauthNeeded = Boolean(data.reauth) || data.requirements.recentAuthSatisfied === false;
+    ui.actionNotice = data.idempotent === true
+      ? `${meta.label}: this command was already recorded — the current state is shown and nothing was written again.`
+      : `${meta.label} recorded. The state below is the server's post-transition view (revision ${data.state.revision}).`;
+    ui.dialog = null;
+    paintSettingsAccountSecurityPanel();
+    closeModal();
+    focusAccountSecurityStatus();
+    return true;
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return false;
+    if (settingsAccountSecurityUi.dialog !== dialog) return false;
+    dialog.busy = false;
+    const status = Number(error?.status || 0);
+    const code = error?.data && typeof error.data.code === 'string' ? error.data.code : '';
+    if (status === 403 && code === 'account-security/recent-auth-required') {
+      ui.dialog = null;
+      ui.reauthNeeded = true;
+      ui.actionError = 'Recent sign-in required before this action. Re-authenticate with Google, then press Refresh status and confirm again. Nothing was changed.';
+      closeModal();
+      paintSettingsAccountSecurityPanel();
+      try { await loadSettingsAccountSecurity({ reason: 'recent-auth-required' }); } catch { /* status refresh is best effort */ }
+      focusAccountSecurityStatus();
+      return false;
+    }
+    if (status === 409 && code === 'account-security/stale-state') {
+      const previous = dialog.revision;
+      try {
+        const fresh = await api(V7_ACCOUNT_SECURITY.statusPath);
+        if (settingsAccountSecurityUi.dialog !== dialog) return false;
+        if (!accountSecurityStatusView(fresh)) throw new Error('The refreshed account security status could not be verified.');
+        ui.status = fresh;
+        ui.loaded = true; ui.loadedAt = new Date().toISOString(); ui.error = null; ui.blocked = false;
+        ui.reauthNeeded = Boolean(fresh.reauth) || fresh.requirements.recentAuthSatisfied === false;
+        dialog.revision = fresh.state.revision;
+        dialog.notice = { text: `The account security state changed since revision ${previous} was displayed. The status was refreshed to revision ${fresh.state.revision} — nothing was written. Review the refreshed state, then confirm again to continue.` };
+        paintSettingsAccountSecurityPanel();
+        renderAccountSecurityDialog();
+        return false;
+      } catch (refreshError) {
+        dialog.error = 'The state changed since this revision was displayed and the refreshed status could not be read. Close this dialog, press Refresh status, then confirm again. Nothing was written.';
+        renderAccountSecurityDialog();
+        return false;
+      }
+    }
+    if (status === 403 || status === 401) {
+      ui.dialog = null;
+      ui.actionError = `${error?.message || 'This action was refused.'} Nothing was changed.`;
+      closeModal();
+      paintSettingsAccountSecurityPanel();
+      try { await loadSettingsAccountSecurity({ reason: 'action-refused' }); } catch { /* best effort */ }
+      return false;
+    }
+    dialog.error = `${error?.message || 'The action failed.'} Nothing was changed.`;
+    renderAccountSecurityDialog();
+    return false;
   }
 }
 
@@ -27575,6 +27950,7 @@ async function openAccountSettings() {
     if (state.view === 'settings') loadSettingsSchedules({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsRemote({ reason: 'account-menu' }).catch(() => {});
     if (state.view === 'settings') loadSettingsV7Routing({ reason: 'account-menu' }).catch(() => {});
+    if (state.view === 'settings') loadSettingsAccountSecurity({ reason: 'account-menu' }).catch(() => {});
     const meta = viewMetaFor('settings'); setHeaderText(meta[0], meta[1]);
     a.settingsOpen = true;
   }
@@ -28689,6 +29065,9 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.schedulesNav) { selectSettingsNav(t.dataset.schedulesNav); return; }
     if (t.dataset && t.dataset.remoteNav) { selectSettingsNav(t.dataset.remoteNav); return; }
     if (t.dataset && t.dataset.v7RoutingNav) { selectSettingsNav(t.dataset.v7RoutingNav); return; }
+    if (t.dataset && t.dataset.accountSecurityRefresh !== undefined) { refreshSettingsAccountSecurity({ reason: 'refresh-button' }).catch(() => {}); return; }
+    if (t.dataset && t.dataset.accountSecurityReauth !== undefined) { startGoogleSignIn({ intent: 'reauth', prompt: 'select_account' }).catch(() => {}); return; }
+    if (t.dataset && t.dataset.accountSecurityAction) { openAccountSecurityConfirm(t.dataset.accountSecurityAction); return; }
     if (t.dataset && t.dataset.remoteRefresh !== undefined) { refreshSettingsRemote().catch(() => {}); return; }
     if (t.dataset && t.dataset.remotePairingCreate !== undefined) { createRemotePairing().catch(() => {}); return; }
     if (t.dataset && t.dataset.remotePairingCancel) { cancelRemotePairing(t.dataset.remotePairingCancel).catch(() => {}); return; }

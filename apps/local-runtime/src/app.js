@@ -139,7 +139,7 @@ import { authorizeProjectHealthGate, registerV7ProjectHealthRoute } from './v7Pr
 import { authorizeProjectGraphGate, registerV7ProjectGraphRoute } from './v7ProjectGraphWiring.js'; // V7.1 P1-08 SW-531 graph read
 import { registerV7PluginHealthRoute } from './v7PluginHealthWiring.js'; // V7.1 P1-06 SW-521 plugin health
 import { registerV7QualificationEvidenceRoute } from './v7QualificationWiring.js'; // V10 QA-01 SW-357-F2 read-only evidence status
-import { registerV7RestoreRoutes } from './v7RestoreWiring.js'; import { registerV7WorkspaceTreeRoutes } from './v7WorkspaceTreeWiring.js'; // V10 R02 SW-575 restore; V7-A1-06 workspace tree routes + /v3 modules
+import { registerV7RestoreRoutes } from './v7RestoreWiring.js'; import { registerV7WorkspaceTreeRoutes } from './v7WorkspaceTreeWiring.js'; import { registerV7AccountSecurityRoutes } from './v7AccountSecurityWiring.js'; // V10 R02 SW-575 restore; V7-A1-06 workspace tree routes + /v3 modules; SW-592 owner-only account security runtime+UI
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -6904,7 +6904,7 @@ export function createApp({
     security: v7BackupSecurity,
     safeSnapshot: v7BackupSafeSnapshot,
   });
-  registerV7RestoreRoutes(app, { db, liveDataDir: runtimeDataDir, databasePath: databasePath === ':memory:' ? null : databasePath, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7WorkspaceTreeRoutes(app, { db, ownerUserId: bootstrap.owner.id, now: v7NowFn }); registerRichResponseRoutes(app);
+  registerV7RestoreRoutes(app, { db, liveDataDir: runtimeDataDir, databasePath: databasePath === ':memory:' ? null : databasePath, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7WorkspaceTreeRoutes(app, { db, ownerUserId: bootstrap.owner.id, now: v7NowFn }); registerRichResponseRoutes(app); registerV7AccountSecurityRoutes(app, { db, isOwner: authIsInstanceOwner, now: v7NowFn }); // V10 R02 SW-592 (SW-585 owner-only account security routes): no public path; central session gate 401 + owner-only 403 fallthrough
 
   // V7 D1 Mission Control + morning report and V7 C1 Night Shift controller
   // over the canonical store. Read-mostly owner-scoped service; Night Shift
