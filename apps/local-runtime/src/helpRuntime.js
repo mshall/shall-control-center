@@ -17,10 +17,12 @@
 //     are never used as a filesystem path.
 //   - Responses report the source's honest status: reviewed=false,
 //     coverageStatus='red', pendingReview=18 (critical articles awaiting
-//     independent review) and the generated bundle export digest. This slice
-//     does NOT claim offline packaged help: offlinePackaged=false and
-//     packaged=false until a later slice actually ships the bundle in the
-//     installed package.
+//     independent review) and the generated bundle export digest. The
+//     packaged/offlinePackaged flags are true only after a module-relative
+//     help/help-package.json (SW-336 packaging metadata) verifies against the
+//     loaded source and bundle with matching schema + source/bundle digests
+//     (SW-380 provenance). A repo checkout, missing metadata, corruption or any
+//     digest mismatch stays false and exposes packaging.reason + problems.
 //   - A missing/corrupt/invalid source never crashes the app: the load state is
 //     cached as unavailable and every help route answers 503 with a structured
 //     `unavailable:true` body.
@@ -38,6 +40,18 @@ import {
   buildHelpBundle,
   validateHelpBundle,
 } from '../../../packages/shall-product/src/helpBundle.js';
+import {
+  DEFAULT_HELP_PACKAGE_METADATA_PATH,
+  HELP_PACKAGE_METADATA_RELATIVE_PATH,
+  HELP_PACKAGING_PROVENANCE_SCHEMA,
+  inspectHelpPackagingProvenance,
+} from './helpPackagedProvenance.js';
+
+export {
+  DEFAULT_HELP_PACKAGE_METADATA_PATH,
+  HELP_PACKAGE_METADATA_RELATIVE_PATH,
+  HELP_PACKAGING_PROVENANCE_SCHEMA,
+} from './helpPackagedProvenance.js';
 
 export const HELP_RUNTIME_SCHEMA = 'shall.help.runtime.v1';
 export const HELP_RUNTIME_STATUS_SCHEMA = 'shall.help.runtime.status.v1';
@@ -141,8 +155,13 @@ export function createHelpRuntime(options = {}) {
   const sourcePath = typeof config.sourcePath === 'string' && config.sourcePath.trim()
     ? path.resolve(config.sourcePath)
     : DEFAULT_HELP_SOURCE_PATH;
+  // Test-only seam like sourcePath: the default is derived from THIS module's
+  // own location (<runtime-root>/help/help-package.json), never a request field.
+  const packageMetadataPath = typeof config.packageMetadataPath === 'string' && config.packageMetadataPath.trim()
+    ? path.resolve(config.packageMetadataPath)
+    : DEFAULT_HELP_PACKAGE_METADATA_PATH;
   const now = typeof config.now === 'function' ? config.now : Date.now;
-  /** @type {null | {ok: true, source: object, bundle: object, validation: object, index: object, loadedAt: string, loadCount: number} | {ok: false, error: object}} */
+  /** @type {null | {ok: true, source: object, bundle: object, validation: object, index: object, packaging: object, loadedAt: string, loadCount: number} | {ok: false, error: object}} */
   let state = null;
   let loadCount = 0;
 
@@ -150,9 +169,9 @@ export function createHelpRuntime(options = {}) {
     if (state) return state;
     loadCount += 1;
     try {
-      let text;
+      let sourceBytes;
       try {
-        text = readFileSync(sourcePath, 'utf8');
+        sourceBytes = readFileSync(sourcePath);
       } catch (error) {
         const reason = error && error.code === 'ENOENT' ? 'source-missing' : 'source-unreadable';
         state = unavailableFailure('help/source-unavailable', reason, {
@@ -162,7 +181,7 @@ export function createHelpRuntime(options = {}) {
       }
       let source;
       try {
-        source = JSON.parse(text);
+        source = JSON.parse(sourceBytes.toString('utf8'));
       } catch {
         state = unavailableFailure('help/source-invalid-json', 'source-invalid-json');
         return state;
@@ -206,12 +225,47 @@ export function createHelpRuntime(options = {}) {
         });
         return state;
       }
+      // SW-380: packaged flags are DERIVED from module-relative packaging
+      // provenance, not hard-coded. A metadata read/parse failure must never
+      // make help unavailable; it only keeps the packaged flags false.
+      let packaging;
+      try {
+        packaging = inspectHelpPackagingProvenance({
+          metadataPath: packageMetadataPath,
+          sourcePath,
+          sourceBytes,
+          source,
+          bundle,
+        });
+      } catch {
+        packaging = {
+          schema: HELP_PACKAGING_PROVENANCE_SCHEMA,
+          packaged: false,
+          verified: false,
+          reason: 'provenance-check-failed',
+          metadataPath: HELP_PACKAGE_METADATA_RELATIVE_PATH,
+          metadataFound: false,
+          metadataSchema: null,
+          metadataVersion: null,
+          metadataSha256: null,
+          sourcePath: HELP_SOURCE_RELATIVE_PATH,
+          sourceSha256: null,
+          sourceHash: bundle.manifest?.sourceHash ?? null,
+          sourceVersion: source.version ?? null,
+          bundlePath: 'help/help-bundle.json',
+          bundleSha256: null,
+          bundleExportDigest: bundle.manifest?.exportDigest ?? null,
+          bundleVersion: bundle.version ?? null,
+          problems: ['provenance-check-failed'],
+        };
+      }
       state = {
         ok: true,
         source,
         bundle,
         validation,
         index,
+        packaging,
         loadedAt: new Date(safeClockMs(now)).toISOString(),
         loadCount,
       };
@@ -237,6 +291,8 @@ export function createHelpRuntime(options = {}) {
 
   const metaOf = (current) => {
     const { bundle, source, validation } = current;
+    const packaging = isRecord(current.packaging) ? current.packaging : null;
+    const packaged = packaging?.packaged === true;
     const review = isRecord(bundle.review) ? bundle.review : {};
     const coverage = isRecord(bundle.coverage) ? bundle.coverage : {};
     const queue = isRecord(source.reviewQueue) ? source.reviewQueue : {};
@@ -256,10 +312,14 @@ export function createHelpRuntime(options = {}) {
       pendingReview,
       pendingReviewArticles,
       releaseReady: validation.releaseReady === true,
-      // Honest packaging boundary: the repo source is read at runtime today and
-      // is NOT included in an installed package. Never claim offline packaged.
-      offlinePackaged: false,
-      packaged: false,
+      // SW-380: derived from verified module-relative packaging metadata only.
+      // Repo checkout / missing / corrupt / mismatched metadata stays false.
+      offlinePackaged: packaged,
+      packaged,
+      packaging: packaging === null ? null : {
+        ...packaging,
+        problems: Array.isArray(packaging.problems) ? [...packaging.problems] : [],
+      },
       generatedBundleHash: bundle.manifest?.exportDigest ?? null,
       bundleSchema: bundle.schema ?? null,
       bundleVersion: bundle.version ?? null,
@@ -304,7 +364,7 @@ export function createHelpRuntime(options = {}) {
         updatedAt: source.updatedAt ?? null,
         evaluatedAt: source.evaluatedAt ?? null,
         behaviorBaseline: isRecord(source.policy) ? source.policy.behaviorBaseline ?? null : null,
-        origin: 'module-relative-repo-file',
+        origin: current.packaging?.packaged === true ? 'module-relative-packaged-file' : 'module-relative-repo-file',
         relativePath: HELP_SOURCE_RELATIVE_PATH,
       },
       bundle: {
