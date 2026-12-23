@@ -8,11 +8,11 @@
 // gate stores on the request; no server, cookie/session lifecycle, network,
 // provider or real owner data is involved.
 //
-// Findings F1-F2 and gaps G1-G3 are recorded in
+// Findings F1-F4 and gaps G1-G3 were recorded in
 // docs/implementation/workstreams/v71-p108-project-health-route-audit.md and
 // reports/evidence/v71-p108-project-health-route-validation-2026-12-23.json.
-// The "FINDING Fn" tests assert the CURRENT behaviour (findings are open; this
-// validation changes no source).
+// F1-F4 are now fixed in projectHealthRoute.js; the "FINDING Fn" tests assert
+// the fixed behaviour.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -758,7 +758,7 @@ test('invalid reader bundles and malformed digests are rejected 500 invalid_read
   }
 });
 
-test('FINDING F1 (open): report content is not bound to its digest — a tampered report body keeping the original format-valid digest is served 200', async (t) => {
+test('FINDING F1 (fixed): a tampered report body keeping the original format-valid digest is rejected 500 invalid_reader_result', async (t) => {
   const path = makeFixture(t);
   const valid = assessProjectHealthFromSqlite(path, PROJECT_ID, { now: NOW_ISO });
   const originalDigest = valid.report.digest;
@@ -772,15 +772,16 @@ test('FINDING F1 (open): report content is not bound to its digest — a tampere
 
   const h = makeHarness(t, path, { readProjectHealth: () => tampered });
   const outcome = await get(h.handler, OWNER_CONTEXT);
-  // Current behaviour: 200 and the tampered status is served, digest untouched.
-  assert.equal(outcome.status, 200);
-  assert.equal(outcome.body.report.status, 'healthy');
-  assert.equal(outcome.body.report.digest, originalDigest);
-  assert.notEqual(digestProjectHealth(outcome.body.report), outcome.body.report.digest);
+  // Fixed behaviour: the stale digest is detected and no report is served.
+  assert.equal(outcome.status, 500);
+  assert.equal(outcome.body.code, CODES.invalidReaderResult);
+  assert.deepEqual(Object.keys(outcome.body).sort(), ['code', 'error']);
+  assert.equal(outcome.headers['cache-control'], 'no-store');
+  assert.equal('report' in outcome.body, false);
   assert.equal(h.calls.read, 1);
 });
 
-test('FINDING F2 (open): response is not bound to the authorized projectId — a reader bundle for another (unauthorized) project is served 200 under this path id', async (t) => {
+test('FINDING F2 (fixed): a reader bundle for another project is rejected 500 invalid_reader_result under this path id', async (t) => {
   const path = makeFixture(t);
   const otherBundle = assessProjectHealthFromSqlite(path, OTHER_PROJECT_ID, { now: NOW_ISO });
   assert.equal(otherBundle.report.project.id, OTHER_PROJECT_ID);
@@ -788,11 +789,14 @@ test('FINDING F2 (open): response is not bound to the authorized projectId — a
 
   const h = makeHarness(t, path, { readProjectHealth: () => otherBundle });
   const outcome = await get(h.handler, OWNER_CONTEXT, PROJECT_ID);
-  assert.equal(outcome.status, 200);
-  // Path/authz said PROJECT_ID but the served report/provenance are for OTHER_PROJECT_ID.
-  assert.equal(outcome.body.projectId, PROJECT_ID);
-  assert.equal(outcome.body.report.project.id, OTHER_PROJECT_ID);
-  assert.equal(outcome.body.provenance.projectId, OTHER_PROJECT_ID);
+  // Fixed behaviour: path/authz said PROJECT_ID and the other-project bundle
+  // is rejected even though its own digest is valid.
+  assert.equal(outcome.status, 500);
+  assert.equal(outcome.body.code, CODES.invalidReaderResult);
+  assert.deepEqual(Object.keys(outcome.body).sort(), ['code', 'error']);
+  assert.equal(outcome.headers['cache-control'], 'no-store');
+  assert.equal('report' in outcome.body, false);
+  assert.equal(h.calls.read, 1);
 
   // The real authorizer denies the owner direct access to OTHER_PROJECT_ID (404).
   const direct = makeHarness(t, path);
@@ -801,13 +805,13 @@ test('FINDING F2 (open): response is not bound to the authorized projectId — a
   assert.equal(denied.body.code, CODES.notFound);
 });
 
-test('FINDING F3 (open): an out-of-range finite numeric clock yields 500 internal_error (fail-closed) instead of the documented invalid_configuration', async (t) => {
+test('FINDING F3 (fixed): an out-of-range finite numeric clock yields 500 invalid_configuration', async (t) => {
   const path = makeFixture(t);
   for (const value of [8_640_000_000_000_001, 1e20]) {
     const h = makeHarness(t, path, { nowImpl: () => value });
     const outcome = await get(h.handler, OWNER_CONTEXT);
     assert.equal(outcome.status, 500);
-    assert.equal(outcome.body.code, CODES.internalError);
+    assert.equal(outcome.body.code, CODES.invalidConfiguration);
     assert.deepEqual(Object.keys(outcome.body).sort(), ['code', 'error']);
     assert.equal(outcome.headers['cache-control'], 'no-store');
     assert.equal(h.calls.now, 1);
@@ -876,7 +880,7 @@ test('content-free 200: stored prose, repository path/URL, credentials and sessi
   assert.equal(JSON.stringify(secretOutcome.body).includes('W447SyntheticSecretToken1234'), false);
 });
 
-test('FINDING F4 (open): the unsafe-response safety net misses path forms outside its fixed root list — those are accepted 200 and echoed', async (t) => {
+test('FINDING F4 (fixed): the unsafe-response safety net catches /workspace, D:/, ~/ and file:/ path forms', async (t) => {
   const path = makeFixture(t);
   const valid = assessProjectHealthFromSqlite(path, PROJECT_ID, { now: NOW_ISO });
   const probes = [
@@ -888,11 +892,13 @@ test('FINDING F4 (open): the unsafe-response safety net misses path forms outsid
   for (const probe of probes) {
     const bundle = structuredClone(valid);
     bundle.report.project.name = probe;
+    bundle.report.digest = digestProjectHealth(bundle.report);
     const h = makeHarness(t, path, { readProjectHealth: () => bundle });
     const outcome = await get(h.handler, OWNER_CONTEXT);
-    // Current behaviour: not detected by UNSAFE_PATTERNS, so the path is echoed.
-    assert.equal(outcome.status, 200, probe);
-    assert.equal(outcome.body.report.project.name, probe, probe);
+    // Fixed behaviour: detected by UNSAFE_PATTERNS and withheld.
+    assert.equal(outcome.status, 500, probe);
+    assert.equal(outcome.body.code, CODES.unsafeResponse, probe);
+    assert.equal(JSON.stringify(outcome.body).includes('w447-private'), false, probe);
   }
 
   // Persisted variant through the real reader: a project label containing an
@@ -901,8 +907,9 @@ test('FINDING F4 (open): the unsafe-response safety net misses path forms outsid
     .run('/workspace/w447-private/persisted-label', PROJECT_ID));
   const real = makeHarness(t, path);
   const realOutcome = await get(real.handler, OWNER_CONTEXT);
-  assert.equal(realOutcome.status, 200);
-  assert.equal(realOutcome.body.report.project.name, '/workspace/w447-private/persisted-label');
+  assert.equal(realOutcome.status, 500);
+  assert.equal(realOutcome.body.code, CODES.unsafeResponse);
+  assert.equal(JSON.stringify(realOutcome.body).includes('/workspace/w447-private'), false);
 });
 
 // ---------------------------------------------------------------------------
