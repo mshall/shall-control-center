@@ -1,0 +1,443 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p011-plugin-action-boundary-wiring-validation-2026-12-23",
+  "kind": "v7-p011-plugin-action-boundary-wiring-independent-validation",
+  "title": "V7.1 P0-11 — independent validation of the plugin-action boundary wiring (w473) over the w418 helper and w402 classifier",
+  "workstream": "V7.1 P0-11 — independent validation of the plugin action boundary wiring (SW-481 / P0-11 / R05)",
+  "task": "SW-481/P0-11/R05",
+  "timelineTask": "SW-481/P0-11/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w481-plugin-action-audit",
+  "branch": "swarm/v7-p011-plugin-action-boundary-wiring-validation",
+  "baseCommit": "8a28ccafeeb9ac7cffd9c89f9f5be6601e26aeef",
+  "validatedSourceCommit": "a898508c",
+  "validatedSourceMerge": "8a28ccaf",
+  "worktree": ".worktrees/worker-481-plugin-action-audit",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "VALIDATION_ONLY · INDEPENDENT_FIXTURE_TESTED · REAL_RUNTIME_LOOPBACK · PASS — w473 wiring holds; 0 new findings",
+  "verdict": "PASS",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T06:24:21Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p011-plugin-action-boundary-wiring-validation.test.js",
+    "docs/implementation/workstreams/v7-p011-plugin-action-boundary-wiring-validation.md",
+    "reports/evidence/v7-p011-plugin-action-boundary-wiring-validation-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/v7PluginActionWiring.js",
+    "apps/local-runtime/src/pluginActionBoundary.js",
+    "packages/shall-product/src/pluginEgressClassification.js",
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/src/boundarySinks.js",
+    "apps/local-runtime/test/v7-p011-plugin-action-boundary-wired.test.js",
+    "docs/implementation/workstreams/v7-p011-plugin-action-boundary-wiring.md"
+  ],
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/app.js": "79d7231859396f9f841fa08ed39458b9afa27e0ff840694ad5e0cfa70a827877",
+    "apps/local-runtime/src/v7PluginActionWiring.js": "fba9a9801c5e549004afa54f4cda3ea7c7334a74f94c3f0129f39d6c8dfce3fc",
+    "apps/local-runtime/src/pluginActionBoundary.js": "dd2403c5f3f43b1f9d9af5bce1cc03b99b5b7991825900f85d40ce311dab8f20",
+    "packages/shall-product/src/pluginEgressClassification.js": "8dc9fd60746913468413b24ff94813a5ddf85c5810006804579df7ba5270e020",
+    "apps/local-runtime/test/v7-p011-plugin-action-boundary-wired.test.js": "770fc80b70c5539fa185fdaafcdb273de82376383baf72abaa9b309870fc4853",
+    "docs/implementation/workstreams/v7-p011-plugin-action-boundary-wiring.md": "91f8565d98337bfa5a1779e381be3f527073d54d49971b27dd082ccfadc3ee89"
+  },
+  "newFilesSha256": {
+    "apps/local-runtime/test/v7-p011-plugin-action-boundary-wiring-validation.test.js": "9ee705f35ef26e20262899caf4edca6926e70f82511cbd49e71cfc54dc8ec52a",
+    "docs/implementation/workstreams/v7-p011-plugin-action-boundary-wiring-validation.md": "526bbeab98582450c90671cc16429381ede1b1579cd81e91dd1b24cd57897134"
+  },
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "runtime": "real createApp per case: temp SQLite file through all 67 migrations, temp dataDir, fixed v7Now clock 2026-12-23T00:00:00Z, autoStartScheduler false, loopback @hono/node-server on 127.0.0.1:<ephemeral>, real fetch/JSON",
+    "flags": "all 13 SHALL_* V7/plugin env keys cleared and restored per case; v7BoundaryFacade passed explicitly true/false as createApp option",
+    "adapters": "synthetic in-process execute stubs replace only the real catalog adapters for git / docker / playwright; no real binary, browser, plugin, provider, external network target or owner data",
+    "atInvokeSnapshot": "each adapter stub snapshots plugin_action audit-row count, allowed flags and egress ledger count inside the effect after the gate returned and before the effect returns",
+    "hostMetadata": "createApp({ pluginActionHostMetadata }) supplier with recorded (pluginId, actionId) lookups; mutable per request: undefined control, validated local_mutation, invalid extra-field metadata, and read_only/none for the remote no-downgrade case; request bodies also carried a spoofed metadata field in one control",
+    "gateCallAccounting": "createApp exposes no test-only gate counter; boundarySinks.gate appends exactly one v7.boundary.sink audit row per decision (allow or deny) and v7SinkBlocked writes none, so plugin_action audit-row count is the gate-call count; the at-invoke snapshot proves the audit row preceded the adapter call",
+    "leakDetector": "runtime-built marker w481_SYNTHETIC_leak_needle_a1b2 (never a literal credential); scanned response text, parsed bodies, all plugin_action audit payloads, all audit_events.payload_json + workforce_settings.value_json DB text, gate inputs, egress args and denials; also checked raw param keys/origin URL not echoed",
+    "helperFakes": "the exact exported runV7PluginActionWiring with injected v7SinkGate, v7Boundary.attemptRemote, v7SinkBlocked, invoke and hostMetadata; order recorded; remote allow uses a synthetic external URL; covers egress deny (deny_approval_required), egress throw, gate requires_approval and flag OFF pass-through",
+    "split": "7 real-runtime loopback cases (tests 1-7) + 2 exact-helper fake-dependency cases (tests 8-9)"
+  },
+  "observations": {
+    "newValidationTestFile": {
+      "path": "apps/local-runtime/test/v7-p011-plugin-action-boundary-wiring-validation.test.js",
+      "lines": 950,
+      "cases": 9,
+      "testLineNumbers": [277, 346, 380, 425, 491, 568, 640, 733, 824]
+    },
+    "flagOff": {
+      "facadeActive": false,
+      "status": 200,
+      "ok": true,
+      "adapterCalls": 1,
+      "exactParamsReachedAdapter": true,
+      "responseHasExecutionBoundary": false,
+      "hostMetadataLookups": 0,
+      "pluginActionAuditRows": 0,
+      "egressLedgerEntries": 0,
+      "policySpendingEgressStateRows": 0
+    },
+    "flagOnUnknownDocker": {
+      "classification": "unknown",
+      "status": 403,
+      "code": "plugin_action_boundary/egress_unknown",
+      "boundaryKind": "plugin_action",
+      "boundaryAllowed": false,
+      "adapterCalls": 0,
+      "pluginActionAuditRows": 0,
+      "egressLedgerEntries": 0,
+      "hostMetadataLookups": 1,
+      "fullHelperOutcomeSerialized": false
+    },
+    "flagOnLocalRead": {
+      "classification": "local",
+      "effect": "read_only",
+      "requiresPolicySideEffect": false,
+      "status": 200,
+      "adapterCalls": 1,
+      "pluginActionAuditRows": 1,
+      "auditRowsAtInvoke": 1,
+      "auditAllowedAtInvoke": [true],
+      "egressAtInvoke": 0,
+      "auditDecision": "allow",
+      "auditClassification": "confidential",
+      "auditDestination": "local:plugin",
+      "auditEgress": null,
+      "operationKeyIsClassifierOperationIdSha256": true,
+      "detailsSha256MatchesClassifierDescriptor": true,
+      "egressLedgerEntries": 0
+    },
+    "flagOnLocalMutation": {
+      "controlEffect": "read_only",
+      "mutationEffect": "local_mutation",
+      "mutationRequiresPolicySideEffect": true,
+      "mutationOperationIdDiffersFromControl": true,
+      "mutationStatus": 200,
+      "mutationGateAllowed": true,
+      "mutationAuditDetailsMatchClassifierDescriptor": true,
+      "mutationEgressEntries": 0,
+      "adapterCallsAfterMutation": 2,
+      "requestBodyMetadataIgnored": true,
+      "bodyMetadataKeptControlHash": true,
+      "invalidHostMetadataStatus": 403,
+      "invalidHostMetadataCode": "plugin_action_boundary/egress_unknown",
+      "invalidHostMetadataNewAudits": 0,
+      "invalidHostMetadataNewInvokes": 0
+    },
+    "flagOnApproval": {
+      "initialStatus": 403,
+      "initialCode": "policy_requires_approval",
+      "initialDecision": "requires_approval",
+      "initialBoundaryKind": "plugin_action",
+      "initialAuditRows": 1,
+      "initialInvokes": 0,
+      "approvalIssuedStatus": 201,
+      "approvalDigestMatchesBoundary": true,
+      "approvedStatus": 200,
+      "approvedInvokes": 1,
+      "gateAuditRowsAfterApproval": 2,
+      "auditRowsAtInvoke": 2,
+      "replayStatus": 403,
+      "replayCode": "approval_consumed",
+      "replayDecision": "deny",
+      "invokesAfterReplay": 1,
+      "gateAuditRowsAfterReplay": 3,
+      "egressLedgerEntries": 0
+    },
+    "flagOnRemote": {
+      "classification": "remote",
+      "effect": "network",
+      "origin": "https://remote.w481.invalid",
+      "hostMetadataCannotLower": true,
+      "status": 403,
+      "code": "classification_remote_prohibited",
+      "boundaryAllowed": false,
+      "boundaryDecision": "deny",
+      "boundaryClassification": "confidential",
+      "destinationLocality": "remote",
+      "destinationId": "plugin_action:playwright:origin-195df7f4ef9a240c",
+      "adapterCalls": 0,
+      "egressLedgerEntries": 0,
+      "pluginActionAuditRows": 1,
+      "auditEgress": null,
+      "retryStatus": 403,
+      "retrySameBoundaryOperationId": true,
+      "retryAuditRows": 2,
+      "retryAdapterCalls": 0
+    },
+    "helperRemoteAllow": {
+      "order": ["gate", "egress", "invoke"],
+      "gateCalls": 1,
+      "egressCalls": 1,
+      "invokeCalls": 1,
+      "blockedCalls": 0,
+      "gateRemote": false,
+      "gateOperationKeyIsClassifierOperationId": true,
+      "gateEffect": "network",
+      "gateChannel": "tool_call",
+      "gateSourceKind": "telemetry",
+      "gateSourceType": "system",
+      "gateRequiresPolicySideEffect": true,
+      "gateClassification": "confidential",
+      "egressUsesGateOperationId": true,
+      "egressContentIsRedactedCanonicalOperation": true,
+      "egressChannel": "tool_call",
+      "egressSourceId": null
+    },
+    "helperDenyAndOff": {
+      "egressDeniedOrder": ["gate", "egress"],
+      "egressDeniedGateCalls": 1,
+      "egressDeniedEgressCalls": 1,
+      "egressDeniedInvokeCalls": 0,
+      "egressDeniedBlockedCalls": 1,
+      "egressDeniedCode": "deny_approval_required",
+      "egressDeniedSummaryAllowed": false,
+      "egressThrowGateCalls": 1,
+      "egressThrowEgressCalls": 1,
+      "egressThrowInvokeCalls": 0,
+      "egressThrowCode": "plugin_action_boundary/egress_failed",
+      "egressThrowEgressSummary": null,
+      "gateRequiresApprovalGateCalls": 1,
+      "gateRequiresApprovalEgressCalls": 0,
+      "gateRequiresApprovalInvokeCalls": 0,
+      "gateRequiresApprovalDecisionPreserved": "requires_approval",
+      "gateRequiresApprovalCodePreserved": "policy_requires_approval",
+      "offGateCalls": 0,
+      "offEgressCalls": 0,
+      "offMetadataLookups": 0,
+      "offInvokeCalls": 1,
+      "offBlockedCalls": 0
+    },
+    "staticWiring": {
+      "appJsLines": 16276,
+      "appJsLineBudget": "<16277",
+      "routeRegistrations": 1,
+      "wiringCallSites": 1,
+      "helperImportPresent": true,
+      "directBoundaryCallInAppJs": false,
+      "legacyRouteLocalGateAbsent": true,
+      "invokeClosurePresent": true,
+      "hostMetadataOptionPresent": true,
+      "routeReadsOnlyActionIdAndParams": true,
+      "routeReadsBodyMetadata": false,
+      "helperOffGuardBeforeExecute": true,
+      "helperRemoteTrueAbsent": true,
+      "helperDenialUsesV7SinkBlocked": true,
+      "helperReturnsOutcomeResult": true,
+      "w473SuiteCases": 10,
+      "w473DocLineCountClaimMatches": true
+    },
+    "derivedClassifierIdentities": {
+      "note": "computed from the classifier for the synthetic inputs used by the tests; hashes bind the redacted descriptor only",
+      "localRead": {
+        "operationId": "plugin-action:git.status:6fdc1f620207fbbf",
+        "operationDigest": "sha256:6fdc1f620207fbbf2d408d0996ca220fe4ce7f7afdb52b4af439797c44b06d37",
+        "operationKeySha256": "0857636fb7dd684b9b959607f50a669c5fbbc823917413e45a7e5eab8d083df1"
+      },
+      "localMutation": {
+        "operationId": "plugin-action:git.status:09f913cc99270f3d",
+        "operationDigest": "sha256:09f913cc99270f3dc4241cc6fdef2507f4651038562a994f8cf9e9a2a238257f",
+        "operationKeySha256": "ac2693e6f6afcf6923aaa549f1370bb390d5f8bd46cee72eec70db209e89df66"
+      },
+      "remote": {
+        "operationId": "plugin-action:playwright.run:95e92415d65a80f6",
+        "operationDigest": "sha256:95e92415d65a80f6c4da0432b26ffaf95cc90ec08702b3b8854f9169c899e75d",
+        "operationKeySha256": "5d7bf662b0cf28f6720f6ede2e3c46fc2b7428db673c55371edce5c797ac5f84",
+        "destinationId": "plugin_action:playwright:origin-195df7f4ef9a240c"
+      },
+      "dockerUnknown": {
+        "operationId": "plugin-action:docker.engine.info:98c3c3d7342e503a",
+        "operationDigest": "sha256:98c3c3d7342e503a6633092a761e0782818085a5942a54e4dcc153089e001b4e",
+        "operationKeySha256": "674ccdb31c7a13d6ebb3ce12d95a068b8ec8c01df6bda4caacd3bf977c30e385"
+      }
+    }
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "requirement": "FLAG OFF legacy route unchanged for allowed local read",
+      "result": "PASS",
+      "test": "test 2"
+    },
+    {
+      "id": "R2",
+      "requirement": "FLAG ON unknown docker action denied before gate/invoke/audit",
+      "result": "PASS",
+      "test": "test 3"
+    },
+    {
+      "id": "R3",
+      "requirement": "FLAG ON local read allowed once",
+      "result": "PASS",
+      "test": "test 4"
+    },
+    {
+      "id": "R4",
+      "requirement": "FLAG ON host metadata local_mutation allowed",
+      "result": "PASS",
+      "test": "test 5"
+    },
+    {
+      "id": "R5",
+      "requirement": "approval requires_approval gate once -> approval -> invoke exactly once -> replay consumed",
+      "result": "PASS",
+      "test": "test 6"
+    },
+    {
+      "id": "R6",
+      "requirement": "remote action denied before egress/invoke with classification_remote_prohibited",
+      "result": "PASS",
+      "test": "test 7"
+    },
+    {
+      "id": "R7",
+      "requirement": "helper-level injected fake egress allow/deny order via exact runV7PluginActionWiring (gate -> egress once -> invoke once / zero invoke on deny)",
+      "result": "PASS",
+      "test": "tests 8-9"
+    },
+    {
+      "id": "R8",
+      "requirement": "app.js line gate and static wiring guard",
+      "result": "PASS",
+      "test": "test 1"
+    },
+    {
+      "id": "R9",
+      "requirement": "no raw params/token leaks",
+      "result": "PASS",
+      "test": "tests 2-9"
+    }
+  ],
+  "negativeControls": [
+    "request-body metadata is ignored; gate details stay at the read-only control hash",
+    "invalid host metadata (unknown field) is quarantined 403 egress_unknown with 0 new plugin_action audit rows and 0 new invokes",
+    "host metadata {effect:read_only,network:none} cannot lower a Playwright external-URL remote classification",
+    "unknown docker classification produces 0 audit rows (gate not reached), 0 invokes and 0 egress ledger entries",
+    "identical remote retry keeps the same boundary operationId and operationKeySha256",
+    "OFF skips host metadata lookup, gate, egress, audit and state rows while invoking once",
+    "egress deny and egress throw both invoke 0 times and call v7SinkBlocked once; the thrown message is not serialized",
+    "synthetic marker is present in actual request params (repoPath/url token), so passing leak scans are non-vacuous"
+  ],
+  "verification": {
+    "syntaxCheckValidationTest": "pass (node --check)",
+    "newSuite": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p011-plugin-action-boundary-wiring-validation.test.js",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMsApprox": 4500
+    },
+    "focusedSuites": {
+      "command": "node --test --test-reporter=spec <new validation> <w473 wired> <w418 boundary> <w402 classifier>",
+      "tests": 51,
+      "pass": 51,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "breakdown": [
+        {"file": "apps/local-runtime/test/v7-p011-plugin-action-boundary-wiring-validation.test.js", "cases": 9},
+        {"file": "apps/local-runtime/test/v7-p011-plugin-action-boundary-wired.test.js", "cases": 10},
+        {"file": "apps/local-runtime/test/v7-plugin-action-boundary.test.js", "cases": 13},
+        {"file": "packages/shall-product/test/pluginEgressClassification.test.js", "cases": 19}
+      ],
+      "durationMs": 4468.993167
+    },
+    "rootNpmTest": {
+      "command": "npm test",
+      "exitCode": 1,
+      "workspaces": 26,
+      "tests": 4554,
+      "pass": 4475,
+      "fail": 6,
+      "skipped": 73,
+      "cancelled": 0,
+      "localRuntime": {
+        "tests": 2431,
+        "pass": 2354,
+        "fail": 6,
+        "skipped": 71,
+        "cancelled": 0,
+        "durationMs": 220975.7785
+      },
+      "newValidationPassedInFullRun": 9,
+      "other25WorkspacesGreen": true,
+      "failures": [
+        {
+          "test": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "line": 390,
+          "classification": "pre-existing branch-sensitive assertion (main-generated evidence must be checked on main)"
+        },
+        {
+          "test": "evidence JSON validates: refs resolve, fixture facts equal the live fixture output, counts and digests match the strict report",
+          "file": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "line": 1014,
+          "classification": "pre-existing stale apps/local-runtime/src/app.js fingerprint evidence pin"
+        },
+        {
+          "test": "evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance refresh match the live tree",
+          "file": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+          "line": 697,
+          "classification": "pre-existing stale apps/local-runtime/src/app.js fingerprint evidence pin"
+        },
+        {
+          "test": "W458 content safety: FINDING F4 remains open for /workspace, D:/, ~/ and file: labels",
+          "file": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+          "line": 998,
+          "classification": "documented W458 F4 open finding; unrelated to plugin actions"
+        },
+        {
+          "test": "W458 FINDING F3 (open) through the wired runtime: out-of-range finite clock",
+          "file": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+          "line": 1063,
+          "classification": "documented W458 F3 open finding; unrelated to plugin actions"
+        },
+        {
+          "test": "W458 FINDING F1/F2 (open) still reproduce at the framework-free handler boundary",
+          "file": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+          "line": 1100,
+          "classification": "documented W458 F1/F2 open findings; unrelated to plugin actions"
+        }
+      ],
+      "sideEffectRestored": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite (timestamps/plan digest) and restored from HEAD before staging; not committed"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "status": "passed",
+      "exitCode": 0,
+      "findings": 0,
+      "trackedTextFiles": 1937
+    },
+    "gitDiffCheck": "clean",
+    "gitStatus": "only the three new scope files"
+  },
+  "findings": {
+    "new": [],
+    "severityRaised": false,
+    "summary": "No new finding in scope. w473 wiring claims independently confirmed: OFF pass-through; unknown before gate; local read/mutation allowed once; approval single-invoke/consumed replay; remote policy denial before egress/invoke; helper allow order gate -> egress once -> invoke once; app.js 16276 lines; no raw token/param leaks.",
+    "w473ClaimsVerified": [
+      "10 w473 test cases; w473 doc 16,276-line claim matches the live app.js",
+      "one route registration and one runV7PluginActionWiring call site; old route-local gate removed",
+      "classifier operationId is the gate operationKey; boundary operationId derivation matches",
+      "gate details bind the classifier descriptor including local_mutation escalation",
+      "confidential content view retained with its remote prohibition",
+      "host metadata is trusted host input; request params cannot supply or lower classification",
+      "one v7.boundary.sink plugin_action audit row per gate decision; zero egress ledger entries for local actions",
+      "requires_approval preserved; exact approval consumed once; replay approval_consumed"
+    ],
+    "fullSuiteFailuresArePreExisting": true
+  },
+  "limits": [
+    "Remote allow is helper-level only: the real runtime keeps the existing confidential classification, so the pure execution policy denies a remote plugin action at the gate before egress; gate -> egress -> invoke allow order is proven on the exact runV7PluginActionWiring with injected fakes.",
+    "Gate-call count is derived from the source fact that boundarySinks.gate appends exactly one v7.boundary.sink audit row per decision (v7SinkBlocked writes none); createApp exposes no test-only gate counter. The at-invoke DB snapshot proves audit-before-invoke.",
+    "Synthetic adapters only: no real git/docker/Playwright binary, plugin manifest, browser, provider, external network target or owner data; host clock/metadata are injected as in existing boundary harnesses; 13 SHALL_* V7/plugin env keys were cleared per case.",
+    "Local-instance owner only on loopback; no auth IdP or non-owner/session auth path was exercised.",
+    "Single-process, fixed clock, temp SQLite file with all 67 migrations; no concurrency/retry stress or cross-process race was tested.",
+    "Full suite is not green at this base for the six pre-existing failures listed in verification.rootNpmTest.failures; none is in the plugin action wiring scope. Concurrent worker test runs on this host can make timing-sensitive suites flaky.",
+    "Read-only review covered w473 wiring, w418 helper, w402 classifier, app.js route and boundarySinks.gate; no independent fuzzing or policy-engine audit was attempted."
+  ]
+}
