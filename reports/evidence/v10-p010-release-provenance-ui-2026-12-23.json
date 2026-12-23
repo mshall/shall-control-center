@@ -1,0 +1,256 @@
+{
+  "kind": "v10-p010-release-provenance-ui-live-e2e",
+  "status": "BUILT · FIXTURE_TESTED — owner-only release provenance UI over the real route; source-checkout stays Unknown/verified:false; not a release qualification",
+  "task": "SW-439/P0-10/H04/H05",
+  "branch": "swarm/v7-p010-release-provenance-ui",
+  "baseCommit": "49b63672",
+  "startedAt": "2026-12-23T05:08:15.865Z",
+  "finishedAt": "2026-12-23T05:08:27.001Z",
+  "ok": true,
+  "envGated": true,
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "mode": "temp in-memory SQLite through all migrations + fresh temp dataDir + dynamic loopback port + loopback test IdP",
+    "port": 57596
+  },
+  "route": {
+    "path": "/api/v1/v7/release/provenance",
+    "method": "GET"
+  },
+  "emulatedResponses": [
+    {
+      "kind": "emulated-503",
+      "how": "Playwright route.fulfill with the route content-free 503 envelope",
+      "why": "prove the UI fail-closed reaction without corrupting the real runtime"
+    }
+  ],
+  "checks": {
+    "realRoute": {
+      "ownerGet": 200,
+      "schema": "shall.releaseProvenanceRoute.v1",
+      "runtimeKind": "source-checkout",
+      "status": "Unknown",
+      "verified": false,
+      "reportStatus": "Unknown",
+      "reportVerified": false,
+      "checks": [
+        {
+          "id": "observations",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "identity",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "testReceipt",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "channelIsolation",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "database",
+          "status": "Verified",
+          "ok": true
+        },
+        {
+          "id": "source",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "signing",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "update",
+          "status": "Unknown",
+          "ok": false
+        }
+      ],
+      "remedyCount": 7,
+      "missingRecords": [
+        "installed",
+        "available",
+        "tested",
+        "testReceipt"
+      ],
+      "missingRunningFields": [
+        "build",
+        "commit",
+        "channel",
+        "artifactSha256",
+        "packageManifestSha256",
+        "effectiveFlags",
+        "signing"
+      ]
+    },
+    "authMatrix": {
+      "ownerGet": 200,
+      "nonOwnerGet": 403,
+      "signedOutGet": 401,
+      "ownerPost": 405,
+      "allow": "GET, HEAD"
+    },
+    "requestInputRefused": {
+      "sentinelEchoed": false,
+      "suppliedClockIgnored": true,
+      "stillSourceCheckoutUnknown": true
+    },
+    "onDemandBeforeClick": {
+      "view": false,
+      "empty": true,
+      "button": true,
+      "buttonLabel": "Check release provenance",
+      "text": "Release Provenance\n\nAbout this build — GET /api/v1/v7/release/provenance. Read-only verdict, checks, remedies and missing facts. Reading it never signs, updates or releases anything.\n\nCheck release provenance\nnot checked yet\nNot checked yet. Choose Check release provenance to read the live server verdict. Nothing is signed, updated or released by this check.\n\nOwner-only and read-only. The request carries no path, clock or evaluator option, and the page never sends a write request.",
+      "releaseRequests": 0
+    },
+    "aboutLink": {
+      "activeId": "v3-v7-release-title",
+      "inViewport": true,
+      "activeNav": "true",
+      "rectTop": 0,
+      "rectBottom": 22,
+      "innerHeight": 900,
+      "scrollTop": 10373,
+      "viewTop": 0,
+      "cardTop": -218,
+      "scrollBehavior": "smooth",
+      "releaseRequests": 0
+    },
+    "ownerUi": {
+      "status": "Unknown",
+      "verified": "false",
+      "runtimeKind": "source-checkout",
+      "checkStatuses": {
+        "observations": "Unknown",
+        "identity": "Unknown",
+        "testReceipt": "Unknown",
+        "channelIsolation": "Unknown",
+        "database": "Verified",
+        "source": "Unknown",
+        "signing": "Unknown",
+        "update": "Unknown"
+      },
+      "remedyCount": 7,
+      "missingRecords": [
+        "installed",
+        "available",
+        "tested",
+        "testReceipt"
+      ],
+      "captured": "2026-12-23T05:08:21.361Z",
+      "evaluated": "2026-12-23T05:08:21.361Z",
+      "verdictButtons": 0,
+      "headingText": "Release Provenance",
+      "checksHeading": "Checks — 8",
+      "activeIdAfterLoad": "v3-v7-release-refresh",
+      "overflow": false,
+      "refreshHeight": 40
+    },
+    "responsive": {
+      "lightColors": {
+        "color": "rgb(41, 35, 28)",
+        "pageBg": "rgb(245, 241, 233)"
+      },
+      "darkColors": {
+        "color": "rgb(241, 233, 220)",
+        "pageBg": "rgb(23, 21, 18)",
+        "theme": "dark"
+      },
+      "rtl": {
+        "dir": "rtl",
+        "rootDirection": "rtl",
+        "overflow": false
+      },
+      "mobile": {
+        "overflow": false,
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "buttonHeight": 40,
+        "buttonWidth": 196
+      },
+      "darkMethod": "document.documentElement.dataset.theme = \"dark\" (token switch + screenshot)",
+      "rtlMethod": "document.documentElement.dir = \"rtl\" (layout + screenshot; no translation claim)"
+    },
+    "failClosed503": {
+      "emulated": true,
+      "view": false,
+      "errorText": "V7 runtime unavailable. Release provenance is unavailable (503 · release_provenance_route/unavailable). release provenance is unavailable",
+      "hasAlert": true,
+      "staleCheckText": false,
+      "buttonLabel": "Check release provenance",
+      "recovered": {
+        "view": true,
+        "error": false,
+        "status": "Unknown"
+      }
+    },
+    "releaseRequests": [
+      {
+        "url": "http://127.0.0.1:57596/api/v1/v7/release/provenance",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:57596/api/v1/v7/release/provenance",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:57596/api/v1/v7/release/provenance",
+        "method": "GET",
+        "postData": null
+      }
+    ],
+    "nonOwnerBrowserDiag": {
+      "url": "http://127.0.0.1:57596/v3",
+      "bodyText": "Skip to content\n◐\nع\n⇤\n?\nHelp Center\nF1\nOutbox clear\n0 pending · 0 failed · 0 conflict\nW439 P010 Second Owner\nGoogle · signed in\n⌃\n⚙\n?\nHelp Center\nF1\nSettings\nYour workspace, appearance and runtime\n⛔\nEmergency\n?\nExperience mode\nSimple\nProfessional\nCommand Center\nProject\nAll projects\nAgent\nAutomatic agent\n◧\n⌘K\n?\nSettings\n\nYour local workspace, appearance and data boundaries.\n\nSearch settings\n20 sections\nACCOUNT\nAccount & Login\nGENERAL & WORKSPACE\nWorkspace\nExperience mode\nLanguage & direction\nInstall Shall\nAPPEARANCE & THEMES\nAppearance\nThemes\nPLUGINS & PERMISSIONS\nPlugins\nSystem permissions\nPermissions\nSharing & access\nCapture & consent\nDATA & MODELS\nData & privacy\nLocal models\nOwner report\nDIAGNOSTICS & UPDATES\nUpdates & Versions\nOperational trust\nRuntime diagnostics\nThis build\nMode & perm",
+      "hasSettingsSearch": true,
+      "hasV7Card": true,
+      "hasAuthScreen": true,
+      "accountName": "W439 P010 Second Owner\nGoogle · signed in\n⌃"
+    },
+    "nonOwnerBrowser": {
+      "blocked": true,
+      "blockedText": "Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+      "releaseSection": false,
+      "releaseButton": false,
+      "releaseRequests": 0,
+      "landingUrlAfterGear": "http://127.0.0.1:57596/v3",
+      "landingUrlBeforeGear": "http://127.0.0.1:57596/v3"
+    }
+  },
+  "screenshots": [
+    "v10-p010-release-provenance-idle-desktop.png",
+    "v10-p010-release-provenance-desktop-light.png",
+    "v10-p010-release-provenance-desktop-dark.png",
+    "v10-p010-release-provenance-desktop-rtl.png",
+    "v10-p010-release-provenance-mobile-390.png",
+    "v10-p010-release-provenance-503-fail-closed.png"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:57596/api/v1/updates/status",
+    "503 http://127.0.0.1:57596/api/v1/v7/release/provenance"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440x900 + mobile 390x844 viewport emulation only; no physical phone, native WKWebView or screen-reader certification is claimed.",
+    "The UI is a read-only consumer of the real owner route. No signing, install, update, release or candidate evidence exists or is implied; source checkout stays Unknown/verified:false.",
+    "The 503 fail-closed step is an emulated response (Playwright route.fulfill with the real route 503 envelope), labelled in the evidence. 401/403 are real node-level auth answers; non-owner UI is a real signed-in second account.",
+    "Dark/RTL checks are DOM/computed-style and screenshot evidence from switching the document theme/dir; they are not a full theme or Arabic translation audit.",
+    "No external network, real credential, real installer, codesign/notarytool or release GO is involved."
+  ]
+}
