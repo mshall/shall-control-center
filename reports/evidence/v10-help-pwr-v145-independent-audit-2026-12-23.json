@@ -1,0 +1,369 @@
+{
+  "schema": "shall.v10.helpPwrV145IndependentAudit.v1",
+  "id": "v10-help-pwr-v145-independent-audit-2026-12-23",
+  "kind": "v10-help-pwr-v145-independent-audit",
+  "task": "HELP-PWR-V145-INDEPENDENT-AUDIT",
+  "title": "Independent evidence-level static/wired audit of Help v1.4.5 Device Power & Recovery claims",
+  "worker": "w634-help-v145-audit",
+  "branch": "swarm/v10-help-pwr-v145-independent-audit",
+  "worktree": ".worktrees/worker-634-help-v145-audit",
+  "baseCommit": "a7619b42d6ae94475c3d21ad976a02964a7f487f",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "auditType": "AI independent static/wired audit — NOT human review",
+  "readOnlyAudit": true,
+  "productSourceEdited": false,
+  "helpContentEdited": false,
+  "helpSourceEdited": false,
+  "v3ClientEdited": false,
+  "ledgerVerdictEdited": false,
+  "cpReadmeR01Edited": false,
+  "newFiles": [
+    "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js",
+    "docs/implementation/workstreams/v10-help-pwr-v145-independent-audit.md",
+    "reports/evidence/v10-help-pwr-v145-independent-audit-2026-12-23.json"
+  ],
+  "verdict": "PASS_WITH_FINDINGS",
+  "verdictBasis": "All core Help v1.4.5 PWR claims were independently corroborated by static source inspection + pure/wired handler execution + raw inventory recomputation. Three Low documentation-accuracy findings remain (F1 deep-frozen wording for route/panel; F2 My Devices nav path; F3 'another only when you press Refresh' absolute). None affects auth, read-only enforcement, absence of probes/actions/polling, default-untested behavior, counts, or the review gate.",
+  "helpGate": {
+    "version": "1.4.5",
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "articles": 30,
+    "criticalSafetyArticles": 18,
+    "pendingArticles": 30,
+    "pendingCriticalArticles": 18,
+    "criticalWithIndependentReview": 0,
+    "independentReview": "0/18",
+    "coverageOk": false,
+    "coverageFailures": 18,
+    "qualityFindings": 37,
+    "benchmarkReviewed": false,
+    "status": "RED",
+    "releaseGo": false,
+    "qualificationClaimed": false,
+    "note": "This audit does NOT fabricate review or verifiedAt; Help gate remains RED reviewed:false / 18 critical pending / 0-of-18 independent / no GO."
+  },
+  "sourcePins": {
+    "help": {
+      "path": "docs/help/shall-help.v1.json",
+      "version": "1.4.5",
+      "bytes": 605764,
+      "sha256": "d5ea50aa8d5f654503d7a0e9ce0b371de7adce160571c918f781e3f36f40a7d2",
+      "semanticHash": "2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c",
+      "counts": {
+        "articles": 30,
+        "criticalSafetyArticles": 18,
+        "sectionsEn": 160,
+        "sectionsAr": 160,
+        "examples": 60,
+        "interactiveEntries": 101,
+        "errorCodes": 72,
+        "flags": 20,
+        "benchmarkQueries": 262
+      }
+    },
+    "v3Client": {
+      "path": "apps/local-runtime/src/v3-client.js",
+      "bytes": 2828948,
+      "lines": 33225,
+      "sha256": "aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755"
+    },
+    "appJs": {
+      "path": "apps/local-runtime/src/app.js",
+      "bytes": 1003917,
+      "lines": 16284,
+      "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51"
+    },
+    "contextualHelpJs": {
+      "path": "packages/shall-product/src/contextualHelp.js",
+      "sha256": "d1e97ff567e0ad59b99811141299b02760f6fe722d6bf96931b79ee8a2982da8"
+    },
+    "powerRecoveryJs": {
+      "path": "packages/shall-product/src/powerRecovery.js",
+      "sha256": "b79ba80fe78866d3b01519c160442dfc9a41aa79c7340d9fb5ebad487cb251b9"
+    },
+    "v7PowerRecoveryWiringJs": {
+      "path": "apps/local-runtime/src/v7PowerRecoveryWiring.js",
+      "sha256": "1ed89a6b733c8eac39afcd1feefa2a5264bdbfae9d87adaa383739cf79d1d4d2"
+    },
+    "h08Inventory": {
+      "path": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+      "sha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c"
+    }
+  },
+  "claimsChecked": [
+    {
+      "id": "C1",
+      "claim": "Help source is v1.4.5, 605,764 B raw d5ea50aa…, semantic 2565a683…, counts 30/18/160+160/60/101/72/20/262",
+      "result": "PASS",
+      "evidence": "AUDIT-01 recomputed bytes/sha/semantic/counts from docs/help/shall-help.v1.json"
+    },
+    {
+      "id": "C2",
+      "claim": "Help gate stays RED: reviewed:false, 18 critical pending, 0/18 independent, benchmark unreviewed, 37 quality findings",
+      "result": "PASS",
+      "evidence": "AUDIT-02 via checkHelpCoverage + auditHelpQuality; every article verifiedAt null"
+    },
+    {
+      "id": "C3",
+      "claim": "Owner-only GET /api/v1/v7/power-recovery/readiness; non-GET 405 + Allow: GET; owner-only 401/403",
+      "result": "PASS",
+      "evidence": "AUDIT-11..13 handler; wiring.js:44/47/263-283/328-345; app.js:8443 registration; app.js:3562 default-deny for non-owner"
+    },
+    {
+      "id": "C4",
+      "claim": "Facts are server-injected only (createApp powerRecoveryInput); request query/body/headers never supply facts",
+      "result": "PASS",
+      "evidence": "AUDIT-12 Proxy/getter trap; app.js:757/8443; wiring.js:105-117/287"
+    },
+    {
+      "id": "C5",
+      "claim": "Absent input is honest all-untested: 12 checks, 9 capabilities, 70 matrix rows, state unreachable, Intel untested",
+      "result": "PASS",
+      "evidence": "AUDIT-14 buildPowerRecoveryReport({now})"
+    },
+    {
+      "id": "C6",
+      "claim": "No probes, no scheduler, no power action/command endpoint or button, no polling timer, no persistence",
+      "result": "PASS",
+      "evidence": "AUDIT-15/16 static guards; only 2 buttons in PWR UI slice and both are data-power-recovery-refresh; wiring has no POST/PUT/PATCH/DELETE; pure model has zero imports"
+    },
+    {
+      "id": "C7",
+      "claim": "Panel issues GET on open and re-reads on explicit Refresh (same GET)",
+      "result": "PASS (with wording finding F3)",
+      "evidence": "v3-client.js:4011 on-open branch, :9954-9985 load/refresh, :9965 api(POWER_RECOVERY_ROUTE), :30062 refresh click; no setInterval/setTimeout in PWR slice"
+    },
+    {
+      "id": "C8",
+      "claim": "Live contextual embed carries all 101 pure entries; EN+AR answers match pure registry",
+      "result": "PASS",
+      "evidence": "AUDIT-07 embed equality for 101 ids + tampered-embed negative control"
+    },
+    {
+      "id": "C9",
+      "claim": "39 PWR helpIds over 9 sets; 36 wired to rendered hooks; exactly thresholds/transfer/account-isolation embedded-unmapped; 60 specs / 37 triggers / 36 distinct",
+      "result": "PASS",
+      "evidence": "AUDIT-06/08 recomputed from pure registry + parsed HELP_HOOK_SPECS_EXPANDED; matches validation staticHookTable"
+    },
+    {
+      "id": "C10",
+      "claim": "H08 rendered-UI inventory stays RED at 1039 controls / 997 hooked / 42 missing (95.96%) / 164 ? triggers; static evidence count consistent",
+      "result": "PASS",
+      "evidence": "AUDIT-09 recomputed from 1039 raw inventory rows; sha256 5b275cfa… matches validation pin"
+    },
+    {
+      "id": "C11",
+      "claim": "No stale 'not wired / model-only / مش موصول' PWR wording remains in article, contextual sets, or embed",
+      "result": "PASS",
+      "evidence": "AUDIT-05 detector with injected-stale negative control"
+    },
+    {
+      "id": "C12",
+      "claim": "No claim of real device/battery/relay/Intel execution; synthetic/hardware limits preserved",
+      "result": "PASS",
+      "evidence": "AUDIT-03/04 article term checks; AUDIT-14 matrix all untested; v145 evidence limits noProbes/noCommandAction/noRealDevicePowerNetworkAction true"
+    },
+    {
+      "id": "C13",
+      "claim": "v1.4.4 PWR evidence snapshot remains frozen (not rewritten)",
+      "result": "PASS",
+      "evidence": "AUDIT-10 v144 evidence source version 1.4.4 / 601828 B / c4a50834… / 12a655a3…"
+    }
+  ],
+  "recomputedCounts": {
+    "pwrHelpIds": 39,
+    "pwrContentSets": 9,
+    "contextualHelpIds": 101,
+    "contextualContentSets": 46,
+    "pwrWiredHelpIds": 36,
+    "pwrUnmappedHelpIds": [
+      "power-recovery.account-isolation",
+      "power-recovery.thresholds",
+      "power-recovery.transfer"
+    ],
+    "pwrHookSpecs": 60,
+    "pwrTriggerSpecs": 37,
+    "pwrDistinctHelpIds": 36,
+    "expandedHookSpecs": 384,
+    "expandedTriggerSpecs": 132,
+    "expandedDistinctHelpIds": 176,
+    "h08": {
+      "totalControls": 1039,
+      "withHelpHook": 997,
+      "missingHelpHooks": 42,
+      "helpHookCoveragePercent": 95.96,
+      "questionMarkTriggerCount": 164,
+      "status": "RED"
+    }
+  },
+  "findings": [
+    {
+      "id": "W634-F1",
+      "severity": "Low",
+      "category": "documentation-accuracy",
+      "status": "OPEN (not edited by this audit)",
+      "title": "v1.4.5 says the read-only panel and route return 'deep-frozen JSON reports' — the route response body and parsed panel JSON are not frozen",
+      "claim": "packages/shall-product/src/contextualHelp.js:3103 (power-panel/en/sections/effect) 'The read-only panel and route return deep-frozen JSON reports (syntheticOnly:true, probesPerformed:false)...'; AR at :3127. Wording introduced by v1.4.5 commit 05b78d82 (v1.4.4 said 'The synthetic model returns deep-frozen JSON reports').",
+      "actual": "The pure evaluator sub-reports ARE deep-frozen (evaluatePowerReadiness deepFreeze at packages/shall-product/src/powerRecovery.js:960; matrix at :2059). But buildPowerRecoveryReport returns a new plain object (apps/local-runtime/src/v7PowerRecoveryWiring.js:164), and the handler jsonClone(...) at :303 (JSON.stringify/parse) returns an unfrozen object; the browser api() JSON.parse result is unfrozen. Test proves Object.isFrozen(res.body)===false and Object.isFrozen(res.body.readiness)===false after the handler.",
+      "evidence": "AUDIT/FINDING F1 test; v7PowerRecoveryWiring.js:164-188, :303-315; contextualHelp.js:3103,3127",
+      "impact": "Low — wording only; no probe/action/auth implication and no behavior change. The pure 'power-readiness' effect (:3158) is accurate for the pure readiness report.",
+      "recommendation": "Docs-only v1.4.6 wording: say the pure evaluator returns deep-frozen reports while the route returns plain JSON (or drop 'deep-frozen' for the route/panel). Regenerate embed only if a plainAnswer changes; this effect is a section, not embedded."
+    },
+    {
+      "id": "W634-F2",
+      "severity": "Low",
+      "category": "documentation-wayfinding",
+      "status": "OPEN (not edited by this audit)",
+      "title": "Help directs users to 'My Devices → Device Power & Recovery' but the rendered sidebar label and view heading are 'Remote Control'",
+      "claim": "packages/shall-product/src/contextualHelp.js:3096 (power-panel/en/sections/what) 'the shipped My Devices → Device Power & Recovery read-only surface'; :3112 example; :3154 (power-readiness/en/sections/prerequisites) 'Open the report from My Devices → Device Power & Recovery'; docs/help/shall-help.v1.json:5717,5722,5762 same framing.",
+      "actual": "apps/local-runtime/src/v3-client.js:574 nav entry is { id: 'remote', label: 'Remote Control' }; :9703 view heading is '<h2>Remote Control</h2>'; the panel is rendered at :9718 inside renderRemote(). No rendered 'My Devices' nav label/heading exists in v3-client (only comments/help text; integrations.js:238 mentions 'My Devices' for another hint). The w620 workstream itself calls it the 'Remote Control view (the My Devices workspace surface)'.",
+      "evidence": "FINDING F2 test; v3-client.js:574,9703,9718; contextualHelp.js:3096,3112,3154",
+      "impact": "Low — a reader following the Help path will not find a nav item named 'My Devices'; the panel is under Remote Control. No safety effect.",
+      "recommendation": "Docs-only: use the rendered path 'Remote Control → Device Power & Recovery' (optionally noting 'My Devices (Remote Control)')."
+    },
+    {
+      "id": "W634-F3",
+      "severity": "Low",
+      "category": "documentation-accuracy",
+      "status": "OPEN (not edited by this audit)",
+      "title": "'another only when you press Refresh' is not absolute: route re-entry / project or workspace switch re-runs loadCurrentView and re-issues the GET (still no polling)",
+      "claim": "packages/shall-product/src/contextualHelp.js:3098 (power-panel/en/sections/how) 'On My Devices the panel issues one GET on open and another only when you press Refresh'; AR at :3122.",
+      "actual": "v3-client.js:3433 applyRouteChange always awaits loadCurrentView; :3471/:3513 call applyRouteChange on accepted route changes (including project/workspace switch); loadCurrentView's remote branch :4011 calls loadPowerRecovery() -> :9965 api(POWER_RECOVERY_ROUTE). :3373 re-entering the already-active view (navigateAction {changed:false}) also calls loadCurrentView. So extra GETs happen without a Refresh click on re-entry/route changes. There is no timer/polling (AUDIT-15/16 PASS).",
+      "evidence": "FINDING F3 test; v3-client.js:3373,3433,3471,3513,4011,9965; contextualHelp.js:3098,3122",
+      "impact": "Low — wording only; no polling, no writes, no probe/action. 'no polling timer' and the explicit Refresh re-read remain true.",
+      "recommendation": "Docs-only reword: 'GET on open and on explicit Refresh; re-entering the view or changing project/workspace reloads it; no timer/polling.'"
+    }
+  ],
+  "verification": {
+    "commandsRunFromWorktree": true,
+    "keychainFree": true,
+    "noFullNpmTest": true,
+    "noLiveBrowser": true,
+    "noRealAccountDeviceNetworkDeploymentSpendAction": true,
+    "note": "All runs were targeted node --test from this worktree. Existing opt-in Chromium tests were skipped by default (no SHALL_* live env set). The unchanged keychain-free v10-pwr HTTP/validation tests used a temp SQLite file, temp dataDir, loopback synthetic test IdP and a throwing pluginConnectionVaultFactory sentinel only; no real account/device/provider.",
+    "groups": [
+      {
+        "id": "G1",
+        "name": "new independent audit suite",
+        "files": [
+          "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js"
+        ],
+        "tests": 19,
+        "pass": 19,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "id": "G2",
+        "name": "current Help PWR pins + H08 static validation + new audit (4 files)",
+        "files": [
+          "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js",
+          "apps/local-runtime/test/v7-help-pwr-v144.test.js",
+          "apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+          "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js"
+        ],
+        "tests": 57,
+        "pass": 56,
+        "fail": 0,
+        "skipped": 1
+      },
+      {
+        "id": "G3",
+        "name": "remaining Help static suites (10 files)",
+        "files": [
+          "apps/local-runtime/test/v10-help-a11y-residual.test.js",
+          "apps/local-runtime/test/v10-help-context-kpi-wording-validation.test.js",
+          "apps/local-runtime/test/v10-help-hooks-expansion.test.js",
+          "apps/local-runtime/test/v10-help-hooks-remaining.test.js",
+          "apps/local-runtime/test/v10-help-hooks-scroll.test.js",
+          "apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js",
+          "apps/local-runtime/test/v10-help-new-ui-content-validation.test.js",
+          "apps/local-runtime/test/v10-help-new-ui-triggers.test.js",
+          "apps/local-runtime/test/v10-help-package.test.js",
+          "apps/local-runtime/test/v10-help-ui-wire.test.js"
+        ],
+        "tests": 60,
+        "pass": 57,
+        "fail": 0,
+        "skipped": 3
+      },
+      {
+        "id": "G4",
+        "name": "pure product Help + power-recovery model suites (8 files)",
+        "files": [
+          "packages/shall-product/test/contextualHelp.helpSource.test.js",
+          "packages/shall-product/test/contextualHelp.test.js",
+          "packages/shall-product/test/helpBundle.test.js",
+          "packages/shall-product/test/helpCenter.test.js",
+          "packages/shall-product/test/helpQuality.test.js",
+          "packages/shall-product/test/helpStaticRenderer.test.js",
+          "packages/shall-product/test/helpUiController.test.js",
+          "packages/shall-product/test/powerRecovery.test.js"
+        ],
+        "tests": 151,
+        "pass": 151,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "id": "G5",
+        "name": "PWR wired route/UI validation suites (5 files)",
+        "files": [
+          "apps/local-runtime/test/v10-pwr-evidence-shape-regression.test.js",
+          "apps/local-runtime/test/v10-pwr-readonly-http.test.js",
+          "apps/local-runtime/test/v10-pwr-readonly-ui.test.js",
+          "apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js",
+          "apps/local-runtime/test/v10-pwr-readonly-wiring.test.js"
+        ],
+        "tests": 41,
+        "pass": 39,
+        "fail": 0,
+        "skipped": 2
+      },
+      {
+        "id": "G6",
+        "name": "H08 rendered inventory file (static negative control + opt-in skip)",
+        "files": [
+          "apps/local-runtime/test/v10-h08-help-ui-inventory.test.js"
+        ],
+        "tests": 2,
+        "pass": 1,
+        "fail": 0,
+        "skipped": 1
+      }
+    ],
+    "totalUniqueTests": 311,
+    "totalPass": 304,
+    "totalFail": 0,
+    "totalSkipped": 7,
+    "skippedAreOptInChromiumOrLive": true
+  },
+  "limits": [
+    "Static code + pure handler/model execution + existing evidence inspection only; no live browser/Chromium rerun (opt-in H08/Help/PWR Chromium tests skipped).",
+    "No full npm test / workspace suite / Keychain / SecureStore / credentials test was run.",
+    "This is an AI independent static/wired audit, NOT human independent review: reviewed:false, 18 critical pending, 0/18 independent, Help RED, no GO.",
+    "H08 counts are the unchanged w627 live Chromium snapshot recomputed from its raw 1039 rows; no fresh DOM inventory was taken.",
+    "Findings are documentation-accuracy only; no product source, Help source, contextual content, v3-client, ledger verdict, CP/README/R01 was edited by this audit."
+  ],
+  "recommendationNextSlice": [
+    "Docs-only v1.4.6 wording cleanup for W634-F1/F2/F3 in packages/shall-product/src/contextualHelp.js sections (and Help source where the same path sentence appears); regenerate pins/embed only if any plainAnswer/title changes.",
+    "Keep Help RED pending named human independent review; this audit does not substitute for it and fabricates no verifiedAt/review.",
+    "No new runtime/PWR capability is justified by this audit: runtime is read-only, owner-only, untested by default, no probes/actions/polling; keep real hardware evidence gated."
+  ],
+  "files": [
+    {
+      "path": "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js",
+      "note": "NEW independent audit suite (19 tests: 16 invariant checks + 3 finding-pin characterisation tests)"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-help-pwr-v145-independent-audit.md",
+      "note": "NEW workstream audit record"
+    },
+    {
+      "path": "reports/evidence/v10-help-pwr-v145-independent-audit-2026-12-23.json",
+      "note": "NEW this evidence JSON"
+    }
+  ]
+}
