@@ -15,8 +15,9 @@
 //   - the real adapter maps beta observations (Verified) and maps a contradictory
 //     stable channelSettings placement to Mismatched placement findings;
 //   - honest limits: beta is a declaration-only model, the packaging helpers do
-//     not emit beta, and the runtime route ignores channel/build/commit claims
-//     supplied through health (no runtime observation; W378-G4 stays open);
+//     not emit beta, the runtime route ignores channel/build/commit claims
+//     supplied through health, and the server-owned runtime-build-info
+//     observation is unsigned (no producer/real artifact; W378-G4 stays open);
 //   - pre-fix sensitivity against the unfixed 5ff0e8ee parent (beta unsupported,
 //     colliding plan silently accepted) imported from a temp .mjs.
 //
@@ -772,14 +773,16 @@ test('adapter: beta packageInfo with stable channelSettings placement is Mismatc
 });
 
 // ---------------------------------------------------------------------------
-// 12. Honest limits: declaration-only beta, no runtime observation, no beta build
+// 12. Honest limits: declaration-only beta, unsigned runtime-build-info observation, no beta build
 // ---------------------------------------------------------------------------
 
-test('honest limits: beta is declaration-only, packaging helpers emit no beta, and the runtime route takes no channel/build/commit from request or health claims', (t) => {
+test('honest limits: beta is declaration-only, packaging helpers emit no beta, the runtime-build-info observation is unsigned, and the runtime route takes no channel/build/commit from request or health claims', (t) => {
   const limits = RELEASE_PROVENANCE_LIMITS.join(' ');
   assert.match(limits, /declared channel model only/);
   assert.match(limits, /do not yet build a beta artifact/);
-  assert.match(limits, /no runtime route observes its own build, commit, channel or artifact hash/i);
+  assert.equal(/no runtime route observes its own build, commit, channel or artifact hash/i.test(limits), false);
+  assert.match(limits, /server-owned runtime-build-info observation/i);
+  assert.match(limits, /unsigned declaration only/i);
   assert.match(limits, /W378-G4 open/);
 
   const adapterLimits = RELEASE_PROVENANCE_ADAPTER_LIMITATIONS.join(' ');

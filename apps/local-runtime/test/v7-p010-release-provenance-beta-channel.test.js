@@ -318,10 +318,10 @@ test('distinct channel plan overrides still evaluate and are echoed in the repor
 });
 
 // ---------------------------------------------------------------------------
-// 6. Honesty limit — runtime observation gap stays open
+// 6. Honesty limit — a missing observation stays Unknown; build-info observation is unsigned
 // ---------------------------------------------------------------------------
 
-test('beta support is a caller-attestation model only: missing observation stays Unknown and the runtime gap is stated', () => {
+test('beta support is a declared placement model: missing observation stays Unknown, runtime-build-info observation is unsigned and W378-G4 stays open', () => {
   const missingChannel = inputFor(BETA);
   overrideAll(missingChannel, (record) => { delete record.channel; });
   const report = evaluateReleaseProvenance(missingChannel);
@@ -339,7 +339,9 @@ test('beta support is a caller-attestation model only: missing observation stays
   assert.equal(partial.roles.installed.build, null);
 
   const limits = RELEASE_PROVENANCE_LIMITS.join(' ');
-  assert.match(limits, /no runtime route observes its own build, commit, channel or artifact hash/i);
+  assert.equal(/no runtime route observes its own build, commit, channel or artifact hash/i.test(limits), false);
+  assert.match(limits, /server-owned runtime-build-info observation/i);
+  assert.match(limits, /unsigned declaration only/i);
   assert.match(limits, /W378-G4 open/i);
   const adapterLimits = RELEASE_PROVENANCE_ADAPTER_LIMITATIONS.join(' ');
   assert.match(adapterLimits, /stable\|beta\|development/);
