@@ -138,3 +138,35 @@ The refreshed ledger asserts 70 rows · 52 FIXED_VERIFIED / 10 PARTIAL / 8 OPEN 
 - No assertion is weakened: NC-7 still recomputes every recorded byte/SHA-256 over 11 `inputs` (an explicit `audit.inputs.length === 11` guard was added); the negative controls NC-1..NC-7 are intact (count flip, post-base ancestry, fake hash, removed fix commit, missing path, w417 source-count contradiction, input-pin mismatch), with NC-2 now using the post-base SW-492 commits and an extra NC-1b for the new W480-F1 row.
 
 Verification (w498 worktree, base main `88631d50`): `node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10**, `node --test apps/local-runtime/test/v10-high-findings-ledger.test.js` → **7/7**, `node scripts/secret-scan.mjs` → 0 findings. Pins are exact only for this HEAD; any later ledger or evidence edit needs another re-pin.
+
+---
+
+## 11. Post-audit refresh — SW-502 ledger follow-up 5 and SW-505 input-pin refresh (w505)
+
+> **Status:** FIXTURE_TESTED / VALIDATION_ONLY PIN REFRESH — ledger validation **10/10**, ledger consistency **7/7**; ledger is now **70 rows · 53 FIXED_VERIFIED / 12 PARTIAL / 5 OPEN** at base `88631d50` (High 16/8/1, Medium 35/4/4, Low 2/0/0); **W378-G2/G3 OPEN → PARTIAL, W480-F1 OPEN → FIXED_VERIFIED**; 3 of the 11 recorded input pins re-pinned, 8 unchanged; **no ledger or product source edit by w505**.
+
+SW-502 (`7eb61796`, merged at main `063a40b6`) refreshed the ledger from base `5085e4bf` (70 rows 52/10/8) to base `88631d50` (70 rows 53/12/5); no row was added or removed. The validation test now asserts the 88631d50 snapshot, the exact flip set read from the previous ledger in git, and the six active lanes at 88631d50 (`w491`, `w495`, `w498`, `w499`, `w500`, `w501`).
+
+| ID | Severity | Flip at 88631d50 | Evidence |
+|---|---|---|---|
+| `W378-G2` | High | OPEN → **PARTIAL** | w484 `26f86857` (merged `a823ff34`) — owner content-update update-signing gate only; CLI/direct engine ungated; w495 independent validation pending |
+| `W378-G3` | Medium | OPEN → **PARTIAL** | w484 same gate — update gate only; `releaseProvenance` signing model still OPEN |
+| `W480-F1` | Medium | OPEN → **FIXED_VERIFIED** | w488 `215ba596` (merged `bec43408`) + w496 `c265693f` (merged `1ce9bd79`) cascading pins |
+
+- **W490-F1..F4 stay fixed** at the new snapshot: R05 progression unchanged (`w417 1/9 duplicate_events` → `w442 3/9`); w481 independent PASS (9/9, 0 new findings) still cited for `SW-395-F01`; `V10-R02-F01` Markdown/JSON agree at `At 88631d50`; W359-F1/F2/G1 carry the no-separate-independent-post-fix-re-audit caveat.
+- Snapshot facts: **106** distinct 40-hex JSON tokens and **141** distinct Markdown commit tokens resolve to **139** distinct commits; all are ancestors of HEAD and of base `88631d50` (the earlier post-snapshot w490 exception `3d82d077` is now inside the base). The only non-commit hex tokens are the documented digest prefixes `4c07f7c6…` (w417 report) and `4c8b64e0…` (plan). **793** path references across 70 rows (**206** distinct files); **69** distinct verification test files across the 53 FIXED_VERIFIED rows; **8** rows carry the honest no-independent caveat (unchanged set).
+- Gate facts unchanged: R05 fail 3/9 · 11/31 · 20 missing · 6/9 blocked · 40 blockers; R02 blocked on 2 account blockers; Help RED; **no GO**.
+
+**Input pins — three of the 11 `inputs` changed after the SW-498 refresh (all re-pinned to the current files):**
+
+| Input | Before bytes | After bytes | After SHA-256 |
+|---|---:|---:|---|
+| `docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md` | 90554 | 108060 | `7abdb85b4b63c2ec9c424bd35f035e699ec8529ab51cfe54b3044a600a39a6b7` |
+| `reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json` | 159506 | 167086 | `f9d9d3c59d93d8c7ba0ee46c5e4377c63685855019ec5ce1d569ec7585b2591c` |
+| `apps/local-runtime/test/v10-high-findings-ledger.test.js` | 33580 | 36984 | `7c262c5f0d3e25206010a6600befd08835011c43af824cf5c3b186495b33b8c6` |
+
+- The other **8** inputs (w417, w436, w480, r02, help, w481, w474, w485) are unchanged and still match. `w434` still has no ledger-audit pin.
+- `inputPinRefreshW505` in the audit JSON records before/after pins and rerun results; `newFilesSha256` was refreshed for the two edited new files. The SW-490 audit's historical snapshot fields (`counts` 69 rows, `ledgerBaseCommit` 3dd1b201, `baseCommit` 15c40a36, its four `findings`) remain preserved; the earlier `inputPinRefreshW498` block is retained.
+- Negative controls preserved and extended: NC-1 flips `W378-G2` PARTIAL → FIXED_VERIFIED; NC-1b reverts `W480-F1` FIXED_VERIFIED → OPEN and NC-1c reverts `W378-G3` PARTIAL → OPEN (both break the 53/12/5 matrix); NC-2 uses the post-base SW-502 commits `7eb61796`/`063a40b6`; NC-3 fake hash; NC-4/NC-4b remove a fix commit / verification doc from a FIXED_VERIFIED row; NC-5 missing path; NC-6 w417 source-count contradiction; NC-7 recomputes all 11 recorded input pins.
+
+Verification (w505 worktree, base main `063a40b6`): `node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10**, `node --test apps/local-runtime/test/v10-high-findings-ledger.test.js` → **7/7**, `node scripts/secret-scan.mjs` → 0 findings. Pins are exact only for this HEAD; any later ledger or evidence edit needs another re-pin. Handoff: `docs/implementation/workstreams/v7-ledger-validation-pins-final.md`.
