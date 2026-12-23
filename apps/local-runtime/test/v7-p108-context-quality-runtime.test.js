@@ -649,15 +649,15 @@ test('V7.1 P1-08 independent: real prompt-context chunks exclude revoked/deleted
     assert.equal(JSON.stringify(bundle).includes('W396_REVOKE_TITLE'), false);
     assert.equal(JSON.stringify(bundle).includes('W396_DELETE_TITLE'), false);
 
-    // The prior metadata does not persist the full real retrieval scope:
-    // ownerId/runId were part of promptContextScope but are absent from the
-    // metadata and therefore from the report's reconstructed scope (finding F5).
+    // F5 fixed in the adapter: the prompt metadata records promptId (= run id),
+    // so the adapter now preserves runId in the reconstructed retrieval scope.
+    // ownerId is not recorded in the metadata and is still never invented.
     assert.equal('ownerId' in priorMetadata, false);
     assert.equal('runId' in priorMetadata, false);
     assert.equal('ownerId' in bundle.report.retrievedScopeSummary.retrievalScopes[0].scope, false);
-    assert.equal('runId' in bundle.report.retrievedScopeSummary.retrievalScopes[0].scope, false);
+    assert.equal(bundle.report.retrievedScopeSummary.retrievalScopes[0].scope.runId, realScope.runId);
     assert.deepEqual({ ...bundle.report.retrievedScopeSummary.retrievalScopes[0].scope },
-      { workspaceId: bootstrap.workspaceId, projectId: project.id });
+      { workspaceId: bootstrap.workspaceId, projectId: project.id, runId: realScope.runId });
     // An explicit scope supplied by a caller is honoured by the adapter.
     const scopeAware = buildContextQualityBundle(persistedDoc(runtime), {
       retrievalMetadata: [{ ...priorMetadata, scope: realScope }],
@@ -699,7 +699,7 @@ test('V7.1 P1-08 independent: real prompt-context chunks exclude revoked/deleted
 // ===========================================================================
 // T4 — current requirement from the real prompt requirement route
 // ===========================================================================
-test('V7.1 P1-08 independent: an owner-authoritative current requirement from the real prompt route overrides conflicting memory in the report and in real prompt injection; review hint does not resolve the conflict', async () => {
+test('V7.1 P1-08 independent: an owner-authoritative current requirement from the real prompt route overrides conflicting memory in the report and in real prompt injection; the review hint is marked unsupported rather than misleading', async () => {
   await withOwnerRuntime(async ({ runtime, owner, clock, dbPath }) => {
     const { app, bootstrap } = runtime;
     const project = await createProject(runtime, owner.cookie, 'W396 requirement project');
@@ -768,11 +768,15 @@ test('V7.1 P1-08 independent: an owner-authoritative current requirement from th
     assert.equal(conflictCorrection.action, 'review');
     assert.equal(conflictCorrection.payload.requirementId, requirementId);
     const conflictHint = bundle.correctionRoutes.find((hint) => hint.correctionId === conflictCorrection.correctionId);
-    assert.equal(conflictHint.path, `${CONTEXT_BASE}/entries/ctx-conflict/review`);
-    assert.equal(conflictHint.method, 'POST');
-    assert.deepEqual(conflictHint.body, {});
-    assert.equal(conflictHint.complete, true);
-    assert.equal(conflictHint.supported, true);
+    // SW-396 F4 fixed: a review cannot resolve an overridden memory, so the
+    // hint fails closed with no method/path/body instead of claiming success.
+    assert.equal(conflictHint.complete, false);
+    assert.equal(conflictHint.supported, false);
+    assert.equal(conflictHint.method, null);
+    assert.equal(conflictHint.path, null);
+    assert.equal(conflictHint.body, null);
+    assert.equal(conflictHint.unsupportedReason, 'overridden_by_current_requirement_not_resolved_by_review');
+    assert.ok(conflictHint.notes.some((note) => note.includes('No existing context route resolves it directly')));
 
     const bundleJson = JSON.stringify(bundle);
     assert.equal(bundleJson.includes('W396_BLUE_CONFLICT'), false, 'conflicting memory text must not appear in the bundle');
@@ -821,14 +825,10 @@ test('V7.1 P1-08 independent: an owner-authoritative current requirement from th
     assert.equal(built.metadata.entryIds.includes('ctx-conflict'), false);
     assert.ok(built.metadata.requirementIds.includes(requirementId));
 
-    // Finding F4: applying the report's own review hint returns 200 and stamps
-    // the server clock, but does not resolve the contradiction at all.
+    // The contradiction is still correctly reported (no auto-resolution).
     clock.now += 60 * 1000;
-    const applied = await req(app, conflictHint.method, conflictHint.path, conflictHint.body, owner.cookie);
-    assert.equal(applied.status, 200, JSON.stringify(applied.body));
-    assert.equal(applied.body.entry.lastReviewedAt, iso(clock.now));
     const afterReview = assessContextQualityFromSqlite(dbPath, { currentRequirements: current }, { now: clock.now });
-    assert.equal(afterReview.report.contradictions.length, 1, 'review unchanged the contradiction');
+    assert.equal(afterReview.report.contradictions.length, 1);
     assert.equal(afterReview.report.contradictions[0].winnerId, requirementId);
     assert.ok(afterReview.report.corrections.some((item) =>
       item.entryId === 'ctx-conflict' && item.reason === 'overridden_by_current_requirement'));
@@ -1046,9 +1046,9 @@ test('V7.1 P1-08 independent: ownerCorrectionDescriptor hints for edit/review/pi
 });
 
 // ===========================================================================
-// T6 — FINDINGS: two owner-correction hint mappings are wrong on the real API
+// T6 — FIXED: the two owner-correction hint mappings that were wrong on the real API
 // ===========================================================================
-test('FINDING SW-396-F2/F3: edit {reviewAt:null} is marked complete but the route rejects it, and set_trust low is emitted to approve which only accepts untrusted/reviewed/trusted', async () => {
+test('FIXED SW-396-F2/F3: edit {reviewAt:null} is marked unsupported with no body, and set_trust low maps honestly to the accepted untrusted level', async () => {
   await withOwnerRuntime(async ({ runtime, owner }) => {
     const { app } = runtime;
     const project = await createProject(runtime, owner.cookie, 'W396 hint mismatch project');
@@ -1067,26 +1067,24 @@ test('FINDING SW-396-F2/F3: edit {reviewAt:null} is marked complete but the rout
 
     const preState = persistedDoc(runtime);
 
-    // --- Finding F2: clearing reviewAt is expressible in the pure core, and
-    // the adapter calls the hint complete, but the existing edit route rejects
-    // reviewAt:null with 400 invalid-argument.
+    // --- F2 fixed: the pure core allows a reviewAt null reset, but the real
+    // edit route rejects it. The adapter omits the field and reports the hint
+    // as unsupported with no method/path/body so it is never executed.
     const editNull = ownerCorrectionDescriptor({
       action: 'edit', entryId: 'ctx-review-null', patch: { reviewAt: null },
     });
     const editNullHint = contextQualityCorrectionRouteHint(editNull);
-    assert.equal(editNullHint.supported, true);
-    assert.equal(editNullHint.complete, true);
-    assert.equal(editNullHint.method, 'POST');
-    assert.equal(editNullHint.path, `${CONTEXT_BASE}/entries/ctx-review-null/edit`);
-    assert.deepEqual(editNullHint.body, { reviewAt: null });
-    assert.deepEqual(editNullHint.unmappedFields, []);
-    const editNullResponse = await req(app, editNullHint.method, editNullHint.path, editNullHint.body, owner.cookie);
-    assert.equal(editNullResponse.status, 400, 'the hinted "complete" route must be rejected by the real edit route');
-    assert.equal(editNullResponse.body.code, 'context/invalid-argument');
-    assert.match(editNullResponse.body.error, /reviewAt must be an ISO timestamp/);
+    assert.equal(editNullHint.supported, false);
+    assert.equal(editNullHint.complete, false);
+    assert.equal(editNullHint.method, null);
+    assert.equal(editNullHint.path, null);
+    assert.equal(editNullHint.body, null);
+    assert.deepEqual(editNullHint.unmappedFields, ['reviewAt']);
+    assert.ok(editNullHint.notes.some((note) => note.includes('rejects reviewAt:null')));
+    // No route call for an unsupported hint (method/path are null).
     const afterNull = ok(await req(app, 'GET', `${CONTEXT_BASE}/entries/ctx-review-null`, undefined, owner.cookie), 'get after failed edit');
     assert.equal(afterNull.entry.reviewAt, preState.managerState.entries.find((entry) => entry.id === 'ctx-review-null').reviewAt,
-      'the rejected edit did not change the entry');
+      'no edit was applied and the entry is unchanged');
     // Control: expiresAt:null / topic:null are accepted by the same route, so
     // the mismatch is specific to the reviewAt null encoding, not null bodies.
     const expiresHint = contextQualityCorrectionRouteHint(ownerCorrectionDescriptor({
@@ -1095,9 +1093,9 @@ test('FINDING SW-396-F2/F3: edit {reviewAt:null} is marked complete but the rout
     assert.equal(expiresHint.complete, true);
     assert.equal((await req(app, expiresHint.method, expiresHint.path, expiresHint.body, owner.cookie)).status, 200);
 
-    // --- Finding F3: trust 'low' is valid in the quality core but does not
-    // exist in the persisted ContextManager trust vocabulary; the approve route
-    // emits a 400 invalid-argument rather than the annotated state precondition.
+    // --- F3 fixed: trust 'low' does not exist in the persisted ContextManager
+    // vocabulary; the hint maps it to the accepted lowest level 'untrusted'
+    // and reports the mapping instead of emitting a route that rejects it.
     const lowTrust = ownerCorrectionDescriptor({
       action: 'set_trust', entryId: 'ctx-trust-low', trust: 'low',
     });
@@ -1105,14 +1103,15 @@ test('FINDING SW-396-F2/F3: edit {reviewAt:null} is marked complete but the rout
     assert.equal(lowHint.supported, true);
     assert.equal(lowHint.complete, false);
     assert.equal(lowHint.path, `${CONTEXT_BASE}/entries/ctx-trust-low/approve`);
-    assert.deepEqual(lowHint.body, { trustLevel: 'low' });
+    assert.deepEqual(lowHint.body, { trustLevel: 'untrusted' });
+    assert.deepEqual(lowHint.mappedFields, { trustLevel: { requested: 'low', sent: 'untrusted' } });
+    assert.deepEqual(lowHint.acceptedTrustLevels, ['untrusted', 'reviewed', 'trusted']);
+    assert.ok(lowHint.notes.some((note) => note.includes('downgrade, not an exact equivalent')));
     assert.equal(lowHint.precondition, "entry.status === 'proposed'");
     const lowResponse = await req(app, lowHint.method, lowHint.path, lowHint.body, owner.cookie);
-    assert.equal(lowResponse.status, 400);
-    assert.equal(lowResponse.body.code, 'context/invalid-argument');
-    assert.match(lowResponse.body.error, /trustLevel must be one of: untrusted, reviewed, trusted/);
-    const lowStillProposed = ok(await req(app, 'GET', `${CONTEXT_BASE}/entries/ctx-trust-low`, undefined, owner.cookie), 'get low-trust entry');
-    assert.equal(lowStillProposed.entry.status, 'proposed');
+    assert.equal(lowResponse.status, 200, JSON.stringify(lowResponse.body));
+    assert.equal(lowResponse.body.entry.status, 'approved');
+    assert.equal(lowResponse.body.entry.trustLevel, 'untrusted');
 
     // Controls: reviewed on a proposed entry is accepted; a valid set_trust on
     // an already-approved entry hits the documented 409 precondition.

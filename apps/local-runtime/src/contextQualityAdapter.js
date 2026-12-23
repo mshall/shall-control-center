@@ -73,6 +73,19 @@ export const CONTEXT_QUALITY_API_BASE = '/api/v1/v7/context';
 export const CONTEXT_QUALITY_API_EDIT_FIELDS = Object.freeze([
   'topic', 'reviewAt', 'reviewIntervalDays', 'expiresAt',
 ]);
+/**
+ * Trust levels the existing `POST …/entries/:id/approve` route accepts
+ * (ContextManager's persisted vocabulary). The Context Quality core also has
+ * `low`; it is mapped below to `untrusted`, the lowest accepted level, with
+ * the mapping reported on the hint (never silently dropped).
+ */
+export const CONTEXT_QUALITY_API_TRUST_LEVELS = Object.freeze(['untrusted', 'reviewed', 'trusted']);
+export const CONTEXT_QUALITY_API_TRUST_LEVEL_MAP = Object.freeze({
+  untrusted: 'untrusted',
+  low: 'untrusted',
+  reviewed: 'reviewed',
+  trusted: 'trusted',
+});
 
 export class ContextQualityAdapterError extends Error {
   constructor(code, message) {
@@ -360,6 +373,15 @@ function promptMetadataScope(meta) {
   const scope = {};
   if (typeof meta.workspaceId === 'string' && meta.workspaceId !== '') scope.workspaceId = meta.workspaceId;
   if (typeof meta.projectId === 'string' && meta.projectId !== '') scope.projectId = meta.projectId;
+  // buildPromptContext stores the run id as `promptId` (promptRunId) and the
+  // app derives the retrieval scope's `runId` from the same run.id. Preserve
+  // that actually-recorded fact. `ownerId` is NOT recorded by prompt-context
+  // metadata and is never inferred from per-entry owner fields: those describe
+  // entry ownership, not the retrieval scope. A caller that attaches a full
+  // `scope` (or an explicit `ownerId`) is honoured above/below.
+  if (typeof meta.ownerId === 'string' && meta.ownerId !== '') scope.ownerId = meta.ownerId;
+  if (typeof meta.runId === 'string' && meta.runId !== '') scope.runId = meta.runId;
+  else if (typeof meta.promptId === 'string' && meta.promptId !== '') scope.runId = meta.promptId;
   if (Object.keys(scope).length > 0) return scope;
   if (typeof meta.providerDestination === 'string' && meta.providerDestination !== '') return meta.providerDestination;
   fail('context_quality/invalid_retrieval', 'prompt context metadata has no usable retrieval scope');
@@ -403,6 +425,7 @@ const NOTES = Object.freeze([
   'Persisted ContextManager entries have no tokenEstimate field. In tokenEstimateMode "unknown" no token values are supplied (the core reports 0); "estimate" supplies ceil(UTF-8 bytes / 4), an explicitly labelled estimate, never a provider token count.',
   'ContextManager does not persist supersedes/contradicts links or an authority field; the adapter does not infer them. Same-topic/same-scope findings rely on derived contentHash equality/difference and scoped current requirements.',
   'ContextManager does not persist a retrieval log. Retrieval metadata is caller-observed (for example prompt_runs.metadata_json shall.promptContextInjection.v1 records) and is never invented.',
+  'Prompt-context metadata records workspaceId, projectId and promptId (mapped to runId); it does not record the retrieval scope ownerId. The adapter preserves the scope fields actually present and never infers ownerId from per-entry owner fields; pass meta.scope to supply the full derived scope.',
   'Route hints are pure descriptors with requiresOwnerAction/autoApply false; this adapter performs no HTTP request and no database or ContextManager mutation.',
 ]);
 
@@ -545,6 +568,7 @@ export function contextQualityCorrectionRouteHint(correction) {
     correctionId: typeof correction.correctionId === 'string' ? correction.correctionId : null,
     action,
     entryId: action === 'rebuild_index' ? null : entryId,
+    reason: typeof correction.reason === 'string' ? correction.reason : null,
     supported: false,
     complete: false,
     needsOwnerValues: false,
@@ -553,6 +577,8 @@ export function contextQualityCorrectionRouteHint(correction) {
     body: null,
     unmappedFields: [],
     precondition: null,
+    unsupportedReason: null,
+    mappedFields: null,
     requiresOwnerAction: true,
     autoApply: false,
     notes: [],
@@ -570,8 +596,21 @@ export function contextQualityCorrectionRouteHint(correction) {
       const body = {};
       const unmapped = [];
       for (const key of Object.keys(payload.patch).sort(compareStrings)) {
-        if (EDIT_DESCRIPTOR_FIELD_SET.has(key)) body[key] = cloneJson(payload.patch[key]);
-        else unmapped.push(key);
+        if (!EDIT_DESCRIPTOR_FIELD_SET.has(key)) {
+          unmapped.push(key);
+          continue;
+        }
+        // ContextManager.edit unconditionally parses reviewAt (toIso) and
+        // rejects null, although the pure quality core allows a null reset.
+        // Clearing the review date is not expressible through the existing
+        // edit route, so omit it and mark it unmapped instead of sending a
+        // body the route rejects.
+        if (key === 'reviewAt' && payload.patch[key] === null) {
+          unmapped.push(key);
+          hint.notes.push('The context edit route rejects reviewAt:null; clearing the review date cannot be expressed by the existing edit route. reviewAt was omitted from the request body.');
+          continue;
+        }
+        body[key] = cloneJson(payload.patch[key]);
       }
       hint.unmappedFields = unmapped;
       if (Object.keys(body).length > 0) {
@@ -608,6 +647,14 @@ export function contextQualityCorrectionRouteHint(correction) {
       hint.notes.push('Edit correction has neither a metadata patch nor suggestedFields.');
     }
   } else if (action === 'review') {
+    if (correction.reason === 'overridden_by_current_requirement') {
+      // Reviewing only stamps review metadata; the entry stays overridden
+      // while the current requirement exists. Do not advertise a "complete"
+      // remediation that provably does not resolve the finding.
+      hint.unsupportedReason = 'overridden_by_current_requirement_not_resolved_by_review';
+      hint.notes.push('Reviewing the overridden entry only updates its review metadata; the contradiction remains while the current requirement exists. No existing context route resolves it directly: change or withdraw the current requirement, or edit/revoke/delete/expire the overridden memory. No route hint is emitted.');
+      return deepFreeze(hint);
+    }
     const body = {};
     if (typeof payload.reviewIntervalDays === 'number') {
       if (!Number.isInteger(payload.reviewIntervalDays) || payload.reviewIntervalDays < 1 || payload.reviewIntervalDays > 3650) {
@@ -625,9 +672,22 @@ export function contextQualityCorrectionRouteHint(correction) {
     if (typeof payload.trust !== 'string' || !TRUST_LEVEL_SET.has(payload.trust)) {
       fail('context_quality/invalid_correction', 'set_trust requires a valid trust level');
     }
-    setRoute('POST', entryRoute(entryId, 'approve'), { trustLevel: payload.trust });
+    const requested = payload.trust;
+    const applied = CONTEXT_QUALITY_API_TRUST_LEVEL_MAP[requested];
+    if (!CONTEXT_QUALITY_API_TRUST_LEVELS.includes(applied)) {
+      fail('context_quality/invalid_correction', 'set_trust trust level has no accepted ContextManager equivalent');
+    }
+    setRoute('POST', entryRoute(entryId, 'approve'), { trustLevel: applied });
     hint.precondition = "entry.status === 'proposed'";
     hint.complete = false;
+    hint.acceptedTrustLevels = [...CONTEXT_QUALITY_API_TRUST_LEVELS];
+    if (applied !== requested) {
+      hint.mappedFields = { trustLevel: { requested, sent: applied } };
+      hint.notes.push(`The Context Quality trust level "${requested}" is not accepted by the persisted ContextManager approve route. The hint sends the accepted lowest level "${applied}" instead and records the mapping; this is a downgrade, not an exact equivalent.`);
+    }
+    if (applied === 'trusted') {
+      hint.notes.push("The approve route also rejects trustLevel 'trusted' for external-source entries (file, email, webpage, plugin, model); that source-dependent precondition is not knowable from the correction descriptor.");
+    }
     hint.notes.push('The existing approve route accepts trustLevel but only transitions a proposed entry to approved; no existing context route changes trust on an already-approved entry.');
   } else if (action === 'pin' || action === 'unpin') {
     setRoute('POST', entryRoute(entryId, 'pin'), { pinned: action === 'pin' });
