@@ -35,7 +35,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { DatabaseSync } from 'node:sqlite';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   ENCRYPTED_BACKUP_DEFAULT_MAX_BYTES,
   applySecretExclusions,
@@ -47,6 +47,7 @@ import {
   evaluateRestoreSecurityGate,
   isDefaultSecretPath,
   normalizeSecurityMetadata,
+  planRuntimeRestore,
   REVOCATION_EPOCH_DOMAINS,
 } from '../../../packages/shall-backup/src/encryptedBackup.js';
 import { migrate as runStoreMigrations } from '../../../packages/shall-store/src/migrate.js';
@@ -55,6 +56,7 @@ export const ISOLATED_RESTORE_SERVICE_SCHEMA = 'shall.isolated-full-restore.serv
 export const ISOLATED_RESTORE_META_FORMAT = 'shall.isolated-full-restore.meta.v1';
 export const ISOLATED_RESTORE_RECEIPT_SCHEMA = 'shall.isolated-full-restore.receipt.v1';
 export const ISOLATED_RESTORE_REPORT_SCHEMA = 'shall.isolated-full-restore.recovery-report.v1';
+export const ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA = 'shall.isolated-full-restore.runtime-manifest.v1';
 export const ISOLATED_RESTORE_AUDIT_DIRECTORY = 'restore-audit';
 export const ISOLATED_RESTORE_RECEIPTS_PATH = 'restore-audit/receipts.jsonl';
 export const ISOLATED_RESTORE_REPORT_PATH = 'restore-audit/recovery-report.json';
@@ -143,6 +145,7 @@ export const ISOLATED_RESTORE_ERROR_CODES = Object.freeze({
   INSUFFICIENT_SPACE: 'ERR_RESTORE_INSUFFICIENT_SPACE',
   PROFILE_MISMATCH: 'ERR_RESTORE_PROFILE_MISMATCH',
   AUDIT_TAMPERED: 'ERR_RESTORE_AUDIT_TAMPERED',
+  RUNTIME_MANIFEST_TAMPERED: 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED',
 });
 
 export class IsolatedRestoreError extends Error {
@@ -266,6 +269,169 @@ function databaseSummary(db) {
 
 function tableMap(summary) {
   return new Map(summary.tables.map((table) => [table.name, table]));
+}
+
+// ---------------------------------------------------------------------------
+// Sealed restored-runtime manifest (evidence only; see §runtime manifest doc)
+// ---------------------------------------------------------------------------
+
+const RUNTIME_RECORD_TABLES = Object.freeze({
+  schedules: 'schedules',
+  devices: 'devices',
+  approvals: 'approvals',
+});
+const RUNTIME_COLLECTION_NAMES = Object.freeze(['schedules', 'devices', 'approvals', 'inFlightWrites']);
+
+/**
+ * Read the minimal reconciliation-relevant fields of the actual restored
+ * runtime tables. No free-text/secret-bearing columns are copied: only the row
+ * id and the state/status fields needed to decide "revoked" vs pending.
+ * `inFlightWrites` has no persisted product table, so it is honestly [].
+ */
+function readRestoredRuntimeInputs(db) {
+  const existing = new Set(databaseTableNames(db));
+  const out = {};
+  for (const collection of ['schedules', 'devices', 'approvals']) {
+    const table = RUNTIME_RECORD_TABLES[collection];
+    if (!existing.has(table)) {
+      out[collection] = [];
+      continue;
+    }
+    const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)} ORDER BY id`).all();
+    out[collection] = rows.map((row) => {
+      if (collection === 'schedules') return { id: String(row.id), state: row.state };
+      if (collection === 'devices') {
+        const record = { id: String(row.id), state: row.state };
+        if (typeof row.revoked_at === 'string' && row.revoked_at.length > 0) record.revokedAt = row.revoked_at;
+        return record;
+      }
+      return { id: String(row.id), status: row.status };
+    });
+  }
+  out.inFlightWrites = [];
+  return out;
+}
+
+/**
+ * Use the product's existing runtime restore plan to force every actual
+ * restored runtime record inactive pending reconciliation. Records whose
+ * subject is revoked in the backup/current security ledger stay revoked.
+ * This is the same pure `planRuntimeRestore` the V7 encrypted backup path uses.
+ */
+function sealRestoredRuntimeCollections(db, { backupSecurity, currentSecurity } = {}) {
+  const planned = planRuntimeRestore(readRestoredRuntimeInputs(db), {
+    backupSecurity,
+    currentSecurity,
+  });
+  return planned.runtime;
+}
+
+function runtimeCollectionCounts(collections) {
+  const counts = {};
+  for (const collection of RUNTIME_COLLECTION_NAMES) {
+    counts[collection] = Array.isArray(collections[collection]) ? collections[collection].length : null;
+  }
+  return counts;
+}
+
+/** Actual app/runtime version facts read from this checkout's package metadata. */
+function readRuntimeVersionFacts() {
+  const moduleDir = dirname(fileURLToPath(import.meta.url));
+  const readIdentity = (relativePath) => {
+    try {
+      const pkg = JSON.parse(readFileSync(resolve(moduleDir, relativePath), 'utf8'));
+      return {
+        name: typeof pkg.name === 'string' ? pkg.name : null,
+        version: typeof pkg.version === 'string' ? pkg.version : null,
+      };
+    } catch {
+      return { name: null, version: null };
+    }
+  };
+  return {
+    app: readIdentity('../../../package.json'),
+    runtime: readIdentity('../package.json'),
+    node: process.version,
+    sqlite: process.versions.sqlite ?? null,
+  };
+}
+
+function readRestoredProfileFileFacts(targetDir, expectedFiles) {
+  return expectedFiles.map((file) => {
+    const absolute = join(targetDir, ...file.path.split('/'));
+    const stat = lstatSync(absolute);
+    const bytes = readFileSync(absolute);
+    return {
+      path: file.path,
+      bytes: bytes.length,
+      sha256: sha256Hex(bytes),
+      mode: stat.mode & 0o777,
+    };
+  }).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+function buildRestoredRuntimeManifest({
+  finishedAt,
+  schemaAfter,
+  restoredSummary,
+  profileFiles,
+  runtimeCollections,
+  databaseFile,
+}) {
+  const runtimeCounts = runtimeCollectionCounts(runtimeCollections);
+  const payload = {
+    schema: ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
+    version: 1,
+    generatedAt: finishedAt,
+    versions: readRuntimeVersionFacts(),
+    restoredState: {
+      databaseFile,
+      schemaVersion: schemaAfter.version,
+      migrationHead: schemaAfter.migrations.length > 0
+        ? schemaAfter.migrations[schemaAfter.migrations.length - 1]
+        : null,
+      migrationCount: schemaAfter.migrations.length,
+      migrationsSha256: sha256Hex(canonicalJson(schemaAfter.migrations)),
+      tableCount: restoredSummary.tableCount,
+      rowCount: restoredSummary.rowCount,
+      byteCount: restoredSummary.byteCount,
+      tablesDigest: restoredSummary.digest,
+      tables: restoredSummary.tables.map((table) => ({
+        name: table.name,
+        rows: table.rows,
+        bytes: table.bytes,
+        sha256: table.sha256,
+      })),
+      profileFilesDigest: sha256Hex(canonicalJson(profileFiles)),
+      profileFiles,
+    },
+    runtime: {
+      sealed: true,
+      pendingReconciliation: true,
+      collections: runtimeCollections,
+      counts: runtimeCounts,
+      derivation: {
+        schedules: 'actual restored schedules table rows, sealed inactive pending reconciliation',
+        devices: 'actual restored devices table rows, sealed inactive pending reconciliation',
+        approvals: 'actual restored approvals table rows, sealed inactive pending reconciliation',
+        inFlightWrites: 'the restored product schema has no persisted in-flight-write table; zero rows',
+        sealRule: 'planRuntimeRestore forces every restored record inactive pending reconciliation; revoked subjects stay revoked',
+      },
+    },
+  };
+  const digest = sha256Hex(canonicalJson(payload));
+  return {
+    manifest: {
+      ...payload,
+      seal: {
+        algorithm: 'sha256',
+        canonicalization: 'canonicalJson',
+        digest,
+      },
+    },
+    digest,
+    counts: runtimeCounts,
+  };
 }
 
 function applyExcludedTablePolicy(db) {
@@ -1187,6 +1353,135 @@ export function verifyRestoreAuditChain({ targetDir } = {}) {
   };
 }
 
+/**
+ * Verify the sealed restored-runtime manifest embedded in the recovery report.
+ *
+ * 1. verifyRestoreAuditChain binds the report bytes into the receipt hash chain;
+ * 2. the manifest SHA-256 seal is recomputed over canonical JSON without `seal`;
+ * 3. every restored-state fact is re-derived from the actual target DB and
+ *    profile files (schema version/migration head, every table's
+ *    count/bytes/digest, profile hashes/modes) and the sealed runtime
+ *    collections are recomputed from the actual restored runtime tables.
+ *
+ * Any difference throws ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED. The seal is an
+ * evidence integrity check, not a signature or secret-key authentication.
+ */
+export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
+  requireString(targetDir, 'targetDir');
+  const root = resolve(targetDir);
+  verifyRestoreAuditChain({ targetDir: root });
+  const reportPath = join(root, ...ISOLATED_RESTORE_REPORT_PATH.split('/'));
+  let report;
+  try {
+    report = JSON.parse(readFileSync(reportPath, 'utf8'));
+  } catch {
+    throw new IsolatedRestoreError(E.RUNTIME_MANIFEST_TAMPERED, 'restore recovery report is missing or unreadable');
+  }
+  const manifest = report?.runtimeManifest;
+  const tampered = (message) => {
+    throw new IsolatedRestoreError(E.RUNTIME_MANIFEST_TAMPERED, message);
+  };
+  if (!isPlainObject(manifest)) tampered('restore recovery report carries no sealed runtime manifest');
+  if (manifest.schema !== ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA || manifest.version !== 1) {
+    tampered('sealed runtime manifest has an unexpected schema/version');
+  }
+  const seal = manifest.seal;
+  if (!isPlainObject(seal) || seal.algorithm !== 'sha256' || seal.canonicalization !== 'canonicalJson'
+    || typeof seal.digest !== 'string' || !/^[0-9a-f]{64}$/.test(seal.digest)) {
+    tampered('sealed runtime manifest seal has an unexpected shape');
+  }
+  const { seal: ignoredSeal, ...unsigned } = manifest;
+  void ignoredSeal;
+  if (sha256Hex(canonicalJson(unsigned)) !== seal.digest) {
+    tampered('sealed runtime manifest digest does not match its canonical content');
+  }
+  const restoredState = manifest.restoredState;
+  if (!isPlainObject(restoredState) || typeof restoredState.databaseFile !== 'string'
+    || !Array.isArray(restoredState.tables) || !Array.isArray(restoredState.profileFiles)) {
+    tampered('sealed runtime manifest restoredState is missing or invalid');
+  }
+  const dbPath = join(root, ...restoredState.databaseFile.split('/'));
+  if (!isSameOrInside(root, dbPath)) tampered('sealed runtime manifest databaseFile points outside the target');
+  let db = null;
+  let actualSchema;
+  let actualSummary;
+  let actualRuntimeCollections;
+  try {
+    db = new DatabaseSync(`${pathToFileURL(dbPath).href}?immutable=1`, { readOnly: true });
+    actualSchema = schemaInfo(db);
+    actualSummary = databaseSummary(db);
+    actualRuntimeCollections = sealRestoredRuntimeCollections(db, {
+      backupSecurity: report.securitySnapshot?.backup ?? {},
+      currentSecurity: report.securitySnapshot?.current ?? {},
+    });
+  } catch (error) {
+    if (error instanceof IsolatedRestoreError) throw error;
+    tampered(`sealed runtime manifest could not re-read the restored DB: ${error.message}`);
+  } finally {
+    try { db?.close(); } catch { /* already closed */ }
+  }
+  const head = actualSchema.migrations.length > 0
+    ? actualSchema.migrations[actualSchema.migrations.length - 1]
+    : null;
+  if (restoredState.schemaVersion !== actualSchema.version
+    || restoredState.migrationHead !== head
+    || restoredState.migrationCount !== actualSchema.migrations.length
+    || restoredState.migrationsSha256 !== sha256Hex(canonicalJson(actualSchema.migrations))) {
+    tampered('sealed runtime manifest schema version/migration head does not match the restored DB');
+  }
+  if (restoredState.tableCount !== actualSummary.tableCount
+    || restoredState.rowCount !== actualSummary.rowCount
+    || restoredState.byteCount !== actualSummary.byteCount
+    || restoredState.tablesDigest !== actualSummary.digest
+    || canonicalJson(restoredState.tables) !== canonicalJson(actualSummary.tables)) {
+    tampered('sealed runtime manifest table list/counts/digests do not match the restored DB');
+  }
+  if (sha256Hex(canonicalJson(restoredState.profileFiles)) !== restoredState.profileFilesDigest) {
+    tampered('sealed runtime manifest profile file digest does not match its file list');
+  }
+  for (const file of restoredState.profileFiles) {
+    if (!isPlainObject(file) || typeof file.path !== 'string') {
+      tampered('sealed runtime manifest has an invalid profile file entry');
+    }
+    const absolute = join(root, ...file.path.split('/'));
+    if (!isStrictlyInside(root, absolute)) tampered('sealed runtime manifest profile path points outside the target');
+    let stat;
+    let bytes;
+    try {
+      stat = lstatSync(absolute);
+      bytes = readFileSync(absolute);
+    } catch {
+      tampered(`sealed runtime manifest profile file is missing: ${file.path}`);
+    }
+    if (stat.isSymbolicLink() || !stat.isFile()
+      || bytes.length !== file.bytes || sha256Hex(bytes) !== file.sha256
+      || (stat.mode & 0o777) !== file.mode) {
+      tampered(`sealed runtime manifest profile file does not match the restored file: ${file.path}`);
+    }
+  }
+  const runtime = manifest.runtime;
+  if (!isPlainObject(runtime) || runtime.sealed !== true || !isPlainObject(runtime.collections)) {
+    tampered('sealed runtime manifest runtime collections are missing or not sealed');
+  }
+  const actualCounts = runtimeCollectionCounts(actualRuntimeCollections);
+  if (canonicalJson(runtime.collections) !== canonicalJson(actualRuntimeCollections)
+    || canonicalJson(runtime.counts) !== canonicalJson(actualCounts)) {
+    tampered('sealed runtime manifest runtime collections do not match the restored runtime tables');
+  }
+  return {
+    ok: true,
+    schema: manifest.schema,
+    sealDigest: seal.digest,
+    manifest,
+    schemaVersion: actualSchema.version,
+    migrationHead: head,
+    tableCount: actualSummary.tableCount,
+    rowCount: actualSummary.rowCount,
+    byteCount: actualSummary.byteCount,
+    runtimeCounts: actualCounts,
+  };
+}
+
 export function restoreFullDatabaseBackup({
   archivePath,
   passphrase,
@@ -1453,16 +1748,55 @@ export function restoreFullDatabaseBackup({
         revocationEpoch: 'the product security model has three domain epochs (access/device/publication), not one revocationEpoch',
       },
     };
-    const runtimeSnapshot = {
-      sealed: false,
-      reason: 'isolatedRestoreService restores SQLite data faithfully and does not implement restoreDrill runtime sealing (schedules/devices/approvals/inFlightWrites); no sealed runtime manifest is claimed',
-      restoredTableRows: {
-        schedules: restoredTableRows('schedules'),
-        devices: restoredTableRows('devices'),
-        approvals: restoredTableRows('approvals'),
-        inFlightWrites: null,
-      },
-    };
+    // Sealed restored-runtime manifest. It is emitted only for a fully verified
+    // restore (all schema/data/file checks passed) and is derived from the
+    // actual restored state: schema version + migration head, every table's
+    // row count/byte count/sha256, the real restored profile file hashes, the
+    // app/runtime version and the runtime collections sealed inactive by
+    // planRuntimeRestore. A pending restore stays honestly unsealed.
+    let runtimeManifest = null;
+    let runtimeManifestDigest = null;
+    let runtimeCounts = null;
+    if (schemaVerified) {
+      const runtimeDb = new DatabaseSync(`${pathToFileURL(finalDbPath).href}?immutable=1`, { readOnly: true });
+      let runtimeCollections;
+      try {
+        runtimeCollections = sealRestoredRuntimeCollections(runtimeDb, {
+          backupSecurity: internal.security,
+          currentSecurity: currentSecuritySnapshot ?? {},
+        });
+      } finally {
+        runtimeDb.close();
+      }
+      const built = buildRestoredRuntimeManifest({
+        finishedAt,
+        schemaAfter,
+        restoredSummary,
+        profileFiles: readRestoredProfileFileFacts(target, internal.meta.profile.files),
+        runtimeCollections,
+        databaseFile: internal.meta.db.targetName,
+      });
+      runtimeManifest = built.manifest;
+      runtimeManifestDigest = built.digest;
+      runtimeCounts = built.counts;
+    }
+    const runtimeSnapshot = runtimeManifest !== null
+      ? {
+        sealed: true,
+        manifestSchema: runtimeManifest.schema,
+        sealDigest: runtimeManifestDigest,
+        restoredTableRows: runtimeCounts,
+      }
+      : {
+        sealed: false,
+        reason: 'no sealed runtime manifest is emitted: migrateOnRestore=false left the restored schema pending, so the restore is not fully verified',
+        restoredTableRows: {
+          schedules: restoredTableRows('schedules'),
+          devices: restoredTableRows('devices'),
+          approvals: restoredTableRows('approvals'),
+          inFlightWrites: null,
+        },
+      };
     const reportBase = {
       schema: ISOLATED_RESTORE_REPORT_SCHEMA,
       version: 1,
@@ -1501,6 +1835,7 @@ export function restoreFullDatabaseBackup({
       space: spaceObservation,
       securitySnapshot,
       runtimeSnapshot,
+      runtimeManifest,
       profileFiles: {
         restored: internal.meta.profile.files.length,
         bytes: profileBytes,
@@ -1586,6 +1921,10 @@ export function restoreFullDatabaseBackup({
 
     writeReceiptChain(target, [receipt1, receipt2], reportBytes);
     const chain = verifyRestoreAuditChain({ targetDir: target });
+    // Fail closed: the manifest must verify against the state actually written
+    // before the restore reports success (re-derives schema, tables, files and
+    // runtime collections from the target).
+    if (runtimeManifest !== null) verifyRestoreRuntimeManifest({ targetDir: target });
     return {
       ok: true,
       outcome: reportBase.outcome,
@@ -1602,6 +1941,7 @@ export function restoreFullDatabaseBackup({
       space: spaceObservation,
       securitySnapshot,
       runtimeSnapshot,
+      runtimeManifest,
       profileFiles: reportBase.profileFiles,
       report: reportBase,
       manifest: internal.manifest,
