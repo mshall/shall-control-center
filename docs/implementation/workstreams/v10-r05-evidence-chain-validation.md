@@ -42,6 +42,20 @@
 > 13/13, w480 9/9. No assertion was dropped or weakened. See
 > `docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md`.
 
+> **SW-520/R05 — evidence pin refresh after the SW-513 merge.** main's merge of
+> SW-513's permission-admin change grew `app.js` from `998704` to `999014`
+> bytes after the W496 pins. All four evidence JSONs were re-pinned through
+> `fingerprintRefreshW520` (the w417/w434 `app.js` pin, the cascaded w417
+> JSON/test/doc, the w434/w436 tests and docs, and this test/doc); the chain
+> assertions now cover **W426 → W434 → W471 → W482 → W488 → W496 → W520** for
+> w417, **W471 → W482 → W488 → W496 → W520** for w434, **w442 → W471 → W482 →
+> W488 → W496 → W520** for w436, and the w480 JSON/own pins. Facts, mappings,
+> `observedAt` values, plan/report digests, counts and the strict `fail`
+> verdicts are unchanged: w417 still `fail` (1/9 scenarios, 8/31 criteria, 23
+> missing, 46 blockers), w436 still `fail` (3/9, 11/31, 20 missing, 40
+> blockers), w434 13/13, w480 9/9. No assertion was dropped or weakened. See
+> `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w513.md`.
+
 ## 1. Scope — three NEW files only, no source edits
 
 | File | Change |

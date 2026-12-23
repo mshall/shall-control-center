@@ -61,6 +61,15 @@
 // report digest are unchanged.
 // See docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md.
 //
+// SW-520/R05 (branch swarm/v10-r05-evidence-pin-refresh-after-w513, base f3c1d5c5):
+// main's merge of SW-513's permission-admin change grew app.js from 998704 to
+// 999014 bytes after the W496 pins, cascading into the referenced w417
+// evidence JSON and this test/doc. Historical refresh values stay;
+// fingerprintRefreshW520 carries the chain to current bytes. The 6 scenarios
+// (3 passed), 31 criteria, counts, mappings and the w442 report digest are
+// unchanged. See
+// docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w513.md.
+//
 // Anchors used by reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json:
 /* W436_ANCHOR process_loss_during_write positive */
 /* W436_ANCHOR process_loss_during_write negative */
@@ -1811,6 +1820,42 @@ test('evidence JSON validates: refs resolve, mappings equal live fixture facts, 
     TEST_FILE,
     DOC_FILE,
   ]);
+  // SW-520 refresh: main's merge of SW-513's permission-admin change grew
+  // app.js from 998704 to 999014 bytes after the W496 pins, cascading into
+  // the referenced w417 evidence JSON and this test/doc. Historical W496
+  // after values stay recorded; W520 carries the chain to current bytes.
+  const refreshW520 = evidence.fingerprintRefreshW520;
+  assert.equal(refreshW520.task, 'SW-520/R05');
+  assert.equal(refreshW520.worker, 'w520-r05-refresh');
+  assert.equal(refreshW520.branch, 'swarm/v10-r05-evidence-pin-refresh-after-w513');
+  assert.equal(refreshW520.baseCommit, 'f3c1d5c505e1443c9e8676452d9fc158fd993ae3');
+  assert.equal(refreshW520.factsChanged, false);
+  assert.equal(refreshW520.countsChanged, false);
+  assert.equal(refreshW520.planDigestUnchanged, true);
+  assert.equal(refreshW520.reportDigestUnchanged, true);
+  assert.equal(refreshW520.sourceEdits, 0);
+  assert.equal(refreshW520.unchangedFingerprintCount, 9);
+  assert.equal(refreshW520.planDigest, EXPECTED_PLAN_DIGEST);
+  assert.equal(refreshW520.reportDigest, EXPECTED_REPORT_DIGEST);
+  assert.deepEqual(refreshW520.changedFingerprints.map((entry) => entry.path), [
+    W417_EVIDENCE_FILE,
+    TEST_FILE,
+    DOC_FILE,
+  ]);
+  for (const changed of refreshW520.changedFingerprints) {
+    const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
+    const previous = refreshW496.changedFingerprints.find((entry) => entry.path === changed.path);
+    const bytes = readFileSync(join(REPO_ROOT, changed.path));
+    assert.ok(current, `SW-520 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.ok(previous, `SW-520 refresh entry ${changed.path} must follow the W496 pin`);
+    assert.equal(changed.before.bytes, previous.after.bytes);
+    assert.equal(changed.before.sha256, previous.after.sha256);
+    assert.equal(changed.after.bytes, current.bytes);
+    assert.equal(changed.after.sha256, current.sha256);
+    assert.equal(changed.after.bytes, bytes.length);
+    assert.equal(changed.after.sha256, createHash('sha256').update(bytes).digest('hex'));
+    assert.notEqual(changed.before.sha256, changed.after.sha256);
+  }
   for (const changed of refreshW488.changedFingerprints) {
     const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
     const next = refreshW496.changedFingerprints.find((entry) => entry.path === changed.path);
@@ -1822,12 +1867,13 @@ test('evidence JSON validates: refs resolve, mappings equal live fixture facts, 
   }
   for (const changed of refreshW496.changedFingerprints) {
     const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
-    const bytes = readFileSync(join(REPO_ROOT, changed.path));
+    const next = refreshW520.changedFingerprints.find((entry) => entry.path === changed.path);
     assert.ok(current, `SW-496 refresh entry ${changed.path} must have a recorded fingerprint`);
-    assert.equal(changed.after.bytes, current.bytes);
-    assert.equal(changed.after.sha256, current.sha256);
-    assert.equal(changed.after.bytes, bytes.length);
-    assert.equal(changed.after.sha256, createHash('sha256').update(bytes).digest('hex'));
+    assert.ok(next, `SW-520 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.equal(changed.after.bytes, next.before.bytes);
+    assert.equal(changed.after.sha256, next.before.sha256);
+    assert.equal(next.after.bytes, current.bytes);
+    assert.equal(next.after.sha256, current.sha256);
     assert.notEqual(changed.before.sha256, changed.after.sha256);
   }
   for (const changed of refresh.changedFingerprints) {
@@ -1835,6 +1881,7 @@ test('evidence JSON validates: refs resolve, mappings equal live fixture facts, 
     const after471 = refreshW482.changedFingerprints.find((entry) => entry.path === changed.path);
     const last = refreshW488.changedFingerprints.find((entry) => entry.path === changed.path);
     const after496 = refreshW496.changedFingerprints.find((entry) => entry.path === changed.path);
+    const after520 = refreshW520.changedFingerprints.find((entry) => entry.path === changed.path);
     assert.ok(current, `SW-471 refresh entry ${changed.path} must have a recorded fingerprint`);
     assert.ok(after471, `SW-482 refresh entry ${changed.path} must have a recorded fingerprint`);
     assert.ok(last, `SW-488 refresh entry ${changed.path} must have a recorded fingerprint`);
@@ -1845,12 +1892,16 @@ test('evidence JSON validates: refs resolve, mappings equal live fixture facts, 
     assert.equal(last.before.sha256, after471.after.sha256);
     assert.equal(last.after.bytes, after496.before.bytes);
     assert.equal(last.after.sha256, after496.before.sha256);
-    assert.equal(after496.after.bytes, current.bytes);
-    assert.equal(after496.after.sha256, current.sha256);
+    assert.ok(after520, `SW-520 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.equal(after496.after.bytes, after520.before.bytes);
+    assert.equal(after496.after.sha256, after520.before.sha256);
+    assert.equal(after520.after.bytes, current.bytes);
+    assert.equal(after520.after.sha256, current.sha256);
     assert.notEqual(changed.before.sha256, changed.after.sha256);
     assert.notEqual(after471.before.sha256, after471.after.sha256);
     assert.notEqual(last.before.sha256, last.after.sha256);
     assert.notEqual(after496.before.sha256, after496.after.sha256);
+    assert.notEqual(after520.before.sha256, after520.after.sha256);
   }
 });
 
