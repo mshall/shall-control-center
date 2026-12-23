@@ -1,0 +1,1385 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-h07-help-runtime-benchmark-2026-12-23",
+  "kind": "v10-h07-help-runtime-benchmark",
+  "workstream": "V10 H07/H08 — independent loopback HTTP validation of the merged read-only help runtime GET /api/v1/help/search",
+  "task": "SW-341 / H07 / H08",
+  "worker": "w341-help-api-benchmark",
+  "branch": "swarm/v10-h07-help-runtime-benchmark",
+  "worktree": ".worktrees/worker-341-help-api-benchmark",
+  "baseCommit": "7a6bd29aa311bf6c2bf0672453b65e35995673d1",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-341",
+      "H07",
+      "H08"
+    ]
+  },
+  "generatedAt": "2026-12-23T00:09:30.647Z",
+  "startedAt": "2026-12-23T00:09:14.186Z",
+  "finishedAt": "2026-12-23T00:09:30.647Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_HELP_API_BENCHMARK=1",
+  "command": "SHALL_V10_HELP_API_BENCHMARK=1 node --test --test-reporter=spec apps/local-runtime/test/v10-h07-help-runtime-benchmark.test.js",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-h07-help-runtime-benchmark.test.js",
+      "docs/implementation/workstreams/v10-h07-help-runtime-benchmark.md",
+      "reports/evidence/v10-h07-help-runtime-benchmark-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceHelpCenterOrRuntimeModified": false,
+    "helpSourceModified": false,
+    "independentVerificationOnly": true
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "undici": "7.24.4",
+    "platform": "darwin",
+    "release": "27.0.0",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "logicalCpus": 18,
+    "availableParallelism": 18,
+    "totalMemoryGiB": 64,
+    "loadAvgAtStart": [
+      24.6743,
+      29.5933,
+      41.3496
+    ],
+    "loadAvgAtEnd": [
+      24.9941,
+      29.3784,
+      41.0645
+    ]
+  },
+  "network": {
+    "kind": "in-process loopback HTTP",
+    "hostname": "127.0.0.1",
+    "runtimePort": 60096,
+    "runtimeBaseUrl": "http://127.0.0.1:60096",
+    "idpPort": 60103,
+    "idpBaseUrl": "http://127.0.0.1:60103",
+    "server": "@hono/node-server serve({ fetch: runtime.app.fetch, port, hostname: \"127.0.0.1\" }) — HTTP/1.1 loopback listener",
+    "client": "global fetch (Node undici) — real TCP loopback HTTP requests",
+    "timingBoundary": "fetch() + res.text() included; JSON.parse and assertions excluded",
+    "fetchCallsThroughGuard": 3001,
+    "loopbackFetchCalls": 3001,
+    "externalFetchAttempts": [],
+    "originsContacted": {
+      "http://127.0.0.1:60096": 2999,
+      "http://127.0.0.1:60103": 2
+    },
+    "healthBaseline": {
+      "endpoint": "GET /api/v1/health (public, unauthenticated; context only, not a like-for-like auth+help sample)",
+      "samples": 100,
+      "non200": 0,
+      "distribution": {
+        "samples": 100,
+        "minMs": 0.1813,
+        "p50Ms": 0.373,
+        "p95Ms": 1.9994,
+        "maxMs": 14.9928,
+        "meanMs": 0.7168
+      }
+    }
+  },
+  "ownerSession": {
+    "viaLoopbackTestIdP": true,
+    "flow": "POST /api/v1/auth/google/start → GET loopback IdP authorizationEndpoint (302) → GET /api/v1/auth/google/callback with shall_auth_binding cookie (302) → shall_web_session cookie",
+    "idpBaseUrl": "http://127.0.0.1:60103",
+    "idpTestOnly": true,
+    "idpRequestLog": [
+      {
+        "method": "GET",
+        "path": "/o/oauth2/v2/auth",
+        "outcome": "code_issued"
+      },
+      {
+        "method": "POST",
+        "path": "/token",
+        "outcome": "token_issued"
+      }
+    ],
+    "ownerStatus": 200,
+    "ownerSignedIn": true,
+    "ownerIsInstanceOwner": true,
+    "ownerEmailMatches": true,
+    "ownerIdentityProvider": "google",
+    "ownerIdentitySubjectMatches": true,
+    "nonOwnerStatus": 200,
+    "nonOwnerIsInstanceOwner": false,
+    "sessionCookieReturned": true,
+    "sessionCookieRecorded": false
+  },
+  "auth": {
+    "signedOut": {
+      "status": 401,
+      "code": "auth/not-signed-in"
+    },
+    "invalidSession": {
+      "status": 401,
+      "code": "session/invalid"
+    },
+    "nonOwner": {
+      "status": 403,
+      "code": "authz/forbidden"
+    },
+    "owner": {
+      "status": 200,
+      "code": null
+    },
+    "writeMethods": {
+      "POST": {
+        "status": 403,
+        "code": "authz/forbidden"
+      },
+      "PUT": {
+        "status": 403,
+        "code": "authz/forbidden"
+      },
+      "PATCH": {
+        "status": 403,
+        "code": "authz/forbidden"
+      },
+      "DELETE": {
+        "status": 403,
+        "code": "authz/forbidden"
+      }
+    },
+    "postBenchmark": {
+      "signedOut": {
+        "status": 401,
+        "code": "auth/not-signed-in"
+      },
+      "invalidSession": {
+        "status": 401,
+        "code": "session/invalid"
+      },
+      "nonOwner": {
+        "status": 403,
+        "code": "authz/forbidden"
+      },
+      "owner": {
+        "status": 200,
+        "code": null
+      }
+    }
+  },
+  "source": {
+    "path": "docs/help/shall-help.v1.json",
+    "bytes": 404507,
+    "sha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+    "schema": "shall.help.source.v1",
+    "version": "1.2.0",
+    "updatedAt": "2026-12-23",
+    "evaluatedAt": "2026-12-23T00:00:00Z",
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewed": false,
+    "articles": 23,
+    "criticalArticles": 18,
+    "queries": 262,
+    "queriesByLocale": {
+      "en": 130,
+      "ar": 132
+    },
+    "criticalQueries": 30,
+    "benchmark": {
+      "reviewed": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "status": "provisional-fixture-benchmark",
+      "note": "Fixture query set expanded by w300 (262 queries: 130 en, 132 ar; 30 critical). Top-1/top-3 and warm in-process latency are reported, never presented as independent review or a packaged target claim."
+    },
+    "reviewQueue": {
+      "status": "pending-independent-review",
+      "reviewed": false,
+      "pendingCounts": {
+        "articles": 23,
+        "criticalArticles": 18
+      }
+    }
+  },
+  "integrity": {
+    "expectedFromIndependentBuild": {
+      "manifestSourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6",
+      "manifestExportDigest": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+      "bundleVersion": "1.0.0",
+      "validationOk": true,
+      "validationFailures": 0,
+      "validationWarnings": 20,
+      "releaseReady": false
+    },
+    "status": {
+      "httpStatus": 200,
+      "schema": "shall.help.runtime.status.v1",
+      "available": true,
+      "ok": true,
+      "sourceVersion": "1.2.0",
+      "bundleVersion": "1.0.0",
+      "sourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6",
+      "generatedBundleHash": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+      "bundleExportDigest": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+      "bundleSourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6",
+      "validation": {
+        "ok": true,
+        "failures": 0,
+        "warnings": 20,
+        "summary": {
+          "failures": 0,
+          "warnings": 20,
+          "byCode": {},
+          "criticalUnreviewed": 18
+        },
+        "coverageOk": false,
+        "reviewReady": false,
+        "releaseReady": false
+      },
+      "coverageStatus": "red",
+      "coverageOk": false,
+      "coverageFailureCount": 18,
+      "pendingReview": 18,
+      "pendingReviewArticles": 23,
+      "reviewed": false,
+      "offlinePackaged": false,
+      "packaged": false,
+      "releaseReady": false,
+      "review": {
+        "reviewed": false,
+        "status": "unreviewed",
+        "qualifies": false,
+        "criticalTotal": 18,
+        "criticalVerified": 0,
+        "benchmarkReviewed": false
+      },
+      "cache": {
+        "mode": "in-memory-process",
+        "loadedAt": "2026-12-23T00:09:15.102Z",
+        "loadCount": 1,
+        "ttlMs": null,
+        "invalidatesOn": [
+          "process-restart",
+          "source-version-change-on-restart"
+        ],
+        "sourceWatch": false
+      },
+      "sourceOrigin": "module-relative-repo-file",
+      "sourceRelativePath": "docs/help/shall-help.v1.json",
+      "readOnly": true,
+      "noAction": true,
+      "writes": false,
+      "network": false,
+      "cacheControl": "no-store"
+    }
+  },
+  "honesty": {
+    "searchMeta": {
+      "schema": "shall.help.runtime.meta.v1",
+      "readOnly": true,
+      "noAction": true,
+      "writes": false,
+      "network": false,
+      "reviewed": false,
+      "coverageStatus": "red",
+      "coverageOk": false,
+      "pendingReview": 18,
+      "pendingReviewArticles": 23,
+      "releaseReady": false,
+      "offlinePackaged": false,
+      "packaged": false,
+      "generatedBundleHash": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+      "bundleSchema": "shall.help.bundle.v1",
+      "bundleVersion": "1.0.0",
+      "sourceSchema": "shall.help.source.v1",
+      "sourceVersion": "1.2.0",
+      "sourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6"
+    },
+    "statusReviewed": false,
+    "statusCoverageStatus": "red",
+    "statusCoverageOk": false,
+    "statusPendingReview": 18,
+    "statusOfflinePackaged": false,
+    "statusPackaged": false,
+    "statusReleaseReady": false,
+    "statusValidation": {
+      "ok": true,
+      "failures": 0,
+      "warnings": 20,
+      "summary": {
+        "failures": 0,
+        "warnings": 20,
+        "byCode": {},
+        "criticalUnreviewed": 18
+      },
+      "coverageOk": false,
+      "reviewReady": false,
+      "releaseReady": false
+    },
+    "statusReview": {
+      "reviewed": false,
+      "status": "unreviewed",
+      "qualifies": false,
+      "criticalTotal": 18,
+      "criticalVerified": 0,
+      "benchmarkReviewed": false
+    }
+  },
+  "cold": {
+    "definition": "first help request in this runtime: HTTP GET /api/v1/help/search with the owner session; triggers the runtime lazy readFileSync+JSON.parse+buildHelpBundle+validateHelpBundle+buildHelpIndex",
+    "queryId": "en-backup-restore",
+    "query": "restore backup",
+    "locale": "en",
+    "urlPath": "/api/v1/help/search",
+    "httpStatus": 200,
+    "ttfbMs": 292.9287,
+    "totalMs": 293.0418,
+    "topIds": [
+      "backup-restore",
+      "workspace-deletion",
+      "goals-pause-resume-delete",
+      "agents-and-artifacts",
+      "plugin-update-rollback"
+    ],
+    "expected": [
+      "backup-restore"
+    ],
+    "top1Hit": true,
+    "cacheLoadCountAfter": 1,
+    "note": "Fresh runtime object and temp SQLite in one Node process: module JIT/OS page cache and the loopback TCP connection (already used for the auth flow) are warm. Not a packaged-app cold start."
+  },
+  "warm": {
+    "definition": "HTTP round trip from performance.now() before fetch() to after res.text(); includes loopback TCP/HTTP, runtime auth gate, helpCenter.searchHelp on the cached index, JSON serialization and client body read; excludes JSON.parse/assertion work; URL built outside the timer",
+    "rounds": 10,
+    "queriesPerRound": 262,
+    "samples": 2620,
+    "percentile": "nearest-rank (ceil(p*n)-1): min/p50/p95/max over all measured samples",
+    "overall": {
+      "samples": 2620,
+      "minMs": 1.0001,
+      "p50Ms": 4.6235,
+      "p95Ms": 7.4415,
+      "maxMs": 215.7701,
+      "meanMs": 4.9995
+    },
+    "byLocale": {
+      "en": {
+        "samples": 1300,
+        "minMs": 1.1202,
+        "p50Ms": 4.3007,
+        "p95Ms": 7.0917,
+        "maxMs": 215.7701,
+        "meanMs": 4.8556
+      },
+      "ar": {
+        "samples": 1320,
+        "minMs": 1.0001,
+        "p50Ms": 4.9141,
+        "p95Ms": 7.6296,
+        "maxMs": 59.0425,
+        "meanMs": 5.1412
+      }
+    },
+    "outliers": {
+      "above100Ms": 2,
+      "atOrAbove200Ms": 1,
+      "note": "A single shared-host scheduling/GC pause can dominate max; p50/p95 are the primary target."
+    },
+    "target": {
+      "warmP95ThresholdMs": 200,
+      "p95UnderTarget": true
+    },
+    "unmeasuredWarmUpPass": {
+      "queries": 262,
+      "non200": 0,
+      "invalidBody": 0,
+      "parityMismatch": 0
+    }
+  },
+  "search": {
+    "measuredWith": "HTTP GET /api/v1/help/search?q=<query>&locale=<locale>&limit=5 with the loopback-IdP owner session cookie, global fetch (Node undici) against 127.0.0.1:<port>",
+    "total": 262,
+    "top1Hit": 262,
+    "top3Hit": 262,
+    "top1Rate": 1,
+    "top3Rate": 1,
+    "critical": {
+      "total": 30,
+      "top1Hit": 30
+    },
+    "byLocale": {
+      "en": {
+        "total": 130,
+        "top1Hit": 130,
+        "top3Hit": 130,
+        "criticalTotal": 16,
+        "criticalTop1Hit": 16
+      },
+      "ar": {
+        "total": 132,
+        "top1Hit": 132,
+        "top3Hit": 132,
+        "criticalTotal": 14,
+        "criticalTop1Hit": 14
+      }
+    },
+    "misses": [],
+    "namedQueries": [
+      {
+        "query": "ازاي أوقف الوكيل؟",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-stop-agent",
+            "locale": "ar",
+            "critical": true,
+            "expected": [
+              "emergency-stop"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "emergency-stop",
+              "agents-and-artifacts",
+              "goals-pause-resume-delete"
+            ]
+          }
+        ]
+      },
+      {
+        "query": "الفرق بين ستير وكيو",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-steer-vs-queue",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "steer-and-delivery-lifecycle"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "steer-and-delivery-lifecycle",
+              "emergency-stop",
+              "missions-lifecycle"
+            ]
+          }
+        ]
+      },
+      {
+        "query": "أرجع التعديلات إزاي؟",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-undo-edits",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "queue-actions"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "queue-actions",
+              "backup-restore",
+              "steer-and-delivery-lifecycle"
+            ]
+          }
+        ]
+      },
+      {
+        "query": "الموبايل ضاع",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-phone-lost",
+            "locale": "ar",
+            "critical": true,
+            "expected": [
+              "remote-device-loss"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "remote-device-loss",
+              "models-privacy-budget",
+              "home-and-chat"
+            ]
+          }
+        ]
+      },
+      {
+        "query": "ليه الموديل اتغير؟",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-model-changed",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "models-privacy-budget"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "models-privacy-budget",
+              "model-discovery",
+              "home-and-chat"
+            ]
+          }
+        ]
+      },
+      {
+        "query": "restore backup",
+        "count": 2,
+        "matches": [
+          {
+            "id": "en-backup-restore",
+            "locale": "en",
+            "critical": false,
+            "expected": [
+              "backup-restore"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "backup-restore",
+              "workspace-deletion",
+              "goals-pause-resume-delete"
+            ]
+          },
+          {
+            "id": "ar-backup-en",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "backup-restore"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "backup-restore",
+              "goals-pause-resume-delete",
+              "workspace-deletion"
+            ]
+          }
+        ]
+      },
+      {
+        "query": "revoke device",
+        "count": 2,
+        "matches": [
+          {
+            "id": "en-revoke-device",
+            "locale": "en",
+            "critical": true,
+            "expected": [
+              "remote-device-loss"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "remote-device-loss",
+              "agents-and-artifacts",
+              "emergency-stop"
+            ]
+          },
+          {
+            "id": "ar-revoke-device-en",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "remote-device-loss"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "remote-device-loss",
+              "agents-and-artifacts",
+              "full-admin-access"
+            ]
+          }
+        ]
+      },
+      {
+        "query": "queue/revision-conflict",
+        "count": 2,
+        "matches": [
+          {
+            "id": "en-code-revision",
+            "locale": "en",
+            "critical": false,
+            "expected": [
+              "queue-actions"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "queue-actions",
+              "steer-and-delivery-lifecycle",
+              "backlog-progress-actions"
+            ]
+          },
+          {
+            "id": "ar-code-revision",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "queue-actions"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "queue-actions",
+              "steer-and-delivery-lifecycle",
+              "full-admin-access"
+            ]
+          }
+        ]
+      },
+      {
+        "query": "workspace/default-protected",
+        "count": 2,
+        "matches": [
+          {
+            "id": "en-code-ws-default",
+            "locale": "en",
+            "critical": false,
+            "expected": [
+              "workspace-deletion"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "workspace-deletion",
+              "workspace-create",
+              "emergency-stop"
+            ]
+          },
+          {
+            "id": "ar-code-ws-default",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "workspace-deletion"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1,
+            "top": [
+              "workspace-deletion",
+              "workspace-create",
+              "emergency-stop"
+            ]
+          }
+        ]
+      }
+    ],
+    "measuredResponses": 2620,
+    "schemaMismatchCount": 0,
+    "fallbackUsedCount": 0,
+    "localeMismatchCount": 0,
+    "non200Count": 0,
+    "invalidBodyCount": 0,
+    "metaHonestyMismatchCount": 0,
+    "metaNetworkTrueCount": 0,
+    "cacheControlMissingCount": 0,
+    "thresholds": {
+      "top1MatchesW308Baseline262Of262": true,
+      "top3AtLeast95Percent": true,
+      "top3EnAtLeast95Percent": true,
+      "top3ArAtLeast95Percent": true,
+      "criticalTop1At100Percent": true,
+      "allNamedRequiredQueriesPresentAndTop1": true
+    }
+  },
+  "parity": {
+    "method": "HTTP response body.results compared with searchHelp(buildHelpIndex(source), query, {locale, limit:5}) on an independently built index in the same process",
+    "comparedMeasuredResponses": 2620,
+    "idSequenceMismatchCount": 0,
+    "resultsJsonMismatchCount": 0,
+    "mismatchExamples": [],
+    "warmUpPass": {
+      "responses": 262,
+      "non200": 0,
+      "invalidBody": 0,
+      "idSequenceMismatchCount": 0
+    }
+  },
+  "noExternalNetwork": {
+    "fetchGuard": {
+      "installedFor": "auth sign-in + all measured HTTP help requests + post-benchmark checks + health baseline",
+      "calls": 3001,
+      "loopbackCalls": 3001,
+      "externalAttempts": 0,
+      "origins": {
+        "http://127.0.0.1:60096": 2999,
+        "http://127.0.0.1:60103": 2
+      }
+    },
+    "helpRuntimeModuleTextScan": {
+      "file": "apps/local-runtime/src/helpRuntime.js",
+      "checkedFor": [
+        "fetch(",
+        "node:http",
+        "node:https",
+        "node:net",
+        "XMLHttpRequest"
+      ],
+      "hits": []
+    },
+    "metaNetworkTrueCount": 0,
+    "throwingFetchPass": {
+      "globalFetchReplacedWithThrower": true,
+      "pureSearchHelpSucceeded": true,
+      "helpRuntimeSearchSucceeded": true,
+      "inProcessAppHelpSearchSucceeded": true
+    },
+    "note": "The HTTP client itself is the guarded global fetch; external destinations are blocked and recorded. In-process calls use runtime.app.request without network. No claim about OS-level network isolation is made."
+  },
+  "noWrites": {
+    "helpSourceBeforeSha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+    "helpSourceAfterSha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+    "helpSourceUnchanged": true,
+    "dbSnapshot": {
+      "method": "SHA-256 of sorted JSON rows per sqlite_master table, excluding sqlite_% internal tables",
+      "tablesBefore": 178,
+      "changedTables": [
+        {
+          "table": "shall_account_sessions",
+          "rowsBefore": 2,
+          "rowsAfter": 2,
+          "allowedSessionLiveness": true
+        }
+      ],
+      "allowedSessionLivenessTables": [
+        "shall_account_sessions"
+      ],
+      "unexpectedTableChanges": []
+    },
+    "note": "The existing session gate updates shall_account_sessions.last_seen_at/idle_expires_at on each authenticated request; no help payload is stored in SQLite and no other table content changed. helpRuntime serves docs/help/shall-help.v1.json read-only.",
+    "writeMethodsRejected": {
+      "POST": 403,
+      "PUT": 403,
+      "PATCH": 403,
+      "DELETE": 403
+    },
+    "responseMeta": {
+      "readOnly": true,
+      "noAction": true,
+      "writes": false,
+      "network": false
+    }
+  },
+  "tests": {
+    "file": "apps/local-runtime/test/v10-h07-help-runtime-benchmark.test.js",
+    "optIn": true,
+    "defaultRun": "node --test apps/local-runtime/test/v10-h07-help-runtime-benchmark.test.js (1 skipped, exit 0 without SHALL_V10_HELP_API_BENCHMARK=1)",
+    "thisRun": "opt-in loopback HTTP benchmark (SHALL_V10_HELP_API_BENCHMARK=1)"
+  },
+  "evaluations": [
+    {
+      "group": "source",
+      "name": "merged help source is shall.help.source.v1",
+      "ok": true,
+      "detail": "shall.help.source.v1"
+    },
+    {
+      "group": "source",
+      "name": "merged help source version is 1.2.0",
+      "ok": true,
+      "detail": "1.2.0"
+    },
+    {
+      "group": "source",
+      "name": "262 benchmark queries",
+      "ok": true,
+      "detail": 262
+    },
+    {
+      "group": "source",
+      "name": "queries are en 130 / ar 132",
+      "ok": true,
+      "detail": {
+        "en": 130,
+        "ar": 132
+      }
+    },
+    {
+      "group": "source",
+      "name": "query ids are unique",
+      "ok": true,
+      "detail": 262
+    },
+    {
+      "group": "source",
+      "name": "all expected article ids exist",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "source",
+      "name": "30 critical queries (en 16 / ar 14), all targeting criticalSafety articles",
+      "ok": true,
+      "detail": {
+        "total": 30,
+        "en": 16,
+        "ar": 14
+      }
+    },
+    {
+      "group": "source",
+      "name": "all 9 exact named required queries present",
+      "ok": true,
+      "detail": [
+        {
+          "query": "ازاي أوقف الوكيل؟",
+          "count": 1
+        },
+        {
+          "query": "الفرق بين ستير وكيو",
+          "count": 1
+        },
+        {
+          "query": "أرجع التعديلات إزاي؟",
+          "count": 1
+        },
+        {
+          "query": "الموبايل ضاع",
+          "count": 1
+        },
+        {
+          "query": "ليه الموديل اتغير؟",
+          "count": 1
+        },
+        {
+          "query": "restore backup",
+          "count": 2
+        },
+        {
+          "query": "revoke device",
+          "count": 2
+        },
+        {
+          "query": "queue/revision-conflict",
+          "count": 2
+        },
+        {
+          "query": "workspace/default-protected",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "group": "httpQuality",
+      "name": "top-1 is 262/262 (w308 in-process baseline)",
+      "ok": true,
+      "detail": {
+        "top1Hit": 262,
+        "total": 262
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "top-3 overall >= 95%",
+      "ok": true,
+      "detail": {
+        "top3Hit": 262,
+        "total": 262
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "top-3 en >= 95%",
+      "ok": true,
+      "detail": {
+        "total": 130,
+        "top1Hit": 130,
+        "top3Hit": 130,
+        "criticalTotal": 16,
+        "criticalTop1Hit": 16
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "top-3 ar >= 95%",
+      "ok": true,
+      "detail": {
+        "total": 132,
+        "top1Hit": 132,
+        "top3Hit": 132,
+        "criticalTotal": 14,
+        "criticalTop1Hit": 14
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "critical top-1 is 100%",
+      "ok": true,
+      "detail": {
+        "criticalTop1Hit": 30,
+        "criticalTotal": 30
+      }
+    },
+    {
+      "group": "httpQuality",
+      "name": "every named required query match is top-1",
+      "ok": true,
+      "detail": [
+        {
+          "query": "ازاي أوقف الوكيل؟",
+          "top1": [
+            true
+          ]
+        },
+        {
+          "query": "الفرق بين ستير وكيو",
+          "top1": [
+            true
+          ]
+        },
+        {
+          "query": "أرجع التعديلات إزاي؟",
+          "top1": [
+            true
+          ]
+        },
+        {
+          "query": "الموبايل ضاع",
+          "top1": [
+            true
+          ]
+        },
+        {
+          "query": "ليه الموديل اتغير؟",
+          "top1": [
+            true
+          ]
+        },
+        {
+          "query": "restore backup",
+          "top1": [
+            true,
+            true
+          ]
+        },
+        {
+          "query": "revoke device",
+          "top1": [
+            true,
+            true
+          ]
+        },
+        {
+          "query": "queue/revision-conflict",
+          "top1": [
+            true,
+            true
+          ]
+        },
+        {
+          "query": "workspace/default-protected",
+          "top1": [
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "group": "httpQuality",
+      "name": "all measured responses are 200 shall.help.search.v1 with requested locale and no fallback",
+      "ok": true,
+      "detail": {
+        "measuredResponses": 2620,
+        "non200Count": 0,
+        "invalidBodyCount": 0,
+        "schemaMismatchCount": 0,
+        "fallbackUsedCount": 0,
+        "localeMismatchCount": 0
+      }
+    },
+    {
+      "group": "httpParity",
+      "name": "every measured HTTP response has the exact ordered result-id sequence of pure helpCenter.searchHelp",
+      "ok": true,
+      "detail": {
+        "compared": 2620,
+        "mismatches": 0
+      }
+    },
+    {
+      "group": "httpParity",
+      "name": "every measured HTTP response results array JSON-equals pure helpCenter.searchHelp results",
+      "ok": true,
+      "detail": {
+        "mismatches": 0
+      }
+    },
+    {
+      "group": "httpParity",
+      "name": "the unmeasured warm-up pass is also exact",
+      "ok": true,
+      "detail": {
+        "queries": 262,
+        "warmUpNon200": 0,
+        "warmUpInvalidBody": 0,
+        "warmUpParityMismatch": 0
+      }
+    },
+    {
+      "group": "latency",
+      "name": "warm sample count is 262 queries x 10 rounds = 2620",
+      "ok": true,
+      "detail": 2620
+    },
+    {
+      "group": "latency",
+      "name": "warm HTTP p95 < 200 ms (target)",
+      "ok": true,
+      "detail": {
+        "samples": 2620,
+        "minMs": 1.0001,
+        "p50Ms": 4.6235,
+        "p95Ms": 7.4415,
+        "maxMs": 215.7701,
+        "meanMs": 4.9995
+      }
+    },
+    {
+      "group": "latency",
+      "name": "cold first help request was measured over loopback HTTP and got 200",
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "ttfbMs": 292.9287,
+        "totalMs": 293.0418,
+        "top1": "backup-restore"
+      }
+    },
+    {
+      "group": "latency",
+      "name": "help runtime cache loadCount is 1 after the cold first request and all 2620 warm requests",
+      "ok": true,
+      "detail": {
+        "mode": "in-memory-process",
+        "loadedAt": "2026-12-23T00:09:15.102Z",
+        "loadCount": 1,
+        "ttlMs": null,
+        "invalidatesOn": [
+          "process-restart",
+          "source-version-change-on-restart"
+        ],
+        "sourceWatch": false
+      }
+    },
+    {
+      "group": "auth",
+      "name": "signed-out /api/v1/help/search is 401 auth/not-signed-in",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "auth/not-signed-in"
+      }
+    },
+    {
+      "group": "auth",
+      "name": "invalid session /api/v1/help/search is 401 session/invalid",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "session/invalid"
+      }
+    },
+    {
+      "group": "auth",
+      "name": "signed-in non-owner /api/v1/help/search is 403 authz/forbidden",
+      "ok": true,
+      "detail": {
+        "status": 403,
+        "code": "authz/forbidden"
+      }
+    },
+    {
+      "group": "auth",
+      "name": "signed-in owner /api/v1/help/search is 200",
+      "ok": true,
+      "detail": {
+        "cold": {
+          "status": 200,
+          "code": null
+        },
+        "postBenchmark": {
+          "status": 200,
+          "code": null
+        }
+      }
+    },
+    {
+      "group": "auth",
+      "name": "owner session was issued by the real loopback-IdP sign-in flow and is the instance owner",
+      "ok": true,
+      "detail": {
+        "ownerIsInstanceOwner": true,
+        "ownerEmailMatches": true,
+        "nonOwnerIsInstanceOwner": false
+      }
+    },
+    {
+      "group": "auth",
+      "name": "owner POST/PUT/PATCH/DELETE on /api/v1/help/search are 403 authz/forbidden (fail-closed, no write route)",
+      "ok": true,
+      "detail": {
+        "POST": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "PUT": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "PATCH": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "DELETE": {
+          "status": 403,
+          "code": "authz/forbidden"
+        }
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "status.sourceHash equals the independently built bundle manifest sourceHash",
+      "ok": true,
+      "detail": {
+        "statusSourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6",
+        "bundleSourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6"
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "status generatedBundleHash / bundle.exportDigest equal the independently built exportDigest",
+      "ok": true,
+      "detail": {
+        "generatedBundleHash": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+        "bundleExportDigest": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+        "expected": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0"
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "status sourceVersion is 1.2.0 and validation is ok with 0 failures / 20 warnings",
+      "ok": true,
+      "detail": {
+        "sourceVersion": "1.2.0",
+        "validation": {
+          "ok": true,
+          "failures": 0,
+          "warnings": 20,
+          "summary": {
+            "failures": 0,
+            "warnings": 20,
+            "byCode": {},
+            "criticalUnreviewed": 18
+          },
+          "coverageOk": false,
+          "reviewReady": false,
+          "releaseReady": false
+        }
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "raw help source bytes and sha256 are unchanged across the benchmark",
+      "ok": true,
+      "detail": {
+        "before": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+        "after": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a"
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "status source path is the module-relative repo source (not request-controlled)",
+      "ok": true,
+      "detail": {
+        "origin": "module-relative-repo-file",
+        "relativePath": "docs/help/shall-help.v1.json"
+      }
+    },
+    {
+      "group": "honesty",
+      "name": "search meta: reviewed=false, pendingReview=18, coverage red, offlinePackaged=false, readOnly/noAction/writes=false/network=false",
+      "ok": true,
+      "detail": {
+        "schema": "shall.help.runtime.meta.v1",
+        "readOnly": true,
+        "noAction": true,
+        "writes": false,
+        "network": false,
+        "reviewed": false,
+        "coverageStatus": "red",
+        "coverageOk": false,
+        "pendingReview": 18,
+        "pendingReviewArticles": 23,
+        "releaseReady": false,
+        "offlinePackaged": false,
+        "packaged": false,
+        "generatedBundleHash": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+        "bundleSchema": "shall.help.bundle.v1",
+        "bundleVersion": "1.0.0",
+        "sourceSchema": "shall.help.source.v1",
+        "sourceVersion": "1.2.0",
+        "sourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6"
+      }
+    },
+    {
+      "group": "honesty",
+      "name": "status reports reviewed=false, coverage red, pendingReview=18, offlinePackaged=false, releaseReady=false",
+      "ok": true,
+      "detail": {
+        "reviewed": false,
+        "coverageStatus": "red",
+        "pendingReview": 18,
+        "offlinePackaged": false,
+        "releaseReady": false
+      }
+    },
+    {
+      "group": "honesty",
+      "name": "all 2620 measured responses carry the same honest meta block",
+      "ok": true,
+      "detail": {
+        "metaHonestyMismatchCount": 0,
+        "cacheControlMissingCount": 0
+      }
+    },
+    {
+      "group": "network",
+      "name": "fetch guard saw zero non-loopback/external fetch attempts",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "network",
+      "name": "every fetch through the guard targeted loopback (runtime or loopback IdP)",
+      "ok": true,
+      "detail": {
+        "calls": 3001,
+        "loopback": 3001,
+        "origins": {
+          "http://127.0.0.1:60096": 2999,
+          "http://127.0.0.1:60103": 2
+        }
+      }
+    },
+    {
+      "group": "network",
+      "name": "helpRuntime source contains no network client reference",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "network",
+      "name": "measured responses never claim network=true",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "group": "network",
+      "name": "pure searchHelp, helpRuntime.search and in-process app help search all succeed with global fetch throwing",
+      "ok": true,
+      "detail": {
+        "pureSearchUnderThrowingFetch": true,
+        "helpRuntimeSearchUnderThrowingFetch": true,
+        "inProcessAppSearchUnderThrowingFetch": true
+      }
+    },
+    {
+      "group": "writes",
+      "name": "no non-session SQLite table content changed across the help requests",
+      "ok": true,
+      "detail": {
+        "changedTables": [
+          "shall_account_sessions"
+        ],
+        "unexpected": []
+      }
+    },
+    {
+      "group": "writes",
+      "name": "help source file is untouched and responses declare readOnly/noAction/writes=false",
+      "ok": true,
+      "detail": {
+        "readOnly": true,
+        "noAction": true,
+        "writes": false,
+        "statusWrites": false
+      }
+    },
+    {
+      "group": "writes",
+      "name": "all write methods on the help search route are rejected with 403",
+      "ok": true,
+      "detail": {
+        "POST": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "PUT": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "PATCH": {
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        "DELETE": {
+          "status": 403,
+          "code": "authz/forbidden"
+        }
+      }
+    }
+  ],
+  "result": {
+    "ok": true,
+    "groups": {
+      "source": true,
+      "httpQuality": true,
+      "httpParity": true,
+      "latency": true,
+      "auth": true,
+      "integrity": true,
+      "honesty": true,
+      "network": true,
+      "writes": true
+    },
+    "failedEvaluations": [],
+    "verdict": "PASS",
+    "honesty": "Unreviewed fixture benchmark: not independent content review; evidence written before assertions."
+  },
+  "limits": [
+    "In-process loopback HTTP only: runtime listener is 127.0.0.1:<ephemeral port> in the same Node process; not a packaged app, clean install/upgrade or offline-target measurement.",
+    "Cold first help request means the first help request in a fresh runtime object (lazy source load + bundle validation + index build). Node module/JIT warm-up, OS page cache and the loopback connection (already used for the auth flow) are warm; not a process cold start.",
+    "Warm p50/p95/max are one recorded run of 262 queries x 10 rounds = 2620 sequential HTTP requests on the recorded host; they vary with host load and are not a UI/browser search latency claim.",
+    "The loopback health baseline is public/unauthenticated context only; it does not include the auth session gate or help search work.",
+    "No independent content review was performed: source.reviewed=false, coverage red, 18 critical articles pending review; benchmark.reviewed=false.",
+    "Auth check uses a synthetic loopback test IdP and synthetic non-owner fixture; no real Google service, real account, real data or external network was contacted.",
+    "The auth session gate updates shall_account_sessions.last_seen_at/idle_expires_at on authenticated requests; only that pre-existing session-liveness change appears in the DB snapshot diff. No help payload is stored in SQLite.",
+    "HTTP uses global fetch (Node undici, keep-alive pool) with a guard that blocks non-loopback destinations; this is not an OS-level firewall proof."
+  ]
+}
