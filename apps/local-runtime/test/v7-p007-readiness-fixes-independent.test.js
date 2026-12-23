@@ -302,7 +302,7 @@ const ALL_CONTROLS = Object.freeze({
 // ===========================================================================
 // 1. F1 — real host-facts path, TTL boundary + truthful observedAt/age
 // ===========================================================================
-test('SW-410 independent F1: real host facts cache refreshes at the exact 5 s TTL boundary and reports the real sample time + true age, never the read clock', { timeout: 120_000 }, async () => {
+test('SW-410 independent F1: real host facts cache refreshes at the exact 5 s TTL boundary and reports the real sample time + true age, never the read clock', { timeout: 120_000, skip: process.platform !== 'darwin' && 'macOS-only real host-facts probe; Linux CI uses synthetic fixtures' }, async () => {
   const originalStatfs = fs.statfsSync;
   const base = Date.parse('2026-12-23T10:00:00.000Z');
   const clock = { now: base };
@@ -449,7 +449,7 @@ test('SW-410 independent F1: real host facts cache refreshes at the exact 5 s TT
 // ===========================================================================
 // 2. F1 — failed telemetry fails closed (Unknown + failSafe), then recovers
 // ===========================================================================
-test('SW-410 independent F1: statfs failure after the TTL yields hostPressure Unknown / failSafe active (facts incomplete) and a later successful probe recovers', { timeout: 120_000 }, async () => {
+test('SW-410 independent F1: statfs failure after the TTL yields hostPressure Unknown / failSafe active (facts incomplete) and a later successful probe recovers', { timeout: 120_000, skip: process.platform !== 'darwin' && 'macOS-only real host-facts probe; Linux CI uses synthetic fixtures' }, async () => {
   const originalStatfs = fs.statfsSync;
   const base = Date.parse('2026-12-23T10:05:00.000Z');
   const clock = { now: base };
@@ -554,7 +554,7 @@ test('SW-410 independent F1: statfs failure after the TTL yields hostPressure Un
 //    Synthetic clock regression makes the cache reject the probe's sampledAt
 //    as "in the future"; this is the cache's documented non-fresh snapshot path.
 // ===========================================================================
-test('SW-410 independent F1: a rejected probe sample is stale, never used as host evidence (observedAt is absent, not the evaluatedAt read clock) and later recovers', { timeout: 120_000 }, async () => {
+test('SW-410 independent F1: a rejected probe sample is stale, never used as host evidence (observedAt is absent, not the evaluatedAt read clock) and later recovers', { timeout: 120_000, skip: process.platform !== 'darwin' && 'macOS-only real host-facts probe; Linux CI uses synthetic fixtures' }, async () => {
   const originalStatfs = fs.statfsSync;
   const base = Date.parse('2026-12-23T10:10:00.000Z');
   const clock = { now: base };

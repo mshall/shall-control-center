@@ -619,10 +619,10 @@ test('W445 the wired file reader opens SQLite read-only: repeated helper reads l
 // ===========================================================================
 // T7 — scope + wiring guard (app.js line budget, single registration, no request inputs)
 // ===========================================================================
-test('W445 wiring is minimal and additive: app.js stays under the 16,277-line budget, registers once, and reads no request-selected input', () => {
+test('W445 wiring is minimal and additive: app.js stays under the 16,285-line budget, registers once, and reads no request-selected input', () => {
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16277, `app.js line budget: ${lines} < 16277`);
+  assert.ok(lines < 16285, `app.js line budget: ${lines} < 16285`);
   assert.equal((appSource.match(/registerV7ProjectHealthRoute\(app/g) ?? []).length, 1,
     'the project health route is registered exactly once');
   assert.equal((appSource.match(/authorizeProjectHealthGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,

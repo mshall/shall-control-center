@@ -253,6 +253,34 @@ export function seedFullApplicationState(db, { dataDir }) {
   insert('shall_account_owner_proofs', { id: 'accproof_syn', owner_user_id: 'u_owner', token_hash: sha256Text('synthetic-owner-proof-token'), issued_at: T0, expires_at: '2027-01-01T00:00:00.000Z', consumed_at: null, consumed_by_claim_id: null });
   insert('shall_account_migration_claims', { id: 'accclaim_syn', legacy_user_id: 'u_owner', account_id: 'acc_u_owner', issuer: 'https://accounts.google.com', subject: 'synthetic-owner-sub', idempotency_key: 'synthetic-idempotency-key', status: 'linked', identity_id: 'aci_syn_owner', proof_token_hash: sha256Text('synthetic-owner-proof-token'), inventory_json: '{}', inventory_fingerprint: sha256Text('synthetic-account-inventory'), verification_json: '{}', failure_code: null, failure_detail_json: '{}', created_at: T0, updated_at: T0, linked_at: T0, rolled_back_at: null, rollback_reason: null, rolled_back_by: null });
   insert('shall_account_migration_audit', { id: 'accaudit_syn', at: T0, event: 'link_committed', claim_id: 'accclaim_syn', actor_user_id: 'u_owner', account_id: 'acc_u_owner', detail_json: '{}' });
+  // --- 0069 account-scoped consent/revocation/audit ledger (synthetic only) ---
+  // These rows are non-credential tombstones: isolated restore keeps them while
+  // excluding shall_accounts/identities/sessions, and the genuine model can
+  // produce account evidence without inventing consent at restore time.
+  insert('shall_account_security_state', {
+    account_id: 'acc_u_owner', lifecycle_state: 'active', consent_state: 'granted',
+    consent_epoch: 1, revocation_epoch: 0, revision: 2, updated_at: T0,
+  });
+  insert('shall_account_security_state', {
+    account_id: 'acc_u_engineer', lifecycle_state: 'active', consent_state: 'withdrawn',
+    consent_epoch: 1, revocation_epoch: 0, revision: 2, updated_at: T0,
+  });
+  insert('shall_account_revocation', {
+    account_id: 'acc_u_engineer', subject_ref: 'consent:withdrawn:acc_u_engineer',
+    revoked_at: T0, reason_code: 'consent_withdrawn',
+  });
+  insert('shall_account_security_audit', {
+    id: 'accsec_audit_syn_grant', at: T0, account_id: 'acc_u_owner', actor: 'owner:u_owner',
+    action: 'consent_granted', consent_epoch_before: 0, consent_epoch_after: 1,
+    revocation_epoch_before: 0, revocation_epoch_after: 0, revision_before: 1, revision_after: 2,
+    detail_digest: sha256Text('synthetic-account-consent-granted'),
+  });
+  insert('shall_account_security_audit', {
+    id: 'accsec_audit_syn_withdraw', at: T0, account_id: 'acc_u_engineer', actor: 'owner:u_engineer',
+    action: 'consent_withdrawn', consent_epoch_before: 0, consent_epoch_after: 1,
+    revocation_epoch_before: 0, revocation_epoch_after: 0, revision_before: 1, revision_after: 2,
+    detail_digest: sha256Text('synthetic-account-consent-withdrawn'),
+  });
   insert('workspaces', { id: 'w_syn', org_id: 'o_syn', name: 'Synthetic Workspace', created_at: T0 });
 
   // --- projects / repositories / worktrees ---------------------------------------
