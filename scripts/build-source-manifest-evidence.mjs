@@ -487,9 +487,16 @@ function collectEffectiveFlags(root) {
 function readCheckoutGit(root) {
   const commit = gitText(root, ['rev-parse', '--verify', 'HEAD^{commit}']).trim();
   const tree = gitText(root, ['rev-parse', '--verify', 'HEAD^{tree}']).trim();
-  const branch = gitText(root, ['branch', '--show-current']).trim();
+  let branch = gitText(root, ['branch', '--show-current']).trim();
   if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit) || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(tree)) {
     throw new Error('real-source-manifest/invalid-git-object-id: HEAD commit/tree is not a full object id');
+  }
+  if (branch.length === 0) {
+    // GitHub Actions pull_request checkouts are detached merge commits. Use
+    // the CI-provided source branch/ref only when git has no current branch;
+    // local detached checkouts still fail closed.
+    const ciBranch = (process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || '').trim();
+    if (ciBranch.length > 0) branch = ciBranch.replace(/^refs\/heads\//, '');
   }
   if (branch.length === 0) {
     throw new Error('real-source-manifest/detached-head: no current branch; attach a branch before generating this evidence');
