@@ -29,6 +29,14 @@
 // live qualification, not an R05 pass and not a GO. The strict faultLab report
 // still has verdict `fail`.
 //
+// SW-471/R05 (branch swarm/v10-r05-fault-evidence-fingerprints-refresh, base
+// bfcfeeac): provenance-only refresh of the referenced w417 evidence JSON and
+// this test's own fingerprint after SW-448/SW-459 changed runWatchdog.js and
+// SW-461/SW-445/SW-428 changed app.js. The w442 after value stays history;
+// fingerprintRefreshW471 carries the chain to current bytes. The 6 scenarios
+// (3 passed), 31 criteria, counts, mappings and the w442 report digest are
+// unchanged. See docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md.
+//
 // Anchors used by reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json:
 /* W436_ANCHOR process_loss_during_write positive */
 /* W436_ANCHOR process_loss_during_write negative */
@@ -1691,6 +1699,39 @@ test('evidence JSON validates: refs resolve, mappings equal live fixture facts, 
   assert.equal(evidence.references.includes(`repo:${DOC_FILE}`), true);
   assert.equal(evidence.references.includes(`repo:${W400_EVIDENCE_FILE}`), true);
   assert.equal(evidence.references.includes(`repo:${W417_EVIDENCE_FILE}`), true);
+
+  // SW-471 provenance refresh: only the referenced w417 evidence JSON and this
+  // test file changed bytes. The w442 after value stays recorded as history.
+  const refresh = evidence.fingerprintRefreshW471;
+  assert.equal(refresh.task, 'SW-471/R05');
+  assert.equal(refresh.worker, 'w471-fault-evidence-refresh');
+  assert.equal(refresh.branch, 'swarm/v10-r05-fault-evidence-fingerprints-refresh');
+  assert.equal(refresh.baseCommit, 'bfcfeeace7b6a01f9282ffa6a4e6df9891b172f6');
+  assert.equal(refresh.factsChanged, false);
+  assert.equal(refresh.countsChanged, false);
+  assert.equal(refresh.planDigestUnchanged, true);
+  assert.equal(refresh.reportDigestUnchanged, true);
+  assert.equal(refresh.sourceEdits, 0);
+  assert.equal(refresh.unchangedFingerprintCount, 10);
+  assert.equal(refresh.planDigest, EXPECTED_PLAN_DIGEST);
+  assert.equal(refresh.reportDigest, EXPECTED_REPORT_DIGEST);
+  assert.deepEqual(refresh.changedFingerprints.map((entry) => entry.path), [
+    W417_EVIDENCE_FILE,
+    TEST_FILE,
+  ]);
+  const w417Refresh = refresh.changedFingerprints.find((entry) => entry.path === W417_EVIDENCE_FILE);
+  assert.equal(w417Refresh.before.bytes, 45698);
+  assert.equal(w417Refresh.before.sha256,
+    '2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb');
+  assert.equal(evidence.w442Refresh.w417FingerprintRefresh.after.bytes, w417Refresh.before.bytes);
+  assert.equal(evidence.w442Refresh.w417FingerprintRefresh.after.sha256, w417Refresh.before.sha256);
+  for (const changed of refresh.changedFingerprints) {
+    const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
+    assert.ok(current, `SW-471 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.equal(changed.after.bytes, current.bytes);
+    assert.equal(changed.after.sha256, current.sha256);
+    assert.notEqual(changed.before.sha256, changed.after.sha256);
+  }
 });
 
 /* ------------------------------------------------------------------ */
