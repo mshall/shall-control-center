@@ -131,6 +131,7 @@ import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7R
 import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
 // V7.1 P0-10 G1 (SW-428) — owner-only read-only release provenance route.
 import { registerReleaseProvenanceRoute as registerReleaseRoute } from './releaseRoute.js';
+import { registerV7ContextQualityRoute } from './v7ContextQualityWiring.js'; // V7.1 P1-08 read-only owner route
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -8425,6 +8426,8 @@ export function createApp({
   app.get('/api/v1/v7/context/diagnostics', (c) => {
     try { return c.json(v7ContextBackup.context.diagnostics()); } catch (error) { return v7CbError(c, error); }
   });
+  // V7.1 P1-08 owner-only read-only Context Quality (central gate + handler both recheck owner).
+  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner });
 
   // ---- V7.1 P0-11 egress runtime owner routes ------------------------------
   // Strictly instance-owner-only. The central auth gate already returns 401
