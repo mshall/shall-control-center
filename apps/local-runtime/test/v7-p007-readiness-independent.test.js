@@ -15,19 +15,19 @@
 //   * a tiny real CPU-bound child process (synthetic workload) observed by the
 //     real hardware cap gate;
 //   * a controlled fs.statfsSync change demonstrating that non-injected host
-//     facts are sampled ONCE at app boot and never refreshed (finding F1).
+//     facts are a TTL-live cache (finding F1, fixed by SW-401: refreshed after
+//     the 5 s TTL, true observedAt/age, fail-closed on probe failure).
 //
 // What is FIXTURE / SYNTHETIC (explicitly labelled in the evidence JSON):
 //   * the healthy host-facts scenario used to exercise all-Enabled controls;
 //   * backup + recovery_tests rows seeded into the temp DB;
 //   * the tiny child's busy loop and all prompt text.
 //
-// FINDINGS (reported in docs/implementation/workstreams/v7-p007-readiness-independent.md):
-//   F1 HIGH    real host facts are frozen at boot; readiness labels them fresh.
-//   F2 MEDIUM  budget readiness is flag-only; zero configured budget limits can
-//              still produce unattendedAllowed=true.
-//   F3 MEDIUM  egress enforcement is optional and no runtime policy override
-//              exists, so unattended can be allowed with egress Disabled.
+// FINDINGS (reported in docs/implementation/workstreams/v7-p007-readiness-independent.md;
+// SW-401 updates the F1/F2/F3 defect probes to assert the FIXED behaviour):
+//   F1 HIGH    FIXED: live 5 s TTL host facts cache; observedAt is the real sample time.
+//   F2 MEDIUM  FIXED: a budget gate with zero configured limits is a Disabled blocker.
+//   F3 MEDIUM  FIXED: egress enforcement is required for unattended readiness.
 //   F4 LOW     readiness history is in-memory only; restart loses previous
 //              snapshot + diff and resets checkNumber.
 //   F5 INFO    GET readiness persists hardware evaluation state (side effect).
@@ -474,10 +474,19 @@ test('SW-373 independent: default createApp on real OS host facts — no fabrica
       assert.ok(c.remedy && typeof c.remedy.action === 'string' && c.remedy.action.length > 0, `${id} carries one remedy`);
       assert.equal(c.requiredForUnattended, true);
     }
-    for (const id of ['SHALL_NIGHT_SHIFT_EXECUTOR', 'SHALL_V7_HARDWARE_UNLOAD', 'SHALL_V7_EGRESS_ENFORCEMENT']) {
+    for (const id of ['SHALL_NIGHT_SHIFT_EXECUTOR', 'SHALL_V7_HARDWARE_UNLOAD']) {
       const c = checkById(rd, id);
       assert.equal(c.status, 'Disabled', id);
       assert.equal(c.requiredForUnattended, false, `${id} is optional by default policy`);
+    }
+    // F3 fixed (SW-401): this runtime can egress, so egress enforcement is
+    // required for unattended readiness (no longer optional); it is still
+    // Disabled here because the flag is off.
+    {
+      const c = checkById(rd, 'SHALL_V7_EGRESS_ENFORCEMENT');
+      assert.equal(c.status, 'Disabled');
+      assert.equal(c.requiredForUnattended, true, 'egress enforcement is required for unattended readiness');
+      assert.equal(rd.policy.requiredForUnattended.includes('SHALL_V7_EGRESS_ENFORCEMENT'), true);
     }
     // hostPressure evidence mirrors the same hardware report exactly — no separate invented numbers.
     const host = checkById(rd, 'hostPressure');
@@ -493,7 +502,14 @@ test('SW-373 independent: default createApp on real OS host facts — no fabrica
     assert.equal(rd.inputs.observations.host.failSafeActive, report.failSafe.active);
     assert.deepEqual(host.evidence.missingMetrics, report.missingRequiredMetrics);
     assert.deepEqual(rd.inputs.observations.host.missingMetrics, report.missingRequiredMetrics);
-    assert.equal(host.evidence.observedAt, rd.evaluatedAt, 'the readiness observation timestamp is the readiness read time');
+    // F1 fixed (SW-401): observedAt is the real host-facts sample time, not the
+    // readiness read clock; ageMs is the true age derived from those timestamps.
+    assert.equal(report.hostFacts.fresh, true, 'the hardware report exposes a fresh host-facts snapshot');
+    assert.equal(typeof report.hostObservedAt, 'string');
+    assert.equal(report.hostObservedAt, report.hostFacts.observedAt);
+    assert.equal((rd.sources ?? []).find((s) => s.id === 'host').observedAt, host.evidence.observedAt,
+      'the host readiness source carries the real sample time of the host facts');
+    assert.equal(host.evidence.ageMs, Math.max(0, Date.parse(rd.evaluatedAt) - Date.parse(host.evidence.observedAt)), 'ageMs is the true sample age');
     if (!report.factsComplete || report.failSafe.active) assert.notEqual(host.status, 'Enabled', 'incomplete/fail-safe facts are never Enabled');
 
     // No backup or verified restore was seeded: must be Degraded with a remedy, never Enabled/null-faked.
@@ -571,26 +587,32 @@ test('SW-373 independent: default createApp on real OS host facts — no fabrica
 });
 
 // ===========================================================================
-// 6. FINDING F1 — non-injected host facts are sampled once at app boot.
-//    Only node:fs.statfsSync is controlled (one OS boundary) to change the
-//    available/total disk bytes between reads; everything else stays real.
+// 6. FINDING F1 (fixed SW-401) — non-injected host facts are a TTL (5 s) live
+//    cache read on every evaluateHardware() call. Only node:fs.statfsSync is
+//    controlled (one OS boundary) to change the available/total disk bytes
+//    between reads; everything else stays real. An injected v7Now clock makes
+//    the TTL boundary and the true sample age deterministic.
 // ===========================================================================
-test('SW-373 independent finding F1: real host facts are captured once at app boot; readiness calls the old values freshly observed', { timeout: 120_000 }, async () => {
+test('SW-373 independent finding F1 (fixed SW-401): live host facts refresh after the 5 s TTL; observedAt is the real sample time, not the read clock; probe failure fails closed', { timeout: 120_000 }, async () => {
   const originalStatfs = fs.statfsSync;
   const bootBlocks = 800_000_000; const bootAvail = 400_000_000;
   const changedBlocks = 900_000_000; const changedAvail = 100_000_000;
+  const lateBlocks = 950_000_000; const lateAvail = 90_000_000;
   let blocks = bootBlocks; let avail = bootAvail;
+  const clock = { now: Date.now() };
   fs.statfsSync = () => ({ bsize: 4096, blocks, bavail: avail, bfree: avail, files: 0, ffree: 0, type: 1 });
   syncBuiltinESMExports();
-  let ctx = null; let ctxAfterRestart = null;
+  let ctx = null;
   try {
-    ctx = makeRuntime(); // NO v7HostResourceFacts -> the app's real-host path
+    ctx = makeRuntime({ v7Now: () => clock.now }); // NO v7HostResourceFacts -> the app's real-host path
     const first = await request(ctx.runtime.app, 'GET', '/api/v1/v7/hardware');
     assert.equal(first.status, 200);
     const bootFree = first.body.hardware.host.disk.freeBytes;
     const bootTotal = first.body.hardware.host.disk.totalBytes;
     assert.equal(bootFree, bootAvail * 4096);
     assert.equal(bootTotal, bootBlocks * 4096);
+    assert.equal(first.body.hardware.hostObservedAt, iso(clock.now), 'hostObservedAt is the real boot sample time');
+    assert.equal(first.body.hardware.hostFacts.fresh, true);
 
     // Change the underlying OS answer after the app has booted.
     blocks = changedBlocks; avail = changedAvail;
@@ -598,61 +620,109 @@ test('SW-373 independent finding F1: real host facts are captured once at app bo
     assert.equal(freshProbe.diskFreeBytes, changedAvail * 4096, 'a fresh probe sees the new OS value');
     assert.equal(freshProbe.diskTotalBytes, changedBlocks * 4096);
 
-    // Wait past createHostResourceFacts' 5 s TTL, then read the runtime again.
-    await sleep(5300);
+    // At the 5 s TTL boundary the NEXT hardware read re-samples (no restart).
+    clock.now += 5000;
     const second = await request(ctx.runtime.app, 'GET', '/api/v1/v7/hardware');
     assert.equal(second.status, 200);
-    assert.equal(second.body.hardware.host.disk.freeBytes, bootFree, 'runtime still reports the boot-time disk free after the TTL');
-    assert.equal(second.body.hardware.host.disk.totalBytes, bootTotal, 'runtime still reports the boot-time disk total after the TTL');
-    assert.notEqual(second.body.hardware.host.disk.freeBytes, freshProbe.diskFreeBytes);
+    assert.equal(second.body.hardware.host.disk.freeBytes, changedAvail * 4096, 'after the TTL the hardware report re-samples the changed OS disk facts');
+    assert.equal(second.body.hardware.host.disk.totalBytes, changedBlocks * 4096);
+    assert.equal(second.body.hardware.hostObservedAt, iso(clock.now), 'hostObservedAt is the new real sample timestamp');
+    assert.equal(second.body.hardware.hostFacts.fresh, true, 'the refreshed snapshot is fresh');
+    assert.equal(second.body.hardware.hostFacts.ageMs, 0);
 
+    // Before the next TTL expiry the cached snapshot is still used, and the
+    // observation carries its ORIGINAL sample time and true (non-zero) age —
+    // never the readiness read clock.
+    clock.now += 1200;
     const rdRes = await request(ctx.runtime.app, 'GET', '/api/v1/v7/readiness');
     assert.equal(rdRes.status, 200);
     const rd = rdRes.body.readiness;
     const host = checkById(rd, 'hostPressure');
-    assert.equal(host.evidence.diskFreeBytes, bootFree, 'readiness repeats the stale boot-time disk value');
-    assert.equal(host.evidence.diskTotalBytes, bootTotal);
-    assert.equal(host.evidence.observedAt, rd.evaluatedAt, 'observedAt claims the current readiness read time');
-    assert.equal(host.evidence.stale, false, 'the stale boot snapshot is labelled not-stale');
+    assert.equal(host.evidence.diskFreeBytes, changedAvail * 4096, 'readiness uses the refreshed host facts');
+    assert.equal(host.evidence.diskTotalBytes, changedBlocks * 4096);
+    assert.equal(host.evidence.observedAt, second.body.hardware.hostObservedAt, 'readiness observedAt is the actual sample time');
+    assert.notEqual(host.evidence.observedAt, rd.evaluatedAt, 'readiness no longer overwrites observedAt with its read clock');
+    assert.equal(host.evidence.ageMs, 1200, 'ageMs is the true age of the cached sample');
+    assert.equal(host.evidence.stale, false);
     assert.equal(host.evidence.future, false);
-    assert.equal(host.evidence.ageMs, 0, 'ageMs claims 0 ms even though the underlying facts are >5 s old');
     const sourcesHost = (rd.sources ?? []).find((s) => s.id === 'host');
     assert.ok(sourcesHost, 'host source recorded');
-    assert.equal(sourcesHost.basis, 'v7Runtime.evaluateHardware() hardware report');
+    assert.equal(sourcesHost.observedAt, host.evidence.observedAt);
+    assert.match(sourcesHost.basis, /live host-facts cache/);
 
-    // Restart is the only thing that re-samples the non-injected host facts.
-    await closeRuntime(ctx, { remove: false });
-    ctxAfterRestart = makeRuntime({}, { dir: ctx.dir });
-    const restarted = await request(ctxAfterRestart.runtime.app, 'GET', '/api/v1/v7/hardware');
-    assert.equal(restarted.status, 200);
-    assert.equal(restarted.body.hardware.host.disk.freeBytes, changedAvail * 4096, 'a new app boot samples the current OS value');
-    assert.equal(restarted.body.hardware.host.disk.totalBytes, changedBlocks * 4096);
+    // Another OS change is picked up after the next TTL expiry.
+    blocks = lateBlocks; avail = lateAvail;
+    clock.now += 4000; // 5200 ms since the cached sample
+    const thirdRd = (await request(ctx.runtime.app, 'GET', '/api/v1/v7/readiness')).body.readiness;
+    const thirdHost = checkById(thirdRd, 'hostPressure');
+    assert.equal(thirdHost.evidence.diskFreeBytes, lateAvail * 4096, 'the next expired read re-samples the changed OS disk facts');
+    assert.equal(thirdHost.evidence.diskTotalBytes, lateBlocks * 4096);
+    assert.equal(thirdHost.evidence.observedAt, iso(clock.now));
+    assert.equal(thirdHost.evidence.ageMs, 0);
 
-    EVIDENCE.observed.findingF1StaleHostFacts = {
-      boundaryControlled: 'node:fs.statfsSync only (all other host facts remain live OS values)',
+    // A probe failure (statfs throws) leaves disk telemetry missing: the
+    // hardware report is fail-safe and hostPressure is NOT Enabled (fail closed).
+    fs.statfsSync = () => { throw Object.assign(new Error('simulated EIO statfs failure'), { code: 'EIO' }); };
+    syncBuiltinESMExports();
+    clock.now += 5000;
+    const failHw = await request(ctx.runtime.app, 'GET', '/api/v1/v7/hardware');
+    assert.equal(failHw.status, 200);
+    assert.equal(failHw.body.hardware.factsComplete, false, 'missing disk telemetry makes the facts incomplete');
+    assert.equal(failHw.body.hardware.failSafe.active, true, 'the report is fail-safe, never fresh-and-healthy');
+    const failRd = (await request(ctx.runtime.app, 'GET', '/api/v1/v7/readiness')).body.readiness;
+    const failHost = checkById(failRd, 'hostPressure');
+    assert.notEqual(failHost.status, 'Enabled', 'probe failure must fail closed');
+    assert.equal(failHost.status, 'Unknown');
+    assert.equal(failHost.reasonCode, 'host_telemetry_incomplete');
+    assert.ok(failHost.remedy && failHost.remedy.action, 'the failed host check carries a remedy');
+
+    // Recovery: a later successful sample reflects the current OS facts again.
+    fs.statfsSync = () => ({ bsize: 4096, blocks, bavail: avail, bfree: avail, files: 0, ffree: 0, type: 1 });
+    syncBuiltinESMExports();
+    blocks = changedBlocks; avail = changedAvail;
+    clock.now += 5000;
+    const recovered = (await request(ctx.runtime.app, 'GET', '/api/v1/v7/readiness')).body.readiness;
+    const recoveredHost = checkById(recovered, 'hostPressure');
+    assert.equal(recoveredHost.evidence.diskFreeBytes, changedAvail * 4096, 'a later successful probe recovers with fresh facts');
+    assert.equal(recoveredHost.evidence.observedAt, iso(clock.now));
+    assert.equal(recoveredHost.evidence.ageMs, 0);
+
+    EVIDENCE.observed.findingF1FixedLiveHostFacts = {
+      boundaryControlled: 'node:fs.statfsSync only (all other host facts remain live OS values); v7Now injected for deterministic TTL',
+      boundary: 'createLiveHostFactsCache TTL 5000 ms wired per evaluateHardware() read (was: boot-time IIFE snapshot)',
       bootDiskFreeBytes: bootFree, bootDiskTotalBytes: bootTotal,
       changedOsDiskFreeBytes: changedAvail * 4096, changedOsDiskTotalBytes: changedBlocks * 4096,
       freshProbeAfterChange: { diskFreeBytes: freshProbe.diskFreeBytes, diskTotalBytes: freshProbe.diskTotalBytes },
-      runtimeAfterChangeAndTtl: {
+      hardwareAfterChangeAndTtl: {
         diskFreeBytes: second.body.hardware.host.disk.freeBytes,
         diskTotalBytes: second.body.hardware.host.disk.totalBytes,
         evaluatedAt: second.body.hardware.evaluatedAt,
+        hostObservedAt: second.body.hardware.hostObservedAt,
+        hostFacts: second.body.hardware.hostFacts,
       },
-      readinessAfterChange: {
+      readinessBeforeTtlExpiry: {
         status: host.status, observedAt: host.evidence.observedAt, evaluatedAt: rd.evaluatedAt,
         ageMs: host.evidence.ageMs, stale: host.evidence.stale, future: host.evidence.future,
         diskFreeBytes: host.evidence.diskFreeBytes, diskTotalBytes: host.evidence.diskTotalBytes,
+        sourceBasis: sourcesHost.basis,
       },
-      afterRestart: {
-        diskFreeBytes: restarted.body.hardware.host.disk.freeBytes,
-        diskTotalBytes: restarted.body.hardware.host.disk.totalBytes,
+      readinessAfterSecondTtl: {
+        diskFreeBytes: thirdHost.evidence.diskFreeBytes, diskTotalBytes: thirdHost.evidence.diskTotalBytes,
+        observedAt: thirdHost.evidence.observedAt, ageMs: thirdHost.evidence.ageMs,
       },
-      ttlWaitedMs: 5300,
+      probeFailure: {
+        boundary: 'node:fs.statfsSync throws EIO',
+        factsComplete: failHw.body.hardware.factsComplete, failSafeActive: failHw.body.hardware.failSafe.active,
+        hostStatus: failHost.status, hostReasonCode: failHost.reasonCode, remedy: failHost.remedy,
+      },
+      recovered: {
+        diskFreeBytes: recoveredHost.evidence.diskFreeBytes,
+        observedAt: recoveredHost.evidence.observedAt, ageMs: recoveredHost.evidence.ageMs,
+      },
+      ttlMs: 5000,
     };
   } finally {
-    try { await closeRuntime(ctx, { remove: false }); } catch { /* already closed */ }
-    try { await closeRuntime(ctxAfterRestart, { remove: true }); } catch { /* ignore */ }
-    if (ctx?.dir) { try { rmSync(ctx.dir, { recursive: true, force: true }); } catch { /* ignore */ } }
+    try { await closeRuntime(ctx, { remove: true }); } catch { /* ignore */ }
     fs.statfsSync = originalStatfs;
     syncBuiltinESMExports();
   }
@@ -877,7 +947,7 @@ test('SW-373 independent: loopback IdP owner/non-owner, V7 Controls environment,
 // 3. Controls ON/OFF under a clearly-labelled healthy fixture, owner profile
 //    config, budget config and optional-egress policy gap.
 // ===========================================================================
-test('SW-373 independent: with healthy fixture evidence, controls OFF still blocks unattended; flags ON + owner config reach all-Enabled; budget and egress policy gaps', { timeout: 180_000 }, async () => {
+test('SW-373 independent: with healthy fixture evidence, controls OFF still blocks unattended; flags ON + owner limit reach all-Enabled; egress is required for unattended', { timeout: 180_000 }, async () => {
   await withLoopbackIdp(IDP_CALLBACK, async (provider) => {
     const bootHealthy = (options = {}, dir) => makeRuntime({
       authTestIdp: provider,
@@ -907,7 +977,7 @@ test('SW-373 independent: with healthy fixture evidence, controls OFF still bloc
       assert.equal(rd.unattendedAllowed, false, 'controls OFF -> Unattended still Not allowed even with every other check green');
       assert.equal(rd.unattendedReasonCode, 'required_controls_disabled');
       assert.equal(rd.supervisedReady, true, 'no required check is Blocked -> supervised allowed');
-      assert.deepEqual(rd.overall.unattended.disabled, ['SHALL_V7_HARDWARE_ENFORCEMENT', 'SHALL_V7_BUDGET_ENFORCEMENT', 'SHALL_V7_WATCHDOG_ADMISSION_BLOCK']);
+      assert.deepEqual(rd.overall.unattended.disabled, ['SHALL_V7_HARDWARE_ENFORCEMENT', 'SHALL_V7_BUDGET_ENFORCEMENT', 'SHALL_V7_WATCHDOG_ADMISSION_BLOCK', 'SHALL_V7_EGRESS_ENFORCEMENT']);
       assert.deepEqual(rd.overall.unattended.blockers.map((b) => b.id), rd.overall.unattended.disabled);
       for (const blocker of rd.overall.unattended.blockers) assert.equal(typeof blocker.remedy, 'string');
       EVIDENCE.observed.controlsOffHealthyEvidence = {
@@ -933,24 +1003,32 @@ test('SW-373 independent: with healthy fixture evidence, controls OFF still bloc
       assert.equal(rdRes.status, 200, rdRes.text);
       const rd = rdRes.body.readiness;
       assertReadinessConsistent(rd);
-      for (const check of rd.checks) assert.equal(check.status, 'Enabled', `${check.id} Enabled in healthy fixture scenario`);
-      assert.equal(rd.unattendedAllowed, true);
+      // F2 fixed (SW-401): the enforcement gate is ON but ZERO budget limits are
+      // configured, so the budget readiness check is NOT Enabled — it is a
+      // Disabled blocker with explicit configured-limit evidence.
+      for (const check of rd.checks) {
+        if (check.id === 'SHALL_V7_BUDGET_ENFORCEMENT') continue;
+        assert.equal(check.status, 'Enabled', `${check.id} Enabled in healthy fixture scenario`);
+      }
+      const budgetBefore = checkById(rd, 'SHALL_V7_BUDGET_ENFORCEMENT');
+      assert.equal(budgetBefore.status, 'Disabled');
+      assert.equal(budgetBefore.reasonCode, 'budget_limit_missing');
+      assert.equal(budgetBefore.evidence.limitCount, 0);
+      assert.equal(budgetBefore.evidence.gateEnabled, true);
+      assert.ok(budgetBefore.remedy && /budget limit/i.test(budgetBefore.remedy.action));
+      assert.equal(rd.unattendedAllowed, false, 'a budget gate with zero configured limits must not be unattended-ready');
+      assert.equal(rd.unattendedReasonCode, 'required_controls_disabled');
       assert.equal(rd.supervisedReady, true);
-      assert.equal(rd.unattendedReasonCode, null);
-      assert.equal(rd.overall.status, 'Ready');
+      assert.equal(rd.overall.status, 'Degraded');
+      assert.ok(rd.overall.unattended.blockers.some((b) => b.id === 'SHALL_V7_BUDGET_ENFORCEMENT'));
 
-      // Budget finding F2: enforcement gate is ON with ZERO budget limits, yet
-      // readiness reports budget Enabled and unattendedAllowed is true.
       const enfBefore = (await request(ctx.runtime.app, 'GET', '/api/v1/v7/enforcement', undefined, { cookie: ownerCookie })).body.enforcement;
       const limitsBefore = (await request(ctx.runtime.app, 'GET', '/api/v1/v7/budget/limits', undefined, { cookie: ownerCookie })).body;
       assert.equal(enfBefore.enabled.budget, true);
       assert.equal(enfBefore.budget.enforcementEnabled, true);
       assert.equal(enfBefore.budget.limitCount, 0);
       assert.equal(limitsBefore.limits.length, 0);
-      assert.equal(checkById(rd, 'SHALL_V7_BUDGET_ENFORCEMENT').status, 'Enabled');
-      assert.equal(rd.unattendedAllowed, true);
-      const budgetCheckText = JSON.stringify(checkById(rd, 'SHALL_V7_BUDGET_ENFORCEMENT'));
-      assert.equal(budgetCheckText.includes('limitCount'), false, 'budget readiness check has no configured-limit evidence');
+      assert.equal(JSON.stringify(budgetBefore).includes('limitCount'), true, 'budget readiness check carries configured-limit evidence');
 
       // Owner config: real persisted budget limit via the real owner route.
       const limitRes = await request(ctx.runtime.app, 'POST', '/api/v1/v7/budget/limits',
@@ -962,10 +1040,15 @@ test('SW-373 independent: with healthy fixture evidence, controls OFF still bloc
       assert.equal(limitsAfter.limits[0].dailyMinor, 100);
       assert.equal(enfAfter.budget.limitCount, 1);
       const rdAfterLimit = (await request(ctx.runtime.app, 'GET', '/api/v1/v7/readiness', undefined, { cookie: ownerCookie })).body.readiness;
+      const budgetAfter = checkById(rdAfterLimit, 'SHALL_V7_BUDGET_ENFORCEMENT');
       assert.equal(rdAfterLimit.unattendedAllowed, true);
-      assert.equal(checkById(rdAfterLimit, 'SHALL_V7_BUDGET_ENFORCEMENT').status, 'Enabled');
-      assert.equal(checkById(rdAfterLimit, 'SHALL_V7_BUDGET_ENFORCEMENT').evidence.summary, checkById(rd, 'SHALL_V7_BUDGET_ENFORCEMENT').evidence.summary,
-        'budget readiness evidence is identical before/after configuring a real limit');
+      assert.equal(budgetAfter.status, 'Enabled');
+      assert.equal(budgetAfter.evidence.limitCount, 1);
+      assert.equal(budgetAfter.evidence.limitSource, 'legacy');
+      assert.notEqual(budgetAfter.evidence.summary, budgetBefore.evidence.summary,
+        'budget readiness evidence updates when a real limit is configured');
+      for (const check of rdAfterLimit.checks) assert.equal(check.status, 'Enabled', `${check.id} Enabled after a real budget limit`);
+      assert.equal(rdAfterLimit.overall.status, 'Ready');
 
       // Owner config: hardware profile switch changes the effective cap and
       // readiness hostPressure evidence follows the real hardware report.
@@ -1002,22 +1085,25 @@ test('SW-373 independent: with healthy fixture evidence, controls OFF still bloc
 
       EVIDENCE.observed.allEnabledHealthyFixture = {
         fixture: 'healthy synthetic host facts + seeded backup + loopback owner + createApp flags (all six) + armed unload stub',
-        checks: Object.fromEntries(rd.checks.map((c) => [c.id, c.status])),
-        unattendedAllowed: rd.unattendedAllowed, supervisedReady: rd.supervisedReady,
+        checksBeforeBudgetLimit: Object.fromEntries(rd.checks.map((c) => [c.id, c.status])),
+        checksAfterBudgetLimit: Object.fromEntries(rdAfterLimit.checks.map((c) => [c.id, c.status])),
+        unattendedAllowedBeforeBudgetLimit: rd.unattendedAllowed,
+        unattendedAllowedAfterBudgetLimit: rdAfterLimit.unattendedAllowed,
+        supervisedReady: rd.supervisedReady,
         budget: {
-          finding: 'F2: budget Enabled is flag-only; zero configured limits still yields unattendedAllowed=true',
+          finding: 'F2 fixed (SW-401): gate ON + zero configured limits is a Disabled blocker; a real owner limit turns the check Enabled and unattendedAllowed true',
           limitCountBefore: enfBefore.budget.limitCount, limitsBefore: limitsBefore.limits.length,
           limitCreated: { status: limitRes.status, dailyMinor: limitsAfter.limits[0]?.dailyMinor },
           limitCountAfter: enfAfter.budget.limitCount,
-          budgetCheckSummaryBefore: checkById(rd, 'SHALL_V7_BUDGET_ENFORCEMENT').evidence.summary,
-          budgetCheckSummaryAfter: checkById(rdAfterLimit, 'SHALL_V7_BUDGET_ENFORCEMENT').evidence.summary,
+          budgetCheckBefore: { status: budgetBefore.status, reasonCode: budgetBefore.reasonCode, evidence: budgetBefore.evidence },
+          budgetCheckAfter: { status: budgetAfter.status, reasonCode: budgetAfter.reasonCode, evidence: budgetAfter.evidence },
         },
         hardwareProfileCaps: caps,
       };
     } finally { await closeRuntime(ctx); }
 
-    // -- Scenario C: required controls ON but EGRESS optional/DISABLED still
-    //    lets unattendedAllowed=true (F3), and no runtime policy override exists.
+    // -- Scenario C: required controls ON but EGRESS DISABLED must block
+    //    unattended readiness (F3 fixed SW-401: egress is required for unattended).
     ctx = bootHealthy({
       v7HardwareEnforcement: true, v7BudgetEnforcement: true, v7WatchdogAdmissionBlock: true,
     });
@@ -1029,24 +1115,25 @@ test('SW-373 independent: with healthy fixture evidence, controls OFF still bloc
       assert.equal(rdRes.status, 200, rdRes.text);
       const rd = rdRes.body.readiness;
       assertReadinessConsistent(rd);
-      assert.equal(checkById(rd, 'SHALL_V7_EGRESS_ENFORCEMENT').status, 'Disabled');
-      assert.equal(checkById(rd, 'SHALL_V7_EGRESS_ENFORCEMENT').requiredForUnattended, false);
+      const egressCheck = checkById(rd, 'SHALL_V7_EGRESS_ENFORCEMENT');
+      assert.equal(egressCheck.status, 'Disabled');
+      assert.equal(egressCheck.requiredForUnattended, true, 'F3 fixed: egress enforcement is required for unattended readiness');
       assert.equal(checkById(rd, 'SHALL_NIGHT_SHIFT_EXECUTOR').status, 'Disabled');
       assert.equal(checkById(rd, 'SHALL_V7_HARDWARE_UNLOAD').status, 'Disabled');
-      assert.equal(rd.unattendedAllowed, true, 'F3: default policy allows unattended with egress enforcement Disabled');
-      assert.equal(rd.policy.requiredForUnattended.includes('SHALL_V7_EGRESS_ENFORCEMENT'), false);
-      // No runtime option/route lets the owner promote egress to required:
-      // every createApp-visible flags option is fixed at boot and there is no
-      // readiness policy input in the route source (documented as a gap).
-      const readinessRoutesText = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-      assert.equal(/requiredForUnattended\s*:/.test(readinessRoutesText), false, 'app.js passes no requiredForUnattended policy override');
-      EVIDENCE.observed.egressOptionalGap = {
-        finding: 'F3: egress is optional by default; no app/createApp/owner override promotes it to required',
-        egress: { status: checkById(rd, 'SHALL_V7_EGRESS_ENFORCEMENT').status, requiredForUnattended: checkById(rd, 'SHALL_V7_EGRESS_ENFORCEMENT').requiredForUnattended },
+      assert.equal(rd.unattendedAllowed, false, 'egress enforcement Disabled blocks unattended readiness');
+      assert.equal(rd.unattendedReasonCode, 'required_controls_disabled');
+      assert.equal(rd.policy.requiredForUnattended.includes('SHALL_V7_EGRESS_ENFORCEMENT'), true);
+      assert.ok(rd.overall.unattended.blockers.some((b) => b.id === 'SHALL_V7_EGRESS_ENFORCEMENT'),
+        'egress is listed as a required unattended blocker');
+      assert.equal(egressCheck.requiredForUnattended, true, 'the check itself is marked required');
+      EVIDENCE.observed.egressRequiredFailClosed = {
+        finding: 'F3 fixed (SW-401): the app policy requires egress enforcement for unattended readiness; egress Disabled blocks unattended',
+        egress: { status: egressCheck.status, requiredForUnattended: egressCheck.requiredForUnattended },
         optional: rd.overall.optional,
         unattendedAllowed: rd.unattendedAllowed,
+        unattendedReasonCode: rd.unattendedReasonCode,
         requiredForUnattended: rd.policy.requiredForUnattended,
-        policyOverrideInAppSource: false,
+        blockers: rd.overall.unattended.blockers.map((b) => b.id),
       };
     } finally { await closeRuntime(ctx); }
   });

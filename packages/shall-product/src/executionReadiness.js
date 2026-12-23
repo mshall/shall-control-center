@@ -496,12 +496,32 @@ function evaluateFlag(name, input, nowMs, policy) {
     observedAt = configObservedAt;
   }
 
+  // Optional caller-supplied prerequisites (SW-401): a flag can be observed
+  // true yet still not be EFFECTIVE (e.g. a budget gate flag with no configured
+  // limit). Blockers are plain data from the effective-config observation; they
+  // can only make a check non-Enabled, never the reverse, and a code-default
+  // source can never use them to appear effective.
+  const blockers = Array.isArray(rawEntry && rawEntry.blockers)
+    ? rawEntry.blockers
+      .filter((item) => isRecord(item) && typeof item.code === 'string' && item.code
+        && typeof item.reason === 'string' && item.reason
+        && READINESS_STATUSES.includes(item.status) && item.status !== 'Enabled')
+      .map((item) => ({
+        code: item.code,
+        status: item.status,
+        reason: item.reason,
+        remedy: typeof item.remedy === 'string' && item.remedy ? item.remedy : null,
+      }))
+    : [];
+  const extraEvidence = isRecord(rawEntry && rawEntry.evidence) ? rawEntry.evidence : null;
+
   // Source trust is determined AFTER value parsing. A declared code default is
   // never an effective observation even if someone marks it "true".
   const trustedSource = isTrustedSource(observedSource) && !codeDefaultDeclared;
   const sourceName = normalizeSourceName(observedSource);
 
   const evidenceBase = {
+    ...(extraEvidence ?? {}),
     flag: name,
     observedValue,
     observedSource: typeof observedSource === 'string' ? observedSource : null,
@@ -564,6 +584,20 @@ function evaluateFlag(name, input, nowMs, policy) {
       reason: `${label}: ${name}=${observedValue} is attributed to "${observedSource ?? 'no source'}", which is not an effective runtime observation (a code default is not proof of the installed value).`,
       remedy: makeRemedy(reasonCode, `Read ${name} from the installed/effective runtime configuration (not its code default), then recheck readiness.`),
       evidence: { summary: `${name}: observed value is not from an effective source`, ...evidenceBase },
+    };
+  }
+
+  if (blockers.length > 0) {
+    const primary = blockers.find((item) => item.status === 'Blocked') ?? blockers[0];
+    return {
+      ...base,
+      status: primary.status,
+      effectiveValue: false,
+      effectiveSource: observedSource,
+      reasonCode: primary.code,
+      reason: primary.reason,
+      remedy: makeRemedy(primary.code, primary.remedy ?? `Resolve ${primary.code}, then recheck readiness.`),
+      evidence: { summary: primary.reason, ...evidenceBase, blockers },
     };
   }
 

@@ -524,7 +524,8 @@ test('V7.1 qualification independent: request bodies cannot inject timestamps, s
     assert.equal(created.body.plan.durationMs, 30 * MIN);
     assert.equal(created.body.snapshot.status, 'not_started');
     assert.equal(created.body.snapshot.policy.maxObservationGapMs, 5 * MIN);
-    assert.equal(created.body.snapshot.readiness.unattendedAllowed, true, 'readiness comes from the server capture');
+    assert.equal(created.body.snapshot.readiness.unattendedAllowed, readiness.unattendedAllowed,
+      'readiness comes from the server capture (SW-401: unattended is false without egress + a budget limit)');
     assert.equal(created.body.plan.qualificationDays, 0);
 
     // Start with a far-future `at` / startedAt in the body: ignored.
@@ -1195,6 +1196,11 @@ test('SW-376-F1 fixed: an 8h unattended run re-evaluates readiness every tick; b
   const backupTs = t0 - 7 * DAY + 30 * MIN;
   await withReadyOwner(async ({ ctx, owner }) => {
     const app = ctx.runtime.app;
+    // SW-401: unattended readiness now requires egress enforcement + a real
+    // budget limit (F2/F3 fixed). Configure both before the unattended window.
+    const budgetLimit = await req(app, 'POST', '/api/v1/v7/budget/limits',
+      { scope: 'workspace', scopeId: ctx.runtime.bootstrap.workspaceId, dailyMinor: 100 }, owner.cookie);
+    assert.equal(budgetLimit.status, 201, JSON.stringify(budgetLimit.body));
     const startReadiness = await getReadiness(app, owner.cookie);
     assert.equal(startReadiness.supervisedReady, true);
     assert.equal(startReadiness.unattendedAllowed, true, 'readiness is ready at start');
@@ -1336,7 +1342,7 @@ test('SW-376-F1 fixed: an 8h unattended run re-evaluates readiness every tick; b
     assert.equal(finalStatus.status.currentStatus, 'checkpoint_due');
     assert.equal(finalStatus.status.qualificationDays, 0, 'an interrupted/unfinished window contributes zero qualification days');
     assert.equal(finalStatus.status.qualificationAccounting.completedRuns, 0);
-  }, { clockStart: t0 }, { backupTs });
+  }, { clockStart: t0, v7EgressEnforcement: true }, { backupTs });
 });
 
 // ===========================================================================
@@ -1537,6 +1543,11 @@ test('V7.1 qualification independent: 14d window cannot complete early from all 
   await withReadyOwner(async ({ ctx, owner }) => {
     const app = ctx.runtime.app;
     const t0 = ctx.clock.now;
+    // SW-401: unattended readiness requires egress enforcement + a real budget
+    // limit (F2/F3 fixed); the 14d window is unattended.
+    const budgetLimit = await req(app, 'POST', '/api/v1/v7/budget/limits',
+      { scope: 'workspace', scopeId: ctx.runtime.bootstrap.workspaceId, dailyMinor: 100 }, owner.cookie);
+    assert.equal(budgetLimit.status, 201, JSON.stringify(budgetLimit.body));
     const readiness = await getReadiness(app, owner.cookie);
     const created = await createReadyPlan(app, owner.cookie, readiness, { runId: 'qr_w376_14d', windowId: '14d', buildId: 'build-w376-14d' });
     assert.equal(created.response.status, 201, JSON.stringify(created.response.body));
@@ -1606,5 +1617,5 @@ test('V7.1 qualification independent: 14d window cannot complete early from all 
     assert.equal(status.status.qualificationDays, 14);
     assert.equal(status.status.qualificationAccounting.completedRuns, 1);
     assert.equal(status.status.qualificationAccounting.completedWindowMs, 14 * DAY);
-  }, { v7QualificationPolicy: { maxObservationGapMs: 2 * DAY } });
+  }, { v7QualificationPolicy: { maxObservationGapMs: 2 * DAY }, v7EgressEnforcement: true });
 });

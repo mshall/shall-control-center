@@ -538,7 +538,8 @@ test('V7 readiness runtime: default createApp → real host report, Disabled eff
     assert.equal(byId.get('SHALL_V7_WATCHDOG_ADMISSION_BLOCK').requiredForUnattended, true);
     assert.equal(byId.get('SHALL_NIGHT_SHIFT_EXECUTOR').requiredForUnattended, false);
     assert.equal(byId.get('SHALL_V7_HARDWARE_UNLOAD').requiredForUnattended, false);
-    assert.equal(byId.get('SHALL_V7_EGRESS_ENFORCEMENT').requiredForUnattended, false);
+    assert.equal(byId.get('SHALL_V7_EGRESS_ENFORCEMENT').requiredForUnattended, true,
+      'SW-401 F3: this runtime can egress, so egress enforcement is required for unattended readiness');
 
     // Host readiness is evaluated from the REAL v7Runtime hardware report.
     const host = byId.get('hostPressure');
@@ -666,12 +667,24 @@ test('V7 readiness runtime: createApp-enabled flags → Enabled with createApp p
     const readiness = res.body.readiness;
     const byId = checksById(readiness);
     for (const id of READINESS_FLAG_IDS) {
+      if (id === 'SHALL_V7_BUDGET_ENFORCEMENT') continue; // F2 fixed: gate on + zero limits is not Enabled
       const check = byId.get(id);
       assert.equal(check.status, 'Enabled', id);
       assert.equal(check.effectiveValue, true, id);
       assert.equal(check.effectiveSource, 'createApp', id);
       assert.equal(check.remedy, null, id);
     }
+    // SW-401 F2: unified spending gate on but zero configured budgets => the
+    // budget check is a Disabled blocker with configured-limit evidence.
+    const budgetCheck = byId.get('SHALL_V7_BUDGET_ENFORCEMENT');
+    assert.equal(budgetCheck.status, 'Disabled');
+    assert.equal(budgetCheck.reasonCode, 'budget_limit_missing');
+    assert.equal(budgetCheck.effectiveValue, false);
+    assert.equal(budgetCheck.effectiveSource, 'createApp');
+    assert.equal(budgetCheck.evidence.limitCount, 0);
+    assert.equal(budgetCheck.evidence.limitSource, 'unified');
+    assert.equal(budgetCheck.evidence.gateEnabled, true);
+    assert.ok(budgetCheck.remedy && /budget limit/i.test(budgetCheck.remedy.action));
     const provenance = new Map(readiness.provenance.map((entry) => [entry.id, entry]));
     const budget = provenance.get('SHALL_V7_BUDGET_ENFORCEMENT');
     assert.equal(budget.source, 'createApp');
@@ -682,9 +695,11 @@ test('V7 readiness runtime: createApp-enabled flags → Enabled with createApp p
     assert.match(provenance.get('SHALL_V7_HARDWARE_UNLOAD').detail, /armed/);
     assert.match(provenance.get('SHALL_V7_EGRESS_ENFORCEMENT').detail, /egress enforcement active/);
     for (const value of Object.values(readiness.inputs.effectiveConfig.values)) {
-      assert.equal(value.value, true);
+      assert.equal(typeof value.value, 'boolean');
       assert.equal(value.source, 'createApp');
     }
+    assert.equal(readiness.inputs.effectiveConfig.values.SHALL_V7_BUDGET_ENFORCEMENT.value, false,
+      'the effective budget value requires a configured limit as well as the gate');
     // The runtime's legacy budget gate is still OFF; readiness truthfully
     // reports the unified SpendingAuthority gate that actually protects budget.
     const enforcement = ctx.runtime.v7Runtime.enforcementStatus().enabled;
@@ -954,7 +969,10 @@ test('V7 readiness endpoint is owner-only via loopback IdP (401 signed-out, 403 
         assert.equal(identity.evidence.sessionValid, true);
         assert.ok(isRec(identity.evidence) && typeof identity.evidence.expiresAt === 'string');
         assert.equal(byId.get('SHALL_V7_HARDWARE_ENFORCEMENT').status, 'Enabled');
-        assert.equal(byId.get('SHALL_V7_BUDGET_ENFORCEMENT').status, 'Enabled');
+        // SW-401 F2: the budget gate is on but no limit is configured, so the
+        // check is a Disabled blocker (never Enabled without a real limit).
+        assert.equal(byId.get('SHALL_V7_BUDGET_ENFORCEMENT').status, 'Disabled');
+        assert.equal(byId.get('SHALL_V7_BUDGET_ENFORCEMENT').reasonCode, 'budget_limit_missing');
         assert.equal(byId.get('SHALL_V7_WATCHDOG_ADMISSION_BLOCK').status, 'Enabled');
         // Even an authenticated owner is not shown unattended-ready without
         // fresh backup/restore evidence (unattendedAllowed false, remedy shown).
