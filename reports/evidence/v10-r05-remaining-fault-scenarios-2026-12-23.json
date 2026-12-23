@@ -699,8 +699,8 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 82814,
-      "sha256": "716a90a69b72165360e0d03a4e628b77c4bcf08cf9ed47bf5e59acdf385e39ac"
+      "bytes": 84828,
+      "sha256": "ba68deb0d5a6809b05b4e124621fe81cb7a881b9aa503ee1d12d732c1e7eba0b"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 48423,
-      "sha256": "fb47be523a6d1b46bc9e7bc4f536d5a9d6f2c3c5bd0a180ff3802176d74fa077"
+      "bytes": 50906,
+      "sha256": "e37c4290bde7158f62bb2129f118de2519c083579f4caa9795fe63f61ce72c81"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -881,5 +881,50 @@
     "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
     "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
     "doc": "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md"
+  },
+  "fingerprintRefreshW482": {
+    "task": "SW-482/R05",
+    "worker": "w482-fault-evidence-refresh",
+    "branch": "swarm/v10-r05-fault-evidence-fingerprints-refresh-2",
+    "worktree": ".worktrees/worker-482-fault-refresh-2",
+    "baseCommit": "86f37fc5f5414f1643c9e3adbaa47ef05ddf7ca7",
+    "refreshedAt": "2026-12-23T06:18:56Z",
+    "cause": "SW-473 (a898508c; merged 8a28ccaf) changed apps/local-runtime/src/app.js after SW-471. SW-482 re-pinned the referenced w417 evidence JSON to fresh source fingerprints, so the w436-recorded w417 JSON fingerprint was stale. This test file also gained the SW-482 provenance assertions, changing its own bytes.",
+    "method": "Minimal re-pin of the two stale referenced fingerprints (w417 evidence JSON and this test file) to actual current bytes/SHA-256. The w442Refresh.w417FingerprintRefresh after value stays recorded as history; this block carries the chain via before -> after. No fixture fact, mapping, count, plan/report digest or verdict changed: 3/9 scenarios passed, 11/31 criteria, 11 observations, 11 negative controls, report digest sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455.",
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+          "bytes": 48423,
+          "sha256": "fb47be523a6d1b46bc9e7bc4f536d5a9d6f2c3c5bd0a180ff3802176d74fa077"
+        },
+        "after": {
+          "bytes": 50906,
+          "sha256": "e37c4290bde7158f62bb2129f118de2519c083579f4caa9795fe63f61ce72c81"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+          "bytes": 82814,
+          "sha256": "716a90a69b72165360e0d03a4e628b77c4bcf08cf9ed47bf5e59acdf385e39ac"
+        },
+        "after": {
+          "bytes": 84828,
+          "sha256": "ba68deb0d5a6809b05b4e124621fe81cb7a881b9aa503ee1d12d732c1e7eba0b"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 10,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+    "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+    "doc": "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh-2.md"
   }
 }
