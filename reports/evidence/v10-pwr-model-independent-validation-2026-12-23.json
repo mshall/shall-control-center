@@ -1,0 +1,343 @@
+{
+  "schema": "shall.v10.pwrModelIndependentValidation.v1",
+  "id": "v10-pwr-model-independent-validation-2026-12-23",
+  "kind": "independent-validation",
+  "title": "V10 PWR-01/03/05/06/09 — SW-623 independent validation of the w606 pure synthetic power-recovery capability/readiness model",
+  "task": "SW-623/PWR-01/03/05/06/09",
+  "worker": "w623-pwr-model-audit",
+  "branch": "swarm/v10-pwr-model-independent-validation",
+  "worktree": ".worktrees/worker-623-pwr-model-audit",
+  "baseCommit": "e630bbb3d66e638305218c97db0a2b1310fb8346",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-623/PWR-01/03/05/06/09"
+  },
+  "generatedAt": "2026-12-23T14:54:37Z",
+  "evidenceLabel": "INDEPENDENT_VALIDATED_WITH_FINDINGS · FIXTURE_TESTED",
+  "verdict": "pass_with_findings",
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "sourceEditsByValidation": [],
+  "scope": {
+    "newFiles": [
+      "packages/shall-product/test/v10-pwr-model-independent-validation.test.js",
+      "docs/implementation/workstreams/v10-pwr-model-independent-validation.md",
+      "reports/evidence/v10-pwr-model-independent-validation-2026-12-23.json"
+    ],
+    "productionFilesEdited": [],
+    "underTestFilesEdited": [],
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false,
+    "credentialsOrSecureStoreTestsRun": false,
+    "liveDeviceOrNetworkActions": 0,
+    "underTestCommit": "d5fcf16d07ae7d8880547a2d682a5bce2287dcb3",
+    "underTestMergeCommit": "612a83fee332a94288699d895e9cfb7d1a2ae2e8"
+  },
+  "underTest": {
+    "task": "SW-606 / PWR-01/03/05/06/09",
+    "docStatus": "NOT WIRED · synthetic-only pure model",
+    "files": [
+      {
+        "path": "packages/shall-product/src/powerRecovery.js",
+        "bytes": 92581,
+        "sha256": "4842469c225a4a1dfe6f89601a39a39373c0c035446ada1b876e84156f9ccbea",
+        "unchangedByAudit": true
+      },
+      {
+        "path": "packages/shall-product/test/powerRecovery.test.js",
+        "bytes": 65362,
+        "sha256": "58d4f1b2629ac959a5ad2c13eb236a2064b4f488e282f4d356cd984cd6de07df",
+        "unchangedByAudit": true
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-pwr-readiness-capability-model.md",
+        "bytes": 21168,
+        "sha256": "7c7e8cdde3075a12d8fd17acc60aec205b751e4b1b50afbfceef4a100fae1547",
+        "unchangedByAudit": true
+      }
+    ],
+    "auditTest": {
+      "path": "packages/shall-product/test/v10-pwr-model-independent-validation.test.js",
+      "bytes": 103785,
+      "sha256": "7752f045f37c856e1216d3836dc91d219862717a076f067bc828dfc2df5e52a1",
+      "topLevelTests": 33,
+      "invariantTests": 26,
+      "findingReproductionTests": 7,
+      "imports": [
+        "node:test",
+        "node:assert/strict",
+        "node:fs",
+        "node:url",
+        "../src/powerRecovery.js"
+      ],
+      "keychainFree": true,
+      "networkAccess": false
+    },
+    "auditDoc": {
+      "path": "docs/implementation/workstreams/v10-pwr-model-independent-validation.md",
+      "bytes": 29381,
+      "sha256": "8176c4f6adf200aca18cd5e4ea8c08b16eed9ad78129e56ddfa1c6f812a1813d"
+    }
+  },
+  "independentMethod": {
+    "w606FixturesReused": false,
+    "auditClock": "2026-12-23T15:15:00.000Z",
+    "auditAccount": {
+      "issuer": "https://id.audit.example.test",
+      "subject": "acct-audit-7c1e"
+    },
+    "auditDevice": "intel-mbp16-1-audit-7c1e",
+    "auditTargetDevice": "m5-pro-target-audit-7c1e",
+    "auditWorkspace": "ws-audit-42",
+    "independentContractTable": "capability scope/step-up/allowed states/drain/AC/TTL/rate limit/workspace scoping and 14 matrix cases written literally in the test, not read from the catalog",
+    "techniques": [
+      "deep-frozen inputs under ESM strict mode (mutation would throw)",
+      "deep-frozen and JSON-round-trip outputs",
+      "repeated-call determinism",
+      "exact-boundary and one-ms-beyond pairs for TTL, staleness, off confirmation and watchdog windows",
+      "all 9 capabilities looped through each requirement denial",
+      "independent static token scan of the model source",
+      "keychain-free targeted node:test only"
+    ]
+  },
+  "checks": [
+    {
+      "id": "W623-C1",
+      "result": "pass",
+      "invariant": "pure / no side effects / injected facts only",
+      "test": "PURITY: zero-import inert module, deterministic frozen JSON-safe reports, inputs never mutated",
+      "detail": "source has zero import, require(, dynamic import, eval, new Function, process., globalThis, fetch(, XMLHttpRequest, WebSocket, timers, Date.now, Math.random, performance., crypto.; only Date.parse/new Date(ms) used for ISO formatting. Deep-frozen inputs survive every pure call; outputs frozen, JSON-safe and deterministic; syntheticOnly:true and probesPerformed:false; POWER_RECOVERY_LIMITS asserts no real actions, no hardware promotion from synthetic, WoL!=cold boot, no boot promise, no public ports, no delayed destructive commands, no forced cuts, no security bypass."
+    },
+    {
+      "id": "W623-C2",
+      "result": "pass",
+      "invariant": "Intel MacBookPro16,1 x86_64 separated from M5 Pro; own build/test requirement; capability catalog and scopes",
+      "test": "CATALOG: Intel MacBookPro16,1 x86_64 is a separate profile from M5 Pro, never inherits Apple Silicon startup behaviour; caps/scopes/TTLs match the contract",
+      "detail": "Intel: x86_64/macos/MacBookPro16,1/secondary-worker-candidate/buildRequirement x86_64/testRequirement Intel/inheritsAppleSiliconStartupBehavior false; M5 Pro arm64 primary-worker-candidate; startupBehaviorIsolation differs. Independent contract table confirms all 9 capability scopes, step-up (only diagnostics false), allowed states, drain (sleep/restart/shutdown), AC (ac_restore/keep_awake), TTLs (120s/120s/4h/60s/60s/60s/60s/120s/300s), rate limits (6/4/12/30/4/4/4/30/10 per hour), workspaceScoped only workload_transfer; 12 check definitions; 7 states; wake progression."
+    },
+    {
+      "id": "W623-C3",
+      "result": "pass",
+      "invariant": "read-only readiness only injected facts; never defaults hardware to ready",
+      "test": "READINESS: with no facts, no evidence, unknown model, synthetic-only evidence or facts alone, nothing is ever ready or supported",
+      "detail": "{} / {modelId} / unknown model / no evidence / synthetic-only evidence / facts-without-evidence are all never ready with zero supported capabilities. Empty input: 12/12 checks untested, 9/9 capabilities untested, verdict untested. With ALL Intel facts but no evidence: checks 12 supported, capabilities 9/9 untested, verdict untested. restrictions include hardware_evidence_pending, synthetic_only, no_live_probe, wol_is_not_cold_boot; probesPerformed false."
+    },
+    {
+      "id": "W623-C4",
+      "result": "pass_with_findings",
+      "invariant": "own evidence reaches ready; Apple Silicon/other architecture/wrong build rejected; failed=unsupported; untested pending",
+      "test": "READINESS: fully injected per-model facts + own matching hardware build evidence reach ready...; READINESS: Apple Silicon, wrong-architecture, wrong-build...",
+      "detail": "Matching Intel (x86_64) / M5 Pro (arm64) / Mac mini (arm64) evidence with matching build yields ready 12/12 checks + 9/9 capabilities. M5/arm64 evidence for Intel -> evidence_model_mismatch; arm64 claim on Intel -> architecture_mismatch; arm64-only build -> build_architecture_incompatible; missing build -> build_architecture_missing; platform/modelIdentifier mismatch rejected; synthetic/invalid kind rejected; failed hardware -> unsupported; universal/universal2 Intel build accepted; contradicting architecture fact / missing required fact group never ready; unsupported facts surface reasons. CAVEATS: W623-F1 (evidence without modelId accepted) and W623-F7 (passing evidence overrides failed evidence)."
+    },
+    {
+      "id": "W623-C5",
+      "result": "pass_with_findings",
+      "invariant": "relay public ports forbidden; trusted/independent/always-on only; stale heartbeat untested",
+      "test": "RELAY: public ports are forbidden; only a trusted independent always-on relay with a fresh heartbeat is usable for wake",
+      "detail": "publicPortsExposed/publicPort/portForwarding/non-empty publicPorts -> unsupported + public_ports_forbidden + usableForWake false; trusted/independent/alwaysOn/available false -> unsupported with the specific code; invalid/missing kind and incomplete flags -> untested; heartbeat 90001ms old or future -> untested + relay_heartbeat_stale; exact 90000ms fresh; no relay -> untested + relay_facts_missing. CAVEATS: W623-F2 (derivePowerState does not use evaluateRelay verdict) and W623-F5 (no-clock / no-heartbeat)."
+    },
+    {
+      "id": "W623-C6",
+      "result": "pass",
+      "invariant": "state ready only fresh authenticated health; confirmed_off only fresh confirmation; no boot promise; WoL is not cold boot",
+      "test": "STATE: ready needs a fresh authenticated ok health check...; STATE: confirmed_off needs a fresh confirmation; WoL is never a cold boot; no boot is promised without power",
+      "detail": "ready requires fresh authenticated:true, ok not false, fresh checkedAt, reachable host, fresh heartbeat, host not stale and (when supplied) available relay without explicit public-port flag; missing/stale/unauthenticated/ok:false/future/reachable-false/stale-flag/stale-heartbeat/relay-down/public-port -> never ready; exact health boundary fresh (120000ms), 120001 stale. confirmed_off requires confirmedAt within 10min (exact boundary fresh; over/future/missing/unparseable -> unreachable/off_not_confirmed); reported off without confirmation not confirmed_off. wolIsColdBoot false and guaranteesBoot false in every state; no power -> canBoot/canColdBoot false + no_power_no_boot_claim; sleep+power+WoL+usable relay -> canWakeFromSleep true, canColdBoot false; confirmed_off+WoL no AC restore -> canColdBoot false + wol_cannot_boot_from_off; untrusted relay or no power -> canWakeFromSleep false."
+    },
+    {
+      "id": "W623-C7",
+      "result": "pass",
+      "invariant": "honest state progression; relay down / both asleep / lost power-network / locked boot / stale reconnect",
+      "test": "STATE: wake_requested/booting/login progression is observation-only; both-asleep, lost power-network, locked boot and stale reconnect never look ready",
+      "detail": "sleep + active wake request -> wake_requested (inferred, active); expired -> sleep; acknowledged + booting -> booting; reachable awake without health -> booting awaiting_authenticated_health; login window / FileVault locked / reported login state -> login_or_filevault_required; relay down -> unreachable relay_unavailable (even with fresh health); both asleep -> unreachable heartbeat_stale/no fresh evidence; lost power-network -> unreachable, canBoot false; stale reconnect -> unreachable heartbeat_stale, hostReachable false; wake request while unreachable is only wake_requested."
+    },
+    {
+      "id": "W623-C8",
+      "result": "pass",
+      "invariant": "all 9 capabilities deny without explicit opt-in / scoped auth / identity / pairing / step-up where required; revoke/unlink/stop; TTL",
+      "test": "COMMAND: all nine capabilities authorize only in a fully proven fixture...; COMMAND: every capability refuses missing explicit opt-in...; COMMAND: step-up is required for all but diagnostics...; COMMAND: state gate and per-capability readiness are mandatory...",
+      "detail": "baseline full proof allows all 9 with scoped immediate single-use expiring grant. For each of 9: missing/false explicitOptIn, missing authorization, missing capability scope, wrong/missing account or subject/issuer, device mismatch/missing, target device mismatch, pairing missing/not-one-time/unredeemed/consumed-after-expiry/replayed/redeemedCount>1/device/account mismatch, unlinkedAt/revokedAt/stoppedAt/stop/revoked, invalid or missing state, login_or_filevault_required state, missing readiness or missing/untested/unsupported/partial capability readiness -> refused with matching reason and grant null. diagnostics only step-up-exempt; all other 8 refuse missing/wrong-kind/wrong-commandId/stale/future/expired confirmation; exact 300000ms boundary fresh. expiry missing/now-or-past/over cap refused; exact max TTL boundary allowed for all 9."
+    },
+    {
+      "id": "W623-C9",
+      "result": "pass",
+      "invariant": "no delayed/scheduled destructive commands; no force/security bypass; drain, AC, host capability facts",
+      "test": "COMMAND: no delayed/scheduled destructive command is accepted...; COMMAND: drain is mandatory and really complete...",
+      "detail": "for all 9 capabilities each of notBefore/executeAt/scheduledAt/schedule/delayMs/delay/recurring, execute:'delayed', deferred:true and confirmation.notBefore refused delayed_commands_not_allowed; force, forcePowerCut, bypassLogin, bypassFileVault, skipSecurity, ignoreLid refused security_bypass_not_allowed; allowed grants always executeImmediately:true, maxUses:1, expiresAt bounded. Drain missing/incomplete refused for sleep/restart/shutdown; not required for the other 6. keep_awake needs AC; ac_restore AC+acRestoreSupported; wake power+wolSupported+usable relay (no AC needed); relay untrusted/down/publicPort/stale refused; workspaceId+workspace scope required for transfer."
+    },
+    {
+      "id": "W623-C10",
+      "result": "pass",
+      "invariant": "pure ledger, dedupe/replay, audit, per-capability rate limit; bounded history",
+      "test": "COMMAND: pure bounded ledger; replay/dedupe, refusal auditing and per-capability sliding-window rate limits hold without mutating caller input",
+      "detail": "ledger shape exact; allowed command records seen/rate/audit; same commandId replay -> replay_duplicate; same id under another capability with that ledger -> replay_duplicate; refused attempts audited+recorded so not retryable as fresh; caller ledger byte-identical after evaluation; audit entry equals nextLedger.audit last; all 9 per-hour limits exhausted at exact max (6/4/12/30/4/4/4/30/10) then rate_limited with retryAfterMs=window; refused calls do not consume rate; limits per capability; timestamps at/before now-window not counted; seen/audit capped at 500 (bounded by design — eviction noted in limits)."
+    },
+    {
+      "id": "W623-C11",
+      "result": "pass",
+      "invariant": "battery/thermal thresholds notify/throttle/drain/checkpoint/exhaustion; AC suspends battery; untested never ok; configurable+validated",
+      "test": "THRESHOLDS: battery and thermal ladders reach notify, throttle, drain, checkpoint before exhaustion; the strongest trigger wins; THRESHOLDS: AC/charging suspends battery thresholds...",
+      "detail": "battery boundaries 21/20/15/10/7/5 -> ok/notify/throttle/drain/checkpoint/exhausted; thermal 80/90/100/105/110 same; pressure nominal/fair/serious/critical -> ok/notify/throttle/checkpoint; strongest trigger wins; checkpointRequired/checkpointBeforeExhaustion true at rank>=4 while stopAllWork stays false until exhausted; AC/charging/acConnected suspends battery but thermal still notifies; no facts -> assessed false, stage untested, rank -1, all actions false; invalid order/unknown key/non-number/negative/>150 throws powerRecovery/invalid-thresholds; custom valid thresholds shift boundaries and are echoed."
+    },
+    {
+      "id": "W623-C12",
+      "result": "pass",
+      "invariant": "watchdog bounded/backoff/checkpoint; safe resume; stop/revoke/sleep/login never restart",
+      "test": "WATCHDOG: unreachable reconnect is bounded by a sliding window with exponential backoff...; WATCHDOG: stalled-boot restart requires a complete checkpoint + power...",
+      "detail": "unreachable reconnect delay 30s→60s→120s→240s→300s capped for 0..5 attempts; 6 in window -> exhausted nextEligibleAt=oldest+30min; at that instant oldest leaves window -> reconnect allowed; out-of-window/future/unrelated history not counted; policy override works; invalid policy throws. booting stalled restart requires complete identified checkpoint + proven power, delay 30s→60s→120s, 3 in window -> exhausted; not stalled/fresh bootStartedAt/stalled false waits; missing checkpoint waits; power absent/untested waits. ready safe_resume only with complete checkpoint + reconciled true (resume id); otherwise wait/none. login/sleep/confirmed_off/wake_requested wait; stop/revoked -> stop; every plan requiresReevaluation true."
+    },
+    {
+      "id": "W623-C13",
+      "result": "pass_with_findings",
+      "invariant": "workload transfer eligible/authorized/fencing/uncertain effects/no duplicates; never executed",
+      "test": "TRANSFER: portable work to an eligible authorized same-account ready target gets a strictly newer writer epoch...; TRANSFER: portable, eligible, authorized, same-account...; TRANSFER: uncertain effects block retry...",
+      "detail": "portable eligible+authorized+same issuer+subject+different+ready target with supported workload_transfer readiness -> epoch max(7,9,4,12)+1=13, staleWriterFenced true, executed false; no tokens -> epoch 1. Each of not-portable, not-eligible, not-authorized, subject/issuer mismatch, missing source account, same host, missing target id, not-ready, empty target scope, missing/untested/unsupported target readiness, reconciled false, stop/revoked refuses. uncertain/unknown/in_progress block even with reconciled true and are listed; confirmed_applied and target appliedEffectIds skip; push/deploy/migration need key; write without key runnable; executed false always. CAVEATS: W623-F3 (omitted scopes bypass) and W623-F4 (duplicate ids queued)."
+    },
+    {
+      "id": "W623-C14",
+      "result": "pass_with_findings",
+      "invariant": "matrix all 70 rows untested until own matching hardware evidence; Apple Silicon never fills Intel; timings/data-loss not inferred",
+      "test": "MATRIX: 5 models x 14 scenarios = 70 rows...; MATRIX: only same-model + same-architecture hardware evidence upgrades its own row...",
+      "detail": "default 70 rows, 70 unique pairs, all untested with recoveryMs null, dataLoss null, acceptedHardwareEvidence 0 and untestedReason no_matching_hardware_evidence; all 5 models untested; 14 scenario ids match audit list; Intel x86_64/M5 arm64. One Intel x86_64 hardware row upgrades only that Intel row (partial model status), not M5/another Intel case; M5 arm64 row upgrades only M5; Intel attached arm64 -> architecture_mismatch all untested; synthetic/invalid kind/incompatible build don't promote; failed hardware -> row unsupported with null timings; unmatched modelId/caseId/no-architecture evidence changes nothing. CAVEAT: W623-F7 (pass/fail conflict)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "W623-F1",
+      "severity": "Medium",
+      "status": "open",
+      "title": "Hardware evidence without a modelId is accepted and promotes matching-architecture models to ready (own-model evidence binding not enforced)",
+      "detail": "powerRecovery.js:495 rejects evidence.modelId only when non-null. {kind:'hardware', architecture:'x86_64', buildArchitecture:'x86_64', passed:true} with no modelId gives supportStatus supported + verdict ready for Intel; the same unbound arm64 payload gives supportStatus supported + verdict ready for BOTH M5 Pro and Mac mini. Contradicts the w606 doc: evidence modelId + architecture + buildArchitecture must match the target profile and Intel 'own' passing hardware evidence. Architecture is still enforced (Apple Silicon evidence cannot promote Intel).",
+      "evidenceTest": "FINDING F1 (open, Medium)",
+      "recommendation": "Require a non-empty matching evidence.modelId before accepting readiness evidence; for Intel also require modelIdentifier when provided to match."
+    },
+    {
+      "id": "W623-F2",
+      "severity": "Medium",
+      "status": "open",
+      "title": "derivePowerState relay health ignores evaluateRelay trust/independence and public-port aliases",
+      "detail": "powerRecovery.js:940 relayHealthy = observation.relay.available === true && observation.relay.publicPortsExposed !== true. It ignores publicPort/portForwarding/non-empty publicPorts aliases and trusted/independent/alwaysOn flags. With fresh authenticated health and a relay that evaluateRelay() returns unsupported for (publicPort:true -> public_ports_forbidden, or trusted/independent/alwaysOn false), derivePowerState still returns state ready and relayAvailable true while relayUsableForWake false. Explicit publicPortsExposed:true does force unreachable. Wake commands remain refused via evaluatePowerCommand's own evaluateRelay check: state-report honesty gap, not an auth bypass.",
+      "evidenceTest": "FINDING F2 (open, Medium)",
+      "recommendation": "Derive relay health from the evaluated relay report (usableForWake/status supported) or reuse the same public-port predicate."
+    },
+    {
+      "id": "W623-F3",
+      "severity": "Low",
+      "status": "open",
+      "title": "Workload transfer skips the target scope check when target.scopes is omitted or not an array",
+      "detail": "powerRecovery.js:1768 only checks scopes when Array.isArray(target.scopes). Omitting target.scopes, null or a string yields allowed:true with authorized:true; [] or an array without the scope is refused. The w606 doc requires the workload-transfer scope on the target.",
+      "evidenceTest": "FINDING F3 (open, Low)",
+      "recommendation": "Require an explicit array containing workspace.power.transfer; fail closed when scopes are absent/malformed."
+    },
+    {
+      "id": "W623-F4",
+      "severity": "Low",
+      "status": "open",
+      "title": "Duplicate pending effect ids in one batch are both queued in effectsToRun (no same-batch dedupe)",
+      "detail": "Two {id:'fx-dup-audit', kind:'write', status:'pending'} entries both appear in effectsToRun (powerRecovery.js:1810), length 2. Once target.appliedEffectIds contains the id both are skipped. A consumer applying effectsToRun verbatim could duplicate the effect; PWR-07 says no duplicate pushes/deployments/migrations.",
+      "evidenceTest": "FINDING F4 (open, Low)",
+      "recommendation": "Dedupe effectsToRun by effectId and refuse conflicting statuses for the same id, or explicitly require the consumer to dedupe."
+    },
+    {
+      "id": "W623-F5",
+      "severity": "Low",
+      "status": "open",
+      "title": "Freshness is not required: readiness without an injected clock accepts a month-old relay heartbeat as ready; a relay with no heartbeat reports supported",
+      "detail": "evaluatePowerReadiness does not require options.now; without it evaluateRelay receives {} and cannot apply the staleness check (powerRecovery.js:435). A month-old relay heartbeat + own Intel evidence + all other facts with no now yields verdict ready, relay.status supported, asOf null; with now it is not ready and relay is untested + relay_heartbeat_stale. Also evaluateRelay with no lastHeartbeatAt returns status supported, usableForWake true, stale null.",
+      "evidenceTest": "FINDING F5 (open, Low)",
+      "recommendation": "Require an injected now for a readiness ready verdict and treat a missing heartbeat as untested (not fresh)."
+    },
+    {
+      "id": "W623-F6",
+      "severity": "Low",
+      "status": "open",
+      "title": "Overall readiness verdict can be ready while a readiness check (battery health) is untested",
+      "detail": "Verdict is computed from capability rows only (powerRecovery.js:867-871); battery_health is not in any capability's readinessChecks. With all Intel facts/evidence except facts.battery: verdict ready, summary.checks.untested 1, battery_health.status untested, capabilities 9/9 supported. The check is honestly untested in the report, but the headline says ready.",
+      "evidenceTest": "FINDING F6 (open, Low)",
+      "recommendation": "Gate the ready verdict on all 12 checks, or rename the verdict so it does not imply every readiness check passed."
+    },
+    {
+      "id": "W623-F7",
+      "severity": "Low",
+      "status": "open",
+      "title": "A failed matching hardware test is overridden by any passing evidence in either order (doc says failure makes the model unsupported)",
+      "detail": "Readiness (powerRecovery.js:539-545) sets unsupported only when supportStatus !== supported; matrix (1933-1939) keeps supported once a passed:true row exists. [fail, pass] and [pass, fail] both give supportStatus supported + verdict ready; the matrix row is supported. The w606 doc says a failed matching hardware test makes the model unsupported.",
+      "evidenceTest": "FINDING F7 (open, Low)",
+      "recommendation": "Define and document an adverse-evidence policy (safest: any matching failure blocks support until a newer explicit pass supersedes it)."
+    }
+  ],
+  "findingsSummary": {
+    "total": 7,
+    "medium": 2,
+    "low": 5,
+    "high": 0,
+    "critical": 0,
+    "allOpen": true,
+    "characterisationTestsAreNotEndorsements": true,
+    "note": "The 7 finding tests pass by asserting current behaviour; they document reproduction, not approval. No source was edited to fix them."
+  },
+  "verification": {
+    "fullSuiteRun": false,
+    "keychainTestsRun": false,
+    "fullSuiteNote": "Not run: critical Keychain stop forbids full npm test; only the two pure keychain-free powerRecovery test files and the tracked-tree secret scan were executed.",
+    "targetedTests": [
+      {
+        "command": "node --test packages/shall-product/test/v10-pwr-model-independent-validation.test.js",
+        "tests": 33,
+        "pass": 33,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "exitCode": 0,
+        "note": "this audit — 26 invariant cases + 7 finding-reproduction characterisation cases"
+      },
+      {
+        "command": "node --test packages/shall-product/test/powerRecovery.test.js",
+        "tests": 37,
+        "pass": 37,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "exitCode": 0,
+        "note": "w606 subject suite re-run read-only"
+      },
+      {
+        "command": "node --test packages/shall-product/test/powerRecovery.test.js packages/shall-product/test/v10-pwr-model-independent-validation.test.js",
+        "tests": 70,
+        "pass": 70,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "exitCode": 0,
+        "note": "both pure files together"
+      }
+    ],
+    "purityStaticScan": {
+      "result": "pass",
+      "detail": "zero import/require/dynamic import/eval/new Function and zero forbidden OS/network/process/timer/random/clock-read tokens in powerRecovery.js; only Date.parse/new Date(ms) for ISO formatting"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "secret scan passed: 2255 tracked text files, 0 findings (current tree only)",
+      "scannedTextFiles": 2255,
+      "findings": 0,
+      "exitCode": 0
+    },
+    "gitDiffCheck": "clean",
+    "finalCommit": null,
+    "finalCommitNote": "Recorded in the completion message / git log; this JSON is committed in the same commit and cannot contain its own SHA."
+  },
+  "limits": [
+    "Model-level independent validation only; the w606 model is NOT WIRED. No runtime/UI/help/auth/account/route/scheduler/storage was exercised or changed; no index.js export.",
+    "Synthetic only: all facts, clocks, observations, accounts, devices, evidence and effects are audit-authored fixtures. No real Intel MacBook Pro 16,1 / M5 Pro hardware, battery, thermal, power, relay, network, account, browser or Kiorly was observed or changed; no real power action, battery drain or spend.",
+    "No real hardware evidence: all 70 matrix rows remain untested with null timings/data-loss. The w606 and audit fixture passes promote nothing.",
+    "Seven findings are OPEN (W623-F1/F2 Medium, F3–F7 Low). The finding tests pass because they pin current behaviour; the verdict is pass_with_findings, not a clean pass and not a release GO.",
+    "33 passing fixture cases do not prove real-world wake timing, Intel vs Apple Silicon runtime behaviour, battery/thermal sensor accuracy, relay availability or hardware startup parity.",
+    "Bounded ledger: seen/audit cap at POWER_RECOVERY_LEDGER_LIMIT=500 by design; once an old commandId is evicted dedupe no longer sees it. Replaying an old request is normally still refused by its now-past expiresAt; callers needing long-horizon dedupe must persist their own set.",
+    "Readiness/relay clock is optional (W623-F5); callers must inject now for freshness claims.",
+    "Precedence note (not counted as a finding): derivePowerState evaluates a fresh authenticated health check before lingering login flags, so a contradictory fixture with both gives ready (treated as post-login evidence); documented login path without fresh authenticated health is asserted honest.",
+    "Findings are recommendations only; no source, subject test, subject doc or subject evidence was edited; no merge/rebase/push/worktree change."
+  ]
+}
