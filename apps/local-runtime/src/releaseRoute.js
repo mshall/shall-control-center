@@ -130,9 +130,37 @@ function projectCheck(check) {
   };
 }
 
+// Whitelisted evidence that a server-owned build-info was actually observed.
+// Values only: no runtime root, no path, no raw record object and no signing
+// claim (signing stays Unknown without observed signing evidence). Null when
+// no real build-info exists so the response never fabricates a default.
+function projectObservedBuild(observations) {
+  const build = isRecord(observations?.runtimeBuildInfo) ? observations.runtimeBuildInfo : null;
+  if (build === null) return null;
+  const out = { observed: true, source: text(build.source) };
+  for (const field of ['version', 'build', 'commit', 'channel', 'artifactSha256',
+    'packageManifestSha256', 'buildTime', 'appName', 'bundleId', 'profileName']) {
+    const value = text(build[field]);
+    if (value !== null) out[field] = value;
+  }
+  if (Number.isInteger(build.port)) out.port = build.port;
+  if (typeof build.sourceTrackedDirty === 'boolean') out.sourceTrackedDirty = build.sourceTrackedDirty;
+  if (isRecord(build.packageManifest)) {
+    const claims = {};
+    if (Number.isInteger(build.packageManifest.schema)) claims.schema = build.packageManifest.schema;
+    for (const field of ['version', 'build', 'channel', 'bundleId', 'profileName']) {
+      const value = text(build.packageManifest[field]);
+      if (value !== null) claims[field] = value;
+    }
+    if (Number.isInteger(build.packageManifest.port)) claims.port = build.packageManifest.port;
+    if (Object.keys(claims).length > 0) out.packageManifest = claims;
+  }
+  return out;
+}
+
 // Deliberately drops every free-form `evidence` block (it can carry placement
 // paths and raw candidate summaries) and the raw evaluator input/observations.
-function projectEvaluation(evaluation) {
+function projectEvaluation(evaluation, observations) {
   const report = isRecord(evaluation?.report) ? evaluation.report : {};
   const checks = Array.isArray(report.checks) ? report.checks.map(projectCheck).filter(Boolean) : [];
   const remedies = Array.isArray(report.remedies)
@@ -157,6 +185,7 @@ function projectEvaluation(evaluation) {
     verified: evaluation?.verified === true,
     contradictions: Array.isArray(evaluation?.contradictions) ? evaluation.contradictions : [],
     missing: isRecord(evaluation?.missing) ? evaluation.missing : { records: [], fields: {} },
+    observedBuild: projectObservedBuild(observations),
     report: {
       schema: report.schema ?? null,
       version: report.version ?? null,
@@ -182,6 +211,7 @@ function projectEvaluation(evaluation) {
  *   databaseReadiness?: () => { ready, migrations: [...] },
  *   readinessLatest?: () => readiness snapshot | null, // read-only in-memory latest()
  *   runtimeVersion?: string, packageVersion?: string,
+ *   runtimeBuildInfo?: trusted server-owned build-info record (createApp option; never a request value),
  * }
  *
  * Any error (bad clock, adapter/evaluator throw, or a throwing observation
@@ -217,6 +247,7 @@ function buildReleaseProvenanceResponseInternal(deps, requireObservableRoot) {
   const observations = collectReleaseProvenanceObservations({
     now: nowIso,
     runtimeRoot,
+    ...(deps.runtimeBuildInfo !== undefined ? { runtimeBuildInfo: deps.runtimeBuildInfo } : {}),
     ...(health !== null ? { health } : {}),
     ...(diagnostics !== null ? { diagnostics } : {}),
     ...(readiness !== null ? { readiness } : {}),
@@ -242,7 +273,7 @@ function assertObservableRuntimeRoot(observations) {
 function finishReleaseProvenanceResponse(observations, nowIso, requireObservableRoot) {
   if (requireObservableRoot) assertObservableRuntimeRoot(observations);
   const evaluation = evaluateReleaseProvenanceFromObservations(observations, { now: nowIso });
-  return projectEvaluation(evaluation);
+  return projectEvaluation(evaluation, observations);
 }
 
 /** Hono handler. Only GET/HEAD are read; every other method is a 405 no-op. */

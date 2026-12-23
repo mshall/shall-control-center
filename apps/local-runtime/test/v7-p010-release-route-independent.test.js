@@ -59,7 +59,7 @@ const AUTH_ENV = Object.freeze({
 const STATUSES = ['Verified', 'Limited', 'Unknown', 'Mismatched', 'Blocked'];
 const CHECK_IDS = ['observations', 'identity', 'testReceipt', 'channelIsolation', 'database', 'source', 'signing', 'update'];
 const TOP_LEVEL_KEYS = [
-  'capturedAt', 'contradictions', 'evaluatedAt', 'limitations', 'missing', 'readOnly',
+  'capturedAt', 'contradictions', 'evaluatedAt', 'limitations', 'missing', 'observedBuild', 'readOnly',
   'report', 'runtimeKind', 'schema', 'status', 'verified', 'version',
 ].sort();
 const REPORT_KEYS = [

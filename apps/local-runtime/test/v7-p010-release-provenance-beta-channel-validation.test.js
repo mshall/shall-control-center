@@ -775,7 +775,7 @@ test('adapter: beta packageInfo with stable channelSettings placement is Mismatc
 // 12. Honest limits: declaration-only beta, no runtime observation, no beta build
 // ---------------------------------------------------------------------------
 
-test('honest limits: beta is declaration-only, packaging helpers emit no beta, and the runtime route observes no channel/build/commit', (t) => {
+test('honest limits: beta is declaration-only, packaging helpers emit no beta, and the runtime route takes no channel/build/commit from request or health claims', (t) => {
   const limits = RELEASE_PROVENANCE_LIMITS.join(' ');
   assert.match(limits, /declared channel model only/);
   assert.match(limits, /do not yet build a beta artifact/);
@@ -784,7 +784,8 @@ test('honest limits: beta is declaration-only, packaging helpers emit no beta, a
 
   const adapterLimits = RELEASE_PROVENANCE_ADAPTER_LIMITATIONS.join(' ');
   assert.match(adapterLimits, /stable\|beta\|development/);
-  assert.match(adapterLimits, /never observes the running build, commit, channel or artifact/);
+  assert.match(adapterLimits, /observes build\/commit\/channel\/artifact identity ONLY from a server-owned runtime build info/);
+  assert.match(adapterLimits, /never verifies the artifact bytes, signing or install/);
   assert.match(adapterLimits, /W378-G4 remains open/);
   assert.equal(adapterLimits.includes('beta channel claim is Mismatched'), false,
     'the old beta-unsupported limitation text is gone');
