@@ -285,3 +285,52 @@ browser.
 * **FIXTURE_TESTED:** 37/37 targeted tests pass; `node scripts/secret-scan.mjs` passes (0 findings).
 * **NOT WIRED / NOT MERGED:** no runtime/UI/help/auth/account wiring; no merge or push.
 * **LIMITED:** synthetic-only, injected facts/evidence, no real hardware/power/relay action or evidence.
+
+---
+
+## 7. Addendum — SW-626 fixes for the SW-623 findings (PWR-01/03/05/06/09)
+
+> **Status:** **FIXED · FIXTURE_TESTED (keychain-free)** — W623-F1..F7 fixed in the pure model
+> only; still **NOT WIRED**. Base `9e98e82c`. Full details in
+> `docs/implementation/workstreams/v10-pwr-model-findings-fixes.md`.
+
+The seven findings in `v10-pwr-model-independent-validation.md` are resolved without changing the
+public report shapes:
+
+* **W623-F1 — evidence must be model-bound.** `assessModelSupport` now requires a non-empty
+  `evidence.modelId` equal to the selected catalog model (`evidence_model_missing` /
+  `evidence_model_mismatch`); architecture/platform/modelIdentifier/build checks still apply.
+  Unbound arm64 evidence no longer supports both M5 Pro and Mac mini, and unbound arm64/x86_64
+  evidence never makes any model `supported`/`ready`.
+* **W623-F2 — state reuses the relay verdict.** `derivePowerState.relayHealthy` is now
+  `relayReport.status === 'supported'` from `evaluateRelay`, so `trusted` / `independent` /
+  `alwaysOn` / `available` and every public-port alias (`publicPortsExposed`, `publicPort`,
+  `portForwarding`, non-empty `publicPorts`) gate state and `relayAvailable`; an untrusted or
+  public relay is `unreachable` with `relayAvailable:false`.
+* **W623-F3 — target scopes are explicit.** `evaluateWorkloadTransfer` refuses with
+  `target_scope_missing` unless `target.scopes` is an array containing
+  `workspace.power.transfer`; omitted / `null` / non-array scopes fail closed like an empty list.
+* **W623-F4 — one effect id queues at most once.** Identical duplicate effects are de-duplicated
+  (`effectsDeduplicated`, reason `duplicate_effect_id`); duplicates that disagree on kind, status
+  or idempotency key are refused with `duplicate_effect_id_conflict`; `duplicateGuard.dedupeById`
+  and `duplicateGuard.conflictingDuplicateIdsRefused` are `true`.
+* **W623-F5 — freshness needs an injected clock and heartbeat.** `evaluateRelay` without a valid
+  `now` is `untested` + `relay_clock_missing` (never `supported`); a missing heartbeat is
+  `untested` + `relay_heartbeat_missing`; a stale/future/invalid heartbeat is `untested` +
+  `relay_heartbeat_stale`; `heartbeatFresh` is reported. Readiness without an injected clock is
+  `verdict:'untested'`, `asOf:null`, with restriction `clock_not_injected`.
+* **W623-F6 — `ready` requires all mandatory checks.** The verdict is `ready` only when all 12
+  readiness checks (battery, AC, thermal/resource, network, wake, lid, login/FileVault, relay,
+  architecture, OS/security, agents, tools) are `supported`/fresh **and** all 9 capability rows
+  are `supported`; otherwise `limited`/`untested`. Restriction
+  `readiness_checks_not_all_supported` is added when a check is not supported.
+* **W623-F7 — failed matching hardware evidence is sticky.** Any failed matching hardware test
+  makes the model `unsupported` (readiness) and the row `unsupported` with null timings (matrix),
+  regardless of pass order; a later pass can never re-promote it. Rejected (non-matching)
+  evidence never taints.
+
+Tests: `packages/shall-product/test/powerRecovery.test.js` (37), the independent audit file
+`packages/shall-product/test/v10-pwr-model-independent-validation.test.js` (33; the seven finding
+tests now assert the fixed contract) and the new
+`packages/shall-product/test/v10-pwr-model-findings-regression.test.js` (7) — **77/77 pass**,
+targeted keychain-free only.

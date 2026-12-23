@@ -9,9 +9,9 @@
 // node:fs and node:url only. It never reads the host, clock, network or any
 // credential; all inputs are injected on purpose.
 //
-// Seven OPEN findings are reproduced at the bottom as characterisation tests.
-// Those tests pin the CURRENT behaviour so they stay green — they are not an
-// endorsement, and each carries the finding id it demonstrates.
+// W623-F1..F7 (previously OPEN) were fixed by SW-626 in the pure model. The
+// tests at the bottom now assert the FIXED contract; negative cases from the
+// original audit are kept, and no unsafe behaviour is blessed any more.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -1841,38 +1841,52 @@ test('MATRIX: only same-model + same-architecture hardware evidence upgrades its
 });
 
 // ---------------------------------------------------------------------------
-// 11. OPEN findings — characterisation tests pin current behaviour (NOT endorsements)
+// 11. Findings FIXED by SW-626 — regression tests pin the safe contract
 // ---------------------------------------------------------------------------
 //
-// Each finding below is recorded in
+// W623-F1..F7 were recorded in
 // docs/implementation/workstreams/v10-pwr-model-independent-validation.md and
 // reports/evidence/v10-pwr-model-independent-validation-2026-12-23.json.
-// These tests assert what the model does TODAY so the reproduction is
-// executable; they do not bless the behaviour.
+// SW-626 fixes them in the pure model; these tests now assert the fixed
+// behaviour. Negative cases from the original audit are retained.
 
-test('FINDING F1 (open, Medium): hardware evidence without a modelId promotes matching-architecture models — own-model evidence binding is not enforced', () => {
-  // Doc/contract says evidence.modelId + architecture + buildArchitecture must match the profile.
+test('FINDING F1 (FIXED, Medium): hardware evidence must carry a matching catalog modelId; unbound evidence never promotes any model', () => {
   const unboundX64 = { kind: 'hardware', architecture: 'x86_64', buildArchitecture: 'x86_64', passed: true, at: iso(0) };
   let r = evaluatePowerReadiness({ modelId: INTEL, facts: factsFor(INTEL), evidence: [unboundX64] }, { now: CLOCK });
-  assert.equal(r.model.supportStatus, 'supported');
-  assert.equal(r.verdict, 'ready');
-  assert.equal(r.model.evidence.accepted.length, 1);
+  assert.equal(r.model.supportStatus, 'untested');
+  assert.equal(r.verdict, 'untested');
+  assert.equal(r.model.evidence.accepted.length, 0);
+  assert.ok(r.model.evidence.rejected.some((x) => x.code === 'evidence_model_missing'));
 
   const unboundArm = { kind: 'hardware', architecture: 'arm64', buildArchitecture: 'arm64', passed: true };
   for (const modelId of [M5, MINI]) {
     r = evaluatePowerReadiness({ modelId, facts: factsFor(modelId), evidence: [unboundArm] }, { now: CLOCK });
-    assert.equal(r.model.supportStatus, 'supported', modelId);
-    assert.equal(r.verdict, 'ready', modelId);
+    assert.equal(r.model.supportStatus, 'untested', modelId);
+    assert.equal(r.verdict, 'untested', modelId);
+    assert.equal(r.model.evidence.accepted.length, 0, modelId);
+    assert.ok(r.model.evidence.rejected.some((x) => x.code === 'evidence_model_missing'), modelId);
   }
 
-  // Architecture is still enforced: a wrong-architecture payload cannot promote.
+  // A bound, matching pass still promotes its own model.
+  r = evaluatePowerReadiness({ modelId: INTEL, facts: factsFor(INTEL), evidence: [evidenceFor(INTEL)] }, { now: CLOCK });
+  assert.equal(r.model.supportStatus, 'supported');
+  assert.equal(r.verdict, 'ready');
+
+  // Wrong model and wrong architecture stay rejected (negative controls).
+  r = evaluatePowerReadiness({ modelId: INTEL, facts: factsFor(INTEL), evidence: [evidenceFor(M5)] }, { now: CLOCK });
+  assert.equal(r.model.supportStatus, 'untested');
+  assert.ok(r.model.evidence.rejected.some((x) => x.code === 'evidence_model_mismatch'));
   r = evaluatePowerReadiness({
-    modelId: INTEL, facts: factsFor(INTEL), evidence: [{ ...unboundX64, architecture: 'arm64' }],
+    modelId: INTEL, facts: factsFor(INTEL), evidence: [{ ...unboundX64, modelId: INTEL, architecture: 'arm64' }],
   }, { now: CLOCK });
+  assert.equal(r.model.supportStatus, 'untested');
+  assert.ok(r.model.evidence.rejected.some((x) => x.code === 'architecture_mismatch'));
+  // An unbound failing test is not "matching" evidence and cannot mark a model unsupported.
+  r = evaluatePowerReadiness({ modelId: INTEL, facts: factsFor(INTEL), evidence: [{ ...unboundX64, passed: false }] }, { now: CLOCK });
   assert.equal(r.model.supportStatus, 'untested');
 });
 
-test('FINDING F2 (open, Medium): derivePowerState relay health ignores evaluateRelay trust/independence and public-port aliases', () => {
+test('FINDING F2 (FIXED, Medium): derivePowerState reuses the evaluated relay verdict for trust, independence and every public-port alias', () => {
   const freshRelay = {
     kind: 'independent-lan-relay', independent: true, alwaysOn: true, trusted: true, available: true,
     publicPortsExposed: false, lastHeartbeatAt: iso(0),
@@ -1880,71 +1894,86 @@ test('FINDING F2 (open, Medium): derivePowerState relay health ignores evaluateR
   const host = { reachable: true, reportedState: 'awake', lastHeartbeatAt: iso(0) };
   const health = { authenticated: true, ok: true, checkedAt: iso(0) };
 
-  // publicPort is an alias evaluateRelay() honours; derivePowerState() reads publicPortsExposed only.
-  const aliased = { ...freshRelay, publicPort: true };
-  assert.equal(evaluateRelay(aliased, { now: CLOCK }).status, 'unsupported');
-  assert.ok(hasReason(evaluateRelay(aliased, { now: CLOCK }), 'public_ports_forbidden'));
-  let s = derivePowerState({ relay: aliased, host, health }, { now: CLOCK });
-  assert.equal(s.relayUsableForWake, false);
-  assert.equal(s.relayAvailable, true); // current, inconsistent result
-  assert.equal(s.state, 'ready');
+  const ready = derivePowerState({ relay: freshRelay, host, health }, { now: CLOCK });
+  assert.equal(ready.state, 'ready');
+  assert.equal(ready.relayAvailable, true);
+  assert.equal(ready.relayUsableForWake, true);
 
-  // Untrusted / non-independent / not-always-on relay still counts as relayHealthy here.
-  const untrusted = { ...freshRelay, trusted: false, independent: false, alwaysOn: false };
-  assert.equal(evaluateRelay(untrusted, { now: CLOCK }).status, 'unsupported');
-  s = derivePowerState({ relay: untrusted, host, health }, { now: CLOCK });
-  assert.equal(s.relayUsableForWake, false);
-  assert.equal(s.relayAvailable, true);
-  assert.equal(s.state, 'ready');
+  for (const override of [
+    { publicPort: true }, { portForwarding: true }, { publicPorts: ['443'] }, { publicPortsExposed: true },
+    { trusted: false }, { independent: false }, { alwaysOn: false }, { available: false },
+  ]) {
+    const relay = { ...freshRelay, ...override };
+    assert.notEqual(evaluateRelay(relay, { now: CLOCK }).status, 'supported', JSON.stringify(override));
+    const s = derivePowerState({ relay, host, health }, { now: CLOCK });
+    assert.equal(s.relayUsableForWake, false, JSON.stringify(override));
+    assert.equal(s.relayAvailable, false, JSON.stringify(override));
+    assert.equal(s.state, 'unreachable', JSON.stringify(override));
+  }
 
-  // Control: the explicit publicPortsExposed flag DOES make the state unreachable.
-  s = derivePowerState({ relay: { ...freshRelay, publicPortsExposed: true }, host, health }, { now: CLOCK });
+  // A missing or stale heartbeat is not relay health either.
+  let s = derivePowerState({ relay: { ...freshRelay, lastHeartbeatAt: undefined }, host, health }, { now: CLOCK });
   assert.equal(s.state, 'unreachable');
   assert.equal(s.relayAvailable, false);
+  s = derivePowerState({ relay: { ...freshRelay, lastHeartbeatAt: iso(-90_001) }, host, health }, { now: CLOCK });
+  assert.equal(s.state, 'unreachable');
+  assert.equal(s.relayUsableForWake, false);
 });
 
-test('FINDING F3 (open, Low): workload transfer skips the target scope check when target.scopes is omitted or not an array', () => {
+test('FINDING F3 (FIXED, Low): workload transfer requires explicit valid target scopes — missing/null/non-array are refused', () => {
+  for (const scopes of [undefined, null, 'workspace.power.transfer', 42, {}, []]) {
+    const input = transferInput();
+    input.target.scopes = scopes;
+    const r = evaluateWorkloadTransfer(input);
+    assert.equal(r.allowed, false, String(scopes));
+    assert.equal(r.decision, 'refused');
+    assert.ok(hasReason(r, 'target_scope_missing'), String(scopes));
+    assert.equal(r.executed, false);
+  }
+  // Wrong scope within a valid array is still refused.
   let input = transferInput();
-  input.target.scopes = undefined;
-  let r = evaluateWorkloadTransfer(input);
-  assert.equal(r.allowed, true);
-  assert.deepEqual(r.reasons, []);
-
+  input.target.scopes = ['view'];
+  assert.ok(hasReason(evaluateWorkloadTransfer(input), 'target_scope_missing'));
+  // Valid explicit scopes still allow.
   input = transferInput();
-  input.target.scopes = null;
+  input.target.scopes = [POWER_RECOVERY_SCOPES.WORKLOAD_TRANSFER];
   assert.equal(evaluateWorkloadTransfer(input).allowed, true);
-
-  input = transferInput();
-  input.target.scopes = 'workspace.power.transfer';
-  assert.equal(evaluateWorkloadTransfer(input).allowed, true);
-
-  // Control: an empty array (or one without the scope) is caught.
-  input = transferInput();
-  input.target.scopes = [];
-  r = evaluateWorkloadTransfer(input);
-  assert.equal(r.allowed, false);
-  assert.ok(hasReason(r, 'target_scope_missing'));
 });
 
-test('FINDING F4 (open, Low): duplicate pending effect ids in one batch are both queued in effectsToRun — same-batch dedupe is absent', () => {
+test('FINDING F4 (FIXED, Low): duplicate pending effect ids in one batch are deduped; conflicting duplicates are refused', () => {
   const input = transferInput();
   input.work.effects = [
+    { id: 'fx-dup-audit', kind: 'write', status: 'pending' },
     { id: 'fx-dup-audit', kind: 'write', status: 'pending' },
     { id: 'fx-dup-audit', kind: 'write', status: 'pending' },
   ];
   const r = evaluateWorkloadTransfer(input);
   assert.equal(r.allowed, true);
-  assert.equal(r.effectsToRun.length, 2);
-  assert.deepEqual(r.effectsToRun.map((e) => e.effectId), ['fx-dup-audit', 'fx-dup-audit']);
+  assert.deepEqual(r.effectsToRun.map((e) => e.effectId), ['fx-dup-audit']);
+  assert.equal(r.effectsDeduplicated.length, 2);
+  assert.equal(r.effectsDeduplicated.every((d) => d.reason === 'duplicate_effect_id'), true);
+  assert.equal(r.duplicateGuard.dedupeById, true);
 
-  // Contrast: once the target records the id, both entries are skipped.
+  // Once the target records the id, the deduped batch is fully skipped.
   const applied = transferInput();
   applied.work.effects = input.work.effects;
   applied.target.appliedEffectIds = ['fx-dup-audit'];
   assert.deepEqual(evaluateWorkloadTransfer(applied).effectsToRun, []);
+
+  // Same id with a conflicting kind/status is refused clearly, not queued twice.
+  const conflict = transferInput();
+  conflict.work.effects = [
+    { id: 'fx-dup-audit', kind: 'write', status: 'pending' },
+    { id: 'fx-dup-audit', kind: 'deploy', status: 'confirmed_applied' },
+  ];
+  const blocked = evaluateWorkloadTransfer(conflict);
+  assert.equal(blocked.allowed, false);
+  assert.ok(hasReason(blocked, 'duplicate_effect_id_conflict'));
+  assert.ok(blocked.effectsToRun.length <= 1);
+  assert.equal(new Set(blocked.effectsToRun.map((e) => e.effectId)).size, blocked.effectsToRun.length);
 });
 
-test('FINDING F5 (open, Low): readiness without an injected clock accepts a month-old relay heartbeat as ready; a relay with no heartbeat at all reports supported', () => {
+test('FINDING F5 (FIXED, Low): readiness and relay require an injected clock; missing clock or heartbeat is untested, never ready/supported', () => {
   const staleFacts = factsFor(INTEL);
   staleFacts.relay = { ...staleFacts.relay, lastHeartbeatAt: iso(-30 * 24 * HOUR) };
   staleFacts.heartbeat = { at: iso(-30 * 24 * HOUR), state: 'ready' };
@@ -1953,9 +1982,11 @@ test('FINDING F5 (open, Low): readiness without an injected clock accepts a mont
     { modelId: INTEL, facts: staleFacts, evidence: [evidenceFor(INTEL)] },
     {},
   );
-  assert.equal(noClock.verdict, 'ready');
-  assert.equal(noClock.relay.status, 'supported');
+  assert.equal(noClock.verdict, 'untested');
+  assert.equal(noClock.relay.status, 'untested');
   assert.equal(noClock.asOf, null);
+  assert.ok(noClock.restrictions.includes('clock_not_injected'));
+  assert.ok(hasReason(noClock.relay, 'relay_clock_missing'));
 
   const withClock = evaluatePowerReadiness(
     { modelId: INTEL, facts: staleFacts, evidence: [evidenceFor(INTEL)] },
@@ -1968,39 +1999,98 @@ test('FINDING F5 (open, Low): readiness without an injected clock accepts a mont
   const noHeartbeat = evaluateRelay({
     kind: 'independent-lan-relay', independent: true, alwaysOn: true, trusted: true, available: true, publicPortsExposed: false,
   }, { now: CLOCK });
-  assert.equal(noHeartbeat.status, 'supported');
-  assert.equal(noHeartbeat.usableForWake, true);
-  assert.equal(noHeartbeat.stale, null);
+  assert.equal(noHeartbeat.status, 'untested');
+  assert.equal(noHeartbeat.usableForWake, false);
+  assert.equal(noHeartbeat.heartbeatFresh, false);
+  assert.ok(hasReason(noHeartbeat, 'relay_heartbeat_missing'));
+
+  const noClockRelay = evaluateRelay({
+    kind: 'independent-lan-relay', independent: true, alwaysOn: true, trusted: true, available: true,
+    publicPortsExposed: false, lastHeartbeatAt: iso(0),
+  });
+  assert.equal(noClockRelay.status, 'untested');
+  assert.equal(noClockRelay.usableForWake, false);
+  assert.ok(hasReason(noClockRelay, 'relay_clock_missing'));
+
+  // A missing heartbeat also blocks the whole readiness verdict.
+  const facts = factsFor(INTEL);
+  delete facts.relay.lastHeartbeatAt;
+  const r = evaluatePowerReadiness({ modelId: INTEL, facts, evidence: [evidenceFor(INTEL)] }, { now: CLOCK });
+  assert.notEqual(r.verdict, 'ready');
+  assert.equal(r.relay.status, 'untested');
+  assert.ok(hasReason(r.relay, 'relay_heartbeat_missing'));
 });
 
-test('FINDING F6 (open, Low): the overall readiness verdict can be ready while a readiness check (battery health) is untested', () => {
+test('FINDING F6 (FIXED, Low): ready requires all 12 mandatory checks supported/fresh, not only the 9 capability rows', () => {
   const facts = factsFor(INTEL);
   delete facts.battery;
   const r = evaluatePowerReadiness(
     { modelId: INTEL, facts, evidence: [evidenceFor(INTEL)] },
     { now: CLOCK },
   );
-  assert.equal(r.verdict, 'ready');
+  assert.equal(r.verdict, 'limited');
   assert.equal(r.summary.checks.untested, 1);
   assert.equal(r.checks.find((c) => c.id === 'battery_health').status, 'untested');
   assert.equal(r.summary.capabilities.supported, 9);
+  assert.equal(r.restrictions.includes('readiness_checks_not_all_supported'), true);
+
+  // Each remaining mandatory fact group is also required for a ready headline.
+  for (const missing of ['battery', 'power', 'thermal', 'network', 'wake', 'lid', 'login', 'relay']) {
+    const factsMissing = factsFor(INTEL);
+    delete factsMissing[missing];
+    const report = evaluatePowerReadiness(
+      { modelId: INTEL, facts: factsMissing, evidence: [evidenceFor(INTEL)] },
+      { now: CLOCK },
+    );
+    assert.notEqual(report.verdict, 'ready', missing);
+  }
+  // The untouched full fixture is still exactly ready with 12/12 checks.
+  const full = reportFor(INTEL);
+  assert.equal(full.verdict, 'ready');
+  assert.equal(full.summary.checks.supported, 12);
 });
 
-test('FINDING F7 (open, Low): a failed matching hardware test is overridden by any passing evidence (order-independent) — the doc says a failed test makes the model unsupported', () => {
+test('FINDING F7 (FIXED, Low): any failed matching hardware test keeps the model/row unsupported regardless of pass order', () => {
   const pass = evidenceFor(INTEL);
   const fail = evidenceFor(INTEL, { passed: false });
   for (const evidence of [[fail, pass], [pass, fail]]) {
     const r = evaluatePowerReadiness({ modelId: INTEL, facts: factsFor(INTEL), evidence }, { now: CLOCK });
-    assert.equal(r.model.supportStatus, 'supported');
-    assert.equal(r.verdict, 'ready');
+    assert.equal(r.model.supportStatus, 'unsupported');
+    assert.equal(r.verdict, 'unsupported');
+    assert.equal(r.capabilities.every((c) => c.status === 'unsupported'), true);
+    assert.equal(r.model.evidence.accepted.length, 2);
   }
+  // A pass alone still promotes; rejected (non-matching) evidence cannot taint it.
+  const clean = evaluatePowerReadiness({ modelId: INTEL, facts: factsFor(INTEL), evidence: [pass] }, { now: CLOCK });
+  assert.equal(clean.model.supportStatus, 'supported');
+  assert.equal(clean.verdict, 'ready');
+  const wrongArchFail = evidenceFor(INTEL, { passed: false, architecture: 'arm64' });
+  const tainted = evaluatePowerReadiness(
+    { modelId: INTEL, facts: factsFor(INTEL), evidence: [pass, wrongArchFail] },
+    { now: CLOCK },
+  );
+  assert.equal(tainted.model.supportStatus, 'supported');
+  assert.equal(tainted.verdict, 'ready');
 
-  // Same policy in the matrix: one passing row cancels a failed row for the same model+case.
-  const matrix = buildPowerRecoveryMatrix({
-    evidence: [
+  // Same sticky-failure policy in the matrix, both orders.
+  for (const evidence of [
+    [
       { kind: 'hardware', modelId: INTEL, caseId: 'relay-down', architecture: 'x86_64', passed: false },
-      { kind: 'hardware', modelId: INTEL, caseId: 'relay-down', architecture: 'x86_64', passed: true },
+      { kind: 'hardware', modelId: INTEL, caseId: 'relay-down', architecture: 'x86_64', passed: true, recoveryMs: 5_000, dataLoss: false },
     ],
+    [
+      { kind: 'hardware', modelId: INTEL, caseId: 'relay-down', architecture: 'x86_64', passed: true, recoveryMs: 5_000, dataLoss: false },
+      { kind: 'hardware', modelId: INTEL, caseId: 'relay-down', architecture: 'x86_64', passed: false },
+    ],
+  ]) {
+    const matrix = buildPowerRecoveryMatrix({ evidence });
+    const row = matrix.rows.find((r) => r.modelId === INTEL && r.caseId === 'relay-down');
+    assert.equal(row.status, 'unsupported');
+    assert.equal(row.recoveryMs, null);
+    assert.equal(row.dataLoss, null);
+  }
+  const passOnly = buildPowerRecoveryMatrix({
+    evidence: [{ kind: 'hardware', modelId: INTEL, caseId: 'relay-down', architecture: 'x86_64', passed: true, recoveryMs: 5_000, dataLoss: false }],
   });
-  assert.equal(matrix.rows.find((r) => r.modelId === INTEL && r.caseId === 'relay-down').status, 'supported');
+  assert.equal(passOnly.rows.find((r) => r.modelId === INTEL && r.caseId === 'relay-down').status, 'supported');
 });

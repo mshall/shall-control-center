@@ -385,6 +385,7 @@ export const RELAY_KINDS = Object.freeze(['independent-lan-relay', 'private-mobi
 
 export function evaluateRelay(relay, options = {}) {
   const nowMs = options.now == null ? NaN : asMs(options.now);
+  const clockUsable = Number.isFinite(nowMs);
   const staleMs = isFiniteNumber(options.staleMs) ? options.staleMs : 90_000;
   if (!isPlainObject(relay)) {
     return deepFreeze({
@@ -403,6 +404,7 @@ export function evaluateRelay(relay, options = {}) {
       publicPortsExposed: null,
       lastHeartbeatAt: null,
       stale: null,
+      heartbeatFresh: false,
     });
   }
 
@@ -431,13 +433,20 @@ export function evaluateRelay(relay, options = {}) {
     }
   }
 
+  // Freshness is mandatory evidence: a missing clock or a missing heartbeat is
+  // never treated as fresh. Hard relay violations still outrank a missing clock
+  // (they are "unsupported", not merely "untested").
   let stale = null;
-  if (nowMs === nowMs && relay.lastHeartbeatAt != null) {
+  const heartbeatMissing = relay.lastHeartbeatAt == null;
+  if (heartbeatMissing) {
+    reasons.push({ code: 'relay_heartbeat_missing' });
+  } else if (clockUsable) {
     const hb = asMs(relay.lastHeartbeatAt);
     if (!Number.isFinite(hb)) stale = true;
     else stale = nowMs - hb > staleMs || hb > nowMs;
     if (stale) reasons.push({ code: 'relay_heartbeat_stale' });
   }
+  if (!clockUsable) reasons.push({ code: 'relay_clock_missing' });
 
   const unsupportedIssue =
     publicPortsExposed ||
@@ -446,7 +455,7 @@ export function evaluateRelay(relay, options = {}) {
   const allTrue = flags.every((flag) => relay[flag] === true);
   let status;
   if (unsupportedIssue) status = 'unsupported';
-  else if (stale === true) status = 'untested';
+  else if (!clockUsable || stale === true || heartbeatMissing) status = 'untested';
   else if (kind !== null && allTrue) status = 'supported';
   else {
     status = 'untested';
@@ -469,6 +478,7 @@ export function evaluateRelay(relay, options = {}) {
     publicPortsExposed: relay.publicPortsExposed == null && !publicPortsExposed ? null : publicPortsExposed,
     lastHeartbeatAt: relay.lastHeartbeatAt ?? null,
     stale,
+    heartbeatFresh: clockUsable && !heartbeatMissing && stale === false,
   });
 }
 
@@ -492,7 +502,13 @@ function assessModelSupport(modelId, evidenceInput) {
       }
       const evModelId = raw.modelId ?? null;
       const evArchitecture = raw.architecture ?? null;
-      if (evModelId !== null && evModelId !== model.id) {
+      // F1: evidence must be explicitly bound to this catalog model. Missing or
+      // unbound evidence can never promote any profile (Intel or arm64).
+      if (!isNonEmptyString(evModelId)) {
+        rejected.push({ code: 'evidence_model_missing' });
+        continue;
+      }
+      if (evModelId !== model.id) {
         rejected.push({ code: 'evidence_model_mismatch', evidenceModelId: String(evModelId) });
         continue;
       }
@@ -536,10 +552,14 @@ function assessModelSupport(modelId, evidenceInput) {
         at: raw.at ?? null,
         evidenceId: raw.evidenceId ?? raw.id ?? null,
       });
+      // F7: any failed matching hardware test makes the model unsupported; a
+      // later (or earlier) pass can never override that adverse evidence.
       if (raw.passed === true) {
-        supportStatus = 'supported';
-        statusReason = 'matching_hardware_evidence_passed';
-      } else if (supportStatus !== 'supported') {
+        if (supportStatus !== 'unsupported') {
+          supportStatus = 'supported';
+          statusReason = 'matching_hardware_evidence_passed';
+        }
+      } else {
         supportStatus = 'unsupported';
         statusReason = 'matching_hardware_evidence_failed';
       }
@@ -852,26 +872,36 @@ export function evaluatePowerReadiness(input = {}, options = {}) {
   const nowRaw = options.now ?? input.now;
   const nowMs = nowRaw == null ? NaN : asMs(nowRaw);
   if (nowRaw != null && !Number.isFinite(nowMs)) fail('powerRecovery/invalid-now', 'options.now must be a finite timestamp');
+  const clockInjected = Number.isFinite(nowMs);
   const language = options.language ?? 'en';
   if (language !== 'en' && language !== 'ar') fail('powerRecovery/invalid-language', 'options.language must be "en" or "ar"');
 
   const facts = isPlainObject(input.facts) ? input.facts : {};
   const modelEntry = assessModelSupport(input.modelId ?? null, input.evidence ?? []);
-  const relayReport = evaluateRelay(facts.relay, Number.isFinite(nowMs) ? { now: nowMs } : {});
+  const relayReport = evaluateRelay(facts.relay, clockInjected ? { now: nowMs } : {});
   const checks = runReadinessChecks(facts, modelEntry, relayReport);
   const checksById = new Map(checks.map((check) => [check.id, check]));
   const capabilities = evaluateCapabilityReadiness(facts, modelEntry, checksById);
 
   const checkCounts = countStatuses(checks);
   const capabilityCounts = countStatuses(capabilities);
+  const allChecksSupported = checks.length > 0 && checks.every((check) => check.status === 'supported');
+  const allCapabilitiesSupported =
+    capabilities.length > 0 && capabilities.every((capability) => capability.status === 'supported');
   let verdict;
   if (modelEntry.supportStatus === 'unsupported') verdict = 'unsupported';
-  else if (capabilities.length > 0 && capabilities.every((c) => c.status === 'supported')) verdict = 'ready';
+  else if (!clockInjected) verdict = 'untested';
+  // F6: ready requires every mandatory readiness check (battery, AC, thermal,
+  // network, wake, lid, login, relay, ...) to be supported/fresh AND every
+  // capability ready — never just the capability rows.
+  else if (allChecksSupported && allCapabilitiesSupported) verdict = 'ready';
   else if (capabilities.every((c) => c.status === 'untested')) verdict = 'untested';
   else verdict = 'limited';
 
   const restrictions = ['synthetic_only', 'no_live_probe'];
   if (modelEntry.supportStatus !== 'supported') restrictions.push('hardware_evidence_pending');
+  if (!clockInjected) restrictions.push('clock_not_injected');
+  if (!allChecksSupported) restrictions.push('readiness_checks_not_all_supported');
   if (relayReport.status !== 'supported') restrictions.push('relay_not_ready');
   if (facts.login?.fileVaultEnabled === true) restrictions.push('login_or_filevault_required_after_boot');
   if (facts.login?.loginRequiredAfterSleep === true) restrictions.push('login_required_after_sleep');
@@ -937,7 +967,9 @@ export function derivePowerState(observation = {}, options = {}) {
 
   const relayProvided = observation.relay != null;
   const relayReport = evaluateRelay(observation.relay, { now: nowMs });
-  const relayHealthy = relayProvided ? observation.relay.available === true && observation.relay.publicPortsExposed !== true : null;
+  // F2: reuse the evaluated relay verdict (trust/independent/alwaysOn/available
+  // + every public-port alias) instead of a narrower hand-rolled predicate.
+  const relayHealthy = relayProvided ? relayReport.status === 'supported' : null;
 
   const host = isPlainObject(observation.host) ? observation.host : {};
   const hbMs = asMs(host.lastHeartbeatAt);
@@ -1765,7 +1797,11 @@ export function evaluateWorkloadTransfer(input = {}) {
   else if (target.deviceId === source.deviceId) add('same_host_target');
   if (target.eligible !== true) add('target_not_eligible');
   if (target.authorized !== true) add('target_not_authorized');
-  if (Array.isArray(target.scopes) && !target.scopes.includes(POWER_RECOVERY_SCOPES.WORKLOAD_TRANSFER)) add('target_scope_missing');
+  // F3: scopes must be an explicit array containing the workload-transfer
+  // scope. Missing / null / non-array scopes fail closed like an empty list.
+  if (!Array.isArray(target.scopes) || !target.scopes.includes(POWER_RECOVERY_SCOPES.WORKLOAD_TRANSFER)) {
+    add('target_scope_missing');
+  }
   if (target.state !== 'ready') add('target_not_ready');
   if (target.readiness != null) {
     const entry = Array.isArray(target.readiness?.capabilities)
@@ -1798,10 +1834,22 @@ export function evaluateWorkloadTransfer(input = {}) {
   const uncertain = [];
   const toRun = [];
   const skipped = [];
+  const deduplicated = [];
+  const seenEffectFingerprints = new Map();
   for (const effect of effects) {
     if (!isPlainObject(effect) || !isNonEmptyString(effect.id)) fail('powerRecovery/invalid-effect', 'each work effect requires a non-empty id');
     const kind = isNonEmptyString(effect.kind) ? effect.kind : 'unknown';
     const status = effect.status;
+    // F4: one effect id can appear at most once in the batch. Identical repeats
+    // are deduplicated; repeats that disagree on kind/status/key are refused.
+    const fingerprint = JSON.stringify([effect.id, kind, status ?? null, effect.idempotencyKey ?? null]);
+    const seenFingerprint = seenEffectFingerprints.get(effect.id);
+    if (seenFingerprint !== undefined) {
+      if (seenFingerprint !== fingerprint) add('duplicate_effect_id_conflict', effect.id);
+      deduplicated.push({ effectId: effect.id, kind, reason: 'duplicate_effect_id' });
+      continue;
+    }
+    seenEffectFingerprints.set(effect.id, fingerprint);
     if (status === 'confirmed_applied') {
       skipped.push({ effectId: effect.id, kind, reason: 'already_applied' });
     } else if (status === 'confirmed_not_applied' || status === 'pending' || status === 'planned' || status === undefined || status === null) {
@@ -1861,6 +1909,7 @@ export function evaluateWorkloadTransfer(input = {}) {
     },
     effectsToRun: toRun,
     effectsSkipped: skipped,
+    effectsDeduplicated: deduplicated,
     resumeFromCheckpointId,
     stopRespected: reasons.some((r) => r.code === 'stop_respected'),
     duplicateGuard: {
@@ -1868,6 +1917,8 @@ export function evaluateWorkloadTransfer(input = {}) {
       uncertainBlocksRetry: true,
       nonIdempotentRequiresKey: true,
       nonIdempotentKinds: POWER_RECOVERY_NON_IDEMPOTENT_EFFECTS,
+      dedupeById: true,
+      conflictingDuplicateIdsRefused: true,
     },
   });
 }
@@ -1930,12 +1981,18 @@ export function buildPowerRecoveryMatrix(input = {}) {
           continue;
         }
         accepted += 1;
+        // F7: any failed matching hardware test is sticky unsupported in the
+        // matrix too; a later or earlier pass cannot re-promote the row.
         if (raw.passed === true) {
-          status = 'supported';
-          recoveryMs = isFiniteNumber(raw.recoveryMs) ? raw.recoveryMs : null;
-          dataLoss = raw.dataLoss ?? null;
-        } else if (status !== 'supported') {
+          if (status !== 'unsupported') {
+            status = 'supported';
+            recoveryMs = isFiniteNumber(raw.recoveryMs) ? raw.recoveryMs : null;
+            dataLoss = raw.dataLoss ?? null;
+          }
+        } else {
           status = 'unsupported';
+          recoveryMs = null;
+          dataLoss = null;
         }
       }
       rows.push({

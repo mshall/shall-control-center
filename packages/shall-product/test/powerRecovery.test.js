@@ -415,28 +415,50 @@ test('READINESS: unknown model stays untested; explicit unsupported facts surfac
 });
 
 test('RELAY: only a trusted independent always-on relay without public ports is usable for wake', () => {
-  const good = evaluateRelay(factsFor().relay);
+  const good = evaluateRelay(factsFor().relay, { now: T0 });
   assert.equal(good.status, 'supported');
   assert.equal(good.usableForWake, true);
   assert.equal(good.reasons.length, 0);
+  assert.equal(good.heartbeatFresh, true);
 
-  assert.equal(evaluateRelay(undefined).status, 'untested');
-  assert.equal(evaluateRelay(undefined).usableForWake, false);
+  assert.equal(evaluateRelay(undefined, { now: T0 }).status, 'untested');
+  assert.equal(evaluateRelay(undefined, { now: T0 }).usableForWake, false);
 
-  const publicPorts = evaluateRelay({ ...factsFor().relay, publicPortsExposed: true });
+  // F5: freshness needs an injected clock AND a present heartbeat; neither is assumed.
+  const noClock = evaluateRelay(factsFor().relay);
+  assert.equal(noClock.status, 'untested');
+  assert.equal(noClock.usableForWake, false);
+  assert.equal(hasReason(noClock, 'relay_clock_missing'), true);
+  assert.equal(hasReason(noClock, 'relay_heartbeat_stale'), false);
+
+  const noHeartbeat = evaluateRelay({ ...factsFor().relay, lastHeartbeatAt: undefined }, { now: T0 });
+  assert.equal(noHeartbeat.status, 'untested');
+  assert.equal(noHeartbeat.usableForWake, false);
+  assert.equal(hasReason(noHeartbeat, 'relay_heartbeat_missing'), true);
+  assert.equal(noHeartbeat.heartbeatFresh, false);
+
+  const publicPorts = evaluateRelay({ ...factsFor().relay, publicPortsExposed: true }, { now: T0 });
   assert.equal(publicPorts.status, 'unsupported');
   assert.equal(hasReason(publicPorts, 'public_ports_forbidden'), true);
   assert.equal(publicPorts.usableForWake, false);
 
-  const down = evaluateRelay({ ...factsFor().relay, available: false });
+  // Every public-port alias and every trust flag goes through the same verdict.
+  for (const override of [{ publicPort: true }, { portForwarding: true }, { publicPorts: ['443'] }]) {
+    const alias = evaluateRelay({ ...factsFor().relay, ...override }, { now: T0 });
+    assert.equal(alias.status, 'unsupported');
+    assert.equal(hasReason(alias, 'public_ports_forbidden'), true);
+    assert.equal(alias.usableForWake, false);
+  }
+
+  const down = evaluateRelay({ ...factsFor().relay, available: false }, { now: T0 });
   assert.equal(down.status, 'unsupported');
   assert.equal(hasReason(down, 'relay_unavailable'), true);
 
-  const untrusted = evaluateRelay({ ...factsFor().relay, trusted: false });
+  const untrusted = evaluateRelay({ ...factsFor().relay, trusted: false }, { now: T0 });
   assert.equal(untrusted.status, 'unsupported');
   assert.equal(hasReason(untrusted, 'relay_untrusted'), true);
 
-  const notIndependent = evaluateRelay({ ...factsFor().relay, independent: false });
+  const notIndependent = evaluateRelay({ ...factsFor().relay, independent: false }, { now: T0 });
   assert.equal(notIndependent.status, 'unsupported');
   assert.equal(hasReason(notIndependent, 'relay_not_independent'), true);
 
