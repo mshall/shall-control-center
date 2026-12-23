@@ -394,7 +394,7 @@ test('SW-527 missing — the 37-by-surface table reproduces the prior w487 set; 
 // 3. New-UI controls: dedicated helpIds + ? triggers + real anchors
 // ---------------------------------------------------------------------------
 
-test('SW-527 new UI — all five controls are self-hooked to dedicated ui.v7.* helpIds with sibling ? triggers anchored to the v1.4.0 articles; no duplicate element ids', () => {
+test('SW-527 new UI — all five controls are self-hooked to dedicated ui.v7.* helpIds with sibling ? triggers anchored to the v1.4.1 articles; no duplicate element ids', () => {
   for (const [action, helpId, slug, anchor] of NEW_UI_HELP_IDS) {
     const row = ITEMS.find((item) => item.action === action);
     assert.ok(row, `inventory has the ${action} control`);
@@ -491,7 +491,7 @@ test('SW-527 static hook table — 18 original / 264 expanded specs, 264 unique 
 test('SW-527 help review — reviewed:false, 18 critical articles pending / 0 independent, coverage RED and benchmark unreviewed', () => {
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(HELP_SOURCE.version, '1.4.0');
+  assert.equal(HELP_SOURCE.version, '1.4.1');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
   assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');
@@ -540,7 +540,7 @@ test('SW-527 help review — reviewed:false, 18 critical articles pending / 0 in
   const r = VALIDATION.helpReview;
   assert.equal(r.reviewed, false);
   assert.equal(r.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(r.version, '1.4.0');
+  assert.equal(r.version, '1.4.1');
   assert.equal(r.articles, 26);
   assert.equal(r.criticalSafetyArticles, 18);
   assert.equal(r.criticalVerified, 0);
@@ -731,8 +731,8 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   }
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78');
-  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a');
-  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.0');
+  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad');
+  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.1');
   assert.equal(VALIDATION.pinnedInputs.helpSourceReviewed, false);
   assert.equal(VALIDATION.pinnedInputs.helpSourceSourceStatus, 'baseline-authored-unreviewed');
 
@@ -782,6 +782,33 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW534.pass, 102);
   assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW534.fail, 0);
   assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW534.skipped, 11);
+
+  // SW-538 refreshed only the help source pin after the SW-525-F1 wording fix (v1.4.1); w534 stays historical.
+  const w538 = VALIDATION.pinRefreshW538;
+  assert.equal(w538.baseCommit, '5ff0e8eef2f505a790afccfcfed7eb75502b310d');
+  assert.deepEqual(w538.changedPins, ['helpSourceSha256', 'helpSourceVersion']);
+  assert.equal(w538.helpSource.beforeSha256, 'b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a');
+  assert.equal(w538.helpSource.afterSha256, VALIDATION.pinnedInputs.helpSourceSha256);
+  assert.equal(w538.helpSource.beforeVersion, '1.4.0');
+  assert.equal(w538.helpSource.version, '1.4.1');
+  assert.equal(w538.helpSource.beforeBytes, 454661);
+  assert.equal(w538.helpSource.bytes, 455747);
+  assert.deepEqual(w538.unchangedInputs, ['v3ClientSha256', 'h08InventorySha256', 'w487AuditEvidenceSha256', 'h08RefreshDocSha256', 'h08InventoryDocSha256', 'w487AuditDocSha256']);
+  assert.equal(w538.countsUnchanged, true);
+  assert.equal(w538.hookTableUnchanged, true);
+  assert.deepEqual(w538.unchangedCounts, { totalControls: 935, withHelpHook: 898, missingHelpHooks: 37, helpHookCoveragePercent: 96.04, questionMarkTriggerCount: 102 });
+  assert.equal(w538.reviewUnchanged.reviewed, false);
+  assert.equal(w538.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w538.finding.status, 'FIXED_BY_W538');
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW538, 'w538-help-wording');
+  assert.equal(VALIDATION.verdict.sw525F1Status, 'FIXED_BY_W538');
+  assert.equal(VALIDATION.tests.validationReRunAfterW538.pass, 9);
+  assert.equal(VALIDATION.tests.validationReRunAfterW538.fail, 0);
+  assert.equal(VALIDATION.tests.validationReRunAfterW538.skipped, 1);
+  assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW538.tests, 113);
+  assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW538.pass, 102);
+  assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW538.fail, 0);
+  assert.equal(VALIDATION.tests.focusedHelpSuiteAfterW538.skipped, 11);
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;

@@ -711,7 +711,7 @@
     {
       "id": "SW-525-F1",
       "severity": "Low",
-      "state": "OPEN",
+      "state": "FIXED_BY_W538",
       "type": "documentation-wording-drift",
       "title": "Context Quality Help still says the requirements KPI \"stays at zero\" while the shipped KPI renders \"not observed\"",
       "detail": "EN Help (docs/help/shall-help.v1.json:4611) says \"The KPI line labelled current prompt requirements observed stays at zero because none are observed\"; AR (line 4655) says the same via \"current prompt requirements observed بيفضل صفر\". The synthetic examples (lines 4679, 4685) also say the report \"shows 0 current prompt requirements observed\". The shipped v3-client.js:14772 (after SW-499 commit 1cec2c5e) renders the label \"Current requirements observed\", the value \"<strong>not observed</strong>\", and the reported count only in the sub-line (\"reported ${...}\"). So the Help wording is stale relative to the current UI.",
@@ -721,7 +721,13 @@
         "apps/local-runtime/src/v3-client.js",
         "git commit 1cec2c5e (SW-499)"
       ],
-      "remediedByThisValidation": false
+      "remediedByThisValidation": false,
+      "previousState": "OPEN",
+      "fixedBy": "w538-help-wording",
+      "fixTask": "SW-538 / H01-H08 / SW-525-F1",
+      "fixedAt": "2026-12-23",
+      "resolutionRef": "docs/implementation/workstreams/v7-help-context-kpi-wording.md",
+      "resolution": "w538 refreshed the EN+AR Context Quality current-requirements section and both synthetic examples in help source v1.4.1 to the shipped KPI: label Current requirements observed, value not observed, reported count (reported 0) only in the sub-line. Counts and review state unchanged."
     },
     {
       "id": "SW-525-F2",
@@ -752,5 +758,66 @@
     "Lead: route SW-525-F1 (Low Context Quality KPI wording drift) to the content owner for an EN+AR Help follow-up (body + synthetic examples); it was intentionally not edited here.",
     "Lead: coordinate the pre-existing v3-client pin drift (SW-525-F2) with parallel w522 help validation pins before expecting the focused help suite to exit 0.",
     "Lead: review and integrate the new SW-525 test/doc/evidence files if accepted; no further SW-525 scope remains."
-  ]
+  ],
+  "pinRefreshW538": {
+    "by": "w538-help-wording",
+    "task": "SW-538 / H01-H08 / SW-525-F1",
+    "branch": "swarm/v7-help-context-kpi-wording",
+    "worktree": ".worktrees/worker-538-help-wording",
+    "baseCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+    "asOf": "2026-12-23",
+    "supersedes": "no historical w525 field is rewritten: the subject block stays the w525 snapshot (v1.4.0 b86a0bc1...); this addendum records the current w538 pins and flips only the SW-525-F1 finding status to FIXED_BY_W538",
+    "reason": "SW-525-F1 fixed by w538 in help source v1.4.1; counts unchanged (26 articles / 18 critical / 127+127 sections / 52 examples), reviewed:false and coverage RED unchanged.",
+    "helpSource": {
+      "path": "docs/help/shall-help.v1.json",
+      "beforeVersion": "1.4.0",
+      "version": "1.4.1",
+      "beforeSha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
+      "afterSha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad",
+      "beforeBytes": 454661,
+      "bytes": 455747,
+      "beforeSemanticSourceHash": "e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370",
+      "semanticSourceHash": "607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf"
+    },
+    "bundle": {
+      "beforeBytes": 1720015,
+      "bytes": 1723106,
+      "beforeSha256": "bfaf9076ca7b290b81cb444a1f17c11ae2903c9d0e885900c1dec2aa3e230dde",
+      "sha256": "22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188",
+      "beforeExportDigest": "7a018fc4a2016fcd33990d2d60bd786834841800109ad751d1ce446f41e4bc7e",
+      "exportDigest": "8f42cc113829526d8d313f04512715da65bbcc766745e2f8c7abd08a9b79401f"
+    },
+    "static": {
+      "beforeManifestSha256": "d27bdff6ccf13961d00b86ce43503a76cf9d6ee9a330ed114dd3d2a71cf78faa",
+      "manifestSha256": "3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d",
+      "en": {
+        "beforeBytes": 355577,
+        "bytes": 356095,
+        "beforeSha256": "3fd74e9cec1f06ca9456a88f7fb9a0274d0103f2c2c32e52ff45775dd146a2a6",
+        "sha256": "a880778e61179bcf841efd84ac3804ada559ffa8eee202a2221f22b10189ad95"
+      },
+      "ar": {
+        "beforeBytes": 441046,
+        "bytes": 441696,
+        "beforeSha256": "455fee31d1b17496a9268845e3ef9df73549dbf3f097876a4b281ad83191c4fd",
+        "sha256": "2194702128dbc92f12e81ca8aa40598ce48f09636d535ad141e36c6c5ee0b040"
+      }
+    },
+    "packageMetadata": {
+      "beforeSha256": "bb006ca270b4ea550b9e6f47e43961c3e86c3f372f841e84acb526a62614bd21",
+      "sha256": "541876a32105fb9f6a9794c0cb5bb3081e10b6e9abd32e4df28460f714e139b5",
+      "bytes": 5386
+    },
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafety": 18,
+      "articlesWithVerifiedAt": 0,
+      "criticalWithIndependentReview": 0,
+      "benchmarkReviewed": false,
+      "coverageOk": false,
+      "releaseReady": false
+    },
+    "note": "The w525 validation subject block and findings detail stay as recorded at base cea42fb1; only the finding status flips to FIXED_BY_W538 with a pointer to the w538 handoff. w525 evidence sha changed by this pin refresh.",
+    "w516EvidenceSha256After": "ec7599794b4b37b9b8e60f9e906f996aab9581fe41574586c03147f31d46b102"
+  }
 }

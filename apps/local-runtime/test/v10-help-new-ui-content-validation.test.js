@@ -9,12 +9,13 @@
 // committed H08 inventory.
 //
 // Finding recorded by this validation (non-blocking, documentation wording):
-//   SW-525-F1 (Low) — the Context Quality Help section says the KPI labelled
-//   "current prompt requirements observed" "stays at zero". The shipped UI
-//   (after SW-499) now labels it "Current requirements observed" and renders
-//   the value as "not observed" (with the reported 0 in the sub-line). The
-//   substantive truth point — currentRequirements is not observed — is
-//   documented correctly in both locales.
+//   SW-525-F1 (Low) — the Context Quality Help section said the KPI labelled
+//   "current prompt requirements observed" "stays at zero" while the shipped
+//   UI (after SW-499) labels it "Current requirements observed" and renders
+//   the value as "not observed" (with the reported 0 in the sub-line).
+//   FIXED BY W538 (help source v1.4.1): the EN+AR section and both synthetic
+//   examples now use the shipped label/value and place the reported count
+//   only in the sub-line.
 //
 // Run:
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-help-new-ui-content-validation.test.js
@@ -124,9 +125,9 @@ function sectionCount(locale) {
 // 1. Source identity and aggregate content counts
 // ---------------------------------------------------------------------------
 
-test('SW-525 source — v1.4.0 source is 26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples with no external URLs', () => {
+test('SW-525 source — v1.4.1 source is 26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples with no external URLs', () => {
   assert.equal(HELP_SOURCE.schema, 'shall.help.source.v1');
-  assert.equal(HELP_SOURCE.version, '1.4.0');
+  assert.equal(HELP_SOURCE.version, '1.4.1');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(HELP_SOURCE.reviewed, false);
@@ -136,11 +137,11 @@ test('SW-525 source — v1.4.0 source is 26 articles / 18 critical / 127 EN + 12
   assert.equal(HELP_SOURCE.fallbackLocale, 'en');
 
   // Exact w516 source identity, recomputed independent of its evidence file.
-  assert.equal(Buffer.byteLength(HELP_RAW), 454661);
-  assert.equal(HELP_SHA256, 'b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a');
+  assert.equal(Buffer.byteLength(HELP_RAW), 455747);
+  assert.equal(HELP_SHA256, 'fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad');
   assert.equal(
     helpSourceHash(HELP_SOURCE),
-    'e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370',
+    '607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf',
   );
 
   assert.equal(HELP_SOURCE.articles.length, 26);
@@ -634,14 +635,14 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     );
     const built = JSON.parse(build.stdout);
     assert.equal(built.ok, true);
-    assert.equal(built.source.version, '1.4.0');
+    assert.equal(built.source.version, '1.4.1');
     assert.equal(built.source.sha256, HELP_SHA256);
     assert.equal(built.source.sourceHash, helpSourceHash(HELP_SOURCE));
     assert.equal(built.bundle.schema, 'shall.help.bundle.v1');
     assert.equal(built.bundle.version, '1.0.0');
-    assert.equal(built.bundle.bytes, 1720015);
-    assert.equal(built.bundle.sha256, 'bfaf9076ca7b290b81cb444a1f17c11ae2903c9d0e885900c1dec2aa3e230dde');
-    assert.equal(built.bundle.exportDigest, '7a018fc4a2016fcd33990d2d60bd786834841800109ad751d1ce446f41e4bc7e');
+    assert.equal(built.bundle.bytes, 1723106);
+    assert.equal(built.bundle.sha256, '22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188');
+    assert.equal(built.bundle.exportDigest, '8f42cc113829526d8d313f04512715da65bbcc766745e2f8c7abd08a9b79401f');
 
     assert.equal(built.validation.ok, true);
     assert.equal(built.validation.failures, 0);
@@ -685,7 +686,7 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
       staticFiles: 3,
     });
     assert.equal(built.static.locales.length, 2);
-    assert.equal(built.static.manifestSha256, 'd27bdff6ccf13961d00b86ce43503a76cf9d6ee9a330ed114dd3d2a71cf78faa');
+    assert.equal(built.static.manifestSha256, '3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d');
     assert.deepEqual(
       built.static.pages.map((page) => page.path).sort(),
       ['help/static/ar/index.html', 'help/static/en/index.html'],
@@ -707,28 +708,28 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     // Emitted artifacts must be byte-for-byte the w516-temp-build artifacts.
     const expectedArtifacts = {
       'help/help-bundle.json': {
-        bytes: 1720015,
-        sha256: 'bfaf9076ca7b290b81cb444a1f17c11ae2903c9d0e885900c1dec2aa3e230dde',
+        bytes: 1723106,
+        sha256: '22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188',
       },
       'help/help-package.json': {
         bytes: 5386,
-        sha256: 'bb006ca270b4ea550b9e6f47e43961c3e86c3f372f841e84acb526a62614bd21',
+        sha256: '541876a32105fb9f6a9794c0cb5bb3081e10b6e9abd32e4df28460f714e139b5',
       },
       'help/static/manifest.json': {
         bytes: null,
-        sha256: 'd27bdff6ccf13961d00b86ce43503a76cf9d6ee9a330ed114dd3d2a71cf78faa',
+        sha256: '3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d',
       },
       'help/static/en/index.html': {
-        bytes: 355577,
-        sha256: '3fd74e9cec1f06ca9456a88f7fb9a0274d0103f2c2c32e52ff45775dd146a2a6',
+        bytes: 356095,
+        sha256: 'a880778e61179bcf841efd84ac3804ada559ffa8eee202a2221f22b10189ad95',
       },
       'help/static/ar/index.html': {
-        bytes: 441046,
-        sha256: '455fee31d1b17496a9268845e3ef9df73549dbf3f097876a4b281ad83191c4fd',
+        bytes: 441696,
+        sha256: '2194702128dbc92f12e81ca8aa40598ce48f09636d535ad141e36c6c5ee0b040',
       },
       'docs/help/shall-help.v1.json': {
-        bytes: 454661,
-        sha256: 'b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a',
+        bytes: 455747,
+        sha256: 'fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad',
       },
     };
     for (const [relativePath, expected] of Object.entries(expectedArtifacts)) {
@@ -809,19 +810,15 @@ test('SW-525 H08 — the committed H08 inventory matches the refreshed w527 snap
   assert.equal(W516_EVIDENCE.scope.inventoryControlsUnchanged, true);
 });
 
-// 9. Finding SW-525-F1 — low-severity Context Quality KPI wording drift
+// 9. SW-525-F1 — Context Quality KPI wording now matches the shipped UI (fixed by w538, v1.4.1)
 // ---------------------------------------------------------------------------
 
-test('SW-525 finding F1 (Low) — Context Quality Help still says the KPI "stays at zero" while the shipped KPI renders "not observed"', () => {
+test('SW-525-F1 (fixed by w538) — Context Quality Help EN+AR matches the shipped KPI: label "Current requirements observed", value "not observed", reported count only in the sub-line', () => {
   const article = articleById('context-quality');
   const en = articleText(article, 'en');
   const ar = articleText(article, 'ar');
-
-  // Help's wording (documentation) — the stale value/label.
-  assert.ok(en.includes('current prompt requirements observed'));
-  assert.ok(en.includes('stays at zero'));
-  assert.ok(ar.includes('current prompt requirements observed'));
-  assert.ok(ar.includes('بيفضل صفر'));
+  const sectionEn = article.locales.en.body.find((section) => section.id === 'current-requirements').text;
+  const sectionAr = article.locales.ar.body.find((section) => section.id === 'current-requirements').text;
 
   // The shipped client (after SW-499) renders the post-fix KPI.
   assert.ok(CLIENT.includes('data-v7cq-kpi="requirements"'));
@@ -829,8 +826,35 @@ test('SW-525 finding F1 (Low) — Context Quality Help still says the KPI "stays
   assert.ok(CLIENT.includes('<strong>not observed</strong>'));
   assert.equal(CLIENT.includes('Current prompt requirements observed'), false);
 
-  // The substantive truth point is still present in both locales: the
-  // mismatch is limited to the old zero/KPI wording, not the rule.
+  // Help now uses the shipped label/value in both locales, with the reported
+  // count (reported 0) only as the sub-line.
+  assert.ok(sectionEn.includes('Current requirements observed'));
+  assert.ok(sectionEn.includes('value is not observed'));
+  assert.ok(sectionEn.includes('reported 0'));
+  assert.ok(sectionEn.includes('only in the sub-line'));
+  assert.ok(sectionAr.includes('Current requirements observed'));
+  assert.ok(sectionAr.includes('not observed'));
+  assert.ok(sectionAr.includes('reported 0'));
+  assert.ok(sectionAr.includes('السطر الفرعي'));
+
+  // The stale KPI wording is gone in both locales (article text and examples).
+  for (const text of [en, ar]) {
+    assert.equal(text.includes('current prompt requirements observed'), false);
+    assert.equal(text.includes('stays at zero'), false);
+    assert.equal(text.includes('بيفضل صفر'), false);
+    assert.equal(/shows 0|بيورّي 0/.test(text), false);
+  }
+
+  const exEn = article.examples.find((example) => example.locale === 'en').text;
+  const exAr = article.examples.find((example) => example.locale === 'ar').text;
+  assert.ok(exEn.includes('Current requirements observed'));
+  assert.ok(exEn.includes('value not observed'));
+  assert.ok(exEn.includes('reported 0 appears only in the sub-line'));
+  assert.ok(exAr.includes('Current requirements observed'));
+  assert.ok(exAr.includes('not observed'));
+  assert.ok(exAr.includes('reported 0'));
+
+  // The substantive truth point is still present in both locales.
   assert.ok(en.includes('currentRequirements is not observed'));
   assert.ok(ar.includes('currentRequirements'));
   assert.ok(ar.includes('مش متشاف'));
