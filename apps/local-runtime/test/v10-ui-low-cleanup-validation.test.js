@@ -437,15 +437,17 @@ function readSourceAt(commit) {
 // 3. Static anchors and payload matrix.
 // ---------------------------------------------------------------------------
 
-test('W503 static contract anchors — SW-499 packaging/check-identity rules and the exact CQ "not observed" KPI wording are present; no new request surface', () => {
+test('W503 static contract anchors — SW-499 packaging/check-identity rules and the CQ observed-requirements KPI wording are present; no new request surface', () => {
   const anchors = [
     "const V7_RELEASE_PACKAGING_CONTRADICTION = 'help_packaging_unverified';",
     'if (!Array.isArray(raw.report.checks) || raw.report.checks.length === 0 || !Array.isArray(raw.report.remedies)) return bad();',
     'if (checkIds.has(check.id)) return bad();',
     'checkIds.add(check.id);',
     '&& !raw.contradictions.some((entry) => v7IsRecord(entry) && entry.code === V7_RELEASE_PACKAGING_CONTRADICTION)) return bad();',
-    '<span class="muted small">Current requirements observed</span><strong>not observed</strong>',
-    '<span class="muted small">Route does not observe currentRequirements (reported ${esc(v7FmtInt(currentRequirements))}) · ignored ${esc(v7FmtInt(ignoredRequirements))} · provenance.requirements.total ${requirementTotal === null ? \'not reported\' : esc(v7FmtInt(requirementTotal))}</span>',
+    'data-v7cq-kpi-observed="${requirementObserved ? \'true\' : \'false\'}"',
+    '<span class="muted small">Current requirements observed</span><strong>${requirementObserved ?',
+    'From persisted <code>${esc(requirementSource)}</code> (owner-initiated prompt runs only)',
+    'No coverage is inferred beyond these persisted facts.',
   ];
   for (const anchor of anchors) assert.ok(CLIENT_SOURCE.includes(anchor), `SW-499 anchor present: ${anchor}`);
   assert.equal(CLIENT_SOURCE.includes('Current prompt requirements observed'), false,
@@ -466,14 +468,14 @@ test('W503 static contract anchors — SW-499 packaging/check-identity rules and
   assert.equal(/(?<![A-Za-z])(?:post|patch|put|del)\(V7_CONTROLS\.(releaseProvenancePath|cqPath)/.test(CLIENT_SOURCE), false,
     'no write call for either on-demand read');
 
-  // The CQ reader still supplies no observations: empty input objects are the
-  // reason report.currentRequirements and provenance.requirements.total are 0.
-  assert.ok(CQ_WIRING_SOURCE.includes('buildContextQualityBundle(loaded.document, {}, options)'),
-    'in-memory CQ reader passes an empty inputs object');
-  assert.ok(CQ_WIRING_SOURCE.includes('assessContextQualityFromSqlite(databasePath, {}, options)'),
-    'SQLite CQ reader passes an empty inputs object');
+  // SW-566-F1 fixed by SW-569: the wired reader now passes the persisted
+  // requirement observation into the adapter (observed, source-labelled).
+  assert.ok(CQ_WIRING_SOURCE.includes('loadContextQualityRequirements(db)'),
+    'the CQ reader observes persisted prompt requirements');
+  assert.ok(CQ_WIRING_SOURCE.includes('contextQualityRequirementInputs(requirementObservation)'),
+    'the reader passes the observed requirement inputs to the adapter');
   assert.ok(CQ_ADAPTER_SOURCE.includes("const rawRequirements = safeInputs.currentRequirements === undefined ? [] : safeInputs.currentRequirements;"),
-    'the adapter defaults currentRequirements to [] when the reader passes no observations');
+    'the adapter retains [] for callers that pass no observation');
 
   // Tokens-only styling contract did not gain a hard-coded colour or asset.
   assert.ok(STYLE_SOURCE.length > 0, 'style source is present');
@@ -800,12 +802,15 @@ function kpiSlice(html, name) {
   return html.slice(start, end + 6);
 }
 
-test('W503 Context Quality — real route handler over a real ContextManager state reports currentRequirements [] and provenance total 0; KPI says exactly "not observed" with no bold 0 and honest reported-0 subtext; honesty paragraph preserved', async () => {
+test('W503 Context Quality — real route handler over a real ContextManager state with an observed-zero requirement input reports currentRequirements [] / provenance total 0 / observed true; KPI says "0 observed" with no bare bold 0 and names the source', async () => {
   const state = persistedContextDocument();
-  const expectedBundle = buildContextQualityBundle(state, {}, { now: CQ_NOW });
+  const observedInputs = { currentRequirements: [], requirementSource: 'prompt_requirements' };
+  const expectedBundle = buildContextQualityBundle(state, observedInputs, { now: CQ_NOW });
   assert.deepEqual(expectedBundle.report.currentRequirements, []);
   assert.deepEqual(expectedBundle.report.ignoredRequirements, []);
   assert.equal(expectedBundle.provenance.requirements.total, 0);
+  assert.equal(expectedBundle.provenance.requirements.observed, true);
+  assert.equal(expectedBundle.provenance.requirements.source, 'prompt_requirements');
   assert.equal(expectedBundle.provenance.state.digestVerified, true);
 
   let reads = 0;
@@ -813,7 +818,7 @@ test('W503 Context Quality — real route handler over a real ContextManager sta
     readQuality(...args) {
       assert.equal(args.length, 0, 'readQuality receives no request-derived arguments');
       reads += 1;
-      return buildContextQualityBundle(state, {}, { now: CQ_NOW });
+      return buildContextQualityBundle(state, observedInputs, { now: CQ_NOW });
     },
     isOwner(authContext) { return authContext?.principal?.accountId === 'acct-w503-validation'; },
   });
@@ -824,9 +829,11 @@ test('W503 Context Quality — real route handler over a real ContextManager sta
   assert.equal(payload.schema, 'shall.contextQualityRoute.response.v1');
   assert.equal(payload.readOnly, true);
   assert.equal(payload.autoApply, false);
-  assert.deepEqual(payload.report.currentRequirements, [], 'the wired reader supplies no current requirements even with a real persisted state');
+  assert.deepEqual(payload.report.currentRequirements, [], 'the observed requirement table is empty in this fixture');
   assert.deepEqual(payload.report.ignoredRequirements, []);
   assert.equal(payload.provenance.requirements.total, 0);
+  assert.equal(payload.provenance.requirements.observed, true);
+  assert.equal(payload.provenance.requirements.source, 'prompt_requirements');
   assert.equal(payload.provenance.state.digestVerified, true);
   assert.ok(payload.report.summary.entries >= 1, 'real ContextManager entry is assessed');
 
@@ -843,37 +850,39 @@ test('W503 Context Quality — real route handler over a real ContextManager sta
   assert.ok(html.includes('data-v7cq-view="1"'));
   const requirementsKpi = kpiSlice(html, 'requirements');
   assert.ok(requirementsKpi.includes('<span class="muted small">Current requirements observed</span>'), 'exact KPI label');
-  assert.ok(requirementsKpi.includes('<strong>not observed</strong>'), 'prominent value is exactly "not observed"');
-  assert.ok(requirementsKpi.includes('Route does not observe currentRequirements (reported 0) · ignored 0 · provenance.requirements.total 0'),
-    'the honest reported-0 subtext, ignored count and provenance total remain visible');
+  assert.ok(requirementsKpi.includes('<strong>0 observed</strong>'), 'an observed zero is rendered as an observed count');
+  assert.equal(requirementsKpi.includes('<strong>not observed</strong>'), false, 'a real observation is not labelled not observed');
+  assert.ok(requirementsKpi.includes('From persisted <code>prompt_requirements</code> (owner-initiated prompt runs only) · ignored 0 · provenance.requirements.total 0'),
+    'the source, ignored count and provenance total remain visible');
   assert.equal(requirementsKpi.includes('Current prompt requirements observed'), false, 'the old ambiguous label is absent');
   assert.equal(/<strong>\s*0\s*<\/strong>/.test(requirementsKpi), false, 'no bold numeric 0 remains in the requirements KPI');
 
   const honestyMatch = html.match(/data-v7cq-honesty="1">([\s\S]*?)<\/p>/);
   assert.ok(honestyMatch, 'honesty paragraph exists');
   const honesty = honestyMatch[1];
-  assert.ok(honesty.includes('currentRequirements is not observed'), 'honesty paragraph still says currentRequirements is not observed');
-  assert.ok(honesty.includes('(reported 0; provenance.requirements.total 0)'), 'honesty paragraph still reports 0 honestly');
-  assert.ok(honesty.includes('Requirement-override contradictions are therefore not assessed'), 'the contradiction limitation is preserved');
+  assert.ok(honesty.includes('Current requirements are read from persisted prompt_requirements rows for owner-initiated prompt runs'), 'honesty paragraph names the observed persisted source');
+  assert.ok(honesty.includes('Each requirement keeps its persisted project scope'), 'scope limitation is preserved');
+  assert.ok(honesty.includes('No coverage is inferred beyond these persisted facts.'), 'coverage limitation is preserved');
   assert.ok(honesty.includes('Read-only · persisted-state only.'), 'persisted-state-only label is preserved');
 
-  // Wording is not tied to the numeric zero: a hypothetical non-empty reported
-  // array still shows "not observed" and only mentions the raw count in text.
+  // The KPI reflects the actual observed count, never a hard-coded wording.
   const hypothetical = clone(payload);
   hypothetical.report.currentRequirements = [{ id: 'synthetic-1' }, { id: 'synthetic-2' }];
+  hypothetical.provenance.requirements.total = 2;
   assert.equal(h.api.v7CqCheckedPayload(hypothetical).error, undefined, 'synthetic count variant is shape-valid');
   const hypotheticalKpi = kpiSlice(h.api.v7CqViewHtml(hypothetical), 'requirements');
-  assert.ok(hypotheticalKpi.includes('<strong>not observed</strong>'));
-  assert.ok(hypotheticalKpi.includes('Route does not observe currentRequirements (reported 2)'));
+  assert.ok(hypotheticalKpi.includes('<strong>2 observed</strong>'));
   assert.equal(/<strong>\s*2\s*<\/strong>/.test(hypotheticalKpi), false);
   assert.equal(hypotheticalKpi.includes('Current prompt requirements observed'), false);
 });
 
-test('W503 static CQ honesty — the source wording is literal and the reader still passes no observation inputs', () => {
-  assert.ok(CLIENT_SOURCE.includes('<span class="muted small">Current requirements observed</span><strong>not observed</strong>'));
+test('W503 static CQ honesty — the observed-requirements wording is literal and the reader passes the persisted requirement observation', () => {
+  assert.ok(CLIENT_SOURCE.includes('<span class="muted small">Current requirements observed</span><strong>${requirementObserved ?'));
+  assert.ok(CLIENT_SOURCE.includes('Current requirements are read from persisted'));
   assert.ok(CQ_ADAPTER_SOURCE.includes("const rawRequirements = safeInputs.currentRequirements === undefined ? [] : safeInputs.currentRequirements;"));
-  assert.ok(CQ_WIRING_SOURCE.includes('buildContextQualityBundle(loaded.document, {}, options)'));
-  assert.ok(CQ_WIRING_SOURCE.includes('assessContextQualityFromSqlite(databasePath, {}, options)'));
-  assert.equal(CQ_WIRING_SOURCE.includes('currentRequirements:'), false, 'the wired reader never supplies currentRequirements');
+  assert.ok(CQ_WIRING_SOURCE.includes('loadContextQualityRequirements(db)'));
+  assert.ok(CQ_WIRING_SOURCE.includes('contextQualityRequirementInputs(requirementObservation)'));
+  assert.equal(CQ_WIRING_SOURCE.includes('buildContextQualityBundle(loaded.document, {}, options)'), false,
+    'the wired reader no longer passes an empty observation object');
   assert.ok(BASE_COMMIT.length === 40 && SW499_FIX_COMMIT.length === 40, 'fixed commit identifiers are full SHAs');
 });

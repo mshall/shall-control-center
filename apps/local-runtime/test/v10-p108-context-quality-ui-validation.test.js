@@ -112,8 +112,10 @@ test('STATIC AUDIT — Context Quality UI has one zero-input GET call site, a st
   assert.equal(/https?:\/\//.test(viewBlock), false, 'no external URL in the report view');
 
   // Honesty copy lives in the report view itself, not only in a doc.
-  assert.ok(viewBlock.includes('currentRequirements is not observed'), 'honest currentRequirements caveat in view');
-  assert.ok(viewBlock.includes('Requirement-override contradictions are therefore not assessed'), 'requirement override contradictions explicitly not assessed');
+  assert.ok(viewBlock.includes('Current requirements are read from persisted'), 'observed requirement source path is named in view');
+  assert.ok(viewBlock.includes('No coverage is inferred beyond these persisted facts'), 'coverage honesty for observed requirements in view');
+  assert.ok(viewBlock.includes('currentRequirements is not observed'), 'no-observation fallback caveat remains in view');
+  assert.ok(viewBlock.includes('Requirement-override contradictions are therefore not assessed'), 'fallback explicitly says overrides are not assessed without an observation');
   assert.ok(viewBlock.includes('persisted-state only'), 'persisted-state-only label in view');
   assert.ok(viewBlock.includes('not a provider token count'), 'token approximation honesty in view');
   assert.ok(viewBlock.includes('never sends them'), 'route hints labelled text-only');
@@ -491,6 +493,8 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
     });
     assert.equal(requirementRes.status, 201, `requirement add failed: ${requirementRes.status} ${requirementRes.text.slice(0, 300)}`);
     assert.equal(requirementRes.body.requirements.length, 1);
+    const requirementId = requirementRes.body.requirements[0].id;
+    assert.equal(typeof requirementId, 'string');
     const requirementRows = runtime.db.prepare('SELECT COUNT(*) AS n FROM prompt_requirements WHERE prompt_id = ?').get(promptId).n;
     assert.equal(requirementRows, 1, 'the real prompt requirement row is persisted');
     const current = promptCurrentRequirements(runtime.db, {
@@ -500,7 +504,7 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
     assert.equal(current[0].topic, 'R1');
     assert.equal(current[0].text, LIVE_REQUIREMENT_SENTINEL);
     evidence.checks.seed = {
-      projectId, promptId, entryIds: LIVE_ENTRY_IDS,
+      projectId, promptId, requirementId, entryIds: LIVE_ENTRY_IDS,
       promptRequirementRows: requirementRows,
       promptRequirementObservedByServerReader: current.length,
       requirementTopic: current[0].topic,
@@ -523,9 +527,15 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
     assert.equal(realPayload.report.schema, 'shall.contextQuality.report.v1');
     assert.equal(realPayload.report.readOnly, true);
     assert.equal(realPayload.report.autoApply, false);
-    assert.deepEqual(realPayload.report.currentRequirements, [], 'the wired reader supplies NO current requirements');
+    assert.equal(realPayload.report.currentRequirements.length, 1, 'the wired reader observes the real persisted requirement');
+    assert.equal(realPayload.report.currentRequirements[0].id, requirementId);
+    assert.deepEqual(realPayload.report.currentRequirements[0].scope, { projectId });
+    assert.equal(realPayload.report.currentRequirements[0].source.ref, `prompt_requirement:${requirementId}`);
+    assert.equal('text' in realPayload.report.currentRequirements[0], false, 'requirement wording never returned');
     assert.deepEqual(realPayload.report.ignoredRequirements, []);
-    assert.equal(realPayload.provenance.requirements.total, 0);
+    assert.equal(realPayload.provenance.requirements.total, 1);
+    assert.equal(realPayload.provenance.requirements.observed, true);
+    assert.equal(realPayload.provenance.requirements.source, 'prompt_requirements');
     assert.equal(realPayload.provenance.state.digestVerified, true);
     assert.equal(realPayload.report.summary.entries, 3, 'all three real entries are assessed');
     assert.equal(realPayload.report.summary.assessedEntries, 3);
@@ -538,8 +548,10 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
     evidence.checks.seed.correctionReasons = realPayload.report.corrections.map((correction) => `${correction.action}:${correction.reason}:${correction.entryId}`);
     assert.equal(realPayload.correctionRoutes.length, realPayload.report.corrections.length);
     assert.equal(realPayload.limitations.length, 7);
-    assert.equal(realPayload.report.contradictions.some((item) => item.kind === 'current_requirement_overrides_memory'), false,
-      'the persisted-state-only route cannot assess requirement-override contradictions');
+    assert.equal(realPayload.report.contradictions.some((item) => item.kind === 'current_requirement_overrides_memory'), true,
+      'the observed project-scoped requirement overrides the same-topic/same-project memory');
+    assert.ok(realPayload.report.corrections.some((item) =>
+      item.reason === 'overridden_by_current_requirement' && item.entryId === 'ctx-r1-memory'));
     for (const marker of [LIVE_SENTINEL, LIVE_SENTINEL_TITLE, LIVE_REQUIREMENT_SENTINEL]) {
       assert.equal(realPayloadText.includes(marker), false, `the route payload must not echo ${marker}`);
     }
@@ -556,8 +568,10 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
       digestVerified: realPayload.provenance.state.digestVerified,
       currentRequirements: realPayload.report.currentRequirements.length,
       requirementProvenanceTotal: realPayload.provenance.requirements.total,
+      requirementObserved: realPayload.provenance.requirements.observed,
+      requirementSource: realPayload.provenance.requirements.source,
       realPromptRequirementExists: true,
-      requirementOverrideContradictionAssessed: false,
+      requirementOverrideContradictionAssessed: true,
       correctionsRequiredOwnerAction: realPayload.report.corrections.every((c) => c.requiresOwnerAction === true && c.autoApply === false && c.applied === false),
       routesAutoApplyFalse: realPayload.correctionRoutes.every((h) => h.requiresOwnerAction === true && h.autoApply === false),
     };
@@ -744,6 +758,7 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
         honestyText: root.querySelector('[data-v7cq-honesty="1"]')?.innerText || '',
         kpiRequirements: root.querySelector('[data-v7cq-kpi="requirements"]')?.innerText || '',
         kpiRequirementsValue: textOf(root.querySelector('[data-v7cq-kpi="requirements"] strong')),
+        kpiRequirementsObserved: root.querySelector('[data-v7cq-kpi="requirements"]')?.getAttribute('data-v7cq-kpi-observed') || '',
         kpiEntries: root.querySelector('[data-v7cq-kpi="entries"]')?.innerText || '',
         kpiTokens: root.querySelector('[data-v7cq-kpi="tokens"]')?.innerText || '',
         kpiRetrieval: root.querySelector('[data-v7cq-kpi="retrieval"]')?.innerText || '',
@@ -819,13 +834,16 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
     assert.equal(rendered.hasHonesty, true);
     assert.equal(rendered.hasCaveat, true);
     assert.match(rendered.honestyText, /Read-only · persisted-state only/);
-    assert.match(rendered.honestyText, /currentRequirements is not observed/);
-    assert.match(rendered.honestyText, /Requirement-override contradictions are therefore not assessed/);
+    assert.match(rendered.honestyText, /Current requirements are read from persisted prompt_requirements rows/);
+    assert.match(rendered.honestyText, /Each requirement keeps its persisted project scope/);
+    assert.match(rendered.honestyText, /No coverage is inferred beyond these persisted facts/);
+    assert.doesNotMatch(rendered.honestyText, /currentRequirements is not observed/);
     assert.match(rendered.kpiRequirements, /Current requirements observed/);
-    assert.equal(rendered.kpiRequirementsValue, 'not observed', 'W469-O1: the KPI value is not observed, never a verified zero');
-    assert.match(rendered.kpiRequirements, /Route does not observe currentRequirements \(reported 0\)/);
-    assert.match(rendered.kpiRequirements, /provenance\.requirements\.total 0/);
-    assert.match(rendered.kpiRequirements, /not observed/);
+    assert.equal(rendered.kpiRequirementsObserved, 'true');
+    assert.equal(rendered.kpiRequirementsValue, '1 observed', 'the KPI shows the real observed current requirement count');
+    assert.match(rendered.kpiRequirements, /From persisted prompt_requirements/);
+    assert.match(rendered.kpiRequirements, /provenance\.requirements\.total 1/);
+    assert.doesNotMatch(rendered.kpiRequirements, /not observed/i);
     assert.doesNotMatch(rendered.kpiRequirements, /Current prompt requirements observed/);
     assert.match(rendered.kpiTokens, /not a provider token count/);
     assert.match(rendered.kpiRetrieval, /no retrieval metadata|reader supplies no retrieval metadata/);
@@ -1420,17 +1438,17 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
     };
 
     // --- findings / limits ---------------------------------------------------
-    evidence.verdict = 'PASS_WITH_ONE_OPEN_INFO_OBSERVATION_AND_W469_O1_FIXED_IN_W499 — no functional, auth, read-only or fail-closed defect found';
+    evidence.verdict = 'PASS_WITH_ONE_OPEN_INFO_OBSERVATION — W469-O1 wording fixed in W499 and SW-566-F1 requirement observation fixed in W569; no functional, auth, read-only or fail-closed defect found';
     evidence.findings = [{
       id: 'W469-O1',
       severity: 'Low',
-      status: 'FIXED_IN_W499',
+      status: 'FIXED_IN_W499; REQUIREMENT_OBSERVATION_WIRED_IN_W569',
       kind: 'wording / at-a-glance honesty',
       area: 'apps/local-runtime/src/v3-client.js v7CqViewHtml requirements KPI',
-      title: 'W499 rewrote the requirements KPI to show "Current requirements observed" with the value "not observed" instead of a bold zero',
-      detail: 'With a real prompt requirement persisted (promptCurrentRequirements returns 1 for R1), the route reports currentRequirements: [] and provenance.requirements.total: 0. W499 now makes the prominent value "not observed", labels it "Current requirements observed", keeps the reported count in the subtext ("Route does not observe currentRequirements (reported 0)") and preserves the existing honesty paragraph. The earlier verified-zero reading no longer holds; no functional, auth, read-only or fail-closed behavior changed.',
-      recommendation: 'Resolved in W499; keep the honesty sentence and strengthen this assertion if the copy changes again.',
-      evidence: 'checks.realRoute.currentRequirements=0; checks.realRoute.requirementProvenanceTotal=0; checks.seed.promptRequirementObservedByServerReader=1; checks.ownerUi.kpiRequirements; checks.ownerUi.honesty',
+      title: 'Requirements KPI: W499 stopped a bold zero when nothing was observed; W569 wires the real persisted requirement observation and renders "1 observed"',
+      detail: 'History: with a real prompt requirement persisted, the route originally reported currentRequirements: [] / provenance.requirements.total: 0 and W499 honestly labelled the KPI "not observed". SW-566-F1 is now fixed in W569: the wired reader observes the persisted owner-initiated prompt_requirements row, keeps its persisted project scope, returns only its contentHash (never wording), and the UI KPI shows "1 observed" with provenance.requirements.observed true / source prompt_requirements. The same-project/same-topic memory is now assessed as overridden by the current requirement. No request field selects the requirement.',
+      recommendation: 'Resolved in W569; keep the observation-source and no-coverage-inference honesty copy when this UI changes again.',
+      evidence: 'checks.realRoute.currentRequirements=1; checks.realRoute.requirementProvenanceTotal=1; checks.realRoute.requirementObserved=true; checks.seed.promptRequirementObservedByServerReader=1; checks.ownerUi.kpiRequirements; checks.ownerUi.honesty',
     }, {
       id: 'W469-O2',
       severity: 'Info',
@@ -1447,7 +1465,7 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
       'Text contrast is a measured WCAG 2.x relative-luminance probe over rendered text in light and dark theme with all CQ details open (AA thresholds 4.5 normal / 3.0 large); it is not a complete accessibility audit.',
       'The 503 fail-closed step is a REAL corrupt persisted-state response: the temp in-memory runtime state row digest is tampered, the real route answers 503 state_corrupt, and the untouched bytes are restored before recovery. No emulated 503 is used.',
       'Forged 200 payloads are emulated with Playwright route.fulfill (labelled emulatedResponses) from the real payload with one dishonest field; the real route never emits them.',
-      'The report is persisted-state-only: a real prompt requirement exists and is observed by promptCurrentRequirements, but the wired route supplies no observations and the UI says currentRequirements is not observed.',
+      'The report is persisted-state-only: the real prompt requirement is now observed from persisted owner-initiated project-scoped prompt_requirements (contentHash only, no wording) and requirement-override contradictions are assessed only at matching scope+topic. Retrieval metadata and coverage expectations are still not observed; no coverage is inferred beyond persisted facts.',
       'Temp in-memory SQLite runtime plus temp dataDir and loopback test IdP only; no real owner data, provider, credential or external network was used.',
       'The static audit checks the UI source shape; the live audit asserts runtime behaviour only for the scenario and viewports listed here.',
     ];

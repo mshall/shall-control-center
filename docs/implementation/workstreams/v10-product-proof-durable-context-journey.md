@@ -1,6 +1,7 @@
 # V10 SW-566 / P0 product-proof — durable context journey (independent validation)
 
 > **Status:** BUILT · INDEPENDENT_FIXTURE_TESTED — real `createApp` + temp SQLite (67 migrations) + temp dataDir + loopback synthetic IdP + real HTTP + real headless Chromium UI + restart + rollback + secret scan. **3 OPEN FINDINGS: SW-566-F1 (medium, honest-coverage gap), F2 (low, owner-list scope filter), F3 (low, manual recovery). SYNTHETIC ONLY.**
+> **Follow-up (SW-569, branch `swarm/v10-p108-context-quality-observe-requirements`, base `55001ff5`):** **SW-566-F1 FIXED.** The wired reader now observes the persisted owner-initiated, project-scoped prompt requirement (journey rerun: `currentRequirements=1`; `provenance.requirements.total=1`, `observed:true`, `source:'prompt_requirements'`; contentHash only, no wording; honest `requirement_without_memory` gap; no override contradiction; UI KPI `1 observed`). F2/F3 remain OPEN. See `docs/implementation/workstreams/v10-p108-context-quality-requirements.md`; the body below is the original w566 validation at its base.
 > **Branch:** `swarm/v10-product-proof-durable-context-journey` · **Base:** `d1a4d5c3`
 > **Worktree:** `.worktrees/worker-566-product-journey` · **Task:** `SW-566/P0/product-proof`
 > **Timeline:** tree `tree-5b69afa374319480` · **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · macOS arm64

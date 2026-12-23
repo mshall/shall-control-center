@@ -14512,8 +14512,9 @@ function openSettingsV7ReleaseFromAbout() {
 // route. It is read ON DEMAND (its own button; never part of the pinned
 // four-route load/poll), sends no query string or body and supplies no
 // workspace, owner, path, requirement, coverage or clock input. The server
-// assessed persisted ContextManager state only: current prompt requirements,
-// retrieval metadata and coverage are not observed by this reader.
+// assesses persisted ContextManager state plus the persisted, owner-initiated,
+// project-scoped prompt requirements observed by its server-side reader.
+// Retrieval metadata and coverage expectations are still not observed.
 // Correction routes are rendered as plain text hints; there is no apply,
 // approve, edit, pin, revoke or rebuild control here. Any 401/403/405/5xx or
 // unexpected payload clears the live view (fail closed, no optimistic state).
@@ -14713,6 +14714,8 @@ function v7CqProvenanceHtml(raw) {
   const notes = v7CqArc(p.notes).filter((note) => typeof note === 'string');
   const byId = v7CqArc(entries.byId).filter(v7IsRecord);
   const digestVerified = state.digestVerified === true;
+  const requirementObserved = requirements.observed === true;
+  const requirementSource = typeof requirements.source === 'string' && requirements.source ? requirements.source : 'server requirement observation';
   const byIdHtml = byId.length
     ? `<ul class="v7-compact-list">${byId.map((entry) => `<li data-v7cq-provenance-entry="1"><code>${esc(v7CqScalar(entry.id, 'unknown'))}</code> · contentHashSource ${esc(v7CqScalar(entry.contentHashSource, 'unknown'))} · tokenEstimateSource ${esc(v7CqScalar(entry.tokenEstimateSource, 'unknown'))}</li>`).join('')}</ul>`
     : '<div class="muted small">No entry ids were reported.</div>';
@@ -14726,7 +14729,7 @@ function v7CqProvenanceHtml(raw) {
       <dt>Entries mapped</dt><dd>total ${esc(v7CqScalar(entries.total))} · mapped ${esc(v7CqScalar(entries.mapped))} · excluded: deleted ${esc(v7CqScalar(excluded.deleted))}, revoked ${esc(v7CqScalar(excluded.revoked))}, proposed ${esc(v7CqScalar(excluded.proposed))}, excluded ${esc(v7CqScalar(excluded.excluded))}</dd>
       <dt>Content hashes</dt><dd>stored ${esc(v7CqScalar(hashes.stored))} · derived ${esc(v7CqScalar(hashes.derived))} · unknown ${esc(v7CqScalar(hashes.unknown))}</dd>
       <dt>Token estimates</dt><dd>mode <code>${esc(v7CqScalar(tokens.mode, 'unknown'))}</code> · stored ${esc(v7CqScalar(tokens.stored))} · estimate ${esc(v7CqScalar(tokens.estimate))} · unknown ${esc(v7CqScalar(tokens.unknown))}</dd>
-      <dt>Requirements mapped</dt><dd>total ${esc(v7CqScalar(requirements.total))} — current prompt requirements are not observed by this reader</dd>
+      <dt>Requirements mapped</dt><dd>total ${esc(v7CqScalar(requirements.total))} — ${requirementObserved ? `observed from <code>${esc(requirementSource)}</code> (persisted project scope)` : 'no requirement observation supplied by this reader'}</dd>
       <dt>Retrievals mapped</dt><dd>total ${esc(v7CqScalar(retrievals.total))} · native ${esc(v7CqScalar(retrievals.native))} · prompt-context metadata adapted ${esc(v7CqScalar(retrievals.promptContextMetadataAdapted))}</dd>
     </dl>
     <details class="v7-details" data-v7cq-provenance-notes="1"><summary>Mapping notes — ${notes.length}</summary>
@@ -14759,6 +14762,8 @@ function v7CqViewHtml(raw) {
   const currentRequirements = v7CqArc(report.currentRequirements).length;
   const ignoredRequirements = v7CqArc(report.ignoredRequirements).length;
   const requirementTotal = v7CqCount(requirements.total);
+  const requirementObserved = requirements.observed === true;
+  const requirementSource = typeof requirements.source === 'string' && requirements.source ? requirements.source : 'server requirement observation';
   const digestVerified = state.digestVerified === true;
   const num = (value) => { const n = v7CqCount(value); return n === null ? 'not reported' : v7FmtInt(n); };
   const entryTotal = v7CqCount(summary.entries);
@@ -14769,7 +14774,7 @@ function v7CqViewHtml(raw) {
       <div class="v7-kpi-grid">
         <div class="v7-kpi" data-v7cq-kpi="entries"><span class="muted small">Context entries assessed</span><strong>${assessed === null ? 'not reported' : `${esc(v7FmtInt(assessed))} of ${esc(v7FmtInt(entryTotal ?? 0))}`}</strong><span class="muted small">excluded: deleted ${num(excluded.deleted)} · revoked ${num(excluded.revoked)} · proposed ${num(excluded.proposed)} · excluded ${num(excluded.excluded)}</span></div>
         <div class="v7-kpi" data-v7cq-kpi="corrections"><span class="muted small">Owner correction suggestions</span><strong>${esc(v7FmtInt(corrections))}</strong><span class="muted small">Read-only suggestions; none applied (autoApply false). issueCounts.corrections: ${num(counts.corrections)}</span></div>
-        <div class="v7-kpi" data-v7cq-kpi="requirements"><span class="muted small">Current requirements observed</span><strong>not observed</strong><span class="muted small">Route does not observe currentRequirements (reported ${esc(v7FmtInt(currentRequirements))}) · ignored ${esc(v7FmtInt(ignoredRequirements))} · provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}</span></div>
+        <div class="v7-kpi" data-v7cq-kpi="requirements" data-v7cq-kpi-observed="${requirementObserved ? 'true' : 'false'}"><span class="muted small">Current requirements observed</span><strong>${requirementObserved ? `${esc(v7FmtInt(currentRequirements))} observed` : 'not observed'}</strong><span class="muted small">${requirementObserved ? `From persisted <code>${esc(requirementSource)}</code> (owner-initiated prompt runs only) · ignored ${esc(v7FmtInt(ignoredRequirements))} · provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}` : `No requirement observation supplied · reported ${esc(v7FmtInt(currentRequirements))} · ignored ${esc(v7FmtInt(ignoredRequirements))} · provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}`}</span></div>
         <div class="v7-kpi" data-v7cq-kpi="digest"><span class="muted small">Persisted state digest</span><strong>${digestVerified ? 'Verified' : 'NOT verified'}</strong><span class="muted small">revision ${esc(v7CqScalar(state.revision))} · saved ${esc(v7CqScalar(state.savedAt))}</span></div>
       </div>
       <div class="v7-kpi-grid">
@@ -14778,7 +14783,7 @@ function v7CqViewHtml(raw) {
         <div class="v7-kpi" data-v7cq-kpi="retrieval"><span class="muted small">Retrievals observed</span><strong>${num(retrieval.retrievals)}</strong><span class="muted small">returned refs ${num(retrieval.returnedRefs)} · ignored refs ${num(retrieval.ignoredRefs)} — the reader supplies no retrieval metadata</span></div>
         <div class="v7-kpi" data-v7cq-kpi="policy"><span class="muted small">Review policy</span><strong>${esc(v7CqScalar(policy.reviewIntervalDays))} d review · ${esc(v7CqScalar(policy.staleAfterDays))} d stale</strong><span class="muted small">low trust: ${esc(lowTrustLevels.join(', ') || 'not reported')}</span></div>
       </div>
-      <p class="v7-cq-honesty muted small" data-v7cq-honesty="1"><strong>Read-only · persisted-state only.</strong> This report assesses persisted ContextManager state and never applies corrections or changes memory. This route supplies no current prompt requirements, retrieval metadata or coverage — <strong>currentRequirements is not observed</strong> (reported ${esc(v7FmtInt(currentRequirements))}; provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}). Requirement-override contradictions are therefore not assessed. Token estimates stay unknown where no estimate is stored; 0 is not a provider token count.</p>
+      <p class="v7-cq-honesty muted small" data-v7cq-honesty="1"><strong>Read-only · persisted-state only.</strong> This report assesses persisted ContextManager state and never applies corrections or changes memory. ${requirementObserved ? `<strong>Current requirements are read from persisted ${esc(requirementSource)} rows for owner-initiated prompt runs</strong>; the adapter derives a contentHash and never returns the wording. Each requirement keeps its persisted project scope and can affect memory only at the same scope and topic. No coverage is inferred beyond these persisted facts.` : `This route supplies no current prompt requirement observation — <strong>currentRequirements is not observed</strong> (reported ${esc(v7FmtInt(currentRequirements))}; provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}). Requirement-override contradictions are therefore not assessed.`} Retrieval metadata and coverage expectations are still not observed. Token estimates stay unknown where no estimate is stored; 0 is not a provider token count.</p>
       <section class="v7-cq-block" aria-labelledby="v3-v7-cq-issues-title">
         <h5 class="v7-subhead" id="v3-v7-cq-issues-title">Report findings — ${num(counts.corrections)} correction suggestion(s)</h5>
         ${v7CqIssueCountsHtml(summary)}
