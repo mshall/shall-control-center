@@ -25,9 +25,11 @@
 //   * prompt / direct-execute facts are still derived by the existing runtime
 //     adapters (this facade accepts their prompt-row shape rather than a new
 //     persisted envelope store);
-//   * egress consume-once approval semantics are the pure egress policy's
-//     (approval is not consumed by egress; the execution-policy approval is
-//     consumed once at the final side-effect gate);
+//   * the execution-policy approval is consumed once at the final side-effect
+//     gate; the egress runtime consumes the exact egress approval in the SAME
+//     atomic state transition as its allowed outbound ledger entry (W374-O1);
+//     a policy approval already consumed before an egress denial is NOT
+//     restored (W374-O2 documented honest limit);
 //   * generic webhook/tool/plugin/repair/capture sinks without a call site in
 //     app.js are NOT silently claimed as covered: only the egress webhook
 //     wrapper is routed through the facade (delegating to its existing gate).
@@ -493,7 +495,11 @@ export function createExecutionBoundaryFacade({
     return combined;
   }
 
-  /** Facade-routed generic remote egress (delegates to the existing final gate). */
+  /**
+   * Facade-routed generic remote egress (delegates to the existing final
+   * gate). The egress runtime's consume-once approval claim and allowed
+   * ledger append happen atomically in that same call (W374-O1).
+   */
   async function attemptRemote(args = {}, sink) {
     if (!egress || typeof egress.attemptRemote !== 'function') {
       return { allowed: false, enforced: true, decision: null, entry: null, code: 'execution_boundary/egress_unavailable' };
