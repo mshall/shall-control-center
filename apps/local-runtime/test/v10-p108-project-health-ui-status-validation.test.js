@@ -15,9 +15,9 @@
 //     reports is still accepted (over-rejection guard);
 //   - smoke-renders v7PhViewHtml from a real-shape fixture and proves hostile
 //     strings are escaped;
-//   - records the remaining limits honestly: the browser still does not
-//     recompute the report digest, and two residual summary-consistency gaps
-//     (W509-O1, W509-O2) are accepted by the checker today.
+//   - records the remaining limit honestly: the browser still does not recompute
+//     the report digest. The former W509-O1/O2 summary-consistency residuals
+//     are now refused by the follow-up counter-consistency slice.
 //
 // Default run (VM/static, no browser/network/credentials):
 //   node --test --test-reporter=spec \
@@ -394,14 +394,13 @@ test('summary counters must agree with dimension details and freshness', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 7. Residual gaps found by this independent validation (not fixed here).
+// 7. Former residuals W509-O1/O2 — now fixed by the counter-consistency slice.
 // ---------------------------------------------------------------------------
-test('W509-O1: summary classification counts/buckets are NOT tied to report.reasons classifications (accepted, visible)', () => {
-  // The checker verifies bucket lengths/classifications and that dimensions
-  // agree with reasons, but never that the summary classification counters or
-  // the classification buckets equal the report.reasons classifications.
-  // Only the buckets are length/classification-checked, so a duplicate warning
-  // bucket entry can hide the blocker count in the painted summary.
+test('W509-O1: summary classification counts/buckets are tied to report.reasons classifications (refused)', () => {
+  // The checker now requires the classification buckets to equal
+  // report.reasons filtered by classification and the summary classification
+  // counters to equal the actual reason counts, so this duplicate warning
+  // bucket entry can no longer hide the blocker from the painted summary.
   const forged = clone(fixture);
   forged.report.summary.blockerCount = 0;
   forged.report.summary.warningCount = 4;
@@ -411,15 +410,18 @@ test('W509-O1: summary classification counts/buckets are NOT tied to report.reas
   assert.equal(forged.report.summary.reasonCount, 8);
 
   const checked = ph.v7PhCheckedPayload(forged, 'p1');
-  assert.equal(checked.error, undefined, 'KNOWN GAP W509-O1: the forged summary is accepted');
+  assert.ok(checked.error, 'W509-O1 fixed: the forged summary is refused');
+  assert.equal(checked.error.kind, 'invalid');
+  assert.equal(checked.error.code, 'ui/unexpected-shape');
   assert.equal(ph.v7PhDerivedStatus(forged.report.reasons), 'unhealthy', 'overall status still derives unhealthy');
-  const html = ph.v7PhViewHtml(forged);
-  assert.match(html, /blockers 0 · unknown 4 · warnings 4/, 'the page paints the forged summary counters');
+  assert.equal(ph.v7PhCheckedPayload(fixture, 'p1').error, undefined, 'the coherent fixture is still accepted');
+  const html = ph.v7PhViewHtml(fixture);
+  assert.match(html, /blockers 1 · unknown 4 · warnings 3/, 'the page paints the real summary counters');
   assert.equal((html.match(/data-v7ph-classification="blocker"/g) || []).length, 1,
-    'while the reasons list still paints one blocker');
+    'and the reasons list paints the matching one blocker');
 });
 
-test('W509-O2: freshness counts are NOT tied to the evidence arrays; freshEvidenceCount is unchecked (accepted, visible)', () => {
+test('W509-O2: freshness counts are tied to the evidence arrays and freshEvidenceCount is derived (refused)', () => {
   for (const [field, countField, arrayField, summaryField] of [
     ['staleCount', 'staleCount', 'staleEvidence', 'staleEvidenceCount'],
     ['undatedCount', 'undatedCount', 'undatedEvidence', 'undatedEvidenceCount'],
@@ -430,16 +432,15 @@ test('W509-O2: freshness counts are NOT tied to the evidence arrays; freshEviden
     forged.report.summary[summaryField] = 1;
     assert.equal(forged.report.freshness[arrayField].length, 0);
     const checked = ph.v7PhCheckedPayload(forged, 'p1');
-    assert.equal(checked.error, undefined, `KNOWN GAP W509-O2: ${field}=1 with an empty ${arrayField} is accepted`);
-    const html = ph.v7PhViewHtml(forged);
-    assert.match(html, new RegExp(`${field.replace('Count', '')} 1`), `the forged ${field} is painted`);
-    assert.equal(html.includes('data-v7ph-freshness-issues="1"'), false, `no ${arrayField} issue row exists`);
+    assert.ok(checked.error, `W509-O2 fixed: ${field}=1 with an empty ${arrayField} is refused`);
+    assert.equal(checked.error.kind, 'invalid');
+    assert.equal(checked.error.code, 'ui/unexpected-shape');
   }
   const fresh = clone(fixture);
   fresh.report.freshness.freshEvidenceCount = 99;
-  assert.equal(ph.v7PhCheckedPayload(fresh, 'p1').error, undefined,
-    'KNOWN GAP W509-O2: freshEvidenceCount is only shape-checked');
-  assert.match(ph.v7PhViewHtml(fresh), /fresh 99/);
+  assert.ok(ph.v7PhCheckedPayload(fresh, 'p1').error,
+    'W509-O2 fixed: freshEvidenceCount is tied to the fresh evidence observations');
+  assert.equal(ph.v7PhCheckedPayload(fixture, 'p1').error, undefined, 'the coherent fixture is still accepted');
 });
 
 // ---------------------------------------------------------------------------
@@ -559,6 +560,7 @@ test('XSS: hostile strings in accepted payloads render escaped; normal view smok
   hostile.report.reasons[0].message = xss1;
   hostile.report.reasons[0].evidenceIds.push(xss2);
   hostile.report.reasons[0].owner = { id: 'u9', name: xss1, role: xss2 };
+  hostile.report.unhealthyReasons[0] = hostile.report.reasons[0];
   hostile.report.nextActions[0].action = xss1;
   hostile.report.nextActions[0].evidenceIds.push(xss2);
   hostile.report.nextActions[0].owner = { id: 'u9', name: xss1, role: xss2 };

@@ -1573,6 +1573,7 @@ test('Project Health rejects malformed and dishonest payloads, escapes untrusted
   xss.report.project.name = '<script>alert(1)</script>';
   xss.report.reasons[0].message = '<svg onload="alert(1)">';
   xss.report.reasons[0].code = '<iframe src=javascript:alert(1)>';
+  xss.report.unhealthyReasons[0] = xss.report.reasons[0];
   xss.report.dimensions.checks.reasonCodes = [xss.report.reasons[0].code];
   xss.report.nextActions[0].action = '<img src=x onerror="alert(1)">';
   xss.limitations[0] = '<em data-x="1">limit</em>';
