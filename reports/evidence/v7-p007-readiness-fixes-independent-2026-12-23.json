@@ -1,0 +1,665 @@
+{
+  "schema": "shall.v7.p007ReadinessFixesIndependentValidation.v1",
+  "kind": "v7-p007-readiness-fixes-independent-validation",
+  "task": "SW-410/P0-07/R05",
+  "requirement": "P0-07 Execution Readiness — F1/F2/F3 fix re-validation + F4 residual",
+  "branch": "swarm/v7-p007-readiness-fixes-independent",
+  "baseCommit": "8e2b2c69ec42579342b873fa2c504d7ef3bac13a",
+  "worktree": ".worktrees/worker-410-readiness-reverify",
+  "generatedAt": "2026-12-23T03:23:19.496Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "release": "27.0.0",
+  "fixture": "F1 uses the real host-facts path (only node:fs.statfsSync controlled via one OS boundary + injected v7Now clock). F2/F3/F4 healthy host facts, backup/recovery rows, loopback IdP owner/non-owner and all prompt text are labelled fixtures in a temp SQLite DB/dataDir.",
+  "observed": {
+    "f1HostFactsTtl": {
+      "boundary": "node:fs.statfsSync only (controlled); all other host facts real OS; v7Now injected clock",
+      "ttlMs": 5000,
+      "boot": {
+        "clock": "2026-12-23T10:00:00.000Z",
+        "observedAt": "2026-12-23T10:00:00.000Z",
+        "diskFreeBytes": 1638400000000,
+        "diskTotalBytes": 3276800000000
+      },
+      "osChangeAfterBoot": {
+        "diskFreeBytes": 409600000000,
+        "diskTotalBytes": 3686400000000
+      },
+      "justBeforeTtl": {
+        "clock": "2026-12-23T10:00:04.999Z",
+        "readinessObservedAt": "2026-12-23T10:00:00.000Z",
+        "readinessAgeMs": 4999,
+        "diskFreeBytes": 1638400000000,
+        "hardwareAgeMs": 4999,
+        "hardwareEvaluatedAt": "2026-12-23T10:00:04.999Z",
+        "hardwareHostObservedAt": "2026-12-23T10:00:00.000Z",
+        "resampled": false
+      },
+      "atTtlBoundary": {
+        "clock": "2026-12-23T10:00:05.000Z",
+        "observedAt": "2026-12-23T10:00:05.000Z",
+        "evaluatedAt": "2026-12-23T10:00:05.000Z",
+        "ageMs": 0,
+        "stale": false,
+        "future": false,
+        "diskFreeBytes": 409600000000,
+        "diskTotalBytes": 3686400000000,
+        "hardwareHostFacts": {
+          "observedAt": "2026-12-23T10:00:05.000Z",
+          "ageMs": 0,
+          "fresh": true,
+          "stale": false,
+          "status": "fresh",
+          "error": null
+        }
+      },
+      "cachedReadAfterBoundary": {
+        "clock": "2026-12-23T10:00:06.200Z",
+        "observedAt": "2026-12-23T10:00:05.000Z",
+        "evaluatedAt": "2026-12-23T10:00:06.200Z",
+        "ageMs": 1200,
+        "stale": false,
+        "future": false,
+        "diskFreeBytes": 409600000000,
+        "diskTotalBytes": 3686400000000,
+        "hardwareHostFacts": {
+          "observedAt": "2026-12-23T10:00:05.000Z",
+          "ageMs": 1200,
+          "fresh": true,
+          "stale": false,
+          "status": "fresh",
+          "error": null
+        },
+        "sourceBasis": "v7Runtime.evaluateHardware() hardware report (live host-facts cache)"
+      },
+      "secondBoundary": {
+        "clock": "2026-12-23T10:00:10.000Z",
+        "observedAt": "2026-12-23T10:00:10.000Z",
+        "ageMs": 0,
+        "diskFreeBytes": 368640000000,
+        "diskTotalBytes": 3891200000000
+      }
+    },
+    "f1TelemetryFailure": {
+      "boundary": "node:fs.statfsSync throws EIO after the TTL; v7Now injected; other host facts real OS",
+      "failure": {
+        "clock": "2026-12-23T10:05:05.000Z",
+        "evaluatedAt": "2026-12-23T10:05:05.000Z",
+        "hostCheck": {
+          "status": "Unknown",
+          "reasonCode": "host_telemetry_incomplete",
+          "remedy": {
+            "code": "host_telemetry_incomplete",
+            "action": "Refresh complete host telemetry (thermal, memory free %, memory pressure, disk free/total) and recheck readiness."
+          },
+          "evidence": {
+            "summary": "host telemetry incomplete (fail-safe)",
+            "observedAt": "2026-12-23T10:05:05.000Z",
+            "ageMs": 0,
+            "stale": false,
+            "future": false,
+            "failSafeActive": true,
+            "factsComplete": false,
+            "missingMetrics": [
+              "disk"
+            ]
+          }
+        },
+        "hardware": {
+          "factsComplete": false,
+          "failSafeActive": true,
+          "hostObservedAt": "2026-12-23T10:05:05.000Z",
+          "hostFacts": {
+            "observedAt": "2026-12-23T10:05:05.000Z",
+            "ageMs": 0,
+            "fresh": true,
+            "stale": false,
+            "status": "fresh",
+            "error": null
+          },
+          "evaluatedAt": "2026-12-23T10:05:05.000Z"
+        },
+        "note": "statfs-only failure takes a new partial sample; hostFacts.fresh=true is cache age only, while factsComplete=false + failSafe.active=true make hostPressure Unknown (never Enabled)."
+      },
+      "recovered": {
+        "clock": "2026-12-23T10:05:10.000Z",
+        "status": "Blocked",
+        "reasonCode": "host_capacity_zero",
+        "observedAt": "2026-12-23T10:05:10.000Z",
+        "ageMs": 0,
+        "diskFreeBytes": 409600000000,
+        "diskTotalBytes": 3686400000000
+      }
+    },
+    "f1StaleSnapshotRejection": {
+      "synthetic": "injected v7Now clock moved backwards by the controlled statfs throw so the probe timestamp is rejected as future",
+      "staleReadiness": {
+        "clock": "2026-12-23T10:10:05.000Z",
+        "evaluatedAt": "2026-12-23T10:10:05.000Z",
+        "hostStatus": "Unknown",
+        "hostReasonCode": "host_unobserved",
+        "observedAt": null,
+        "available": null,
+        "stale": false,
+        "future": false,
+        "hostSourcePresent": false,
+        "collectionErrors": [
+          {
+            "source": "host",
+            "code": null
+          }
+        ]
+      },
+      "staleHardware": {
+        "evaluatedAt": "2026-12-23T10:10:04.000Z",
+        "hostObservedAt": "2026-12-23T10:10:00.000Z",
+        "hostFacts": {
+          "observedAt": "2026-12-23T10:10:00.000Z",
+          "ageMs": 4000,
+          "fresh": false,
+          "stale": true,
+          "status": "stale",
+          "error": "probe reported observedAt in the future; sample rejected"
+        }
+      },
+      "recovered": {
+        "clock": "2026-12-23T10:10:10.000Z",
+        "status": "Blocked",
+        "observedAt": "2026-12-23T10:10:10.000Z",
+        "ageMs": 0,
+        "diskFreeBytes": 409600000000
+      }
+    },
+    "f2LegacyBudget": {
+      "fixture": "healthy synthetic host facts + seeded backup/recovery row + loopback IdP owner/nonowner",
+      "gateEnabled": true,
+      "beforeLimit": {
+        "budgetCheck": {
+          "status": "Disabled",
+          "reasonCode": "budget_limit_missing",
+          "effectiveValue": false,
+          "effectiveSource": "createApp",
+          "evidence": {
+            "summary": "Global budget enforcement: the gate is enabled but no configured budget limit applies (limitCount=0, legacy), so no spending ceiling is enforced; unattended work is not allowed.",
+            "gateEnabled": true,
+            "limitCount": 0,
+            "limitSource": "legacy",
+            "flag": "SHALL_V7_BUDGET_ENFORCEMENT",
+            "observedValue": false,
+            "observedSource": "createApp",
+            "observedAt": "2026-12-23T03:23:05.950Z",
+            "ageMs": 0,
+            "stale": false,
+            "future": false,
+            "trustedSource": true,
+            "codeDefault": false,
+            "blockers": [
+              {
+                "code": "budget_limit_missing",
+                "status": "Disabled",
+                "reason": "Global budget enforcement: the gate is enabled but no configured budget limit applies (limitCount=0, legacy), so no spending ceiling is enforced; unattended work is not allowed.",
+                "remedy": "Configure an applicable budget limit (POST /api/v1/v7/spending/budgets when unified spending is on, otherwise POST /api/v1/v7/budget/limits), then recheck readiness."
+              }
+            ]
+          },
+          "remedy": {
+            "code": "budget_limit_missing",
+            "action": "Configure an applicable budget limit (POST /api/v1/v7/spending/budgets when unified spending is on, otherwise POST /api/v1/v7/budget/limits), then recheck readiness."
+          }
+        },
+        "unattendedAllowed": false,
+        "overallStatus": "Degraded",
+        "unattendedBlockers": [
+          "SHALL_V7_BUDGET_ENFORCEMENT"
+        ],
+        "checks": {
+          "SHALL_V7_HARDWARE_ENFORCEMENT": "Enabled",
+          "SHALL_V7_BUDGET_ENFORCEMENT": "Disabled",
+          "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Enabled",
+          "SHALL_NIGHT_SHIFT_EXECUTOR": "Enabled",
+          "SHALL_V7_HARDWARE_UNLOAD": "Enabled",
+          "SHALL_V7_EGRESS_ENFORCEMENT": "Enabled",
+          "hostPressure": "Enabled",
+          "backup": "Enabled",
+          "identity": "Enabled",
+          "leases": "Enabled",
+          "permissions": "Enabled",
+          "stopPath": "Enabled"
+        }
+      },
+      "nonOwnerLimitAttempt": {
+        "status": 403,
+        "code": "authz/route-not-wired"
+      },
+      "ownerLimitCreated": {
+        "status": 201,
+        "limitId": "bgl-l-000001",
+        "dailyMinor": 100,
+        "followUpLimitCount": 1
+      },
+      "afterLimit": {
+        "budgetCheck": {
+          "status": "Enabled",
+          "reasonCode": null,
+          "effectiveValue": true,
+          "evidence": {
+            "summary": "SHALL_V7_BUDGET_ENFORCEMENT=true from createApp",
+            "gateEnabled": true,
+            "limitCount": 1,
+            "limitSource": "legacy",
+            "flag": "SHALL_V7_BUDGET_ENFORCEMENT",
+            "observedValue": true,
+            "observedSource": "createApp",
+            "observedAt": "2026-12-23T03:23:06.032Z",
+            "ageMs": 0,
+            "stale": false,
+            "future": false,
+            "trustedSource": true,
+            "codeDefault": false
+          },
+          "remedy": null
+        },
+        "unattendedAllowed": true,
+        "overallStatus": "Ready",
+        "checks": {
+          "SHALL_V7_HARDWARE_ENFORCEMENT": "Enabled",
+          "SHALL_V7_BUDGET_ENFORCEMENT": "Enabled",
+          "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Enabled",
+          "SHALL_NIGHT_SHIFT_EXECUTOR": "Enabled",
+          "SHALL_V7_HARDWARE_UNLOAD": "Enabled",
+          "SHALL_V7_EGRESS_ENFORCEMENT": "Enabled",
+          "hostPressure": "Enabled",
+          "backup": "Enabled",
+          "identity": "Enabled",
+          "leases": "Enabled",
+          "permissions": "Enabled",
+          "stopPath": "Enabled"
+        }
+      },
+      "removal": {
+        "status": 200,
+        "limitsAfter": 0,
+        "budgetStatus": "Disabled",
+        "budgetReasonCode": "budget_limit_missing",
+        "budgetLimitCount": 0,
+        "unattendedAllowed": false
+      }
+    },
+    "f2UnifiedBudget": {
+      "fixture": "healthy synthetic host facts + seeded backup + loopback owner; v7UnifiedSpending=true",
+      "beforeLimit": {
+        "budgetStatus": "Disabled",
+        "reasonCode": "budget_limit_missing",
+        "evidence": {
+          "summary": "Global budget enforcement: the gate is enabled but no configured budget limit applies (limitCount=0, unified), so no spending ceiling is enforced; unattended work is not allowed.",
+          "gateEnabled": true,
+          "limitCount": 0,
+          "limitSource": "unified",
+          "flag": "SHALL_V7_BUDGET_ENFORCEMENT",
+          "observedValue": false,
+          "observedSource": "createApp",
+          "observedAt": "2026-12-23T03:23:12.528Z",
+          "ageMs": 0,
+          "stale": false,
+          "future": false,
+          "trustedSource": true,
+          "codeDefault": false,
+          "blockers": [
+            {
+              "code": "budget_limit_missing",
+              "status": "Disabled",
+              "reason": "Global budget enforcement: the gate is enabled but no configured budget limit applies (limitCount=0, unified), so no spending ceiling is enforced; unattended work is not allowed.",
+              "remedy": "Configure an applicable budget limit (POST /api/v1/v7/spending/budgets when unified spending is on, otherwise POST /api/v1/v7/budget/limits), then recheck readiness."
+            }
+          ]
+        },
+        "unattendedAllowed": false,
+        "unifiedBudgets": 0
+      },
+      "ownerUnifiedBudgetCreated": {
+        "status": 201,
+        "budgetId": "bsa-b-000001",
+        "responseBudget": {
+          "id": "bsa-b-000001",
+          "path": {
+            "accountId": "u_d28741cb6332bbab",
+            "workspaceId": "w_adfd6ac905bdcf03"
+          },
+          "depth": 2,
+          "parentId": null,
+          "ledgerLimitId": "bgl-l-000001",
+          "currency": "USD",
+          "resetTimezone": "UTC",
+          "softWarnRatio": 0.8,
+          "label": null,
+          "requested": {
+            "currency": "USD",
+            "resetTimezone": "UTC",
+            "softWarnRatio": 0.8,
+            "dailyMinor": 100,
+            "reservedHeadroomMinor": 0,
+            "reservedHeadroomTokens": 0,
+            "reservedHeadroomTimeMs": 0
+          },
+          "effective": {
+            "dailyMinor": 100
+          },
+          "effectiveMaxChargeMinor": null,
+          "requestedMaxChargeMinor": null,
+          "clampedMetrics": [],
+          "clamped": false
+        },
+        "followUpBudgetCount": 1
+      },
+      "afterLimit": {
+        "budgetStatus": "Enabled",
+        "reasonCode": null,
+        "evidence": {
+          "summary": "SHALL_V7_BUDGET_ENFORCEMENT=true from createApp",
+          "gateEnabled": true,
+          "limitCount": 1,
+          "limitSource": "unified",
+          "flag": "SHALL_V7_BUDGET_ENFORCEMENT",
+          "observedValue": true,
+          "observedSource": "createApp",
+          "observedAt": "2026-12-23T03:23:12.569Z",
+          "ageMs": 0,
+          "stale": false,
+          "future": false,
+          "trustedSource": true,
+          "codeDefault": false
+        },
+        "unattendedAllowed": true,
+        "overallStatus": "Ready",
+        "checks": {
+          "SHALL_V7_HARDWARE_ENFORCEMENT": "Enabled",
+          "SHALL_V7_BUDGET_ENFORCEMENT": "Enabled",
+          "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Enabled",
+          "SHALL_NIGHT_SHIFT_EXECUTOR": "Enabled",
+          "SHALL_V7_HARDWARE_UNLOAD": "Enabled",
+          "SHALL_V7_EGRESS_ENFORCEMENT": "Enabled",
+          "hostPressure": "Enabled",
+          "backup": "Enabled",
+          "identity": "Enabled",
+          "leases": "Enabled",
+          "permissions": "Enabled",
+          "stopPath": "Enabled"
+        }
+      }
+    },
+    "f3EgressRequired": {
+      "fixture": "healthy synthetic host facts + seeded backup + loopback owner/nonowner + real owner budget limit",
+      "beforeEnable": {
+        "egress": {
+          "status": "Disabled",
+          "requiredForUnattended": true,
+          "effectiveValue": false,
+          "effectiveSource": "runtime"
+        },
+        "unattendedAllowed": false,
+        "unattendedReasonCode": "required_controls_disabled",
+        "policyRequiredForUnattended": [
+          "SHALL_V7_HARDWARE_ENFORCEMENT",
+          "SHALL_V7_BUDGET_ENFORCEMENT",
+          "SHALL_V7_WATCHDOG_ADMISSION_BLOCK",
+          "hostPressure",
+          "backup",
+          "identity",
+          "leases",
+          "permissions",
+          "stopPath",
+          "SHALL_V7_EGRESS_ENFORCEMENT"
+        ],
+        "optionalIds": [
+          "SHALL_NIGHT_SHIFT_EXECUTOR",
+          "SHALL_V7_HARDWARE_UNLOAD"
+        ],
+        "blockers": [
+          "SHALL_V7_EGRESS_ENFORCEMENT"
+        ],
+        "nonEnabledChecks": [
+          "SHALL_V7_EGRESS_ENFORCEMENT"
+        ]
+      },
+      "nonOwnerEnableAttempt": {
+        "status": 403,
+        "code": "authz/route-not-wired"
+      },
+      "ownerPersistedEgress": {
+        "policyPostStatus": 200,
+        "status": {
+          "enabled": true,
+          "flagEnabled": false,
+          "statePresent": true,
+          "enforcement": "active"
+        }
+      },
+      "afterEnable": {
+        "egress": {
+          "status": "Enabled",
+          "requiredForUnattended": true,
+          "effectiveValue": true,
+          "reasonCode": null
+        },
+        "unattendedAllowed": true,
+        "overallStatus": "Ready",
+        "effectiveSource": "runtime",
+        "provenanceDetail": "owner-persisted egress state active (runtime enforcement)",
+        "blockers": []
+      }
+    },
+    "f4HistoryAndAccess": {
+      "signedOut": {
+        "get": 401,
+        "post": 401,
+        "code": "auth/not-signed-in"
+      },
+      "ownerSequence": {
+        "firstGet": 1,
+        "recheck": 2,
+        "get": 3,
+        "after403s": 4
+      },
+      "recheck": {
+        "previousEvaluatedAt": "2026-12-23T03:23:18.968Z",
+        "changed": 0,
+        "unchanged": 12
+      },
+      "nonOwner": {
+        "get403": 403,
+        "postRecheckWithSpoof403": 403,
+        "postHardwareProfile403": 403,
+        "postEgressPolicy403": 403,
+        "code": "authz/route-not-wired"
+      },
+      "nonOwnerDidNotAdvanceHistory": true,
+      "hardwareProfileAfterRejectedNonOwner": "balanced",
+      "f5HardwareStatePersisted": "2026-12-23T03:23:19.023Z",
+      "restart": {
+        "beforeCheckNumber": 4,
+        "firstAfterRestartCheckNumber": 1,
+        "firstAfterRestartRecheck": null,
+        "evaluatedAtAfterRestart": "2026-12-23T03:23:19.450Z",
+        "sessionSurvivedRestart": true,
+        "postRestartRecheckCheckNumber": 2,
+        "postRestartRecheckPreviousEvaluatedAt": "2026-12-23T03:23:19.450Z",
+        "readinessTables": [],
+        "readinessSettings": [],
+        "persistedStateKeys": [
+          "v7.runtime.state.v1"
+        ]
+      },
+      "residual": "F4 LOW remains by design: in-memory single previous snapshot per app; restart resets history/checkNumber and loses the pre-restart diff. Not fixed by SW-401."
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "source": "w373",
+      "severity": "HIGH",
+      "status": "FIXED_VERIFIED",
+      "title": "Live host facts are a 5 s TTL cache with real observedAt/age; telemetry failure and rejected snapshots fail closed.",
+      "evidenceRefs": [
+        "observed.f1HostFactsTtl",
+        "observed.f1TelemetryFailure",
+        "observed.f1StaleSnapshotRejection"
+      ],
+      "summary": "Exact-TTL resample at +5000 ms; +6200 ms read shows observedAt=10:00:05Z vs evaluatedAt=10:00:06.200Z with ageMs=1200. statfs EIO -> hostPressure Unknown host_telemetry_incomplete/failSafeActive true/factsComplete false. Rejected future sample -> host_unobserved with observedAt null; hardware stale snapshot keeps the prior observedAt and fresh=false."
+    },
+    {
+      "id": "F2",
+      "source": "w373",
+      "severity": "MEDIUM",
+      "status": "FIXED_VERIFIED",
+      "title": "Budget readiness requires a real configured limit; zero limits is Disabled budget_limit_missing, a real limit is Enabled (legacy + unified).",
+      "evidenceRefs": [
+        "observed.f2LegacyBudget",
+        "observed.f2UnifiedBudget"
+      ],
+      "summary": "Legacy: Disabled limitCount 0 -> owner POST limit 201 -> Enabled limitCount 1, all 12 checks Enabled, unattendedAllowed true -> owner DELETE -> Disabled. Unified: direct POST /v7/spending/budgets -> Enabled limitSource unified limitCount 1. Non-owner POST limit 403."
+    },
+    {
+      "id": "F3",
+      "source": "w373",
+      "severity": "MEDIUM",
+      "status": "FIXED_VERIFIED",
+      "title": "Egress enforcement is required for unattended readiness; Disabled blocks unattended and owner-persisted enablement clears it while staying required.",
+      "evidenceRefs": [
+        "observed.f3EgressRequired"
+      ],
+      "summary": "Egress Disabled was the sole non-Enabled check -> unattendedAllowed false, requiredForUnattended true, policy includes egress, blocker present, not optional. Non-owner POST egress/policy 403. Owner POST egress/policy {localOnly:true} -> egress Enabled via runtime owner-persisted state (flagEnabled false), still required, all 12 Enabled, unattendedAllowed true, Ready."
+    },
+    {
+      "id": "F4",
+      "source": "w373",
+      "severity": "LOW",
+      "status": "OPEN_REMAINS",
+      "title": "Readiness history is still in-memory only: restart resets checkNumber to 1 and recheck to null; no readiness table/key is persisted.",
+      "evidenceRefs": [
+        "observed.f4HistoryAndAccess"
+      ],
+      "summary": "Owner checkNumber 1 -> recheck 2 -> GET 3; non-owner GET/POST 403 and never advance history (next owner GET 4). Restart same temp DB/dataDir: checkNumber 1, recheck null, flags identical, post-restart recheck 2 compares only with post-restart snapshot; readinessTables [] and readinessSettings []. W401 explicitly did not fix F4; recorded as remaining LOW."
+    },
+    {
+      "id": "F5",
+      "source": "w373",
+      "severity": "INFO",
+      "status": "OPEN_UNCHANGED",
+      "title": "GET readiness still persists v7.runtime.state.v1 hardware evaluation state.",
+      "evidenceRefs": [
+        "observed.f4HistoryAndAccess.f5HardwareStatePersisted"
+      ],
+      "summary": "v7.runtime.state.v1 persisted hardware.evaluatedAt=2026-12-23T03:23:19.023Z after readiness GETs; W401 left this pre-existing side effect untouched."
+    },
+    {
+      "id": "O1",
+      "source": "w410-independent-observation",
+      "severity": "INFO",
+      "status": "OBSERVATION",
+      "title": "statfs-only failure yields a partial resample that is fresh=true by cache age (observedAt===evaluatedAt) while failSafe/factsComplete keep hostPressure Unknown.",
+      "evidenceRefs": [
+        "observed.f1TelemetryFailure.failure"
+      ],
+      "summary": "W401 explicitly documented/tested this semantics. fresh is a cache-age flag, not telemetry health; hostPressure is Unknown host_telemetry_incomplete and never Enabled. Not treated as a defect."
+    },
+    {
+      "id": "O2",
+      "source": "w410-independent-observation",
+      "severity": "INFO",
+      "status": "OBSERVATION_SUGGESTION_ONLY",
+      "title": "A fully rejected snapshot reports host_unobserved and collectionErrors {source:\"host\",code:null}; the cache error message is only on the hardware hostFacts.error.",
+      "evidenceRefs": [
+        "observed.f1StaleSnapshotRejection"
+      ],
+      "summary": "Diagnostic-clarity observation from the synthetic clock-regression path. Safety intact (Unknown, no host observation, observedAt null). Not fixed here (validation-only scope)."
+    }
+  ],
+  "verification": {
+    "scope": {
+      "newFiles": [
+        "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js",
+        "docs/implementation/workstreams/v7-p007-readiness-fixes-independent.md",
+        "reports/evidence/v7-p007-readiness-fixes-independent-2026-12-23.json"
+      ],
+      "modifiedExistingFiles": [],
+      "sourceEdits": 0,
+      "suiteSideEffectRestored": "reports/evidence/v64-app-bundle-updater-2026-12-22.json (restored with git checkout --)"
+    },
+    "independentFile": {
+      "command": "SHALL_V7_P007_READINESS_FIXES_INDEPENDENT_EVIDENCE=reports/evidence/v7-p007-readiness-fixes-independent-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js",
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 0,
+      "durationMs": 38264.990541,
+      "node": "v24.15.0",
+      "platform": "darwin arm64",
+      "evidenceWrittenByTest": true
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "exitCode": 1,
+      "workspaceBlocks": 26,
+      "totals": {
+        "tests": 4020,
+        "pass": 3955,
+        "fail": 1,
+        "skipped": 64
+      },
+      "localRuntime": {
+        "tests": 1984,
+        "pass": 1921,
+        "fail": 1,
+        "skipped": 62,
+        "durationMs": 415337.375333
+      },
+      "otherWorkspaces": "25/25 other workspace blocks passed (fail 0)",
+      "newTestsInsideFullSuite": "all 7 SW-410 independent tests passed inside the full suite",
+      "failing": {
+        "file": "apps/local-runtime/test/v64-owner-migration.test.js",
+        "test": "V6.4 owner migration: identity collision, missing/expired ticket and verifier failure fail closed",
+        "error": "TypeError: fetch failed (cause: Error: read ECONNRESET)",
+        "relatedToW410Scope": false
+      },
+      "isolationReruns": [
+        {
+          "command": "node --test --test-reporter=spec test/v64-owner-migration.test.js",
+          "tests": 14,
+          "pass": 13,
+          "fail": 1,
+          "note": "first isolated full-file run also hit the same ECONNRESET flake"
+        },
+        {
+          "command": "node --test --test-reporter=spec --test-name-pattern=\"identity collision, missing/expired ticket\" test/v64-owner-migration.test.js",
+          "tests": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        {
+          "command": "node --test --test-reporter=spec test/v64-owner-migration.test.js",
+          "tests": 14,
+          "pass": 14,
+          "fail": 0,
+          "note": "second full-file run passed all 14"
+        }
+      ],
+      "note": "Full suite was NOT green in this run: exactly one unrelated existing owner-migration loopback fetch/ECONNRESET flake failed; the same test passed on isolated rerun and the full file then passed 14/14. All SW-410 tests passed. Reported honestly."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "result": "secret scan passed: 1745 tracked text files, 0 findings (current tree only)",
+      "exitCode": 0,
+      "trackedTextFiles": 1745,
+      "findings": 0,
+      "runAfterStaging": true
+    },
+    "diffCheck": {
+      "command": "git diff --cached --check",
+      "result": "clean (no whitespace errors)",
+      "exitCode": 0
+    }
+  }
+}
