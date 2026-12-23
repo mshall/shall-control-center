@@ -175,7 +175,8 @@ const evidence = {
     {
       id: 'W563-G3',
       severity: 'medium',
-      finding: 'The isolated restore service and evidence adapter are unwired: no app.js/server.js/index.js/v3-client.js import, no HTTP route, no UI handler. The only importers are tests.',
+      status: 'SUPERSEDED by w575',
+      finding: 'SUPERSEDED by w575 (merged 5e25571a): owner-only readiness/preview/apply routes + Settings UI are wired through v7RestoreWiring.js; app.js/v3-client reference that wiring. The service/adapter still have no direct app.js/server.js/index.js/v3-client.js import.',
     },
     {
       id: 'W563-G4',
@@ -862,7 +863,9 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
     const resourcesBefore = process.getActiveResourcesInfo();
     const wiring = wiringFacts();
     const resourcesAfter = process.getActiveResourcesInfo();
-    assert.deepEqual(wiring.sourceFilesReferencingEitherModule, []);
+    // w575 (merged after this rehearsal) wires the service/adapter through
+    // v7RestoreWiring.js; this rehearsal's own scope is unchanged.
+    assert.deepEqual(wiring.sourceFilesReferencingEitherModule, ['v7RestoreWiring.js']);
     assert.equal(wiring.serviceImportsChildProcessOrWorker, false);
     assert.equal(wiring.adapterImportsChildProcessOrWorker, false);
     assert.ok(wiring.sourceJsFilesScanned > 10);

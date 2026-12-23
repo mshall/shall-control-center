@@ -1,9 +1,9 @@
 # V10 R02 — SW-574 isolated restore target hardening (W563 G1/G4/G5/G6)
 
-> **Status:** `BUILT` · `FIXTURE_TESTED` · `VERIFIED_TEST` (targeted, keychain-free) — **FIXES** W563-G1/G4/G5 and the clean part of W563-G6. Not runtime-wired, not a release qualification. See the residual list in §8.
+> **Status:** `BUILT` · `FIXTURE_TESTED` · `VERIFIED_TEST` (targeted, keychain-free) — **FIXES** W563-G1/G4/G5, the clean part of W563-G6, and the W575-integration runtime-created `shall_offline_outbox` credential/dispatch finding. Not a release qualification. See the residual list in §8.
 
 **Task:** `SW-574/R02/P0` · **Worker:** `w574-r02-restore-hardening`
-**Branch:** `swarm/v10-r02-isolated-restore-hardening` · **Base:** `9eaffc951374da0124fbdb6df48e3f2e2e6eb1e0`
+**Branch:** `swarm/v10-r02-isolated-restore-hardening` · **Base:** `9eaffc951374da0124fbdb6df48e3f2e2e6eb1e0` · **Integration base for the outbox follow-up:** `109c804bab8f31a47bf4d04b63e6f2d2879f1a85` (contains w575)
 **Worktree:** `.worktrees/worker-574-r02-restore-hardening` · **As of:** 2026-12-23 (Asia/Dubai)
 
 ## 1. Result in one page
@@ -21,14 +21,15 @@ exactly matches the caller-collected source/target manifests.
 
 | Fact | Result |
 |---|---|
-| New hardening test file | **3 tests · 3 pass · 0 fail** (`v10-r02-isolated-restore-hardening.test.js`) |
-| Targeted keychain-free matrix (11 files) | **73 tests · 73 pass · 0 fail · 0 skipped** (both opt-in envs set) |
+| New hardening test file | **4 tests · 4 pass · 0 fail** (`v10-r02-isolated-restore-hardening.test.js`) |
+| Targeted keychain-free matrix (13 files incl. w575 API/UI) | **86 tests · 86 pass · 0 fail · 0 skipped** (both opt-in envs set) |
 | One clean fixture transformation | **14 rows changed / 8 tables** (1 schedule, 2 runs, 2 occurrences, 3 devices, 2 approvals, 1 grant, 1 spending auth, 2 compute nodes) |
 | Restored manifest collections | legacy 4-collection `counts` unchanged shape; **new `runtime.durableJobs.counts = {schedule_runs:3, schedule_occurrences:4}`** |
 | Restored-drill verdict with genuine account ledger | **`pass` / 0 blockers**; `checks.data.hardening.applied=true`, `rowsChanged=14`, `checks.runtime.durableJobCounts` equal the manifest |
 | Second-generation backup → restore | **idempotent**: `hardening.totals.rowsChanged = 0`, all rows stay neutralised, manifest/account evidence still verify |
 | `ScheduleService.tick()` on the restored DB | 0 active schedules, 0 queued, 0 runs queued — no silent restart |
-| Credential scan | scans every table/column with the existing shall-backup `isSecretLikeFieldName` predicate; only `compute_nodes.worker_token_hash` / `worker_token_issued_at` are scrubbed; any future unhandled secret-like column fails closed |
+| Credential scan | scans every table/column with the existing shall-backup `isSecretLikeFieldName` predicate; scrubs `compute_nodes.worker_token_hash` / `worker_token_issued_at` and the createApp-created `shall_offline_outbox.lease_token`; any future unhandled secret-like column fails closed |
+| createApp-created schema | migration-only fixture sees 168→171 tables; real `createApp` adds 9 tables (4 outbox + 4 emergency-stop + stop_control_gates). `shall_offline_outbox.lease_token` was the only new secret-like column; outbox hardening + sealed `runtime.outbox` counts make the w575 API restore pass |
 | Account consent/revocation gates | untouched: 0069 ledger rows/digests unchanged; account evidence verification still passes |
 | Secret scan | `node scripts/secret-scan.mjs` → 0 findings |
 
@@ -79,6 +80,7 @@ from disk. A row changed after emission is rejected (`ERR_RESTORE_RUNTIME_MANIFE
 | `permission_grants` | every grant with `revoked_at IS NULL` → `revoked_at=restore time`, `revoked_reason='isolated restore: pending owner reconciliation'`; old revocations/reasons preserved | 0 `revoked_at IS NULL` | n/a (report counts) |
 | `spending_authorizations` | every row with `revoked_at IS NULL` → `revoked_at=restore time`; old revocations preserved | 0 `revoked_at IS NULL` | n/a (report counts) |
 | `compute_nodes` | `worker_token_hash=NULL`, `worker_token_issued_at=NULL` where present; node `status` preserved | 0 non-null worker credentials | n/a (report counts) |
+| `shall_offline_outbox` (createApp-created, no `id`: row identity is `seq`) | `inflight` → `pending`; every `pending`/`inflight` row gets `needs_reconcile=1`, `next_attempt_at=NULL`; `lease_token=NULL`, `lease_expires_at=NULL` on **every** row; `updated_at` set; `failed`/`conflict`/`acked` stay terminal | 0 inflight, 0 leased, 0 dispatchable pending entries | sealed `runtime.outbox` counts (`present:true`, `entries/pending/...`, `inflight/leased/dispatchable:0`, attachments counts) |
 
 Deliberate schema truths recorded in the report's `schemaNotes`:
 
@@ -92,6 +94,13 @@ Deliberate schema truths recorded in the report's `schemaNotes`:
   An owner resume after reconciliation is required to make them due again;
 - the schema has **no persisted in-flight-write table**, so `runtime.collections.inFlightWrites`
   remains `[]`; no record is fabricated and nothing else is silently restarted.
+- `createApp` adds runtime tables beyond the migrations (checked: 181 tables vs 172 in a
+  migration-only DB). The 4 `shall_offline_outbox*` tables are a durable write queue; the
+  hardening rule seals the entry table so `OutboxService.dispatchNext()` sees no candidate
+  (verified with a real `OfflineOutboxService` call and a counting executor: `dispatched:false`,
+  zero executor calls). `shall_offline_outbox_attachments` rows are preserved (incomplete count in
+  the sealed manifest); they cannot progress without an outbox entry dispatch. The other
+  createApp tables (emergency stop/gates) are not part of this policy — see §8.
 
 ### 3.3 Credential scan (W563-G4)
 
@@ -100,6 +109,10 @@ Deliberate schema truths recorded in the report's `schemaNotes`:
 predicate. At this schema the only non-excluded secret-like columns are:
 
 - **scrubbed**: `compute_nodes.worker_token_hash`, `compute_nodes.worker_token_issued_at`;
+- **scrubbed**: `shall_offline_outbox.lease_token` (the lease token is NULLed by the outbox rule;
+  its `lease_expires_at` companion is also NULLed — it is not secret-like by name and is not in
+  the scan list). This was the missing runtime-created column found by the w575 createApp API
+  test;
 - **named non-credential allow-list** (ids/counters/counts): `design_tokens.token_type`,
   `execution_contexts.session_id`, `fencing_counters.next_token`, `preview_*.session_id`,
   `resource_usage.tokens_input`, `resource_usage.tokens_output`, `task_leases.fencing_token`;
@@ -109,6 +122,45 @@ The scan is column-name only (JSON column values are not credential-scanned — 
 identity/session/share tables stay excluded exactly as before; the 0069 account-security ledger
 (state/revocation/audit) is retained intact because it is non-credential consent/revocation
 tombstone evidence required by the account gates.
+
+### 3.3b Runtime-created outbox (w575 integration follow-up)
+
+`shall_offline_outbox` is created by `createApp`'s `OfflineOutboxService`, not by a migration, so
+it was absent from the w574 migration-only fixture. The scan failed closed on its
+`lease_token` (`ERR_RESTORE_CREDENTIAL_COLUMN_UNHANDLED`) and the real w575 API restore returned
+400. The fix is deliberately NOT an allow-list bypass: `lease_token` is in the **scrubbed**
+column set and the table has a real hardening rule/invariant (row identity `seq`, since the table
+has no `id` column — the adapter manifest collector now prefers a single-column primary key when
+no `id` exists).
+
+The sealed manifest gains an optional sibling section, always emitted by the service:
+
+```json
+"runtime": {
+  "outbox": {
+    "present": true, "sealed": true, "pendingReconciliation": true,
+    "counts": { "entries": 2, "pending": 2, "inflight": 0, "acked": 0, "failed": 0,
+                "conflict": 0, "leased": 0, "dispatchable": 0, "attachments": 0,
+                "attachmentsIncomplete": 0 }
+  }
+}
+```
+
+For migration-only fixtures `present:false` with all-zero counts (so the 11 existing restore
+tests are unchanged in their legacy collections/counts). `verifyRestoreRuntimeManifest`
+re-derives the counts from the actual DB and rejects a manifest that mismatches, or any restored
+outbox with inflight/leased/dispatchable > 0. The adapter requires the section when present in a
+service manifest and checks those zeros plus the target table row count; it also compares counts
+to the authoritative verifier. `restoreDrill.checkRuntime` validates
+`targetAfter.outbox` (when present) and reports `checks.runtime.outboxCounts`.
+
+The real `createApp` regression (`v10-r02-isolated-restore-hardening.test.js`) creates the app
+with a temp SQLite/dataDir, enqueues a plain pending and a leased inflight outbox entry through
+`runtime.offlineOutbox`, grants the account ledger, backs up/restores, and asserts: the lease
+token marker is gone from DB bytes; both rows are `pending`, `needs_reconcile=1`,
+`next_attempt_at=NULL`, with NULL lease fields; `runtime.outbox.present=true` with the counts
+above; `OfflineOutboxService.dispatchNext()` returns `dispatched:false` with zero executor
+calls. This is the regression for "a fresh migrate-only fixture missed the createApp tables".
 
 ### 3.4 Durable job manifest (W563-G5)
 
@@ -167,12 +219,14 @@ New error codes in `ISOLATED_RESTORE_ERROR_CODES`:
 
 - `verifyServiceRestoreHardening(report, {sourceBefore, targetAfter})` (new exported adapter
   helper) requires the hardening schema, `applied`/`transactional`, an exact match between the
-  claimed changed-row set and the source→restored row diffs for the 8 allowed tables, and exact
+  claimed changed-row set and the source→restored row diffs for the 9 allowed tables (incl.
+  `shall_offline_outbox`), and exact
   **before/after SHA-256 + byte** equality for every claimed row. Any extra changed row outside
   the allow-list or an inconsistent digest fails the verification. Sanctioned row-excluded tables
   are skipped (the evaluator's own row-exclusion check covers them).
 - `mapServiceRestoreToDrillInput` forwards `input.hardening` **only** when that verification
   succeeds and `targetAfter.durableJobs` only when the runtime manifest verification succeeds.
+  The verified `runtime.outbox` facts are forwarded the same way as `targetAfter.outbox`.
   If absent/invalid, the evaluator keeps its normal `data_row_hash_mismatch` /
   `data_row_size_mismatch` blockers and shows no hardening exemptions.
 - `restoreDrill.checkData` accepts a changed row only if the claim's exact before/after digest and
@@ -182,7 +236,12 @@ New error codes in `ISOLATED_RESTORE_ERROR_CODES`:
   invalid/duplicate/unused claim. A blanket table or row-id exemption is no longer possible.
 - `restoreDrill.checkRuntime` validates `targetAfter.durableJobs` (when present) with the same
   inactive/pending rules plus inFlight/replayable checks; tests without the section stay
-  backward-compatible.
+  backward-compatible. It also validates optional `targetAfter.outbox` (sealed,
+  pendingReconciliation, `inflight`/`leased`/`dispatchable` all 0) and reports
+  `checks.runtime.outboxCounts`.
+- `collectRestoreDrillDataManifest` now uses a single-column primary key as stable row identity
+  when there is no `id` column (e.g. outbox `seq`); composite/keyless tables keep the synthetic
+  sorted-JSON ids. This is what lets digest-bound hardening evidence cover the createApp outbox.
 - The new `restoreDrill` issue code is `hardening_evidence_invalid`; exported constants are
   `RESTORE_DRILL_HARDENING_SCHEMA`, `RESTORE_DRILL_HARDENING_TABLES`,
   `RESTORE_DRILL_DURABLE_JOB_COLLECTIONS`.
@@ -199,10 +258,10 @@ attributed table→migration; use the canonical shall-store migrate runner.
 ## 7. Verification
 
 ```bash
-# new hardening tests (3 tests)
+# new hardening tests (4 tests)
 node --test apps/local-runtime/test/v10-r02-isolated-restore-hardening.test.js
 
-# targeted keychain-free matrix (73 tests) with both opt-in envs set
+# targeted keychain-free matrix (13 files, 86 tests) with both opt-in envs set
 SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1 \
 SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1 \
 node --test \
@@ -216,12 +275,14 @@ node --test \
   apps/local-runtime/test/v10-r02-account-security-model.test.js \
   apps/local-runtime/test/v10-r02-disposable-restore-rehearsal.test.js \
   apps/local-runtime/test/v10-r02-isolated-restore-hardening.test.js \
+  apps/local-runtime/test/v10-r02-isolated-restore-wiring.test.js \
+  apps/local-runtime/test/v10-r02-isolated-restore-ui.test.js \
   packages/shall-product/test/restoreDrill.test.js
 
 node scripts/secret-scan.mjs   # passed, 0 findings
 ```
 
-Result on this worktree: **3/3** new tests, **73/73** matrix tests (0 fail, 0 skipped; the two
+Result on this worktree: **4/4** new tests, **86/86** matrix tests (0 fail, 0 skipped; the two
 opt-in envs were set), secret scan passed, `git diff --check` clean. The opt-in evidence JSONs
 were regenerated by those runs and then reverted so the commit stays scoped to source/tests/docs.
 
@@ -240,18 +301,27 @@ New negative controls in the new test file:
   restore fails closed with `ERR_RESTORE_CREDENTIAL_COLUMN_UNHANDLED`, target absent;
 - second-generation backup → restore shows `hardening.totals.rowsChanged = 0` (idempotent) and
   every runtime row remains neutralised.
+- **createApp runtime-schema regression**: a real `createApp` temp DB (181 tables vs 172
+  migrate-only) with a real `OfflineOutboxService` pending + leased-inflight entry restores
+  successfully: lease-token bytes gone, both entries pending/needs_reconcile=1/next_attempt_at
+  NULL, sealed `runtime.outbox.counts` has inflight=leased=dispatchable=0, and
+  `OfflineOutboxService.dispatchNext()` returns dispatched:false with zero executor calls.
 
 Existing tests updated only where they asserted the old vulnerable state: w563 rehearsal
 physical-row assertions/evidence and finding texts; w398 runtime-manifest-proof and w414
 validation device-state expectations (hardened devices are now `revoked`); evidence-contract
 step-count (+1 `harden_restored_runtime` step); w367 real-receipts kept-table identity (hardening
 tables keep row count, not digest) plus its digest-bound hardening evidence.
+Also updated for the merged w575 integration: the w563 rehearsal's "no source references the
+service/adapter" assertion now expects `v7RestoreWiring.js` (the owner route/UI wiring) and its
+w563-G3 finding is marked SUPERSEDED by w575.
 
 ## 8. Limits / remaining gaps (not claimed closed)
 
-- **Still unwired** (W563-G3 / W350-R02-RESIDUAL): no app.js/server/index/v3-client import, no
-  HTTP route, no UI handler, no scheduler boot path. This work hardens rows and sealed evidence
-  only.
+- **Wiring**: w575 (merged `5e25571a`) wires owner-only readiness/preview/apply route + Settings
+  UI through `v7RestoreWiring.js`; w574's changes were validated against its real createApp API
+  test. Restored runtime is never started (`restoredRuntimeStarted:false`), and there is no
+  scheduler boot path in this work.
 - **Seals are unkeyed SHA-256 consistency checks**; digest-bound hardening raises the bar for
   accidental/inconsistent claims (a mutated target row no longer hides behind a row-id
   allow-list) but a fully consistent rewrite of DB + report + receipts is still not detectable.
@@ -261,7 +331,10 @@ tables keep row count, not digest) plus its digest-bound hardening evidence.
 - **Other durable work tables are not in this policy**: `compute_leases`, `task_leases`,
   `game_build_jobs`, `autopilot_runs`, etc. W563-G5 named only schedule runs/occurrences; nodes
   are credential-scrubbed and devices are revoked, but those other tables were not rewritten or
-  added to the manifest. A future runtime must reconcile them (out of scope here).
+  added to the manifest. A future runtime must reconcile them (out of scope here). The
+  createApp `shall_offline_outbox` is now covered; the createApp emergency-stop/gate tables and
+  `shall_offline_outbox_attachments.state='uploading'` are not separately rewritten (uploads
+  cannot progress while their parent entry is non-dispatchable).
 - **Pending occurrences stay pending** by design (only queued/running cancelled). They cannot be
   claimed while the schedule is paused; an owner resume is required.
 - No live restore/promotion, no process / scheduler boot, no packaged app or host restart test.

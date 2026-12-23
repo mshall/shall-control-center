@@ -79,11 +79,20 @@ export function collectRestoreDrillDataManifest(dbPath) {
     let byteCount = 0;
     for (const name of names) {
       if (name === 'schema_migrations') continue;
-      const columns = db.prepare(`PRAGMA table_info(${quoteIdent(name)})`).all().map((col) => col.name);
+      const columnInfo = db.prepare(`PRAGMA table_info(${quoteIdent(name)})`).all();
+      const columns = columnInfo.map((col) => col.name);
       const raw = db.prepare(`SELECT * FROM ${quoteIdent(name)}`).all().map((row) => ({ ...row }));
       let mapped;
-      if (columns.includes('id')) {
-        mapped = raw.map((row) => ({ id: String(row.id), json: JSON.stringify(row) }));
+      // Prefer `id`; otherwise a single-column primary key is a stable row
+      // identity (for example shall_offline_outbox.seq — a createApp-created
+      // runtime table). Only truly composite/keyless tables use synthetic
+      // sorted-JSON ids.
+      const primaryKey = columnInfo.filter((col) => Number(col.pk) > 0);
+      const identityColumn = columns.includes('id')
+        ? 'id'
+        : (primaryKey.length === 1 ? primaryKey[0].name : null);
+      if (identityColumn !== null) {
+        mapped = raw.map((row) => ({ id: String(row[identityColumn]), json: JSON.stringify(row) }));
         mapped.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       } else {
         mapped = raw.map((row) => JSON.stringify(row)).sort()
@@ -326,6 +335,24 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
       }
     }
   }
+  const outbox = runtime?.outbox;
+  if (!isPlainRecord(outbox) || outbox.sealed !== true || outbox.pendingReconciliation !== true
+    || typeof outbox.present !== 'boolean' || !isPlainRecord(outbox.counts)) {
+    problems.push('runtime_manifest_outbox_missing');
+  } else {
+    for (const field of ['inflight', 'leased', 'dispatchable']) {
+      if (outbox.counts[field] !== 0) problems.push('runtime_manifest_outbox_dispatchable');
+    }
+    const outboxTable = Array.isArray(targetAfter?.data?.tables)
+      ? targetAfter.data.tables.find((entry) => entry?.name === 'shall_offline_outbox')
+      : null;
+    if (outbox.present) {
+      if (!outboxTable) problems.push('runtime_manifest_outbox_target_table_missing');
+      else if (outbox.counts.entries !== outboxTable.rows.length) problems.push('runtime_manifest_outbox_count_mismatch');
+    } else if (outboxTable) {
+      problems.push('runtime_manifest_outbox_count_mismatch');
+    }
+  }
   const restoredState = manifest.restoredState;
   if (!isPlainRecord(restoredState) || !Array.isArray(restoredState.tables)
     || !Array.isArray(restoredState.profileFiles)) {
@@ -436,6 +463,12 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
       && canonicalJson(manifest.runtime.durableJobs.counts) !== canonicalJson(authoritative.durableJobCounts)) {
       problems.push('runtime_manifest_authoritative_durable_job_counts_mismatch');
     }
+    if (authoritative !== null && isPlainRecord(manifest.runtime?.outbox)
+      && isPlainRecord(manifest.runtime.outbox.counts)
+      && (canonicalJson(manifest.runtime.outbox.counts) !== canonicalJson(authoritative.outboxCounts)
+        || manifest.runtime.outbox.present !== authoritative.outbox?.present)) {
+      problems.push('runtime_manifest_authoritative_outbox_counts_mismatch');
+    }
   }
   const unique = [...new Set(problems)];
   return {
@@ -444,6 +477,14 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
     runtime: unique.length === 0 ? collections : null,
     durableJobs: unique.length === 0 && isPlainRecord(durableJobs)
       ? { collections: durableJobs.collections, counts: durableJobs.counts }
+      : null,
+    outbox: unique.length === 0 && isPlainRecord(outbox)
+      ? {
+        present: outbox.present,
+        sealed: outbox.sealed,
+        pendingReconciliation: outbox.pendingReconciliation,
+        counts: outbox.counts,
+      }
       : null,
   };
 }
@@ -709,6 +750,9 @@ export function mapServiceRestoreToDrillInput({
       targetAfterOut = { ...targetAfter, runtime: verifiedRuntime.runtime };
       if (verifiedRuntime.durableJobs !== null) {
         targetAfterOut = { ...targetAfterOut, durableJobs: verifiedRuntime.durableJobs };
+      }
+      if (verifiedRuntime.outbox !== null) {
+        targetAfterOut = { ...targetAfterOut, outbox: verifiedRuntime.outbox };
       }
     }
   }
