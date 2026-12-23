@@ -34,9 +34,12 @@
  *     module has no hard-coded article list and does not import the help
  *     Center source owned by another workstream).
  *   - Steer has four explicit, distinct explanations: submission, delivery,
- *     incorporation, completion. They describe product semantics; this build
- *     ships no Steer control (no button, route, command or hidden keyword), so
- *     the content says so and points to Queue/cancel/new prompt alternatives.
+ *     incorporation, completion. Steer is shipped as an owner-only queued or
+ *     waiting prompt action (POST /api/v1/prompts/:id/steer): explicit
+ *     confirmation, expectedRevision with 409 reload, guidance included in
+ *     the next admitted claim, Stop remains in force, and a running prompt
+ *     cannot be steered mid-turn. The disabled state explains a prompt that
+ *     is not queued or waiting (or a stale row).
  *     Full Admin has localized hard boundaries that mirror `executionPolicy.js`
  *     (explicit/time-bound/workspace-scoped, rechecked against actual
  *     membership, never governance, never a policy bypass, revocable, never
@@ -1543,305 +1546,335 @@ const CONTENT_DEFINITIONS = {
   },
 
   'steer': {
-    articleId: 'steer-and-delivery-lifecycle',
-    slug: 'steer-and-delivery-lifecycle',
-    anchor: 'steer-vs-queue',
-    locales: {
-      en: {
-        title: 'Steer and the four lifecycle stages',
-        plainAnswer: 'Product semantics: Steer would change the instruction of an already running turn. In this build Steer is unavailable — there is no Steer button, route, command or hidden keyword. Submission, delivery, incorporation and completion are four distinct lifecycle stages.',
-        sections: {
-          what: 'Steer is the product concept of changing the instruction of an already running turn mid-flight. It differs from Queue, which adds, reorders or edits work that has not started. In this build Steer is unavailable: there is no Steer button, route, command or hidden keyword, and typing steer followed by text in chat is just a new prompt.',
-          when: 'Read these stages whenever a prompt status says submitted, delivered, incorporated or completed. In this build, to change direction, cancel the run and submit a new prompt, or queue a follow-up for a later turn. Do not look for a Steer control; it is not shipped.',
-          how: 'In this build use Queue to add, reorder or edit work that has not started, and Send now to move a waiting prompt ahead or fork it. To change work that is already running, cancel the run and submit a new prompt, or queue a follow-up. No Steer input path exists.',
-          prerequisites: 'Reading this help needs no permission. A real Steer instruction would need an active run that accepts mid-run instructions; this build has no such control or route, so nothing enables one.',
-          scope: 'Applies to the semantics of one prompt run and its conversation. It does not edit the original prompt, spawn a second run or widen permissions. Availability is a build fact: Steer is unavailable in this build.',
-          dataDestination: 'Nothing is sent by a Steer control because no Steer control exists. A new prompt or queued follow-up goes to the model and destination recorded on it when it runs, like any other prompt.',
-          cost: 'Reading this help is free and no charge is made by a control that does not exist. A new prompt or queued follow-up uses the normal model, tool and budget rules when delivered.',
-          effect: 'No Steer action occurs in this build. Submission, delivery, incorporation and completion are separate lifecycle stages of a prompt run; a follow-up added while a run is active is separate queued work, not an instruction injected into that turn.',
-          success: 'Success means four distinct things: submitted (the run request was accepted and stored), delivered (the durable scheduler claimed the run and started a worker), incorporated (the active turn consumed the instruction and acts on it) and completed (a terminal run state after the worker returns). One stage is not the next.',
-          undo: 'No Steer can be un-sent because none is shipped. After a prompt is submitted, cancel the run or stop it to stop remaining work; changes already made are not automatically reversed.',
-          recovery: 'If you need different instructions in this build, cancel the run and submit a new prompt, or queue a follow-up for a later turn. Do not assume a running agent read a later message; a completed run may still have verified nothing, so check the diff, tests or checkpoints.',
-          irreversibility: 'Stopping or cancelling does not undo tools that already ran or files already changed. Completion is not proof of correctness; inspect the result and the evidence.',
+    "articleId": "steer-and-delivery-lifecycle",
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "steer-vs-queue",
+    "locales": {
+      "en": {
+        "title": "Steer a queued or waiting prompt",
+        "plainAnswer": "Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn.",
+        "sections": {
+          "what": "Steer records explicit owner guidance on a queued or waiting prompt. The guidance is appended to the prompt text and stored in metadata; the next admitted claim receives it. It is not a mid-run injection.",
+          "when": "Use Steer when a prompt is queued or waiting and you want to change its instruction before it runs. Open it from the prompt queue row.",
+          "how": "Choose Steer on the queued or waiting row; read the confirmation dialog, type the guidance in the labelled textarea (Confirm stays disabled until you type), and confirm. If the prompt revision changed, a 409 revision conflict reloads the row: review the current revision and confirm again.",
+          "prerequisites": "Instance-owner access and a queued or waiting prompt at the current expectedRevision that is not flagged for cancellation. A running or claimed prompt, a cancelled prompt or a tombstoned prompt is refused.",
+          "scope": "Affects only that one prompt in its explicit project: its prompt_text, revision and steer metadata, with a prompt_revisions snapshot. It does not start, move, fork or reorder the prompt, and does not touch another prompt, goal or project.",
+          "dataDestination": "Guidance becomes part of the prompt text sent to the model and destination already recorded for that prompt when its next claim runs. Nothing extra is sent elsewhere.",
+          "cost": "Steer itself is free and starts no model call. The next claim runs with the usual model, tool and token cost of that prompt.",
+          "effect": "On success the prompt revision increments and dispatchBlocked reports whether a blocker currently stops dispatch. Stop and other blockers remain in force; steering never clears Stop, changes status, lease, cancellation or scheduler state.",
+          "success": "The API returns steered true, the new version, dispatchBlocked with blockedReasons, the durable guidance record and the prompt status. The row shows the updated revision and the next claim runs the steered instruction.",
+          "undo": "Steer cannot be un-sent. To stop the changed work, Stop or cancel the prompt; earlier actions already taken are not reversed. A same commandId replay returns the same response without adding a revision.",
+          "recovery": "If a 409 revision conflict appears, reload the row, read the current revision and confirm the guidance again. If the prompt is claimed or running, it cannot be steered mid-turn: Stop or cancel it and submit a new prompt. If Stop blocks dispatch, guidance is recorded but no claim is admitted until Stop clears.",
+          "irreversibility": "The recorded guidance becomes durable prompt text and stays in the revision history; a follow-up edit can change the text but the earlier revision record remains."
         },
-        examples: [
-          { title: 'Synthetic example', body: 'In example-workspace, queue a follow-up prompt while a demo run is active; it stays separate queued work. This build has no Steer button, route, command or keyword.' },
-        ],
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "In example-workspace, a queued demo prompt at revision 1 is steered with \"Use the existing migration; do not create a new table\". Confirm; the revision becomes 2 and the next claim receives the guidance."
+          }
+        ]
       },
-      ar: {
-        title: 'Steer ومراحل دورة الحياة الأربع',
-        plainAnswer: 'من حيث دلالة المنتج، يغيّر Steer تعليمة تشغيل جارٍ بالفعل. في هذا الإصدار Steer غير متاح — لا يوجد زر Steer ولا مسار ولا أمر ولا كلمة مخفية. الإرسال والتسليم والدمج والإكمال أربع مراحل مختلفة من دورة الحياة.',
-        sections: {
-          what: 'Steer هو مفهوم المنتج لتغيير تعليمة تشغيل جارٍ بالفعل أثناء تنفيذه. وهو يختلف عن Queue التي تضيف عملًا لم يبدأ أو تعيد ترتيبه أو تعدّله. في هذا الإصدار Steer غير متاح: لا يوجد زر Steer ولا مسار ولا أمر ولا كلمة مخفية، وكتابة steer ثم نص في المحادثة هي مجرد طلب جديد.',
-          when: 'اقرأ هذه المراحل كلما قالت حالة الطلب: مُرسل أو مُسلّم أو مُدمج أو مكتمل. في هذا الإصدار، لتغيير الاتجاه، ألغِ التشغيل وأرسل طلبًا جديدًا، أو ضع طلب متابعة في الطابور لدور لاحق. لا تبحث عن عنصر تحكم Steer؛ فهو غير مُشحن.',
-          how: 'في هذا الإصدار استخدم Queue لإضافة عمل لم يبدأ أو إعادة ترتيبه أو تعديله، وSend now لتقديم طلب منتظر أو تفرعه. لتغيير عمل جارٍ بالفعل، ألغِ التشغيل وأرسل طلبًا جديدًا، أو ضع طلب متابعة في الطابور. لا يوجد مسار إدخال Steer.',
-          prerequisites: 'قراءة هذه المساعدة لا تحتاج إلى إذن. التوجيه الحقيقي عبر Steer يحتاج إلى تشغيل نشط يقبل تعليمات أثناء التنفيذ؛ وليس في هذا الإصدار عنصر تحكم أو مسار كهذا، لذا لا شيء يُمكّنه.',
-          scope: 'ينطبق على دلالات طلب واحد ومحادثته. لا يعدّل الطلب الأصلي ولا ينشئ تشغيلًا ثانيًا ولا يوسّع الأذونات. التوفر حقيقة متعلقة بالإصدار: Steer غير متاح في هذا الإصدار.',
-          dataDestination: 'لا يُرسل شيء من عنصر تحكم Steer لعدم وجوده. الطلب الجديد أو طلب المتابعة المُدرج في الطابور يذهب إلى النموذج والوجهة المسجّلين عليه عند تشغيله، كأي طلب آخر.',
-          cost: 'قراءة هذه المساعدة مجانية ولا يُحتسب شيء على عنصر تحكم غير موجود. الطلب الجديد أو طلب المتابعة يستخدم قواعد النماذج والأدوات والميزانية المعتادة عند تسليمه.',
-          effect: 'لا يحدث أي فعل Steer في هذا الإصدار. الإرسال والتسليم والدمج والإكمال مراحل منفصلة لدورة حياة الطلب؛ وطلب المتابعة المضاف أثناء تشغيل نشط هو عمل منفصل في الطابور، وليس تعليمة تُحقن في ذلك الدور.',
-          success: 'النجاح يعني أربعة أمور مختلفة: أُرسل (قُبل طلب التشغيل وحُفظ)، سُلّم (حجز المُجدول الدائم التشغيل وبدأ عاملًا)، دُمج (استهلك الدور النشط التعليمة ويتصرف بموجبها)، وأُكمل (حالة نهائية للتشغيل بعد عودة العامل). ومرحلة ليست المرحلة التالية.',
-          undo: 'لا يمكن سحب Steer لعدم وجوده. بعد إرسال طلب، ألغِ التشغيل أو أوقفه لإيقاف ما تبقى من العمل؛ والتغييرات المنفّذة سابقًا لا تُعكس تلقائيًا.',
-          recovery: 'إذا احتجت إلى تعليمات مختلفة في هذا الإصدار، فألغِ التشغيل وأرسل طلبًا جديدًا، أو ضع طلب متابعة في الطابور لدور لاحق. لا تفترض أن الوكيل الجاري قرأ رسالة لاحقة؛ فقد يكتمل التشغيل دون أن يتحقق من شيء، فافحص الفروق أو الاختبارات أو نقاط الفحص.',
-          irreversibility: 'الإيقاف أو الإلغاء لا يعكس أدوات نُفّذت بالفعل ولا ملفات تغيّرت. والإكمال ليس دليلًا على الصحة؛ افحص النتيجة والأدلة.',
+      "ar": {
+        "title": "توجيه طلب في الطابور أو في الانتظار",
+        "plainAnswer": "Steer إجراء متشحن للمالك فقط على طلب queued أو waiting. بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول ليه؛ والطلب اللي شغّال مينفعش يتوجّه وسط الدور.",
+        "sections": {
+          "what": "Steer بيسجّل إرشادات صريحة من المالك على طلب queued أو waiting. الإرشادات بتتضاف على نص الطلب وبتتخزن في الـ metadata؛ والـ claim الجاي المقبول بيستلمها. ده مش حقن وسط التشغيل.",
+          "when": "استخدم Steer لما الطلب يكون queued أو waiting وعايز تغيّر تعليمته قبل ما يشتغل. افتحه من صف الطلب في الطابور.",
+          "how": "اختار Steer على صف queued أو waiting؛ اقرأ حوار التأكيد، واكتب الإرشادات في الـ textarea المعنونة (الزرار Confirm يفضل معطّل لحد ما تكتب)، وأكّد. لو مراجعة الطلب اتغيّرت، تعارض 409 في المراجعة بيعمل reload للصف: راجع المراجعة الحالية وأكّد تاني.",
+          "prerequisites": "وصول المالك للـ instance، وطلب queued أو waiting على expectedRevision الحالية ومش معلم للإلغاء. الطلب اللي running أو claimed، أو الملغي، أو الـ tombstoned بيترفض.",
+          "scope": "بيأثر بس على الطلب ده في مشروعه الصريح: prompt_text ومراجعته وsteer metadata، مع snapshot في prompt_revisions. مش بيبدأ ولا بينقل ولا بيفرّع ولا يعيد ترتيب الطلب، ومش بيلمس طلب أو Goal أو مشروع تاني.",
+          "dataDestination": "الإرشادات بتبقى جزء من نص الطلب اللي بيتبعت للموديل والوجهة المسجلين على الطلب ده لما الـ claim الجاي يشتغل. مفيش حاجة زيادة بتتبعت لمكان تاني.",
+          "cost": "Steer نفسه مجاني وما بيبدأش نداء موديل. الـ claim الجاي بيشتغل بتكلفة الموديل والأدوات والتوكنز المعتادة للطلب ده.",
+          "effect": "لو نجح، مراجعة الطلب بتزيد وdispatchBlocked بيقول هل فيه مانع بيوقف الإرسال حالياً. Stop والموانع التانية لسه سارية؛ التوجيه عمره ما يمسح Stop ولا يغيّر status أو lease أو الإلغاء أو حالة الـ scheduler.",
+          "success": "الـ API بيرجّع steered true والنسخة الجديدة وdispatchBlocked مع blockedReasons وسجل الإرشادات الدائم وحالة الطلب. الصف بيورّي المراجعة المحدثة والـ claim الجاي بيشتغل بالتعليمة المتوجهة.",
+          "undo": "Steer مش ممكن يتسحب بعد إرساله. لوقف الشغل المتغيّر، اعمل Stop أو cancel للطلب؛ الأفعال اللي اتعملت قبل كده مش بترجع. إعادة نفس commandId بترجّع نفس الرد من غير ما تضيف مراجعة.",
+          "recovery": "لو ظهر تعارض 409 في المراجعة، اعمل reload للصف واقرأ المراجعة الحالية وأكّد الإرشادات تاني. لو الطلب claimed أو running، مينفعش يتوجّه وسط الدور: اعمل Stop أو cancel وابعت طلب جديد. لو Stop بيوقف الإرسال، الإرشادات بتتسجل لكن مفيش claim بيتقبل لحد ما Stop يتشال.",
+          "irreversibility": "الإرشادات المسجلة بتبقى نص طلب دائم وتفضل في تاريخ المراجعات؛ تعديل بعدين ممكن يغيّر النص لكن سجل المراجعة الأقدم بيفضل."
         },
-        examples: [
-          { title: 'مثال اصطناعي', body: 'في example-workspace، ضع طلب متابعة في الطابور أثناء تشغيل تجريبي نشط؛ يبقى عملًا منفصلًا في الطابور. لا يوجد في هذا الإصدار زر Steer ولا مسار ولا أمر ولا كلمة.' },
-        ],
-      },
-    },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "في example-workspace، طلب تجريبي في الطابور على المراجعة 1 بيتوجّه بـ «استخدم الـ migration الموجود؛ ما تعملش جدول جديد». أكّد؛ المراجعة تبقى 2 والـ claim الجاي يستلم الإرشادات."
+          }
+        ]
+      }
+    }
   },
-
   'steer-submission': {
-    articleId: 'steer-and-delivery-lifecycle',
-    slug: 'steer-and-delivery-lifecycle',
-    anchor: 'submission',
-    locales: {
-      en: {
-        title: 'Steer stage 1 — Submission (Steer unavailable in this build)',
-        plainAnswer: 'Submission means the client request was accepted and stored as a prompt run, with an id and queue status; nothing has executed yet. It does not mean the running agent has seen it. Submission is not delivery. In this build there is no Steer path, so this stage describes a submitted prompt, not a mid-run steer.',
-        sections: {
-          what: 'Submission is the client request being accepted and stored as a prompt run (POST /api/v1/prompts). You get an id and a queue status; nothing has been executed. A prompt can be queued, waiting (held by a Goal, dependency, manual approval or policy) or rejected — check the response status and blockers. In this build there is no mid-run Steer submission path.',
-          when: 'You see this state right after sending a prompt or queued follow-up, when the UI says submitted or accepted. In this build there is no Steer control to submit through; typing steer followed by text is just a new prompt.',
-          how: 'Send the prompt once in Chat and read the returned id, status and blockers. Do not assume it is delivered until the run reports it. No separate Steer input exists in this build.',
-          prerequisites: 'A prompt request needs a selected project, an eligible model or destination and permission to submit. A mid-run Steer would also need a shipped control; this build has none.',
-          scope: 'The accepted prompt belongs to this conversation and workspace. It is not an instruction injected into another active turn.',
-          dataDestination: 'The stored prompt is sent to the model and destination recorded on it when it is delivered and runs.',
-          cost: 'Submission adds no extra model charge. Model steps that later process the prompt count against the run budget.',
-          effect: 'Adds a pending instruction as a prompt run with a queue status; the current step and its output are not yet changed. Submission is not delivery.',
-          success: 'The response gives an id and queue status showing the prompt was accepted (queued, waiting or rejected with its blockers), distinct from delivered.',
-          undo: 'You can cancel the run to stop remaining work, but the submitted prompt remains in the conversation history.',
-          recovery: 'If the state stays queued or waiting, read the blockers shown (for example a Goal hold, dependency, manual approval or policy). If the request is rejected, fix the stated cause and submit again.',
-          irreversibility: 'Submission alone changes no files or outputs; the agent has not acted on it yet.',
+    "articleId": "steer-and-delivery-lifecycle",
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "submission",
+    "locales": {
+      "en": {
+        "title": "Steer stage 1 — Submission",
+        "plainAnswer": "Submission for Steer is the owner-only POST /api/v1/prompts/:id/steer request accepted for a queued or waiting prompt at the expected revision. It records guidance and returns the new revision; it does not claim or start the run.",
+        "sections": {
+          "what": "Submission here means the owner-only Steer request was accepted: the prompt exists in the explicit project, its status is queued or waiting, it is not claimed or running, not flagged for cancellation and its version equals expectedRevision. The service records the guidance and returns the new revision.",
+          "when": "You see this stage right after confirming the Steer dialog and receiving steered true with a new version. It does not mean the prompt has been delivered.",
+          "how": "Choose Steer on a queued or waiting row, type guidance in the labelled textarea and confirm. The server receives expectedRevision plus guidance and a commandId or Idempotency-Key. Replaying the same commandId and payload returns the same response with idempotent true.",
+          "prerequisites": "Instance-owner access, the prompt in the explicit project, status queued or waiting, no lease, cancel_requested false, guidance non-empty up to 20000 characters and a positive integer expectedRevision.",
+          "scope": "Only that prompt revision in its project. A submission never claims work, starts a worker, changes status or lease, or touches another prompt.",
+          "dataDestination": "The accepted guidance is stored on the prompt and its metadata; when the next claim runs, it is part of the prompt text sent to the model already recorded for that prompt.",
+          "cost": "The request itself is free and triggers no model call or tool use.",
+          "effect": "The revision increments, a prompt_revisions snapshot keeps the pre-steer text, and metadata_json.steer.guidance records the guidance id, actor, from/to revision, commandId and timestamp.",
+          "success": "The reply is steered true with version, expectedRevision, status, dispatchBlocked, blockedReasons and the guidance record; the row shows the new revision.",
+          "undo": "A steer submission cannot be un-sent. A later steer adds another revision; Stop or cancel the prompt to stop its work. Earlier actions are not reversed.",
+          "recovery": "A stale revision returns 409 revision-conflict with currentRevision: reload the row, review the changed prompt and confirm again. A running or claimed prompt is refused with 409 steer/claimed; a cancelled prompt with 409 steer/cancelled.",
+          "irreversibility": "The accepted revision and its guidance stay durable in the prompt history; later edits add revisions rather than erasing the record."
         },
-        examples: [
-          { title: 'Synthetic example', body: 'After you send a demo prompt, the row shows Submitted with an id and queue status. The running agent has not seen it yet, and this build has no Steer submission.' },
-        ],
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "In example-workspace, a queued demo prompt at revision 1 is submitted for steer with guidance \"Use the existing migration\"; the reply returns steered true and version 2."
+          }
+        ]
       },
-      ar: {
-        title: 'مرحلة Steer 1 — الإرسال (Steer غير متاح في هذا الإصدار)',
-        plainAnswer: 'الإرسال يعني أن طلب العميل قُبل وحُفظ كطلب تشغيل، مع معرّف وحالة طابور؛ ولم يُنفّذ شيء بعد. ولا يعني أن الوكيل الجاري قد رآه. الإرسال ليس تسليمًا. في هذا الإصدار لا يوجد مسار Steer، فهذه المرحلة تصف طلبًا مُرسلًا وليس توجيهًا أثناء التشغيل.',
-        sections: {
-          what: 'الإرسال هو قبول طلب العميل وحفظه كطلب تشغيل (POST /api/v1/prompts). تحصل على معرّف وحالة طابور؛ ولم يُنفّذ شيء. يمكن أن يكون الطلب في الطابور أو منتظرًا (يحتجزه هدف أو تبعية أو موافقة يدوية أو سياسة) أو مرفوضًا — افحص حالة الاستجابة والموانع. في هذا الإصدار لا يوجد مسار إرسال Steer أثناء التشغيل.',
-          when: 'ترى هذه الحالة فور إرسال طلب أو طلب متابعة في الطابور، عندما تعرض الواجهة «مرسل» أو «مقبول». في هذا الإصدار لا يوجد عنصر تحكم Steer للإرسال من خلاله؛ وكتابة steer ثم نص هي مجرد طلب جديد.',
-          how: 'أرسل الطلب مرة واحدة في Chat واقرأ المعرّف والحالة والموانع المعادة. لا تفترض أنه سُلّم حتى يبلّغ التشغيل عن التسليم. لا يوجد إدخال Steer منفصل في هذا الإصدار.',
-          prerequisites: 'طلب التشغيل يحتاج مشروعًا محددًا ونموذجًا أو وجهة مؤهلة وإذنًا بالإرسال. التوجيه أثناء التشغيل يحتاج أيضًا عنصر تحكم مُشحنًا؛ وهذا غير موجود في هذا الإصدار.',
-          scope: 'الطلب المقبول يخص هذه المحادثة ومساحة العمل. وهو ليس تعليمة تُحقن في دور نشط آخر.',
-          dataDestination: 'يُرسل الطلب المحفوظ إلى النموذج والوجهة المسجّلين عليه عند تسليمه وتشغيله.',
-          cost: 'لا رسم إضافي للنموذج عند الإرسال. خطوات النموذج التي تعالج الطلب لاحقًا تُحتسب على ميزانية التشغيل.',
-          effect: 'يضيف تعليمة معلقة كطلب تشغيل بحالة طابور؛ فالخطوة الحالية ومخرجها لم يتغيرا بعد. الإرسال ليس تسليمًا.',
-          success: 'تعطي الاستجابة معرّفًا وحالة طابور تثبت قبول الطلب (في الطابور أو منتظرًا أو مرفوضًا مع موانعه)، وهي مختلفة عن «سُلّم».',
-          undo: 'يمكنك إلغاء التشغيل لإيقاف ما تبقى من العمل، لكن الطلب المرسل يبقى في سجل المحادثة.',
-          recovery: 'إذا بقيت الحالة «في الطابور» أو «منتظر»، فاقرأ الموانع المعروضة (مثل احتجاز هدف أو تبعية أو موافقة يدوية أو سياسة). وإذا رُفض الطلب، فأصلح السبب المذكور وأعد الإرسال.',
-          irreversibility: 'الإرسال وحده لا يغيّر ملفات ولا مخرجات؛ فالوكيل لم يتصرف بموجبه بعد.',
+      "ar": {
+        "title": "مرحلة Steer 1 — الإرسال",
+        "plainAnswer": "الإرسال في Steer معناه إن طلب POST /api/v1/prompts/:id/steer للمالك بس اتقبل لطلب queued أو waiting على المراجعة المتوقعة. بيسجّل الإرشادات ويرجّع المراجعة الجديدة؛ وما بيحجزش ولا بيبدأ التشغيل.",
+        "sections": {
+          "what": "الإرسال هنا معناه إن طلب Steer الخاص بالمالك اتقبل: الطلب موجود في المشروع الصريح، وحالته queued أو waiting، مش claimed أو running، ومش معلم للإلغاء، ونسخته بتساوي expectedRevision. الخدمة بتسجّل الإرشادات وترجّع المراجعة الجديدة.",
+          "when": "تشوف المرحلة دي بعد ما تأكّد حوار Steer ويجيلك steered true مع نسخة جديدة. ده مش معناه إن الطلب اتوصّل.",
+          "how": "اختار Steer على صف queued أو waiting، واكتب الإرشادات في الـ textarea المعنونة، وأكّد. السيرفر بيستلم expectedRevision مع الإرشادات وcommandId أو Idempotency-Key. إعادة نفس commandId ونفس الـ payload بترجّع نفس الرد مع idempotent true.",
+          "prerequisites": "وصول المالك للـ instance، والطلب في المشروع الصريح، وحالته queued أو waiting، ومن غير lease، وcancel_requested false، والإرشادات مش فاضية وفيها 20000 حرف كحد أقصى، وexpectedRevision عدد صحيح موجب.",
+          "scope": "بس مراجعة الطلب ده في مشروعه. الإرسال عمره ما يحجز شغل ولا يبدأ worker ولا يغيّر status أو lease ولا يلمس طلب تاني.",
+          "dataDestination": "الإرشادات المقبولة بتتخزن على الطلب وفي الـ metadata بتاعته؛ ولما الـ claim الجاي يشتغل تبقى جزء من نص الطلب اللي بيتبعت للموديل المسجل عليه.",
+          "cost": "الطلب نفسه مجاني وما بيعملش نداء موديل ولا استخدام أدوات.",
+          "effect": "المراجعة بتزيد، وsnapshot في prompt_revisions بيحتفظ بنص ما قبل التوجيه، وmetadata_json.steer.guidance بيسجّل معرف الإرشادات والفاعل والمراجعتين والـ commandId والتوقيت.",
+          "success": "الرد steered true ومعاه version وexpectedRevision وstatus وdispatchBlocked وblockedReasons وسجل الإرشادات؛ والصف بيورّي المراجعة الجديدة.",
+          "undo": "إرسال Steer مش ممكن يتسحب. توجيه تاني بيضيف مراجعة جديدة؛ واعمل Stop أو cancel للطلب عشان توقف شغله. الأفعال الأقدم مش بترجع.",
+          "recovery": "المراجعة القديمة بترجّع 409 revision-conflict مع currentRevision: اعمل reload للصف وراجع الطلب المتغيّر وأكّد تاني. الطلب اللي running أو claimed بيترفض بـ 409 steer/claimed؛ والملغي بـ 409 steer/cancelled.",
+          "irreversibility": "المراجعة المقبولة وإرشاداتها بتفضل دائمة في تاريخ الطلب؛ والتعديلات اللاحقة بتضيف مراجعات مش بتمسح السجل."
         },
-        examples: [
-          { title: 'مثال اصطناعي', body: 'بعد إرسال طلب تجريبي، يعرض السطر «مرسل» مع معرّف وحالة طابور. لم يرَه الوكيل الجاري بعد، ولا يوجد إرسال Steer في هذا الإصدار.' },
-        ],
-      },
-    },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "في example-workspace، طلب تجريبي queued على المراجعة 1 بيتبعت له Steer بالإرشادات «استخدم الـ migration الموجود»؛ الرد بيرجّع steered true والنسخة 2."
+          }
+        ]
+      }
+    }
   },
-
   'steer-delivery': {
-    articleId: 'steer-and-delivery-lifecycle',
-    slug: 'steer-and-delivery-lifecycle',
-    anchor: 'delivery',
-    locales: {
-      en: {
-        title: 'Steer stage 2 — Delivery (Steer unavailable in this build)',
-        plainAnswer: 'Delivery means the durable scheduler claimed the run, set it running with a lease and started a worker. It does not mean the plan has changed and does not prove the model received the text. Delivery is not incorporation. In this build there is no mid-run Steer delivery.',
-        sections: {
-          what: 'Delivery means the durable scheduler claimed the prompt run, set it running with a lease and started the worker. It is possible that the provider, CLI or local model still has not received the text (for example the worker is blocked before dispatch). Delivery is not incorporation.',
-          when: 'Look for the run to be claimed and start running; delivery can lag submission while the run waits for a lane. In this build no Steer is delivered mid-run.',
-          how: 'No action is needed from you beyond sending the prompt. In this build use Send now to move a waiting prompt ahead, or queue a follow-up; there is no Steer delivery path.',
-          prerequisites: 'A submitted prompt run and an available scheduler lane and worker. A mid-run Steer delivery would need a shipped Steer control; this build has none.',
-          scope: 'Delivery applies to this prompt run and its lease, not to earlier completed steps or other runs.',
-          dataDestination: 'The run proceeds with the model and destination recorded on the prompt; delivery does not change routing.',
-          cost: 'No separate charge for delivery; context the model reads counts as usual.',
-          effect: 'The scheduler claims the run and a worker starts. The agent may or may not follow the new instruction; its next response may or may not follow it.',
-          success: 'The run state says running under a claim (with a lease), not just submitted. Delivery is not incorporation.',
-          undo: 'Delivery cannot be recalled; cancel the run or stop it to stop remaining work.',
-          recovery: 'If delivery never happens because the run ended or the lane is busy, the prompt did not start. Read the queue state and blockers, then retry, Send now, or submit again if you still need it.',
-          irreversibility: 'Steps executed before delivery keep their results; delivery changes only what comes after it.',
+    "articleId": "steer-and-delivery-lifecycle",
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "delivery",
+    "locales": {
+      "en": {
+        "title": "Steer stage 2 — Delivery",
+        "plainAnswer": "Delivery means the scheduler next admits the steered prompt: the claim receives the appended guidance. Delivery does not happen mid-run, and Stop or another blocker still holds dispatch until it clears.",
+        "sections": {
+          "what": "Steer guidance is stored durably on the queued or waiting prompt: appended to prompt_text in a marked block and in metadata_json.steer.guidance. Delivery is the next admitted claim reading that prompt text with the guidance.",
+          "when": "This happens at the next claim after you steer, not during an active turn. While Stop is in force or dispatchBlocked reports a blocker, delivery waits for the blocker to clear.",
+          "how": "No extra action after a successful steer. Confirm the returned dispatchBlocked and blockedReasons; clear the blocker (for example Stop) through its own control, then let the scheduler admit the prompt.",
+          "prerequisites": "A successful steered revision and a scheduler lane and worker able to claim the prompt. Guidance can be recorded even while Stop blocks dispatch, but no claim is admitted until Stop clears.",
+          "scope": "Only the steered prompt and its next claim. Steer never clears Stop, a legacy freeze, goal hold or any other dispatch blocker, and never changes status, lease, cancellation or scheduler state.",
+          "dataDestination": "The guidance travels as part of this prompt text to the model and destination already recorded on it when the claim runs.",
+          "cost": "Delivery adds no extra call beyond the claim that would run the prompt; its usual model and tool cost applies when that claim runs.",
+          "effect": "The claimed run starts with prompt_text that includes the recorded guidance. dispatchBlocked and blockedReasons report whether a blocker currently prevents that claim.",
+          "success": "The next claim is admitted and the run begins with the guidance present in its prompt text; the prompt keeps its id and its revision.",
+          "undo": "Before the claim runs, a later steer can append newer guidance. Once claimed, the prompt is running and can no longer be steered: Stop or cancel it instead.",
+          "recovery": "If delivery does not happen, check dispatchBlocked and blockedReasons, clear the blocking control explicitly, and confirm the prompt is still queued or waiting. Do not assume Stop was cleared by steering.",
+          "irreversibility": "The recorded guidance stays in prompt_text and the revision snapshot; once the claim runs, its effects follow the ordinary run and cannot be recalled."
         },
-        examples: [
-          { title: 'Synthetic example', body: 'The demo scheduler claims a queued prompt and shows it running under a lease. That is delivery; it is not incorporation and no Steer was sent.' },
-        ],
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "The demo scheduler claims the steered prompt with its guidance in prompt_text and starts the run; dispatchBlocked is false only after Stop clears."
+          }
+        ]
       },
-      ar: {
-        title: 'مرحلة Steer 2 — التسليم (Steer غير متاح في هذا الإصدار)',
-        plainAnswer: 'التسليم يعني أن المُجدول الدائم حجز التشغيل ووضعه قيد التشغيل بعقد إيجار وبدأ عاملًا. ولا يعني أن الخطة تغيّرت ولا يثبت أن النموذج استلم النص. التسليم ليس دمجًا. في هذا الإصدار لا يوجد تسليم Steer أثناء التشغيل.',
-        sections: {
-          what: 'التسليم يعني أن المُجدول الدائم حجز طلب التشغيل ووضعه قيد التشغيل بعقد إيجار وبدأ العامل. من الممكن أن المزوّد أو واجهة CLI أو النموذج المحلي لم يستلم النص بعد (مثلًا لأن العامل محجوب قبل الإرسال). التسليم ليس دمجًا.',
-          when: 'ابحث عن حجز التشغيل وبدء تشغيله؛ وقد يتأخر التسليم عن الإرسال بينما ينتظر التشغيل مسارًا. في هذا الإصدار لا يُسلَّم أي Steer أثناء التشغيل.',
-          how: 'لا يلزمك إجراء بعد إرسال الطلب. في هذا الإصدار استخدم Send now لتقديم طلب منتظر، أو ضع طلب متابعة في الطابور؛ لا يوجد مسار تسليم Steer.',
-          prerequisites: 'طلب تشغيل مُرسل ومسار مُجدول وعامل متاحان. تسليم Steer أثناء التشغيل يحتاج عنصر تحكم Steer مُشحنًا؛ وهذا غير موجود في هذا الإصدار.',
-          scope: 'ينطبق التسليم على طلب التشغيل هذا وعقد إيجاره، وليس على الخطوات المكتملة سابقًا أو تشغيلات أخرى.',
-          dataDestination: 'يمضي التشغيل بالنموذج والوجهة المسجّلين على الطلب؛ والتسليم لا يغيّر التوجيه.',
-          cost: 'لا رسم منفصل للتسليم؛ السياق الذي يقرأه النموذج يُحتسب كالمعتاد.',
-          effect: 'يحجز المُجدول التشغيل ويبدأ العامل. وقد يتبع الوكيل التعليمة الجديدة أو لا يتبعها؛ وقد تتبعها استجابته التالية أو لا تتبعها.',
-          success: 'تقول حالة التشغيل إنه قيد التشغيل بحجز (مع عقد إيجار)، وليس «مرسل» فقط. التسليم ليس دمجًا.',
-          undo: 'لا يمكن سحب التسليم؛ ألغِ التشغيل أو أوقفه لإيقاف ما تبقى من العمل.',
-          recovery: 'إذا لم يحدث التسليم لأن التشغيل انتهى أو كان المسار مشغولًا، فالطلب لم يبدأ. اقرأ حالة الطابور والموانع، ثم أعد المحاولة أو استخدم Send now أو أعد الإرسال إن كنت ما زلت تحتاجه.',
-          irreversibility: 'الخطوات المنفّذة قبل التسليم تحتفظ بنتائجها؛ والتسليم يغيّر ما يأتي بعده فقط.',
+      "ar": {
+        "title": "مرحلة Steer 2 — التسليم",
+        "plainAnswer": "التوصيل معناه إن الـ scheduler يقبل الطلب المتوجّه في المرة الجاية: الـ claim بيستلم الإرشادات المتضافة. التوصيل مش بيحصل وسط التشغيل، وStop أو أي مانع تاني لسه بيوقف الإرسال لحد ما يتشال.",
+        "sections": {
+          "what": "إرشادات Steer بتتخزن بشكل دائم على الطلب queued أو waiting: بتتضاف على prompt_text في بلوك معلّم وفي metadata_json.steer.guidance. والتوصيل هو الـ claim المقبول الجاي لما يقرأ نص الطلب ده ومعاه الإرشادات.",
+          "when": "ده بيحصل عند الـ claim اللي بعد التوجيه، مش أثناء دور شغّال. طول ما Stop ساري أو dispatchBlocked بيقول فيه مانع، التوصيل بيستنى المانع يتشال.",
+          "how": "مفيش إجراء زيادة بعد Steer ناجح. اتأكد من dispatchBlocked وblockedReasons اللي رجعوا؛ شيل المانع (مثلاً Stop) من عنصر التحكم بتاعه، وبعدين سيب الـ scheduler يقبل الطلب.",
+          "prerequisites": "مراجعة متوجّهة ناجحة ومسار scheduler وعامل قادرين يحجزوا الطلب. الإرشادات ممكن تتسجل حتى لو Stop بيوقف الإرسال، لكن مفيش claim بيتقبل لحد ما Stop يتشال.",
+          "scope": "بس الطلب المتوجّه والـ claim الجاي بتاعه. Steer عمره ما يمسح Stop أو تجميد قديم أو hold لـ Goal أو أي مانع إرسال تاني، وعمره ما يغيّر status أو lease أو الإلغاء أو حالة الـ scheduler.",
+          "dataDestination": "الإرشادات بتمشي كجزء من نص الطلب ده للموديل والوجهة المسجلين عليه لما الـ claim يشتغل.",
+          "cost": "التوصيل ما بيضيفش نداء زيادة عن الـ claim اللي كان هيشغّل الطلب؛ وتكلفة الموديل والأدوات المعتادة بتتطبق لما الـ claim ده يشتغل.",
+          "effect": "التشغيل المحجوز يبدأ بـ prompt_text فيه الإرشادات المسجلة. وdispatchBlocked وblockedReasons بيقولوا هل فيه مانع دلوقتي بيمنع الـ claim ده.",
+          "success": "الـ claim الجاي بيتقبل والتشغيل يبدأ والإرشادات موجودة في نص الطلب؛ والطلب بيحتفظ بالـ id والمراجعة بتاعته.",
+          "undo": "قبل ما الـ claim يشتغل، توجيه تاني ممكن يضيف إرشادات أحدث. بعد ما يتجاب، الطلب يبقى running ومينفعش يتوجّه تاني: اعمل Stop أو cancel بدلاً منه.",
+          "recovery": "لو التوصيل مش بيحصل، شوف dispatchBlocked وblockedReasons، وشيل عنصر التحكم المانع صراحة، وتأكد إن الطلب لسه queued أو waiting. ما تفترضش إن Steer شال Stop.",
+          "irreversibility": "الإرشادات المسجلة بتفضل في prompt_text وفي snapshot المراجعة؛ وبعد ما الـ claim يشتغل، النتائج بتتبع التشغيل العادي ومش ممكن تسحب."
         },
-        examples: [
-          { title: 'مثال اصطناعي', body: 'يحجز المُجدول التجريبي طلبًا في الطابور ويعرضه قيد التشغيل بعقد إيجار. هذا تسليم، وليس دمجًا، ولم يُرسل أي Steer.' },
-        ],
-      },
-    },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "الـ scheduler التجريبي يحجز الطلب المتوجّه والإرشادات في prompt_text ويبدأ التشغيل؛ وdispatchBlocked يبقى false بس بعد ما Stop يتشال."
+          }
+        ]
+      }
+    }
   },
-
   'steer-incorporation': {
-    articleId: 'steer-and-delivery-lifecycle',
-    slug: 'steer-and-delivery-lifecycle',
-    anchor: 'incorporation',
-    locales: {
-      en: {
-        title: 'Steer stage 3 — Incorporation (Steer unavailable in this build)',
-        plainAnswer: 'Incorporation means the active turn has actually consumed the new instruction and is acting on it. Delivery is not incorporation, and silence after delivery is not incorporation. In this build there is no general mid-run Steer path; a follow-up prompt is separate queued work, not an injected instruction.',
-        sections: {
-          what: 'Incorporation means the active turn has actually consumed the new instruction and is acting on it. Delivery is not incorporation. There is no general mid-run Steer path in this build: a follow-up prompt added while a run is active is separate queued work, not an instruction injected into that turn.',
-          when: 'Check the next plan, message or diff after delivery. In this build a follow-up added during an active run may only be seen after the current turn finishes, and model behaviour is not guaranteed. Do not assume the running agent read a later message.',
-          how: 'Read the agent response and compare the next diff to what you asked. In this build, to change direction, cancel the run and submit a new prompt, or queue a follow-up for a later turn; there is no mid-run Steer action.',
-          prerequisites: 'A delivered instruction and at least one subsequent agent step that consumes it. This build has no general mid-run Steer path, so a queued follow-up does not inject into the current turn.',
-          scope: 'Only the current run remaining plan and actions. Completed work is not retroactively changed.',
-          dataDestination: 'No new destination; any incorporated direction runs through the same prompt run, model and permissions.',
-          cost: 'Normal model and tool cost for the steps that follow; incorporation adds no fee.',
-          effect: 'The run direction is corrected and the agent acts on it; the agent may still decline or narrow the request, and you will see that in its reply. Silence after delivery is not incorporation.',
-          success: 'The next plan or diff follows the instruction and the agent says so. Silence after delivery is not incorporation, and a later message appearing in the conversation is not proof that the active turn consumed it.',
-          undo: 'There is no Steer to undo in this build. Stop and rerun if the course is wrong, or send a new prompt; earlier actions are not undone.',
-          recovery: 'If a follow-up was delivered but not incorporated, restate it in a new prompt or queue it for a later turn. Do not assume it failed until the next step shows.',
-          irreversibility: 'Work already done before incorporation remains; any file changes stand unless separately reverted.',
+    "articleId": "steer-and-delivery-lifecycle",
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "incorporation",
+    "locales": {
+      "en": {
+        "title": "Steer stage 3 — Incorporation",
+        "plainAnswer": "Incorporation means the claimed run actually consumed the steered guidance and is acting on it. Delivery is not incorporation; a running turn is never injected mid-flight.",
+        "sections": {
+          "what": "Incorporation is the claimed run following the recorded guidance. For Steer this happens through the prompt text at the next claim, not by injecting into an active turn.",
+          "when": "Check it after the next claim starts and the agent responds. A follow-up prompt added during a run is separate queued work and is not incorporated into that turn.",
+          "how": "Read the run output and compare its diff and checks with the guidance. If it does not follow, Stop and rerun or send a new prompt; a later follow-up is a new prompt.",
+          "prerequisites": "The prompt was steered successfully, its next claim was admitted, and the run has taken at least one step that uses the prompt text.",
+          "scope": "Only the steered prompt’s next claim and its own conversation. It does not edit another prompt or conversation or widen tools or permissions.",
+          "dataDestination": "Same destination as the prompt’s claim; nothing new is sent onward because the guidance is part of the prompt text.",
+          "cost": "The claimed run uses its usual model and tool budget; incorporation adds no separate cost.",
+          "effect": "The agent acts on the steered instruction. Delivery of the text does not guarantee model compliance; verify in the output.",
+          "success": "The run output and next diff show the requested direction from the guidance; the turn is acting on the steered instruction.",
+          "undo": "You cannot un-consume an incorporated instruction. Stop a still-running turn or send a corrective prompt; already executed actions are not reversed.",
+          "recovery": "If the output ignored the guidance, treat it as model behaviour, not lost delivery: check the prompt text, then Stop or rerun with a clearer instruction.",
+          "irreversibility": "Actions the agent already took under the guidance remain until separately reversed; a later correction is a new instruction."
         },
-        examples: [
-          { title: 'Synthetic example', body: 'After a demo prompt is delivered, the next agent message and diff either reflect what you asked or they do not. Silence after delivery is not incorporation.' },
-        ],
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "The steered demo prompt is claimed and its agent uses the recorded guidance in its next step; the diff shows the requested direction."
+          }
+        ]
       },
-      ar: {
-        title: 'مرحلة Steer 3 — الدمج (Steer غير متاح في هذا الإصدار)',
-        plainAnswer: 'الدمج يعني أن الدور النشط استهلك فعلًا التعليمة الجديدة ويتصرف بموجبها. التسليم ليس دمجًا، والصمت بعد التسليم ليس دمجًا. في هذا الإصدار لا يوجد مسار Steer عام أثناء التشغيل؛ فطلب المتابعة عمل منفصل في الطابور وليس تعليمة تُحقن.',
-        sections: {
-          what: 'الدمج يعني أن الدور النشط استهلك فعليًا التعليمة الجديدة ويتصرف بموجبها. التسليم ليس دمجًا. لا يوجد في هذا الإصدار مسار Steer عام أثناء التشغيل: طلب المتابعة المضاف أثناء تشغيل نشط هو عمل منفصل في الطابور وليس تعليمة تُحقن في ذلك الدور.',
-          when: 'تحقق من الخطة أو الرسالة أو الفرق التالية بعد التسليم. في هذا الإصدار قد لا يُرى طلب المتابعة المضاف أثناء التشغيل إلا بعد انتهاء الدور الحالي، وسلوك النموذج غير مضمون. لا تفترض أن الوكيل الجاري قرأ رسالة لاحقة.',
-          how: 'اقرأ استجابة الوكيل وقارن الفرق التالي بما طلبته. في هذا الإصدار، لتغيير الاتجاه، ألغِ التشغيل وأرسل طلبًا جديدًا أو ضع طلب متابعة في الطابور لدور لاحق؛ لا يوجد فعل Steer أثناء التشغيل.',
-          prerequisites: 'تعليمة مُسلّمة وخطوة لاحقة واحدة على الأقل من الوكيل تستهلكها. لا يوجد في هذا الإصدار مسار Steer عام أثناء التشغيل، لذا فطلب المتابعة في الطابور لا يُحقن في الدور الحالي.',
-          scope: 'الخطة والأفعال المتبقية للتشغيل الحالي فقط. العمل المكتمل لا يتغير بأثر رجعي.',
-          dataDestination: 'لا وجهة جديدة؛ فأي اتجاه مدموج يُنفّذ عبر طلب التشغيل والنموذج والأذونات نفسها.',
-          cost: 'تكلفة النموذج والأدوات المعتادة للخطوات التالية؛ والدمج لا يضيف رسمًا.',
-          effect: 'يُصحّح اتجاه التشغيل ويتصرف الوكيل بموجبه؛ وقد يرفض الوكيل الطلب أو يضيقه، وسترى ذلك في رده. الصمت بعد التسليم ليس دمجًا.',
-          success: 'تتبع الخطة أو الفرق التالي التعليمة ويقول الوكيل ذلك. الصمت بعد التسليم ليس دمجًا، وظهور رسالة لاحقة في المحادثة ليس دليلًا على أن الدور النشط استهلكها.',
-          undo: 'لا يوجد Steer للتراجع عنه في هذا الإصدار. أوقف وأعد التشغيل إذا كان المسار خاطئًا، أو أرسل طلبًا جديدًا؛ والأفعال السابقة لا تُلغى.',
-          recovery: 'إذا سُلّم طلب متابعة ولم يُدمج، فأعد صياغته في طلب جديد أو ضعه في الطابور لدور لاحق. لا تفترض الفشل قبل أن تظهر الخطوة التالية.',
-          irreversibility: 'العمل المنجز قبل الدمج يبقى؛ وأي تغييرات ملفات تظل ما لم تُعكس منفصلة.',
+      "ar": {
+        "title": "مرحلة Steer 3 — الدمج",
+        "plainAnswer": "التطبيق معناه إن التشغيل المحجوز فعلاً استهلك إرشادات Steer وبيتصرف على أساسها. التوصيل مش تطبيق؛ والدور الشغّال عمره ما يتفحن فيه وسط التشغيل.",
+        "sections": {
+          "what": "التطبيق هو إن التشغيل المحجوز يمشي على الإرشادات المسجلة. مع Steer ده بيحصل من خلال نص الطلب في الـ claim الجاي، مش بحقن في دور نشط.",
+          "when": "اتأكد منه بعد ما الـ claim الجاي يبدأ والوكيل يرد. طلب المتابعة اللي بيتضاف أثناء تشغيل هو شغل منفصل في الطابور ومش بيتدمج في الدور ده.",
+          "how": "اقرأ مخرجات التشغيل وقارن الـ diff والفحوصات بالإرشادات. لو مش بتمشي عليها، اعمل Stop وأعد التشغيل أو ابعت طلب جديد؛ والمتابعة اللاحقة طلب جديد.",
+          "prerequisites": "الطلب اتوجّه بنجاح، والـ claim الجاي بتاعه اتقبل، والتشغيل أخد خطوة واحدة على الأقل بتستخدم نص الطلب.",
+          "scope": "بس الـ claim الجاي للطلب المتوجّه ومحادثته. مش بيعدّل طلب أو محادثة تانية ومش بيوسّع الأدوات أو الأذونات.",
+          "dataDestination": "نفس وجهة الـ claim بتاع الطلب؛ مفيش حاجة جديدة بتتبعت لأن الإرشادات جزء من نص الطلب.",
+          "cost": "التشغيل المحجوز بيستخدم ميزانية الموديل والأدوات المعتادة؛ والتطبيق ما بيضيفش تكلفة منفصلة.",
+          "effect": "الوكيل بيتصرف على التعليمة المتوجّهة. توصيل النص مش ضامن التزام الموديل؛ اتأكد من المخرجات.",
+          "success": "مخرجات التشغيل والـ diff الجاي بيورّوا الاتجاه المطلوب من الإرشادات؛ والدور بيتصرف على التعليمة المتوجّهة.",
+          "undo": "مش ممكن تلغي استهلاك تعليمة اتطبقت. اعمل Stop لدور لسه شغّال أو ابعت طلب تصحيح؛ الأفعال اللي اتنفذت قبل كده مش بترجع.",
+          "recovery": "لو المخرجات تجاهلت الإرشادات، اعتبرها سلوك موديل مش توصيل ضايع: شوف نص الطلب، وبعدين اعمل Stop أو أعد التشغيل بتعليمة أوضح.",
+          "irreversibility": "الأفعال اللي الوكيل عملها تحت الإرشادات بتفضل لحد ما تتراجع بشكل منفصل؛ والتصحيح اللاحق تعليمة جديدة."
         },
-        examples: [
-          { title: 'مثال اصطناعي', body: 'بعد تسليم طلب تجريبي، تعكس رسالة الوكيل التالية وفرق العمل ما طلبته أو لا تعكساه. الصمت بعد التسليم ليس دمجًا.' },
-        ],
-      },
-    },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "الطلب التجريبي المتوجّه بيتجاب والوكيل بتاعه يستخدم الإرشادات المسجلة في خطوته الجاية؛ والـ diff يورّي الاتجاه المطلوب."
+          }
+        ]
+      }
+    }
   },
-
   'steer-completion': {
-    articleId: 'steer-and-delivery-lifecycle',
-    slug: 'steer-and-delivery-lifecycle',
-    anchor: 'completion',
-    locales: {
-      en: {
-        title: 'Steer stage 4 — Completion (Steer unavailable in this build)',
-        plainAnswer: 'Completion is a terminal run state after the worker returns. Submission, delivery and incorporation are not completion, and a completed run may still have verified nothing. In this build there is no Steer path; check the result and evidence directly.',
-        sections: {
-          what: 'Completion is a terminal run state after the worker returns. A completed run may still have verified nothing: check the diff, tests or checkpoints and the evidence, and remember a zero exit is not proof of correctness. Goals additionally track verified progress from evidence, which is different from a prompt finishing.',
-          when: 'This is the final state, shown when the run ends and the result is reported. Ask which of the four stages a status describes: submitted, delivered, incorporated or completed. No Steer can complete in this build because none is shipped.',
-          how: 'Confirm from the run receipt, the final output or verified checks; then review the diff and any remaining follow-up. Use the normal undo or restore path if you need the prior state.',
-          prerequisites: 'A prompt run whose worker has returned. In this build a mid-run Steer cannot reach completion because there is no Steer path.',
-          scope: 'The completed run or goal only; completion does not prove other runs or projects changed.',
-          dataDestination: 'The result is recorded where the run completes. Any external effects happened through the same destinations as the original run.',
-          cost: 'No extra fee for completion; the total run cost is settled as recorded.',
-          effect: 'The task is done with the steered direction, or the run ends failed or partial and says so. Submission, delivery and incorporation are not completion.',
-          success: 'The receipt shows completed and the verified result satisfies the success criteria, backed by evidence. A completed run may still have verified nothing.',
-          undo: 'Completion is not undoable as a state; revert changes with the normal undo or restore path if you need the prior state.',
-          recovery: 'If the run ends without the change you wanted, read the completion receipt, then rerun or send a new prompt; a follow-up queued during the run was separate work, and a Steer cannot restart a finished run.',
-          irreversibility: 'Side effects already executed remain after completion; completion does not erase them.',
+    "articleId": "steer-and-delivery-lifecycle",
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "completion",
+    "locales": {
+      "en": {
+        "title": "Steer stage 4 — Completion",
+        "plainAnswer": "Completion is the terminal run state after the worker returns. A steered prompt completes on the same prompt after its next claim ran with the guidance; submission, delivery and incorporation are not completion.",
+        "sections": {
+          "what": "Completion is a terminal run state after the worker returns for the steered prompt. A completed run may still have verified nothing; check the diff, tests or checkpoints and the evidence.",
+          "when": "After the steered prompt’s next claim runs and its worker returns. Ask which stage a status describes before assuming the new instruction was incorporated.",
+          "how": "Read the final output, the diff, tests or checkpoints and the run receipt. If the outcome is wrong, send a new prompt or rerun; steering again is not possible on a completed prompt.",
+          "prerequisites": "A prompt that was steered before its claim and then ran to a terminal state. A completed or failed prompt cannot be steered.",
+          "scope": "That prompt and its own run; completion does not make the guidance a global rule or apply it to other prompts.",
+          "dataDestination": "The run used the prompt’s recorded model and destination; the evidence and output stay with the prompt record.",
+          "cost": "No separate Steer cost; the run’s usual model and tool cost has already applied.",
+          "effect": "The prompt reaches a terminal state after the steered claim. Completion does not by itself prove correctness or that verification occurred.",
+          "success": "The completion receipt is present, the evidence is checked, and the outcome matches the steered guidance. Goals track verified progress separately from a prompt merely finishing.",
+          "undo": "A completed steer cannot be recalled. Stop is no longer available; send a new prompt or apply an explicit reversal if one exists.",
+          "recovery": "If the run ended without the wanted change, read the receipt and evidence, then rerun or send a new prompt with the correction. A 409 revision conflict before completion means the steer was not saved: reload and confirm again.",
+          "irreversibility": "Completion is terminal for that run and its side effects may not be reversible; the recorded revisions and stepped guidance remain in history."
         },
-        examples: [
-          { title: 'Synthetic example', body: 'A demo run ends as Completed while a check is still failing. The status is completion, but the result has not verified success; inspect the diff and evidence.' },
-        ],
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "The steered demo prompt returns a completion receipt after its next claim; the evidence is checked and the outcome is compared with the guidance."
+          }
+        ]
       },
-      ar: {
-        title: 'مرحلة Steer 4 — الإكمال (Steer غير متاح في هذا الإصدار)',
-        plainAnswer: 'الإكمال حالة نهائية للتشغيل بعد عودة العامل. الإرسال والتسليم والدمج ليست إكمالًا، والتشغيل المكتمل قد لا يكون قد تحقق من شيء. في هذا الإصدار لا يوجد مسار Steer؛ فافحص النتيجة والأدلة مباشرة.',
-        sections: {
-          what: 'الإكمال حالة نهائية للتشغيل بعد عودة العامل. التشغيل المكتمل قد لا يكون قد تحقق من شيء: افحص الفروق أو الاختبارات أو نقاط الفحص والأدلة، وتذكّر أن خروج الشيفرة بصفر ليس دليلًا على الصحة. كما تتبّع الأهداف التقدم المتحقق منه بالأدلة، وهو أمر مختلف عن انتهاء طلب.',
-          when: 'هذه هي الحالة النهائية، وتظهر عند انتهاء التشغيل والإبلاغ عن النتيجة. اسأل أي المراحل الأربع تصف الحالة: مُرسل أو مُسلّم أو مُدمج أو مكتمل. لا يمكن لأي Steer أن يكتمل في هذا الإصدار لعدم وجوده.',
-          how: 'تأكد من إيصال التشغيل أو المخرج النهائي أو الفحوص المتحققة؛ ثم راجع الفرق وأي متابعة متبقية. واستخدم مسار التراجع أو الاستعادة المعتاد إن احتجت الحالة السابقة.',
-          prerequisites: 'طلب تشغيل عاد عامله. في هذا الإصدار لا يمكن لـ Steer أثناء التشغيل أن يصل إلى الإكمال لعدم وجود مسار Steer.',
-          scope: 'التشغيل أو الهدف المكتمل فقط؛ والإكمال لا يثبت أن تشغيلات أو مشاريع أخرى تغيّرت.',
-          dataDestination: 'تُسجّل النتيجة حيث يكتمل التشغيل. وأي آثار خارجية حدثت عبر الوجهات نفسها للتشغيل الأصلي.',
-          cost: 'لا رسم إضافي للإكمال؛ تُسوّى التكلفة الإجمالية للتشغيل كما هي مسجلة.',
-          effect: 'تكتمل المهمة بالاتجاه الموجّه، أو ينتهي التشغيل فاشلًا أو جزئيًا ويقول ذلك. الإرسال والتسليم والدمج ليست إكمالًا.',
-          success: 'يعرض الإيصال «مكتمل» ويستوفي النتيجة المتحققة معايير النجاح مدعومة بالأدلة. والتشغيل المكتمل قد لا يكون قد تحقق من شيء.',
-          undo: 'الإكمال لا يُلغى كحالة؛ استرجع التغييرات بمسار التراجع أو الاستعادة المعتاد إن أردت الحالة السابقة.',
-          recovery: 'إذا انتهى التشغيل دون التغيير الذي أردته، فاقرأ إيصال الإكمال ثم أعد التشغيل أو أرسل طلبًا جديدًا؛ فطلب المتابعة الذي وُضع في الطابور أثناء التشغيل كان عملًا منفصلًا، ولا يمكن لـ Steer أن يعيد تشغيلًا منتهيًا.',
-          irreversibility: 'الآثار الجانبية المنفّذة تبقى بعد الإكمال؛ والإكمال لا يمحوها.',
+      "ar": {
+        "title": "مرحلة Steer 4 — الإكمال",
+        "plainAnswer": "الإكمال حالة نهائية للتشغيل بعد ما العامل يرجع. الطلب المتوجّه بيكتمل على نفس الطلب بعد ما الـ claim الجاي اشتغل بالإرشادات؛ والإرسال والتسليم والتطبيق مش إكمال.",
+        "sections": {
+          "what": "الإكمال حالة نهائية للتشغيل بعد ما العامل يرجع للطلب المتوجّه. التشغيل المكتمل ممكن يكون فشل في التحقق من أي حاجة؛ راجع الـ diff أو الاختبارات أو نقاط التحقق والأدلة.",
+          "when": "بعد ما الـ claim الجاي للطلب المتوجّه يشتغل والعامل يرجع. اسأل أنهي مرحلة الحالة بتوصف قبل ما تفترض إن التعليمة الجديدة اتطبقت.",
+          "how": "اقرأ المخرجات النهائية والـ diff والاختبارات أو نقاط التحقق وإيصال التشغيل. لو النتيجة غلط، ابعت طلب جديد أو أعد التشغيل؛ التوجيه التاني مش ممكن على طلب مكتمل.",
+          "prerequisites": "طلب اتوجّه قبل الـ claim بتاعه وبعدين شغّل لحالة نهائية. الطلب المكتمل أو الفاشل مينفعش يتوجّه.",
+          "scope": "الطلب ده وتشغيله؛ الإكمال مش بيخلّي الإرشادات قاعدة عامة ولا بيطبقها على طلبات تانية.",
+          "dataDestination": "التشغيل استخدم الموديل والوجهة المسجلين على الطلب؛ والأدلة والمخرجات بتفضل مع سجل الطلب.",
+          "cost": "مفيش تكلفة Steer منفصلة؛ تكلفة الموديل والأدوات المعتادة اتطبقت خلاص.",
+          "effect": "الطلب يوصل لحالة نهائية بعد الـ claim المتوجّه. الإكمال لوحده مش بيثبت الصحة ولا إن التحقق حصل.",
+          "success": "إيصال الإكمال موجود، والأدلة اتفحصت، والنتيجة بتطابق الإرشادات المتوجّهة. الأهداف بتتبع التقدّم المتحقق بشكل منفصل عن مجرد إن الطلب خلص.",
+          "undo": "الـ steer المكتمل مش ممكن يتسحب. Stop مش متاح بعد كده؛ ابعت طلب جديد أو طبّق تراجع صريح لو موجود.",
+          "recovery": "لو التشغيل خلص من غير التغيير المطلوب، اقرأ الإيصال والأدلة، وبعدين أعد التشغيل أو ابعت طلب جديد فيه التصحيح. تعارض 409 في المراجعة قبل الإكمال معناه إن التوجيه ما اتحفظش: اعمل reload وأكّد تاني.",
+          "irreversibility": "الإكمال نهائي للتشغيل ده وآثاره مش ممكن ترجع؛ والمراجعات المسجلة والإرشادات تفضل في التاريخ."
         },
-        examples: [
-          { title: 'مثال اصطناعي', body: 'ينتهي تشغيل تجريبي بحالة «مكتمل» بينما لا يزال فحص فاشلًا. الحالة إكمال، لكن النتيجة لم تتحقق من النجاح؛ افحص الفرق والأدلة.' },
-        ],
-      },
-    },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "الطلب التجريبي المتوجّه بيرجّع إيصال إكمال بعد الـ claim الجاي؛ الأدلة بتتفحص والنتيجة بتتقارن بالإرشادات."
+          }
+        ]
+      }
+    }
   },
-
   'steer-disabled': {
-    articleId: 'steer-and-delivery-lifecycle',
-    slug: 'steer-and-delivery-lifecycle',
-    anchor: 'steer-vs-queue',
-    locales: {
-      en: {
-        title: 'Steer is unavailable in this build',
-        plainAnswer: 'The Steer control is unavailable in this build: there is no Steer button, route, command or hidden keyword. Disabled does not mean your text was sent. Use Queue, cancel a run and submit a new prompt, or queue a follow-up.',
-        sections: {
-          what: 'This build does not ship a Steer control. There is no Steer button, route, command or hidden keyword; typing steer followed by text in chat is just a new prompt. A disabled-looking Steer affordance sends nothing.',
-          when: 'You reach this entry when a UI asks about a disabled or unavailable Steer control. In this build Steer is unavailable even while a run is active; there is no enabled state to wait for.',
-          how: 'Use Queue to add, reorder or edit work that has not started, and Send now to move a waiting prompt ahead. To change a running task, cancel the run and submit a new prompt, or queue a follow-up for a later turn.',
-          prerequisites: 'No active run enables Steer in this build because the control, route and command are absent. Queue and a new prompt use the normal workspace and model prerequisites.',
-          scope: 'Applies to this build Chat surface. A disabled or unavailable control submits nothing and does not write to the active run.',
-          dataDestination: 'Nothing is sent while Steer is disabled or unavailable; your draft stays in the composer or local draft.',
-          cost: 'Nothing is charged because no request is made.',
-          effect: 'No action occurs; the current run is unchanged. Disabled does not mean your text was sent.',
-          success: 'There is no enabled Steer state in this build. The queue item or new prompt shows its normal status after you act.',
-          undo: 'Nothing to undo; no steer was submitted.',
-          recovery: 'If you expected to steer a run, cancel it and submit a new prompt, or queue a follow-up. Check the run status or history first.',
-          irreversibility: 'No effect from a disabled or unavailable control.',
+    "articleId": "steer-and-delivery-lifecycle",
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "steer-vs-queue",
+    "locales": {
+      "en": {
+        "title": "Steer is unavailable for this prompt",
+        "plainAnswer": "Steer is shipped, but only a queued or waiting prompt can be steered. Steer is disabled for this prompt right now because it is running or claimed, already finished, flagged for cancellation or deleted, or its row is stale. Stop or cancel a running prompt and submit a new prompt instead.",
+        "sections": {
+          "what": "The Steer action appears only on queued or waiting rows. A prompt that is running or claimed cannot be steered mid-turn; a prompt that is cancelled, completed, failed or tombstoned cannot be steered either.",
+          "when": "You reach this state when Steer is absent or disabled for the selected prompt, including after it was claimed while you were reading.",
+          "how": "Refresh the queue and use Steer on a queued or waiting prompt. For a running prompt use Stop or cancel, then submit a new prompt. Do not type steer into the composer; that is just a new prompt.",
+          "prerequisites": "A queued or waiting prompt with no lease, not flagged for cancellation, not tombstoned and at the expectedRevision. No prerequisite enables Steer on a running turn.",
+          "scope": "The state applies to that one prompt only. Steer does not support mid-run injection, does not clear Stop and does not change another prompt.",
+          "dataDestination": "Nothing is sent while Steer is unavailable; your draft stays in the composer or local draft.",
+          "cost": "Nothing is charged by an unavailable Steer control; no request is sent.",
+          "effect": "No guidance is recorded. The prompt stays in its current state, and Stop or any dispatch blocker remains in force.",
+          "success": "This is an explained disabled state, not a success. A success is the enabled Steer dialog confirmed on a queued or waiting prompt and showing a new revision.",
+          "undo": "Nothing was submitted, so there is nothing to undo. For an earlier steer, use Stop or send a corrective prompt.",
+          "recovery": "If the prompt is running, wait for it to finish or Stop/cancel it, then send a new prompt with the change. If the row is stale, reload it and, if still queued or waiting, confirm Steer again.",
+          "irreversibility": "Opening or reading this help changes nothing; no steer, cancellation or other action is invoked."
         },
-        examples: [
-          { title: 'Synthetic example', body: 'No Steer button exists in this build for a demo run. Typing in the composer creates a new prompt draft and sends nothing until you send it.' },
-        ],
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo prompt is running with a lease, so its row has no Steer control. Stop it or wait for completion; the queued prompt below it can still be steered."
+          }
+        ]
       },
-      ar: {
-        title: 'Steer غير متاح في هذا الإصدار',
-        plainAnswer: 'عنصر تحكم Steer غير متاح في هذا الإصدار: لا يوجد زر Steer ولا مسار ولا أمر ولا كلمة مخفية. «معطّل» لا يعني أن نصك أُرسل. استخدم Queue، أو ألغِ التشغيل وأرسل طلبًا جديدًا، أو ضع طلب متابعة في الطابور.',
-        sections: {
-          what: 'هذا الإصدار لا يُشحن فيه عنصر تحكم Steer. لا يوجد زر Steer ولا مسار ولا أمر ولا كلمة مخفية؛ وكتابة steer ثم نص في المحادثة هي مجرد طلب جديد. وأي واجهة Steer تبدو معطلة لا ترسل شيئًا.',
-          when: 'تصل إلى هذا الإدخال عندما تسأل واجهة عن عنصر تحكم Steer معطّل أو غير متاح. في هذا الإصدار Steer غير متاح حتى أثناء تشغيل نشط؛ ولا توجد حالة تمكين تنتظرها.',
-          how: 'استخدم Queue لإضافة عمل لم يبدأ أو إعادة ترتيبه أو تعديله، وSend now لتقديم طلب منتظر. لتغيير مهمة جارية، ألغِ التشغيل وأرسل طلبًا جديدًا، أو ضع طلب متابعة في الطابور لدور لاحق.',
-          prerequisites: 'لا يوجد تشغيل نشط يُمكّن Steer في هذا الإصدار لأن عنصر التحكم والمسار والأمر غير موجودة. أما Queue والطلب الجديد فيستخدمان متطلبات مساحة العمل والنموذج المعتادة.',
-          scope: 'ينطبق على سطح Chat في هذا الإصدار. العنصر المعطّل أو غير المتاح لا يرسل شيئًا ولا يكتب في التشغيل النشط.',
-          dataDestination: 'لا يُرسل شيء بينما Steer معطّل أو غير متاح؛ وتبقى مسودتك في المحرر أو المسودة المحلية.',
-          cost: 'لا يُحتسب شيء لأنه لا يُرسل أي طلب.',
-          effect: 'لا يحدث أي فعل؛ والتشغيل الحالي لا يتغير. «معطّل» لا يعني أن نصك أُرسل.',
-          success: 'لا توجد حالة تمكين لـ Steer في هذا الإصدار. أما عنصر الطابور أو الطلب الجديد فيعرض حالته المعتادة بعد أن تتصرف.',
-          undo: 'لا شيء للتراجع عنه؛ لم يُرسل أي توجيه.',
-          recovery: 'إذا كنت تتوقع توجيه تشغيل، فألغِه وأرسل طلبًا جديدًا أو ضع طلب متابعة في الطابور. تحقق من حالة التشغيل أو سجله أولًا.',
-          irreversibility: 'لا أثر لعنصر تحكم معطّل أو غير متاح.',
+      "ar": {
+        "title": "Steer مش متاح للطلب ده",
+        "plainAnswer": "Steer متشحن، لكن الطلب اللي queued أو waiting بس هو اللي ممكن يتوجّه. Steer معطّل للطلب ده دلوقتي لأنه running أو claimed، أو خلص، أو معلم للإلغاء أو محذوف، أو الصف بتاعه قديم. اعمل Stop أو cancel للطلب الشغّال وابعت طلب جديد بدلاً منه.",
+        "sections": {
+          "what": "إجراء Steer بيظهر بس على الصفوف اللي queued أو waiting. الطلب اللي running أو claimed مينفعش يتوجّه وسط الدور؛ والطلب اللي cancelled أو مكتمل أو فاشل أو tombstoned مينفعش يتوجّه برضه.",
+          "when": "توصل للحالة دي لما Steer يكون مش موجود أو معطّل للطلب المختار، بما فيه لو اتجاب وأنت بتقرأ.",
+          "how": "اعمل refresh للطابور واستخدم Steer على طلب queued أو waiting. للطلب الشغّال استخدم Stop أو cancel، وبعدين ابعت طلب جديد. ما تكتبش steer في المحرر؛ دي مجرد طلب جديد.",
+          "prerequisites": "طلب queued أو waiting من غير lease، ومش معلم للإلغاء، ومش tombstoned، وعلى expectedRevision. مفيش شرط بيمكّن Steer على دور شغّال.",
+          "scope": "الحالة دي على الطلب ده بس. Steer مش بيدعم الحقن وسط التشغيل، ومش بيمسح Stop، ومش بيغيّر طلب تاني.",
+          "dataDestination": "مفيش حاجة بتتبعت طول ما Steer غير متاح؛ مسودتك بتفضل في المحرر أو الـ draft المحلي.",
+          "cost": "مفيش تكلفة من عنصر تحكم Steer وهو غير متاح؛ ومفيش طلب بيتبعت.",
+          "effect": "مفيش إرشادات بتتسجل. الطلب بيفضل في حالته الحالية، وStop أو أي مانع إرسال بيفضل ساري.",
+          "success": "ده شرح لحالة معطّلة مش نجاح. النجاح هو حوار Steer المفعّل اللي اتأكد على طلب queued أو waiting وورّي مراجعة جديدة.",
+          "undo": "مفيش حاجة اتبعتت، فمفيش حاجة تتراجع. لتوجيه سابق، اعمل Stop أو ابعت طلب تصحيح.",
+          "recovery": "لو الطلب شغّال، استنى يخلص أو اعمل Stop/cancel، وبعدين ابعت طلب جديد فيه التغيير. لو الصف قديم، اعمل reload له ولو لسه queued أو waiting أكّد Steer تاني.",
+          "irreversibility": "فتح المساعدة دي أو قراءتها مش بيغيّر حاجة؛ مفيش steer ولا إلغاء ولا أي إجراء بيتنفذ."
         },
-        examples: [
-          { title: 'مثال اصطناعي', body: 'لا يوجد زر Steer في هذا الإصدار لتشغيل تجريبي. والكتابة في المحرر تنشئ مسودة طلب جديد ولا ترسل شيئًا حتى ترسله.' },
-        ],
-      },
-    },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "طلب تجريبي شغّال بlease، فالصف بتاعه مالوش Steer. وقّفه أو استنى يكمل؛ والطلب اللي تحته في الطابور لسه ممكن يتوجّه."
+          }
+        ]
+      }
+    }
   },
-
   'queue-overview': {
     articleId: 'queue-actions',
     slug: 'queue-actions',
@@ -2199,10 +2232,10 @@ const CONTENT_DEFINITIONS = {
     locales: {
       en: {
         title: 'Chat',
-        plainAnswer: 'Chat is the conversation workspace where you write prompts, see answers and stop active runs. In this build Steer is unavailable: there is no Steer button, route, command or hidden keyword.',
+        plainAnswer: 'Chat is the conversation workspace where you write prompts, see answers and stop active runs. Steer is shipped for queued or waiting prompts: choose Steer on that queue row to record explicit guidance for the next claim; a running prompt cannot be steered mid-turn.',
         sections: {
-          what: 'Chat is the conversation workspace where you write prompts, see answers and stop active runs. In this build Steer is unavailable: there is no Steer button, route, command or hidden keyword.',
-          when: 'Open Chat to start a prompt, review an answer, or stop an active run. Do not look for a Steer control; it is unavailable in this build.',
+          what: 'Chat is the conversation workspace where you write prompts, see answers and stop active runs. Steer is shipped for queued or waiting prompts: choose Steer on that queue row to record explicit guidance for the next claim; a running prompt cannot be steered mid-turn.',
+          when: 'Open Chat to start a prompt, review an answer, or stop an active run. To change a queued or waiting prompt, open its queue row and choose Steer; to change a running prompt, Stop or cancel it and submit a new prompt.',
           how: 'Type in the composer and send; use the per-message controls for stop, copy or retry. The header shows the workspace and model. To change a running task, cancel it and submit a new prompt, or queue a follow-up.',
           prerequisites: 'A workspace you can write to, an eligible model and destination, and typically a signed-in account.',
           scope: 'This conversation and workspace only; other conversations and accounts stay separate.',
@@ -2220,10 +2253,10 @@ const CONTENT_DEFINITIONS = {
       },
       ar: {
         title: 'المحادثة',
-        plainAnswer: 'المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوقف التشغيلات النشطة. في هذا الإصدار Steer غير متاح: لا يوجد زر Steer ولا مسار ولا أمر ولا كلمة مخفية.',
+        plainAnswer: 'المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوقف التشغيلات النشطة. Steer متشحن للطلبات queued أو waiting: اختار Steer من صف الطابور ده عشان تسجّل إرشادات صريحة للـ claim الجاي؛ والطلب الشغّال مينفعش يتوجّه وسط الدور.',
         sections: {
-          what: 'المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوقف التشغيلات النشطة. في هذا الإصدار Steer غير متاح: لا يوجد زر Steer ولا مسار ولا أمر ولا كلمة مخفية.',
-          when: 'افتح المحادثة لبدء طلب أو مراجعة إجابة أو إيقاف تشغيل نشط. لا تبحث عن عنصر تحكم Steer؛ فهو غير متاح في هذا الإصدار.',
+          what: 'المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوقف التشغيلات النشطة. Steer متشحن للطلبات queued أو waiting: اختار Steer من صف الطابور ده عشان تسجّل إرشادات صريحة للـ claim الجاي؛ والطلب الشغّال مينفعش يتوجّه وسط الدور.',
+          when: 'افتح المحادثة لبدء طلب أو مراجعة إجابة أو إيقاف تشغيل نشط. لتغيير طلب queued أو waiting افتح صفه في الطابور واختار Steer؛ ولتغيير طلب شغّال اعمل Stop أو cancel وابعت طلب جديد.',
           how: 'اكتب في المحرر وأرسل؛ واستخدم عناصر التحكم لكل رسالة للإيقاف أو النسخ أو إعادة المحاولة. ويعرض الرأس مساحة العمل والنموذج. لتغيير مهمة جارية، ألغِها وأرسل طلبًا جديدًا، أو ضع طلب متابعة في الطابور.',
           prerequisites: 'مساحة عمل يمكنك الكتابة فيها، ونموذج ووجهة مؤهلان، وعادةً حساب مسجّل الدخول.',
           scope: 'هذه المحادثة ومساحة العمل هذه فقط؛ وتبقى المحادثات والحسابات الأخرى منفصلة.',
@@ -2541,6 +2574,118 @@ const CONTENT_DEFINITIONS = {
       },
     },
   },
+
+  'workspace-tree': {
+    "articleId": "workspace-tree",
+    "slug": "workspace-tree",
+    "anchor": "what",
+    "locales": {
+      "en": {
+        "title": "Unified Workspace tree",
+        "plainAnswer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work.",
+        "sections": {
+          "what": "The sidebar shows one unified Workspace tree: workspaces contain projects, repositories, folders and chats, each rendered once. The pane shows a content revision, a Refresh control, the current destination, a Tree scope selector (All Workspaces or an authorized workspace), the pane mode, eight smart views, the tree and a pinned strip.",
+          "when": "Use it to navigate workspaces and projects, filter by a smart view, create or rename folders and chats, and before any archive, restore, trash or move action.",
+          "how": "Use the row, its chevron or the ellipsis menu; right-click, Shift+F10, the ContextMenu key or Cmd/Ctrl+Shift+M open the same menu. Enter reopens, Space selects, P pins, F favorites and F2 renames. Archive and Trash first show an impact preview; tick Keep existing active work running when active work is listed before Confirm enables.",
+          "prerequisites": "An authenticated instance owner, or the single local owner in legacy local mode. An action needs the current snapshot revision and, for archive or move, a preview impactToken. Membership is rechecked on every read and write.",
+          "scope": "Only the selected workspace and its items. The store returns 404 for foreign scope; windowId is per-window pane state, not authorization, and two windows do not share one selection or mode.",
+          "dataDestination": "The tree and its window state stay in the local runtime database. Nothing is sent to a model or external service by opening, filtering or navigating the tree.",
+          "cost": "Navigating, pinning, filtering and previewing are free. Archive, restore, trash and move are local metadata operations and start no model work.",
+          "effect": "Archive blocks new work for the item; restore only restores and never auto-resumes, auto-opens or changes schedules or runs; trash can be undone with its token while the tombstone exists; move changes the parent only (projects and folders may cross workspaces).",
+          "success": "The snapshot shows the new revision and the server count; status shows colour, text and icon together. A revision conflict reloads without discarding your window state.",
+          "undo": "Trash shows an Undo snackbar for about 10 seconds and undoTrash with the token restores the item while its tombstone is listed. Restore and archive can be reversed by their own actions; a move is reversed by moving back.",
+          "recovery": "On a 409 revision-conflict or window-revision-conflict the snapshot reloads: review, then confirm again. Stale impact tokens re-run the preview instead of a blind retry. If a control is missing, the item may be archived or your mode disabled.",
+          "irreversibility": "Trash becomes irreversible after its tombstone is purged; archive and restore are reversible, but work already finished is not undone. Archived items refuse new children and moves."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "Archive a demo folder with queued work: read the impact preview, tick Keep existing active work running and confirm. Restore later restores it without resuming any work."
+          }
+        ]
+      },
+      "ar": {
+        "title": "شجرة مساحة العمل الموحّدة",
+        "plainAnswer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل.",
+        "sections": {
+          "what": "الشريط الجانبي بيعرض شجرة واحدة موحّدة لمساحة العمل: مساحات العمل فيها مشاريع ومستودعات ومجلدات ومحادثات، وكل عنصر بيتعرض مرة واحدة. البان فيه مراجعة المحتوى وزرار Refresh والوجهة الحالية ومنتقي Tree scope (All Workspaces أو مساحة عمل مسموح بيها) ووضع البان وثمانية عروض ذكية والشجرة وشريط المثبتات.",
+          "when": "استخدمها للتنقل بين مساحات العمل والمشاريع، والفلترة بعرض ذكي، وإنشاء أو تسمية المجلدات والمحادثات، وقبل أي أرشفة أو استعادة أو سلة أو نقل.",
+          "how": "استخدم السطر أو الشيفرون أو قائمة زرّ النقاط؛ وright-click و Shift+F10 و ContextMenu و Cmd/Ctrl+Shift+M بيفتحوا نفس القائمة. Enter بيفتح تاني، و Space بيختار، و P بيثبّت، و F للمفضلة، و F2 لتغيير الاسم. Archive و Trash بيعرضوا معاينة الأثر الأول؛ علّم على Keep existing active work running لما يكون فيه عمل نشط قبل ما Confirm يتفعّل.",
+          "prerequisites": "مالك instance مسجّل، أو المالك المحلي الوحيد في الوضع المحلي القديم. الإجراء محتاج مراجعة الـ snapshot الحالية، وللأرشفة أو النقل impactToken من المعاينة. العضوية بتتفحص تاني في كل قراءة وكتابة.",
+          "scope": "بس مساحة العمل المختارة وعناصرها. الـ store بيرجّع 404 للنطاق الغريب؛ وwindowId حالة بان لكل نافذة مش تفويض، والنافذتين ما بيتشاركوش نفس الاختيار أو الوضع.",
+          "dataDestination": "الشجرة وحالة النوافذ بتفضل في قاعدة بيانات الـ runtime المحلية. مفيش حاجة بتتبعت لموديل أو خدمة خارجية بمجرد فتح الشجرة أو الفلترة أو التنقل.",
+          "cost": "التنقل والتثبيت والفلترة والمعاينة مجانيين. الأرشفة والاستعادة والسلة والنقل عمليات metadata محلية وما بتبدأش شغل موديل.",
+          "effect": "الأرشفة بتمنع الشغل الجديد للعنصر؛ والاستعادة بترجّع بس وعمرها ما تستأنف أو تفتح تلقائيًا أو تغيّر الجداول أو التشغيلات؛ والسلة ممكن تتراجع بالـ token طول ما الـ tombstone موجود؛ والنقل بيغيّر الأب بس (المشاريع والمجلدات ممكن تعدّي مساحات العمل).",
+          "success": "الـ snapshot بيورّي المراجعة الجديدة وعدّ السيرفر؛ والحالة بتعرض اللون والنص والأيقونة مع بعض. تعارض المراجعة بيعمل reload من غير ما يضيّع حالة نافذتك.",
+          "undo": "Trash بيعرض snackbar للتراجع حوالي 10 ثواني وundoTrash بالـ token بيستعيد العنصر طول ما الـ tombstone في القائمة. الأرشفة والاستعادة بيرجعوا بإجراءاتهم؛ والنقل بيتراجع بالنقل تاني للجهة القديمة.",
+          "recovery": "عند 409 revision-conflict أو window-revision-conflict الـ snapshot بيتعمله reload: راجع وبعدين أكّد تاني. الـ impactToken القديم بيعيد المعاينة بدل المحاولة على العمياني. لو عنصر تحكم مش موجود، العنصر ممكن يكون مؤرشف أو وضعك معطّل.",
+          "irreversibility": "السلة بتبقى غير قابلة للتراجع بعد ما الـ tombstone بيتشال؛ الأرشفة والاستعادة قابلين للعكس، لكن الشغل اللي خلص مش بيرجع. العناصر المؤرشفة بترفض أبناء جدد ونقل."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "أرشف مجلد تجريبي فيه شغل في الطابور: اقرأ معاينة الأثر وعلّم على Keep existing active work running وأكّد. الاستعادة بعدين ترجّعه من غير ما تستأنف أي شغل."
+          }
+        ]
+      }
+    }
+  },
+
+  'rich-responses': {
+    "articleId": "rich-responses",
+    "slug": "rich-responses",
+    "anchor": "what",
+    "locales": {
+      "en": {
+        "title": "Rich responses",
+        "plainAnswer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending.",
+        "sections": {
+          "what": "The shared renderer emits safe response HTML: lists render as tables by default (simple, steps, tasks, comparison), a block id is deterministic, and the original list stays in a hidden Original panel. Rendering is synchronous and adds no model call, request or cost.",
+          "when": "Use this help when a response shows a table for a list, when you want the original list view, or when checking why the Table / Original and copy buttons do not respond.",
+          "how": "In the rendered block choose Table or Original; the choice is stored per block under shall.rich.views.v1. In this build the renderer emits the markup, but the host must still load rich.css and create the delegated createRichController before the toolbar buttons and copy controls work.",
+          "prerequisites": "A response rendered by the shared renderer. Per-block preferences need a working Storage-like object (blocked or corrupt storage falls back to in-memory defaults). Copy needs clipboard access from the host controller.",
+          "scope": "One response block at a time. Raw HTML is never interpreted; links keep an http, https or mailto allow-list; task checkboxes stay disabled and read-only.",
+          "dataDestination": "Everything happens locally in the renderer and the browser. No extra request is sent and no model call is made; the original markdown stays in the same response.",
+          "cost": "No additional model, token or request cost. Rendering is deterministic and local.",
+          "effect": "Lists show as accessible tables; comparison columns come only from literal source field labels, missing values are empty, nested items flatten with hierarchical numbers, and numeric columns right-align.",
+          "success": "The table appears by default and the Original panel keeps the nested list. Copy reads exact plain text or TSV and the original markdown is byte-exact. Remembered views restore on the next render.",
+          "undo": "Switch back to Table or Original at any time; remembered preferences use shall.rich.views.v1 and can be cleared. Copy and export never rewrite or reverse text.",
+          "recovery": "If the toolbar buttons are inert or unstyled, the host UI wiring is pending: the renderer core exists but rich.css and createRichController are not loaded yet. Check the emitted markup and the original markdown; nothing is lost.",
+          "irreversibility": "Reading or viewing changes nothing durable except the local per-block view preference. Raw HTML is never executed and task checkboxes cannot be changed from help."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo answer lists three priorities: the renderer emits a table with an Item column and a Table / Original toolbar. The host still has to wire rich.css and createRichController before the buttons work."
+          }
+        ]
+      },
+      "ar": {
+        "title": "الردود الغنية",
+        "plainAnswer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل.",
+        "sections": {
+          "what": "الريندرر المشترك بي emit HTML آمن للردود: القوائم بتترسم كجداول افتراضياً (بسيطة، خطوات، مهام، مقارنة)، والـ block id حتمي، والقائمة الأصلية تفضل في لوحة Original مخفية. الريندرنج متزامن وما بيضيفش نداء موديل ولا طلب ولا تكلفة.",
+          "when": "استخدم المساعدة دي لما الرد يورّي جدول لقائمة، أو لما تحب تشوف القائمة الأصلية، أو لما تفحص ليه أزرار Table / Original والنسخ مش بتستجيب.",
+          "how": "في البلوك المرسوم اختار Table أو Original؛ الاختيار بيتخزن لكل بلوك تحت shall.rich.views.v1. في الإصدار ده الريندرر بي emit الماركب، لكن الاستضافة لسه لازم تحمّل rich.css وتعمل createRichController المفوض قبل ما أزرار الشريط وأدوات النسخ تشتغل.",
+          "prerequisites": "رد مرسوم بالريندرر المشترك. تفضيلات كل بلوك محتاجة Storage شغّال (لو التخزين متعطّل أو تالف بيرجع لـ in-memory افتراضية). والنسخ محتاج وصول clipboard من controller الاستضافة.",
+          "scope": "بلوك رد واحد في المرة. الـ HTML الخام عمره ما يتفسّر؛ واللينكات بتقبل http أو https أو mailto؛ وcheckboxes المهام تفضل disabled وread-only.",
+          "dataDestination": "كل حاجة بتحصل محلياً في الريندرر والمتصفح. مفيش طلب زيادة بيتبعت ولا نداء موديل بيحصل؛ والماركداون الأصلي بيفضل في نفس الرد.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو طلب زيادة. الريندرنج حتمي ومحلي.",
+          "effect": "القوائم تظهر كجداول متاحة؛ أعمدة المقارنة بتيجي بس من أسماء حقول المصدر الحرفية، والقيم الناقصة فاضية، والعناصر المتداخلة بتتسطّح بأرقام هرمية، والأعمدة الرقمية بتتحاذى لليمين.",
+          "success": "الجدول يظهر افتراضياً ولوحة Original بتحتفظ بالقائمة المتداخلة. النسخ بيقرأ نص عادي أو TSV دقيق والماركداون الأصلي بايت ببايت. والـ views المحفوظة بترجع في الريندر الجاي.",
+          "undo": "ارجع لـ Table أو Original في أي وقت؛ التفضيلات المحفوظة بتستخدم shall.rich.views.v1 وممكن تتمسح. والنسخ والتصدير عمرهم ما يعيدوا كتابة النص أو يعكسوه.",
+          "recovery": "لو أزرار الشريط مش شغالة أو مش متنسقة، توصيل واجهة الاستضافة لسه مؤجل: الريندرر موجود لكن rich.css وcreateRichController لسه مش محمّلين. شوف الماركب المولّد والماركداون الأصلي؛ مفيش حاجة ضايعة.",
+          "irreversibility": "القراءة أو العرض مش بتغيّر حاجة دائمة غير تفضيل العرض المحلي لكل بلوك. الـ HTML الخام عمره ما يتنفذ وcheckboxes المهام مش ممكن تتغيّر من المساعدة."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "رد تجريبي فيه تلات أولويات: الريندرر بي emit جدول بعمود Item وشريط Table / Original. والاستضافة لسه لازم توصّل rich.css وcreateRichController قبل ما الأزرار تشتغل."
+          }
+        ]
+      }
+    }
+  },
 };
 
 export const CONTEXTUAL_HELP_CONTENT = deepFreeze(CONTENT_DEFINITIONS);
@@ -2562,6 +2707,14 @@ export const CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS = deepFreeze({
   'workspace.delete': { articleId: 'workspace-deletion', slug: 'workspace-deletion', anchor: 'what' },
   'remote.revoke-device': { articleId: 'remote-device-loss', slug: 'remote-device-loss', anchor: 'lost-device' },
   'queue.resume': { articleId: 'goals-pause-resume-delete', slug: 'goals-pause-resume-delete', anchor: 'resume' },
+  'workspace.tree.smart-views': { articleId: 'workspace-tree', slug: 'workspace-tree', anchor: 'smart-views' },
+  'workspace.tree.archive': { articleId: 'workspace-tree', slug: 'workspace-tree', anchor: 'archive-restore-trash' },
+  'workspace.tree.restore': { articleId: 'workspace-tree', slug: 'workspace-tree', anchor: 'archive-restore-trash' },
+  'workspace.tree.move': { articleId: 'workspace-tree', slug: 'workspace-tree', anchor: 'archive-restore-trash' },
+  'rich.response.tables': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'views' },
+  'rich.response.copy': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'copy-export' },
+  'rich.response.columns': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'columns' },
+  'rich.response.bidi': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'bidi-accessibility' },
 });
 
 function articleRefForEntry(helpId, content) {
@@ -2642,6 +2795,17 @@ const ENTRY_DEFINITIONS = [
   { helpId: 'queue.edit', kind: 'control', surface: 'queue', control: 'edit', tier: 'routine', contentId: 'queue-edit-retry-reorder' },
   { helpId: 'queue.retry', kind: 'control', surface: 'queue', control: 'retry', tier: 'routine', contentId: 'queue-edit-retry-reorder' },
   { helpId: 'queue.reorder', kind: 'control', surface: 'queue', control: 'reorder', tier: 'routine', contentId: 'queue-edit-retry-reorder' },
+  // Unified Workspace tree and Rich responses controls (metadata-only; DOM triggers wired in the next slice).
+  { helpId: 'workspace.tree', kind: 'control', surface: 'workspace', control: 'tree', tier: 'routine', contentId: 'workspace-tree' },
+  { helpId: 'workspace.tree.smart-views', kind: 'control', surface: 'workspace', control: 'tree', action: 'smart-views', tier: 'routine', contentId: 'workspace-tree' },
+  { helpId: 'workspace.tree.archive', kind: 'control', surface: 'workspace', control: 'tree', action: 'archive', tier: 'consequential', contentId: 'workspace-tree' },
+  { helpId: 'workspace.tree.restore', kind: 'control', surface: 'workspace', control: 'tree', action: 'restore', tier: 'routine', contentId: 'workspace-tree' },
+  { helpId: 'workspace.tree.move', kind: 'control', surface: 'workspace', control: 'tree', action: 'move', tier: 'consequential', contentId: 'workspace-tree' },
+  { helpId: 'rich.response', kind: 'control', surface: 'chat', control: 'rich-response', tier: 'routine', contentId: 'rich-responses' },
+  { helpId: 'rich.response.tables', kind: 'control', surface: 'chat', control: 'rich-response', action: 'tables', tier: 'routine', contentId: 'rich-responses' },
+  { helpId: 'rich.response.copy', kind: 'control', surface: 'chat', control: 'rich-response', action: 'copy', tier: 'routine', contentId: 'rich-responses' },
+  { helpId: 'rich.response.columns', kind: 'control', surface: 'chat', control: 'rich-response', action: 'columns', tier: 'routine', contentId: 'rich-responses' },
+  { helpId: 'rich.response.bidi', kind: 'control', surface: 'chat', control: 'rich-response', action: 'bidi', tier: 'routine', contentId: 'rich-responses' },
 ];
 
 export const CONTEXTUAL_HELP_ENTRIES = deepFreeze(ENTRY_DEFINITIONS);

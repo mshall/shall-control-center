@@ -64,6 +64,8 @@ const REQUIRED_ARTICLE_IDS = [
   'release-provenance',
   'context-quality',
   'project-health',
+  'workspace-tree',
+  'rich-responses',
 ];
 
 function indexOfSource(source = SOURCE) {
@@ -115,7 +117,7 @@ test('source: versioned bilingual schema covers every required article field', (
   assert.deepEqual(SOURCE.requiredLocales, ['en', 'ar']);
   assert.equal(SOURCE.defaultLocale, 'en');
   assert.equal(SOURCE.fallbackLocale, 'en');
-  assert.equal(SOURCE.articles.length, 26);
+  assert.equal(SOURCE.articles.length, 28);
   assert.deepEqual(SOURCE.articles.map((article) => article.id).sort(), [...REQUIRED_ARTICLE_IDS].sort());
   for (const label of ['available', 'disabled', 'simulated', 'experimental', 'unavailable']) {
     assert.ok(label in SOURCE.statusLabels, `statusLabels must define ${label}`);
@@ -152,13 +154,14 @@ test('source: versioned bilingual schema covers every required article field', (
     }
     assert.equal(article.locales.en.body.length, article.locales.ar.body.length, `${article.id} locale section parity`);
   }
-  // The status story is honest: Steer is unavailable, paid categories disabled.
-  assert.ok(SOURCE.flags.some((flag) => flag.id === 'steer' && flag.status === 'unavailable'));
+  // The status story is honest: Steer is shipped (queued/waiting only), paid categories disabled.
+  assert.ok(SOURCE.flags.some((flag) => flag.id === 'steer' && flag.status === 'available'));
   assert.ok(SOURCE.flags.some((flag) => flag.id === 'paid-categories-c-f' && flag.status === 'disabled'));
   const steerArticle = SOURCE.articles.find((article) => article.id === 'steer-and-delivery-lifecycle');
-  assert.ok(steerArticle.labels.includes('unavailable'));
-  assert.match(steerArticle.locales.en.body[0].text, /Steer is unavailable/i);
-  assert.match(steerArticle.locales.ar.body[0].text, /غير متاح/);
+  assert.ok(steerArticle.labels.includes('available'));
+  assert.match(steerArticle.locales.en.body[0].text, /Steer is now shipped as a real owner-only action/i);
+  assert.match(steerArticle.locales.en.body[0].text, /running.*cannot be steered/i);
+  assert.match(steerArticle.locales.ar.body[0].text, /Steer بقى متشحن/);
   // Error codes and flags are wired to real article sections.
   assert.ok(SOURCE.errorCodes.length >= 30);
   for (const entry of SOURCE.errorCodes) {
@@ -577,7 +580,7 @@ test('coverage: baseline report is honest, deterministic and CI-friendly', () =>
   assert.equal(report.schema, HELP_COVERAGE_SCHEMA);
   assert.equal(report.ok, false);
   assert.equal(report.asOf, NOW);
-  assert.deepEqual(report.summary.articles, { total: 26, critical: 18, fullyLocalized: 26 });
+  assert.deepEqual(report.summary.articles, { total: 28, critical: 18, fullyLocalized: 28 });
   assert.deepEqual(report.summary.screens, { total: 27, mapped: 27, missing: 0 });
   assert.deepEqual(report.summary.actions, { total: 80, mapped: 80, missing: 0 });
   assert.deepEqual(report.summary.byCode, { 'missing-critical-verification': 18 });
@@ -603,7 +606,7 @@ test('coverage: an all-mapped, freshly verified fixture passes', () => {
   assert.equal(report.failures.length, 0);
   assert.equal(report.summary.screens.missing, 0);
   assert.equal(report.summary.actions.missing, 0);
-  assert.equal(report.summary.articles.fullyLocalized, 26);
+  assert.equal(report.summary.articles.fullyLocalized, 28);
 });
 
 test('coverage: fails CI on missing mappings, broken anchors, missing locales, stale and unverified critical instructions', () => {

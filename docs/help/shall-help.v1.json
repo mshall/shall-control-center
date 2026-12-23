@@ -1,11 +1,11 @@
 {
   "schema": "shall.help.source.v1",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "updatedAt": "2026-12-23",
   "evaluatedAt": "2026-12-23T00:00:00Z",
   "sourceStatus": "baseline-authored-unreviewed",
   "reviewed": false,
-  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed. v7.1 SW-525-F1 wording refresh (w538; source v1.4.1): corrected the Context Quality EN+AR current-requirements section and both synthetic examples to match the shipped KPI — label 'Current requirements observed', value 'not observed', with any reported count (for example 'reported 0') shown only in the sub-line; removed the stale 'stays at zero' wording. Counts and review state unchanged (26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples; reviewed:false, every verifiedAt null).",
+  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed. v7.1 SW-525-F1 wording refresh (w538; source v1.4.1): corrected the Context Quality EN+AR current-requirements section and both synthetic examples to match the shipped KPI — label 'Current requirements observed', value 'not observed', with any reported count (for example 'reported 0') shown only in the sub-line; removed the stale 'stays at zero' wording. Counts and review state unchanged (26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples; reviewed:false, every verifiedAt null). v7.1 SW-588 Help slice (source v1.4.2): Context Quality EN+AR now matches the persisted prompt-requirement observation (KPI label 'Current requirements observed' with the actual observed count, 'not observed' only when no observation is supplied); Steer is documented as shipped — owner-only POST /api/v1/prompts/:id/steer, queued/waiting only, explicit confirmation, expected revision / 409 reload, guidance stored and included in the next claim, Stop remains in force, a running prompt cannot be steered mid-turn. Added two unreviewed EN+AR articles (workspace-tree, rich-responses) with search aliases and metadata-only contextual helpIds; counts are now 28 articles / 18 critical / 141 EN + 141 AR sections / 56 examples / 55 interactive entries; reviewed:false, every verifiedAt null, coverage RED.",
   "defaultLocale": "en",
   "fallbackLocale": "en",
   "localeDirections": {
@@ -1035,9 +1035,7 @@
       "verifiedAt": null,
       "verifiedBaseline": null,
       "labels": [
-        "available",
-        "unavailable",
-        "disabled"
+        "available"
       ],
       "errorCodes": [],
       "screens": [
@@ -1062,8 +1060,19 @@
           "steering",
           "steer vs queue",
           "difference between steer and queue",
+          "steer a queued prompt",
+          "steer a waiting prompt",
+          "steer guidance",
+          "guidance",
+          "owner-only steer",
+          "steer route",
+          "revision conflict",
+          "expected revision",
+          "next claim",
+          "stop remains in force",
+          "cannot steer running",
           "mid-run instruction",
-          "change a running prompt",
+          "change a queued prompt",
           "submission",
           "delivery",
           "incorporation",
@@ -1083,6 +1092,12 @@
           "steer",
           "الفرق بين ستير وكيو",
           "الفرق بين ستير وطابور",
+          "توجيه طلب في الطابور",
+          "توجيه طلب منتظر",
+          "توجيه الطلب",
+          "إرشادات",
+          "guidance",
+          "أوقف لسه شغّال",
           "أعدّل طلب شغال",
           "تعديل أثناء التشغيل",
           "هل الستير موجود؟",
@@ -1114,27 +1129,27 @@
             {
               "id": "steer-vs-queue",
               "heading": "Steer vs Queue",
-              "text": "Queue is the shipped way to add, reorder and edit work that has not started (queued or waiting). Send now can move a waiting prompt ahead or fork it. Steer would be a different thing: changing the instruction of an already running turn mid-flight. In this build Steer is unavailable — there is no Steer button, route, command or hidden keyword (verified by a source scan at this base). Typing steer followed by text in chat is just a new prompt. If you need different instructions, cancel the run and submit a new prompt, or queue a follow-up for a later turn."
+              "text": "Queue adds, reorders and edits work that has not started (queued or waiting). Send now can move a waiting prompt ahead or fork it. Steer is now shipped as a real owner-only action for a queued or waiting prompt: it records explicit guidance that is appended to that prompt and included in its next admitted claim. Steer is not a mid-turn injection — a prompt that is running (claimed, with a lease) cannot be steered, and the queue row offers Steer only for queued or waiting prompts. Unlike Send now, Steer changes the instruction of the same prompt rather than moving or forking it. Choosing Steer opens an explicit confirmation dialog with a labelled guidance textarea and a disabled Confirm until text is typed; nothing is submitted automatically. On success the prompt revision increments and the next claim consumes the new instruction; a 409 revision conflict reloads the row and asks you to confirm again. Stop remains in force: steering never clears Stop or changes status, lease, cancel_requested or scheduler state. To change a run that is already active, Stop or cancel it and submit a new prompt instead."
             },
             {
               "id": "submission",
               "heading": "Submission",
-              "text": "Submission means the client request was accepted and stored as a prompt run (POST /api/v1/prompts). You get an id and a queue status; nothing has been executed. A prompt can be queued, waiting (held by a Goal, dependency, manual approval or policy), or rejected — check the response status and blockers. Submission is not delivery."
+              "text": "Submission means the client request was accepted and stored as a prompt run (POST /api/v1/prompts). You get an id and a queue status; nothing has been executed. A prompt can be queued, waiting (held by a Goal, dependency, manual approval or policy) or rejected — check the response status and blockers. Submission is not delivery. Steer has its own explicit submission: owner-only POST /api/v1/prompts/:id/steer with the prompt's expectedRevision and a commandId (or Idempotency-Key). It is accepted only for a queued or waiting prompt at the current revision with no cancellation requested; a running or claimed prompt is refused (409 claimed-conflict). The reply returns the new revision, whether dispatch is currently blocked and the durable guidance record. It never claims or starts a run, and replaying the same commandId with the same payload returns the same response without adding a revision."
             },
             {
               "id": "delivery",
               "heading": "Delivery",
-              "text": "Delivery means the durable scheduler claimed the run, set it running with a lease, and started the worker. It is possible that the provider, CLI or local model still has not received the text (for example the worker is blocked before dispatch). Delivery is not incorporation."
+              "text": "Delivery means the durable scheduler claimed the run, set it running with a lease and started a worker. Steer guidance is not delivered mid-run: it is stored durably on the queued or waiting prompt — appended to prompt_text in a marked block and recorded in metadata_json.steer.guidance, with a prompt_revisions snapshot of the pre-steer text. When the scheduler next admits that prompt, the claim receives the instruction including the recorded guidance. Steer does not clear Stop or any dispatch blocker: while Stop is in force (or a legacy freeze, goal hold or other blocker applies), guidance is still recorded for the next admitted claim, and dispatchBlocked with blockedReasons reports the current blocker. Delivery is not incorporation."
             },
             {
               "id": "incorporation",
               "heading": "Incorporation",
-              "text": "Incorporation means the active turn has actually consumed the new instruction and is acting on it. There is no general mid-run Steer path in this build: a follow-up prompt added while a run is active is separate queued work, not an instruction injected into that turn. It may only be seen after the current turn finishes, and model behaviour is not guaranteed. Do not assume a running agent read a later message."
+              "text": "Incorporation means the claimed run has actually consumed the new instruction and is acting on it. With Steer, incorporation happens through the next claim's prompt text; there is no injection into an already running turn. A follow-up prompt added while a run is active is separate queued work, not an instruction injected into that turn, and may only be seen after the current turn finishes. Do not assume a running agent read a later message. After steering, read the next claim and response and compare them with the guidance; model behaviour is not guaranteed. Delivery is not incorporation, and a saved guidance record is not proof that a later turn followed it."
             },
             {
               "id": "completion",
               "heading": "Completion",
-              "text": "Completion is a terminal run state after the worker returns. A completed run may still have verified nothing: check the diff, tests or checkpoints and the evidence, and remember a zero exit is not proof of correctness. Goals additionally track verified progress from evidence, which is different from a prompt finishing. When you see a status, ask which of these four stages it describes: submitted, delivered, incorporated, completed."
+              "text": "Completion is a terminal run state after the worker returns. A completed run may still have verified nothing: check the diff, tests or checkpoints and the evidence, and remember that a zero exit is not proof of correctness. Goals additionally track verified progress from evidence, which is different from a prompt finishing. For a steered prompt, completion is a state of that same prompt after its next claim ran with the guidance. A revision conflict (409) means the prompt changed: reload the row, review the current revision and confirm the guidance again rather than assuming the steer was saved. When you see a status, ask which stage it describes: submitted, delivered, incorporated or completed."
             }
           ]
         },
@@ -1152,27 +1167,27 @@
             {
               "id": "steer-vs-queue",
               "heading": "ستير ولا كيو",
-              "text": "Queue هي الطريقة الموجودة في الإصدار ده لإضافة وترتيب وتعديل الشغل اللي لسه ما بدأش (queued أو waiting). Send now يقدر يقدّم طلب في الانتظار أو يعمل نسخة متوازية. أما Steer فحاجة تانية: إنك تغيّر تعليمات جولة شغّالة بالفعل في النص. في الإصدار ده Steer غير متاح — مفيش زر ولا route ولا الأمر ولا كلمة سرية (اتأكد بالبحث في المصدر عند القاعدة دي). كتابة steer وبعدها نص في المحادثة دي مجرد طلب جديد. لو محتاج تعليمات مختلفة: ألغِ التشغيل وابعت طلب جديد، أو ضيف طلب متابعة لجولة بعدين."
+              "text": "Queue بتضيف وتعيد ترتيب وتعدّل الشغل اللي لسه ما بدأش (queued أو waiting). Send now يقدر يقدّم طلب في الانتظار أو يعمل نسخة متوازية. Steer بقى متشحن فعلاً كإجراء للمالك بس على طلب queued أو waiting: بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول للطلب ده. Steer مش حقن وسط الدور — الطلب اللي بقى running (متجاب بlease) مينفعش يتوجّه، وصف الطابور بيعرض Steer للطلبات queued أو waiting بس. وبعكس Send now، Steer بيغيّر تعليمة نفس الطلب مش بينقله ولا بيفرّعه. الضغط على Steer بيفتح تأكيد صريح فيه textarea للإرشادات وزرار Confirm معطّل لحد ما تكتب نص؛ ومفيش إرسال تلقائي. لو نجح، مراجعة الطلب بتزيد والـ claim الجاي بياخد التعليمة الجديدة؛ ولو حصل تعارض 409 في المراجعة الصف بيتعمل له reload وتأكيد الإرشادات يتطلب منك تاني. Stop لسه ساري: التوجيه عمره ما يمسح Stop ولا يغيّر status أو lease أو ⁦cancel_requested⁩ أو حالة الـ scheduler. لتغيير تشغيل شغّال بالفعل، وقّفه أو ألغيه وابعت طلب جديد بدلاً منه."
             },
             {
               "id": "submission",
               "heading": "التسليم (Submission)",
-              "text": "التسليم (Submission) معناه إن طلب العميل اتقبل واتخزّن كـ prompt run (POST /api/v1/prompts). بتاخد id وحالة طابور؛ لكن مفيش حاجة اتنفذت. الطلب ممكن يكون queued أو waiting (معلّق بـ Goal أو تبعية أو موافقة يدوية أو سياسة) أو مرفوض — راجع status والموانع في الرد. التسليم مش توصيل."
+              "text": "التسليم (Submission) معناه إن طلب العميل اتقبل واتخزّن كـ prompt run (POST /api/v1/prompts). بتاخد id وحالة طابور؛ لكن مفيش حاجة اتنفذت. الطلب ممكن يكون queued أو waiting (معلّق بـ Goal أو تبعية أو موافقة يدوية أو سياسة) أو مرفوض — راجع status والموانع في الرد. التسليم مش توصيل. وSteer له تسليم صريح خاص بيه: POST /api/v1/prompts/:id/steer للمالك فقط، مع ⁦expectedRevision⁩ للطلب و ⁦commandId⁩ (أو Idempotency-Key). بيتقبل بس لطلب queued أو waiting على المراجعة الحالية ومن غير طلب إلغاء؛ الطلب اللي running أو claimed بيترفض (409 claimed-conflict). الرد بيرجّع المراجعة الجديدة وهل الإرسال متوقف حالياً وسجل الإرشادات الدائم. وعمره ما يحجز أو يبدأ تشغيل، وإعادة نفس ⁦commandId⁩ بنفس الـ payload بترجّع نفس الرد من غير ما تضيف مراجعة."
             },
             {
               "id": "delivery",
               "heading": "التوصيل (Delivery)",
-              "text": "التوصيل (Delivery) معناه إن الـ scheduler الدوام حجز التشغيل، خلاه running بlease، وبدأ الـ worker. ممكن المزود أو الـ CLI أو الموديل المحلي يكون لسه ما استلمش النص (مثلاً الـ worker متوقف قبل الإرسال). التوصيل مش تطبيق."
+              "text": "التوصيل (Delivery) معناه إن الـ scheduler الدائم حجز التشغيل، خلاه running بlease، وبدأ الـ worker. إرشادات Steer مش بتتوصّل وسط التشغيل: بتتخزن بشكل دائم على الطلب اللي queued أو waiting — تتضاف على ⁦prompt_text⁩ في بلوك معلّم وتتسجل في metadata_json.steer.guidance، مع snapshot في ⁦prompt_revisions⁩ للنص اللي قبل التوجيه. لما الـ scheduler يقبل الطلب ده في المرة الجاية، الـ claim يستلم التعليمة ومعاها الإرشادات المسجلة. Steer عمره ما يمسح Stop ولا أي مانع إرسال: طول ما Stop ساري (أو فيه تجميد قديم أو hold لـ Goal أو أي مانع تاني)، الإرشادات لسه بتتسجل لأقرب claim مقبول، و⁦dispatchBlocked⁩ مع ⁦blockedReasons⁩ بيوضّح المانع الحالي. التوصيل مش تطبيق."
             },
             {
               "id": "incorporation",
               "heading": "التطبيق (Incorporation)",
-              "text": "التطبيق (Incorporation) معناه إن الجولة الحالية فعلاً استهلكت التعليمات الجديدة وبتتصرف على أساسها. في الإصدار ده مفيش مسار Steer عام وسط التشغيل: طلب المتابعة اللي تضيفه والتشغيل شغّال بيبقى شغل في الطابور لوحده، مش تعليمة محقونة في الجولة دي. وممكن ما يتشافش غير بعد ما الجولة الحالية تخلص، وسلوك الموديل مش مضمون. ما تفترضش إن وكيل شغّال قرأ رسالة جاية بعده."
+              "text": "التطبيق (Incorporation) معناه إن الجولة اللي اتعمل لها claim فعلاً استهلكت التعليمة الجديدة وبتتصرف على أساسها. مع Steer، التطبيق بيحصل من خلال نص الـ claim الجاي؛ مفيش حقن في دور شغّال بالفعل. طلب المتابعة اللي تضيفه أثناء تشغيل نشط هو شغل منفصل في الطابور، مش تعليمة محقونة في الدور ده، وممكن ما يتشافش غير بعد ما الدور الحالي يخلص. ما تفترضش إن وكيل شغّال قرأ رسالة جاية بعده. بعد التوجيه، اقرأ الـ claim والرد الجاي وقارنهم بالإرشادات؛ سلوك الموديل مش مضمون. التوصيل مش تطبيق، وسجل الإرشادات المحفوظ مش دليل إن دور لاحق مشي عليها."
             },
             {
               "id": "completion",
               "heading": "الاكتمال (Completion)",
-              "text": "الاكتمال (Completion) حالة نهائية للتشغيل بعد ما الـ worker يرجع. التشغيل المكتمل ممكن يكون فشل في التحقق من أي حاجة: راجع الـ diff والاختبارات/نقاط التحقق والأدلة، وافتكر إن exit code صفر مش دليل صحة. الأهداف كمان بتتبع تقدّم متحقق من الأدلة، وده حاجة مختلفة عن إن الطلب خلص. لما تشوف status، اسأل: هو بيوصف أنهي مرحلة من الأربعة — اتقدّم، اتسلم، اتطبق، ولا اكتمل؟"
+              "text": "الاكتمال (Completion) حالة نهائية للتشغيل بعد ما الـ worker يرجع. التشغيل المكتمل ممكن يكون فشل في التحقق من أي حاجة: راجع الـ diff والاختبارات/نقاط التحقق والأدلة، وافتكر إن exit code صفر مش دليل صحة. الأهداف كمان بتتبع تقدّم متحقق من الأدلة، وده حاجة مختلفة عن إن الطلب خلص. للطلب اللي اتوجّه بـ Steer، الاكتمال حالة لنفس الطلب بعد ما الـ claim الجاي اشتغل بالإرشادات. تعارض المراجعة (409) معناه إن الطلب اتغيّر: اعمل reload للصف وراجع المراجعة الحالية وأكّد الإرشادات تاني بدل ما تفترض إن التوجيه اتحفظ. لما تشوف status، اسأل: هو بيوصف أنهي مرحلة — اتقدّم، اتسلم، اتطبق، ولا اكتمل؟"
             }
           ]
         }
@@ -1186,13 +1201,13 @@
           "id": "ex-steer-and-delivery-lifecycle-en",
           "locale": "en",
           "synthetic": true,
-          "text": "Symptom: a follow-up typed during a running turn is not part of that turn. Steps: treat it as a separate queued prompt; cancel the run and submit new instructions if needed. Expected: the queued follow-up is delivered as its own turn; nothing is injected into the active turn."
+          "text": "Example: a demo prompt in example-workspace is queued at revision 1. Choose Steer, type the guidance 'Use the existing migration; do not create a new table', and confirm the dialog. The revision becomes 2 and the response shows dispatchBlocked false. On the next claim the prompt text includes that guidance. If another edit had already moved the prompt to revision 2, the steer returns a 409 revision conflict, the row reloads, and you confirm the guidance again. A running demo prompt has no Steer control — Stop or cancel it instead."
         },
         {
           "id": "ex-steer-and-delivery-lifecycle-ar",
           "locale": "ar",
           "synthetic": true,
-          "text": "العرض: متابعة كُتبت أثناء تشغيل جارٍ ليست جزءًا من ذلك الدور. الخطوات: اعتبرها طلبًا منفصلًا في الطابور؛ وألغِ التشغيل وأرسل تعليمات جديدة إذا لزم. المتوقع: تُسلَّم المتابعة كدور مستقل، ولا يُحقن شيء في الدور النشط."
+          "text": "مثال: طلب تجريبي في example-workspace موجود في الطابور على المراجعة 1. اختار Steer واكتب الإرشادات «استخدم الـ migration الموجود؛ ما تعملش جدول جديد» وأكّد الحوار. المراجعة تبقى 2 والرد بيقول ⁦dispatchBlocked⁩ false. في الـ claim الجاي نص الطلب يحتوي الإرشادات دي. لو تعديل تاني كان حرّك الطلب للمراجعة 2، التوجيه بيرجع 409 revision conflict والصف يتعمل له reload وتأكّد الإرشادات تاني. الطلب التجريبي اللي شغّال مالوش زرار Steer — وقّفه أو ألغيه بدلاً منه."
         }
       ]
     },
@@ -2393,7 +2408,7 @@
             {
               "id": "symptoms",
               "heading": "Check whether the capability even exists",
-              "text": "If a control is missing, check whether the capability is labelled unavailable or disabled here before retrying: Steer is not in this build; paid categories are disabled at $0 by default; some controls are API-only. If a button is disabled, look at the nearby explanation or help link for the blocker instead of repeating the click. If work does not start, check whether the prompt is queued, waiting or blocked, and whether the scheduler is running."
+              "text": "If a control is missing, check whether the capability is labelled unavailable or disabled here before retrying: Steer is offered only for a queued or waiting prompt (a running prompt cannot be steered mid-turn; Stop or cancel it and submit a new prompt); paid categories are disabled at $0 by default; some controls are API-only. If a button is disabled, look at the nearby explanation or help link for the blocker instead of repeating the click. If work does not start, check whether the prompt is queued, waiting or blocked, and whether the scheduler is running."
             },
             {
               "id": "queue-errors",
@@ -2431,7 +2446,7 @@
             {
               "id": "symptoms",
               "heading": "اتأكد إن القدرة موجودة أصلاً",
-              "text": "لو أداة مش موجودة، اتأكد إن القدرة معلّمة هنا unavailable أو disabled قبل ما تعيد المحاولة: ستير مش موجود في الإصدار ده؛ الفئات المدفوعة معطلة عند 0 دولار افتراضياً؛ وبعض الأدوات API فقط. لو زرار معطّل، شوف التوضيح أو رابط المساعدة جنبه عشان السبب بدل ما تكرر الضغط. لو الشغل مش بيبدأ، شوف الطلب queued ولا waiting ولا blocked، وهل الـ scheduler شغّال."
+              "text": "لو أداة مش موجودة، اتأكد إن القدرة معلّمة هنا unavailable أو disabled قبل ما تعيد المحاولة: ستير بيتعرض بس لطلب queued أو waiting (الطلب اللي شغّال مينفعش يتوجّه وسط الدور؛ وقّفه أو ألغيه وابعت طلب جديد)؛ الفئات المدفوعة معطلة عند 0 دولار افتراضياً؛ وبعض الأدوات API فقط. لو زرار معطّل، شوف التوضيح أو رابط المساعدة جنبه عشان السبب بدل ما تكرر الضغط. لو الشغل مش بيبدأ، شوف الطلب queued ولا waiting ولا blocked، وهل الـ scheduler شغّال."
             },
             {
               "id": "queue-errors",
@@ -4585,7 +4600,7 @@
             "What Context Quality reports",
             "Read it on demand, owner only",
             "What the report contains",
-            "Current requirements are not observed",
+            "Current requirements are observed from persisted rows",
             "Correction hints are text only",
             "Limits and safe next steps"
           ],
@@ -4607,8 +4622,8 @@
             },
             {
               "id": "current-requirements",
-              "heading": "Current requirements are not observed",
-              "text": "This route supplies no current prompt requirements, retrieval metadata or coverage. The KPI is labelled Current requirements observed and its value is not observed because none are observed — not because there are none. Any reported count (for example reported 0) appears only in the sub-line under that value; it is what the route reported, not an observation of the current prompt. currentRequirements is not observed; request-supplied current requirements, retrieval metadata, coverage, workspace, owner, actor and path fields are ignored; and requirement-override contradictions are therefore not assessed. Do not read the reported count as proof that the current prompt has no requirements. The honesty note and route limitations state this, and the mapping provenance shows the requirements total and retrieval counts only as the server reported them."
+              "heading": "Current requirements are observed from persisted rows",
+              "text": "Context Quality now observes the requirements persisted for the project. The KPI is labelled Current requirements observed and shows the actual observed count — for example 3 observed. The value is not observed only when the reader supplies no requirement observation; any reported count then appears only in the sub-line. Observed requirements come from persisted prompt_requirements rows for owner-initiated prompt runs, scoped to that prompt's project; the wording is never returned, only an adapter-derived contentHash. Requirements from other initiators are observed as ignored (not authorized). Expiry or age-based staleness is not invented: the current statuses are pending, implemented, tested, verified and blocked, while superseded is not current. Request-supplied currentRequirements, workspace, owner, actor and path fields are still ignored; retrieval metadata and coverage are still not observed; requirement-override contradictions are assessed only from these observed owner requirements. An observed count of 0 means the reader observed no current requirement rows for the project — not that requirements are unsupported or unchecked."
             },
             {
               "id": "corrections",
@@ -4629,7 +4644,7 @@
             "Context Quality بيعرض إيه؟",
             "اقرأه عند الطلب — للمالك فقط",
             "التقرير فيه إيه؟",
-            "المتطلبات الحالية مش متشافّة",
+            "المتطلبات الحالية بتتشاف من الصفوف المحفوظة",
             "اقتراحات التصحيح نص بس",
             "الحدود والخطوات الآمنة"
           ],
@@ -4651,8 +4666,8 @@
             },
             {
               "id": "current-requirements",
-              "heading": "المتطلبات الحالية مش متشافّة",
-              "text": "الـ route ده ما بيوفّرش current prompt requirements ولا retrieval metadata ولا coverage. سطر KPI عنوانه Current requirements observed وقيمته not observed لأنها مش متشافّة — مش لأنها مش موجودة. أي عدد متبلّغ عنه (مثلاً reported 0) بيظهر بس في السطر الفرعي تحت القيمة دي؛ ده اللي الـ route رجّعه، مش رصد للطلب الحالي. ⁦currentRequirements⁩ مش متشاف، وأي requirements أو retrieval metadata أو coverage أو workspace أو owner أو actor أو path جاية في الطلب بتتجاهل، وعشان كده تعارضات requirement-override مش بتتقيّم. ما تقرأش العدد المتبلّغ عنه كدليل إن الطلب الحالي مالهوش requirements. الملاحظة الأمينة و limitations الـ route بيقولوا كده؛ والـ mapping provenance بيورّي requirements total و retrieval counts زي ما السيرفر رجّعهم بالظبط."
+              "heading": "المتطلبات الحالية بتتشاف من الصفوف المحفوظة",
+              "text": "Context Quality بقى بيشوف المتطلبات المحفوظة للمشروع. سطر الـ KPI عنوانه Current requirements observed وبيعرض العدد المتشاف فعلاً — مثلاً 3 observed. القيمة بتبقى not observed بس لما القارئ مبيوفّرش أي observation للمتطلبات؛ وساعتها أي عدد متبلّغ عنه يظهر في السطر الفرعي بس. المتطلبات المتشافّة بتيجي من صفوف ⁦prompt_requirements⁩ المحفوظة لطلبات التشغيل اللي بدأها المالك، وبنطاق مشروع الطلب ده؛ الصياغة عمرها ما بترجع، اللي بيرجع ⁦contentHash⁩ مشتق من الـ adapter. المتطلبات اللي بدأها غير المالك بتتشاف كـ ignored (not authorized). الانتهاء أو القدم بالعمر مش بيتخترع: الحالات الحالية هي pending و implemented و tested و verified و blocked، أما superseded فمش حالة حالية. حقول ⁦currentRequirements⁩ و workspace و owner و actor و path اللي بتيجي في الطلب لسه بتتجاهل؛ retrieval metadata و coverage لسه not observed؛ وتعارضات requirement-override بتتقيّم بس من المتطلبات المتشافّة بتاعة المالك دي. عدد 0 observed معناه القارئ شاف صفر صفوف متطلبات حالية للمشروع — مش إن المتطلبات غير مدعومة أو مش بتتفحص."
             },
             {
               "id": "corrections",
@@ -4676,13 +4691,13 @@
           "id": "ex-context-quality-en",
           "locale": "en",
           "synthetic": true,
-          "text": "Symptom: the Context Quality report labels its requirements KPI Current requirements observed with the value not observed; reported 0 appears only in the sub-line. Steps: read the honesty note — currentRequirements is not observed — then check the persisted state digest and any owner correction suggestion. Expected: the page stays read-only, correction hints remain text, and nothing is applied unless the owner explicitly calls the context API."
+          "text": "Symptom: the Context Quality KPI reads Current requirements observed with 3 observed for this project; a project with no persisted owner requirement rows reads 0 observed. Steps: read the sub-line (source prompt_requirements, ignored count, provenance total), confirm the project scope, then inspect any correction suggestion. Expected: the report stays read-only; only persisted owner-initiated requirement rows count, and nothing is applied unless the owner explicitly calls the context API. Only when no observation is supplied does the value read not observed."
         },
         {
           "id": "ex-context-quality-ar",
           "locale": "ar",
           "synthetic": true,
-          "text": "العرض: تقرير Context Quality بيسمّي سطر KPI بتاع المتطلبات Current requirements observed وقيمته not observed؛ وreported 0 بيظهر بس في السطر الفرعي. الخطوات: اقرأ الملاحظة الأمينة — ⁦currentRequirements⁩ مش متشاف — وبعدين شوف digest الحالة المحفوظة وأي اقتراح تصحيح للمالك. المتوقع: الصفحة تفضل read-only، وإشارات التصحيح تفضل نص، ومفيش حاجة تتطبّق غير لو المالك نادى context API بنفسه."
+          "text": "العرض: سطر KPI في Context Quality مكتوب عليه Current requirements observed وبيعرض 3 observed للمشروع ده؛ ومشروع مالوش صفوف متطلبات محفوظة للمالك بيعرض 0 observed. الخطوات: اقرأ السطر الفرعي (المصدر ⁦prompt_requirements⁩ وعدد الـ ignored وإجمالي الـ provenance)، وتأكد من نطاق المشروع، وبعدين شوف أي اقتراح تصحيح. المتوقع: التقرير يفضل read-only؛ صفوف المتطلبات المحفوظة اللي بدأها المالك بس هي اللي بتتحسب، ومفيش حاجة تتطبّق غير لو المالك نادى context API صراحة. قيمة not observed بتظهر بس لما مفيش observation متوفّر."
         }
       ]
     },
@@ -4855,6 +4870,423 @@
           "locale": "ar",
           "synthetic": true,
           "text": "العرض: تقرير Project Health بيورّي ci و dependencies و coverage و security كلهم Unknown. الخطوات: اقرأ السبب والـ provenance لكل بُعد، وتأكد إن الدليل مش محفوظ. المتوقع: الصفحة تفضل read-only وما تدّعيش إن الأبعاد دي healthy ولا تعمل أي إصلاح."
+        }
+      ]
+    },
+    {
+      "id": "workspace-tree",
+      "slug": "workspace-tree",
+      "category": "getting-started",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "labels": [
+        "available"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "workspaces",
+        "home",
+        "chat"
+      ],
+      "actions": [
+        "workspace.create",
+        "workspace.archive",
+        "workspace.restore"
+      ],
+      "anchors": [
+        "what",
+        "smart-views",
+        "create-pin-reopen",
+        "archive-restore-trash",
+        "status",
+        "counts-isolation",
+        "accessibility",
+        "limits"
+      ],
+      "aliases": {
+        "en": [
+          "workspace tree",
+          "unified workspace tree",
+          "sidebar tree",
+          "workspace sidebar",
+          "smart views",
+          "all workspaces",
+          "running now",
+          "needs attention",
+          "blocked view",
+          "favorites",
+          "scheduled",
+          "archived view",
+          "pin",
+          "pinned",
+          "reopen",
+          "archive workspace",
+          "restore workspace",
+          "move to preview",
+          "active work keep",
+          "keep existing active work running",
+          "workspace isolation",
+          "status chip",
+          "tree navigation",
+          "create folder",
+          "create chat",
+          "context menu"
+        ],
+        "ar": [
+          "شجرة مساحة العمل",
+          "شجرة مساحات العمل",
+          "شجرة الشريط الجانبي",
+          "شجرة موحّدة",
+          "smart views",
+          "العروض الذكية",
+          "كل مساحات العمل",
+          "المثبتة",
+          "دبوس",
+          "تثبيت",
+          "فتح تاني",
+          "أرشفة",
+          "استعادة",
+          "سلة المحذوفات",
+          "تراجع",
+          "نقل",
+          "معاينة النقل",
+          "إبقاء العمل النشط",
+          "عزل مساحة العمل",
+          "شريحة الحالة",
+          "حالة العنصر",
+          "إنشاء مجلد",
+          "إنشاء محادثة",
+          "قائمة الإجراءات"
+        ]
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Unified Workspace tree: one tree, smart views, archive and restore",
+          "headings": [
+            "One unified Workspace tree",
+            "Smart views and counts",
+            "Create, pin, reopen and navigate",
+            "Archive, restore, trash undo and move preview",
+            "Status colour, text and icon",
+            "Counts once, workspace isolation and revisions",
+            "Keyboard and accessibility",
+            "Known limits of this slice"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "One unified Workspace tree",
+              "text": "The sidebar shows one unified Workspace tree instead of separate duplicate Pinned, Projects and Recents navigators. Workspaces contain projects, repositories, folders and chats; each item appears once. The pane has a Workspace tree heading with the content revision, a Refresh workspace tree button, the current destination (workspace › project › chat), a Tree scope selector (All Workspaces or any authorized workspace), the pane mode (Chat, Code, Game Studio), the eight smart views, the tree itself and a pinned strip. The regular context selectors, modes, Work, Tools and account footer stay below. This one tree is the navigation for the current window."
+            },
+            {
+              "id": "smart-views",
+              "heading": "Smart views and counts",
+              "text": "The smart views are exactly eight: All Workspaces, Recent, Running now, Needs attention, Blocked, Favorites, Scheduled and Archived. All Workspaces shows the hierarchical tree; the other seven show a flat list of matching items. Each view shows the count supplied by the server (model.smartViews) — never a client-recomputed number. A pinned item appears as a chip in the pinned strip that references the same node, which is still rendered once in the tree: pinning never duplicates an item and never changes a smart-view count. A view filters only; selection and expansion stay per-window state. Counts describe the tree snapshot at its revision — refresh to read the current numbers."
+            },
+            {
+              "id": "create-pin-reopen",
+              "heading": "Create, pin, reopen and navigate",
+              "text": "Create a folder, a general chat or a project chat from the action menu (New folder here…, New chat here…, New project chat…). Rename with F2, change the icon or colour, Pin/Unpin with P and Favorite/Unfavorite with F; Pin adds a chip to the pinned strip. Reopen with Enter (or the row) selects the item, records recency and navigates to it. The same action menu opens from the row ellipsis, right-click on a row, Shift+F10, the ContextMenu key or Cmd/Ctrl+Shift+M; Escape closes it and returns focus to the row. Keyboard navigation includes Arrow Up/Down, Home/End, Arrow Right/Left to expand or collapse, type-ahead by label, and Arrow keys inside the menu. A long-press opens the same menu on touch, and the ellipsis is reachable by pointer and keyboard-shortcut browse mode."
+            },
+            {
+              "id": "archive-restore-trash",
+              "heading": "Archive, restore, trash undo and move preview",
+              "text": "Archive, Move to… and Trash first open an impact preview: Active work (running, queued and active schedules), History, Memory, Permissions and Dependencies. When active work exists you must tick 'Keep existing active work running' before Confirm is enabled; keep is the only choice, pausing or stopping is not wired, and an unsupported decision is refused. The archive needs the preview impactToken; a stale token re-runs the preview and shows refreshed numbers instead of retrying blindly. Archived items block new work: an archived row cannot be opened, sending is refused for an archived destination (restore it before sending new work), and the store refuses new children or moves into archived items. Restore is a plain restore — it never auto-resumes or re-opens work and does not change the route, schedules, leases or runs. Trash removes the item after its preview and shows an undo snackbar for about 10 seconds; undoTrash with the token restores it, and the tombstone remains in the trash view if the snackbar expires. Move to… is a labelled listbox of valid parents with its own preview; cross-workspace moves are allowed only for projects and folders, and drag-and-drop is not implemented in this build."
+            },
+            {
+              "id": "status",
+              "heading": "Status colour, text and icon",
+              "text": "A tree node shows a status chip only when the model supplies a non-null status. The chip combines colour, visible text and a glyph mapped from the status icon, exposed as role=img with its aria-label (including the responsible party for action_needed). The shipped statuses are In Progress, Done, Blocked, Pending, Action Needed and Paused. Archived items show a separate grey Archived chip and aria-disabled on the open target; clicking them does not open or reopen them. When no status is supplied there is no chip — the page never invents a status. Selection is aria-selected and is independent of aria-expanded; the active route uses data-tree-current, not aria-current."
+            },
+            {
+              "id": "counts-isolation",
+              "heading": "Counts once, workspace isolation and revisions",
+              "text": "Everything in the tree is counted once: each node renders once, the pinned strip holds references only, and smart-view counts come from the snapshot. Every tree route is owner-only: anonymous requests are 401, a signed-in non-owner is 403, and the store re-authorizes every read and write against fresh membership and returns 404 for foreign scope. windowId is per-window state only, never an authorization input; a tab keeps its own pane selection, expansion, scope and mode, so two windows do not share one pane state. Mutations send the current expectedRevision; a 409 revision-conflict or window-revision-conflict reloads the snapshot without discarding your window state, and you review before confirming again. The tree never widens access across workspaces, accounts or devices."
+            },
+            {
+              "id": "accessibility",
+              "heading": "Keyboard and accessibility",
+              "text": "The tree uses role=tree with treeitem rows and aria-level, aria-expanded and aria-selected. Each row's chevron is its own button so expanding never selects; the row target and the more-actions button are siblings. Focus returns after menus and dialogs; menus use role=menu and menuitem with aria-keyshortcuts; loading uses aria-busy and notices use role=status or role=alert. Destructive flows use the existing modal with a Tab trap, Escape to cancel and focus return. Styling uses theme tokens and logical CSS properties, with touch row targets of at least 44 px. Honest limits: the tree pane chrome is English-only in this build (no Arabic or RTL tree labels yet), and real screen-reader/VoiceOver operation and a full axe run have not been observed."
+            },
+            {
+              "id": "limits",
+              "heading": "Known limits of this slice",
+              "text": "Read this before relying on the tree. Drag-and-drop is not implemented: use Move to…, which chooses a parent and appends at the end (the API accepts targetIndex but the dialog does not reorder by index). General chats are metadata-only: create, pin, rename and archive work, and reopening one selects it and shows a notice that message bodies are not wired. Pausing or stopping of active work is not available in the impact dialog; keep is the only decision. The archived execution guard is wired for sendPrompt and the tree, not for every other entry point such as schedule send-now or direct prompt API creation. There is no background polling or auto-sync for other tabs — use Refresh workspace tree or a route change. Enabled modes and per-window preferences persist through the API but are not exposed as pane controls. This article is baseline-authored documentation, not an independent review or a release claim."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "شجرة مساحة العمل الموحّدة: شجرة واحدة وعروض ذكية وأرشفة واستعادة",
+          "headings": [
+            "شجرة واحدة موحّدة لمساحة العمل",
+            "العروض الذكية والعدّ",
+            "إنشاء وتثبيت وإعادة فتح وتنقل",
+            "الأرشفة والاستعادة وتراجع السلة ومعاينة النقل",
+            "لون الحالة ونصها وأيقونتها",
+            "العدّ مرة واحدة وعزل مساحة العمل والمراجعات",
+            "الكيبورد والوصول",
+            "حدود معروفة في الشريحة دي"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "شجرة واحدة موحّدة لمساحة العمل",
+              "text": "الشريط الجانبي بيعرض شجرة واحدة موحّدة لمساحة العمل بدل نوافيجيتورز منفصلة مكررة لـ Pinned و Projects و Recents. جوه كل مساحة عمل مشاريع ومستودعات ومجلدات ومحادثات؛ وكل عنصر بيظهر مرة واحدة. البان فيه عنوان Workspace tree ومعاه مراجعة المحتوى، وزرار Refresh workspace tree، والوجهة الحالية (workspace › project › chat)، ومنتقي Tree scope (All Workspaces أو أي مساحة عمل مسموح بيها)، ووضع البان (Chat أو Code أو Game Studio)، والعروض الذكية الثمانية، والشجرة نفسها، وشريط المثبتات. وبعدها بيفضل منتقي السياق العادي والأوضاع و Work و Tools وفوتر الحساب. الشجرة الواحدة دي هي التنقل للنافذة الحالية."
+            },
+            {
+              "id": "smart-views",
+              "heading": "العروض الذكية والعدّ",
+              "text": "العروض الذكية ثمانية بالظبط: All Workspaces و Recent و Running now و Needs attention و Blocked و Favorites و Scheduled و Archived. عرض All Workspaces بيورّي الشجرة الهرمية؛ أما السبعة التانية فبيعرضوا قائمة مسطحة بالعناصر المطابقة. كل عرض بيورّي العدد اللي السيرفر رجّعه (model.smartViews) — عمره ما يعيد حسابه في الكلاينت. العنصر المثبت بيظهر كشريحة في شريط المثبتات بتشاور على نفس الـ node اللي لسه بتتعرض مرة واحدة في الشجرة: التثبيت عمره ما يكرر عنصر ولا يغيّر عدّ عرض ذكي. العرض بيفلتر بس؛ والاختيار والتوسيع حالة خاصة بكل نافذة. الأعداد بتوصف snapshot الشجرة على مراجعتها — اعمل refresh عشان تقرأ الأرقام الحالية."
+            },
+            {
+              "id": "create-pin-reopen",
+              "heading": "إنشاء وتثبيت وإعادة فتح وتنقل",
+              "text": "أنشئ مجلد أو محادثة عامة أو محادثة مشروع من قائمة الإجراءات (New folder here… و New chat here… و New project chat…). غيّر الاسم بـ F2، وغيّر الأيقونة أو اللون، وثبّت/ألغي التثبيت بـ P والمفضلة/إلغاء المفضلة بـ F؛ والتثبيت بيضيف شريحة في شريط المثبتات. وإعادة الفتح بـ Enter (أو السطر) بتختار العنصر وتتسجل الـ recency ويتنقل له. نفس قائمة الإجراءات بتفتح من زرّ النقاط في السطر، أو right-click على السطر، أو Shift+F10، أو زرار ⁦ContextMenu⁩، أو Cmd/Ctrl+Shift+M؛ و Escape بيقفلها ويرجّع الفوكس للسطر. التنقل بالكيبورد فيه Arrow Up/Down و Home/End و Arrow Right/Left للتوسيع أو اللف، والكتابة للبحث بالاسم، والأسهم جوه القائمة. والضغطة الطويلة بتفتح نفس القائمة باللمس، وزرّ النقاط بيتم الوصول له بالماوس أو بالكيبورد."
+            },
+            {
+              "id": "archive-restore-trash",
+              "heading": "الأرشفة والاستعادة وتراجع السلة ومعاينة النقل",
+              "text": "Archive و Move to… و Trash بيفتحوا الأول معاينة أثر: Active work (تشغيلات شغّالة وطلبات في الطابور وجداول نشطة) و History و Memory و Permissions و Dependencies. لما يكون فيه عمل نشط لازم تعلّم على «Keep existing active work running» قبل ما Confirm يتفعّل؛ الاختيار الوحيد هو keep، والإيقاف/الإيقاف المؤقت مش موصّل، وأي قرار غير مدعوم بيترفض. الأرشفة محتاجة ⁦impactToken⁩ من المعاينة؛ والـ token القديم بيعيد المعاينة ويورّي أرقام جديدة بدل ما يعيد المحاولة على العمياني. العناصر المؤرشفة بتمنع الشغل الجديد: السطر المؤرشف مش بيتفتح، والإرسال بيترفض لوجهة مؤرشفة (استعيدها قبل ما تبعت شغل جديد)، والـ store بيرفض أي أبناء جدد أو نقل لجوه عناصر مؤرشفة. الاستعادة استعادة عادية — عمرها ما تعيد تشغيل أو تفتح شغل تلقائيًا ومش بتغيّر الـ route ولا الجداول ولا الـ leases ولا التشغيلات. Trash بيشيل العنصر بعد معاينته وبيورّي snackbar للتراجع لمدة حوالي 10 ثواني؛ و⁦undoTrash⁩ بالـ token بيستعيده، والـ tombstone يفضل موجود في عرض السلة لو الـ snackbar خلص. Move to… قائمة listbox معنونة بالآباء المسموحين ومعاها معاينة خاصة؛ والنقل بين مساحات العمل مسموح للمشاريع والمجلدات بس، والسحب والإفلات مش متطبّق في الإصدار ده."
+            },
+            {
+              "id": "status",
+              "heading": "لون الحالة ونصها وأيقونتها",
+              "text": "الـ node في الشجرة بيعرض شريحة حالة بس لما الـ model يوفّر status مش null. الشريحة بتجمع اللون والنص الظاهر والأيقونة اللي جاية من статуس الأيقونة، ومعروضة بـ role=img ومعاها aria-label (بما فيه المسؤول عن ⁦action_needed⁩). الحالات المتشحنة هي In Progress و Done و Blocked و Pending و Action Needed و Paused. العناصر المؤرشفة بتعرض شريحة Archived رمادية منفصلة وaria-disabled على هدف الفتح؛ والضغط عليها مش بيفتحها ولا بيعيد فتحها. ولما مفيش status متوفّر مفيش شريحة — الصفحة عمرها ما تخترع حالة. الاختيار بـ aria-selected ومستقل عن aria-expanded؛ والـ route النشط بيستخدم data-tree-current مش aria-current."
+            },
+            {
+              "id": "counts-isolation",
+              "heading": "العدّ مرة واحدة وعزل مساحة العمل والمراجعات",
+              "text": "كل حاجة في الشجرة بتتحسب مرة واحدة: كل node بيتعرض مرة واحدة، وشريط المثبتات فيه إشارات بس، وأعداد العروض الذكية جاية من الـ snapshot. وكل مسارات الشجرة للمالك فقط: الطلبات المجهولة 401، والمستخدم المسجّل غير المالك 403، والـ store بيعيد التفويض لكل قراءة وكتابة مقابل عضوية حديثة ويرجّع 404 للنطاق الغريب. ⁦windowId⁩ حالة لكل نافذة فقط وعمره ما يكون مدخل تفويض؛ والتاب بيحتفظ باختياره وتوسيعه ونطاقه ووضعه لنفس البان، فالنافذتين ما بيتشاركوش نفس الحالة. التعديلات بتبعت ⁦expectedRevision⁩ الحالية؛ و 409 revision-conflict أو window-revision-conflict بيعمل reload للـ snapshot من غير ما يضيّع حالة نافذتك، وأنت بتراجع قبل ما تأكّد تاني. الشجرة عمرها ما توسّع الوصول بين مساحات عمل أو حسابات أو أجهزة."
+            },
+            {
+              "id": "accessibility",
+              "heading": "الكيبورد والوصول",
+              "text": "الشجرة بتستخدم role=tree مع صفوف treeitem وaria-level وaria-expanded وaria-selected. كل شيفرون في السطر زرار لوحده فأي توسيع عمره ما يختار؛ وهدف السطر وزرار الإجراءات الزيادة إخوة. الفوكس بيرجع بعد القوائم والحوارات؛ والقوائم بتستخدم role=menu و menuitem مع aria-keyshortcuts؛ والتحميل بيستخدم aria-busy والتنبيهات role=status أو role=alert. التدفقات المدمّرة بتستخدم الـ modal الموجود مع Tab trap و Escape للإلغاء ورجوع الفوكس. التنسيق بيستخدم theme tokens وخصائص CSS منطقية، وأهداف صفوف اللمس 44 بكسل على الأقل. حدود أمينة: واجهة الشجرة بالإنجليزي بس في الإصدار ده (مفيش تسميات عربية أو RTL للشجرة لسه)، وتشغيل قارئ الشاشة الحقيقي/⁦VoiceOver⁩ وفحص axe كامل ما اتشافوش."
+            },
+            {
+              "id": "limits",
+              "heading": "حدود معروفة في الشريحة دي",
+              "text": "اقرأ ده قبل ما تعتمد على الشجرة. السحب والإفلات مش متطبّق: استخدم Move to… اللي بيختار أب وبيضيف في الآخر (الـ API بيقبل ⁦targetIndex⁩ لكن الحوار مش بيعيد الترتيب بالـ index). المحادثات العامة metadata بس: الإنشاء والتثبيت وتغيير الاسم والأرشفة شغالين، وإعادة الفتح بتختارها وتورّي تنبيه إن نصوص الرسايل مش موصّلة. إيقاف/إيقاف مؤقت للعمل النشط مش متاح في حوار الأثر؛ الاختيار الوحيد keep. حارس التنفيذ للمؤرشف موصّل لـ ⁦sendPrompt⁩ وللشجرة، مش لكل نقطة إدخال تانية زي schedule send-now أو إنشاء prompt مباشرة بالـ API. مفيش polling في الخلفية ولا مزامنة تلقائية للتابات التانية — استخدم Refresh workspace tree أو غيّر الـ route. الأوضاع المفعّلة وتفضيلات كل نافذة بتتحفظ بالـ API لكن مش متعرضة كعناصر تحكم في البان. المقال ده توثيق baseline مش مراجعة مستقلة ولا ادّعاء جاهزية إصدار."
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "id": "ex-workspace-tree-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a folder in the unified Workspace tree has queued work. Steps: choose Archive…, read the impact preview, tick 'Keep existing active work running' and confirm. Expected: the folder shows Archived, new work is blocked, and Restore restores it without resuming or re-opening anything. Trash shows an undo snackbar about 10 seconds; the pinned strip still references the item only once."
+        },
+        {
+          "id": "ex-workspace-tree-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: مجلد في شجرة مساحة العمل الموحّدة فيه شغل في الطابور. الخطوات: اختار Archive… واقرأ معاينة الأثر وعلّم على «Keep existing active work running» وأكّد. المتوقع: المجلد يبقى Archived والشغل الجديد يتمنع، وRestore يستعيده من غير ما يستأنف أو يفتح حاجة. وTrash بيورّي snackbar للتراجع حوالي 10 ثواني؛ وشريط المثبتات لسه بيشاور على العنصر مرة واحدة."
+        }
+      ]
+    },
+    {
+      "id": "rich-responses",
+      "slug": "rich-responses",
+      "category": "getting-started",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "labels": [
+        "available",
+        "experimental"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "chat",
+        "home"
+      ],
+      "actions": [
+        "chat.send"
+      ],
+      "anchors": [
+        "what",
+        "views",
+        "columns",
+        "copy-export",
+        "bidi-accessibility",
+        "limits"
+      ],
+      "aliases": {
+        "en": [
+          "rich responses",
+          "rich response",
+          "rich renderer",
+          "tables for lists",
+          "list as table",
+          "list table",
+          "table view",
+          "original view",
+          "table or original",
+          "copy table",
+          "copy cell",
+          "copy markdown",
+          "export",
+          "block id",
+          "block-id",
+          "source-only columns",
+          "bidi",
+          "bidi isolation",
+          "rtl",
+          "accessibility",
+          "markdown table",
+          "no extra model call",
+          "rich css",
+          "rich controller",
+          "task list table",
+          "comparison table"
+        ],
+        "ar": [
+          "ردود غنية",
+          "رد غني",
+          "rich responses",
+          "جدول",
+          "قوائم كجداول",
+          "جدول للقوائم",
+          "عرض الجدول",
+          "العرض الأصلي",
+          "الأصل",
+          "نسخ الجدول",
+          "نسخ خلية",
+          "نسخ",
+          "تصدير",
+          "أعمدة من المصدر",
+          "اتجاه",
+          "bidi",
+          "عزل الاتجاه",
+          "arabic bidi",
+          "وصول",
+          "جدول ماركداون",
+          "من غير نداء موديل إضافي",
+          "مقارنة",
+          "قائمة مهام"
+        ]
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Rich responses: list tables, per-block views, exact copy and bidi",
+          "headings": [
+            "What a rich response renders",
+            "Table / Original per block",
+            "Source-only columns",
+            "Exact copy and export",
+            "Bidi and accessibility",
+            "Limits and honest status"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "What a rich response renders",
+              "text": "The shared renderer the shared shall-render package produces safe response HTML. In this build every list renders as an accessible table by default — simple lists (#, Item), ordered steps (#, Step with the source start), task lists (#, Done, Item/Step) and comparison lists (#, Item plus the source's own field columns). There is no length threshold: a one-item list is still a table. The original list markup is emitted alongside in a hidden Original panel, so Table / Original is a per-block attribute switch. Rendering is deterministic, synchronous and model-provider agnostic: it adds no model call, no extra request and no cost. Raw HTML is never interpreted; math and Mermaid remain escaped deferred placeholders."
+            },
+            {
+              "id": "views",
+              "heading": "Table / Original per block",
+              "text": "Each list block gets a deterministic block id derived from its content (for example rich-540e7671fe85fa95) and a toolbar with Table and Original buttons. Table is the default; Original shows the original nested-list markup. aria-pressed reflects the chosen view and aria-controls points at both panels. The preference is stored per block under shall.rich.views.v1 and restored by createViewPreferences (storage failures fall back to in-memory defaults). The renderer core emits this markup in this build. The host still has to load rich.css and create the delegated createRichController for the buttons and copy controls to work — until that wiring slice, the toolbar buttons in the emitted HTML are inert and the rich stylesheet is not loaded. Verify the real UI state, not just the markup."
+            },
+            {
+              "id": "columns",
+              "heading": "Source-only columns",
+              "text": "Comparison columns come only from literal field labels in the source list, in first-seen order. Missing values render as an empty cell — never a filler zero or a dash. A flat list containing 'score: high' stays # | Item; the renderer never invents Score, Status, Progress or Rating columns. No rows are sorted or dropped: numbered and nested items flatten in source order with hierarchical numbers (2, 2.1, 2.2, 3). A column whose non-empty values are all numeric is right-aligned; non-list child blocks of an item (paragraph, code) stay inside that row's cell."
+            },
+            {
+              "id": "copy-export",
+              "heading": "Exact copy and export",
+              "text": "Copies and exports are exact: renderRichResponse returns the byte-exact original markdown next to the HTML, a cell copies its plain text, and a table copies as tab-delimited (TSV) text without rewriting or reversing any character. Per-cell copy buttons carry an accessible label, and a Copy table button sits in the block toolbar; tables with more than eight data rows also have an Expand / Show all rows control that is expanded by default so nothing is clipped. Export uses the original markdown. As with views, the renderer core and its DOM controller exist in this build, but the host does not load them yet: copy buttons in emitted markup do nothing until the wiring slice creates createRichController and supplies clipboard access."
+            },
+            {
+              "id": "bidi-accessibility",
+              "heading": "Bidi and accessibility",
+              "text": "Each container gets dir=rtl or ltr and a best-effort lang from the dominant script. Opposite-direction literal runs and link labels are wrapped in bdi, while inline code and math keep dir=ltr and isolate through CSS — no text is reversed or rewritten. Tables carry role=region, tabindex=0, an aria-label, a visually hidden caption, scope attributes for columns and rows and data-label on every body cell; widths use percent colgroups, never fixed pixels. The rich stylesheet uses logical properties, Arabic/Latin line heights, theme tokens, visible focus outlines, sticky headers and labelled stacked rows at 680 px and below, targeting 200% and 400% zoom reflow. Honest status: these accessibility features are fixture-tested in the renderer; the host integration, a real screen-reader pass and end-to-end visual checks remain for the next slice."
+            },
+            {
+              "id": "limits",
+              "heading": "Limits and honest status",
+              "text": "What this is not: no image rendering, no syntax highlighting, no sorting or filtering, no streaming DOM patching and no server call. Raw HTML is never interpreted, links keep only http, https and mailto, and task checkboxes stay disabled and read-only. Math and Mermaid remain deferred placeholders. The renderer core and its 77 fixture tests are in this build; host chrome (rich.css plus createRichController, which makes the Table / Original, copy, expand and remembered preferences live) is not loaded by the app yet. If you only see table markup without working buttons or styling, that is this pending wiring — not lost content, because the byte-exact original remains in the markup. There is no independent review and no release claim here."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "الردود الغنية: القوائم كجداول وعرض لكل بلوك ونسخ دقيق واتجاه النص",
+          "headings": [
+            "إيه اللي الرد الغني بيرسمه",
+            "Table / Original لكل بلوك",
+            "أعمدة من المصدر بس",
+            "نسخ وتصدير دقيق",
+            "اتجاه النص والوصول",
+            "الحدود والحالة الأمينة"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "إيه اللي الرد الغني بيرسمه",
+              "text": "الريندرر المشترك the shared shall-render package بينتج HTML آمن للردود. في الإصدار ده كل قائمة بتترسم افتراضياً كجدول متاح — القوائم البسيطة (#, Item)، والخطوات المرتبة (#, Step مع بداية المصدر)، وقوائم المهام (#, Done, Item/Step)، وقوائم المقارنة (#, Item مع أعمدة حقول المصدر نفسها). مفيش حد أدنى للطول: قائمة بعنصر واحد برضه جدول. وماركب القائمة الأصلي بيتولّد جنبه في لوحة Original مخفية، فـ Table / Original سويتش صفة لكل بلوك. الريندرنج حتمي ومتزامن ومش مربوط بموديل أو مزوّد: ما بيضيفش نداء موديل ولا طلب إضافي ولا تكلفة. الـ HTML الخام عمره ما يتفسّر؛ والرياضيات و Mermaid يفضلوا placeholders مؤجلة ومهربة."
+            },
+            {
+              "id": "views",
+              "heading": "Table / Original لكل بلوك",
+              "text": "كل بلوك قائمة بياخد block id حتمي مشتق من محتواه (مثلاً rich-540e7671fe85fa95) وشريط أدوات فيه زرارين Table و Original. الافتراضي Table؛ و Original بيورّي ماركب القائمة المتداخلة الأصلية. aria-pressed بيعكس العرض المختار وaria-controls بيشاور على اللوحتين. التفضيل بيتخزن لكل بلوك تحت shall.rich.views.v1 وبيترجع عن طريق ⁦createViewPreferences⁩ (ولو التخزين فشل بيرجع لـ in-memory افتراضية). الريندرر emits الماركب ده في الإصدار ده. لكن الاستضافة لسه لازم تحمّل rich.css وتعمل ⁦createRichController⁩ المفوض عشان الأزرار وأدوات النسخ تشتغل — لحد شريحة التوصيل دي، أزرار الشريط في الـ HTML المولّد مش شغالة والـ rich stylesheet مش محمّل. اتأكد من حالة الواجهة الحقيقية مش الماركب بس."
+            },
+            {
+              "id": "columns",
+              "heading": "أعمدة من المصدر بس",
+              "text": "أعمدة المقارنة بتيجي بس من أسماء الحقول الحرفية في قائمة المصدر، بترتيب أول ظهور. القيم الناقصة بتترسم خلية فاضية — عمرها ما تبقى قيمة مؤقتة صفر أو شرطة. قائمة مسطحة فيها «score: high» تفضل # | Item؛ والريندرر عمره ما يخترع أعمدة Score أو Status أو Progress أو Rating. مفيش صفوف بتتفرز أو تتشال: العناصر المرقمة والمتداخلة بتتسطّح بترتيب المصدر بأرقام هرمية (2, 2.1, 2.2, 3). والعمود اللي قيمه غير الفاضية كلها أرقام بيتحاذى لليمين؛ والبلوكات التانية التابعة لعنصر (فقرة أو كود) بتفضل جوه خلية السطر ده."
+            },
+            {
+              "id": "copy-export",
+              "heading": "نسخ وتصدير دقيق",
+              "text": "النسخ والتصدير دقيقين: ⁦renderRichResponse⁩ بيرجّع الماركداون الأصلي بايت ببايت جنب الـ HTML، والخلية بتنسخ نصها العادي، والجدول بيتنسخ كنص مفصول بـ tabs (TSV) من غير إعادة كتابة أو عكس أي حرف. أزرار نسخ الخلية معاها accessible label، وزرار Copy table في شريط البلوك؛ والجداول اللي فيها أكتر من 8 صفوف بيانات معاها كمان Expand / Show all rows وبتكون مفتوحة افتراضياً فمفيش حاجة مقصوصة. التصدير بيستخدم الماركداون الأصلي. زي الـ views، الريندرر والـ DOM controller موجودين في الإصدار ده، لكن الاستضافة لسه ما بتحمّلهمش: أزرار النسخ في الماركب المولّد ما بتعملش حاجة لحد ما شريحة التوصيل تعمل ⁦createRichController⁩ وتوفّر وصول الـ clipboard."
+            },
+            {
+              "id": "bidi-accessibility",
+              "heading": "اتجاه النص والوصول",
+              "text": "كل حاوية بتاخد dir=rtl أو ltr وlang بأفضل تقدير من السكريبت الغالب. المقاطع الحرفية بالاتجاه المعاكس وتسميات اللينكات بتتلف في bdi، أما الكود والرياضيات المضمنة فبتفضل dir=ltr وبتتعزل بالـ CSS — مفيش نص بيتعكس أو يتغيّر. الجداول فيها role=region وtabindex=0 وaria-label وcaption مخفي بصرياً وscope attributes for columns and rows وdata-label على كل خلية جسم؛ والعروض بنِسَب مئوية مش بكسل ثابت. الـ rich stylesheet بيستخدم خصائص منطقية وارتفاعات سطور عربية/لاتينية وtheme tokens وoutlines فوکس ظاهرة وheaders ثابتة وصفوف متكدسة معنونة عند 680 بكسل وأقل، ومستهدفة reflow عند 200% و400% زووم. الحالة الأمينة: مزايا الوصول دي متفحصة بـ fixtures في الريندرر؛ تكامل الاستضافة وفحص قارئ شاشة حقيقي وفحص بصري end-to-end لسه للشريحة الجاية."
+            },
+            {
+              "id": "limits",
+              "heading": "الحدود والحالة الأمينة",
+              "text": "ده مش كذا: مفيش رسم صور، ولا syntax highlighting، ولا فرز أو فلترة، ولا DOM patching أثناء streaming، ولا نداء سيرفر. الـ HTML الخام عمره ما يتفسّر، واللينكات بتقبل http, https and mailto بس، وcheckboxes المهام تفضل disabled وread-only. الرياضيات و Mermaid يفضلوا placeholders مؤجلة. الريندرر و77 اختبار fixture بتاعته في الإصدار ده؛ وواجهة الاستضافة (rich.css مع ⁦createRichController⁩ اللي بتخلي Table / Original والنسخ والتوسيع والتفضيلات المحفوظة شغالة) لسه التطبيق ما حمّلهاش. لو شفت ماركب جدول من غير أزرار شغالة أو تنسيق، ده التوصيل المؤجل — مش محتوى ضايع لأن الأصل بايت ببايت موجود في الماركب. مفيش مراجعة مستقلة ولا ادّعاء جاهزية إصدار هنا."
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "id": "ex-rich-responses-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: an answer lists three priorities and the renderer emits a table with an Item column plus a Table / Original toolbar. Steps: confirm the code path (renderMarkdownSafe with listTables default) produced it, then check in the app whether rich.css and createRichController are loaded. Expected: the table markup is the default; Table / Original, copy and expand become active only after the host wiring slice. No extra model call is made."
+        },
+        {
+          "id": "ex-rich-responses-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: رد فيه قائمة بثلاث أولويات والريندرر بيطلّع جدول بعمود Item وشريط Table / Original. الخطوات: اتأكد إن مسار الكود (⁦renderMarkdownSafe⁩ مع ⁦listTables⁩ الافتراضي) هو اللي أنتجه، وبعدين شوف في التطبيق هل rich.css و⁦createRichController⁩ محمّلين. المتوقع: ماركب الجدول هو الافتراضي؛ وTable / Original والنسخ والتوسيع بيشتغلوا بس بعد شريحة توصيل الاستضافة. ومفيش نداء موديل إضافي."
         }
       ]
     }
@@ -5416,12 +5848,12 @@
     {
       "id": "steer",
       "kind": "capability",
-      "status": "unavailable",
+      "status": "available",
       "articleId": "steer-and-delivery-lifecycle",
       "anchor": "steer-vs-queue",
       "label": {
-        "en": "Steer an active run",
-        "ar": "توجيه تشغيل جارٍ"
+        "en": "Steer a queued or waiting prompt",
+        "ar": "توجيه طلب في الطابور أو في الانتظار"
       }
     },
     {
@@ -6046,8 +6478,8 @@
           "en": "Steer",
           "ar": "ستير"
         },
-        "availability": "unavailable",
-        "note": "No Steer control, route, command or label found in apps/ or packages/ at 706e94a."
+        "availability": "available",
+        "note": "Owner-only POST /api/v1/prompts/:id/steer through createPromptSteerService (v10 R05 SW-583): queued/waiting prompts only, explicit confirmation, expectedRevision, idempotent commandId, guidance consumed by the next admitted claim; Stop is preserved and a running prompt cannot be steered mid-turn."
       },
       {
         "id": "prompt.submit",
@@ -8783,17 +9215,8 @@
       "model-discovery",
       "goal-create-verify"
     ],
-    "note": "No article has an independent review. All 26 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
+    "note": "No article has an independent review. All 28 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
     "pendingCriticalArticles": [
-      "home-and-chat",
-      "knowledge-and-memory",
-      "backlog-progress-actions",
-      "missions-lifecycle",
-      "agents-and-artifacts",
-      "automations-and-schedules",
-      "plugin-update-rollback",
-      "model-discovery",
-      "goal-create-verify",
       "emergency-stop",
       "queue-actions",
       "goals-pause-resume-delete",
@@ -8802,7 +9225,16 @@
       "plugin-permissions-oauth",
       "workspace-deletion",
       "backup-restore",
-      "remote-device-loss"
+      "remote-device-loss",
+      "home-and-chat",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "model-discovery",
+      "goal-create-verify"
     ],
     "pendingArticles": [
       "launch-close-quit",
@@ -8830,10 +9262,12 @@
       "goal-create-verify",
       "release-provenance",
       "context-quality",
-      "project-health"
+      "project-health",
+      "workspace-tree",
+      "rich-responses"
     ],
     "pendingCounts": {
-      "articles": 26,
+      "articles": 28,
       "criticalArticles": 18
     }
   },
@@ -9506,8 +9940,8 @@
       "articleId": "steer-and-delivery-lifecycle",
       "anchor": "steer-vs-queue",
       "accessibleName": {
-        "en": "Help: Steer and the four lifecycle stages",
-        "ar": "مساعدة: Steer ومراحل دورة الحياة الأربع"
+        "en": "Help: Steer a queued or waiting prompt",
+        "ar": "مساعدة: Steer لطلب في الطابور أو في الانتظار"
       },
       "keyboardTrigger": [
         "Enter",
@@ -9528,8 +9962,8 @@
       "articleId": "steer-and-delivery-lifecycle",
       "anchor": "submission",
       "accessibleName": {
-        "en": "Help: Steer stage 1 — Submission (Steer unavailable in this build)",
-        "ar": "مساعدة: مرحلة Steer 1 — الإرسال (Steer غير متاح في هذا الإصدار)"
+        "en": "Help: Steer stage 1 — Submission",
+        "ar": "مساعدة: مرحلة Steer 1 — الإرسال"
       },
       "keyboardTrigger": [
         "Enter",
@@ -9550,8 +9984,8 @@
       "articleId": "steer-and-delivery-lifecycle",
       "anchor": "delivery",
       "accessibleName": {
-        "en": "Help: Steer stage 2 — Delivery (Steer unavailable in this build)",
-        "ar": "مساعدة: مرحلة Steer 2 — التسليم (Steer غير متاح في هذا الإصدار)"
+        "en": "Help: Steer stage 2 — Delivery",
+        "ar": "مساعدة: مرحلة Steer 2 — التسليم"
       },
       "keyboardTrigger": [
         "Enter",
@@ -9572,8 +10006,8 @@
       "articleId": "steer-and-delivery-lifecycle",
       "anchor": "incorporation",
       "accessibleName": {
-        "en": "Help: Steer stage 3 — Incorporation (Steer unavailable in this build)",
-        "ar": "مساعدة: مرحلة Steer 3 — الدمج (Steer غير متاح في هذا الإصدار)"
+        "en": "Help: Steer stage 3 — Incorporation",
+        "ar": "مساعدة: مرحلة Steer 3 — الدمج"
       },
       "keyboardTrigger": [
         "Enter",
@@ -9594,8 +10028,8 @@
       "articleId": "steer-and-delivery-lifecycle",
       "anchor": "completion",
       "accessibleName": {
-        "en": "Help: Steer stage 4 — Completion (Steer unavailable in this build)",
-        "ar": "مساعدة: مرحلة Steer 4 — الإكمال (Steer غير متاح في هذا الإصدار)"
+        "en": "Help: Steer stage 4 — Completion",
+        "ar": "مساعدة: مرحلة Steer 4 — الإكمال"
       },
       "keyboardTrigger": [
         "Enter",
@@ -9616,8 +10050,8 @@
       "articleId": "steer-and-delivery-lifecycle",
       "anchor": "steer-vs-queue",
       "accessibleName": {
-        "en": "Help: Steer is unavailable in this build",
-        "ar": "مساعدة: Steer غير متاح في هذا الإصدار"
+        "en": "Help: Steer is unavailable for this prompt",
+        "ar": "مساعدة: Steer غير متاح للطلب ده"
       },
       "keyboardTrigger": [
         "Enter",
@@ -9816,6 +10250,226 @@
       "accessibleName": {
         "en": "Help: Edit, Retry and Reorder",
         "ar": "مساعدة: التحرير وإعادة المحاولة وإعادة الترتيب"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "workspace.tree",
+      "helpId": "workspace.tree",
+      "contentId": "workspace-tree",
+      "kind": "control",
+      "articleId": "workspace-tree",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Unified Workspace tree",
+        "ar": "مساعدة: شجرة مساحة العمل الموحّدة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "workspace.tree.smart-views",
+      "helpId": "workspace.tree.smart-views",
+      "contentId": "workspace-tree",
+      "kind": "control",
+      "articleId": "workspace-tree",
+      "anchor": "smart-views",
+      "accessibleName": {
+        "en": "Help: Smart views and counts",
+        "ar": "مساعدة: العروض الذكية والعدّ"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "workspace.tree.archive",
+      "helpId": "workspace.tree.archive",
+      "contentId": "workspace-tree",
+      "kind": "control",
+      "articleId": "workspace-tree",
+      "anchor": "archive-restore-trash",
+      "accessibleName": {
+        "en": "Help: Archive and restore a tree item",
+        "ar": "مساعدة: أرشفة عنصر من الشجرة واستعادته"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "workspace.tree.restore",
+      "helpId": "workspace.tree.restore",
+      "contentId": "workspace-tree",
+      "kind": "control",
+      "articleId": "workspace-tree",
+      "anchor": "archive-restore-trash",
+      "accessibleName": {
+        "en": "Help: Restore restores only, it does not resume work",
+        "ar": "مساعدة: الاستعادة بترجّع العنصر ومش بتستأنف الشغل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "workspace.tree.move",
+      "helpId": "workspace.tree.move",
+      "contentId": "workspace-tree",
+      "kind": "control",
+      "articleId": "workspace-tree",
+      "anchor": "archive-restore-trash",
+      "accessibleName": {
+        "en": "Help: Move preview and keeping active work",
+        "ar": "مساعدة: معاينة النقل وإبقاء العمل النشط"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "rich.response",
+      "helpId": "rich.response",
+      "contentId": "rich-responses",
+      "kind": "control",
+      "articleId": "rich-responses",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Rich responses",
+        "ar": "مساعدة: الردود الغنية"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "rich.response.tables",
+      "helpId": "rich.response.tables",
+      "contentId": "rich-responses",
+      "kind": "control",
+      "articleId": "rich-responses",
+      "anchor": "views",
+      "accessibleName": {
+        "en": "Help: Table or Original per block",
+        "ar": "مساعدة: Table أو Original لكل بلوك"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "rich.response.copy",
+      "helpId": "rich.response.copy",
+      "contentId": "rich-responses",
+      "kind": "control",
+      "articleId": "rich-responses",
+      "anchor": "copy-export",
+      "accessibleName": {
+        "en": "Help: Exact copy and export",
+        "ar": "مساعدة: النسخ والتصدير الدقيق"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "rich.response.columns",
+      "helpId": "rich.response.columns",
+      "contentId": "rich-responses",
+      "kind": "control",
+      "articleId": "rich-responses",
+      "anchor": "columns",
+      "accessibleName": {
+        "en": "Help: Source-only columns",
+        "ar": "مساعدة: أعمدة من المصدر فقط"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "rich.response.bidi",
+      "helpId": "rich.response.bidi",
+      "contentId": "rich-responses",
+      "kind": "control",
+      "articleId": "rich-responses",
+      "anchor": "bidi-accessibility",
+      "accessibleName": {
+        "en": "Help: Bidi and accessibility",
+        "ar": "مساعدة: اتجاه النص والوصول"
       },
       "keyboardTrigger": [
         "Enter",

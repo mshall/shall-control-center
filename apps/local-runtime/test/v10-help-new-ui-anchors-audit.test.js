@@ -398,12 +398,12 @@ test('SW-527 inventory refresh — committed 935/898/37 (96.04%, RED) at 1f0153e
 test('SW-487 honesty — help is reviewed:false with 18 critical articles pending / 0 verified, coverage RED; the archived w487 gap snapshot stays historical and SW-516 now documents the new UIs', () => {
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(HELP_SOURCE.version, '1.4.1');
+  assert.equal(HELP_SOURCE.version, '1.4.2');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
   assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.criticalArticles, 18);
-  assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.articles, 26);
+  assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.articles, 28);
   const critical = HELP_SOURCE.articles.filter((article) => article.criticalSafety === true);
   assert.equal(critical.length, 18, '18 criticalSafety articles');
   assert.equal(critical.filter((article) => article.verifiedAt).length, 0, '0 critical articles have verifiedAt');
@@ -414,9 +414,9 @@ test('SW-487 honesty — help is reviewed:false with 18 critical articles pendin
   assert.equal(coverage.ok, false, 'help coverage gate is RED');
   assert.equal(coverage.summary.failures, 18, '18 failures');
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.equal(coverage.summary.articles.total, 26);
+  assert.equal(coverage.summary.articles.total, 28);
   assert.equal(coverage.summary.articles.critical, 18);
-  assert.equal(coverage.summary.articles.fullyLocalized, 26);
+  assert.equal(coverage.summary.articles.fullyLocalized, 28);
   // Help-source inventory counts are self-consistent (mapped) but static and
   // explicitly not the exhaustive shipped-surface list. SW-516 added content only.
   assert.equal(coverage.summary.screens.total, 27);

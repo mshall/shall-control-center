@@ -137,17 +137,26 @@ test('V10 help UI static contract — read-only GET /api/v1/help only, dialog/AR
 
 test('V10 help UI registry — 38 embedded contextual helpIds + extras resolve to real source anchors and match the pure registry', () => {
   const entries = listContextualHelpEntries();
-  assert.equal(entries.length, 45, 'pure contextual registry has 45 helpIds');
-  // The client embeds 38 of 45: the 7 unavailable instruction-control entries
-  // (no such control exists in this build) are omitted so the existing
-  // v10-h03 re-audit runtime-source guard for the Steer word stays satisfied.
-  // Help search still returns that article from the runtime API.
-  const excludedIds = entries.filter((e) => {
+  assert.equal(entries.length, 55, 'pure contextual registry has 55 helpIds');
+  // The client embed was generated at the pre-v1.4.2 registry: it still has
+  // the 38 entries from w296/w311 (45 minus the 7 Steer-related entries kept
+  // out by the old runtime-source guard). The 10 new metadata-only helpIds
+  // (workspace.* and rich.*) are added to the pure registry by w588 and are
+  // not embedded in v3-client.js yet; DOM trigger wiring is the next slice.
+  const metadataOnlyIds = [
+    'workspace.tree', 'workspace.tree.smart-views', 'workspace.tree.archive',
+    'workspace.tree.restore', 'workspace.tree.move', 'rich.response',
+    'rich.response.tables', 'rich.response.copy', 'rich.response.columns',
+    'rich.response.bidi',
+  ];
+  const steerExcluded = entries.filter((e) => {
     const en = answerContextualHelp({ helpId: e.helpId, locale: 'en' });
     const ar = answerContextualHelp({ helpId: e.helpId, locale: 'ar' });
     return /\bsteer\b/i.test(JSON.stringify({ en: en.title + ' ' + en.plainAnswer, ar: ar.title + ' ' + ar.plainAnswer }));
   }).map((e) => e.helpId).sort();
-  assert.equal(excludedIds.length, 7, `exactly the 7 unavailable instruction-control entries are excluded: ${excludedIds.join(',')}`);
+  assert.equal(steerExcluded.length, 7, `exactly the 7 Steer-related entries are not embedded: ${steerExcluded.join(',')}`);
+  const excludedIds = [...steerExcluded, ...metadataOnlyIds].sort();
+  assert.equal(new Set(excludedIds).size, 17);
   const embedded = entries.filter((e) => !excludedIds.includes(e.helpId));
   assert.equal(embedded.length, 38);
   assert.deepEqual(Object.keys(HELP_CONTEXTUAL).sort(), embedded.map((e) => e.helpId).sort(), 'client registry is the generated w296/w311 registry minus the 7 excluded ids');

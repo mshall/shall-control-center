@@ -43,6 +43,7 @@ const REQUIRED_ARTICLE_IDS = [
   'agents-and-artifacts', 'automations-and-schedules', 'plugin-update-rollback',
   'workspace-create', 'model-discovery', 'goal-create-verify',
   'release-provenance', 'context-quality', 'project-health',
+  'workspace-tree', 'rich-responses',
 ];
 
 // Every article/section pair is visited through this enumeration: 26 articles x
@@ -126,19 +127,19 @@ function viewMetaKeys(source) {
 // 1. Corpus + exact en/ar parity + translation scan
 // ---------------------------------------------------------------------------
 
-test('re-audit corpus: v1.4.1 has 26 articles, 18 critical, 127 en + 127 ar sections, 60 errorCodes and 262 queries', () => {
+test('re-audit corpus: v1.4.2 has 28 articles, 18 critical, 141 en + 141 ar sections, 60 errorCodes and 262 queries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.1');
+  assert.equal(HELP.version, '1.4.2');
   assert.deepEqual(HELP.locales, ['en', 'ar']);
   assert.deepEqual(HELP.requiredLocales, ['en', 'ar']);
-  assert.equal(HELP.articles.length, 26);
+  assert.equal(HELP.articles.length, 28);
   assert.deepEqual(HELP.articles.map((article) => article.id).sort(), [...REQUIRED_ARTICLE_IDS].sort());
-  assert.equal(new Set(HELP.articles.map((article) => article.id)).size, 26);
+  assert.equal(new Set(HELP.articles.map((article) => article.id)).size, 28);
   assert.equal(HELP.articles.filter((article) => article.criticalSafety === true).length, 18);
-  assert.equal(LOCALIZED_SECTIONS.filter((row) => row.locale === 'en').length, 127);
-  assert.equal(LOCALIZED_SECTIONS.filter((row) => row.locale === 'ar').length, 127);
-  assert.equal(LOCALIZED_SECTIONS.length, 254);
-  assert.equal(new Set(LOCALIZED_SECTIONS.map((row) => `${row.article.id}:${row.locale}:${row.section.id}`)).size, 254);
+  assert.equal(LOCALIZED_SECTIONS.filter((row) => row.locale === 'en').length, 141);
+  assert.equal(LOCALIZED_SECTIONS.filter((row) => row.locale === 'ar').length, 141);
+  assert.equal(LOCALIZED_SECTIONS.length, 282);
+  assert.equal(new Set(LOCALIZED_SECTIONS.map((row) => `${row.article.id}:${row.locale}:${row.section.id}`)).size, 282);
   assert.equal(HELP.errorCodes.length, 60);
   assert.equal(HELP.flags.length, 20);
   assert.equal(HELP.inventory.screens.length, 27);
@@ -147,12 +148,12 @@ test('re-audit corpus: v1.4.1 has 26 articles, 18 critical, 127 en + 127 ar sect
   assert.equal(HELP.benchmark.queries.filter((query) => query.locale === 'en').length, 130);
   assert.equal(HELP.benchmark.queries.filter((query) => query.locale === 'ar').length, 132);
   assert.equal(HELP.benchmark.queries.filter((query) => query.critical === true).length, 30);
-  assert.equal(HELP.interactiveEntries.length, 45);
-  assert.equal(HELP.articles.reduce((total, article) => total + (article.examples?.length ?? 0), 0), 52);
+  assert.equal(HELP.interactiveEntries.length, 55);
+  assert.equal(HELP.articles.reduce((total, article) => total + (article.examples?.length ?? 0), 0), 56);
   assert.ok(HELP.articles.every((article) => article.examples?.length === 2));
 });
 
-test('all 254 localized sections are translated and exact en/ar parity holds (locale set, titles, headings, anchors, ids)', () => {
+test('all 282 localized sections are translated and exact en/ar parity holds (locale set, titles, headings, anchors, ids)', () => {
   for (const article of HELP.articles) {
     assert.deepEqual(Object.keys(article.locales).sort(), ['ar', 'en'], `${article.id} locale keys`);
     const en = article.locales.en;
@@ -250,7 +251,7 @@ test('all 254 localized sections are translated and exact en/ar parity holds (lo
 // 2. Secrets, placeholders, real data across all 254 sections
 // ---------------------------------------------------------------------------
 
-test('all 254 sections and the whole help source are free of secrets, personal paths, URLs, emails and Kiorly/patient content', () => {
+test('all 282 sections and the whole help source are free of secrets, personal paths, URLs, emails and Kiorly/patient content', () => {
   const rules = [
     ['private-key', /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/],
     ['aws-access-key', /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/],
@@ -265,7 +266,7 @@ test('all 254 sections and the whole help source are free of secrets, personal p
     ['windows-path', /[A-Za-z]:\\/],
     ['long-hex', /[A-Fa-f0-9]{40,}/],
   ];
-  assert.equal(LOCALIZED_SECTIONS.length, 254);
+  assert.equal(LOCALIZED_SECTIONS.length, 282);
   for (const [name, regex] of rules) assert.equal(regex.test(HELP_TEXT), false, `secret/content rule ${name} matched help source`);
   for (const term of ['Kiorly', 'patient', 'Clinic', 'Ahmed', 'Aesthetics', 'iCloud']) {
     assert.equal(new RegExp(term, 'i').test(HELP_TEXT), false, `real-content term ${term} found in help source`);
@@ -282,7 +283,7 @@ test('all 254 sections and the whole help source are free of secrets, personal p
   }
 });
 
-test('no placeholder, TODO, TBD, N/A or replacement-character text in any of the 254 sections', () => {
+test('no placeholder, TODO, TBD, N/A or replacement-character text in any of the 282 sections', () => {
   const placeholder = /\b(?:TODO|TBD|FIXME|lorem ipsum|placeholder|coming soon|TBA)\b/i;
   for (const { article, locale, section } of LOCALIZED_SECTIONS) {
     const text = `${section.heading}\n${section.text}`;
@@ -301,7 +302,7 @@ test('no self-certification: 18 critical articles stay pending review and benchm
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(HELP.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP.reviewQueue.reviewed, false);
-  assert.equal(HELP.reviewQueue.pendingArticles.length, 26);
+  assert.equal(HELP.reviewQueue.pendingArticles.length, 28);
   assert.equal(HELP.reviewQueue.pendingCriticalArticles.length, 18);
   assert.equal(HELP.benchmark.reviewed, false);
   assert.equal(HELP.benchmark.reviewedBy, null);
@@ -320,9 +321,9 @@ test('no self-certification: 18 critical articles stay pending review and benchm
 test('coverage gate stays RED only for the 18 critical articles; screens 27/27 and actions 80/80 stay mapped', () => {
   const report = checkHelpCoverage(HELP, { now: NOW });
   assert.equal(report.ok, false, 'coverage gate must stay RED; critical articles are not independently reviewed');
-  assert.equal(report.summary.articles.total, 26);
+  assert.equal(report.summary.articles.total, 28);
   assert.equal(report.summary.articles.critical, 18);
-  assert.equal(report.summary.articles.fullyLocalized, 26);
+  assert.equal(report.summary.articles.fullyLocalized, 28);
   assert.equal(report.summary.screens.total, 27);
   assert.equal(report.summary.screens.mapped, 27);
   assert.equal(report.summary.screens.missing, 0);
@@ -354,12 +355,12 @@ test('helpQuality audit after remediation: only review/benchmark findings remain
   });
   assert.equal(audit.summary.byDimension.review, 36);
   assert.equal(audit.summary.byDimension.benchmark, 1);
-  assert.equal(audit.summary.articles.total, 26);
+  assert.equal(audit.summary.articles.total, 28);
   assert.equal(audit.summary.articles.critical, 18);
-  assert.equal(audit.summary.articles.fullyLocalized, 26);
+  assert.equal(audit.summary.articles.fullyLocalized, 28);
   assert.equal(audit.summary.articles.criticalWithIndependentReview, 0);
   assert.equal(audit.summary.missingTranslations, 0);
-  assert.deepEqual(audit.summary.interactiveEntries, { source: 45, rendered: 0 });
+  assert.deepEqual(audit.summary.interactiveEntries, { source: 55, rendered: 0 });
   assert.equal(audit.summary.benchmark.total, 262);
   assert.equal(audit.summary.benchmark.top1Rate, 1);
   assert.equal(audit.summary.benchmark.top3Rate, 1);
@@ -724,19 +725,21 @@ test('F-008 re-audit: corrected UI label drift is gone and the shipped labels ex
 // 9. Availability spot checks that the re-audit still relies on
 // ---------------------------------------------------------------------------
 
-test('availability spot checks: Steer stays unavailable and absent capabilities are still not claimed', () => {
-  assert.equal(/\bsteer\b/i.test(APP_SRC), false, 'runtime source now contains Steer; update the help article');
-  assert.equal(HELP.flags.find((flag) => flag.id === 'steer').status, 'unavailable');
-  assert.equal(HELP.inventory.actions.find((action) => action.id === 'queue.steer').availability, 'unavailable');
+test('availability spot checks: Steer is shipped for queued/waiting prompts and absent capabilities are still not claimed', () => {
+  assert.equal(/\bsteer\b/i.test(APP_SRC), true, 'runtime source contains the owner-only Steer route');
+  assert.equal(HELP.flags.find((flag) => flag.id === 'steer').status, 'available');
+  assert.equal(HELP.inventory.actions.find((action) => action.id === 'queue.steer').availability, 'available');
+  assert.match(HELP.inventory.actions.find((action) => action.id === 'queue.steer').note, /queued\/waiting/);
   const steer = articleById('steer-and-delivery-lifecycle');
-  assert.ok(articleText(steer, 'en').includes('Steer is unavailable'));
-  assert.ok(articleText(steer, 'ar').includes('Steer غير متاح'));
+  assert.ok(articleText(steer, 'en').includes('Steer is now shipped as a real owner-only action'));
+  assert.ok(articleText(steer, 'en').includes('cannot be steered'));
+  assert.ok(articleText(steer, 'ar').includes('Steer بقى متشحن'));
 
   for (const term of ['Agent Studio', 'V9', 'Widget', 'WhatsApp', 'Add Device', 'device enrollment', 'Night Shift', 'Auto Team']) {
     assert.equal(HELP_TEXT.includes(term), false, `help mentions ${term}; verify it is labelled unavailable/experimental and covered`);
   }
 
-  // Every API path written in help must exist in runtime/client source (18 after SW-516 added the 3 V7 read routes).
+  // Every API path written in help must exist in runtime/client source (19 after adding the owner-only Steer route).
   const paths = new Set();
   for (const article of HELP.articles) {
     for (const locale of ['en', 'ar']) {
@@ -747,9 +750,10 @@ test('availability spot checks: Steer stays unavailable and absent capabilities 
       }
     }
   }
-  assert.equal(paths.size, 18, 'help API path inventory changed after SW-516 added release/context/project-health reads; re-audit');
+  assert.equal(paths.size, 19, 'help API path inventory changed after adding the owner-only Steer route; re-audit');
   const missing = [...paths].filter((route) => !RUNTIME_SOURCE.includes(route));
   assert.deepEqual(missing, [], `help API paths missing from runtime source: ${missing.join(', ')}`);
+  assert.ok(paths.has('/api/v1/prompts/:id/steer'));
   assert.ok(paths.has('/api/v1/help/search'));
   assert.ok(paths.has('/api/v1/permissions/revoke-all'));
   assert.ok(paths.has('/api/v1/knowledge/:id/verify'));
