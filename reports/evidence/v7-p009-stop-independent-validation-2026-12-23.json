@@ -1,0 +1,313 @@
+{
+  "schema": "shall.v7.p009StopIndependentValidation.v1",
+  "kind": "v7-p009-stop-independent-validation",
+  "title": "V7.1 P0-09 stop-control independent validation (SW-356/P0-09/R05) — real routes + real scheduler, temp SQLite through 67 migrations",
+  "task": "SW-356/P0-09/R05",
+  "generatedAt": "2026-12-23T00:43:00Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "branch": "swarm/v7-p009-stop-independent-validation",
+  "baseCommit": "ec6a59968a100061e04c86c9e564a558fd7be524",
+  "baseCommitShort": "ec6a599",
+  "worktree": ".worktrees/worker-356-stop-validation",
+  "timeline": "tree-5b69afa374319480",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "verdict": "FAIL — independent FIXTURE_TESTED validation: 16 pass / 4 fail. Four open defects W356-D1 (High), W356-D2 (High), W356-D3 (High), W356-D4 (Medium). No source edits by this validation.",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — DEFECTS_OPEN",
+  "notModified": "No source, package, migration, UI, lockfile, shared evidence or app file edited by this validation. Only the three NEW scope files. The full-suite timestamp side effect on reports/evidence/v64-app-bundle-updater-2026-12-22.json was reverted.",
+  "sourceEditsByValidation": 0,
+  "scopeFilesAdded": [
+    "apps/local-runtime/test/v7-p009-stop-independent-validation.test.js",
+    "docs/implementation/workstreams/v7-p009-stop-independent-validation.md",
+    "reports/evidence/v7-p009-stop-independent-validation-2026-12-23.json"
+  ],
+  "harness": {
+    "sqlite": "temp SQLite FILE through all 67 migrations (schema_migrations.c = 67 asserted); temp dataDir",
+    "app": "createApp on every fresh runtime; autoStartScheduler:false; v7Now injected fixed clock (BASE 2026-12-23T08:00:00Z, advanced only for deadline/expiry)",
+    "scheduler": "real DurablePromptScheduler (real start/tick/#claimNext) with a deterministic gated worker awaiting the real abort signal; concurrency 1 except D1 control/test uses 2",
+    "routes": "real /api/v1/v7/stop-control/{status,request,ack,outcome,effect,reconcile,sweep,preview-resume,resume}, real POST /api/v1/prompts and /:id/retry, real /api/v1/emergency/stops + resume; no direct controller writes",
+    "identity": "gated loopback IdP (startLoopbackTestIdentityProvider) with verified owner (linkIdentity + signIn) and a second verified non-owner account/workspace; 401 signed-out / 403 non-owner on all nine routes",
+    "worker": "deterministic gated prompt worker; no model/network/provider call, no OS process, no pid",
+    "killCheck": "process.kill instrumented during the cancel request (throws on call; 0 calls) + static scan of stopControlRuntime.js for child_process/process.kill/spawn/execFile",
+    "synthetic": "all prompt text/evidence/receipt strings are synthetic; test IdP client secret is a non-live synthetic marker",
+    "noReal": "no real provider, model, network, phone, owner data, UI or secret"
+  },
+  "criteria": [
+    {
+      "id": "C01",
+      "criterion": "baseline queued prompt is claimed by the real scheduler; initial ledger is active, no barrier",
+      "result": "PASS",
+      "tests": ["1 — baseline"],
+      "details": "67 migrations; GET status 200 display=active stopped=false activeBarrierIds=[] integrity sha256 stateKey/stateSchema/workerId; prompt 201 → running → completed; view tasks.total=1 completed=1 active=0."
+    },
+    {
+      "id": "C02",
+      "criterion": "global pause denies new admission + queued claim; active run continues untouched; fresh resume re-admits",
+      "result": "PASS",
+      "tests": ["2 — global pause"],
+      "details": "request 201 kind=pause global actor=owner signals=[]; active row running cancel_requested=0 worker pending; admission 409 stop/claim-revoked barrierKind=pause no new row; durable doc valid; after active completes still queued, worker 0 calls, display=paused stopped=false; fresh preview+resume 200 releases and worker claims p2 which completes."
+    },
+    {
+      "id": "C03",
+      "criterion": "workspace-scoped pause denies admission/claim in that workspace (incl. another project); active continues",
+      "result": "PASS",
+      "tests": ["3 — workspace scope"],
+      "details": "scope={type:workspace,id:h.bootstrap.workspaceId}; gate row workspace:<id>; new prompt in another project same workspace 409 stop/claim-revoked; active row running cancel_requested=0; after completion queued stays queued worker 0 claims; fresh resume claims p2."
+    },
+    {
+      "id": "C04",
+      "criterion": "project-scoped drain blocks admission/claim, signals nothing, reaches Stopped only after natural completion, fresh resume claims",
+      "result": "PASS",
+      "tests": ["4 — project drain"],
+      "details": "drain barrier scope project; active running cancel_requested=0 worker pending; admission 409 barrierKind=drain; after gated resolve completion view display=stopped stopped=true tasks.active=0 while queued p2 still queued and worker 0 claims; fresh resume 200 then p2 claimed/completed."
+    },
+    {
+      "id": "C05",
+      "criterion": "agent-scoped cancel signals/acks the active agent-A task only; denies new agent-A admission; agent-B admission/claim unaffected",
+      "result": "PASS",
+      "tests": ["5 — agent scope"],
+      "details": "agent_definitions agent_w356_a/b; active agent-A prompt signal taskId=prompt:<id>:1 ackState=acknowledged view.acknowledgments.acknowledged=1; new agent-A 409 cancel, new agent-B 201 and claimed while barrier active; agent-B task outside agent-A barrier scope."
+    },
+    {
+      "id": "C06",
+      "criterion": "persist-before-signal at the real scheduler.cancel boundary; no pid/OS kill",
+      "result": "PASS",
+      "tests": ["6 — ordering + no OS kill"],
+      "details": "instrumented scheduler.cancel sees persisted doc with active cancel barrier + signal emittedAt=null emittedAtMs=null ackState=pending and gate global already present; after response same signal emittedAt set deliveryAttempts=1 acknowledged, no duplicate; process.kill called 0 times; source has no child_process/process.kill/spawn/execFile; capabilities.killsProcesses=false/signalsOsProcesses=false; signal has no pid key."
+    },
+    {
+      "id": "C07",
+      "criterion": "ack/unknown/timeout honest; only explicit owner outcome terminalises",
+      "result": "PASS",
+      "tests": ["7 — ack/timeout"],
+      "details": "scheduler.active.delete(prompt) but row running → cancel 201 signals=1 acknowledged=[] pending=1 display=stopping stopped=false; at deadline−1 sweep changed=false; at deadline timedOutSignalIds=[signal] acknowledgments.unknown=1 still stopping; bogus ack 400 stop/invalid-ack-state leaves unknown=1; late owner ack unsupported → late=true unsupported=1 still stopping; preview blocked unresolved_tasks; POST outcome cancelled → tasks.active=0 display=stopped stopped=true."
+    },
+    {
+      "id": "C08",
+      "criterion": "unresolved effect blocks Stopped/resume; completed effect irreversible; evidence reconciliation unlocks fresh resume",
+      "result": "PASS",
+      "tests": ["8 — effects"],
+      "details": "pending+unknown effects → display=reconciling stopped=false unresolvedEffectIds both; completed effect irreversible and reconcile 409 stop/effect-not-reconcilable; preview allowed=false blockers unresolved_effects blockingEffectIds=[pending,unknown], irreversibleEffectIds includes completed, reversesCompletedEffects=false; resume 409 stop/resume-blocked; whitespace evidence 400 stop/invalid-input; reconcile pending → unknown still blocks; reconcile unknown → stopped=true; preview allowed; fresh resume active."
+    },
+    {
+      "id": "C09",
+      "criterion": "stale preview digest / pre-stop / expired / future / missing confirmation/reauthorization denied; fresh digest-bound resume works; spoofed actor ignored",
+      "result": "PASS",
+      "tests": ["9 — reauth"],
+      "details": "preview token 64 hex requirements explicit_confirmation+fresh_reauthorization; no confirm 400 stop/confirmation-required; no reauth 400 stop/reauthorization-required; zeros digest 409 stop/reauthorization-stale; grantedAt=requestedAtMs−1 409 stop/reauthorization-not-fresh; clock+2000 → 409 stop/reauthorization-expired; future grantedAt → 409 stop/reauthorization-invalid; second project drain barrier adds state → old digest 409 stale; fresh digest resumes both barriers 200 and reauthorization.actor=bootstrap.owner.id despite actor:'spoofed-actor'; queued prompt claimed."
+    },
+    {
+      "id": "C10",
+      "criterion": "emergency global, signals/acks, exactly ONE linked legacy emergency stop with deterministic idempotency key; repeats never duplicate",
+      "result": "PASS",
+      "tests": ["10 — emergency + linked hold"],
+      "details": "request 201 kind=emergency scope global signals=1 ackState=acknowledged view=stopping stopped=false; exactly one emergency_stops row control=stop_all_managed_execution scope account/owner idempotency_key=stop-control:<barrierId>; repeat 200 idempotent same barrierId signals=[] same stopId idempotent=true count still 1; legacy freeze cancelled queued p2; admission+retry both 409 stop/claim-revoked barrierKind=emergency; after active cancelled and pending effect reconciled, preview allowed → fresh resume releases barrier and linked stop (DB status resumed checkDispatch.allowed=true) admission 201. Repeated emergency after effect still same barrier+stopId count 1."
+    },
+    {
+      "id": "C11",
+      "criterion": "legacy-only emergency stop blocks admission/retry while ledger remains empty; legacy resume restores admission",
+      "result": "PASS",
+      "tests": ["11 — legacy emergency"],
+      "details": "POST /api/v1/emergency/stops stop_all_managed_execution 201; queued prompts cancelled; stop-control GET activeBarrierIds=[] stopped=false and readState=null (no ledger row created); new prompt 409 emergency/dispatch-frozen with emergencyBlockers; retry 409 emergency/dispatch-frozen; legacy resume 200; admission 201; ledger still active with no barriers."
+    },
+    {
+      "id": "C12",
+      "criterion": "restart restores barrier/tasks/acks/effects/gate/linked stop without duplication; fresh post-restart resume works",
+      "result": "PASS",
+      "tests": ["12 — restart"],
+      "details": "before close: reconcile display, outstanding eff-w356-restart, acknowledged=1, snapshot task cancelled, signal acknowledged, effect pending; reopened same dir 67 migrations; GET status display=reconciling stopped=false activeBarrierIds=[barrierId] barrierKinds=[emergency] unresolvedEffectIds=[eff-w356-restart] tasks.total=1 active=0 cancelled=1 acknowledgments.acknowledged=1; gate global rebuilt; admission still 409; repeat emergency 200 idempotent same barrierId+stopId count 1; preview blocked effect; reconcile applied → stopped=true; preview allowed → fresh resume 200 legacyEmergency.resumed includes stopId DB status resumed checkDispatch.allowed=true; admission 201."
+    },
+    {
+      "id": "C13",
+      "criterion": "tamper → all nine stop-control routes 503 and fail-closed claim gate; stays fail-closed after restart",
+      "result": "PASS",
+      "tests": ["13 — tamper + restart"],
+      "details": "paused state persisted; flip barrier status released without recomputing hash; GET status + POST request/ack/outcome/effect/reconcile/sweep/preview-resume/resume all 503 code=stop_control/state_corrupt corrupt=true; new prompt 503 code same and prompt row count unchanged; gate table only __state_corrupt__/global; scheduler starts but both queued prompts stay queued base worker 0 calls tick_failed>0. Reopen same DB → boot fail-closed: status 503 gate __state_corrupt__/global and scheduler cannot claim both remain queued worker 0."
+    },
+    {
+      "id": "C14",
+      "criterion": "valid task-scope convention (ledger taskId prompt:<runId>:<attempt>) targets the active task and is acknowledged",
+      "result": "PASS",
+      "tests": ["14 — taskId scope"],
+      "details": "active prompt p1 taskId=prompt:<p1>:1 active in snapshot; POST cancel scope task taskId → 201 signals=1 same taskId acknowledged display=stopping stopped=false unresolvedTaskIds includes taskId acknowledgments.acknowledged=1 cancel_requested=1; after worker cancelled display=stopped stopped=true."
+    },
+    {
+      "id": "C15",
+      "criterion": "a scoped barrier must not stall out-of-scope queued work (project-scoped drain on A; B must claim)",
+      "result": "FAIL",
+      "test": "15 — DEFECT W356-D1",
+      "details": "project A drain active, concurrency 2, A prompt created before B; after 400 ms both queued, no worker pending, ~21–38 scheduler.tick_failed; after release via fresh resume both A and B claim. See defects[0]."
+    },
+    {
+      "id": "C16",
+      "criterion": "account-scoped barrier blocks the claim in a fresh legacy runtime, same as after account normalization",
+      "result": "FAIL",
+      "test": "16 — DEFECT W356-D2",
+      "details": "fresh legacy: shall_accounts=0 shall_account_memberships=0; account scope acc_<owner> request 201 and admission 409 stop/claim-revoked, but prompt becomes cancelled after scheduler claim (error revoke), tick_failed=0 baseCalls=0. Control after ensureAccountForUser: same barrier keeps prompt queued tick_failed≈18–20 membership=1. See defects[1]."
+    },
+    {
+      "id": "C17",
+      "criterion": "task scope by prompt-run id must not report Stopped/resumable while the task is active",
+      "result": "FAIL",
+      "test": "17 — DEFECT W356-D3",
+      "details": "POST cancel scope {type:task,id:<promptId>} 201 signals=0; GET status display=stopped label=Stopped stopped=true tasks.total=0 totals.activeTasks=1 resumeBlockers=[]; preview.allowed=true; resume 200 while prompt_runs.status=running; ledger task prompt:<p>:1 status=active activeTask still active. See defects[2]."
+    },
+    {
+      "id": "C18",
+      "criterion": "tamper is fail-closed at claim time; first post-tamper queued prompt must not be cancelled",
+      "result": "FAIL",
+      "test": "18 — DEFECT W356-D4",
+      "details": "after pause+resume gate table empty, ledger revision>0; bump state.revision without recomputing hash; no route/admission called; scheduler start 300 ms → first prompt cancelled error integrity claim not executed cancel_requested=0 baseCalls=0; gate now __state_corrupt__/global; second prompt queued; GET status 503. See defects[3]."
+    },
+    {
+      "id": "C19",
+      "criterion": "owner auth: 401 signed-out, 403 signed-in non-owner on all routes, owner allowed; actor server-derived",
+      "result": "PASS",
+      "tests": ["20 — loopback IdP auth"],
+      "details": "9/9 stop routes 401 signed-out; 9/9 403 authz/route-not-wired for second verified non-owner; owner GET 200 active; owner POST pause 201 barrier.actor=bootstrap.owner.id despite actor:'spoofed-actor'; non-owner resume with fresh token 403 and owner state still paused; owner fresh resume 200 reauthorization.actor=bootstrap.owner.id despite spoofed reauth.actor."
+    },
+    {
+      "id": "C20",
+      "criterion": "no pid / OS kill",
+      "result": "PASS",
+      "tests": ["6 — ordering + no OS kill"],
+      "details": "process.kill instrumented throws on call → 0 calls; stopControlRuntime.js static scan has no child_process/process.kill(/spawn/execFile; capabilities.killsProcesses=false signalsOsProcesses=false; signal has no pid key."
+    }
+  ],
+  "defects": [
+    {
+      "id": "W356-D1",
+      "severity": "High",
+      "status": "OPEN",
+      "title": "a scoped barrier causes head-of-line starvation of unrelated queued work",
+      "test": "V7.1 P0-09 independent validation DEFECT W356-D1: a project-scoped barrier must not stall an unrelated project queued prompt (RED)",
+      "expected": "A project-scoped drain barrier on project A denies admission/claim for A only; queued work in out-of-scope project B is still claimed by the real scheduler.",
+      "observed": "Fresh harness, scheduler concurrency 2, A prompt created before B, A drain active: after 400 ms A and B both queued, gated.pending empty, 21–38 scheduler.tick_failed audit events {\"error\":\"stop control barrier active\"} per run, B never claimed. After a fresh digest-bound resume releases the barrier, the same scheduler claims both A and B (control). With concurrency 1 the same starvation occurred (tick_failed 38); after release only A claimed first due to the single slot.",
+      "rootCause": "The DB claim trigger trg_stop_control_prompt_claim_v1 (apps/local-runtime/src/stopControlRuntime.js:137-149) raises ABORT on the queued→running UPDATE of the first candidate chosen by DurablePromptScheduler.#claimNext (packages/shall-execute/src/scheduler.js:1104-1180); the candidate query does not know about stop_control_gates so it picks the blocked in-scope row (earlier created_at) again on every poll. tick() (scheduler.js:509-531) catches the throw, audits scheduler.tick_failed and stops the claim loop. The blocked project's queue_last_dispatched_at is not advanced, so B is never reached until the barrier is released.",
+      "impact": "Project/workspace/agent/account scoped pause/drain/cancel/emergency can freeze all claim activity for unrelated scopes; queued work starves while the barrier exists. Fail-closed (no wrong execution) but scope contract + availability broken.",
+      "suggestedDirection": "make claim selection gate-aware / skip blocked candidates (or catch the trigger per candidate and continue); add regression where the blocked candidate sorts first. Not applied by this validation."
+    },
+    {
+      "id": "W356-D2",
+      "severity": "High",
+      "status": "OPEN",
+      "title": "account-scoped barrier in a fresh legacy runtime does not block the DB claim; queued prompt is lost",
+      "test": "V7.1 P0-09 independent validation DEFECT W356-D2: an account-scoped barrier must block the claim in a fresh legacy runtime, as it does after account normalization (RED)",
+      "expected": "An account scope {type:'account',id:'acc_<owner-user-id>'} pause denies both HTTP admission and the queued→running claim; the queued prompt stays queued while active (as after normalized account/membership exists).",
+      "observed": "Fresh default legacy runtime: shall_accounts=0, shall_account_memberships=0. Request 201 scope account acc_<owner>; new prompt admission 409 stop/claim-revoked barrierKind=pause; scheduler.start after 250 ms → prompt status=cancelled error=\"stop control revoked this claim (stop/claim-revoked)\" cancel_requested=0 baseCalls=0 tick_failed=0; gate {scope_type:account,scope_id:acc_<owner>}. After AccountMigrationService.ensureAccountForUser(owner) (1 account,1 membership) the same barrier keeps the prompt queued and logs tick_failed≈18–20 (control PASS).",
+      "rootCause": "resolveOwnerAccountId() (stopControlRuntime.js:249-265) falls back to acc_${ownerUserId} with no shall_accounts row, while GATE_MATCH account branch (stopControlRuntime.js:120-125) requires an active shall_account_memberships row joined to the project's org/workspace. No membership exists yet in a fresh legacy runtime so the trigger matches nothing. wrapPromptWorker (stopControlRuntime.js:797-846) then sees admitClaim denied on the already-claimed row and returns {status:'cancelled'}; scheduler #finalize persists cancelled instead of requeuing.",
+      "impact": "In the documented default legacy/bootstrap-owner contract an account-scoped barrier denies admission but lets the scheduler claim the prompt; no work is executed, but the first queued prompt is permanently cancelled and cannot be recovered by resume. Contradicts DB-enforced claim gate for all scopes.",
+      "suggestedDirection": "normalize the owner account + membership (or make the account gate match the deterministic owner account) before accepting an account-scoped barrier; or treat a wrapper-revoked claim as requeue. Not applied."
+    },
+    {
+      "id": "W356-D3",
+      "severity": "High",
+      "status": "OPEN",
+      "title": "task scope keyed by prompt-run id falsely reports Stopped and permits resume while the task is active",
+      "test": "V7.1 P0-09 independent validation DEFECT W356-D3: a task scope keyed by the prompt-run id must not report Stopped/resumable while the task is still active (RED)",
+      "expected": "Either reject a task scope id that is not a ledger taskId (prompt:<runId>:<attempt>) or model it; in all cases view.stopped must be false and resume blocked while the ledger task is active.",
+      "observed": "Active prompt pr_<id> (worker pending; ledger task prompt:pr_<id>:1 active). POST /request {kind:'cancel',scope:{type:'task',id:'pr_<id>'}} → 201 changed=true signals=[]; gate row scope_type=task,scope_id=pr_<id>. GET status display=stopped label=Stopped stopped=true tasks.total=0 tasks.active=0 resumeBlockers=[] while totals.activeTasks=1 and ledger task active. preview-resume allowed=true; resume with fresh token → 200 while prompt_runs.status=running and worker pending; row stays running cancel_requested=0.",
+      "rootCause": "GATE_MATCH task branch (stopControlRuntime.js:108-110) matches g.scope_id = NEW.id OR NEW.work_item_id (prompt/work-item ids), while pure-core barrierAppliesToTask (packages/shall-product/src/stopControl.js:193-197) compares task.taskId; runtime ledger taskId = prompt:<runId>:<attempt> (taskIdForRun, stopControlRuntime.js:749-753). getView()/_affected() (stopControl.js:804-811,861-962) finds no task for scope_id=pr_<id> so stopped is computed from zero affected tasks and resume allowed though totals.activeTasks=1. The valid taskId convention passes (test 14) but both identifiers are accepted and the DB gate and ledger disagree.",
+      "impact": "A caller scoping a cancel to the prompt id (natural from POST /prompts; explicitly honoured by DB gate) is shown Stopped with a resumable preview while the worker still runs; resume releases the barrier without signalling the active task. Direct violation of 'never show Stopped while unresolved'.",
+      "suggestedDirection": "validate task scope id to the ledger task-id namespace (or translate prompt id ↔ latest attempt) and align DB gate match. Not applied."
+    },
+    {
+      "id": "W356-D4",
+      "severity": "Medium",
+      "status": "OPEN",
+      "title": "tamper detection is lazy; first post-tamper claim is claimed+cancelled instead of blocked",
+      "test": "V7.1 P0-09 independent validation DEFECT W356-D4: a tampered ledger must be fail-closed at claim time (the first post-tamper queued prompt must not be cancelled) (RED)",
+      "expected": "With a tampered durable ledger the DB claim gate is fail-closed before/at claim time; the first queued prompt stays queued (as after detection and after restart).",
+      "observed": "Fresh harness: pause requested then fresh resume → durable state exists revision>0, no active barriers, gate table empty. Mutate state.revision += 1 without recomputing the hash; no stop-control route/admission called; start scheduler; after 300 ms prompt1 status=cancelled error=\"stop control state failed integrity validation; claim was not executed\" cancel_requested=0 baseCalls=0; gate table now has {barrier_id:'__state_corrupt__',scope_type:'global'}; prompt2 still queued; GET status now 503 stop_control/state_corrupt.",
+      "rootCause": "failClosedGate is installed only at boot when the row is already corrupt (stopControlRuntime.js:411-413) or lazily in expectHealthy (stopControlRuntime.js:430-455); persistSnapshot clears it (:333). With empty projection no stop-control route/admission ran after the tamper: scheduler #claimNext claimed row1; wrapPromptWorker then called expectHealthy, detected integrity failure, wrote fail-closed global gate and returned {status:'cancelled'}, finalized as cancelled (not requeued).",
+      "impact": "After tampering the runtime does not execute work (base worker 0 calls — fail-closed on execution) but loses the first queued prompt as cancelled and does not block the claim at the DB gate as claimed. Availability/integrity-reporting gap.",
+      "suggestedDirection": "verify the persisted ledger before the claim transaction (or make the scheduler requeue a wrapper-revoked claim / install a sentinel whenever the projection would be empty). Not applied."
+    }
+  ],
+  "observations": [
+    {
+      "id": "W356-O1",
+      "severity": "Low",
+      "status": "OBSERVATION — not counted as a failed core criterion",
+      "title": "idempotent create replay returns 409 while a pause is active",
+      "test": "V7.1 P0-09 independent validation OBSERVATION W356-O1: replaying an idempotent prompt create is 200 before a barrier but 409 while the pause is active",
+      "details": "POST /api/v1/prompts {commandId:'w356-idem-1'} → 201; identical replay before barrier → 200 idempotent=true same id; after global pause same replay → 409 stop/claim-revoked though prompt_runs count stays 1. wrapPromptQueueOperations (stopControlRuntime.js:708-745) checks admission before the operation's commandId/idempotency lookup. No new admission occurred; an idempotent client retry just gets an error instead of its original result. Triage only."
+    }
+  ],
+  "tests": {
+    "focused": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p009-stop-independent-validation.test.js",
+      "tests": 20,
+      "pass": 16,
+      "fail": 4,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 1,
+      "durationMs": 9561.946417,
+      "failed": [
+        "V7.1 P0-09 independent validation DEFECT W356-D1: a project-scoped barrier must not stall an unrelated project queued prompt (RED)",
+        "V7.1 P0-09 independent validation DEFECT W356-D2: an account-scoped barrier must block the claim in a fresh legacy runtime, as it does after account normalization (RED)",
+        "V7.1 P0-09 independent validation DEFECT W356-D3: a task scope keyed by the prompt-run id must not report Stopped/resumable while the task is still active (RED)",
+        "V7.1 P0-09 independent validation DEFECT W356-D4: a tampered ledger must be fail-closed at claim time (the first post-tamper queued prompt must not be cancelled) (RED)"
+      ]
+    },
+    "existingStopRuntime": {
+      "command": "node --test test/v7-p009-stop-runtime.test.js (cwd apps/local-runtime)",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 2142.8785
+    },
+    "localRuntimeFull": {
+      "command": "node --test test/*.test.js (cwd apps/local-runtime)",
+      "tests": 1582,
+      "pass": 1525,
+      "fail": 4,
+      "skipped": 53,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 1,
+      "durationMs": 153398.624542,
+      "note": "Only the 4 new red tests fail; side-effect reports/evidence/v64-app-bundle-updater-2026-12-22.json reverted via git checkout."
+    },
+    "rootNpmTest": {
+      "command": "npm test (root, all workspaces; 26 workspace summary blocks aggregated)",
+      "tests": 3568,
+      "pass": 3509,
+      "fail": 4,
+      "skipped": 55,
+      "exitCode": 1,
+      "durationMsSum": 234883.621666,
+      "note": "Only the 4 new red tests fail; timestamp side-effect on reports/evidence/v64-app-bundle-updater-2026-12-22.json reverted via git checkout."
+    },
+    "syntax": {
+      "command": "node --check apps/local-runtime/test/v7-p009-stop-independent-validation.test.js",
+      "result": "OK"
+    }
+  },
+  "secretScan": {
+    "command": "node scripts/secret-scan.mjs",
+    "result": "secret scan passed: 1598 tracked text files, 0 findings (current tree only)",
+    "exitCode": 0
+  },
+  "limits": [
+    "FIXTURE_TESTED only: no live provider/model/network/phone/real IdP; gated loopback IdP, synthetic gated worker, injected clock; no real OS process or pid. Missing evidence is not a pass.",
+    "Defects were not fixed (no source edits permitted). The four red tests are intentionally committed; focused run exits 1. Do not report this file as all green.",
+    "D1 reproduces when the blocked project's candidate is selected first (same priority, earlier created_at; the natural order). If B would sort first it could claim first, but the scheduler would still fail once B completes; reverse ordering not claimed.",
+    "D2 is specific to a fresh legacy runtime before owner account + membership are normalized; the normalized-account control passes.",
+    "D3 is an identifier mismatch: DB task gate matches NEW.id/work_item, pure ledger task match uses taskId; valid prompt:<runId>:<attempt> path passes (test 14).",
+    "D4 appears when no barrier is active at tamper time and the scheduler ticks before any stop-control route/admission detects the tamper.",
+    "Tamper model: SHA-256 unkeyed/tamper-evident not tamper-proof; only state without recomputed digest was tampered. Direct stop_control_gates table tampering is outside the state envelope and was not tested. No claim about an attacker who edits DB and recomputes SHA-256.",
+    "Scope coverage: global, workspace, project, agent and task scopes via real routes and real DB trigger. Account scope exercised only in legacy-new and normalized-account scenarios; fully auth-configured account scope not separately run. work_item_id task scope, account hierarchy breadth, cross-host concurrency not covered.",
+    "O1 is observation only. The stop-control runtime's deliberate registered=false fail-open on non-integrity registration bookkeeping faults was not exercised because DB persist faults were not cleanly injected; only the corrupt-state path (returns cancelled, no execution) was measured.",
+    "Full-suite side effect reports/evidence/v64-app-bundle-updater-2026-12-22.json timestamps was reverted with git checkout and not committed."
+  ],
+  "evidenceSource": "actual node --test/npm test runs in this worktree; raw logs /tmp/w356-independent-final.txt, /tmp/w356-existing-stop.txt, /tmp/w356-local-runtime-full.txt, /tmp/w356-root-npm-test.txt; defect details from the failing assertions and independent probes.",
+  "artifactSha256": {
+    "apps/local-runtime/test/v7-p009-stop-independent-validation.test.js": "b18a970aec406c00334cb3f18fe2a1fc92713c452144e71efaf769cd929e3cab",
+    "docs/implementation/workstreams/v7-p009-stop-independent-validation.md": "f338f02cbe937454c5dfd5b3378b7cd3b96caff94e60b7b37215ae61cb7d6c46"
+  }
+}
