@@ -22,6 +22,12 @@ import {
   SIDEBAR_PREFERENCES_KEY, resolveSidebarKey, sidebarDrawerReducer,
   createSidebarDrawerState, resolveSidebarDrawerFocus,
 } from './sidebarModel.js';
+import { createWorkspaceTreeModel } from './workspaceTree.js';
+import {
+  TREE_UI_VIEW_IDS, renderWorkspaceTreePaneHtml, renderWorkspaceTreeMenuHtml, renderWorkspaceTreeImpactDialogHtml,
+  renderWorkspaceTreeMoveDialogHtml, renderWorkspaceTreeTextDialogHtml, renderWorkspaceTreeAppearanceDialogHtml,
+  treeMenuItems, treeMoveTargets, treeVisibleKeys, treeRovingKey, workspaceTreeActiveKey,
+} from './workspaceTreeUi.js';
 // Shall Control Center V3.0 browser shell.
 // No external dependencies or CDN imports. All data comes from the same
 // authenticated runtime APIs as the desktop and mobile remote clients.
@@ -780,6 +786,861 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
   if (typeof refreshHelpOpenerLabels === 'function') refreshHelpOpenerLabels();
 }
 // ---------------------------------------------------------------------------
+// V7-A1-06 — unified workspace tree pane (one tree: workspace → projects /
+// repos / folders / chats) fed by /api/v1/workspace-tree. workspaceTreeUi.js
+// owns markup/descriptors, workspaceTree.js owns the model, the server store
+// owns authorization. Every path is feature-detected: older VM harnesses do
+// not inject these modules and keep the V6.5 sidebar unchanged.
+// ---------------------------------------------------------------------------
+const WORKSPACE_TREE_WINDOW_KEY = 'shall.v3.workspaceTree.windowId';
+const WORKSPACE_TREE_SCROLL_KEY = 'shall.v3.workspaceTree.scroll';
+let workspaceTreeModuleReady = null;
+let workspaceTreeState = null;
+let workspaceTreeListenersBound = false;
+let workspaceTreePointer = null;
+
+function workspaceTreeUiAvailable() {
+  if (workspaceTreeModuleReady === null) {
+    workspaceTreeModuleReady = typeof createWorkspaceTreeModel === 'function'
+      && typeof renderWorkspaceTreePaneHtml === 'function'
+      && typeof treeMenuItems === 'function'
+      && typeof treeVisibleKeys === 'function'
+      && typeof createSidebarModel === 'function';
+  }
+  return workspaceTreeModuleReady;
+}
+
+function workspaceTreeStoreState() {
+  if (!workspaceTreeState) {
+    workspaceTreeState = {
+      windowId: null, snapshot: null, model: null, loaded: false, loading: false, busy: false,
+      view: 'all_workspaces', focusKey: null, menuKey: null,
+      notice: null, error: null, noticeTimer: null, undo: null, undoTimer: null,
+      dialog: null, requestSeq: 0, typeahead: '', typeaheadAt: 0, suppressOpen: null,
+    };
+  }
+  if (!workspaceTreeState.windowId) {
+    let id = null;
+    try {
+      if (typeof sessionStorage !== 'undefined' && sessionStorage) {
+        id = sessionStorage.getItem(WORKSPACE_TREE_WINDOW_KEY);
+        if (!id) { id = 'pane-' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem(WORKSPACE_TREE_WINDOW_KEY, id); }
+      }
+    } catch { id = null; }
+    workspaceTreeState.windowId = id || 'main';
+  }
+  return workspaceTreeState;
+}
+
+function workspaceTreeBuildModel() {
+  const wt = workspaceTreeStoreState();
+  wt.model = wt.snapshot
+    ? createWorkspaceTreeModel(wt.snapshot, { windowId: wt.windowId })
+    : null;
+  return wt.model;
+}
+
+function workspaceTreeRememberScroll() {
+  const host = $('#v3-workspace-tree-host'); if (!host) return;
+  try { localStorage.setItem(`${WORKSPACE_TREE_SCROLL_KEY}.${workspaceTreeStoreState().windowId}`, String(Number(host.scrollTop) || 0)); } catch { /* convenience only */ }
+}
+
+function workspaceTreeRestoreScroll(host) {
+  if (!host) return;
+  let top = 0;
+  try { top = Number(localStorage.getItem(`${WORKSPACE_TREE_SCROLL_KEY}.${workspaceTreeStoreState().windowId}`)) || 0; } catch { top = 0; }
+  if (top > 0 && typeof host.scrollTop === 'number') host.scrollTop = top;
+}
+
+function ensureWorkspaceTreeHost() {
+  if (!workspaceTreeUiAvailable()) return null;
+  const sidebar = $('#v3-sidebar'); if (!sidebar) return null;
+  let host = $('#v3-workspace-tree-host');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'v3-workspace-tree-host';
+    host.className = 'workspace-tree-host';
+    host.setAttribute('data-workspace-tree', 'v1');
+    const groups = $('#v3-sidebar-groups');
+    if (groups && groups.parentNode === sidebar && typeof sidebar.insertBefore === 'function') sidebar.insertBefore(host, groups);
+    else if (typeof sidebar.appendChild === 'function') sidebar.appendChild(host);
+  }
+  if (!workspaceTreeListenersBound && typeof host.addEventListener === 'function') {
+    workspaceTreeListenersBound = true;
+    host.addEventListener('click', handleWorkspaceTreeClick);
+    host.addEventListener('change', handleWorkspaceTreeChange);
+    host.addEventListener('keydown', handleWorkspaceTreeKeydown);
+    host.addEventListener('contextmenu', handleWorkspaceTreeContextMenu);
+    host.addEventListener('pointerdown', handleWorkspaceTreePointerDown);
+    host.addEventListener('pointermove', handleWorkspaceTreePointerMove);
+    host.addEventListener('pointerup', handleWorkspaceTreePointerUp);
+    host.addEventListener('pointercancel', handleWorkspaceTreePointerUp);
+    host.addEventListener('scroll', workspaceTreeRememberScroll);
+    if (typeof document.addEventListener === 'function') document.addEventListener('keydown', handleWorkspaceTreeModalKeydown);
+  }
+  return host;
+}
+
+function workspaceTreeMenuMarkup() {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model;
+  if (!wt.menuKey || !model || !model.index) return '';
+  const node = model.index[wt.menuKey];
+  if (!node) return '';
+  return renderWorkspaceTreeMenuHtml(node, treeMenuItems(node, {}), {});
+}
+
+function workspaceTreePositionMenu() {
+  const host = $('#v3-workspace-tree-host');
+  if (!host || typeof host.querySelector !== 'function') return;
+  const menu = host.querySelector('[data-tree-menu]');
+  if (!menu || !menu.style) return;
+  const key = workspaceTreeStoreState().menuKey;
+  const safe = String(key).replace(/["\\]/g, '\\$&');
+  const row = host.querySelector(`[data-tree-row="${safe}"]`);
+  if (!row || typeof row.getBoundingClientRect !== 'function') return;
+  const rect = row.getBoundingClientRect();
+  const available = (typeof window !== 'undefined' && window.innerWidth) || 1024;
+  menu.style.position = 'fixed';
+  menu.style.top = `${Math.round(rect.bottom + 4)}px`;
+  menu.style.left = `${Math.max(8, Math.min(Math.round(rect.left), available - 248))}px`;
+}
+
+function workspaceTreeFocusMenu() {
+  const host = $('#v3-workspace-tree-host');
+  if (!host || typeof host.querySelector !== 'function') return;
+  const first = host.querySelector('[data-tree-menu] [data-tree-action]:not([disabled])');
+  if (first && typeof first.focus === 'function') { try { first.focus(); } catch { /* focus optional */ } }
+}
+
+function workspaceTreeFocusRow(key) {
+  const host = $('#v3-workspace-tree-host');
+  if (!host || !key || typeof host.querySelector !== 'function') return false;
+  const safe = String(key).replace(/["\\]/g, '\\$&');
+  const el = host.querySelector(`[data-tree-row-target="${safe}"]`) || host.querySelector(`[data-tree-open="${safe}"]`);
+  if (el && typeof el.focus === 'function') { try { el.focus(); } catch { return false; } return true; }
+  return false;
+}
+
+function renderWorkspaceTree() {
+  if (!workspaceTreeUiAvailable()) return;
+  const wt = workspaceTreeStoreState();
+  const host = ensureWorkspaceTreeHost(); if (!host) return;
+  const model = wt.model;
+  const route = nav ? nav.route : {};
+  const activeKey = workspaceTreeActiveKey(nav ? nav.route : {});
+  const focused = document.activeElement;
+  let restoreKey = null;
+  if (focused && typeof focused.closest === 'function') {
+    const openTarget = focused.closest('[data-tree-open]');
+    const toggle = focused.closest('[data-tree-toggle]');
+    const more = focused.closest('[data-tree-more]');
+    if (openTarget && openTarget.dataset) restoreKey = openTarget.dataset.treeOpen;
+    else if (toggle && toggle.dataset) restoreKey = toggle.dataset.treeToggle;
+    else if (more && more.dataset) restoreKey = more.dataset.treeMore;
+  }
+  const html = renderWorkspaceTreePaneHtml(model, {
+    view: wt.view,
+    route,
+    activeKey,
+    focusKey: model ? treeRovingKey(model, { view: wt.view, focusKey: wt.focusKey, selectedId: model.selection ? model.selection.selectedId : null, activeKey }) : null,
+    menuKey: wt.menuKey,
+    menu: Boolean(wt.menuKey),
+    menuHtml: workspaceTreeMenuMarkup(),
+    notice: wt.notice, error: wt.error, undo: wt.undo, busy: wt.busy || wt.loading,
+  });
+  if (host.__wtHtml === html) return;
+  host.__wtHtml = html;
+  host.innerHTML = html;
+  workspaceTreeRestoreScroll(host);
+  if (wt.menuKey) { workspaceTreePositionMenu(); workspaceTreeFocusMenu(); }
+  else if (restoreKey) workspaceTreeFocusRow(restoreKey);
+}
+
+async function loadWorkspaceTree(options = {}) {
+  if (!workspaceTreeUiAvailable() || !authContentAllowed()) return null;
+  const wt = workspaceTreeStoreState();
+  const seq = ++wt.requestSeq;
+  wt.loading = true;
+  if (!options.silent) renderWorkspaceTree();
+  try {
+    const data = await api(`/api/v1/workspace-tree?windowId=${encodeURIComponent(wt.windowId)}`);
+    if (seq !== wt.requestSeq) return wt.model;
+    wt.snapshot = data && data.snapshot ? data.snapshot : null;
+    wt.loaded = true; wt.error = null;
+    workspaceTreeBuildModel();
+    return wt.model;
+  } catch (error) {
+    if (seq === wt.requestSeq) wt.error = 'Could not load the workspace tree: ' + ((error && error.message) || 'unknown error');
+    return null;
+  } finally {
+    if (seq === wt.requestSeq) { wt.loading = false; renderWorkspaceTree(); }
+  }
+}
+
+function workspaceTreeSetNotice(text) {
+  const wt = workspaceTreeStoreState();
+  wt.notice = text || null; wt.error = null;
+  if (wt.noticeTimer) { clearTimeout(wt.noticeTimer); wt.noticeTimer = null; }
+  if (text) wt.noticeTimer = setTimeout(() => { wt.notice = null; wt.noticeTimer = null; renderWorkspaceTree(); }, 6000);
+  renderWorkspaceTree();
+}
+
+async function workspaceTreeCall(operation, body, options = {}) {
+  const wt = workspaceTreeStoreState();
+  wt.busy = true; renderWorkspaceTree();
+  try {
+    const data = await post(`/api/v1/workspace-tree/${operation}`, { windowId: wt.windowId, ...body });
+    wt.busy = false;
+    if (data && data.snapshot) { wt.snapshot = data.snapshot; wt.loaded = true; wt.error = null; workspaceTreeBuildModel(); }
+    return data;
+  } catch (error) {
+    wt.busy = false;
+    const code = error && error.data ? error.data.code : null;
+    if (code === 'workspace-tree/revision-conflict' || code === 'workspace-tree/window-revision-conflict') {
+      wt.notice = 'The workspace tree changed elsewhere — reloaded with your latest selection and expansion kept.';
+      await loadWorkspaceTree({ silent: true });
+    } else if (code === 'workspace-tree/impact-acknowledgement-required') {
+      wt.notice = 'That preview was out of date. The refreshed impact numbers are shown again.';
+    } else if (!options.silentError) {
+      wt.error = (error && error.message) || 'Workspace tree action failed.';
+      if (typeof toast === 'function') toast(wt.error);
+    }
+    return { __error: true, code, error };
+  } finally { renderWorkspaceTree(); }
+}
+
+/** Persist one window's state. Never trusts a stale revision silently. */
+async function workspaceTreeSaveWindow(patch) {
+  const wt = workspaceTreeStoreState();
+  const windowId = wt.windowId;
+  const expectedRevision = wt.snapshot && wt.snapshot.windowRevisions
+    ? (wt.snapshot.windowRevisions[windowId] ?? 0) : 0;
+  return workspaceTreeCall('window-state', { windowId, expectedRevision, patch }, { silentError: false });
+}
+
+function workspaceTreeToggleExpansion(key) {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model;
+  if (!model || !model.index) return;
+  const node = model.index[key];
+  if (!node || !node.collapsible) return;
+  const next = new Set(model.expandedIds || []);
+  if (next.has(key)) next.delete(key); else next.add(key);
+  wt.focusKey = key;
+  return workspaceTreeSaveWindow({ expandedIds: [...next] });
+}
+
+function workspaceTreeSelect(key) {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model;
+  if (!model || !model.index || !model.index[key]) return;
+  wt.focusKey = key;
+  return workspaceTreeSaveWindow({ selection: { selectedId: key } });
+}
+
+function workspaceTreeSetView(view) {
+  const wt = workspaceTreeStoreState();
+  if (!TREE_UI_VIEW_IDS.includes(view)) return;
+  wt.view = view; wt.menuKey = null; wt.focusKey = null;
+  if (view === 'all_workspaces' && wt.model && wt.model.workspaceId) {
+    workspaceTreeSaveWindow({ workspaceId: null });
+  } else {
+    renderWorkspaceTree();
+  }
+}
+
+function workspaceTreeSetMode(mode) {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model; if (!model) return;
+  if (!(model.enabledModes || []).includes(mode)) {
+    workspaceTreeSetNotice(`${mode} is disabled in Settings — this pane keeps its current mode.`);
+    return;
+  }
+  if (model.mode === mode) return;
+  workspaceTreeSaveWindow({ mode });
+}
+
+async function workspaceTreeOpen(key) {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model;
+  const node = model && model.index ? model.index[key] : null;
+  if (!node) return;
+  wt.focusKey = key; wt.menuKey = null;
+  if (node.archived) { workspaceTreeSetNotice(`“${node.label}” is archived. Restore it before opening.`); return; }
+  const raw = (wt.snapshot && Array.isArray(wt.snapshot.items) ? wt.snapshot.items : []).find((item) => item && item.key === key) || null;
+  const reopened = await workspaceTreeCall('reopen', { key, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
+  if (!reopened || reopened.__error) return;
+  if (node.kind === 'workspace') {
+    if (nav && nav.route.workspaceId !== node.workspaceId) await navigateAction({ type: 'switchWorkspace', workspaceId: node.workspaceId, source: 'workspace-tree' });
+    return;
+  }
+  if (node.kind === 'folder') {
+    const current = workspaceTreeStoreState().model;
+    if (current && !(current.expandedIds || []).includes(key)) await workspaceTreeSaveWindow({ expandedIds: [...(current.expandedIds || []), key] });
+    return;
+  }
+  if (node.kind === 'project') {
+    if (nav && nav.route.workspaceId !== node.workspaceId) {
+      const switched = await navigateAction({ type: 'switchWorkspace', workspaceId: node.workspaceId, source: 'workspace-tree' });
+      if (!switched) return;
+    }
+    await selectProject(node.id);
+    return;
+  }
+  if (node.kind === 'chat') {
+    if (!raw || raw.source === 'general_chat' || !raw.projectId) {
+      workspaceTreeSetNotice(`Opened “${node.label}” — general chats store metadata only; message bodies are not wired yet.`);
+      return;
+    }
+    if (nav.route.workspaceId !== node.workspaceId) {
+      const switched = await navigateAction({ type: 'switchWorkspace', workspaceId: node.workspaceId, source: 'workspace-tree' });
+      if (!switched) return;
+    }
+    if (nav.route.projectId !== raw.projectId) {
+      await loadProjectsForWorkspace(node.workspaceId);
+      if (!(state.projects || []).some((project) => project.id === raw.projectId)) { workspaceTreeSetNotice('That project is no longer available in this workspace.'); return; }
+      const selected = await navigateAction({ type: 'switchProject', projectId: raw.projectId, source: 'workspace-tree' });
+      if (!selected) return;
+    }
+    await openConversation(node.id);
+    return;
+  }
+  if (node.kind === 'repo') {
+    if (nav.route.workspaceId !== node.workspaceId) {
+      const switched = await navigateAction({ type: 'switchWorkspace', workspaceId: node.workspaceId, source: 'workspace-tree' });
+      if (!switched) return;
+    }
+    if (raw && raw.projectId && nav.route.projectId !== raw.projectId) await selectProject(raw.projectId);
+    await setView('code-files');
+  }
+}
+
+function workspaceTreeOpenMenu(key) {
+  const wt = workspaceTreeStoreState();
+  if (!wt.model || !wt.model.index || !wt.model.index[key]) return;
+  wt.menuKey = key; wt.focusKey = key;
+  renderWorkspaceTree();
+}
+
+function workspaceTreeCloseMenu(refocus = false) {
+  const wt = workspaceTreeStoreState();
+  const key = wt.menuKey;
+  wt.menuKey = null;
+  renderWorkspaceTree();
+  if (refocus && key) workspaceTreeFocusRow(key);
+}
+
+function workspaceTreeMoveMenuFocus(key) {
+  const host = $('#v3-workspace-tree-host');
+  if (!host || typeof host.querySelectorAll !== 'function') return;
+  const items = [...host.querySelectorAll('[data-tree-menu] [data-tree-action]:not([disabled])')].filter((el) => el && typeof el.focus === 'function');
+  if (!items.length) return;
+  let index = items.indexOf(document.activeElement);
+  if (key === 'ArrowDown') index = (index + 1 + items.length) % items.length;
+  else if (key === 'ArrowUp') index = (index - 1 + items.length) % items.length;
+  else if (key === 'Home') index = 0;
+  else if (key === 'End') index = items.length - 1;
+  else return;
+  try { items[index].focus(); } catch { /* focus optional */ }
+}
+
+function workspaceTreeLinkFor(node) {
+  const wt = workspaceTreeStoreState();
+  const raw = (wt.snapshot && Array.isArray(wt.snapshot.items) ? wt.snapshot.items : []).find((item) => item && item.key === node.key) || null;
+  let projectId = null; let conversationId = null; let experience = 'chat'; let view = 'chat';
+  if (node.kind === 'project') projectId = node.id;
+  else if (node.kind === 'chat' && raw && raw.projectId && raw.source !== 'general_chat') {
+    projectId = raw.projectId; conversationId = node.id;
+  }
+  try {
+    return location.origin + serializeRoute({ workspaceId: node.workspaceId, experience, view, projectId, conversationId, folderId: null }, { pathname: '/v3' });
+  } catch {
+    return `${location.origin}/v3?workspaceId=${encodeURIComponent(node.workspaceId)}`;
+  }
+}
+
+function workspaceTreeCopyLink(node) {
+  const link = workspaceTreeLinkFor(node);
+  const clip = typeof navigator !== 'undefined' ? navigator.clipboard : null;
+  if (clip && typeof clip.writeText === 'function') {
+    try { clip.writeText(link).then(() => toast('Link copied.'), () => toast('Clipboard unavailable — ' + link)); return; }
+    catch { /* fall through */ }
+  }
+  toast('Clipboard unavailable — ' + link);
+}
+
+async function workspaceTreeBeginImpact(action, node, extra = {}) {
+  const wt = workspaceTreeStoreState();
+  wt.menuKey = null; renderWorkspaceTree();
+  const preview = await workspaceTreeCall('preview', {
+    workspaceId: node.workspaceId, key: node.key, action,
+    ...(extra.targetWorkspaceId ? { targetWorkspaceId: extra.targetWorkspaceId } : {}),
+  });
+  if (!preview || preview.__error) return;
+  wt.dialog = {
+    type: 'impact', action, key: node.key, workspaceId: node.workspaceId, label: node.label,
+    targetParentId: extra.targetParentId || null, targetWorkspaceId: extra.targetWorkspaceId || null,
+    targetIndex: Number.isInteger(extra.targetIndex) ? extra.targetIndex : undefined,
+    preview: preview.preview, decision: false, error: null,
+  };
+  workspaceTreeRenderImpactDialog();
+}
+
+function workspaceTreeWireImpactDialog() {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'impact') return;
+  const cancel = $('#wt-dialog-cancel');
+  if (cancel) cancel.onclick = () => closeModal();
+  const keep = $('#wt-impact-keep');
+  if (keep) {
+    keep.onchange = () => {
+      dialog.decision = Boolean(keep.checked);
+      const box = $('#v3-modal-box');
+      if (box) box.innerHTML = renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error });
+      workspaceTreeWireImpactDialog();
+      const nextKeep = $('#wt-impact-keep'); if (nextKeep && typeof nextKeep.focus === 'function') { try { nextKeep.focus(); } catch { /* focus optional */ } }
+    };
+  }
+  const confirm = $('#wt-impact-confirm');
+  if (confirm) confirm.onclick = workspaceTreeConfirmImpact;
+}
+
+function workspaceTreeRenderImpactDialog() {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'impact') return;
+  openModal(renderWorkspaceTreeImpactDialogHtml(dialog.preview, { label: dialog.label }, { decision: dialog.decision, error: dialog.error }));
+  state.modalCleanup = () => { if (workspaceTreeState && workspaceTreeState.dialog === dialog) workspaceTreeState.dialog = null; };
+  workspaceTreeWireImpactDialog();
+}
+
+async function workspaceTreeConfirmImpact() {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'impact') return;
+  const preview = dialog.preview || {};
+  if (preview.requiresActiveWorkDecision && !dialog.decision) return;
+  const body = {
+    workspaceId: dialog.workspaceId, key: dialog.key,
+    expectedRevision: wt.snapshot ? wt.snapshot.revision : 0, impactToken: preview.token,
+  };
+  if (preview.requiresActiveWorkDecision) body.activeWork = { decision: 'keep' };
+  let operation = dialog.action;
+  if (dialog.action === 'move') {
+    operation = 'move';
+    body.targetParentId = dialog.targetParentId;
+    if (dialog.targetWorkspaceId) body.targetWorkspaceId = dialog.targetWorkspaceId;
+    if (Number.isInteger(dialog.targetIndex)) body.targetIndex = dialog.targetIndex;
+  }
+  const res = await workspaceTreeCall(operation, body);
+  if (!res || res.__error) {
+    if (res && res.code === 'workspace-tree/impact-acknowledgement-required') {
+      const refreshed = await workspaceTreeCall('preview', {
+        workspaceId: dialog.workspaceId, key: dialog.key, action: dialog.action,
+        ...(dialog.targetWorkspaceId ? { targetWorkspaceId: dialog.targetWorkspaceId } : {}),
+      });
+      if (refreshed && refreshed.preview) {
+        dialog.preview = refreshed.preview; dialog.decision = false;
+        dialog.error = 'That preview was for another revision — these are the refreshed numbers.';
+        workspaceTreeRenderImpactDialog();
+      }
+    } else if (res) {
+      dialog.error = (res.error && res.error.message) || 'The action failed.';
+      workspaceTreeRenderImpactDialog();
+    }
+    return;
+  }
+  closeModal();
+  if (dialog.action === 'trash') {
+    const current = workspaceTreeStoreState();
+    current.undo = { token: res.result.token, label: dialog.label };
+    renderWorkspaceTree();
+    if (current.undoTimer) clearTimeout(current.undoTimer);
+    const token = res.result.token;
+    current.undoTimer = setTimeout(() => {
+      if (current.undo && current.undo.token === token) { current.undo = null; current.undoTimer = null; renderWorkspaceTree(); }
+    }, 10000);
+    workspaceTreeSetNotice(`Trashed “${dialog.label}”. Undo within 10 seconds or from the trash entry.`);
+    return;
+  }
+  if (dialog.action === 'move') workspaceTreeSetNotice(`Moved “${dialog.label}”.`);
+  else workspaceTreeSetNotice(`Archived “${dialog.label}”. Existing work was kept as chosen; nothing was stopped.`);
+}
+
+async function workspaceTreeUndoTrash() {
+  const wt = workspaceTreeStoreState();
+  const undo = wt.undo; if (!undo) return;
+  const res = await workspaceTreeCall('undo-trash', { token: undo.token, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
+  if (res && !res.__error) {
+    wt.undo = null; if (wt.undoTimer) { clearTimeout(wt.undoTimer); wt.undoTimer = null; }
+    workspaceTreeSetNotice('Restored the trashed item.');
+  }
+}
+
+function workspaceTreeOpenTextDialog(dialogState, html) {
+  const wt = workspaceTreeStoreState();
+  wt.dialog = dialogState;
+  openModal(html);
+  state.modalCleanup = () => { if (workspaceTreeState && workspaceTreeState.dialog === dialogState) workspaceTreeState.dialog = null; };
+  const cancel = $('#wt-dialog-cancel'); if (cancel) cancel.onclick = () => closeModal();
+}
+
+function workspaceTreeOpenCreateDialog(createKind, node) {
+  const titles = { folder: 'New folder here', chat: 'New chat here', projectChat: 'New project chat' };
+  const hint = createKind === 'chat'
+    ? 'A general chat lives at the workspace root (no repository). Its metadata is persisted; message bodies are not wired yet.'
+    : createKind === 'projectChat' ? 'A project chat belongs to this project and is usable as a conversation destination.' : 'The folder is created inside the chosen item.';
+  workspaceTreeOpenTextDialog(
+    { type: 'create', createKind, nodeKey: node.key, workspaceId: node.workspaceId, projectId: createKind === 'projectChat' ? node.id : undefined },
+    renderWorkspaceTreeTextDialogHtml({ dialog: 'create', title: `${titles[createKind]} — ${node.label}`, fieldLabel: 'Name', value: '', hint, confirmLabel: 'Create' }),
+  );
+  const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmCreate;
+}
+
+async function workspaceTreeConfirmCreate() {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'create') return;
+  const input = $('#wt-dialog-name');
+  const name = input ? String(input.value || '').trim() : '';
+  if (!name) { toast('Enter a name.'); return; }
+  const revision = wt.snapshot ? wt.snapshot.revision : 0;
+  let res;
+  if (dialog.createKind === 'folder') res = await workspaceTreeCall('create-folder', { workspaceId: dialog.workspaceId, name, parentId: dialog.nodeKey, expectedRevision: revision });
+  else if (dialog.createKind === 'chat') res = await workspaceTreeCall('create-chat', { workspaceId: dialog.workspaceId, title: name, parentId: dialog.nodeKey, expectedRevision: revision });
+  else res = await workspaceTreeCall('create-chat', { workspaceId: dialog.workspaceId, title: name, parentId: dialog.nodeKey, projectId: dialog.projectId, expectedRevision: revision });
+  if (!res || res.__error) { if (res && res.error) toast(res.error.message); return; }
+  closeModal();
+  const after = workspaceTreeStoreState();
+  const parent = after.model && after.model.index ? after.model.index[dialog.nodeKey] : null;
+  if (parent && parent.collapsible && !(after.model.expandedIds || []).includes(dialog.nodeKey)) {
+    await workspaceTreeSaveWindow({ expandedIds: [...(after.model.expandedIds || []), dialog.nodeKey] });
+  }
+  workspaceTreeSetNotice(dialog.createKind === 'folder' ? `Created folder “${name}”.` : `Created chat “${name}”.`);
+}
+
+function workspaceTreeOpenRenameDialog(node) {
+  workspaceTreeOpenTextDialog({ type: 'rename', key: node.key, workspaceId: node.workspaceId },
+    renderWorkspaceTreeTextDialogHtml({ dialog: 'rename', title: `Rename “${node.label}”`, fieldLabel: 'Name', value: node.label, confirmLabel: 'Rename' }));
+  const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmRename;
+}
+
+async function workspaceTreeConfirmRename() {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'rename') return;
+  const input = $('#wt-dialog-name');
+  const name = input ? String(input.value || '').trim() : '';
+  if (!name) { toast('Enter a name.'); return; }
+  const res = await workspaceTreeCall('rename', { workspaceId: dialog.workspaceId, key: dialog.key, name, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
+  if (!res || res.__error) { if (res && res.error) toast(res.error.message); return; }
+  closeModal();
+  workspaceTreeSetNotice(`Renamed to “${name}”.`);
+}
+
+function workspaceTreeOpenAppearanceDialog(node) {
+  workspaceTreeOpenTextDialog({ type: 'appearance', key: node.key, workspaceId: node.workspaceId },
+    renderWorkspaceTreeAppearanceDialogHtml(node));
+  const confirm = $('#wt-dialog-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmAppearance;
+}
+
+async function workspaceTreeConfirmAppearance() {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'appearance') return;
+  const iconEl = $('#wt-appearance-icon'); const customEl = $('#wt-appearance-accent-custom'); const accentEl = $('#wt-appearance-accent');
+  const icon = iconEl ? String(iconEl.value || '').trim() || null : null;
+  const custom = customEl ? String(customEl.value || '').trim() : '';
+  const accent = custom || (accentEl ? String(accentEl.value || '') || null : null);
+  const res = await workspaceTreeCall('appearance', { workspaceId: dialog.workspaceId, key: dialog.key, icon, accent, expectedRevision: wt.snapshot ? wt.snapshot.revision : 0 });
+  if (!res || res.__error) { if (res && res.error) toast(res.error.message); return; }
+  closeModal();
+  workspaceTreeSetNotice('Updated icon and colour.');
+}
+
+function workspaceTreeOpenMoveDialog(node) {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model; if (!model || !model.index || !model.index[node.key]) return;
+  const targets = treeMoveTargets(model, node.key);
+  wt.dialog = { type: 'move', key: node.key, selectedTarget: null, targets };
+  openModal(renderWorkspaceTreeMoveDialogHtml(model, node.key, targets, { selectedTarget: null }));
+  state.modalCleanup = () => { if (workspaceTreeState && workspaceTreeState.dialog === wt.dialog) workspaceTreeState.dialog = null; };
+  workspaceTreeWireMoveDialog();
+}
+
+function workspaceTreeWireMoveDialog() {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'move') return;
+  const cancel = $('#wt-dialog-cancel'); if (cancel) cancel.onclick = () => closeModal();
+  const options = $$('#wt-move-list [data-tree-move-target]');
+  for (const option of options) option.onclick = () => workspaceTreeChooseMoveTarget(option.dataset.treeMoveTarget);
+  const confirm = $('#wt-move-confirm'); if (confirm) confirm.onclick = workspaceTreeConfirmMoveChoice;
+}
+
+function workspaceTreeChooseMoveTarget(targetKey) {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'move') return;
+  if (!dialog.targets.some((target) => target.key === targetKey)) return;
+  dialog.selectedTarget = targetKey;
+  const box = $('#v3-modal-box');
+  if (box) box.innerHTML = renderWorkspaceTreeMoveDialogHtml(wt.model, dialog.key, dialog.targets, { selectedTarget: targetKey });
+  workspaceTreeWireMoveDialog();
+  const confirm = $('#wt-move-confirm'); if (confirm && typeof confirm.focus === 'function') { try { confirm.focus(); } catch { /* focus optional */ } }
+}
+
+async function workspaceTreeConfirmMoveChoice() {
+  const wt = workspaceTreeStoreState();
+  const dialog = wt.dialog;
+  if (!dialog || dialog.type !== 'move' || !dialog.selectedTarget) return;
+  const model = wt.model;
+  const node = model && model.index ? model.index[dialog.key] : null;
+  const target = model && model.index ? model.index[dialog.selectedTarget] : null;
+  if (!node || !target) return;
+  const targetWorkspaceId = target.workspaceId !== node.workspaceId ? target.workspaceId : undefined;
+  closeModal();
+  await workspaceTreeBeginImpact('move', node, { targetParentId: target.key, targetWorkspaceId });
+}
+
+function workspaceTreeDialogOrNode(actionId) {
+  const wt = workspaceTreeStoreState();
+  const key = wt.menuKey;
+  return key && wt.model && wt.model.index ? { node: wt.model.index[key], key } : { node: null, key };
+}
+
+async function workspaceTreeMenuAction(actionId) {
+  const wt = workspaceTreeStoreState();
+  const picked = workspaceTreeDialogOrNode(actionId);
+  const node = picked.node;
+  wt.menuKey = null;
+  if (!node) { renderWorkspaceTree(); return; }
+  const revision = wt.snapshot ? wt.snapshot.revision : 0;
+  const base = { workspaceId: node.workspaceId, key: node.key };
+  wt.focusKey = node.key;
+  switch (actionId) {
+    case 'open': await workspaceTreeOpen(node.key); return;
+    case 'restore': {
+      const res = await workspaceTreeCall('restore', { ...base, expectedRevision: revision });
+      if (res && !res.__error) { workspaceTreeSetNotice(`Restored “${node.label}”. Nothing was resumed or auto-opened.`); workspaceTreeFocusRow(node.key); }
+      return;
+    }
+    case 'pin': {
+      const res = await workspaceTreeCall('pin', { ...base, pinned: !node.pinned, expectedRevision: revision });
+      if (res && !res.__error) { workspaceTreeSetNotice(node.pinned ? `Unpinned “${node.label}”.` : `Pinned “${node.label}”.`); workspaceTreeFocusRow(node.key); }
+      return;
+    }
+    case 'favorite': {
+      const res = await workspaceTreeCall('favorite', { ...base, favorite: !node.favorite, expectedRevision: revision });
+      if (res && !res.__error) { workspaceTreeSetNotice(node.favorite ? `Removed “${node.label}” from favorites.` : `Favorited “${node.label}”.`); workspaceTreeFocusRow(node.key); }
+      return;
+    }
+    case 'rename': workspaceTreeOpenRenameDialog(node); return;
+    case 'appearance': workspaceTreeOpenAppearanceDialog(node); return;
+    case 'newFolder': workspaceTreeOpenCreateDialog('folder', node); return;
+    case 'newChat': workspaceTreeOpenCreateDialog('chat', node); return;
+    case 'newProjectChat': workspaceTreeOpenCreateDialog('projectChat', node); return;
+    case 'move': workspaceTreeOpenMoveDialog(node); return;
+    case 'archive': await workspaceTreeBeginImpact('archive', node); return;
+    case 'trash': await workspaceTreeBeginImpact('trash', node); return;
+    case 'copyLink': workspaceTreeCopyLink(node); renderWorkspaceTree(); workspaceTreeFocusRow(node.key); return;
+    default: renderWorkspaceTree();
+  }
+}
+
+async function handleWorkspaceTreeClick(e) {
+  if (!workspaceTreeUiAvailable() || !e || !e.target || typeof e.target.closest !== 'function') return;
+  const target = e.target;
+  const actionButton = target.closest('[data-tree-action]');
+  if (actionButton) {
+    if (actionButton.disabled) return;
+    e.preventDefault?.();
+    await workspaceTreeMenuAction(actionButton.dataset.treeAction);
+    return;
+  }
+  const toggle = target.closest('[data-tree-toggle]');
+  if (toggle) { e.preventDefault?.(); await workspaceTreeToggleExpansion(toggle.dataset.treeToggle); return; }
+  const more = target.closest('[data-tree-more]');
+  if (more) { e.preventDefault?.(); workspaceTreeOpenMenu(more.dataset.treeMore); return; }
+  const viewButton = target.closest('[data-tree-view]');
+  if (viewButton) { e.preventDefault?.(); workspaceTreeSetView(viewButton.dataset.treeView); return; }
+  const modeButton = target.closest('[data-tree-mode]');
+  if (modeButton) { e.preventDefault?.(); if (!modeButton.disabled) workspaceTreeSetMode(modeButton.dataset.treeMode); return; }
+  const undoButton = target.closest('[data-tree-undo]');
+  if (undoButton) { e.preventDefault?.(); await workspaceTreeUndoTrash(); return; }
+  const refresh = target.closest('[data-tree-refresh]');
+  if (refresh) { e.preventDefault?.(); await loadWorkspaceTree(); return; }
+  const openButton = target.closest('[data-tree-open]');
+  if (openButton) {
+    const key = openButton.dataset.treeOpen;
+    const stateRef = workspaceTreeStoreState();
+    if (stateRef.suppressOpen && stateRef.suppressOpen.key === key && Date.now() <= stateRef.suppressOpen.until) {
+      stateRef.suppressOpen = null;
+      e.preventDefault?.();
+      return;
+    }
+    e.preventDefault?.();
+    await workspaceTreeOpen(key);
+  }
+}
+
+async function handleWorkspaceTreeChange(e) {
+  const target = e && e.target;
+  if (!target || !target.dataset || !target.dataset.treeScope) return;
+  const value = String(target.value || '').trim() || null;
+  const wt = workspaceTreeStoreState();
+  if (!wt.model || wt.model.workspaceId === value) return;
+  await workspaceTreeSaveWindow({ workspaceId: value });
+}
+
+function handleWorkspaceTreeContextMenu(e) {
+  if (!workspaceTreeUiAvailable() || !e || !e.target || typeof e.target.closest !== 'function') return;
+  const row = e.target.closest('[data-tree-row]');
+  if (!row || !row.dataset.treeRow) return; // rows only, never empty space
+  e.preventDefault?.();
+  workspaceTreeOpenMenu(row.dataset.treeRow);
+}
+
+function workspaceTreeTypeahead(key) {
+  const wt = workspaceTreeStoreState();
+  const model = wt.model; if (!model) return null;
+  const now = Date.now();
+  if (now - (wt.typeaheadAt || 0) > 800) wt.typeahead = '';
+  wt.typeahead += key.toLowerCase();
+  wt.typeaheadAt = now;
+  const keys = treeVisibleKeys(model, wt.view);
+  const start = Math.max(0, keys.indexOf(wt.focusKey));
+  for (let offset = 0; offset < keys.length; offset += 1) {
+    const node = model.index[keys[(start + offset) % keys.length]];
+    if (node && String(node.label || '').toLowerCase().startsWith(wt.typeahead)) return node.key;
+  }
+  return null;
+}
+
+function handleWorkspaceTreeKeydown(e) {
+  if (!workspaceTreeUiAvailable() || !e) return;
+  const wt = workspaceTreeStoreState();
+  const model = wt.model; if (!model) return;
+  if (wt.menuKey) {
+    if (e.key === 'Escape') { e.preventDefault?.(); e.stopPropagation?.(); workspaceTreeCloseMenu(true); return; }
+    if (e.key === 'Tab') { e.preventDefault?.(); workspaceTreeCloseMenu(true); return; }
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) { e.preventDefault?.(); workspaceTreeMoveMenuFocus(e.key); return; }
+    return;
+  }
+  const target = e.target;
+  if (!target || typeof target.closest !== 'function') return;
+  const openButton = target.closest('[data-tree-open]');
+  if (!openButton || !openButton.dataset) return;
+  const key = openButton.dataset.treeOpen;
+  const node = model.index ? model.index[key] : null;
+  if (!node) return;
+  const keys = treeVisibleKeys(model, wt.view);
+  const index = keys.indexOf(key);
+  const focusKey = (nextKey) => { if (!nextKey) return; wt.focusKey = nextKey; renderWorkspaceTree(); workspaceTreeFocusRow(nextKey); };
+  if (e.key === 'ArrowDown') { e.preventDefault?.(); focusKey(keys[Math.min(keys.length - 1, index + 1)]); return; }
+  if (e.key === 'ArrowUp') { e.preventDefault?.(); focusKey(keys[Math.max(0, index - 1)]); return; }
+  if (e.key === 'Home') { e.preventDefault?.(); focusKey(keys[0]); return; }
+  if (e.key === 'End') { e.preventDefault?.(); focusKey(keys[keys.length - 1]); return; }
+  if (e.key === 'ArrowRight') {
+    e.preventDefault?.();
+    if (node.collapsible && !(model.expandedIds || []).includes(node.key)) { workspaceTreeToggleExpansion(node.key); return; }
+    if (node.children && node.children.length) focusKey(node.children[0].key);
+    return;
+  }
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault?.();
+    if (node.collapsible && (model.expandedIds || []).includes(node.key)) { workspaceTreeToggleExpansion(node.key); return; }
+    if (node.parentId) focusKey(node.parentId);
+    return;
+  }
+  if (e.key === 'Enter') { e.preventDefault?.(); workspaceTreeOpen(key); return; }
+  if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Space') { e.preventDefault?.(); workspaceTreeSelect(key).then(() => workspaceTreeFocusRow(key)); return; }
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10') || ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'm' || e.key === 'M'))) {
+    e.preventDefault?.(); workspaceTreeOpenMenu(key); return;
+  }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && typeof e.key === 'string' && e.key.length === 1) {
+    const next = workspaceTreeTypeahead(e.key);
+    if (next) { e.preventDefault?.(); focusKey(next); }
+  }
+}
+
+function workspaceTreePointerCancel() {
+  if (workspaceTreePointer && workspaceTreePointer.timer) clearTimeout(workspaceTreePointer.timer);
+  workspaceTreePointer = null;
+}
+
+function handleWorkspaceTreePointerDown(e) {
+  if (!e || !e.target || typeof e.target.closest !== 'function') return;
+  workspaceTreePointerCancel();
+  const row = e.target.closest('[data-tree-row]');
+  if (!row || !row.dataset.treeRow) return;
+  if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
+  const key = row.dataset.treeRow;
+  const pointer = { key, x: Number(e.clientX) || 0, y: Number(e.clientY) || 0, timer: null };
+  pointer.timer = setTimeout(() => {
+    if (!workspaceTreePointer || workspaceTreePointer !== pointer) return;
+    workspaceTreePointer = null;
+    const wt = workspaceTreeStoreState();
+    wt.suppressOpen = { key, until: Date.now() + 900 };
+    workspaceTreeOpenMenu(key);
+  }, 500);
+  workspaceTreePointer = pointer;
+}
+
+function handleWorkspaceTreePointerMove(e) {
+  const pointer = workspaceTreePointer;
+  if (!pointer || !e) return;
+  const dx = (Number(e.clientX) || 0) - pointer.x;
+  const dy = (Number(e.clientY) || 0) - pointer.y;
+  if ((dx * dx + dy * dy) > 64) workspaceTreePointerCancel();
+}
+
+function handleWorkspaceTreePointerUp() {
+  if (workspaceTreePointer && workspaceTreePointer.timer) clearTimeout(workspaceTreePointer.timer);
+  workspaceTreePointer = null;
+}
+
+function handleWorkspaceTreeModalKeydown(e) {
+  if (!workspaceTreeUiAvailable() || !e) return;
+  const wt = workspaceTreeState;
+  if (!wt || !wt.dialog || wt.dialog.type !== 'move') return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const options = $$('#wt-move-list [data-tree-move-target]');
+    if (!options.length) return;
+    e.preventDefault?.();
+    let index = options.findIndex((option) => option.getAttribute('aria-selected') === 'true');
+    index = (index + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+    workspaceTreeChooseMoveTarget(options[index].dataset.treeMoveTarget);
+  } else if (e.key === 'Enter' && wt.dialog.selectedTarget) {
+    e.preventDefault?.();
+    workspaceTreeConfirmMoveChoice();
+  }
+}
+
+/** True when the current route points at an archived tree item (send guard). */
+function workspaceTreeRouteArchived() {
+  if (!workspaceTreeUiAvailable()) return false;
+  const wt = workspaceTreeState;
+  if (!wt || !wt.model || !wt.model.index || !nav) return false;
+  const route = nav.route;
+  if (route.projectId) {
+    const project = wt.model.index[`project:${route.projectId}`];
+    if (project && project.archived) return true;
+  }
+  if (route.conversationId) {
+    const chat = wt.model.index[`chat:${route.conversationId}`];
+    if (chat && chat.archived) return true;
+  }
+  if (route.workspaceId) {
+    const workspace = wt.model.index[`workspace:${route.workspaceId}`];
+    if (workspace && workspace.archived) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
 // V6.5 unified sidebar — one model, one active destination
 // ---------------------------------------------------------------------------
 // The pure sidebarModel.js module owns the IA and derives active state from the
@@ -858,6 +1719,7 @@ function ensureSidebarUi() {
     }
     window.addEventListener('resize', handleSidebarResize);
   }
+  if (workspaceTreeUiAvailable()) ensureWorkspaceTreeHost();
   const bottom = $('#v3-bottom');
   if (bottom) {
     bottom.hidden = true; bottom.setAttribute('aria-hidden', 'true');
@@ -999,6 +1861,10 @@ function renderSidebarGroupsHtml(model) {
   const parts = [];
   for (const group of model.groups) {
     if (group.id === 'brand' || group.id === 'account' || group.hidden) continue;
+    // V7-A1-06: the unified workspace tree supersedes the three duplicate
+    // workspace navigator groups (pinned / projects / recents). Modes, work,
+    // tools and mode views stay. Without the tree module the V6.5 IA is intact.
+    if (workspaceTreeUiAvailable() && (group.id === 'pinned' || group.id === 'projects' || group.id === 'recents')) continue;
     if (group.id === 'context') parts.push(renderSidebarContextHtml(group));
     else if (group.id === 'modes') parts.push(renderSidebarModesHtml(group));
     else if (group.id === 'quickActions') parts.push(renderSidebarQuickHtml(group));
@@ -1079,6 +1945,42 @@ function syncSidebarChrome(model) {
   }
 }
 
+/**
+ * V7-A1-06: when the unified workspace tree is active it supersedes the three
+ * duplicate navigator groups. Derive a render model where those groups are
+ * hidden and the roving tab stop / focusOrder never point at an entry that is
+ * no longer rendered (arrow keys could otherwise stall on an absent row).
+ */
+function workspaceTreeAdaptSidebarModel(model) {
+  if (!workspaceTreeUiAvailable() || !model || !Array.isArray(model.groups)) return model;
+  const skip = new Set(['pinned', 'projects', 'recents']);
+  const removed = new Set();
+  for (const group of model.groups) {
+    if (!skip.has(group.id)) continue;
+    if (group.toggle) removed.add(group.toggle.id);
+    for (const item of group.items || []) removed.add(item.id);
+  }
+  if (!removed.size) return model;
+  const focusOrder = (model.focusOrder || []).filter((id) => !removed.has(id));
+  let rovingId = removed.has(model.rovingId) ? null : model.rovingId;
+  if (!rovingId) rovingId = (model.activeIds || []).find((id) => focusOrder.includes(id)) || focusOrder[0] || null;
+  const nextEntry = (item) => ({ ...item, tabIndex: item.focusable && item.id === rovingId ? 0 : -1 });
+  const groups = model.groups.map((group) => {
+    if (skip.has(group.id)) return { ...group, hidden: true, items: [], list: null, toggle: null, total: 0, empty: true, hasMore: false };
+    return {
+      ...group,
+      items: (group.items || []).map(nextEntry),
+      toggle: group.toggle ? { ...group.toggle, tabIndex: group.toggle.id === rovingId ? 0 : -1 } : null,
+    };
+  });
+  const entries = []; const toggles = [];
+  for (const group of groups) {
+    for (const item of group.items) entries.push(item);
+    if (group.toggle) toggles.push(group.toggle);
+  }
+  return { ...model, groups, entries, toggles, focusOrder, rovingId };
+}
+
 function renderSidebarModel(focusOverride = null) {
   if (!sidebarModelAvailable() || !nav) return null;
   const host = $('#v3-sidebar-groups'); if (!host) return null;
@@ -1104,20 +2006,21 @@ function renderSidebarModel(focusOverride = null) {
     focusId: sidebarFocusId || null,
     offsets: sidebarOffsets,
   });
-  sidebarModel = model;
-  if (sidebarFocusId && !model.focusOrder.includes(sidebarFocusId)) sidebarFocusId = model.rovingId;
-  host.innerHTML = renderSidebarGroupsHtml(model);
+  const viewModel = workspaceTreeAdaptSidebarModel(model);
+  sidebarModel = viewModel;
+  if (sidebarFocusId && !viewModel.focusOrder.includes(sidebarFocusId)) sidebarFocusId = viewModel.rovingId;
+  host.innerHTML = renderSidebarGroupsHtml(viewModel);
   if (typeof host.setAttribute === 'function') {
-    host.setAttribute('dir', model.dir || 'ltr');
-    host.setAttribute('lang', model.locale || 'en');
+    host.setAttribute('dir', viewModel.dir || 'ltr');
+    host.setAttribute('lang', viewModel.locale || 'en');
   }
-  syncSidebarChrome(model);
+  syncSidebarChrome(viewModel);
   const restoreId = focusOverride || activeId;
   if (restoreId && (focusOverride || (activeBefore && typeof activeBefore.closest === 'function' && activeBefore.closest('#v3-sidebar')))) {
     focusSidebarTarget(restoreId);
   }
   if (sidebarDrawerState && sidebarDrawerState.focusRequest) applySidebarFocusRequest();
-  return model;
+  return viewModel;
 }
 
 function sidebarIdForElement(el) {
@@ -1294,6 +2197,7 @@ async function handleSidebarChange(e) {
 function handleSidebarKeydown(e) {
   if (!sidebarModelAvailable() || !sidebarModel || !e) return;
   const target = e.target;
+  if (target && typeof target.closest === 'function' && target.closest('[data-tree-pane]')) return; // the tree pane owns its keys
   const tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const currentId = sidebarIdForElement(target);
@@ -1659,6 +2563,7 @@ async function applyRouteChange(previous, next) {
   else { clearTimeout(state.queueTimer); state.queueTimer = null; renderQueueUi(); }
   renderConversationList();
   syncToolsForRoute();
+  if (workspaceTreeUiAvailable()) { renderWorkspaceTree(); loadWorkspaceTree({ silent: true }); }
 }
 
 // One dispatch path for sidebar/header/palette/keyboard/project/workspace/
@@ -2428,6 +3333,7 @@ async function openConversation(id) {
 }
 async function sendPrompt() {
   if (!authContentAllowed()) return;
+  if (workspaceTreeRouteArchived()) { toast('This destination is archived. Restore it before sending new work.'); return; }
   const ta = $('#v3-input'); const text = ta.value.trim(); if (!text) return;
   if (text.startsWith('/')) { if (await handleSlash(text)) return; }
   if (state.view === 'game') { await createGameFromPrompt(text); return; }
@@ -24742,6 +25648,8 @@ function resetWorkspaceMemory() {
   }
   for (const sel of ['#v3-projects', '#v3-conversations', '#v3-primary-tabs', '#v3-header-tabs', '#v3-nav', '#v3-view', '#v3-panel-body', '#v3-attach-chips']) { const el = $(sel); if (el) el.innerHTML = ''; }
   { const el = $('#v3-sidebar-groups'); if (el) el.innerHTML = ''; }
+  workspaceTreeState = null;
+  { const el = $('#v3-workspace-tree-host'); if (el) { el.innerHTML = ''; el.__wtHtml = null; } }
   for (const sel of ['#v3-project-select', '#v3-agent-select', '#v3-workspace-select']) { const el = $(sel); if (el) el.innerHTML = ''; }
   // Screen-reader live text and status lines can carry the previous project /
   // conversation name; clear them with the visible content on sign-out/lock.
