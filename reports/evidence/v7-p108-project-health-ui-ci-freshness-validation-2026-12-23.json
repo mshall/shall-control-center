@@ -1,0 +1,624 @@
+{
+  "kind": "v7-p108-project-health-ui-ci-freshness-validation",
+  "task": "SW-553/P1-08/H05/R05",
+  "status": "INDEPENDENT_VALIDATION — PASS at base 359bf11a (SW-548 fix 3181aa43 present; pre-fix ac8a380f): 12/12 new VM/static tests pass; 59/59 own rejection probes rejected by the fixed checker and 49/59 accepted by pre-fix ac8a380f; 14 CI + 11 delivery real-evaluator positives plus the unchanged w478 fixture accepted and independently reconciled; no source edits; one documented shape-only limit re-confirmed (W553-O1).",
+  "verdict": "W541-O1 independently verified FIXED: CI runs group by workflow, latest observedAt wins with null lowest and equal instants broken by lexicographically greater id, exactly one current per workflow must be that latest run, counts runs/workflows/currentRuns/superseded/stale/undated/future follow the selection, and ci_evidence_missing holds exactly when runs is empty; current:false stale-CI hides, older-current, both-current, no-current, tie/duplicate losers, healthy empty-runs-with-fresh-count and forged count probes are refused. The delivery undated/future tally residual is independently verified FIXED: real evaluator delivery rows with observedAt null or later than evaluatedAt enter the freshness tally as undated/future only, and delivery counts tie to those rows. No new defect found in the stated SW-548 contract. Re-confirmed documented limit W553-O1 (Low defense-in-depth): freshness enum/ages are shape-only and not recomputed from ageHours/policy, and report.evaluatedAt is trusted for delivery future classification without a tie to freshness.evaluatedAt; this is the SW-548 record's documented limit #2, not a regression.",
+  "branch": "swarm/v7-p108-project-health-ui-ci-freshness-validation",
+  "worktree": ".worktrees/worker-553-ci-freshness-audit",
+  "worker": "w553-ci-freshness-audit",
+  "timeline": "tree-5b69afa374319480",
+  "baseCommit": "359bf11aa9ff73852d0df38f04ac012dd91520d3",
+  "fixCommit": "3181aa43d3f70b5185fe07a982a5e6f2b345442d",
+  "preFixCommit": "ac8a380facc6abb35d3107c5b8014e73d0c4c331",
+  "asOf": "2026-12-23T11:00:00Z",
+  "ok": true,
+  "sourceEdits": false,
+  "filesNew": [
+    "apps/local-runtime/test/v10-p108-project-health-ui-ci-freshness-validation.test.js",
+    "docs/implementation/workstreams/v7-p108-project-health-ui-ci-freshness-validation.md",
+    "reports/evidence/v7-p108-project-health-ui-ci-freshness-validation-2026-12-23.json"
+  ],
+  "underTest": {
+    "v3ClientSha256": "1d14cca5faadf84bbc0f9bae033d48420c8c1d966b2c50e2102c7f1babac1ed3",
+    "v3ClientBytes": 2526888,
+    "evaluatorSha256": "82f21d9c854a6763be6467086b181bbf4c9396ea6cb15c66b1718822a338fed1",
+    "sw548TestSha256": "3e6efa1275a882c0cd72585da18865d498fe071013b6da99aa5d328905de4d78",
+    "sw548DocSha256": "2a6fbf7660f9f7d55346b5b86e896cd5b80b137e57202cdcc30e3ea113d26e01",
+    "thisValidationTestSha256": "67742a6ec139cb5c0a567dbf9e9172bfeaba4c32a25ab3d0fc9374d392c16fc1",
+    "thisValidationTestBytes": 46750,
+    "thisValidationDocSha256": "f2087c75435d8d1f3d139abd301f9e3f7f8e1afc40a679eab0f3f191fa08dfc5",
+    "thisValidationDocBytes": 18550,
+    "node": "v24.15.0",
+    "platform": "darwin/arm64"
+  },
+  "method": "Own node:vm loader for the real Project Health block (marker through function v7StopKindMeta) with own minimal stubs; pre-fix block loaded via git show ac8a380f:apps/local-runtime/src/v3-client.js into the same loader. Own synthetic inputs through the real evaluateProjectHealth evaluator (injected now 2026-12-23T00:00:00.000Z), own envelope/provenance and the unchanged w478 PH_FIXTURE. Independently derives current-run selection (workflow groups; greatest observedAt; null lowest; equal instants by greater id; exactly one current per workflow and it must be latest), the seven selection counts, ci_evidence_missing iff runs empty, the freshness tally from dimension rows including delivery observedAt null or > report.evaluatedAt, and the evaluator state rule. 59 rejection probes mutate clones of coherent evaluator reports; a rejection must be kind invalid / code ui/unexpected-shape / status 200 / message matching 'unexpected payload'. The validation test imports no helpers from the SW-548 test or the SW-541/SW-524 validation tests.",
+  "checks": {
+    "positiveControls": {
+      "w478FixtureAccepted": true,
+      "w478FixtureFreshness": {
+        "freshEvidenceCount": 2,
+        "state": "fresh",
+        "ciRuns": 0,
+        "ciEvidenceMissing": true
+      },
+      "ciScenarios": {
+        "count": 14,
+        "accepted": 14,
+        "reconciled": 14,
+        "items": [
+          {
+            "id": "healthy",
+            "current": [
+              "ci-build"
+            ],
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "stale-ci",
+            "current": [
+              "ci-build"
+            ],
+            "tally": {
+              "fresh": 4,
+              "stale": 1,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "stale",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "two-runs",
+            "current": [
+              "ci-build-new"
+            ],
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "multi-workflow",
+            "current": [
+              "ci-build-new",
+              "ci-lint",
+              "ci-tests-new"
+            ],
+            "tally": {
+              "fresh": 6,
+              "stale": 1,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "stale",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "tie-id",
+            "current": [
+              "ci-z"
+            ],
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "tie-id-numeric-strings",
+            "current": [
+              "ci-9"
+            ],
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "tie-duplicate",
+            "current": [
+              "ci-same"
+            ],
+            "note": "exactly one of the two identical id/timestamp rows is current",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "null-only",
+            "current": [
+              "n2"
+            ],
+            "tally": {
+              "fresh": 4,
+              "stale": 0,
+              "undated": 1,
+              "future": 0
+            },
+            "state": "unknown",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "null-vs-dated",
+            "current": [
+              "a"
+            ],
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "cross-workflow-same-id",
+            "current": [
+              "same",
+              "same"
+            ],
+            "tally": {
+              "fresh": 6,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "undated",
+            "current": [
+              "ci-build"
+            ],
+            "tally": {
+              "fresh": 4,
+              "stale": 0,
+              "undated": 1,
+              "future": 0
+            },
+            "state": "unknown",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "future",
+            "current": [
+              "ci-build"
+            ],
+            "tally": {
+              "fresh": 4,
+              "stale": 0,
+              "undated": 0,
+              "future": 1
+            },
+            "state": "stale",
+            "ciEvidenceMissing": false
+          },
+          {
+            "id": "empty",
+            "current": [],
+            "tally": {
+              "fresh": 4,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": true
+          },
+          {
+            "id": "missing",
+            "current": [],
+            "tally": {
+              "fresh": 4,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh",
+            "ciEvidenceMissing": true
+          }
+        ]
+      },
+      "deliveryScenarios": {
+        "count": 11,
+        "accepted": 11,
+        "reconciled": 11,
+        "items": [
+          {
+            "id": "undated",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 1,
+              "future": 0
+            },
+            "state": "unknown"
+          },
+          {
+            "id": "future",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 1
+            },
+            "state": "stale"
+          },
+          {
+            "id": "mixed",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 1,
+              "future": 1
+            },
+            "state": "stale"
+          },
+          {
+            "id": "old-dated",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh"
+          },
+          {
+            "id": "only-undated",
+            "tally": {
+              "fresh": 0,
+              "stale": 0,
+              "undated": 1,
+              "future": 0
+            },
+            "state": "unknown"
+          },
+          {
+            "id": "only-future",
+            "tally": {
+              "fresh": 0,
+              "stale": 0,
+              "undated": 0,
+              "future": 1
+            },
+            "state": "stale"
+          },
+          {
+            "id": "stale-ci-future-delivery",
+            "tally": {
+              "fresh": 4,
+              "stale": 1,
+              "undated": 0,
+              "future": 1
+            },
+            "state": "stale"
+          },
+          {
+            "id": "boundary-equals-evaluatedAt",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 0
+            },
+            "state": "fresh"
+          },
+          {
+            "id": "boundary-one-ms-future",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 1
+            },
+            "state": "stale"
+          },
+          {
+            "id": "two-undated",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 2,
+              "future": 0
+            },
+            "state": "unknown"
+          },
+          {
+            "id": "two-future",
+            "tally": {
+              "fresh": 5,
+              "stale": 0,
+              "undated": 0,
+              "future": 2
+            },
+            "state": "stale"
+          }
+        ]
+      },
+      "deliveryViewRendersEntries": true,
+      "deliveryCountsTieChecked": true
+    },
+    "ciSelection": {
+      "probes": 12,
+      "rejectedByFixed": 12,
+      "acceptedByPreFix": 11,
+      "covers": [
+        "W541-O1 original current:false + stale audit cleared",
+        "fully rebalanced current:false counters zeroed",
+        "stale audit kept (fixed-only rejection)",
+        "older run current / latest current:false rebalanced",
+        "both runs current",
+        "no current run",
+        "equal-timestamp smaller-id current instead of greater id",
+        "equal-timestamp both current",
+        "duplicate id + equal timestamp both current",
+        "null observedAt run current over dated latest run",
+        "null-only tie smaller id current",
+        "one of three workflows left current-less"
+      ]
+    },
+    "ciCounts": {
+      "probes": 7,
+      "rejectedByFixed": 7,
+      "acceptedByPreFix": 7,
+      "keys": [
+        "runs",
+        "workflows",
+        "currentRuns",
+        "superseded",
+        "stale",
+        "undated",
+        "future"
+      ],
+      "forgedValues": [
+        4,
+        2,
+        2,
+        1,
+        0,
+        1,
+        1
+      ]
+    },
+    "ciEvidenceMissing": {
+      "probes": 5,
+      "rejectedByFixed": 5,
+      "acceptedByPreFix": 4,
+      "covers": [
+        "healthy runs=[] fresh count left 5",
+        "healthy runs=[] fresh count lowered to 4",
+        "healthy runs=[] fully zeroed CI counters fresh 4 (only xor catches)",
+        "ci_evidence_missing removed from empty-run report reasons/dimension/action",
+        "non-empty runs carrying ci_evidence_missing"
+      ]
+    },
+    "ciShape": {
+      "probes": 22,
+      "rejectedByFixed": 22,
+      "acceptedByPreFix": 18,
+      "covers": [
+        "workflow missing/empty/numeric",
+        "id missing/empty/numeric",
+        "fresh ageHours missing/negative/string/null",
+        "fresh observedAt null/invalid",
+        "undated observedAt dated or ageHours set",
+        "future ageHours set or observedAt invalid",
+        "stale ageHours/observedAt null",
+        "current:'true' / missing current (W524-O1 regression)",
+        "unknown/missing freshness"
+      ]
+    },
+    "deliveryTally": {
+      "probes": 13,
+      "rejectedByFixed": 13,
+      "acceptedByPreFix": 9,
+      "covers": [
+        "undated audit cleared while row undated",
+        "future audit cleared while row future",
+        "undated+future audits both cleared",
+        "dated row numeric observedAt",
+        "dated row non-ISO string observedAt",
+        "null delivery row",
+        "primitive delivery row",
+        "deliveries non-array",
+        "delivery counts missing",
+        "counts.undated disagree / wrong string type",
+        "counts.future disagree / wrong string type"
+      ]
+    },
+    "preFixSensitivity": {
+      "totalProbes": 59,
+      "rejectedByFixed": 59,
+      "acceptedByPreFix": 49,
+      "byGroup": {
+        "ciSelection": {
+          "probes": 12,
+          "acceptedByPreFix": 11
+        },
+        "ciCounts": {
+          "probes": 7,
+          "acceptedByPreFix": 7
+        },
+        "ciEvidenceMissing": {
+          "probes": 5,
+          "acceptedByPreFix": 4
+        },
+        "ciShape": {
+          "probes": 22,
+          "acceptedByPreFix": 18
+        },
+        "deliveryTally": {
+          "probes": 13,
+          "acceptedByPreFix": 9
+        }
+      },
+      "sw548SuiteDiagnostics": "W541-O1 pre-fix leaks 17/17; fixed leaks 0/17; delivery tally probes 6/6 rejected by the fixed checker; 4 were accepted by ac8a380f",
+      "sw541SuiteDiagnostics": "pre-fix leaks 43/43; fixed leaks 0/43"
+    },
+    "randomizedAdHocProbe": {
+      "committed": false,
+      "iterations": 600,
+      "acceptedByFixed": 600,
+      "selectionMismatches": 0,
+      "method": "seeded pseudo-random CI workflows/ids/timestamps (null, recent, old, future, 24h boundary, duplicate ids, empty/missing CI) and delivery rows (null/recent/old/future), real evaluator, real fixed checker; not committed"
+    },
+    "documentedLimits": {
+      "W553-O1": {
+        "reconfirmed": true,
+        "staleCiRelabelledFreshAccepted": true,
+        "movedEvaluatedAtFutureDeliveryAccepted": true,
+        "note": "freshness enum/ageHours shape-only; ages not recomputed from clock/policy; report.evaluatedAt not tied to freshness.evaluatedAt (SW-548 record limit #2)"
+      },
+      "W553-O2": {
+        "reconfirmed": true,
+        "note": "emptying dimensions.ci.latestWorkflowRuns/staleRunIds on a coherent report is accepted; ancillary CI arrays/outcome counters are outside the W541-O1 freshness/current tie"
+      }
+    }
+  },
+  "tests": {
+    "newValidationTest": {
+      "command": "node --test test/v10-p108-project-health-ui-ci-freshness-validation.test.js",
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "durationMs": 178.412417
+    },
+    "threeRelatedSuites": {
+      "files": [
+        "v10-p108-project-health-ui-ci-freshness.test.js",
+        "v10-p108-project-health-ui-freshness-lows-validation.test.js",
+        "v10-p108-project-health-ui-ci-freshness-validation.test.js"
+      ],
+      "tests": 31,
+      "pass": 31,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "projectHealthGlob": {
+      "files": 17,
+      "tests": 188,
+      "pass": 186,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "durationMs": 4061.612625
+    },
+    "fullLocalRuntime": {
+      "command": "node --test --test-concurrency=2 test/*.test.js",
+      "exitCode": 1,
+      "tests": 2774,
+      "pass": 2697,
+      "fail": 2,
+      "skipped": 75,
+      "cancelled": 0,
+      "durationMs": 385424.569
+    },
+    "allPackageSuites": {
+      "packages": 26,
+      "packageExitZero": 26,
+      "tests": 2111,
+      "pass": 2109,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "summedDurationMs": 44230.3
+    },
+    "fullSuiteFailures": [
+      {
+        "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+        "test": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+        "reason": "main-generated evidence must be checked on that main branch (actual worker branch, expected main)",
+        "preExisting": true,
+        "causedByThisSlice": false
+      },
+      {
+        "file": "apps/local-runtime/test/v7-p003-egress-consume-once-validation.test.js",
+        "test": "W518 pre-fix sensitivity (runtime): the same consume-once test FAILS against the 139107d5 egressPolicy/egressRuntime read with git show into a temp tree",
+        "reason": "main repo node_modules is available for the temp child (worktree environment lacks main checkout node_modules)",
+        "preExisting": true,
+        "causedByThisSlice": false
+      }
+    ],
+    "fullSuiteSideEffect": "full suite rewrote reports/evidence/v64-app-bundle-updater-2026-12-22.json; reverted with git checkout --; not staged",
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "trackedTextFiles": 2084,
+      "findings": 0,
+      "scope": "current tree only",
+      "afterStaging": true
+    }
+  },
+  "findings": [
+    {
+      "id": "W541-O1",
+      "severity": "Low (defense-in-depth)",
+      "status": "FIXED — independently verified (SW-548 3181aa43)",
+      "summary": "CI current tied to latest-per-workflow (greatest observedAt, null lowest, tie by greater id), exactly one current per workflow and it must be latest; counts runs/workflows/currentRuns/superseded/stale/undated/future tied to selection; ci_evidence_missing iff runs empty. 12 selection + 7 count + 5 missing + 22 shape probes all rejected; 40 CI pre-fix leaks closed."
+    },
+    {
+      "id": "delivery undated/future tally residual",
+      "severity": "Low (pre-existing over-rejection)",
+      "status": "FIXED — independently verified",
+      "summary": "delivery rows with observedAt null enter undated, rows later than evaluatedAt enter future, never fresh/stale; delivery counts.undated/.future tie to rows; real evaluator reports accepted; 13 delivery probes (9 pre-fix leaks) rejected."
+    },
+    {
+      "id": "W553-O1",
+      "severity": "Low (defense-in-depth; documented limit re-confirmed)",
+      "status": "OPEN — documented, not fixed in validation-only slice",
+      "summary": "Freshness is shape-only: a stale CI run (ageHours 50 > policy 24) can be relabelled freshness:'fresh' while staying current:true with stale audit/counter cleared and freshEvidenceCount 4->5 and is accepted. report.evaluatedAt is trusted for delivery future classification and not tied to freshness.evaluatedAt: moving it forward reclassifies a future delivery (counts rebalanced) and is accepted. SW-548 record limit #2; not a regression of the current:false fix. Suggested hardening: recompute fresh/stale from observedAt/ageHours against policy and tie the two evaluatedAt fields."
+    },
+    {
+      "id": "W553-O2",
+      "severity": "Info (out of W541-O1 tie scope)",
+      "status": "OPEN — pre-existing, recorded only",
+      "summary": "Ancillary CI arrays/outcome counters are not tied to the current selection: emptying dimensions.ci.latestWorkflowRuns and staleRunIds on a coherent report is accepted. The seven selection counts and the tally stay right."
+    }
+  ],
+  "limits": [
+    "VM/static only: real Project Health block in node:vm; no browser, Chromium, live route, network, credentials or owner data. Opt-in live gate not run.",
+    "Shape-only trust boundary documented by SW-548 stays: browser digest not recomputed (route recomputes before serving); evidence entries and observation shapes are checked but id/category/observedAt/ageHours are not cross-matched to rows; ages/freshness enum not recomputed from clock/thresholds; report.evaluatedAt trusted for delivery future classification (W553-O1).",
+    "CI ancillary arrays/outcome counters (latestWorkflowRuns, staleRunIds, failed/pending/optional counters beyond pre-existing summary tie) are outside the W541-O1 freshness/current contract (W553-O2).",
+    "Tie-break is DTO-level: observedAt compared as evaluator ISO string; equal instants break by greater id; sub-millisecond pre-serialisation differences invisible; equal timestamp+id duplicates are indistinguishable but exactly one current is required.",
+    "Matrices targeted, not exhaustive: 59 committed rejection probes + 14 CI and 11 delivery real-evaluator positives + w478 fixture; ad-hoc seeded 600-input randomized evaluator probe found no false positive or selection mismatch.",
+    "Scope: CI-current tie and delivery freshness tally checker contract only; route/auth/report shape validators (W524-O1/O2) rerun via suites, not re-audited.",
+    "Full suite exit 1 with only the two pre-existing environmental failures (main branch guard; worktree node_modules); all package suites pass; side-effect evidence file reverted."
+  ],
+  "secretScan": {
+    "command": "node scripts/secret-scan.mjs",
+    "exitCode": 0,
+    "trackedTextFiles": 2084,
+    "findings": 0,
+    "scope": "current tree only",
+    "afterStaging": true
+  }
+}
