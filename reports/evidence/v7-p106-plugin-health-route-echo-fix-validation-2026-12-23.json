@@ -1,0 +1,425 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p106-plugin-health-route-echo-fix-validation-2026-12-23",
+  "kind": "v7-p106-plugin-health-route-echo-fix-independent-validation",
+  "title": "V7.1 / V10 P1-06 — independent validation of the SW-464 plugin health route trusted-echo scrub (SW-472)",
+  "workstream": "V10 P1-06 — independent validation of plugin health route trusted-echo scrub (SW-472 / P1-06 / R05)",
+  "task": "SW-472/P1-06/R05",
+  "timelineTask": "SW-472/P1-06/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w472-plugin-route-low-audit",
+  "branch": "swarm/v7-p106-plugin-health-route-echo-fix-validation",
+  "baseCommit": "8206a1a4bd5c272785c9598c3b057aa7e575c3e4",
+  "validatedSourceCommit": "8206a1a4bd5c272785c9598c3b057aa7e575c3e4",
+  "worktree": ".worktrees/worker-472-plugin-route-low-audit",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "VALIDATION_ONLY · INDEPENDENT_FIXTURE_TESTED · PASS — w453 F1 (LOW) and F2 (INFO) independently verified fixed; 0 new findings",
+  "verdict": "PASS",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T06:04:40Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p106-plugin-health-route-echo-fix-validation.test.js",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-echo-fix-validation.md",
+    "reports/evidence/v7-p106-plugin-health-route-echo-fix-validation-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/pluginHealthRoute.js",
+    "apps/local-runtime/src/pluginHealthAdapter.js",
+    "packages/shall-product/src/pluginHealth.js",
+    "apps/local-runtime/test/v7-p106-plugin-health-route-echo-fix.test.js",
+    "apps/local-runtime/test/v7-p106-plugin-health-route.test.js",
+    "apps/local-runtime/test/v7-p106-plugin-health-route-validation.test.js",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-echo-fix.md",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-validation.md",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route.md",
+    "scripts/secret-scan.mjs"
+  ],
+  "fixUnderValidation": {
+    "w453F1": {
+      "severity": "LOW",
+      "summary": "top-level scope.workspaceId and top-level asOf bypassed wire scrubbing",
+      "fixedByCommit": "d3174faa (merged as 8206a1a4)",
+      "fix": [
+        "apps/local-runtime/src/pluginHealthRoute.js:177 asOf: scrubWireText(report.asOf)",
+        "apps/local-runtime/src/pluginHealthRoute.js:178 scope: { workspaceId: scrubWireText(scope.workspaceId) }"
+      ],
+      "statusAtBase": "FIXED — independently verified"
+    },
+    "w453F2": {
+      "severity": "INFO",
+      "summary": "route workstream doc said 14 tests for 15 actual route test cases",
+      "statusAtBase": "FIXED — doc says 15/15, 15 table rows, route file has 15 test() cases; independently verified"
+    }
+  },
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "handlerPath": "registerPluginHealthRoute(new Hono(), deps) + app.request(); real GET /api/v1/plugins/:id → 404 catch-all registered after /health",
+    "defaultAdapter": "buildBundle omitted in main path → real buildPluginHealthBundle runs; empty synthetic sources still produce the real 40-row catalog with implementation 7/8/25",
+    "injectedResolver": "counting resolveScope; clean scope vs hostile workspaceId ('ws_' + runtime ghp_ token + ' ' + /Users/w472-synthetic path) plus extra fields token/ownerId/extra; query-string spoof is sent and ignored",
+    "injectedBuildBundle": "used only for the forged report.asOf, deep-poison, negative-control and missing-asOf 500 cases; counted separately",
+    "auth": "fake header-selected getAuthContext (owner/other/missing) + fake isInstanceOwner counter",
+    "collector": "counting collectSources(scope) records the exact pre-scrub scope and returns {}",
+    "clock": "counting now() returns 2026-12-23T00:00:00.000Z; asserts once per successful request and none on denial",
+    "leakDetector": "scans JSON.stringify(body) and response headers for the runtime-built synthetic ghp_ token, 'ghp_', the full /Users/w472-synthetic path, '/Users/w472-synthetic', 'echo-fixture.json', 'file://'",
+    "syntheticMarkers": "runtime-built ['ghp_','W472PluginRouteEchoValidationSyntheticToken0123456789'].join('') and /Users/w472-synthetic/private/echo-fixture.json — no real credential, path, user data or network"
+  },
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/pluginHealthRoute.js": "3613add1367d872da5ce0862a0222356abe372f46f2f047765d55e7914cce2cf",
+    "apps/local-runtime/src/pluginHealthAdapter.js": "8baed560335921778826bd49604e397009ac2b9fa0fbed5cff0e0bfb1d9164d4",
+    "packages/shall-product/src/pluginHealth.js": "bde44633e359ad966d6f338e5116f57d242e4c7fb077db8aca0ac9954bb03c3c",
+    "packages/shall-product/src/pluginConnectionState.js": "6ee0dbd359cc3e4cb621faf2f7db5d4949adc55bc766e3f0b41754442949d0f2",
+    "apps/local-runtime/test/v7-p106-plugin-health-route.test.js": "ebf37a20d2211629c7e16391fb0494cfcd590597107ddc2a30617fb82df2bcab",
+    "apps/local-runtime/test/v7-p106-plugin-health-route-validation.test.js": "8c7e8f34bc3ab9f1191abd6df2b643c94e9ea6571e93b7a2a78c0110b28777db",
+    "apps/local-runtime/test/v7-p106-plugin-health-route-echo-fix.test.js": "744fb93cfc7bf2d8e9b915d7c3d9ae634c98fac56c3286a71d5c305ebb801fc9",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route.md": "0d4a6d0479c657181552a9e9045b592ce7cc56915135d477d9c19e1d133be205",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-echo-fix.md": "6b8ad85db2179ea69ae497b036f888dad09c6e8f8afcf3a1868792a05d992928"
+  },
+  "newFilesSha256": {
+    "apps/local-runtime/test/v7-p106-plugin-health-route-echo-fix-validation.test.js": "a04f9f0d02a48177af9ee3ddee91cea9e8024e645653b30669d97c171394ac22",
+    "docs/implementation/workstreams/v7-p106-plugin-health-route-echo-fix-validation.md": "86810e42d1132dab2569f1c230ccb3bf8042fee9360751cc91a419a4fa8e11e9"
+  },
+  "observations": {
+    "newValidationTestFile": {
+      "path": "apps/local-runtime/test/v7-p106-plugin-health-route-echo-fix-validation.test.js",
+      "lines": 565,
+      "cases": 8,
+      "testLineNumbers": [
+        195,
+        259,
+        288,
+        332,
+        398,
+        451,
+        482,
+        549
+      ]
+    },
+    "validRequest": {
+      "status": 200,
+      "cacheControl": "no-store",
+      "asOf": "2026-12-23T00:00:00.000Z",
+      "reportAsOf": "2026-12-23T00:00:00.000Z",
+      "canonicalAsOf": "2026-12-23T00:00:00.000Z",
+      "provenanceAsOf": "2026-12-23T00:00:00.000Z",
+      "scope": {
+        "workspaceId": "ws_w472_owner"
+      },
+      "rows": 40,
+      "catalogCount": 40,
+      "summaryTotal": 40,
+      "implementationCounts": {
+        "local-adapter": 7,
+        "oauth-flow": 8,
+        "credential-gated": 25
+      },
+      "adapterSchema": "shall.pluginHealthAdapter.v1",
+      "adapterVersion": 1,
+      "readOnly": true,
+      "markersInValidReply": {
+        "redacted": false,
+        "pathRedacted": false
+      },
+      "calls": {
+        "owner": 1,
+        "resolve": 1,
+        "collect": 1,
+        "now": 1,
+        "build": 0
+      },
+      "collectedScope": {
+        "userKey": "user_w472_owner",
+        "workspaceId": "ws_w472_owner"
+      }
+    },
+    "hostileWorkspaceId": {
+      "injectedWorkspaceId": "ws_ + runtime-built ghp_ token + ' ' + /Users/w472-synthetic/private/echo-fixture.json",
+      "observedWireWorkspaceId": "[redacted] [path redacted]",
+      "equalsScrubWireTextOfInjected": true,
+      "containsRedactedMarker": true,
+      "containsPathRedactedMarker": true,
+      "status": 200,
+      "cacheControl": "no-store",
+      "rows": 40,
+      "scopeKeys": [
+        "workspaceId"
+      ],
+      "ownerIdInReply": false,
+      "extraScopeFieldsCopied": false,
+      "rawTokenOrPathInBodyOrHeaders": false,
+      "collectedScopeWasPreScrub": true,
+      "reportDeepEqualsCleanBodyReport": true,
+      "canonicalDeepEqualsCleanBodyCanonical": true,
+      "provenanceDeepEqualsCleanBodyProvenance": true,
+      "calls": {
+        "owner": 1,
+        "resolve": 1,
+        "collect": 1,
+        "now": 1,
+        "build": 0
+      }
+    },
+    "forgedAsOfViaInjectedBuildBundle": {
+      "injectedReportAsOf": "/Users/w472-synthetic/private/echo-fixture.json + ' ' + runtime-built ghp_ token",
+      "observedTopLevelAsOf": "[path redacted] [redacted]",
+      "observedReportAsOf": "[path redacted] [redacted]",
+      "topLevelAsOfEqualsScrubWireTextOfForged": true,
+      "reportAsOfEqualsTopLevelAsOf": true,
+      "containsRedactedMarker": true,
+      "containsPathRedactedMarker": true,
+      "status": 200,
+      "cacheControl": "no-store",
+      "rows": 40,
+      "rawTokenOrPathInBodyOrHeaders": false,
+      "calls": {
+        "owner": 1,
+        "resolve": 1,
+        "collect": 1,
+        "now": 1,
+        "build": 1
+      },
+      "validIsoInjectedControl": {
+        "asOf": "2026-12-23T00:00:00.000Z",
+        "reportAsOf": "2026-12-23T00:00:00.000Z"
+      }
+    },
+    "deepScrubbedFieldFamilies": {
+      "adapterSchema": "scrubbed equals scrubWireText(poisoned); both markers",
+      "reportRows0Summary": "scrubbed equals scrubWireText(poisoned); both markers",
+      "reportRows0RemedySteps0": "scrubbed equals scrubWireText(poisoned); both markers",
+      "reportSources0Error": "scrubbed equals scrubWireText(poisoned); both markers",
+      "provenanceNotes0": "scrubbed equals scrubWireText(poisoned); both markers",
+      "canonicalSchema": "scrubbed equals scrubWireText(poisoned); both markers",
+      "canonicalAsOf": "scrubbed equals scrubWireText(poisoned); both markers",
+      "canonicalProviders0Reason": "scrubbed equals scrubWireText(poisoned); both markers",
+      "limitations0": "scrubbed equals scrubWireText(poisoned); both markers",
+      "rowsAfterPoison": 40,
+      "implementationCountsAfterPoison": {
+        "local-adapter": 7,
+        "oauth-flow": 8,
+        "credential-gated": 25
+      },
+      "rawTokenOrPathInBodyOrHeaders": false
+    },
+    "docCountF2": {
+      "routeTestFileTestCases": 15,
+      "docContains15over15": true,
+      "docSection5Heading": "## 5. Tests — 15 cases",
+      "docSection5TableNumbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "stale14over14Present": false,
+      "stale14CasesWordingPresent": false,
+      "docNamesTopLevelAsOfAndScopeWorkspaceId": true
+    },
+    "preservedContract": {
+      "missingAuth": {
+        "status": 401,
+        "code": "auth/not-signed-in",
+        "cacheControl": "no-store",
+        "workCalls": {
+          "owner": 0,
+          "resolve": 0,
+          "collect": 0,
+          "now": 0
+        }
+      },
+      "nonOwner": {
+        "status": 403,
+        "code": "authz/route-not-wired",
+        "cacheControl": "no-store",
+        "workCalls": {
+          "owner": 1,
+          "resolve": 0,
+          "collect": 0,
+          "now": 0
+        }
+      },
+      "nonGetMethods": [
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS",
+        "HEAD"
+      ],
+      "nonGetStatus": 405,
+      "nonGetAllowHeader": "GET",
+      "nonGetCacheControl": "no-store",
+      "nonGetWork": {
+        "owner": 0,
+        "resolve": 0,
+        "collect": 0,
+        "now": 0
+      },
+      "followingGet": {
+        "status": 200,
+        "rows": 40,
+        "calls": {
+          "owner": 2,
+          "resolve": 1,
+          "collect": 1,
+          "now": 1,
+          "build": 0
+        }
+      }
+    },
+    "asOfValidationStillFailClosed": {
+      "inputs": [
+        "undefined",
+        "''",
+        "null",
+        "42"
+      ],
+      "status": 500,
+      "cacheControl": "no-store",
+      "body": {
+        "ok": false,
+        "schema": "shall.pluginHealthRoute.error.v1",
+        "version": 1,
+        "readOnly": true,
+        "code": "plugin_health_failed",
+        "error": "plugin health could not be evaluated"
+      },
+      "callsBeforeFailure": {
+        "owner": 1,
+        "resolve": 1,
+        "collect": 1,
+        "now": 1
+      }
+    }
+  },
+  "negativeControls": [
+    "clean adapter bundle has no synthetic token/path (leak detector returns empty)",
+    "a poisoned bundle is flagged for token and path by the same detector",
+    "a constructed pre-fix echo projection ({...validBody, asOf: rawForged, scope:{workspaceId: rawHostile}}) is flagged for token and path, while the fixed reply passes — the no-leak assertion is not vacuous",
+    "token-only poison gives [redacted] with NO [path redacted]; path-only poison gives [path redacted] with NO [redacted]",
+    "valid reply contains neither marker (no over-redaction); valid workspace id and all ISO asOf fields exact",
+    "missing/empty/null/number asOf from injected buildBundle still returns the generic six-key 500 body, no-store, one clock read",
+    "401/403/405 do zero scope/source/clock work; the following GET evaluates once",
+    "?workspaceId=<hostile>&userKey=OTHER query spoof does not alter the server-derived scope or reply",
+    "resolver extra fields token/ownerId/extra are not copied; scope has only workspaceId and owner id is absent from JSON"
+  ],
+  "findings": [],
+  "w453FindingsVerification": [
+    {
+      "id": "w453-F1",
+      "severity": "LOW",
+      "status": "FIXED_VERIFIED",
+      "evidence": "tests 1, 3, 4, 7, 8: top-level scope.workspaceId and asOf equal scrubWireText(raw) with both markers; report.asOf equals top-level asOf; no raw token/path in body or headers"
+    },
+    {
+      "id": "w453-F2",
+      "severity": "INFO",
+      "status": "FIXED_VERIFIED",
+      "evidence": "test 6: route test file has 15 ^test( cases; doc has 15/15, '## 5. Tests — 15 cases', only §5 table rows 1..15; stale 14-count wording absent"
+    }
+  ],
+  "limits": [
+    "Handler-level / in-process only: real Hono app.request() with fake auth/owner/resolver/collector/clock and synthetic in-memory sources; no SQLite, filesystem, network, spawn, vendor credential or real user data.",
+    "Route still unwired: app.js and v3-client.js do not register/consume /api/v1/plugins/health (w453 G1/G2 remain open); this is not an end-to-end proof.",
+    "Auth/owner/resolver/collector/clock are counting fakes; w453 G2–G4 unchanged.",
+    "buildBundle is the documented test-only seam (production wiring must omit it); the default real adapter was the main path here.",
+    "Scrubbing is heuristic and capped at 4000 chars: stripLocalPaths filesystem shapes + shared redactSecrets; no new detector claimed. Unmatched path spellings/credential shapes are not detected.",
+    "A non-ISO asOf from an injected bundle is scrubbed and accepted if it remains a non-empty string; it is not parsed or validated as a date. Missing/empty/null/non-string asOf still 500.",
+    "Full-suite failures are unrelated: branch-sensitive v10-r01 assertion, stale runWatchdog.js fingerprint pair in v10-r05 (pre-existing at base), and r03 remainingSamePrefixEntries from concurrent temp entries (r03 passes 20/20 standalone).",
+    "Timings vary with machine load; test counts do not."
+  ],
+  "verification": {
+    "newIndependentValidationTest": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p106-plugin-health-route-echo-fix-validation.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0,
+      "durationMs": 425.304375
+    },
+    "focusedRouteFiles": {
+      "command": "node --test apps/local-runtime/test/v7-p106-plugin-health-route.test.js apps/local-runtime/test/v7-p106-plugin-health-route-validation.test.js apps/local-runtime/test/v7-p106-plugin-health-route-echo-fix.test.js apps/local-runtime/test/v7-p106-plugin-health-route-echo-fix-validation.test.js",
+      "tests": 40,
+      "pass": 40,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 1847.735459
+    },
+    "fullLocalRuntimeSuite": {
+      "command": "npm test (cwd apps/local-runtime; node --test test/*.test.js) — final run on the finalized tree",
+      "tests": 2376,
+      "pass": 2303,
+      "fail": 3,
+      "skipped": 70,
+      "cancelled": 0,
+      "exitCode": 1,
+      "durationMs": 182972.148541,
+      "newValidationTestsIncludedAndPassed": 8,
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "line": 467,
+          "failure": "main-generated evidence must be checked on that main branch (actual swarm/v7-p106-plugin-health-route-echo-fix-validation vs main)",
+          "classification": "pre-existing branch-sensitive assertion; standalone 6 tests / 5 pass / 1 fail"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "line": 1006,
+          "failure": "fingerprint bytes mismatch for packages/shall-execute/src/runWatchdog.js (44741 !== 45352)",
+          "classification": "pre-existing stale evidence fingerprint; fails standalone (combined r05 pair 21 tests / 19 pass / 2 fail)"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+          "line": 689,
+          "failure": "fingerprint bytes mismatch for packages/shall-execute/src/runWatchdog.js (44741 !== 45352)",
+          "classification": "same pre-existing stale fingerprint; fails standalone"
+        }
+      ],
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite and restored from HEAD before commit/secret scan",
+      "concurrentTempObservation": "An earlier full local run (and the root run's local-runtime block) also hit v10-r03-synthetic-portfolio-rehearsal.test.js:2797 and :2818 with cleanup.remainingSamePrefixEntries 1 (expected 0) from concurrent shall-v10-r03-sw352-* temp entries. r03 passes 20/20 standalone and passed in the final local run; no r03 failure in the final run."
+    },
+    "fullRootWorkspaceSuite": {
+      "command": "npm test --workspaces --if-present (root, 26 workspace summaries)",
+      "workspaces": 26,
+      "tests": 4499,
+      "pass": 4422,
+      "fail": 5,
+      "skipped": 72,
+      "cancelled": 0,
+      "exitCode": 1,
+      "durationMsSum": 305113,
+      "newValidationTestsIncludedAndPassed": 8,
+      "failures": "same five local-runtime failures as fullLocalRuntimeSuite (v10-r01 branch assertion; v10-r03 r03 concurrent-temp pair; v10-r05 stale runWatchdog.js fingerprint pair); all other 25 workspaces green",
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten again and restored from HEAD before commit"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs (after staging the three new files)",
+      "result": "secret scan passed: 1916 tracked text files, 0 findings (current tree only)",
+      "exitCode": 0
+    },
+    "git": {
+      "baseCommit": "8206a1a4bd5c272785c9598c3b057aa7e575c3e4",
+      "scopedFilesOnly": true,
+      "trackedSourceDiff": "empty",
+      "diffCheck": "clean",
+      "scopeFileCount": 3
+    }
+  }
+}
