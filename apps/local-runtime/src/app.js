@@ -851,7 +851,7 @@ export function createApp({
   // V10 H01/H06 SW-324: test-only source-path override for the read-only help
   // runtime. Production and every HTTP request use the module-relative
   // docs/help/shall-help.v1.json path; request fields are never a path input.
-  helpSourcePath = null,
+  helpSourcePath = null, runtimeBuildInfo = null,
 } = {}) {
   // V7.1 P0-07 — capture the provenance of the six readiness flags ONCE, at
   // the moment the destructured option values (with their env-var defaults)
@@ -16241,7 +16241,7 @@ self.addEventListener('fetch', (e) => {
   registerReleaseRoute(app, {
     now: () => new Date().toISOString(), runtimeRoot: SOURCE_ROOT, health: runtimeHealthIdentity,
     databaseReadiness: readDatabaseReadiness, readinessLatest: () => v7Readiness.latest(),
-    runtimeVersion: SHALL_RUNTIME_VERSION, packageVersion: APP_PACKAGE_VERSION,
+    runtimeVersion: SHALL_RUNTIME_VERSION, packageVersion: APP_PACKAGE_VERSION, runtimeBuildInfo,
   });
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,

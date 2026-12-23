@@ -12,6 +12,9 @@
 //   - packaged help metadata via helpPackagedProvenance.js (its own source /
 //     bundle byte + hash checks) and the packaging layout's package-info.json;
 //   - an optional package-manifest.json (bytes SHA-256 + whitelisted claims);
+//   - a server-owned runtime-build-info.json (or the trusted createApp
+//     runtimeBuildInfo option): version/build/commit/channel/artifactSha256 /
+//     packageManifestSha256/buildTime and optional channel placement only;
 //   - caller-supplied GET /api/v1/health, /api/v1/runtime/diagnostics and
 //     /api/v1/v7/readiness payloads (whitelisted fields only);
 //   - caller-supplied /api/v1/updates/status and backup receipts, reported as
@@ -46,6 +49,7 @@ import {
   RELEASE_PROVENANCE_STATUSES,
 } from '../../../packages/shall-product/src/releaseProvenance.js';
 import { inspectHelpPackagingProvenance } from './helpPackagedProvenance.js';
+import { observeRuntimeBuildInfo } from './runtimeBuildInfo.js';
 
 export const RELEASE_PROVENANCE_ADAPTER_SCHEMA = 'shall.releaseProvenanceAdapter.v1';
 export const RELEASE_PROVENANCE_ADAPTER_VERSION = 1;
@@ -78,16 +82,16 @@ export const RELEASE_PROVENANCE_ADAPTER_CANDIDATE_FIELDS = Object.freeze([
 ]);
 
 export const RELEASE_PROVENANCE_ADAPTER_LIMITATIONS = Object.freeze([
-  'Read-only collector: it reads a small, fixed set of files under the runtime root (package.json, scripts/shall.mjs, help metadata/source/bundle and an explicitly supplied package-info/package-manifest path) and maps caller-supplied route payloads. It performs no writes, network requests, process inspection, git/codesign/notarytool/Gatekeeper calls, migrations or updates.',
+  'Read-only collector: it reads a small, fixed set of files under the runtime root (package.json, scripts/shall.mjs, help metadata/source/bundle, an optional server-owned runtime-build-info.json and an explicitly supplied package-info/package-manifest path) and maps caller-supplied route payloads. It performs no writes, network requests, process inspection, git/codesign/notarytool/Gatekeeper calls, migrations or updates.',
   'A source checkout has no installed packaged candidate: it is reported as runtimeKind source-checkout. Missing build/commit/channel/artifact/manifest/signing values stay missing and the evaluator reports Unknown or Blocked, never Verified.',
   'Verified packaged help metadata proves only that help/help-package.json agrees with the source and bundle bytes under the runtime root. It is an integrity check (same filesystem, not signed), not a signature, notarization, install or release approval.',
-  'Build, commit, channel placement, signing kind, Developer ID, notarization and signature-verification claims come only from the observed package-info.json / package-manifest.json bytes or explicit caller attestations. teamIdentifier/signerId are copied verbatim from those caller-supplied facts; the adapter does not run codesign, notarytool or Gatekeeper and performs no certificate identity check.',
-  'packageManifestSha256 is the SHA-256 of the package-manifest.json bytes actually read. artifactSha256 is mapped only when an explicit artifact hash is supplied or the package manifest declares dmg.sha256; the adapter does not hash an installed app tree or re-hash a DMG.',
+  'Build, commit, channel placement, signing kind, Developer ID, notarization and signature-verification claims come only from the observed runtime-build-info.json (or trusted createApp option), package-info.json / package-manifest.json bytes or explicit caller attestations. teamIdentifier/signerId are copied verbatim from those caller-supplied facts; the adapter does not run codesign, notarytool or Gatekeeper and performs no certificate identity check. A runtime build info is an observation claim, not a signature or install proof.',
+  'packageManifestSha256 is the SHA-256 of the package-manifest.json bytes actually read, or the server-owned build-info claim when no manifest file was read. artifactSha256 is mapped only when an explicit artifact hash is supplied, the server-owned build info declares it, or the package manifest declares dmg.sha256; the adapter does not hash an installed app tree or re-hash a DMG.',
   'available and tested records and the test receipt are never inferred from update status, backup receipts, health, diagnostics or package metadata. They must be explicitly supplied as caller attestations; otherwise they remain missing and the evaluator cannot report Verified.',
   'Update status, update backup receipts and staged-candidate counts describe the managed content-update install. They are reported as facts only and never become installed/running/available/tested identity or a test receipt.',
   'No ambient clock: observations are stamped from the injected now/capturedAt, and evaluator freshness uses the caller-supplied now. Stale observations stay stale and become Unknown.',
   'Output is content-free: only whitelisted scalar/enum fields and a short set of enumerable codes are copied; raw payloads, summaries, messages, logs, dataDir paths and arbitrary object keys are dropped.',
-  'No release is qualified by this adapter. It does not close G1 on its own (no route/UI wiring) or G2 (no update signing gate). G3 signer/team identity is caller-attested text compared for consistency and against an optional caller-supplied trusted allowlist only; there is no certificate chain, revocation, Authenticode or codesign verification. The pure evaluator models stable|beta|development channel plans from caller attestations; the adapter never observes the running build, commit, channel or artifact, so W378-G4 remains open.',
+  'No release is qualified by this adapter. It does not close G1 on its own (no route/UI wiring) or G2 (no update signing gate). G3 signer/team identity is caller-attested text compared for consistency and against an optional caller-supplied trusted allowlist only; there is no certificate chain, revocation, Authenticode or codesign verification. The pure evaluator models stable|beta|development channel plans from caller attestations; the adapter observes build/commit/channel/artifact identity ONLY from a server-owned runtime build info (fixed file or trusted createApp option) and never verifies the artifact bytes, signing or install, so W378-G4 remains open. A missing build info leaves those fields Unknown.',
 ]);
 
 export const RELEASE_PROVENANCE_ADAPTER_ERROR_CODES = Object.freeze([
@@ -829,6 +833,11 @@ export function collectReleaseProvenanceObservations(options = {}) {
   const explicitArtifactSha = normaliseSha256(options.artifactSha256);
   const manifestDmgSha = packageManifest?.dmg?.sha256 ?? null;
 
+  // --- server-owned runtime build observation (SW-549) ---------------------
+  // Fixed file below runtimeRoot, or the trusted createApp option. Never
+  // request-controlled; absent/invalid => null (Unknown), never defaults.
+  const runtimeBuildInfo = observeRuntimeBuildInfo(runtimeRoot, options.runtimeBuildInfo);
+
   const anyPackagingEvidence = help.metadataPresent || packageInfoFile.present || packageInfo !== null
     || packageManifest !== null || resourcesDir !== null;
   const runtimeKind = help.packaged
@@ -851,6 +860,7 @@ export function collectReleaseProvenanceObservations(options = {}) {
     packageInfo,
     packageManifest,
     packageManifestSha256: manifestFile.sha256 ?? null,
+    runtimeBuildInfo,
     artifact: {
       sha256: explicitArtifactSha,
       manifestDmgSha256: manifestDmgSha,
@@ -966,16 +976,19 @@ function combineSigning(packageInfo, manifest, recordContradiction) {
   return out;
 }
 
-function combineSource(packageInfo, manifest, recordContradiction) {
+function combineSource(packageInfo, manifest, runtimeBuildInfo, recordContradiction) {
   const infoDirty = bool(packageInfo?.sourceTrackedDirty);
   const manifestDirty = bool(manifest?.source?.trackedDirty);
-  if (infoDirty !== null && manifestDirty !== null && infoDirty !== manifestDirty) {
-    recordContradiction('source_state_conflict', {
-      packageInfo: { trackedDirty: infoDirty },
-      packageManifest: { trackedDirty: manifestDirty },
-    });
+  const buildInfoDirty = bool(runtimeBuildInfo?.sourceTrackedDirty);
+  const distinct = [...new Set([infoDirty, manifestDirty, buildInfoDirty].filter((value) => value !== null))];
+  if (distinct.length > 1) {
+    const conflict = {};
+    if (infoDirty !== null) conflict.packageInfo = { trackedDirty: infoDirty };
+    if (manifestDirty !== null) conflict.packageManifest = { trackedDirty: manifestDirty };
+    if (buildInfoDirty !== null) conflict.runtimeBuildInfo = { trackedDirty: buildInfoDirty };
+    recordContradiction('source_state_conflict', conflict);
   }
-  const dirty = infoDirty ?? manifestDirty;
+  const dirty = infoDirty ?? manifestDirty ?? buildInfoDirty;
   if (dirty === null) return null;
   return { dirty };
 }
@@ -1060,6 +1073,7 @@ export function mapReleaseProvenanceInput(observations, options = {}) {
   const help = isRecord(observations.help) ? observations.help : null;
   const packageInfo = isRecord(observations.packageInfo) ? observations.packageInfo : null;
   const manifest = isRecord(observations.packageManifest) ? observations.packageManifest : null;
+  const buildInfo = isRecord(observations.runtimeBuildInfo) ? observations.runtimeBuildInfo : null;
   const health = isRecord(observations.health) ? observations.health : null;
   const diagnostics = isRecord(observations.diagnostics) ? observations.diagnostics : null;
   const readiness = isRecord(observations.readiness) ? observations.readiness : null;
@@ -1083,6 +1097,7 @@ export function mapReleaseProvenanceInput(observations, options = {}) {
     diagnosticsPackage: text(diagnostics?.runtimeVersion?.observedPackage),
     packageInfo: text(packageInfo?.version),
     packageManifest: text(manifest?.version),
+    runtimeBuildInfo: text(buildInfo?.version),
   };
   const distinctVersions = [...new Set(Object.values(versionFacts).filter((v) => v !== null))];
   if (distinctVersions.length > 1) {
@@ -1091,40 +1106,98 @@ export function mapReleaseProvenanceInput(observations, options = {}) {
 
   // --- common identity seed (fields other than version) --------------------
   const seed = {};
-  const build = buildValue(packageInfo?.build) ?? buildValue(manifest?.build);
+
+  // Build and commit: observed disagreement is a contradiction; never
+  // silently let one source override another. The server-owned build info is
+  // a fallback source, so a missing build info behaves exactly as before.
+  const buildFacts = {};
+  const buildInfoBuild = buildValue(packageInfo?.build);
+  const manifestBuild = buildValue(manifest?.build);
+  const runtimeBuildInfoBuild = buildValue(buildInfo?.build);
+  if (buildInfoBuild !== null) buildFacts.packageInfo = buildInfoBuild;
+  if (manifestBuild !== null) buildFacts.packageManifest = manifestBuild;
+  if (runtimeBuildInfoBuild !== null) buildFacts.runtimeBuildInfo = runtimeBuildInfoBuild;
+  const distinctBuilds = [...new Set(Object.values(buildFacts))];
+  if (distinctBuilds.length > 1) recordContradiction('build_disagreement', { builds: buildFacts });
+  const build = buildInfoBuild ?? manifestBuild ?? runtimeBuildInfoBuild;
   if (build !== null) seed.build = build;
-  const commit = normaliseCommit(packageInfo?.sourceCommit) ?? normaliseCommit(manifest?.source?.commit);
+
+  const commitFacts = {};
+  const infoCommit = normaliseCommit(packageInfo?.sourceCommit);
+  const manifestCommit = normaliseCommit(manifest?.source?.commit);
+  const runtimeBuildInfoCommit = normaliseCommit(buildInfo?.commit);
+  if (infoCommit !== null) commitFacts.packageInfo = infoCommit;
+  if (manifestCommit !== null) commitFacts.packageManifest = manifestCommit;
+  if (runtimeBuildInfoCommit !== null) commitFacts.runtimeBuildInfo = runtimeBuildInfoCommit;
+  const distinctCommits = [...new Set(Object.values(commitFacts))];
+  if (distinctCommits.length > 1) recordContradiction('commit_disagreement', { commits: commitFacts });
+  const commit = infoCommit ?? manifestCommit ?? runtimeBuildInfoCommit;
   if (commit !== null) seed.commit = commit;
 
   const packageChannel = text(packageInfo?.channel) ?? text(manifest?.channel);
-  const settingsChannel = text(channelSettings?.channel);
-  if (settingsChannel !== null && packageChannel !== null
-    && settingsChannel.toLowerCase() !== packageChannel.toLowerCase()) {
-    recordContradiction('channel_settings_channel_mismatch', { packageChannel, settingsChannel });
+  const buildInfoChannel = text(buildInfo?.channel);
+  if (packageChannel !== null && buildInfoChannel !== null
+    && packageChannel.toLowerCase() !== buildInfoChannel.toLowerCase()) {
+    recordContradiction('channel_disagreement', { packageChannel, runtimeBuildInfoChannel: buildInfoChannel });
   }
-  const channel = packageChannel ?? settingsChannel;
+  const observedChannel = packageChannel ?? buildInfoChannel;
+  const settingsChannel = text(channelSettings?.channel);
+  if (settingsChannel !== null && observedChannel !== null
+    && settingsChannel.toLowerCase() !== observedChannel.toLowerCase()) {
+    recordContradiction('channel_settings_channel_mismatch', { packageChannel: observedChannel, settingsChannel });
+  }
+  const channel = observedChannel ?? settingsChannel;
   if (channel !== null) seed.channel = channel;
 
   for (const field of ['bundleId', 'profileName']) {
-    const value = text(channelSettings?.[field]) ?? text(packageInfo?.[field]) ?? text(manifest?.[field]);
+    const observed = text(packageInfo?.[field]) ?? text(manifest?.[field]);
+    const fromBuildInfo = text(buildInfo?.[field]);
+    if (observed !== null && fromBuildInfo !== null && observed !== fromBuildInfo) {
+      recordContradiction('placement_disagreement', { field, observed, runtimeBuildInfo: fromBuildInfo });
+    }
+    const value = text(channelSettings?.[field]) ?? observed ?? fromBuildInfo;
     if (value !== null) seed[field] = value;
   }
-  const port = int(channelSettings?.port) ?? int(packageInfo?.port) ?? int(manifest?.port);
+  const observedPort = int(packageInfo?.port) ?? int(manifest?.port);
+  const buildInfoPort = int(buildInfo?.port);
+  if (observedPort !== null && buildInfoPort !== null && observedPort !== buildInfoPort) {
+    recordContradiction('placement_disagreement', { field: 'port', observed: observedPort, runtimeBuildInfo: buildInfoPort });
+  }
+  const port = int(channelSettings?.port) ?? observedPort ?? buildInfoPort;
   if (port !== null) seed.port = port;
 
   const explicitArtifact = normaliseSha256(artifact?.sha256);
   const manifestDmg = normaliseSha256(artifact?.manifestDmgSha256);
-  if (explicitArtifact !== null && manifestDmg !== null && explicitArtifact !== manifestDmg) {
-    recordContradiction('artifact_hash_disagreement', {
-      artifactSha256: explicitArtifact, manifestDmgSha256: manifestDmg,
-    });
+  const buildInfoArtifact = normaliseSha256(buildInfo?.artifactSha256);
+  const artifactFacts = {};
+  if (explicitArtifact !== null) artifactFacts.artifactSha256 = explicitArtifact;
+  if (manifestDmg !== null) artifactFacts.manifestDmgSha256 = manifestDmg;
+  if (buildInfoArtifact !== null) artifactFacts.runtimeBuildInfoArtifactSha256 = buildInfoArtifact;
+  if (new Set(Object.values(artifactFacts)).size > 1) {
+    recordContradiction('artifact_hash_disagreement', artifactFacts);
   }
-  const artifactSha = explicitArtifact ?? manifestDmg;
+  const artifactSha = explicitArtifact ?? manifestDmg ?? buildInfoArtifact;
   if (artifactSha !== null) seed.artifactSha256 = artifactSha;
 
   const manifestSha = normaliseSha256(observations.packageManifestSha256);
-  if (manifestSha !== null) seed.packageManifestSha256 = manifestSha;
-  const claims = manifest ? normaliseManifestClaims(manifest) : null;
+  const buildInfoManifestSha = normaliseSha256(buildInfo?.packageManifestSha256)
+    ?? normaliseSha256(buildInfo?.packageManifest?.sha256);
+  if (manifestSha !== null && buildInfoManifestSha !== null && manifestSha !== buildInfoManifestSha) {
+    recordContradiction('package_manifest_hash_disagreement', {
+      packageManifestSha256: manifestSha,
+      runtimeBuildInfoPackageManifestSha256: buildInfoManifestSha,
+    });
+  }
+  const effectiveManifestSha = manifestSha ?? buildInfoManifestSha;
+  if (effectiveManifestSha !== null) seed.packageManifestSha256 = effectiveManifestSha;
+
+  let claims = manifest ? normaliseManifestClaims(manifest) : null;
+  const buildInfoClaims = buildInfo?.packageManifest
+    ? normaliseManifestClaims(buildInfo.packageManifest) : null;
+  if (claims !== null && buildInfoClaims !== null && !sameJson(claims, buildInfoClaims)) {
+    recordContradiction('package_manifest_disagreement', {});
+  }
+  if (claims === null) claims = buildInfoClaims;
   if (claims !== null) seed.packageManifest = claims;
 
   const migrations = int(diagnostics?.database?.migrations);
@@ -1136,10 +1209,10 @@ export function mapReleaseProvenanceInput(observations, options = {}) {
   const signing = combineSigning(packageInfo, manifest, recordContradiction);
   if (signing !== null) seed.signing = signing;
 
-  const source = combineSource(packageInfo, manifest, recordContradiction);
+  const source = combineSource(packageInfo, manifest, buildInfo, recordContradiction);
   if (source !== null) seed.source = source;
 
-  const builtAt = isoOrNull(manifest?.generatedAt);
+  const builtAt = isoOrNull(buildInfo?.buildTime) ?? isoOrNull(manifest?.generatedAt);
   if (builtAt !== null) seed.builtAt = builtAt;
 
   const executablePath = text(observations.executablePath);
