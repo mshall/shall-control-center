@@ -57,6 +57,14 @@ export const RESTORE_DRILL_EXCLUSION_CATEGORIES = Object.freeze([
   'tokens',
   'deviceSecrets',
 ]);
+// Sanctioned data-row exclusion categories. A plan must name the categories it
+// sanctions; sourceBefore.excludedData / backup.excludedData then list the
+// exact tables covered by that policy. Rows in any other table remain normal
+// missing-row blockers, and a sanctioned table must be empty after restore.
+export const RESTORE_DRILL_ROW_EXCLUSION_CATEGORIES = Object.freeze([
+  'identityAndSession',
+  'accountDependent',
+]);
 export const RESTORE_DRILL_REQUIRED_STEPS = Object.freeze([
   'verify_archive',
   'decrypt',
@@ -193,6 +201,10 @@ const ISSUE_SUFFIXES = Object.freeze({
   EXCLUDED_MANIFEST_INVALID: 'excluded_manifest_invalid',
   EXCLUDED_NOT_COVERED: 'excluded_not_covered',
   EXCLUDED_CONTENT_RESTORED: 'excluded_content_restored',
+  ROW_EXCLUSION_MANIFEST_MISSING: 'row_exclusion_manifest_missing',
+  ROW_EXCLUSION_MANIFEST_INVALID: 'row_exclusion_manifest_invalid',
+  ROW_EXCLUSION_NOT_COVERED: 'row_exclusion_not_covered',
+  ROW_EXCLUSION_CONTENT_RESTORED: 'row_exclusion_content_restored',
   RECOVERY_TIME_UNKNOWN: 'recovery_time_unknown',
   RECOVERY_TIME_INVALID: 'recovery_time_invalid',
   RECOVERY_TIME_EXCEEDED: 'recovery_time_exceeded',
@@ -200,6 +212,7 @@ const ISSUE_SUFFIXES = Object.freeze({
   DATA_LOSS_INVALID: 'data_loss_invalid',
   DATA_LOSS_EXCEEDED: 'data_loss_exceeded',
   DATA_LOSS_UNDERSTATED: 'data_loss_understated',
+  DATA_LOSS_INTENTIONAL_UNKNOWN: 'data_loss_intentional_unknown',
 });
 
 export const RESTORE_DRILL_ISSUES = Object.freeze(
@@ -211,6 +224,7 @@ export const RESTORE_DRILL_ISSUES = Object.freeze(
 const I = RESTORE_DRILL_ISSUES;
 
 const ALL_EXCLUSION_CATEGORIES = RESTORE_DRILL_EXCLUSION_CATEGORIES;
+const ALL_ROW_EXCLUSION_CATEGORIES = RESTORE_DRILL_ROW_EXCLUSION_CATEGORIES;
 const SHA256_RE = /^[0-9a-f]{64}$/i;
 
 // ---------------------------------------------------------------------------
@@ -503,6 +517,22 @@ function normalizeRequiredExclusionCategories(raw) {
   return [...raw];
 }
 
+function normalizeRequiredRowExclusionCategories(raw) {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) {
+    fail(ERROR.INVALID_PLAN, 'plan requiredRowExclusionCategories must be an array');
+  }
+  const seen = new Set();
+  for (const category of raw) {
+    if (typeof category !== 'string' || !ALL_ROW_EXCLUSION_CATEGORIES.includes(category)) {
+      fail(ERROR.INVALID_PLAN, `plan requiredRowExclusionCategories contains unknown category: ${String(category)}`);
+    }
+    if (seen.has(category)) fail(ERROR.INVALID_PLAN, `plan requiredRowExclusionCategories duplicates ${category}`);
+    seen.add(category);
+  }
+  return [...raw];
+}
+
 // ---------------------------------------------------------------------------
 // Plan — sealed, immutable intent
 // ---------------------------------------------------------------------------
@@ -565,6 +595,7 @@ export function createRestoreDrillPlan(input, options) {
     maxDataLossRows: normalizeLimit(input.maxDataLossRows, 'maxDataLossRows'),
     maxDataLossBytes: normalizeLimit(input.maxDataLossBytes, 'maxDataLossBytes'),
     requiredExclusionCategories: normalizeRequiredExclusionCategories(input.requiredExclusionCategories),
+    requiredRowExclusionCategories: normalizeRequiredRowExclusionCategories(input.requiredRowExclusionCategories),
   };
 
   const planDigest = sha256Hex(canonicalJson(body));
@@ -590,7 +621,8 @@ function assertSealedPlan(plan) {
     || !isPlainObject(plan.expectedSchema) || !isSafeNonNegativeInteger(plan.expectedSchema.version)
     || !Array.isArray(plan.expectedSchema.supportedBackupVersions)
     || !Array.isArray(plan.expectedSchema.migrations)
-    || !Array.isArray(plan.requiredExclusionCategories)) {
+    || !Array.isArray(plan.requiredExclusionCategories)
+    || !Array.isArray(plan.requiredRowExclusionCategories)) {
     fail(ERROR.INVALID_PLAN, 'plan is missing required fields');
   }
   return plan;
@@ -1156,7 +1188,39 @@ function compareSortedStrings(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function checkData(input, add) {
+function normalizeRowExclusions(container, side, add) {
+  const raw = container ? container.excludedData : undefined;
+  if (raw === undefined || raw === null) return {};
+  if (!isPlainObject(raw)) {
+    add(I.ROW_EXCLUSION_MANIFEST_INVALID, `${side} excludedData must be an object keyed by sanctioned row-exclusion category`, { side });
+    return null;
+  }
+  const out = {};
+  for (const key of Object.keys(raw)) {
+    if (!ALL_ROW_EXCLUSION_CATEGORIES.includes(key)) {
+      add(I.ROW_EXCLUSION_MANIFEST_INVALID, `${side} excludedData contains unknown category ${key}`, { side, category: key });
+    }
+  }
+  for (const category of ALL_ROW_EXCLUSION_CATEGORIES) {
+    if (raw[category] === undefined) continue;
+    if (!Array.isArray(raw[category])) {
+      add(I.ROW_EXCLUSION_MANIFEST_INVALID, `${side} excludedData.${category} must be an array of table names`, { side, category });
+      continue;
+    }
+    const tables = [];
+    for (const item of raw[category]) {
+      if (!isNonEmptyString(item)) {
+        add(I.ROW_EXCLUSION_MANIFEST_INVALID, `${side} excludedData.${category} contains an invalid table name`, { side, category });
+        continue;
+      }
+      if (!tables.includes(item)) tables.push(item);
+    }
+    out[category] = tables.sort(compareSortedStrings);
+  }
+  return out;
+}
+
+function checkData(input, plan, add) {
   const source = normalizeDataManifest(input.sourceBefore, 'sourceBefore', add);
   const restored = normalizeDataManifest(input.targetAfter, 'targetAfter', add);
   const diff = {
@@ -1165,16 +1229,44 @@ function checkData(input, add) {
     missingRows: [],
     unexpectedRows: [],
     changedRows: [],
+    excludedRowsRestored: [],
   };
   const tables = [];
   const summary = {
     tables: { source: null, restored: null },
-    rows: { source: null, restored: null, missing: null, unexpected: null, changed: null },
-    bytes: { source: null, restored: null, missing: null, unexpected: null },
+    rows: { source: null, restored: null, missing: null, unexpected: null, changed: null, intentional: null },
+    bytes: { source: null, restored: null, missing: null, unexpected: null, intentional: null },
   };
   const digests = { source: null, restored: null };
   let missingBytes = 0;
   let unexpectedBytes = 0;
+  let intentionalRows = 0;
+  let intentionalBytes = 0;
+  const intentionalTables = [];
+  const requiredRowCategories = plan.requiredRowExclusionCategories || [];
+  const sanctionedByTable = new Map();
+  if (requiredRowCategories.length > 0) {
+    const sourceExclusions = normalizeRowExclusions(input.sourceBefore, 'sourceBefore', add);
+    const backupExclusions = normalizeRowExclusions(input.backup, 'backup', add);
+    for (const category of requiredRowCategories) {
+      const sourceList = sourceExclusions && Array.isArray(sourceExclusions[category]) ? sourceExclusions[category] : null;
+      if (sourceList === null) {
+        add(I.ROW_EXCLUSION_MANIFEST_MISSING, `sourceBefore.excludedData.${category} must be an array for a sanctioned row-exclusion category`, { side: 'sourceBefore', category });
+      }
+      const backupList = backupExclusions && Array.isArray(backupExclusions[category]) ? backupExclusions[category] : null;
+      if (backupList === null) {
+        add(I.ROW_EXCLUSION_MANIFEST_MISSING, `backup.excludedData.${category} must be an array to prove the sanctioned row exclusion was applied`, { side: 'backup', category });
+      }
+      if (sourceList !== null) {
+        for (const table of sourceList) {
+          if (backupList !== null && !backupList.includes(table)) {
+            add(I.ROW_EXCLUSION_NOT_COVERED, `backup excludedData.${category} does not cover table ${table}`, { category, table });
+          }
+          if (!sanctionedByTable.has(table)) sanctionedByTable.set(table, category);
+        }
+      }
+    }
+  }
 
   if (source && restored) {
     const names = [...new Set([...source.keys(), ...restored.keys()])].sort(compareSortedStrings);
@@ -1203,14 +1295,22 @@ function checkData(input, add) {
       restoredBytes += rBytes;
       sourceDigestList.push({ table: name, digest: sDigest });
       restoredDigestList.push({ table: name, digest: rDigest });
+      const sanctionedCategory = sanctionedByTable.get(name) ?? null;
+      if (sanctionedCategory !== null) {
+        intentionalRows += sCount;
+        intentionalBytes += sBytes;
+        intentionalTables.push({ name, category: sanctionedCategory, rows: sCount, bytes: sBytes });
+      }
 
       if (s && !r) {
         diff.missingTables.push(name);
         add(I.DATA_TABLE_MISSING, `restored data is missing table ${name}`, { table: name, rows: sCount });
-        for (const [id, row] of s.entries()) {
-          diff.missingRows.push({ table: name, id, bytes: row.bytes });
-          missingRows += 1;
-          missingBytes += row.bytes;
+        if (sanctionedCategory === null) {
+          for (const [id, row] of s.entries()) {
+            diff.missingRows.push({ table: name, id, bytes: row.bytes });
+            missingRows += 1;
+            missingBytes += row.bytes;
+          }
         }
       } else if (!s && r) {
         diff.unexpectedTables.push(name);
@@ -1221,6 +1321,23 @@ function checkData(input, add) {
           unexpectedBytes += row.bytes;
         }
       } else if (s && r) {
+        if (sanctionedCategory !== null) {
+          if (rCount > 0) {
+            diff.excludedRowsRestored.push({ table: name, category: sanctionedCategory, rows: rCount });
+            add(I.ROW_EXCLUSION_CONTENT_RESTORED, `sanctioned row-excluded table ${name} contains ${rCount} restored row(s)`, {
+              table: name, category: sanctionedCategory, restoredRows: rCount,
+            });
+          }
+          tables.push({
+            name,
+            rows: { source: sCount, restored: rCount },
+            bytes: { source: sBytes, restored: rBytes },
+            digest: { source: sDigest, restored: rDigest },
+            identical: sCount === rCount && sBytes === rBytes && sDigest === rDigest,
+            sanctionedExclusionCategory: sanctionedCategory,
+          });
+          continue;
+        }
         const ids = [...new Set([...s.keys(), ...r.keys()])].sort(compareSortedStrings);
         for (const id of ids) {
           const a = s.get(id);
@@ -1271,13 +1388,30 @@ function checkData(input, add) {
     }
 
     summary.tables = { source: source.size, restored: restored.size };
-    summary.rows = { source: sourceRows, restored: restoredRows, missing: missingRows, unexpected: unexpectedRows, changed: changedRows };
-    summary.bytes = { source: sourceBytes, restored: restoredBytes, missing: missingBytes, unexpected: unexpectedBytes };
+    summary.rows = {
+      source: sourceRows, restored: restoredRows, missing: missingRows,
+      unexpected: unexpectedRows, changed: changedRows, intentional: intentionalRows,
+    };
+    summary.bytes = {
+      source: sourceBytes, restored: restoredBytes, missing: missingBytes,
+      unexpected: unexpectedBytes, intentional: intentionalBytes,
+    };
     digests.source = sha256Hex(canonicalJson(sourceDigestList));
     digests.restored = sha256Hex(canonicalJson(restoredDigestList));
   }
 
-  return { summary, tables, digests, diff };
+  return {
+    summary,
+    tables,
+    digests,
+    diff,
+    intentionalExclusions: {
+      categories: [...requiredRowCategories],
+      tables: intentionalTables,
+      rows: intentionalRows,
+      bytes: intentionalBytes,
+    },
+  };
 }
 
 function normalizeFileManifest(container, side, add) {
@@ -1884,6 +2018,10 @@ function checkReceipts(input, plan, add, dataSummary) {
     status: 'unknown',
     rows: null,
     bytes: null,
+    intentionalRows: null,
+    intentionalBytes: null,
+    unintendedRows: null,
+    unintendedBytes: null,
     source: null,
     maxRows: maxDataLossRows,
     maxBytes: maxDataLossBytes,
@@ -1904,11 +2042,36 @@ function checkReceipts(input, plan, add, dataSummary) {
         status: 'measured',
         rows: lossReceipt.rows,
         bytes: lossReceipt.bytes,
+        intentionalRows: null,
+        intentionalBytes: null,
+        unintendedRows: null,
+        unintendedBytes: null,
         source: 'caller_receipt',
         maxRows: maxDataLossRows,
         maxBytes: maxDataLossBytes,
         withinLimits: withinRows && withinBytes,
       };
+      // Optional intentional/unintended breakdown of the measured total. When
+      // supplied it must be complete and add up to the total; the evaluator
+      // never derives the split itself.
+      const breakdownKeys = ['intentionalRows', 'intentionalBytes', 'unintendedRows', 'unintendedBytes'];
+      const suppliedBreakdown = breakdownKeys.filter((key) => lossReceipt[key] !== undefined);
+      let breakdownValid = false;
+      if (suppliedBreakdown.length > 0) {
+        if (suppliedBreakdown.length !== breakdownKeys.length
+          || !breakdownKeys.every((key) => isSafeNonNegativeInteger(lossReceipt[key]))) {
+          add(I.DATA_LOSS_INVALID, 'receipts.dataLoss breakdown must carry non-negative integer intentionalRows/intentionalBytes/unintendedRows/unintendedBytes');
+        } else if (lossReceipt.intentionalRows + lossReceipt.unintendedRows !== lossReceipt.rows
+          || lossReceipt.intentionalBytes + lossReceipt.unintendedBytes !== lossReceipt.bytes) {
+          add(I.DATA_LOSS_INVALID, 'receipts.dataLoss intentional + unintended breakdown does not add up to the measured total');
+        } else {
+          breakdownValid = true;
+          dataLoss.intentionalRows = lossReceipt.intentionalRows;
+          dataLoss.intentionalBytes = lossReceipt.intentionalBytes;
+          dataLoss.unintendedRows = lossReceipt.unintendedRows;
+          dataLoss.unintendedBytes = lossReceipt.unintendedBytes;
+        }
+      }
       if (!withinRows) {
         add(I.DATA_LOSS_EXCEEDED, 'measured data-loss rows exceed the sealed plan limit', {
           metric: 'rows', value: lossReceipt.rows, limit: maxDataLossRows,
@@ -1927,6 +2090,32 @@ function checkReceipts(input, plan, add, dataSummary) {
           observedMissingRows,
           measuredBytes: lossReceipt.bytes,
           observedMissingBytes,
+        });
+      }
+      if (breakdownValid
+        && (dataLoss.unintendedRows < observedMissingRows || dataLoss.unintendedBytes < observedMissingBytes)) {
+        add(I.DATA_LOSS_UNDERSTATED, 'measured unintended data-loss breakdown understates the source-vs-restored difference', {
+          basis: 'unintended',
+          measuredUnintendedRows: dataLoss.unintendedRows,
+          observedMissingRows,
+          measuredUnintendedBytes: dataLoss.unintendedBytes,
+          observedMissingBytes,
+        });
+      }
+      const observedIntentionalRows = dataSummary?.rows?.intentional ?? 0;
+      const observedIntentionalBytes = dataSummary?.bytes?.intentional ?? 0;
+      if (observedIntentionalRows > 0 && !breakdownValid) {
+        add(I.DATA_LOSS_INTENTIONAL_UNKNOWN, 'measured data-loss receipt must carry the intentional/unintended breakdown when sanctioned row exclusions removed source rows', {
+          observedIntentionalRows, observedIntentionalBytes,
+        });
+      }
+      if (breakdownValid
+        && (dataLoss.intentionalRows < observedIntentionalRows || dataLoss.intentionalBytes < observedIntentionalBytes)) {
+        add(I.DATA_LOSS_INVALID, 'measured data-loss intentional breakdown is smaller than the sanctioned row exclusions observed in the source manifest', {
+          measuredIntentionalRows: dataLoss.intentionalRows,
+          observedIntentionalRows,
+          measuredIntentionalBytes: dataLoss.intentionalBytes,
+          observedIntentionalBytes,
         });
       }
     }
@@ -1970,7 +2159,7 @@ export function evaluateRestoreRehearsal(input, options) {
   collect('restore', (add) => checkRestoreReceipt(input, plan, add));
   collect('space', (add) => checkSpace(input, plan, add));
   collect('schema', (add) => checkSchema(input, plan, add));
-  collect('data', (add) => checkData(input, add));
+  collect('data', (add) => checkData(input, plan, add));
   collect('files', (add) => checkFiles(input, add));
   collect('audit', (add) => checkAudit(input, add));
   collect('security', (add) => checkSecurity(input, add));
@@ -2031,6 +2220,7 @@ export function evaluateRestoreRehearsal(input, options) {
       runtime: { violations: runtime.violations },
     },
     excluded: exclusions.categories,
+    intentionalExclusions: data.intentionalExclusions,
     recoveryEvidence,
     recoveryTime: measured.recoveryTime,
     dataLoss: measured.dataLoss,

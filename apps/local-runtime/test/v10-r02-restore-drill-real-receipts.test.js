@@ -703,13 +703,12 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     assert.equal(receipts[1].artifacts.recoveryReport.bytes, reportRaw.length);
     assert.equal(receipts[1].artifacts.recoveryReport.sha256, sha256Hex(reportRaw));
 
-    // Observed report-shape defect: reportBase initializes `schema` to
-    // ISOLATED_RESTORE_REPORT_SCHEMA and then overwrites the same key with the
-    // schema evidence object. The report therefore has no report-schema id;
-    // `schema` is the schema verification evidence (version:1 is still set).
+    // W367-G6 fixed in SW-372: `schema` is the report-schema id again and the
+    // schema verification evidence lives in `schemaResult` (same field name as
+    // the receipt's schema evidence).
     assert.equal(reportOnDisk.version, 1);
-    assert.deepEqual(reportOnDisk.schema, restored.schema);
-    assert.notEqual(reportOnDisk.schema, ISOLATED_RESTORE_REPORT_SCHEMA);
+    assert.equal(reportOnDisk.schema, ISOLATED_RESTORE_REPORT_SCHEMA);
+    assert.deepEqual(reportOnDisk.schemaResult, restored.schema);
     assert.deepEqual(reportOnDisk, restored.report);
     assert.equal(reportOnDisk.recoveryTime.status, 'measured');
     assert.equal(reportOnDisk.recoveryTime.startedAt, RESTORE_ISO);
@@ -1236,10 +1235,10 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       receipts: restored.receipts,
       reportShape: {
         reportVersion: reportOnDisk.version,
-        reportSchemaFieldType: typeof reportOnDisk.schema,
+        reportSchemaId: reportOnDisk.schema,
         reportSchemaMarkerPresent: reportOnDisk.schema === ISOLATED_RESTORE_REPORT_SCHEMA,
-        reportSchemaDeepEqualsSchemaEvidence: canonicalJson(reportOnDisk.schema) === canonicalJson(restored.schema),
-        note: 'The reportBase literal initializes schema to ISOLATED_RESTORE_REPORT_SCHEMA and then overwrites the same key with schemaEvidence; report.version is 1 and receipt.schema is present.',
+        schemaResultDeepEqualsSchemaEvidence: canonicalJson(reportOnDisk.schemaResult) === canonicalJson(restored.schema),
+        note: 'SW-372 fixed W367-G6: report.schema is the report-schema id; schema verification evidence moved to report.schemaResult (same field name as the receipt).',
       },
     };
 
@@ -1395,9 +1394,9 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
         detail: 'Service exclusions are path-level default-secret-denylist entries (.env, credentials.json, attachments/.env, attachments/credentials.json); the four evaluator categories were not claimed (requiredExclusionCategories=[]). App audit_events has no hash/prevHash columns; the evaluator audit check uses a structural sha256 row digest, while the real restore-audit hash chain is separately verified with receipt/report/link tamper detection.',
       },
       {
-        id: 'W367-G6', kind: 'observed-report-shape-gap', severity: 'low',
-        title: 'recovery-report.json has no report-schema id: the schema key is overwritten by the schema evidence object',
-        detail: 'reportBase sets schema: ISOLATED_RESTORE_REPORT_SCHEMA and later sets schema: schemaEvidence; the later property wins. reportOnDisk.schema is the schema evidence object, report.version is 1, and receipt.schema is still the receipt schema id. A consumer cannot identify the recovery report schema from report.schema; the report schema marker is absent.',
+        id: 'W367-G6', kind: 'observed-report-shape-gap', severity: 'low', status: 'fixed in SW-372',
+        title: 'recovery-report.json report-schema id was overwritten by the schema evidence object (fixed)',
+        detail: 'Before SW-372 reportBase overwrote schema with schemaEvidence so reportOnDisk.schema was the schema evidence object. SW-372 keeps report.schema === ISOLATED_RESTORE_REPORT_SCHEMA and moves the evidence to report.schemaResult, matching receipt.schemaResult.',
       },
       {
         id: 'W367-G5', kind: 'limit',
