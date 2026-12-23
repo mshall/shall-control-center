@@ -269,7 +269,7 @@ async function prepareAccounts(runtime) {
 function makeTempGitRepo(baseDir, label) {
   const dir = join(baseDir, label);
   mkdirSync(dir, { recursive: true });
-  execFileSync('git', ['init', '-q'], { cwd: dir });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   execFileSync('git', ['config', 'user.email', 'test@shall.local'], { cwd: dir });
   execFileSync('git', ['config', 'user.name', 'Shall Test'], { cwd: dir });
   writeFileSync(join(dir, 'README.md'), '# w103 fixture\n');

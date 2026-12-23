@@ -235,7 +235,7 @@ function writeSyntheticRepo(root) {
     scripts: { test: 'node --test' },
   }, null, 2) + '\n');
   const git = (args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
-  git(['init', '-q']);
+  git(['init', '-q', '-b', 'main']);
   git(['config', 'user.email', 'w357-fixture@example.invalid']);
   git(['config', 'user.name', 'W357 Synthetic Fixture']);
   git(['add', '.']);

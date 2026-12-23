@@ -2349,10 +2349,15 @@ function runRehearsal(tempRoot, startedAt) {
 // whole rehearsal and removes the root again. after() is a cleanup safety net.
 // ---------------------------------------------------------------------------
 
-const STATE = { tempRoot: null, rehearsal: null, startedAt: 0 };
+const STATE = { tempRoot: null, rehearsal: null, startedAt: 0, samePrefixBefore: [] };
 
 before(() => {
   STATE.startedAt = Date.now();
+  // Entries with the rehearsal prefix that already existed in the shared OS
+  // tmpdir (e.g. a leftover from an interrupted run on a CI host) are
+  // environment state, not evidence about this rehearsal. Snapshot them so the
+  // cleanup count below can only attribute NEW same-prefix entries to us.
+  STATE.samePrefixBefore = readdirSync(tmpdir()).filter((name) => name.startsWith('shall-v10-r03-sw352-'));
   STATE.tempRoot = mkdtempSync(path.join(tmpdir(), 'shall-v10-r03-sw352-'));
   try {
     STATE.rehearsal = runRehearsal(STATE.tempRoot, STATE.startedAt);
@@ -2365,7 +2370,7 @@ before(() => {
         removed: !existsSync(STATE.tempRoot),
         existsAfterRemoval: existsSync(STATE.tempRoot),
         remainingSamePrefixEntries: readdirSync(tmpdir())
-          .filter((name) => name.startsWith('shall-v10-r03-sw352-')).length,
+          .filter((name) => name.startsWith('shall-v10-r03-sw352-') && !STATE.samePrefixBefore.includes(name)).length,
       };
       STATE.rehearsal.report.observation.cleanup = cleanup;
       STATE.rehearsal.runtime.cleanup = cleanup;

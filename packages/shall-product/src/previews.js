@@ -9,6 +9,21 @@ import { spawn } from 'node:child_process';
 const now = () => new Date().toISOString();
 export const PREVIEW_KINDS = ['browser','desktop','mobile_emulator','terminal','code_editor'];
 export const PREVIEW_CLASSIFICATIONS = ['project_internal','project_confidential','local_only'];
+export const DEFAULT_CHROME_CANDIDATES = Object.freeze({
+  darwin: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'],
+  linux: ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'],
+  win32: [
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  ],
+});
+
+/** Explicit SHALL_CHROME_PATH wins; otherwise pick the first installed platform candidate. */
+export function resolveChromePath({ env = process.env, platform = process.platform, exists = existsSync } = {}) {
+  if (env.SHALL_CHROME_PATH) return env.SHALL_CHROME_PATH;
+  const candidates = DEFAULT_CHROME_CANDIDATES[platform] ?? [];
+  return candidates.find((candidate) => exists(candidate)) ?? candidates[0] ?? null;
+}
 const text = (value, name, max = 4000, required = false) => {
   if (value == null && !required) return null;
   if (typeof value !== 'string' || (required && !value.trim()) || value.length > max) throw new Error(`${name} must be text of at most ${max} characters`);
@@ -152,7 +167,7 @@ async function runBrowserSteps({ chromePath, startUrl, steps, allowedHosts = [],
 }
 
 export class PreviewService {
-  constructor(db, { dataDir = null, chromePath = process.env.SHALL_CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', captureRunner = null, actionRunner = null, scriptRunner = null } = {}) {
+  constructor(db, { dataDir = null, chromePath = resolveChromePath(), captureRunner = null, actionRunner = null, scriptRunner = null } = {}) {
     this.db = db; this.dataDir = dataDir; this.chromePath = chromePath; this.captureRunner = captureRunner; this.actionRunner = actionRunner; this.scriptRunner = scriptRunner;
   }
   #row(id) { return this.db.prepare('SELECT * FROM preview_sessions WHERE id = ?').get(id) ?? null; }
@@ -307,11 +322,11 @@ export class PreviewService {
     if (!domains.includes(target.hostname.toLowerCase())) throw new Error('preview URL host is not in this session\'s authorized domains');
     return target;
   }
-  #browserSession(id) {
+  #browserSession(id, runner = this.actionRunner) {
     const row = this.#row(id); if (!row) throw new Error('preview session not found');
     if (row.preview_kind !== 'browser') throw new Error('browser actions are supported for browser preview sessions only');
     if (!['active','owner_control'].includes(row.status)) throw new Error(`preview session is ${row.status}; action requires an active session`);
-    if (!this.actionRunner && !existsSync(this.chromePath)) throw new Error('Chrome executable not found; set SHALL_CHROME_PATH to enable preview actions');
+    if (!runner && !existsSync(this.chromePath)) throw new Error('Chrome executable not found; set SHALL_CHROME_PATH to enable preview actions');
     return row;
   }
   #recordAction(row, actionType, target, actor, result) {
@@ -338,7 +353,7 @@ export class PreviewService {
     return this.#recordAction(row, 'click', sel, actor, { ...result, url: finalUrl.href });
   }
   async runSteps(id, { steps, actor = 'owner', timeoutMs = 30000 } = {}) {
-    const row = this.#browserSession(id);
+    const row = this.#browserSession(id, this.scriptRunner);
     if (!Array.isArray(steps) || steps.length === 0 || steps.length > 12) throw new Error('steps must be an array of 1–12 actions');
     const normalized = []; let hasUrl = Boolean(row.current_url);
     for (let i = 0; i < steps.length; i += 1) {

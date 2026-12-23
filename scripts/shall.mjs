@@ -625,14 +625,43 @@ function removePidFileForPid(pidFile, pid) {
 // Process identity + health
 // ---------------------------------------------------------------------------
 
+function readProcessState(pid) {
+  // Linux exposes the state without spawning a helper. The comm field can
+  // contain spaces and parentheses, so parse only the fields after the final
+  // ")".
+  if (process.platform === 'linux') {
+    try {
+      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const close = stat.lastIndexOf(')');
+      if (close !== -1) {
+        const state = stat.slice(close + 1).trim().split(/\s+/)[0];
+        if (state) return state;
+      }
+    } catch { /* fall through to ps */ }
+  }
+  try {
+    const out = execFileSync('ps', ['-p', String(pid), '-o', 'stat='], {
+      encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return out.trim().charAt(0) || null;
+  } catch {
+    return null;
+  }
+}
+
 export function isPidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
     process.kill(pid, 0);
-    return true;
   } catch (error) {
-    return error.code === 'EPERM';
+    if (error.code !== 'EPERM') return false;
   }
+  // In a container an orphaned runtime can be reparented to a PID 1 that does
+  // not reap it. kill(pid, 0) and ps still see that zombie, but it is dead and
+  // can no longer run or act on signals. Treat it as exited so waitForExit
+  // succeeds instead of falling into the SIGKILL ownership guard for a zombie.
+  const state = readProcessState(pid);
+  return state !== 'Z' && state !== 'X' && state !== 'x';
 }
 
 export function readProcessCommand(pid) {

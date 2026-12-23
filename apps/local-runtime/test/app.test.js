@@ -16,7 +16,7 @@ function setup(opts = {}) {
 
 function tempGitRepo(label = 'repo') {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), `shall-${label}-`)));
-  execFileSync('git', ['init', '-q'], { cwd: dir });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   execFileSync('git', ['config', 'user.email', 'test@shall.local'], { cwd: dir });
   execFileSync('git', ['config', 'user.name', 'Shall Test'], { cwd: dir });
   writeFileSync(join(dir, 'README.md'), '# fixture\n');

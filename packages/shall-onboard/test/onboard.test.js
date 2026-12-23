@@ -10,7 +10,7 @@ import { scanRepo, importRepo } from '../src/index.js';
 
 function makeRepo() {
   const dir = mkdtempSync(join(tmpdir(), 'shall-repo-'));
-  execFileSync('git', ['init'], { cwd: dir, stdio: 'ignore' });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, stdio: 'ignore' });
   execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '--allow-empty', '-m', 'init'], { cwd: dir, stdio: 'ignore' });
   mkdirSync(join(dir, 'src'));
   mkdirSync(join(dir, 'docs'));

@@ -1,0 +1,13 @@
+{
+  "schema": "shall.ci-budget.v1",
+  "maxChangesJobMinutes": 5,
+  "maxSecretScanMinutes": 5,
+  "maxTestJobMinutes": 25,
+  "maxTestWallSeconds": 900,
+  "maxReleaseJobMinutes": 30,
+  "maxHygieneJobMinutes": 5,
+  "maxStaleQueuedMinutes": 20,
+  "maxStaleRunningMinutes": 35,
+  "testConcurrency": 2,
+  "testCommand": "node --test --test-concurrency=2 --test-timeout=120000 apps/local-runtime/test/*.test.js packages/*/test/*.test.js"
+}

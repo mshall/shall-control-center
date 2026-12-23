@@ -952,7 +952,7 @@ test('V6.4 owner migration UI (static): routes, panel, warnings, explicit confir
   assert.ok(clientSource.includes('I explicitly confirm linking the verified Google identity'));
   assert.ok(clientSource.includes('Google sign-in is not configured on this runtime, so a Google identity cannot be verified or linked here yet.'));
   assert.ok(clientSource.includes('Account status is unavailable, so legacy owner migration is unavailable until the account service answers. Nothing was changed.'));
-  assert.equal(countText(clientSource, '${accountMigrationPanelHtml()}'), 4, 'panel is rendered in all four Account & Login phases');
+  assert.equal(countText(clientSource, '${accountMigrationPanelHtml()}'), 5, 'panel is rendered in all five Account & Login phases');
   assert.ok(clientCss.includes('.account-migration {') && clientCss.includes('.account-migration-confirm') && clientCss.includes('.account-migration-warnings'));
   // The confirm checkbox starts disabled-until-confirmed and the server still enforces confirm:true.
   assert.ok(clientSource.includes("confirm: true, idempotencyKey: m.idempotencyKey, ownerProofToken: proofRes.data.proof.token"));

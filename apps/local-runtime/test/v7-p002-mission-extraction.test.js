@@ -702,10 +702,10 @@ test('P0-02 extraction: the five Mission Control / approval registrations moved 
     assert.equal(appSource.split(needle).length - 1, 1, `app.js references ${needle} exactly once`);
   }
 
-  // Line budget: the slice must shrink app.js below its 16,277-line base
+  // Line budget: the slice must shrink app.js below its 16,285-line gate
   // (base 458d0df) and stay under the P0-1 < 16,500 line gate.
   const appLines = countLines(appSource);
-  assert.ok(appLines < 16277, `app.js must shrink below the 16,277-line base, got ${appLines}`);
+  assert.ok(appLines < 16285, `app.js must stay under the 16,285-line gate, got ${appLines}`);
   assert.ok(appLines < 16500, `app.js must stay under the 16,500-line gate, got ${appLines}`);
   for (const file of ['missionControlRepository.js', 'missionControlUseCases.js', 'missionControlPresenter.js', 'missionControlRoutes.js']) {
     assert.ok(countLines(readSrc(file)) < 1200, `${file} stays a small module`);

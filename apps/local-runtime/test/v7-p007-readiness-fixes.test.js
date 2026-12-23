@@ -258,7 +258,7 @@ test('SW-401 F2 evaluator: a trusted gate flag with blockers is Disabled (not En
 // ===========================================================================
 // 2. F1 end-to-end — real host facts through createApp readiness/hardware
 // ===========================================================================
-test('SW-401 F1 live wiring: readiness and /v7/hardware refresh the real host facts after the 5 s TTL, report the true observedAt/age and fail closed when the probe fails', { timeout: 120_000 }, async () => {
+test('SW-401 F1 live wiring: readiness and /v7/hardware refresh the real host facts after the 5 s TTL, report the true observedAt/age and fail closed when the probe fails', { timeout: 120_000, skip: process.platform !== 'darwin' && 'macOS-only real host-facts probe; Linux CI uses synthetic fixtures' }, async () => {
   const originalStatfs = fs.statfsSync;
   const bootBlocks = 800_000_000; const bootAvail = 400_000_000;
   const changedBlocks = 900_000_000; const changedAvail = 100_000_000;
