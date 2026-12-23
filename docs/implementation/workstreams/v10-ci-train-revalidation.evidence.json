@@ -1,0 +1,90 @@
+{
+  "schema": "shall.workstream-audit-evidence.v1",
+  "task": "CI-TRAIN-INDEPENDENT-AUDIT",
+  "round": 138,
+  "worker": "w642-ci-train-audit",
+  "branch": "swarm/v10-ci-train-reaudit",
+  "baseHead": "df96df90f515d3409839a5f77e47522c5f529551",
+  "auditDateUtc": "2026-12-24",
+  "verdict": "PASS_WITH_FINDINGS",
+  "localOnly": true,
+  "remoteWrites": false,
+  "networkUsed": false,
+  "keychainUsed": false,
+  "fullNpmTestRun": false,
+  "rolloutClaimed": false,
+  "afterWindowMeasured": false,
+  "filesAdded": [
+    "apps/local-runtime/test/v10-ci-train-revalidation.test.js",
+    "docs/implementation/workstreams/v10-ci-train-revalidation.md",
+    "docs/implementation/workstreams/v10-ci-train-revalidation.evidence.json"
+  ],
+  "existingFilesEdited": [],
+  "previousFindingsRevalidated": [
+    {
+      "id": "F1",
+      "status": "FIXED_VERIFIED",
+      "test": "RF1-1..RF1-5",
+      "evidence": "missing/blank mergeSha -> merge-sha-required; wrong sha -> main-run-sha-mismatch; rejected attempts leave state byte-identical; exact match closes and records that sha; merge command requires the post-merge main ci push run at the exact resolved merge commit; manifest mismatch rejected; idempotent repeat needs the same sha"
+    },
+    {
+      "id": "F2",
+      "status": "FIXED_VERIFIED",
+      "test": "RF2-1..RF2-3",
+      "evidence": "missing/blank/non-string headRefOid -> pr-head-missing, one view call, no gh merge, state byte-identical; missing/blank state -> pr-state-missing; non-OPEN -> pr-not-open; mismatch -> pr-head-mismatch; matching head is always passed to --match-head-commit"
+    },
+    {
+      "id": "F3",
+      "status": "FIXED_VERIFIED",
+      "test": "RF3-1..RF3-4",
+      "evidence": "runs/jobs total_count change on any requested later page -> runs-truncated/jobs-truncated, snapshot incomplete, compare refuses; growth first seen on page 3 caught; normal pagination complete; run_attempt used in jobs URL"
+    }
+  ],
+  "newFindings": [
+    {
+      "id": "RF4",
+      "severity": "low",
+      "title": "closed history entry without mergeSha lets any merge SHA pass as an idempotent repeat",
+      "file": "scripts/ci/pr-train.mjs",
+      "line": 472,
+      "actual": "with a closed train whose history entry has mergedAt but no mergeSha, applyRecordMerged(..., mergeSha: arbitrary) returns ok:true, idempotent:true; CLI record-merged --merge-sha arbitrary exits 0",
+      "expected": "fail closed when the recorded mergeSha is missing (cannot prove same SHA) or require a non-empty closed.mergeSha for the equality check",
+      "reachability": "local state with a closed history record lacking mergeSha (legacy/corrupt/hand-edited); normal applyRecordMerged writers always record it",
+      "test": "RF4 NEW FINDING (low)",
+      "fixed": false
+    }
+  ],
+  "knownResidualsRevalidated": [
+    "R-L6 duplicate-release TOCTOU can still delete a successor ref (no compare-and-delete)",
+    "R-L5 runAttempt is metadata only; same run attempt 2 adopts its own lease; different run id cannot adopt/delete",
+    "admission retry budget bounded; missing/read-only token fail closed; token not in metadata",
+    "capacity-gate boundaries/priority/malformed defer; collector GET-only and token/body redacted"
+  ],
+  "remainingGaps": [
+    "Dependabot/fork read-only token fails closed; heavy tests do not run",
+    "light gate jobs sit outside the heavy lease",
+    "local coordinator is voluntary, per-git-dir state has no lock",
+    "branch-protection namespace refs/heads/ci-admission must stay writable",
+    "duplicate-release TOCTOU not fixed",
+    "admission fetch has no explicit per-request timeout",
+    "compare window mismatch/overlap are warnings-only",
+    "per-record check sha/checkedAt optional by design",
+    "true comparable 48h after-window measurement NOT MEASURED"
+  ],
+  "tests": {
+    "command": "node --test apps/local-runtime/test/v10-ci-train-revalidation.test.js apps/local-runtime/test/v10-ci-train-independent-audit.test.js apps/local-runtime/test/v10-ci-train-admission.test.js apps/local-runtime/test/v10-ci-governance.test.js apps/local-runtime/test/v10-ci-metrics.test.js",
+    "total": 116,
+    "pass": 116,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "newRevalidation": 28,
+    "preexistingIncludingW643Updated": 88,
+    "newSuiteRepeatRuns": 5,
+    "newSuiteRepeatPass": 28,
+    "newSuiteRepeatFail": 0,
+    "gitDiffCheckExit": 0,
+    "secretScanFindings": 0
+  }
+}
