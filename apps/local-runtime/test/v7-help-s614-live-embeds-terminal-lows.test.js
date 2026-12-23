@@ -181,7 +181,7 @@ async function withRuntime(run) {
 }
 
 // ---------------------------------------------------------------------------
-// Static: embedded contextual help equals all 101 pure v1.4.4 helpIds (SW-627
+// Static: embedded contextual help equals all 101 pure v1.4.5 helpIds (SW-627
 // sync; the 39 PWR-10 ids are embedded and wired to PWR hooks)
 // ---------------------------------------------------------------------------
 function embeddedContextual() {
@@ -190,7 +190,7 @@ function embeddedContextual() {
   const end = CLIENT.indexOf('\n};', start);
   return JSON.parse(CLIENT.slice(CLIENT.indexOf('{', start), end + 2));
 }
-test('SW-627 static — v3-client HELP_CONTEXTUAL embeds all 101 pure v1.4.4 helpIds incl. the 39 PWR-10 ids (rich.response* live, account-security present)', () => {
+test('SW-627 static — v3-client HELP_CONTEXTUAL embeds all 101 pure v1.4.5 helpIds incl. the 39 PWR-10 ids (rich.response* live, account-security present)', () => {
   const embedded = embeddedContextual();
   const pureEntries = listContextualHelpEntries();
   assert.equal(pureEntries.length, 101);
@@ -224,7 +224,7 @@ test('SW-627 static — v3-client HELP_CONTEXTUAL embeds all 101 pure v1.4.4 hel
     assert.equal(embedded[id]?.slug, 'account-security', `${id} embedded`);
     assert.ok(embedded[id].anchor.length > 0, `${id} anchor`);
   }
-  assert.equal(HELP_SOURCE.version, '1.4.4');
+  assert.equal(HELP_SOURCE.version, '1.4.5');
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.articles.filter((a) => a.criticalSafety === true).length, 18);
   // The Account security card + dialogs now carry the v1.4.3 hooks and the

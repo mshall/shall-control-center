@@ -37,9 +37,9 @@ const enText = (id) => {
   return a.locales.en.body.map((section) => section.text).join('\n');
 };
 
-test('v1.4.4 source identity — 30 articles / 18 critical / 160+160 sections / 60 examples / 101 interactive / 72 errorCodes', () => {
+test('v1.4.5 source identity — 30 articles / 18 critical / 160+160 sections / 60 examples / 101 interactive / 72 errorCodes', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.4');
+  assert.equal(HELP.version, '1.4.5');
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.articles.length, 30);
@@ -130,7 +130,7 @@ test('W607 F01-F07 fixes are in the source: live rich wiring, steer/claimed + co
   assert.equal(HELP_TEXT.includes('w232'), false);
 });
 
-test('SW-627 resolved the recorded embedded-contextual gap — v3-client HELP_CONTEXTUAL mirrors pure v1.4.4 (101 ids) including rich.response* live wording, the 7 account-security ids and the 39 PWR-10 ids', () => {
+test('SW-627 resolved the recorded embedded-contextual gap — v3-client HELP_CONTEXTUAL mirrors pure v1.4.5 (101 ids) including rich.response* live wording, the 7 account-security ids and the 39 PWR-10 ids', () => {
   const start = CLIENT.indexOf('const HELP_CONTEXTUAL = {');
   assert.ok(start > 0, 'HELP_CONTEXTUAL constant exists');
   const end = CLIENT.indexOf('\n};', start);
@@ -139,10 +139,10 @@ test('SW-627 resolved the recorded embedded-contextual gap — v3-client HELP_CO
   for (const entry of listContextualHelpEntries()) {
     const en = answerContextualHelp({ helpId: entry.helpId, locale: 'en' });
     const ar = answerContextualHelp({ helpId: entry.helpId, locale: 'ar' });
-    assert.equal(embedded[entry.helpId]?.en.title, en.title, `${entry.helpId} EN title = pure v1.4.4`);
-    assert.equal(embedded[entry.helpId]?.en.answer, en.plainAnswer, `${entry.helpId} EN answer = pure v1.4.4`);
-    assert.equal(embedded[entry.helpId]?.ar.title, ar.title, `${entry.helpId} AR title = pure v1.4.4`);
-    assert.equal(embedded[entry.helpId]?.ar.answer, ar.plainAnswer, `${entry.helpId} AR answer = pure v1.4.4`);
+    assert.equal(embedded[entry.helpId]?.en.title, en.title, `${entry.helpId} EN title = pure v1.4.5`);
+    assert.equal(embedded[entry.helpId]?.en.answer, en.plainAnswer, `${entry.helpId} EN answer = pure v1.4.5`);
+    assert.equal(embedded[entry.helpId]?.ar.title, ar.title, `${entry.helpId} AR title = pure v1.4.5`);
+    assert.equal(embedded[entry.helpId]?.ar.answer, ar.plainAnswer, `${entry.helpId} AR answer = pure v1.4.5`);
   }
   for (const id of listContextualHelpEntries().filter((e) => e.contentId.startsWith('power-')).map((e) => e.helpId)) {
     assert.equal(embedded[id]?.slug, 'power-recovery', `${id} is embedded against the power-recovery article`);

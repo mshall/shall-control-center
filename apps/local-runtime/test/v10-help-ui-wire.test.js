@@ -140,7 +140,7 @@ test('V10 help UI registry — all 101 pure contextual helpIds are embedded in v
   assert.equal(entries.length, 101, 'pure contextual registry has 101 helpIds');
   const pwrIds = new Set(entries.filter((e) => e.helpId.startsWith('power-recovery') || e.helpId === 'surface.power-recovery').map((e) => e.helpId));
   assert.equal(pwrIds.size, 39, '39 PWR-10 helpIds');
-  assert.equal(Object.keys(HELP_CONTEXTUAL).length, 101, 'v3-client HELP_CONTEXTUAL is synced to all 101 pure v1.4.4 helpIds');
+  assert.equal(Object.keys(HELP_CONTEXTUAL).length, 101, 'v3-client HELP_CONTEXTUAL is synced to all 101 pure v1.4.5 helpIds');
   assert.deepEqual(Object.keys(HELP_CONTEXTUAL).sort(), entries.map((e) => e.helpId).sort(), 'HELP_CONTEXTUAL embeds exactly the 101 pure-registry helpIds');
   for (const e of entries) {
     const local = HELP_CONTEXTUAL[e.helpId];
