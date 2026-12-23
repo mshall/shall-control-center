@@ -14227,6 +14227,7 @@ function recheckSettingsV7Readiness() {
 // the live view (fail closed, no optimistic state).
 const V7_RELEASE_RUNTIME_KINDS = Object.freeze(['source-checkout', 'unverified-package', 'packaged']);
 const V7_RELEASE_STATUSES = Object.freeze(['Verified', 'Limited', 'Unknown', 'Mismatched', 'Blocked']);
+const V7_RELEASE_PACKAGING_CONTRADICTION = 'help_packaging_unverified';
 // Severity order mirrored from the real evaluator's worstStatus(): the report
 // verdict is the most severe check status.
 const V7_RELEASE_STATUS_RANK = Object.freeze({ Verified: 0, Limited: 1, Unknown: 2, Mismatched: 3, Blocked: 4 });
@@ -14257,14 +14258,23 @@ function v7CheckedReleasePayload(raw) {
   if (raw.report.schema !== 'shall.releaseProvenance.report.v1' || raw.report.version !== 1) return bad();
   if (!V7_RELEASE_STATUSES.includes(raw.report.status) || typeof raw.report.verified !== 'boolean') return bad();
   if (typeof raw.report.exactCandidateMatch !== 'boolean' || typeof raw.report.testReceiptVerified !== 'boolean') return bad();
-  if (!Array.isArray(raw.report.checks) || !Array.isArray(raw.report.remedies)) return bad();
+  if (!Array.isArray(raw.report.checks) || raw.report.checks.length === 0 || !Array.isArray(raw.report.remedies)) return bad();
+  const checkIds = new Set();
   for (const check of raw.report.checks) {
     if (!v7IsRecord(check) || typeof check.id !== 'string' || !check.id
       || !V7_RELEASE_STATUSES.includes(check.status) || typeof check.ok !== 'boolean') return bad();
+    if (checkIds.has(check.id)) return bad();
+    checkIds.add(check.id);
     // ok is the evaluator's boolean verdict: it is true only for Verified.
     if (check.ok !== (check.status === 'Verified')) return bad();
   }
   if (!Array.isArray(raw.contradictions) || !Array.isArray(raw.limitations)) return bad();
+  // An unverified package is itself a packaging contradiction: the real adapter
+  // always records help_packaging_unverified for this runtimeKind, which caps
+  // the effective verdict at Mismatched/false. Require that contradiction so a
+  // self-consistent all-Verified payload cannot pretend the package verified.
+  if (raw.runtimeKind === 'unverified-package'
+    && !raw.contradictions.some((entry) => v7IsRecord(entry) && entry.code === V7_RELEASE_PACKAGING_CONTRADICTION)) return bad();
   // report.status is the worst check status and report.verified requires the
   // exact candidate match + verified test receipt the evaluator double-checks.
   // A "Verified" status is only meaningful together with verified:true.
@@ -14759,7 +14769,7 @@ function v7CqViewHtml(raw) {
       <div class="v7-kpi-grid">
         <div class="v7-kpi" data-v7cq-kpi="entries"><span class="muted small">Context entries assessed</span><strong>${assessed === null ? 'not reported' : `${esc(v7FmtInt(assessed))} of ${esc(v7FmtInt(entryTotal ?? 0))}`}</strong><span class="muted small">excluded: deleted ${num(excluded.deleted)} · revoked ${num(excluded.revoked)} · proposed ${num(excluded.proposed)} · excluded ${num(excluded.excluded)}</span></div>
         <div class="v7-kpi" data-v7cq-kpi="corrections"><span class="muted small">Owner correction suggestions</span><strong>${esc(v7FmtInt(corrections))}</strong><span class="muted small">Read-only suggestions; none applied (autoApply false). issueCounts.corrections: ${num(counts.corrections)}</span></div>
-        <div class="v7-kpi" data-v7cq-kpi="requirements"><span class="muted small">Current prompt requirements observed</span><strong>${esc(v7FmtInt(currentRequirements))}</strong><span class="muted small">currentRequirements is not observed by this route · ignored ${esc(v7FmtInt(ignoredRequirements))} · provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}</span></div>
+        <div class="v7-kpi" data-v7cq-kpi="requirements"><span class="muted small">Current requirements observed</span><strong>not observed</strong><span class="muted small">Route does not observe currentRequirements (reported ${esc(v7FmtInt(currentRequirements))}) · ignored ${esc(v7FmtInt(ignoredRequirements))} · provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}</span></div>
         <div class="v7-kpi" data-v7cq-kpi="digest"><span class="muted small">Persisted state digest</span><strong>${digestVerified ? 'Verified' : 'NOT verified'}</strong><span class="muted small">revision ${esc(v7CqScalar(state.revision))} · saved ${esc(v7CqScalar(state.savedAt))}</span></div>
       </div>
       <div class="v7-kpi-grid">
