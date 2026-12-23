@@ -808,13 +808,14 @@ test('shared markers derive the same health facts as evaluatePluginHealth (real 
   assert.equal(noClockOwn.state, 'unknown');
   assert.equal(noClockOwn.reason, 'clock_required_for_expiry');
 
-  // Intentional SW-408 tightening: the legacy evaluator still says Verified
-  // when a Connected, identity-verified record carries NO expiry. This contract
-  // says Unknown (credential_expiry_missing) because expiry absence is not
-  // proof of permanent validity. The evaluator is unchanged by this task.
+  // SW-412 alignment: the evaluator now adopts the canonical missing-expiry
+  // strictness. A Connected, identity-verified record with NO expiry is
+  // Unknown (credential_expiry_missing) on both sides — expiry absence is not
+  // proof of permanent validity, so it must never be Verified.
   const noExpiryConnection = healthConnection({ credentialExpiresAt: null });
-  const legacy = evaluateWithNow(noExpiryConnection, NOW);
-  assert.equal(legacy.state, 'verified');
+  const aligned = evaluateWithNow(noExpiryConnection, NOW);
+  assert.equal(aligned.state, 'unknown');
+  assert.equal(aligned.reason, 'credential_expiry_missing');
   const tightened = derivePluginConnectionState(noExpiryConnection, { now: NOW });
   assert.equal(tightened.state, 'unknown');
   assert.equal(tightened.reason, 'credential_expiry_missing');
