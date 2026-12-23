@@ -59,14 +59,14 @@
     "worker_timeout"
   ],
   "passedScenarios": [
-    "duplicate_events",
-    "model_exhaustion"
+    "duplicate_events"
   ],
   "blockedScenarios": [
     "process_loss_during_write",
     "network_interruption",
     "disk_pressure",
     "worker_timeout",
+    "model_exhaustion",
     "stalled_tool",
     "partial_backup",
     "concurrent_pause_cancel_steer_send_now"
@@ -232,14 +232,11 @@
       },
       "positive": {
         "bounded_retry_backoff": {
-          "retries": 2,
+          "retries": 0,
           "maxRetries": 2,
-          "delaysMs": [
-            1000,
-            2000
-          ],
+          "delaysMs": [],
           "maxDelayMs": 10000,
-          "exhausted": true,
+          "exhausted": false,
           "escalated": true
         },
         "no_silent_loss": {
@@ -256,12 +253,11 @@
       },
       "negative": {
         "bounded_retry_backoff": {
-          "retries": 3,
+          "retries": 2,
           "maxRetries": 2,
           "delaysMs": [
             1000,
-            2000,
-            4000
+            2000
           ],
           "maxDelayMs": 10000,
           "exhausted": true,
@@ -283,26 +279,29 @@
         "actions": [
           "continue",
           "continue",
-          "retry",
-          "wait",
-          "retry",
+          "continue",
           "escalate"
         ],
         "conditions": [
           "healthy",
           "healthy",
-          "repeated_failure",
-          "repeated_failure",
-          "repeated_failure",
-          "repeated_failure"
+          "healthy",
+          "non_retryable_failure"
         ],
         "finalAction": "escalate",
-        "finalReason": "reassign_limit_reached",
+        "finalReason": "handoff_recommended",
         "finalEvents": [
+          "watchdog.condition_detected",
+          "watchdog.checkpoint_recommended",
           "watchdog.escalated"
         ],
+        "retryScheduledEvents": 0,
+        "retriesUsed": 0,
+        "retryBudgetRemaining": 2,
         "replayEvents": 0,
         "brokenReplayEvents": [
+          "watchdog.condition_detected",
+          "watchdog.checkpoint_recommended",
           "watchdog.escalated"
         ],
         "replayKeptSameStateObject": true
@@ -518,51 +517,6 @@
       }
     },
     {
-      "id": "model-exhaustion-bounded-retry-backoff",
-      "scenarioId": "model_exhaustion",
-      "criterionId": "bounded_retry_backoff",
-      "invariant": "bounded_retry_backoff",
-      "observation": {
-        "outcome": "pass",
-        "facts": {
-          "retries": 2,
-          "maxRetries": 2,
-          "delaysMs": [
-            1000,
-            2000
-          ],
-          "maxDelayMs": 10000,
-          "exhausted": true,
-          "escalated": true
-        },
-        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion positive",
-        "fixtureId": "w417-model-exhaustion-quota-stub",
-        "observedAt": "2026-12-23T06:00:09.000Z",
-        "notes": "A controlled stub emits quota-exhaustion text; classifyProviderFailure returns state=quota_exhausted. After repeated_failure (threshold 3), the watchdog retries at 1000ms and 2000ms, then escalates with the retry budget exhausted."
-      },
-      "negativeControl": {
-        "outcome": "fail",
-        "facts": {
-          "retries": 3,
-          "maxRetries": 2,
-          "delaysMs": [
-            1000,
-            2000,
-            4000
-          ],
-          "maxDelayMs": 10000,
-          "exhausted": true,
-          "escalated": false
-        },
-        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion negative",
-        "fixtureId": "w417-model-exhaustion-extra-retry-broken",
-        "deliberatelyBroken": true,
-        "brokenFixture": "A caller ignores the escalation and performs one more 4000ms retry: retries=3 exceeds maxRetries=2 and escalated=false.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
-        "notes": "Deliberately broken caller fixture, not a product-defect claim."
-      }
-    },
-    {
       "id": "model-exhaustion-no-silent-loss",
       "scenarioId": "model_exhaustion",
       "criterionId": "no_silent_loss",
@@ -611,7 +565,7 @@
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion positive",
         "fixtureId": "w417-model-exhaustion-quota-stub",
         "observedAt": "2026-12-23T06:00:09.000Z",
-        "notes": "Replaying the final seq=6 observation on the state that has seen it returns the identical escalation decision and no new effect events."
+        "notes": "Replaying the final seq=4 observation on the state that has seen it returns the identical escalation decision and no new effect events."
       },
       "negativeControl": {
         "outcome": "fail",
@@ -623,7 +577,7 @@
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion negative",
         "fixtureId": "w417-model-exhaustion-replay-state-reset-broken",
         "deliberatelyBroken": true,
-        "brokenFixture": "Fresh-state replay after rebuilding only seq=1..5 re-emits watchdog.escalated (additionalEffects=1); the decision text is identical but the replay is not idempotent.",
+        "brokenFixture": "Fresh-state replay after rebuilding only seq=1..3 re-emits watchdog.escalated (additionalEffects=1); the decision text is identical but the replay is not idempotent.",
         "observedAt": "2026-12-23T06:00:09.000Z",
         "notes": "Deliberately broken harness state, not a product-defect claim."
       }
@@ -640,34 +594,34 @@
     "schema": "shall.faultLab.report.v1",
     "planId": "v10-r05-additional-fault-evidence-mapping",
     "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
-    "evaluatedAt": "2026-12-23T10:10:00.000Z",
+    "evaluatedAt": 1798020600000,
     "verdict": "fail",
-    "digest": "sha256:1b4047b25e046246bf1be3b2e6670e62686d619a4b8f3de0470eca00d1dec231",
+    "digest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
     "digestVerified": true,
     "deterministicAcrossTwoRuns": true,
     "counts": {
       "scenarios": 9,
-      "scenariosPassed": 2,
+      "scenariosPassed": 1,
       "scenariosFailed": 0,
-      "scenariosBlocked": 7,
+      "scenariosBlocked": 8,
       "criteria": 31,
-      "criteriaPassed": 9,
+      "criteriaPassed": 8,
       "criteriaFailed": 0,
-      "criteriaMissing": 22,
+      "criteriaMissing": 23,
       "criteriaBlocked": 0,
       "criticalCriteria": 31,
-      "observations": 9,
-      "negativeControls": 9,
+      "observations": 8,
+      "negativeControls": 8,
       "negativeControlsRequired": 31,
-      "negativeControlsDetected": 9,
-      "negativeControlsMissing": 22,
+      "negativeControlsDetected": 8,
+      "negativeControlsMissing": 23,
       "negativeControlsMissed": 0
     },
     "blockersByCode": {
-      "faultLab/evidence-missing": 22,
-      "faultLab/negative-control-missing": 22
+      "faultLab/evidence-missing": 23,
+      "faultLab/negative-control-missing": 23
     },
-    "blockerCount": 44,
+    "blockerCount": 46,
     "scenarioStatuses": [
       {
         "scenarioId": "process_loss_during_write",
@@ -703,9 +657,9 @@
       },
       {
         "scenarioId": "model_exhaustion",
-        "status": "pass",
-        "passed": 3,
-        "missing": 0,
+        "status": "blocked",
+        "passed": 2,
+        "missing": 1,
         "blocked": 0,
         "failed": 0
       },
@@ -747,7 +701,7 @@
     "overall": "fail",
     "r05Status": "blocked",
     "selfCertified": false,
-    "statement": "The strict nine-scenario faultLab report is still verdict=fail: 2 scenarios pass, 7 are blocked, 22 of 31 criteria are missing. This validation does not certify R05."
+    "statement": "The strict nine-scenario faultLab report is still verdict=fail: 1 scenario passes, 8 are blocked, 23 of 31 criteria are missing. This validation does not certify R05."
   },
   "gaps": [
     {
@@ -760,13 +714,13 @@
       "id": "G-W417-2",
       "severity": "High",
       "title": "Strict faultLab verdict remains fail",
-      "detail": "9/31 criteria pass (all 9 with detected negative controls); 22/31 are missing. 2/9 scenarios pass (duplicate_events, model_exhaustion); 7/9 are blocked; 0 failed; 44 blocking blockers (22 evidence-missing, 22 negative-control-missing). This is not an R05 pass and not a live qualification."
+      "detail": "8/31 criteria pass (all 8 with detected negative controls); 23/31 are missing. 1/9 scenarios passes (duplicate_events); 8/9 are blocked; 0 failed; 46 blocking blockers (23 evidence-missing, 23 negative-control-missing). This is not an R05 pass and not a live qualification. Superseded counts after the SW-425 fix: model_exhaustion bounded_retry_backoff is intentionally unmapped because the quota-exhausted observation now has 0 retries and would be a vacuous pass."
     },
     {
       "id": "G-W417-3",
       "severity": "High",
-      "title": "worker_timeout and stalled_tool stay blocked on missing criteria",
-      "detail": "worker_timeout maps only no_duplicate_side_effect (1/3 passed); bounded_retry_backoff was not mapped because its observed retry count is 0 (side effect uncertain), which would make the exponential-backoff check vacuous; safe_checkpoint was not mapped because the watchdog only carries caller-provided checkpoint metadata/recommendation, not verified/resumable persistence. stalled_tool maps bounded_retry_backoff and no_duplicate_side_effect (2/3); safe_checkpoint is missing for the same reason."
+      "title": "worker_timeout, stalled_tool and model_exhaustion stay blocked on missing criteria",
+      "detail": "worker_timeout maps only no_duplicate_side_effect (1/3 passed); bounded_retry_backoff was not mapped because its observed retry count is 0 (side effect uncertain), which would make the exponential-backoff check vacuous; safe_checkpoint was not mapped because the watchdog only carries caller-provided checkpoint metadata/recommendation, not verified/resumable persistence. stalled_tool maps bounded_retry_backoff and no_duplicate_side_effect (2/3); safe_checkpoint is missing for the same reason. After the SW-425 quota fix model_exhaustion maps no_silent_loss and idempotency (2/3); its bounded_retry_backoff is now also unmapped because quota_exhausted correctly schedules 0 retries and escalation is immediate."
     },
     {
       "id": "G-W417-4",
@@ -777,8 +731,8 @@
     {
       "id": "G-W417-5",
       "severity": "Medium",
-      "title": "Observed retryability mismatch between failover classifier and watchdog",
-      "detail": "The controlled quota stub is classified by failover.classifyProviderFailure as state=quota_exhausted, retryable=false, handoffRecommended=true. Feeding the same state/signature to runWatchdog as a repeated failure schedules two retries (1000ms, 2000ms) before the escalation. The watchdog does not consult the classifier retryable flag. bounded_retry_backoff passes its declared facts, but this policy mismatch is unresolved and needs owner review; do not read the model_exhaustion pass as approval of retrying quota exhaustion."
+      "title": "Observed retryability mismatch between failover classifier and watchdog (fixed by SW-425)",
+      "detail": "FIXED by SW-425/P1-04/R05 on branch swarm/v7-p00b-watchdog-quota-retry. The original w417 observation was real: classifyProviderFailure returned state=quota_exhausted, retryable=false, handoffRecommended=true while runWatchdog retried the same signature twice (1000ms, 2000ms). The watchdog observation failure now accepts retryable and handoffRecommended booleans. A retryable:false failure triggers condition non_retryable_failure immediately; it never schedules a retry, evaluates a safe reassignment when handoffRecommended:true (action reassign, reason handoff_recommended) or escalates with reason handoff_recommended / non_retryable_failure. The quota fixture now forwards classifier flags, escalates on the first quota failure with 0 retries, and bounded_retry_backoff is no longer mapped for model_exhaustion (would be vacuous). See docs/implementation/workstreams/v7-watchdog-quota-retry.md. This is a pure-fixture regression fix; no live provider was called and no scheduler/app.js wiring is claimed."
     },
     {
       "id": "G-W417-6",
@@ -802,9 +756,9 @@
   "limits": [
     "Synthetic deterministic watchdog/classifier fixtures only; no live qualification, no R05 pass, no product GO, and no self-certification.",
     "No real process kill, network interruption, disk fill, worker timeout, tool execution or provider call was performed; observations are injected caller data.",
-    "Only 4 of the 7 w400 zero-evidence scenarios have any new observation; 3 remain at zero evidence, and 2 of the 4 are still blocked on missing criteria.",
-    "Facts map the declared faultLab invariants only; other product guarantees (safe verified resume, provider retryability, real job accounting) are not covered by a pass.",
-    "The two passing scenarios (duplicate_events, model_exhaustion) pass only the pure faultLab gate on these synthetic facts; the full nine-scenario report still verdict=fail.",
+    "Only 4 of the 7 w400 zero-evidence scenarios have any new observation; 3 remain at zero evidence, and 3 of the 4 are still blocked on missing criteria.",
+    "Facts map the declared faultLab invariants only; other product guarantees (safe verified resume, real job accounting) are not covered by a pass.",
+    "The only passing scenario (duplicate_events) passes only the pure faultLab gate on these synthetic facts; the full nine-scenario report still verdict=fail.",
     "faultLab evidenceRef and fixtureId are caller strings; this test resolves its own refs to text anchors in the new test file, but faultLab itself does not verify external truth."
   ],
   "references": [
@@ -815,13 +769,14 @@
     "repo:packages/shall-execute/src/runWatchdog.js",
     "repo:packages/shall-router/src/failover.js",
     "repo:apps/local-runtime/src/v7Runtime.js",
-    "repo:apps/local-runtime/src/app.js"
+    "repo:apps/local-runtime/src/app.js",
+    "repo:docs/implementation/workstreams/v7-watchdog-quota-retry.md"
   ],
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 54263,
-      "sha256": "0da44912b88e2ab448e38d5ea0af58682291cf0121f28fe811597e54713a1eea"
+      "bytes": 55508,
+      "sha256": "9143b703fff89c736781b788f008cb4fda7ac82f486c3cfe1437aa77bb0bfb71"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -830,8 +785,8 @@
     },
     {
       "path": "packages/shall-execute/src/runWatchdog.js",
-      "bytes": 41240,
-      "sha256": "75bfcbb53355de44327e905b1bf2ebd78e4131bf53ac818ead43c6f19e83493c"
+      "bytes": 44741,
+      "sha256": "315c711c77c72cc1c2d415b77593d3c9489e16e6a787a4732c44e0a0b9055b37"
     },
     {
       "path": "packages/shall-router/src/failover.js",
@@ -845,8 +800,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 994446,
-      "sha256": "7fe57c4cd8ada60ddb24b4094dbf39c7dadffa3f0333e6f0e6aed86ed91e202a"
+      "bytes": 995342,
+      "sha256": "4d3b7e8339e54cd424639c48a6b151c73d9ee9a280d181273576022898e1efca"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -929,5 +884,19 @@
       "scope": "current tree only, includes the three new files"
     },
     "fullSuiteSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite; restored with git checkout -- before secret scan and commit; not part of this change."
-  }
+  },
+  "amendments": [
+    {
+      "task": "SW-425/P1-04/R05",
+      "finding": "G-W417-5",
+      "branch": "swarm/v7-p00b-watchdog-quota-retry",
+      "baseCommit": "8425a32695170b8e9edfd6f296f8b5d559b52a8d",
+      "summary": "Fixed the quota_exhausted retryability mismatch in the pure run watchdog. Updated the w417 quota fixture to forward classifier retryable/handoffRecommended flags, escalate immediately with reason handoff_recommended and 0 retries, and unmapped the now-vacuous model_exhaustion bounded_retry_backoff criterion. Report counts: 1 scenario passed, 8 blocked, 8/31 criteria passed, 23 missing, 46 blockers. The report is still fail; no R05 pass or live qualification is claimed.",
+      "supersededFindings": [
+        "G-W417-5"
+      ],
+      "doc": "docs/implementation/workstreams/v7-watchdog-quota-retry.md",
+      "verificationNote": "The verification object above records the original w417 run; post-fix test results and commands are recorded in docs/implementation/workstreams/v7-watchdog-quota-retry.md."
+    }
+  ]
 }

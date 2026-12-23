@@ -9,6 +9,7 @@
  *   - heartbeat_lost        (no heartbeat for `heartbeatTimeoutMs`)
  *   - repeated_diff         (the same non-empty diff digest after tool activity)
  *   - repeated_failure      (the same failure signature `repeatedFailureThreshold` times)
+ *   - non_retryable_failure (a failure classified `retryable: false`)
  *   - runaway_tool_loop     (too many calls, or repeated identical calls, in a window)
  *   - token_cap_exceeded    (tokensUsed >= tokenCap)
  *
@@ -20,6 +21,13 @@
  *   - The watchdog never emits a "kill" action.
  *   - Automatic retry/reassignment is withheld while `sideEffectState` is
  *     `in_flight`, `uncertain` or `quarantined` (not safe to duplicate work).
+ *   - A failure classified `retryable: false` is terminal for automatic
+ *     retry: no retry is scheduled even below the repeated-failure threshold.
+ *     When the classifier also sets `handoffRecommended: true`, the watchdog
+ *     immediately evaluates its usual safe-reassignment gates (checkpoint,
+ *     alternate provider, budget, circuits); if they do not pass it escalates
+ *     with reason `handoff_recommended`. Without a handoff recommendation it
+ *     escalates with reason `non_retryable_failure`.
  *   - A reassignment additionally requires a confirmed checkpoint, a distinct
  *     alternate provider whose circuit is not open, safe side-effect state,
  *     an unused reassignment slot and remaining global retry budget.
@@ -39,6 +47,7 @@ export const EVENT_SCHEMA = 'shall.watchdog.event.v1';
 /** Adverse conditions, highest priority first. */
 export const CONDITION_PRIORITY = Object.freeze([
   'token_cap_exceeded',
+  'non_retryable_failure',
   'heartbeat_lost',
   'runaway_tool_loop',
   'repeated_failure',
@@ -344,7 +353,17 @@ function normalizeObservation(raw) {
       if (failure.kind !== undefined && typeof failure.kind !== 'string') {
         fail('watchdog/invalid-observation', 'failure.kind must be a string when present');
       }
+      if (failure.retryable !== undefined && typeof failure.retryable !== 'boolean') {
+        fail('watchdog/invalid-observation', 'failure.retryable must be a boolean when present');
+      }
+      if (failure.handoffRecommended !== undefined && typeof failure.handoffRecommended !== 'boolean') {
+        fail('watchdog/invalid-observation', 'failure.handoffRecommended must be a boolean when present');
+      }
       out.failure = { signature: failure.signature, kind: failure.kind ?? null };
+      if (typeof failure.retryable === 'boolean') out.failure.retryable = failure.retryable;
+      if (typeof failure.handoffRecommended === 'boolean') {
+        out.failure.handoffRecommended = failure.handoffRecommended;
+      }
     }
   }
   if (success !== undefined) {
@@ -403,6 +422,8 @@ function initialRunState(runId, provider, at) {
     tokensUsed: 0,
     lastFailureSignature: null,
     consecutiveFailures: 0,
+    lastFailureRetryable: null,
+    lastFailureHandoffRecommended: null,
     checkpoint: null,
     sideEffectState: 'none',
     alternateProvider: null,
@@ -506,12 +527,19 @@ function evaluateReassign({ run, policy, budget, at, alternateView }) {
   };
 }
 
-function guidanceFor({ primary, sideEffectState, reassign, checkpoint }) {
+function guidanceFor({ primary, sideEffectState, reassign, checkpoint, handoffRecommended }) {
   const guidance = [];
   if (primary === 'token_cap_exceeded') {
     guidance.push('stop_further_provider_calls_for_this_run');
     guidance.push('preserve_checkpoint');
     guidance.push('escalate_to_owner');
+    return guidance;
+  }
+  if (primary === 'non_retryable_failure') {
+    guidance.push('do_not_retry_failure');
+    if (handoffRecommended) guidance.push('handoff_recommended');
+    guidance.push('preserve_checkpoint');
+    if (!reassign || !reassign.allowed) guidance.push('escalate_to_owner');
     return guidance;
   }
   if (!SAFE_RECOVERY_SIDE_EFFECT_STATES.includes(sideEffectState)) {
@@ -705,11 +733,23 @@ export function applyWatchdogObservation(state, observation) {
     if (obs.failure === null) {
       run.consecutiveFailures = 0;
       run.lastFailureSignature = null;
+      run.lastFailureRetryable = null;
+      run.lastFailureHandoffRecommended = null;
     } else {
-      if (obs.failure.signature === run.lastFailureSignature) run.consecutiveFailures += 1;
-      else {
+      if (obs.failure.signature === run.lastFailureSignature) {
+        run.consecutiveFailures += 1;
+      } else {
         run.lastFailureSignature = obs.failure.signature;
         run.consecutiveFailures = 1;
+        run.lastFailureRetryable = null;
+        run.lastFailureHandoffRecommended = null;
+      }
+      // The latest explicit classification for this failure streak governs.
+      // Omitted flags keep the previous value of the same streak so a later
+      // observation without the classifier fields cannot re-enable a retry.
+      if (typeof obs.failure.retryable === 'boolean') run.lastFailureRetryable = obs.failure.retryable;
+      if (typeof obs.failure.handoffRecommended === 'boolean') {
+        run.lastFailureHandoffRecommended = obs.failure.handoffRecommended;
       }
 
       const providerBump = bumpBreaker(providerBreaker, at, policy.providerFailureThreshold, policy.providerCooldownMs);
@@ -730,12 +770,16 @@ export function applyWatchdogObservation(state, observation) {
     // Actual progress breaks a consecutive-failure streak.
     run.consecutiveFailures = 0;
     run.lastFailureSignature = null;
+    run.lastFailureRetryable = null;
+    run.lastFailureHandoffRecommended = null;
   }
 
   /* ---- explicit success closes both circuits and clears activity streaks ---- */
   if (obs.success === true) {
     run.consecutiveFailures = 0;
     run.lastFailureSignature = null;
+    run.lastFailureRetryable = null;
+    run.lastFailureHandoffRecommended = null;
     run.sameDiffCount = 0;
     run.toolWindow = [];
 
@@ -774,8 +818,10 @@ export function applyWatchdogObservation(state, observation) {
   }
   const loopByRate = toolWindow.length > policy.maxToolCallsPerWindow;
   const loopByIdentical = maxIdenticalRepeat >= policy.maxIdenticalToolCalls;
+  const nonRetryableFailure = run.consecutiveFailures > 0 && run.lastFailureRetryable === false;
 
   if (run.tokensUsed >= policy.tokenCap) conditions.push('token_cap_exceeded');
+  if (nonRetryableFailure) conditions.push('non_retryable_failure');
   if (at - run.lastHeartbeatAt >= policy.heartbeatTimeoutMs) conditions.push('heartbeat_lost');
   if (loopByRate || loopByIdentical) conditions.push('runaway_tool_loop');
   if (run.consecutiveFailures >= policy.repeatedFailureThreshold) conditions.push('repeated_failure');
@@ -803,6 +849,30 @@ export function applyWatchdogObservation(state, observation) {
     : { failures: 0, openedAt: null };
   const alternateView = circuitView(alternateBreaker, at, policy.providerFailureThreshold, policy.providerCooldownMs);
 
+  const applyReassignment = (reassignReason) => {
+    const evaluation = evaluateReassign({ run, policy, budget: next.retryBudget, at, alternateView });
+    reassign = evaluation;
+    if (!evaluation.allowed) return false;
+    const fromProvider = run.provider;
+    const toProvider = run.alternateProvider;
+    run.provider = toProvider;
+    run.reassignmentsUsed += 1;
+    run.ownershipEpoch += 1;
+    run.backoff = null;
+    consumeBudget(next);
+    if (!next.providers[toProvider]) next.providers[toProvider] = { failures: 0, openedAt: null };
+    reassign = {
+      ...evaluation,
+      fromProvider,
+      toProvider,
+      invalidatePreviousWorker: true,
+      ownershipEpoch: run.ownershipEpoch,
+    };
+    action = 'reassign';
+    reason = reassignReason;
+    return true;
+  };
+
   if (primary === null) {
     // Healthy: a pending backoff is cleared because the run is making progress.
     run.backoff = null;
@@ -817,6 +887,20 @@ export function applyWatchdogObservation(state, observation) {
     action = 'escalate';
     reason = `side_effect_${run.sideEffectState}`;
     reassign = evaluateReassign({ run, policy, budget: next.retryBudget, at, alternateView });
+  } else if (primary === 'non_retryable_failure') {
+    // The provider classifier said this failure is not retryable. Never
+    // schedule a retry; immediately hand off when that is recommended and a
+    // safe reassignment passes every gate, otherwise escalate with a reason.
+    run.backoff = null;
+    if (run.lastFailureHandoffRecommended === true) {
+      if (!applyReassignment('handoff_recommended')) {
+        action = 'escalate';
+        reason = 'handoff_recommended';
+      }
+    } else {
+      action = 'escalate';
+      reason = 'non_retryable_failure';
+    }
   } else if (run.backoff && at < run.backoff.nextRetryAt) {
     action = 'wait';
     reason = 'backoff_pending';
@@ -840,31 +924,9 @@ export function applyWatchdogObservation(state, observation) {
         ? 'retry_probe_after_half_open'
         : 'backoff_scheduled';
       backoff = { attempt: run.retriesUsed, delayMs, nextRetryAt, remainingMs: delayMs };
-    } else {
-      const evaluation = evaluateReassign({ run, policy, budget: next.retryBudget, at, alternateView });
-      if (evaluation.allowed) {
-        const fromProvider = run.provider;
-        const toProvider = run.alternateProvider;
-        run.provider = toProvider;
-        run.reassignmentsUsed += 1;
-        run.ownershipEpoch += 1;
-        run.backoff = null;
-        consumeBudget(next);
-        if (!next.providers[toProvider]) next.providers[toProvider] = { failures: 0, openedAt: null };
-        reassign = {
-          ...evaluation,
-          fromProvider,
-          toProvider,
-          invalidatePreviousWorker: true,
-          ownershipEpoch: run.ownershipEpoch,
-        };
-        action = 'reassign';
-        reason = 'safe_reassignment';
-      } else {
-        reassign = evaluation;
-        action = 'escalate';
-        reason = evaluation.blockedReasons[0] ?? 'retry_exhausted';
-      }
+    } else if (!applyReassignment('safe_reassignment')) {
+      action = 'escalate';
+      reason = reassign.blockedReasons[0] ?? 'retry_exhausted';
     }
   }
 
@@ -932,6 +994,8 @@ export function applyWatchdogObservation(state, observation) {
     sameDiffCount: run.sameDiffCount,
     consecutiveFailures: run.consecutiveFailures,
     lastFailureSignature: run.lastFailureSignature,
+    lastFailureRetryable: run.lastFailureRetryable ?? null,
+    lastFailureHandoffRecommended: run.lastFailureHandoffRecommended ?? null,
     tokensUsed: run.tokensUsed,
     toolWindowCount: run.toolWindow.length,
     identicalToolRepeatCount: maxIdenticalRepeat,
@@ -981,7 +1045,13 @@ export function applyWatchdogObservation(state, observation) {
       },
       circuitsBeforeRecovery: { provider: providerBefore, run: runBefore },
       blockedReasons: reassign?.blockedReasons ?? [],
-      guidance: guidanceFor({ primary, sideEffectState: run.sideEffectState, reassign, checkpoint: run.checkpoint }),
+      guidance: guidanceFor({
+        primary,
+        sideEffectState: run.sideEffectState,
+        reassign,
+        checkpoint: run.checkpoint,
+        handoffRecommended: run.lastFailureHandoffRecommended === true,
+      }),
     },
   };
 
