@@ -47,7 +47,11 @@
 
 import { roleCan } from '../../../packages/shall-product/src/principalAuthorization.js';
 import { WORKSPACE_LIFECYCLE_STATE_KEY } from '../../../packages/shall-product/src/workspaceLifecycle.js';
-import { PROJECT_HEALTH_SCHEMA, PROJECT_HEALTH_VERSION } from '../../../packages/shall-product/src/projectHealth.js';
+import {
+  PROJECT_HEALTH_SCHEMA,
+  PROJECT_HEALTH_VERSION,
+  digestProjectHealth,
+} from '../../../packages/shall-product/src/projectHealth.js';
 import {
   PROJECT_HEALTH_ADAPTER_PROVENANCE_SCHEMA,
   PROJECT_HEALTH_ADAPTER_SCHEMA,
@@ -203,7 +207,14 @@ function injectedNowIso(now) {
     ms = Date.parse(raw.trim());
   }
   if (!Number.isFinite(ms)) return null;
-  return new Date(ms).toISOString();
+  // Date.prototype.toISOString throws RangeError outside the ECMAScript Date
+  // range. Treat that as an invalid injected clock, not as an internal error.
+  if (ms < -8640000000000000 || ms > 8640000000000000) return null;
+  try {
+    return new Date(ms).toISOString();
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -406,7 +417,7 @@ function readFailureResult(error) {
  * arbitrary payload supplied by a mis-wired dependency. The report's
  * evaluatedAt must be the server-injected instant (the clock is not optional).
  */
-function isValidAdapterBundle(bundle, nowIso) {
+function isValidAdapterBundle(bundle, nowIso, projectId) {
   if (!isRecord(bundle)) return false;
   if (bundle.schema !== PROJECT_HEALTH_ADAPTER_SCHEMA) return false;
   if (bundle.version !== PROJECT_HEALTH_ADAPTER_VERSION) return false;
@@ -423,9 +434,27 @@ function isValidAdapterBundle(bundle, nowIso) {
   const provenance = bundle.provenance;
   if (!isRecord(provenance) || provenance.schema !== PROJECT_HEALTH_ADAPTER_PROVENANCE_SCHEMA) return false;
   if (provenance.version !== 1 || provenance.readOnly !== true) return false;
+  // A valid bundle for a different project must never be served under this
+  // path's project id: bind both the evaluated project and the adapter's
+  // provenance to the id whose read was authorized.
+  if (!isRecord(report.project) || report.project.id !== projectId) return false;
+  if (provenance.projectId !== projectId) return false;
   if (!Array.isArray(bundle.limitations) || bundle.limitations.length === 0) return false;
   if (!bundle.limitations.every((entry) => isNonEmptyString(entry) && entry.length <= MAX_LIMITATION_LENGTH)) return false;
   return true;
+}
+
+/**
+ * Recompute the canonical report digest and require it to match the supplied
+ * digest. A format-valid digest alone is not evidence that the report content
+ * is the content the evaluator produced.
+ */
+function hasValidReportDigest(report) {
+  try {
+    return digestProjectHealth(report) === report.digest;
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -434,10 +463,13 @@ function isValidAdapterBundle(bundle, nowIso) {
 
 const UNSAFE_PATTERNS = Object.freeze([
   // POSIX absolute paths rooted at a well-known top-level directory.
-  /(?:^|[^A-Za-z0-9._-])\/(?:Users|home|tmp|var|etc|private|opt|Applications|Volumes|root|mnt|srv|proc|sys)\//,
+  /(?:^|[^A-Za-z0-9._-])\/(?:Users|home|tmp|var|etc|private|opt|Applications|Volumes|root|mnt|srv|proc|sys|workspace)\//,
   // Windows drive-qualified paths and file: URIs.
-  /[A-Za-z]:\\/,
-  /\bfile:\/\//i,
+  /(?:^|[^A-Za-z0-9._-])[A-Za-z]:[\\/]/,
+  // Home-relative paths.
+  /(?:^|[^A-Za-z0-9._-])~[\\/]/,
+  // file:/ and file:// URIs.
+  /\bfile:\/{1,2}/i,
   // Credential-shaped tokens (same families the evaluator redacts).
   /\bgh[pousr]_[A-Za-z0-9_]{12,}\b/,
   /\bgithub_pat_[A-Za-z0-9_]{12,}\b/,
@@ -539,7 +571,7 @@ export function createProjectHealthRouteHandler(deps = {}) {
       } catch (error) {
         return readFailureResult(error);
       }
-      if (!isValidAdapterBundle(bundle, nowIso)) {
+      if (!isValidAdapterBundle(bundle, nowIso, projectId)) {
         return errorResult(500, PROJECT_HEALTH_ROUTE_ERROR_CODES.invalidReaderResult,
           'project health reader returned an invalid result');
       }
@@ -574,6 +606,14 @@ export function createProjectHealthRouteHandler(deps = {}) {
       if (containsUnsafeText(JSON.stringify(body))) {
         return errorResult(500, PROJECT_HEALTH_ROUTE_ERROR_CODES.unsafeResponse,
           'project health response withheld: unsafe content detected');
+      }
+      // Content safety is enforced on the allowlisted body before digest
+      // binding: an unsafe payload is withheld without ever being returned,
+      // even when its digest is stale. Safe-looking stale content is rejected
+      // as an invalid reader result.
+      if (!hasValidReportDigest(body.report)) {
+        return errorResult(500, PROJECT_HEALTH_ROUTE_ERROR_CODES.invalidReaderResult,
+          'project health reader returned an invalid result');
       }
       return result(200, body, NO_STORE_HEADERS);
     } catch {
