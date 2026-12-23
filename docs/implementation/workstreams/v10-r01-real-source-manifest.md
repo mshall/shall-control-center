@@ -74,7 +74,7 @@ or edit outside this worktree.
 | Source snapshot | `manifest.repo.commit` / `manifest.repo.tree` in the evidence JSON (the clean commit that contains the refreshed script, test and this doc; the evidence-only commit follows it) |
 | `generatedAt` / `manifest.assembledAt` | `2026-12-23T03:54:00.000Z` |
 | Manifest digest | see `manifest.digest` / `summary.manifestDigest` in the evidence JSON (recomputed equals recorded; `digestValid:true`) |
-| `source.files` | **1,494** regular tracked files, **48,775,246** bytes; 956 tracked `reports/` files excluded; 0 tracked `node_modules`; gitlink `vendor/cezar` skipped; no untracked file hashed |
+| `source.files` | **1,494** regular tracked files, **48,771,687** bytes; 956 tracked `reports/` files excluded; 0 tracked `node_modules`; gitlink `vendor/cezar` skipped; no untracked file hashed |
 | Dependencies / schema | **29** declared workspace dependencies resolved to lock versions; **67** migrations, head `0067_v66_schedules`; help source `1.3.0`, 406,425 bytes, `fileSha256` `18287b96…a3753`, `sourceHash` `d34987c2…30112` |
 | Effective flags | six ids, all `false`; `liveRuntimeObserved:false`; env guards checked unset |
 | Validation | 8 findings = 5 errors, 3 pending, 0 info; `digestValid:true`, `valid:false`, `gateStatus:"blocked"`, `releaseReady:false`; block codes `artifact_missing`, `artifact_missing_for_platform`, `build_timestamp_missing_or_invalid`, `release_gate_blocked`, `release_gate_unverified`, `signing_state_unknown` |
