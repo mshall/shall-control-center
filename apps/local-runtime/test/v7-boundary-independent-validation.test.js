@@ -1,6 +1,7 @@
 // V7.1 INDEPENDENT execution-boundary validation — round 1 SW-298 / R04 /
 // P0-03, P0-04, P0-11, QA-01 (11 tests, preserved) + round 2 SW-353 / P0-03 /
-// P0-11 owner boundary sinks (9 appended S1-S9 tests, harness below).
+// P0-11 owner boundary sinks (S1-S9) + round 3 SW-365 revalidation on base
+// 87cc548 (S8/S9 flipped to fixed behaviour, S10 bootstrap reopen rerun).
 //
 // Independent black-box negative-control tests against the CURRENT app, driven
 // through the real opt-in flag SHALL_V7_BOUNDARY_FACADE=1:
@@ -21,11 +22,15 @@
 //
 // W298-D1 (direct-execute classification snapshot) was fixed by c1932ee and is
 // an ancestor of this base e6428c8, so the 11 preserved w298 tests all pass now.
-// Round 2 (SW-353) appends the sink harness + S1-S9. S8/S9 are PASSING tests
-// that record real open findings at base e6428c8: W353-D1 (the curated
-// /settings/models/install route bypasses the wrapped model-install boundary +
-// egress) and W353-F1 (knowledge write/delete family is unwrapped). A green run
-// therefore does NOT mean P0-03/P0-11 is complete; see
+// Round 2 (SW-353) added the sink harness + S1-S9. On base e6428c8 S8/S9 passed
+// while recording open findings W353-D1 (curated /settings/models/install
+// bypassed the model-install boundary + egress) and W353-F1 (knowledge
+// write/delete family was unwrapped). SW-355 (w355, merged in 87cc548) fixed
+// both; round 3 SW-365 flips S8/S9 to assert the fixed deny/approval/allow
+// behaviour and adds S10 (fresh-DB bootstrap + reopen normal scope, SW-357 F1).
+// A green run still does NOT mean P0-03/P0-11 is complete: the remaining
+// unwrapped inventory (models/runtime load|unload, models/discover, other
+// families) is listed honestly in the report; see
 // docs/implementation/workstreams/v7-boundary-independent-validation.md and
 // reports/evidence/v7-boundary-independent-validation-2026-12-23.json.
 import { test } from 'node:test';
@@ -1502,6 +1507,7 @@ async function withSinkValidationHarness(options, run) {
         allowHealthRepairs: true,
         v7BackupPassphrase: SINK_BACKUP_PASSPHRASE,
         modelInstallerSpawn: spawn.spawnImpl,
+        ...(options.ollamaRuntime ? { ollamaRuntime: options.ollamaRuntime } : {}),
       });
       const cleanup = async () => {
         try { await runtime.scheduler.stop({ timeoutMs: 100 }); } catch { /* already stopped */ }
@@ -1822,7 +1828,7 @@ test('V7.1 sink boundary validation (SW-353): flag ON allows permission, capture
     const auditKeys = [
       'action', 'allowed', 'at', 'boundary', 'category', 'classification', 'code', 'cost',
       'decision', 'destination', 'detailsSha256', 'egress', 'kind', 'operationDigest',
-      'operationId', 'operationKeySha256', 'operationRevision', 'reasons', 'schema',
+      'operationId', 'operationKeySha256', 'operationRevision', 'reasons', 'schema', 'scope',
     ].sort();
     for (const [kind, [classification, destinationId]] of Object.entries(expected)) {
       const row = rows.find((entry) => entry.payload.kind === kind && entry.payload.allowed === true);
@@ -1838,6 +1844,7 @@ test('V7.1 sink boundary validation (SW-353): flag ON allows permission, capture
       assert.equal(p.destination.id, destinationId, `${kind} destination`);
       assert.equal(p.destination.locality, 'local');
       assert.equal(p.cost.basis, 'included');
+      assert.equal(p.scope, 'project', `${kind} normal-scope audit row`);
       assert.deepEqual(Object.keys(p).sort(), auditKeys, `${kind} audit payload keys must be the content-free whitelist`);
     }
 
@@ -2284,6 +2291,7 @@ test('V7.1 sink boundary validation (SW-353): signed-out is 401 and a verified n
   await withSinkValidationHarness({ facade: true }, async (h) => {
     const project = await h.createProject();
     const second = await registerSecondNonOwner(h);
+    const auditsBeforeAttempts = h.boundaryAuditCount();
 
     const cases = [
       ['POST', '/api/v1/permission-proposals/proposal_missing/decide', { decision: 'approve_once' }],
@@ -2301,6 +2309,12 @@ test('V7.1 sink boundary validation (SW-353): signed-out is 401 and a verified n
       ['POST', '/api/v1/updates/channel', { channel: 'beta' }],
       ['POST', '/api/v1/knowledge/k_missing/verify', { projectId: project.id, evidence: 'x' }],
       ['POST', '/api/v1/knowledge', { projectId: project.id, category: 'architecture', content: 'x' }],
+      ['PATCH', '/api/v1/knowledge/k_missing', { projectId: project.id, content: 'x' }],
+      ['POST', '/api/v1/knowledge/k_missing/delete', { projectId: project.id }],
+      ['POST', '/api/v1/knowledge/import', { projectId: project.id }],
+      ['POST', '/api/v1/settings/models/sync', {}],
+      ['POST', '/api/v1/settings/models/llama3.2%3A1b/toggle', {}],
+      ['POST', '/api/v1/runtime/ollama/remove', { name: 'w353/model-fixture', confirm: true }],
       ['POST', '/api/v1/health/repairs/plan_missing/apply', { confirm: true }],
     ];
 
@@ -2317,8 +2331,9 @@ test('V7.1 sink boundary validation (SW-353): signed-out is 401 and a verified n
       assert.match(String(res.body?.code ?? ''), /^authz\//, `non-owner ${method} ${path} must carry an authz code`);
     }
 
-    // zero side effects and zero boundary audit rows.
-    assert.equal(h.boundaryAuditCount(), 0, 'no gated route reached the boundary gate for a non-owner');
+    // zero side effects; no boundary audit row was added by any non-owner
+    // attempt (the setup project_create allow row is the only pre-existing one).
+    assert.equal(h.boundaryAuditCount(), auditsBeforeAttempts, 'no gated route reached the boundary gate for a non-owner');
     assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM plugins').get().c, 0);
     assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM permission_grants').get().c, 0);
     assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM knowledge_records WHERE content = ?').get('x').c, 0,
@@ -2333,61 +2348,183 @@ test('V7.1 sink boundary validation (SW-353): signed-out is 401 and a verified n
 });
 
 // ===========================================================================
-// S8. DEFECT W353-D1 (bypass via alternative direct route) — the curated
-//     marketplace route POST /api/v1/settings/models/install starts its own
-//     `ollama pull` with the SAME outbound effect as the wrapped
-//     POST /api/v1/models/install, but has NO v7SinkGate / egress gate.
-//     A deny rule (and the default local-only egress policy) blocks the
-//     legacy handler and does NOT block the marketplace handler; the spawn
-//     happens and no boundary audit is written.
+// S8. FIXED W353-D1 — the curated marketplace route
+//     POST /api/v1/settings/models/install now runs the SAME v7SinkGate and
+//     remote egress gate as POST /api/v1/models/install, immediately before
+//     modelMarketplace.installModel/spawn. The deny rule blocks both routes
+//     with zero job/spawn/egress; after revoke the fail-closed egress chain
+//     and a policy requires_approval rule need BOTH the exact policy approval
+//     and the exact egress approval to start exactly one `ollama pull`.
 // ===========================================================================
-test('V7.1 sink boundary validation (SW-353): DEFECT W353-D1 — curated /settings/models/install bypasses the deny rule and the remote egress gate (unwrapped alternative route)', async () => {
+test('V7.1 sink boundary validation (SW-353/SW-355): FIXED W353-D1 — curated /settings/models/install is gated: deny blocks, requires_approval + exact egress approval allow one pull', async () => {
   await withSinkValidationHarness({ facade: true }, async (h) => {
     await h.createProject();
     await h.addRule('deny', 'w353-deny-model-install');
+    const denySpawns = h.spawn.spawns.length;
 
-    // The wrapped route is denied before the spawn (control).
+    // The legacy wrapped route is denied before the spawn (control).
     const guarded = await h.post('/api/v1/models/install', { identifier: 'w353/model-fixture' });
     assertSinkBlocked(guarded, { kind: 'model_install', code: 'policy_denied', classification: 'internal' });
     assert.equal(guarded.body.jobId, undefined);
-    assert.equal(h.spawn.spawns.length, 0);
+    assert.equal(h.spawn.spawns.length, denySpawns);
 
-    // The alternative curated route: same outbound `ollama pull`, no gate.
-    const bypass = await h.post('/api/v1/settings/models/install', { name: 'qwen2.5:0.5b' });
-    assert.equal(bypass.status, 202, JSON.stringify(bypass.body));
-    assert.ok(bypass.body.jobId, 'the unwrapped marketplace route started an install job');
-    await sleep(20);
-    assert.equal(h.spawn.spawns.length, 1, 'the marketplace spawn seam was invoked despite the deny rule');
-    assert.deepEqual(h.spawn.spawns[0].args, ['pull', 'qwen2.5:0.5b']);
-    assert.equal(bypass.body.command, 'ollama pull qwen2.5:0.5b');
+    // The alternative curated route: same outbound `ollama pull`, now the SAME gate.
+    const body = { name: 'qwen2.5:0.5b' };
+    const denied = await h.post('/api/v1/settings/models/install', body);
+    const deniedGate = assertSinkBlocked(denied, {
+      kind: 'model_install', code: 'policy_denied', classification: 'internal',
+    });
+    assert.equal(denied.body.jobId, undefined, 'a denied curated install starts no job (no 202/jobId)');
+    assert.equal(deniedGate.destination.locality, 'remote', 'the curated install is a remote egress operation');
+    assert.equal(deniedGate.destination.providerId, 'model_registry:ollama');
+    assert.equal(typeof deniedGate.destination.region, 'string');
+    assert.equal(h.spawn.spawns.length, denySpawns, 'the denied curated install never reached the spawn seam');
+    assert.match(String(denied.body.code ?? ''), /policy_denied/, 'denial is a policy deny, not an unwrapped success');
 
-    // No boundary audit row (allow or deny) exists for this outbound effect,
-    // even though the default egress policy is local-only (remote is not
-    // allowed without an exact approval).
-    const rows = h.auditRows().filter((row) => row.payload.kind === 'model_install');
-    assert.equal(rows.length, 1, 'only the denied wrapped route is audited; the bypass is invisible to the boundary');
-    assert.equal(rows[0].payload.allowed, false);
-    assert.equal(h.boundaryAuditCount(), 1);
-    const ledger = (await h.get('/api/v1/v7/egress/ledger')).body;
-    assert.equal(ledger.entries.length, 0, 'the bypass never reached the egress ledger');
+    const deniedRows = h.auditRows().filter((row) => row.payload.kind === 'model_install');
+    assert.equal(deniedRows.length, 2, 'one deny boundary audit row per install route');
+    for (const row of deniedRows) {
+      assert.equal(row.payload.kind, 'model_install');
+      assert.equal(row.payload.allowed, false);
+      assert.equal(row.payload.code, 'policy_denied');
+      assert.equal(row.payload.destination.locality, 'remote');
+      assert.equal(row.payload.classification, 'internal');
+    }
+    assert.equal((await h.get('/api/v1/v7/egress/ledger')).body.entries.length, 0,
+      'a policy deny happens before any egress attempt');
     assert.equal((await h.get('/api/v1/v7/egress/policy')).body.policy.localOnly, true,
-      'the default local-only egress policy did not stop the bypass');
+      'the default local-only egress policy is still in force');
 
-    // The bypass job finishes without any boundary decision.
-    const job = await h.waitInstallJob(bypass.body.jobId);
+    // Deny revoked: curated install now walks the shared remote egress chain
+    // (the w353 bypass would have spawned here without classification).
+    await h.revokeRule('w353-deny-model-install');
+    const first = await h.post('/api/v1/settings/models/install', body);
+    assertSinkBlocked(first, { kind: 'model_install', code: 'quarantine_unknown_classification', classification: 'internal' });
+    assert.equal(first.body.jobId, undefined);
+    assert.equal(h.spawn.spawns.length, denySpawns, 'quarantined curated install did not spawn');
+    const operationId = first.body.executionBoundary.operationId;
+    assert.match(String(operationId), /^prompt-run:sink_model_install_/);
+
+    const declared = await h.post('/api/v1/v7/egress/classifications', { classification: 'internal', operationId });
+    assert.equal(declared.status, 201, JSON.stringify(declared.body));
+    const second = await h.post('/api/v1/settings/models/install', body);
+    assertSinkBlocked(second, { kind: 'model_install', code: 'deny_local_only_policy', classification: 'internal' });
+    assert.equal(second.body.jobId, undefined);
+    assert.equal(h.spawn.spawns.length, denySpawns, 'local-only policy denied before spawn');
+
+    const destination = second.body.executionBoundary.destination;
+    const policy = await h.post('/api/v1/v7/egress/policy', {
+      localOnly: false,
+      allowedDestinations: [{
+        providerId: destination.providerId, region: destination.region,
+        maxClassification: 'internal', channels: ['tool_call'],
+      }],
+    });
+    assert.equal(policy.status, 200, JSON.stringify(policy.body));
+    const third = await h.post('/api/v1/settings/models/install', body);
+    assertSinkBlocked(third, { kind: 'model_install', code: 'deny_approval_required', classification: 'internal' });
+    assert.equal(third.body.jobId, undefined);
+    assert.equal(h.spawn.spawns.length, denySpawns, 'egress approval required before spawn');
+    const egressDigest = third.body.executionBoundary.egress.operationDigest;
+    assert.match(String(egressDigest), /^sha256:[0-9a-f]{64}$/);
+
+    // Add a policy requires_approval rule on top of the egress gate: the pull
+    // now needs the exact policy approval AND the exact egress approval.
+    await h.addRule('requires_approval', 'w353-requires-curated-model-install');
+    const policyBlocked = await h.post('/api/v1/settings/models/install', body);
+    const policyGate = assertSinkBlocked(policyBlocked, {
+      kind: 'model_install', code: 'policy_requires_approval', decision: 'requires_approval',
+      classification: 'internal',
+    });
+    assert.equal(policyBlocked.body.jobId, undefined);
+    assert.equal(h.spawn.spawns.length, denySpawns, 'policy requires_approval denied before spawn');
+    const op = policyGate.operation;
+    assert.ok(op && op.operationId && op.details, 'the approval denial exposes exact operation facts');
+
+    // Wrong digest does not authorize (negative control).
+    const wrong = await h.post('/api/v1/v7/policy/approvals', {
+      operation: { ...op, details: { ...op.details, promptSha256: '0'.repeat(64) } },
+      expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(wrong.status, 201, JSON.stringify(wrong.body));
+    assert.notEqual(wrong.body.approval.operationDigest, policyGate.operationDigest);
+    const wrongAttempt = await h.post('/api/v1/settings/models/install', body);
+    assertSinkBlocked(wrongAttempt, {
+      kind: 'model_install', code: 'policy_requires_approval', decision: 'requires_approval',
+    });
+    assert.equal(h.spawn.spawns.length, denySpawns, 'wrong-digest policy approval did not spawn');
+
+    // Exact policy approval alone is not enough: egress approval is still missing.
+    const exactPolicy = await h.post('/api/v1/v7/policy/approvals', {
+      operation: op, expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(exactPolicy.status, 201, JSON.stringify(exactPolicy.body));
+    assert.equal(exactPolicy.body.approval.operationDigest, policyGate.operationDigest);
+    const stillBlockedByEgress = await h.post('/api/v1/settings/models/install', body);
+    assertSinkBlocked(stillBlockedByEgress, { kind: 'model_install', code: 'deny_approval_required', classification: 'internal' });
+    assert.equal(stillBlockedByEgress.body.jobId, undefined);
+    assert.equal(h.spawn.spawns.length, denySpawns,
+      'the exact policy approval alone cannot bypass the remote egress approval requirement');
+    assert.equal(stillBlockedByEgress.body.executionBoundary.egress.operationDigest, egressDigest,
+      'the egress digest is stable for the same operation across the approval attempts');
+
+    // Exact egress approval + a fresh exact policy approval (the previous one
+    // was consumed on the allowed-policy / denied-egress attempt) allow one pull.
+    const egressApproval = await h.post('/api/v1/v7/egress/approvals', {
+      operationDigest: egressDigest, classification: 'internal', destination,
+      channels: ['tool_call'], basis: 'owner_explicit_authorization',
+      expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(egressApproval.status, 201, JSON.stringify(egressApproval.body));
+    const exactPolicyAgain = await h.post('/api/v1/v7/policy/approvals', {
+      operation: op, expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(exactPolicyAgain.status, 201, JSON.stringify(exactPolicyAgain.body));
+
+    const allowed = await h.post('/api/v1/settings/models/install', body);
+    assert.equal(allowed.status, 202, JSON.stringify(allowed.body));
+    assert.ok(allowed.body.jobId, 'the approved curated install starts exactly one job');
+    assert.equal(allowed.body.command, 'ollama pull qwen2.5:0.5b');
+    await sleep(20);
+    assert.equal(h.spawn.spawns.length, denySpawns + 1, 'exactly one pull spawn after both exact approvals');
+    assert.deepEqual(h.spawn.spawns[denySpawns].args, ['pull', 'qwen2.5:0.5b']);
+    const job = await h.waitInstallJob(allowed.body.jobId);
     assert.equal(job.status, 'done', JSON.stringify(job));
-    assert.equal(h.boundaryAuditCount(), 1, 'completing the bypass job still writes no boundary audit');
+
+    // Replay of the same operation: the policy approval is consumed once.
+    const replay = await h.post('/api/v1/settings/models/install', body);
+    assertSinkBlocked(replay, { kind: 'model_install', code: 'approval_consumed' });
+    assert.equal(replay.body.jobId, undefined);
+    assert.equal(h.spawn.spawns.length, denySpawns + 1, 'replay starts no second pull');
+
+    const ledger = (await h.get('/api/v1/v7/egress/ledger')).body;
+    assert.ok(ledger.entries.some((entry) => entry.code === 'quarantine_unknown_classification'));
+    assert.ok(ledger.entries.some((entry) => entry.code === 'deny_local_only_policy'));
+    assert.ok(ledger.entries.some((entry) => entry.code === 'deny_approval_required'));
+    assert.ok(ledger.entries.some((entry) => entry.decision === 'allow' && entry.operationId === operationId));
+    for (const entry of ledger.entries) {
+      assert.deepEqual(Object.keys(entry).sort(), [...LEDGER_KEYS], 'egress ledger stays content-free');
+    }
+
+    const allowRow = h.auditRows().find((row) => row.payload.kind === 'model_install' && row.payload.allowed === true);
+    assert.ok(allowRow, 'the allowed curated install has an allow audit row');
+    assert.equal(allowRow.payload.egress.allowed, true);
+    assert.equal(allowRow.payload.destination.locality, 'remote');
+    assert.equal(allowRow.payload.classification, 'internal');
+    assert.equal(h.auditRows().filter((row) => row.payload.kind === 'model_install' && row.payload.allowed === true).length, 1,
+      'exactly one allowed model_install audit row in the whole flow');
   });
 });
 
 // ===========================================================================
-// S9. UNWRAPPED high-risk family (finding, not a pass of the wrapped set):
-//     the knowledge write family (POST /knowledge, PATCH /knowledge/:id,
-//     POST /knowledge/:id/delete) has no v7SinkGate. A deny rule blocks only
-//     POST /knowledge/:id/verify (S4) while PATCH changes content + the
-//     record's classification and delete removes it with no boundary audit.
+// S9. FIXED W353-F1 — the knowledge write/delete family is now gated through
+//     the same sink gate: under an execute deny rule PATCH changes neither
+//     content nor classification, delete does not soft-delete, pin/verify do
+//     nothing, with deny audit rows and no allow rows. After revoke the same
+//     writes succeed (PATCH to confidential) and write allow audits; the gate
+//     classification follows the live record classification.
 // ===========================================================================
-test('V7.1 sink boundary validation (SW-353): UNWRAPPED knowledge write/delete family succeeds while an execute deny rule is active (finding — not gated)', async () => {
+test('V7.1 sink boundary validation (SW-353/SW-355): FIXED W353-F1 — knowledge PATCH/delete family is gated: deny blocks with zero record change, revoke allows', async () => {
   await withSinkValidationHarness({ facade: true }, async (h) => {
     const project = await h.createProject();
     const created = await h.post('/api/v1/knowledge', {
@@ -2395,6 +2532,8 @@ test('V7.1 sink boundary validation (SW-353): UNWRAPPED knowledge write/delete f
     });
     assert.equal(created.status, 201, JSON.stringify(created.body));
     const knowledgeId = created.body.id;
+    const recordCountBefore = h.db.prepare('SELECT COUNT(*) AS c FROM knowledge_records').get().c;
+    const auditCountBeforeDeny = h.auditRows().length;
 
     await h.addRule('deny', 'w353-deny-knowledge-write-family');
 
@@ -2402,21 +2541,244 @@ test('V7.1 sink boundary validation (SW-353): UNWRAPPED knowledge write/delete f
     const deniedVerify = await h.post(`/api/v1/knowledge/${knowledgeId}/verify`, { projectId: project.id, evidence: 'must not verify' });
     assertSinkBlocked(deniedVerify, { kind: 'knowledge_verify', code: 'policy_denied', classification: 'internal' });
 
-    // PATCH content + classification is NOT wrapped: succeeds under the same deny rule.
-    const patched = await h.patch(`/api/v1/knowledge/${knowledgeId}`, {
+    // create is now wrapped: no second record appears.
+    const deniedCreate = await h.post('/api/v1/knowledge', {
+      projectId: project.id, category: 'architecture', content: 'W353 denied knowledge create', classification: 'internal',
+    });
+    assertSinkBlocked(deniedCreate, { kind: 'knowledge_create', code: 'policy_denied', classification: 'internal' });
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM knowledge_records').get().c, recordCountBefore,
+      'the denied knowledge create wrote no record');
+
+    // PATCH content + classification is now wrapped: zero record change.
+    const deniedPatch = await h.patch(`/api/v1/knowledge/${knowledgeId}`, {
       projectId: project.id, content: 'W353 knowledge modified under deny', classification: 'confidential',
     });
+    assertSinkBlocked(deniedPatch, {
+      kind: 'knowledge_update', code: 'policy_denied', classification: 'internal', destinationId: 'local:knowledge',
+    });
+    let afterPatch = h.db.prepare('SELECT content, classification FROM knowledge_records WHERE id = ?').get(knowledgeId);
+    assert.equal(afterPatch.content, 'W353 knowledge before deny', 'the denied PATCH left content unchanged');
+    assert.equal(afterPatch.classification, 'internal', 'the denied PATCH left classification unchanged');
+
+    // pin is wrapped: no pinned_at change.
+    const deniedPin = await h.post(`/api/v1/knowledge/${knowledgeId}/pin`, { projectId: project.id });
+    assertSinkBlocked(deniedPin, { kind: 'knowledge_pin', code: 'policy_denied', classification: 'internal', destinationId: 'local:knowledge' });
+    assert.equal(h.db.prepare('SELECT pinned_at FROM knowledge_records WHERE id = ?').get(knowledgeId).pinned_at, null,
+      'the denied pin left the record unpinned');
+
+    // soft delete is now wrapped: the record stays present and not deleted.
+    const deniedDelete = await h.post(`/api/v1/knowledge/${knowledgeId}/delete`, { projectId: project.id, reason: 'W353 under deny' });
+    assertSinkBlocked(deniedDelete, {
+      kind: 'knowledge_delete', code: 'policy_denied', classification: 'internal', destinationId: 'local:knowledge',
+    });
+    assert.equal(h.db.prepare('SELECT deleted_at FROM knowledge_records WHERE id = ?').get(knowledgeId).deleted_at, null,
+      'the denied delete left the record present');
+
+    const denyRows = h.auditRows().slice(auditCountBeforeDeny)
+      .filter((row) => String(row.payload.kind ?? '').startsWith('knowledge_'));
+    for (const kind of ['knowledge_verify', 'knowledge_create', 'knowledge_update', 'knowledge_pin', 'knowledge_delete']) {
+      const row = denyRows.find((entry) => entry.payload.kind === kind);
+      assert.ok(row, `denied ${kind} must write a boundary audit row`);
+      assert.equal(row.payload.allowed, false);
+      assert.equal(row.payload.code, 'policy_denied');
+      assert.equal(row.payload.destination.id, 'local:knowledge');
+    }
+    assert.equal(denyRows.some((row) => row.payload.allowed === true), false, 'no knowledge allow audit while the deny rule is active');
+
+    // Revoke the deny rule: the same PATCH now succeeds and changes the record
+    // classification; the gate classification follows the live record.
+    await h.revokeRule('w353-deny-knowledge-write-family');
+    const patched = await h.patch(`/api/v1/knowledge/${knowledgeId}`, {
+      projectId: project.id, content: 'W353 knowledge modified after revoke', classification: 'confidential',
+    });
     assert.equal(patched.status, 200, JSON.stringify(patched.body));
-    const afterPatch = h.db.prepare('SELECT content, classification FROM knowledge_records WHERE id = ?').get(knowledgeId);
-    assert.equal(afterPatch.content, 'W353 knowledge modified under deny', 'the unwrapped PATCH changed the knowledge content');
-    assert.equal(afterPatch.classification, 'confidential', 'the unwrapped PATCH changed the record classification');
+    afterPatch = h.db.prepare('SELECT content, classification FROM knowledge_records WHERE id = ?').get(knowledgeId);
+    assert.equal(afterPatch.content, 'W353 knowledge modified after revoke');
+    assert.equal(afterPatch.classification, 'confidential');
 
-    // soft delete is NOT wrapped either.
-    const deleted = await h.post(`/api/v1/knowledge/${knowledgeId}/delete`, { projectId: project.id, reason: 'W353 under deny' });
+    const pinned = await h.post(`/api/v1/knowledge/${knowledgeId}/pin`, { projectId: project.id });
+    assert.equal(pinned.status, 200, JSON.stringify(pinned.body));
+    assert.notEqual(h.db.prepare('SELECT pinned_at FROM knowledge_records WHERE id = ?').get(knowledgeId).pinned_at, null);
+
+    // A fresh deny now classifies the record as confidential at the gate; the
+    // delete is still blocked and the record is not deleted.
+    await h.addRule('deny', 'w353-deny-knowledge-confidential');
+    const deniedConfidential = await h.post(`/api/v1/knowledge/${knowledgeId}/delete`, { projectId: project.id, reason: 'W353 confidential under deny' });
+    assertSinkBlocked(deniedConfidential, {
+      kind: 'knowledge_delete', code: 'policy_denied', classification: 'confidential', destinationId: 'local:knowledge',
+    });
+    assert.equal(h.db.prepare('SELECT deleted_at FROM knowledge_records WHERE id = ?').get(knowledgeId).deleted_at, null);
+    await h.revokeRule('w353-deny-knowledge-confidential');
+
+    const deleted = await h.post(`/api/v1/knowledge/${knowledgeId}/delete`, { projectId: project.id, reason: 'W353 under allow' });
     assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+    assert.notEqual(h.db.prepare('SELECT deleted_at FROM knowledge_records WHERE id = ?').get(knowledgeId).deleted_at, null,
+      'the allowed soft delete soft-deleted the record');
 
-    assert.equal(h.auditRows().filter((row) => row.payload.kind !== 'knowledge_verify').length, 0,
-      'no boundary audit row exists for the unwrapped knowledge write/delete');
-    assert.equal(h.auditRows().filter((row) => row.payload.kind === 'knowledge_verify' && row.payload.allowed === true).length, 0);
+    const allowRows = h.auditRows().filter((row) => row.payload.allowed === true);
+    const allowUpdate = allowRows.find((row) => row.payload.kind === 'knowledge_update');
+    assert.ok(allowUpdate, 'allowed PATCH wrote an allow audit row');
+    assert.equal(allowUpdate.payload.classification, 'internal', 'the PATCH gate snapshot is the live record classification before the edit');
+    assert.equal(allowUpdate.payload.destination.id, 'local:knowledge');
+    const allowDelete = allowRows.find((row) => row.payload.kind === 'knowledge_delete' && row.payload.classification === 'confidential');
+    assert.ok(allowDelete, 'allowed delete wrote an allow audit row with the live confidential classification');
+    assert.ok(allowRows.some((row) => row.payload.kind === 'knowledge_pin'), 'allowed pin wrote an allow audit row');
+  });
+});
+
+// ===========================================================================
+// S10. SW-355 bootstrap rerun (SW-357 F1 reopen facet): on a fresh DB the
+//      first workspace/project use the explicit bootstrap scope (project_id
+//      null); after closing and reopening the SAME DB (bootstrapOwner() is a
+//      reuse with created:false and no workspaceId), normal project scope
+//      resolves the real projects — including with projects in the default
+//      and a named workspace — without project_missing or reopening bootstrap.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353/SW-355): fresh-DB bootstrap and reopen normal project scope resolve without reopening bootstrap (SW-357 F1)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-w365-bootstrap-'));
+  let runtime = null;
+  const makeRuntime = () => createApp({
+    dbPath: join(dir, 'w365-bootstrap.db'), dataDir: dir, autoStartScheduler: false,
+    v7Now: () => BASE, v7BoundaryFacade: true,
+    v7PromptCostEstimator: () => ({
+      pricing: 'fixed', estimatedMaxMinor: 60, estimatedMaxTokens: 0, estimatedMaxTimeMs: 0,
+      category: 'prompt', source: 'w365-bootstrap-validation',
+    }),
+    v7EgressRegion: 'test-region',
+  });
+  const apiFor = (app) => async (method, path, body) => {
+    const init = { method, headers: {} };
+    if (body !== undefined) { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); }
+    const res = await app.request(`http://localhost${path}`, init);
+    let data = null;
+    try { data = await res.clone().json(); } catch { /* non-JSON */ }
+    return { status: res.status, body: data };
+  };
+  const stop = async (rt) => {
+    try { await rt.scheduler.stop({ timeoutMs: 100 }); } catch { /* already stopped */ }
+    try { rt.db.close(); } catch { /* already closed */ }
+  };
+  try {
+    runtime = makeRuntime();
+    let db = runtime.db;
+    let api = apiFor(runtime.app);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(runtime.bootstrap.created, true, 'fresh DB is a first bootstrap');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM projects').get().c, 0, 'fresh DB has zero projects');
+    const orgId = runtime.bootstrap.orgId;
+    const defaultWorkspaceId = runtime.bootstrap.workspaceId;
+    assert.ok(orgId && defaultWorkspaceId);
+
+    // Bootstrap: workspace and first project are allowed while zero projects exist.
+    const namedWs = await api('POST', '/api/v1/workspaces', { organizationId: orgId, name: 'W365 named workspace' });
+    assert.equal(namedWs.status, 201, JSON.stringify(namedWs.body));
+    const namedWorkspaceId = namedWs.body.workspace.id;
+    const firstProject = await api('POST', '/api/v1/projects', { workspaceId: defaultWorkspaceId, name: 'W365 first project' });
+    assert.equal(firstProject.status, 201, JSON.stringify(firstProject.body));
+    // Once a project exists normal project scope applies to later creations.
+    const secondProject = await api('POST', '/api/v1/projects', { workspaceId: namedWorkspaceId, name: 'W365 named project' });
+    assert.equal(secondProject.status, 201, JSON.stringify(secondProject.body));
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM projects').get().c, 2);
+
+    let rows = db.prepare("SELECT project_id, payload_json FROM audit_events WHERE action = 'v7.boundary.sink' ORDER BY rowid").all()
+      .map((row) => ({ projectId: row.project_id, payload: JSON.parse(row.payload_json) }));
+    const bootstrapWs = rows.find((row) => row.payload.kind === 'workspace_create' && row.payload.allowed === true && row.payload.scope === 'bootstrap');
+    const bootstrapProject = rows.find((row) => row.payload.kind === 'project_create' && row.payload.allowed === true && row.payload.scope === 'bootstrap');
+    assert.ok(bootstrapWs && bootstrapProject, 'fresh-DB workspace and first project used the explicit bootstrap scope');
+    assert.equal(bootstrapWs.projectId, null, 'bootstrap workspace audit row carries no fake project id');
+    assert.equal(bootstrapProject.projectId, null, 'bootstrap project audit row carries no fake project id');
+    assert.ok(rows.some((row) => row.payload.kind === 'project_create' && row.payload.allowed === true && row.payload.scope === 'project'),
+      'the project created after the first used normal project scope');
+
+    // Close and reopen the SAME DB: bootstrapOwner() returns created:false and
+    // no workspaceId, with two projects present (default + named workspace).
+    await stop(runtime);
+    runtime = null;
+    runtime = makeRuntime();
+    db = runtime.db;
+    api = apiFor(runtime.app);
+    assert.equal(runtime.bootstrap.created, false, 'reopen is not a new bootstrap');
+    assert.equal(runtime.bootstrap.workspaceId, undefined, 'reused bootstrapOwner() has no workspaceId');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM projects').get().c, 2);
+
+    // SW-357 F1: normal project scope must still resolve (no project_missing)
+    // and POST /workspaces + POST /projects must be allowed with the real
+    // project anchor, not the bootstrap scope.
+    const reopenedWs = await api('POST', '/api/v1/workspaces', { organizationId: orgId, name: 'W365 reopened workspace allowed' });
+    assert.equal(reopenedWs.status, 201, `reopened DB normal scope must allow workspace create: ${JSON.stringify(reopenedWs.body)}`);
+    const reopenedProject = await api('POST', '/api/v1/projects', { workspaceId: defaultWorkspaceId, name: 'W365 reopened project allowed' });
+    assert.equal(reopenedProject.status, 201, `reopened DB normal scope must allow project create: ${JSON.stringify(reopenedProject.body)}`);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM projects').get().c, 3);
+
+    rows = db.prepare("SELECT project_id, payload_json FROM audit_events WHERE action = 'v7.boundary.sink' ORDER BY rowid").all()
+      .map((row) => ({ projectId: row.project_id, payload: JSON.parse(row.payload_json) }));
+    const lastTwo = rows.slice(-2);
+    assert.equal(lastTwo[0].payload.kind, 'workspace_create');
+    assert.equal(lastTwo[0].payload.allowed, true);
+    assert.equal(lastTwo[0].payload.scope, 'project', 'reopened workspace create uses the normal project scope');
+    assert.equal(lastTwo[1].payload.kind, 'project_create');
+    assert.equal(lastTwo[1].payload.allowed, true);
+    assert.equal(lastTwo[1].payload.scope, 'project', 'reopened project create uses the normal project scope');
+    assert.ok(lastTwo.every((row) => row.projectId !== null), 'normal-scope audit rows carry the real project id');
+    assert.equal(rows.some((row) => row.payload.code === 'project_missing'), false, 'reopen never failed with project_missing');
+    assert.equal(rows.some((row) => row.payload.code === 'execution_boundary/bootstrap_closed'), false,
+      'reopen never attempted to reopen the closed bootstrap scope');
+  } finally {
+    try { await runtime?.scheduler.stop({ timeoutMs: 100 }); } catch { /* already stopped */ }
+    try { runtime?.db.close(); } catch { /* already closed */ }
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+  }
+});
+
+// ===========================================================================
+// S11. REMAINING unwrapped model-runtime siblings after SW-355 (finding, not
+//      fixed here): POST /api/v1/runtime/ollama/load and /unload still have
+//      no v7SinkGate. With SHALL_V7_BOUNDARY_FACADE=1 and an active execute
+//      deny rule they reach the injected Ollama runtime and write NO boundary
+//      audit row, while the sibling POST /runtime/ollama/remove is gated
+//      (kind model_remove) and is blocked by the same deny rule.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-365): REMAINING unwrapped runtime/ollama/load and unload reach the runtime under an execute deny rule while remove is gated', async () => {
+  const calls = [];
+  const ollamaRuntime = {
+    endpoint: 'http://127.0.0.1:11434',
+    health: async () => ({ ok: true, runtimeStatus: 'running', version: 'w365-stub', modelsCount: 0 }),
+    listInstalledModels: async () => [],
+    runningModels: async () => [],
+    showModel: async (name) => ({ name }),
+    loadModel: async (name, opts) => { calls.push({ op: 'load', name, opts }); return { loaded: name }; },
+    unloadModel: async (name) => { calls.push({ op: 'unload', name }); return { unloaded: name }; },
+    removeModel: async (name) => { calls.push({ op: 'remove', name }); return { removed: name }; },
+  };
+  await withSinkValidationHarness({ facade: true, ollamaRuntime }, async (h) => {
+    await h.createProject();
+    await h.addRule('deny', 'w365-deny-model-runtime-siblings');
+    const auditBefore = h.auditRows().length;
+
+    const load = await h.post('/api/v1/runtime/ollama/load', { name: 'w365/runtime-sibling' });
+    assert.equal(load.status, 200, `runtime/ollama/load is ungated after w355: ${JSON.stringify(load.body)}`);
+    assert.equal(load.body.loaded, 'w365/runtime-sibling');
+    const unload = await h.post('/api/v1/runtime/ollama/unload', { name: 'w365/runtime-sibling' });
+    assert.equal(unload.status, 200, `runtime/ollama/unload is ungated after w355: ${JSON.stringify(unload.body)}`);
+    assert.equal(unload.body.unloaded, 'w365/runtime-sibling');
+    assert.deepEqual(calls.map((entry) => entry.op), ['load', 'unload'],
+      'both ungated sibling routes reached the injected runtime while the execute deny rule was active');
+
+    // Negative control: the adjacent model-remove route IS gated and blocked.
+    const remove = await h.post('/api/v1/runtime/ollama/remove', { name: 'w365/runtime-sibling', confirm: true });
+    assertSinkBlocked(remove, { kind: 'model_remove', code: 'policy_denied', classification: 'internal' });
+    assert.deepEqual(calls.map((entry) => entry.op), ['load', 'unload'], 'the denied remove never reached the runtime');
+
+    const newRows = h.auditRows().slice(auditBefore);
+    assert.equal(newRows.length, 1, 'the only boundary audit row is the denied model_remove; load/unload write none');
+    assert.equal(newRows[0].payload.kind, 'model_remove');
+    assert.equal(newRows[0].payload.allowed, false);
+    assert.equal(newRows.some((row) => ['load', 'unload', 'model_load', 'model_unload'].includes(row.payload.kind)), false,
+      'no boundary audit row exists for runtime/ollama/load or unload');
+
+    // Tighten an already-configured gate for contrast: the settings model sync
+    // sibling is blocked by the same deny rule (w355's curated settings gate).
+    const sync = await h.post('/api/v1/settings/models/sync', {});
+    assertSinkBlocked(sync, { kind: 'model_sync_local', code: 'policy_denied', classification: 'internal' });
   });
 });
