@@ -32,6 +32,34 @@ import {
   normalizeUpdateSigningTrust, verifyUpdateSignatureEnvelope,
 } from '../../../packages/shall-product/src/updateSigning.js';
 
+// SW-565 — one-shot evidence that a configured gate has just evaluated a
+// candidate for the CLI/direct engine.
+//
+// The owner routes verify with a gate built from the injected
+// updateSigningTrust and then call the engine (scripts/shall-updates.mjs)
+// without passing trust again. To make that boundary gated without editing
+// app.js, every successful verify call leaves a one-shot receipt holding the
+// SAME gate instance (it is NOT a trust store and has no env/default). The
+// engine can take that receipt once, re-run the gate itself, and then the
+// receipt is gone. A direct engine call with no injected trust and no fresh
+// receipt fails closed (`update_signing_unavailable`).
+let engineSigningGateReceipt = null;
+
+export function takeUpdateEngineSigningGate(kind) {
+  const receipt = engineSigningGateReceipt;
+  engineSigningGateReceipt = null;
+  if (!receipt || receipt.kind !== kind) return null;
+  return receipt.gate;
+}
+
+export function clearUpdateEngineSigningGateReceipt() {
+  engineSigningGateReceipt = null;
+}
+
+const noteEngineSigningGate = (kind, gate) => {
+  engineSigningGateReceipt = { kind, gate };
+};
+
 const CANDIDATE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,100}$/;
 const sha256Hex = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -48,7 +76,8 @@ const refusal = (code, message, extra = {}) => ({ ok: false, status: 200, code, 
 function readFileEntry(file, maxBytes) {
   let stat;
   try { stat = lstatSync(file); } catch { return { ok: false, missing: true }; }
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.size > maxBytes) return { ok: false, invalid: true };
+  if (!stat.isFile() || stat.isSymbolicLink()) return { ok: false, invalid: true };
+  if (stat.size > maxBytes) return { ok: false, tooLarge: true };
   try { return { ok: true, bytes: readFileSync(file) }; } catch { return { ok: false, invalid: true }; }
 }
 
@@ -75,6 +104,7 @@ function readCandidate(dir, { expectedChannel, candidateId, trustedKeys, nowMs }
 
   const manifestEntry = readFileEntry(join(dirReal, 'manifest.json'), UPDATE_LIMITS.manifestBytes);
   if (!manifestEntry.ok) {
+    if (manifestEntry.tooLarge) return refusal('manifest_too_large', `manifest.json exceeds ${UPDATE_LIMITS.manifestBytes} bytes`);
     return manifestEntry.missing
       ? refusal('manifest_missing', 'candidate source has no manifest.json')
       : refusal('manifest_invalid', 'manifest.json must be a regular file inside the candidate');
@@ -152,99 +182,115 @@ export function createUpdateSigningGate(config = null) {
   };
   const stagedDir = (root, install, candidateId) => join(root, 'state', 'candidates', install.channel, candidateId);
 
-  return {
+  /** Check: verify the local candidate source before checkForUpdate stages anything. */
+  const verifySource = ({ root, source } = {}) => {
+    if (!configured) return unavailable(configError);
+    const installResult = readInstallState(root);
+    if (!installResult.ok) return installResult;
+    const ms = clockNow();
+    if (ms === null) return unavailable('clock');
+    const candidate = readCandidate(source, {
+      expectedChannel: installResult.install.channel, trustedKeys, nowMs: ms,
+    });
+    if (!candidate.ok) return candidate;
+    return {
+      ok: true,
+      candidateId: makeCandidateId(candidate.manifest.version, candidate.manifestDigest),
+      manifestDigest: candidate.manifestDigest,
+      channel: candidate.manifest.channel,
+      signer: candidate.signer,
+    };
+  };
+
+  /** Preview: verify the staged candidate before previewUpdate removes a consent / writes audit. */
+  const verifyPreview = ({ root, candidateId } = {}) => {
+    if (!configured) return unavailable(configError);
+    const installResult = readInstallState(root);
+    if (!installResult.ok) return installResult;
+    const install = installResult.install;
+    let id = candidateId;
+    if (id === undefined) {
+      let names = [];
+      try {
+        names = readdirSync(join(root, 'state', 'candidates', install.channel), { withFileTypes: true })
+          .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && CANDIDATE_ID_RE.test(entry.name))
+          .map((entry) => entry.name).sort();
+      } catch { names = []; }
+      if (names.length === 0) return refusal('no_staged_candidate', `no staged candidate on channel "${install.channel}"; run check first`);
+      if (names.length > 1) return refusal('candidate_ambiguous', `multiple staged candidates on channel "${install.channel}"; pass a candidateId`, { candidates: names });
+      id = names[0];
+    } else if (typeof id !== 'string' || !CANDIDATE_ID_RE.test(id)) {
+      return refusal('candidate_not_found', 'invalid candidate id');
+    }
+    let stat;
+    try { stat = lstatSync(stagedDir(root, install, id)); } catch { return refusal('candidate_not_found', `no staged candidate "${id}" on channel "${install.channel}"`); }
+    if (!stat.isDirectory() || stat.isSymbolicLink()) return refusal('candidate_not_found', `no staged candidate "${id}" on channel "${install.channel}"`);
+    const ms = clockNow();
+    if (ms === null) return unavailable('clock');
+    const candidate = readCandidate(stagedDir(root, install, id), {
+      expectedChannel: install.channel, candidateId: id, trustedKeys, nowMs: ms,
+    });
+    if (!candidate.ok) return candidate;
+    return {
+      ok: true, candidateId: id, manifestDigest: candidate.manifestDigest,
+      channel: install.channel, version: candidate.manifest.version, signer: candidate.signer,
+    };
+  };
+
+  /**
+   * Apply: verify the consented staged candidate before applyUpdate consumes
+   * the token. When there is no readable pending consent (or the supplied
+   * candidateId does not match it) the gate defers to the engine's own
+   * consent refusal (consent_required / consent_invalid), which still fails
+   * closed and writes/installs nothing.
+   */
+  const verifyApply = ({ root, candidateId } = {}) => {
+    if (!configured) return unavailable(configError);
+    const consentEntry = readFileEntry(join(root, 'state', 'pending-consent.json'), 256 * 1024);
+    if (!consentEntry.ok) return { ok: true, skipped: true };
+    let pending;
+    try { pending = JSON.parse(consentEntry.bytes.toString('utf8')); } catch { return { ok: true, skipped: true }; }
+    if (!pending || pending.schema !== 'shall-update-consent' || pending.schemaVersion !== 1 || typeof pending.candidateId !== 'string') {
+      return { ok: true, skipped: true };
+    }
+    if (candidateId !== undefined && candidateId !== pending.candidateId) return { ok: true, skipped: true };
+    const installResult = readInstallState(root);
+    if (!installResult.ok) return installResult;
+    const install = installResult.install;
+    const id = pending.candidateId;
+    if (!CANDIDATE_ID_RE.test(id)) return refusal('consent_invalid', 'the pending consent names an invalid candidate');
+    let stat;
+    try { stat = lstatSync(stagedDir(root, install, id)); } catch { return refusal('candidate_not_found', `no staged candidate "${id}" on channel "${install.channel}"`); }
+    if (!stat.isDirectory() || stat.isSymbolicLink()) return refusal('candidate_not_found', `no staged candidate "${id}" on channel "${install.channel}"`);
+    const ms = clockNow();
+    if (ms === null) return unavailable('clock');
+    const candidate = readCandidate(stagedDir(root, install, id), {
+      expectedChannel: install.channel, candidateId: id, trustedKeys, nowMs: ms,
+    });
+    if (!candidate.ok) return candidate;
+    return {
+      ok: true, candidateId: id, manifestDigest: candidate.manifestDigest,
+      channel: install.channel, version: candidate.manifest.version, signer: candidate.signer,
+    };
+  };
+
+  const gate = {
     get available() { return configured; },
-
-    /** Check: verify the local candidate source before checkForUpdate stages anything. */
-    verifySource({ root, source } = {}) {
-      if (!configured) return unavailable(configError);
-      const installResult = readInstallState(root);
-      if (!installResult.ok) return installResult;
-      const ms = clockNow();
-      if (ms === null) return unavailable('clock');
-      const candidate = readCandidate(source, {
-        expectedChannel: installResult.install.channel, trustedKeys, nowMs: ms,
-      });
-      if (!candidate.ok) return candidate;
-      return {
-        ok: true,
-        candidateId: makeCandidateId(candidate.manifest.version, candidate.manifestDigest),
-        manifestDigest: candidate.manifestDigest,
-        channel: candidate.manifest.channel,
-        signer: candidate.signer,
-      };
+    verifySource(args = {}) {
+      const result = verifySource(args);
+      if (result.ok) noteEngineSigningGate('check', gate);
+      return result;
     },
-
-    /** Preview: verify the staged candidate before previewUpdate removes a consent / writes audit. */
-    verifyPreview({ root, candidateId } = {}) {
-      if (!configured) return unavailable(configError);
-      const installResult = readInstallState(root);
-      if (!installResult.ok) return installResult;
-      const install = installResult.install;
-      let id = candidateId;
-      if (id === undefined) {
-        let names = [];
-        try {
-          names = readdirSync(join(root, 'state', 'candidates', install.channel), { withFileTypes: true })
-            .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && CANDIDATE_ID_RE.test(entry.name))
-            .map((entry) => entry.name).sort();
-        } catch { names = []; }
-        if (names.length === 0) return refusal('no_staged_candidate', `no staged candidate on channel "${install.channel}"; run check first`);
-        if (names.length > 1) return refusal('candidate_ambiguous', `multiple staged candidates on channel "${install.channel}"; pass a candidateId`, { candidates: names });
-        id = names[0];
-      } else if (typeof id !== 'string' || !CANDIDATE_ID_RE.test(id)) {
-        return refusal('candidate_not_found', 'invalid candidate id');
-      }
-      let stat;
-      try { stat = lstatSync(stagedDir(root, install, id)); } catch { return refusal('candidate_not_found', `no staged candidate "${id}" on channel "${install.channel}"`); }
-      if (!stat.isDirectory() || stat.isSymbolicLink()) return refusal('candidate_not_found', `no staged candidate "${id}" on channel "${install.channel}"`);
-      const ms = clockNow();
-      if (ms === null) return unavailable('clock');
-      const candidate = readCandidate(stagedDir(root, install, id), {
-        expectedChannel: install.channel, candidateId: id, trustedKeys, nowMs: ms,
-      });
-      if (!candidate.ok) return candidate;
-      return {
-        ok: true, candidateId: id, manifestDigest: candidate.manifestDigest,
-        channel: install.channel, version: candidate.manifest.version, signer: candidate.signer,
-      };
+    verifyPreview(args = {}) {
+      const result = verifyPreview(args);
+      if (result.ok) noteEngineSigningGate('preview', gate);
+      return result;
     },
-
-    /**
-     * Apply: verify the consented staged candidate before applyUpdate consumes
-     * the token. When there is no readable pending consent (or the supplied
-     * candidateId does not match it) the gate defers to the engine's own
-     * consent refusal (consent_required / consent_invalid), which still fails
-     * closed and writes/installs nothing.
-     */
-    verifyApply({ root, candidateId } = {}) {
-      if (!configured) return unavailable(configError);
-      const consentEntry = readFileEntry(join(root, 'state', 'pending-consent.json'), 256 * 1024);
-      if (!consentEntry.ok) return { ok: true, skipped: true };
-      let pending;
-      try { pending = JSON.parse(consentEntry.bytes.toString('utf8')); } catch { return { ok: true, skipped: true }; }
-      if (!pending || pending.schema !== 'shall-update-consent' || pending.schemaVersion !== 1 || typeof pending.candidateId !== 'string') {
-        return { ok: true, skipped: true };
-      }
-      if (candidateId !== undefined && candidateId !== pending.candidateId) return { ok: true, skipped: true };
-      const installResult = readInstallState(root);
-      if (!installResult.ok) return installResult;
-      const install = installResult.install;
-      const id = pending.candidateId;
-      if (!CANDIDATE_ID_RE.test(id)) return refusal('consent_invalid', 'the pending consent names an invalid candidate');
-      let stat;
-      try { stat = lstatSync(stagedDir(root, install, id)); } catch { return refusal('candidate_not_found', `no staged candidate "${id}" on channel "${install.channel}"`); }
-      if (!stat.isDirectory() || stat.isSymbolicLink()) return refusal('candidate_not_found', `no staged candidate "${id}" on channel "${install.channel}"`);
-      const ms = clockNow();
-      if (ms === null) return unavailable('clock');
-      const candidate = readCandidate(stagedDir(root, install, id), {
-        expectedChannel: install.channel, candidateId: id, trustedKeys, nowMs: ms,
-      });
-      if (!candidate.ok) return candidate;
-      return {
-        ok: true, candidateId: id, manifestDigest: candidate.manifestDigest,
-        channel: install.channel, version: candidate.manifest.version, signer: candidate.signer,
-      };
+    verifyApply(args = {}) {
+      const result = verifyApply(args);
+      if (result.ok) noteEngineSigningGate('apply', gate);
+      return result;
     },
   };
+  return gate;
 }

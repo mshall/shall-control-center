@@ -322,7 +322,10 @@ test('V64 status route: status reports only managed-install safety; a bundle-tar
     assert.equal(preview.body.appBundleSafety.requiredCapability, 'signed_app_bundle_updater');
 
     // The engine-only preview (no route, no candidate id) agrees with the route.
-    const direct = previewUpdate({ root, candidateId: check.body.candidateId, activeTasks: 0 });
+    const direct = previewUpdate({
+      root, candidateId: check.body.candidateId, activeTasks: 0,
+      updateSigningTrust: UPDATE_SIGNING_KIT.updateSigningTrust,
+    });
     assert.deepEqual(direct.appBundleSafety, preview.body.appBundleSafety);
   });
 });

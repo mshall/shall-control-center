@@ -28,6 +28,7 @@ import { format as formatConsole } from 'node:util';
 
 import * as engine from '../../../scripts/shall-updates.mjs';
 import * as updates from '../src/updateCenter.js';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
 
 const {
   APP_BUNDLE_DISABLED_STATEMENT, APP_BUNDLE_REQUIRED_CAPABILITY,
@@ -44,6 +45,7 @@ const SOURCE = readFileSync(join(THIS_DIR, '..', 'src', 'updateCenter.js'), 'utf
 const NOW = Date.parse('2026-12-22T10:00:00.000Z');
 const AT = new Date(NOW).toISOString();
 const T0 = '2026-12-22T09:50:00.000Z'; // consent issued at T0 expires 10:05 UTC, after NOW (10:00 UTC)
+const T0_MS = Date.parse(T0);
 const TOKEN = 'ef'.repeat(32);
 const CANDIDATE_ID = '1.1.0-abcdef123456';
 const BACKUP_ID = 'backup-0123456789ab';
@@ -51,6 +53,13 @@ const STATEMENT = 'App bundle updates are disabled in this build — a signed ap
 
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const shaFile = (path) => sha(readFileSync(path));
+
+// SW-565: the real-engine flows below exercise the same signing gate as the
+// owner routes with a synthetic per-process Ed25519 key.
+const TEST_SIGNING = createUpdateSigningTestKit({
+  keyId: 'w565-v64-bundle-ui-key', signerId: 'w565-v64-bundle-ui-publisher', teamId: 'TEAM-W565-V64-BUNDLE-UI',
+});
+const TEST_TRUST = TEST_SIGNING.updateSigningTrust;
 
 function statusFixture(over = {}) {
   return {
@@ -196,6 +205,7 @@ function makeRealCandidate(dir, options = {}) {
     artifacts,
   };
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  TEST_SIGNING.signCandidate(dir, { now: T0_MS });
   return dir;
 }
 
@@ -600,9 +610,9 @@ function engineBackedController(root, source, nowRef) {
   const calls = { apply: 0 };
   const controller = createUpdateCenterController({
     getStatus: async () => ({ ...engine.getStatus({ root, now: nowRef() }), activeTasks: 0 }),
-    checkNow: async () => engine.checkForUpdate({ root, source, now: nowRef() }),
-    previewUpdate: async (p = {}) => ({ ...engine.previewUpdate({ root, candidateId: p.candidateId, activeTasks: 0, now: nowRef() }), activeTasks: 0 }),
-    applyUpdate: async (p = {}) => { calls.apply += 1; return engine.applyUpdate({ root, candidateId: p.candidateId, consentToken: p.consentToken, activeTasks: 0, now: nowRef() }); },
+    checkNow: async () => engine.checkForUpdate({ root, source, now: nowRef(), updateSigningTrust: TEST_TRUST }),
+    previewUpdate: async (p = {}) => ({ ...engine.previewUpdate({ root, candidateId: p.candidateId, activeTasks: 0, now: nowRef(), updateSigningTrust: TEST_TRUST }), activeTasks: 0 }),
+    applyUpdate: async (p = {}) => { calls.apply += 1; return engine.applyUpdate({ root, candidateId: p.candidateId, consentToken: p.consentToken, activeTasks: 0, now: nowRef(), updateSigningTrust: TEST_TRUST }); },
     rollbackUpdate: async (p = {}) => engine.rollbackUpdate({ root, backupId: p.backupId, confirm: true, now: nowRef() }),
     setChannel: async (p = {}) => engine.setChannel({ root, channel: p.channel, now: nowRef() }),
     getActiveTasks: async () => 0,
