@@ -136,6 +136,7 @@ import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
 import { registerReleaseProvenanceRoute as registerReleaseRoute } from './releaseRoute.js';
 import { registerV7ContextQualityRoute } from './v7ContextQualityWiring.js'; // V7.1 P1-08 read-only owner route
 import { authorizeProjectHealthGate, registerV7ProjectHealthRoute } from './v7ProjectHealthWiring.js'; // V7.1 P1-08 SW-445 project read
+import { authorizeProjectGraphGate, registerV7ProjectGraphRoute } from './v7ProjectGraphWiring.js'; // V7.1 P1-08 SW-531 graph read
 import { registerV7PluginHealthRoute } from './v7PluginHealthWiring.js'; // V7.1 P1-06 SW-521 plugin health
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
@@ -239,7 +240,6 @@ import {
 // The UI state derivation is pure data (no DOM/Node imports) and is shared so
 // /adapters/status `state` agrees exactly with what the Discover module renders.
 import { derivePluginState } from './pluginDiscover.js';
-
 // Ollama resolution: user-space install preferred (same as Makefile), else PATH.
 const OLLAMA_DEFAULT = join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama/ollama');
 const OLLAMA_BIN = process.env.SHALL_OLLAMA_BIN ?? (existsSync(OLLAMA_DEFAULT) ? OLLAMA_DEFAULT : 'ollama');
@@ -284,7 +284,6 @@ export const KEYCHAIN_CHANNEL_PROFILES = Object.freeze({
 });
 const KEYCHAIN_CHANNEL_PROFILE_IDS = new Set(['shall-control-center', 'shall-control-center-dev']);
 const KEYCHAIN_CHANNEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-
 function normaliseKeychainChannel(value) {
   if (typeof value !== 'string') return null;
   const raw = value.trim();
@@ -3555,6 +3554,7 @@ export function createApp({
     }
     const v7HealthGate = authorizeProjectHealthGate(c, ctx, authzRequire);
     if (v7HealthGate !== undefined) return v7HealthGate;
+    const v7GraphGate = authorizeProjectGraphGate(c, ctx, authzRequire); if (v7GraphGate !== undefined) return v7GraphGate;
     // Everything not explicitly wired above keeps legacy behaviour ONLY for the
     // DB instance owner account. Other signed-in accounts fail closed instead
     // of silently executing handlers that still reference bootstrap.owner.
@@ -8434,7 +8434,7 @@ export function createApp({
   // V7.1 P1-08 owner-only read-only Context Quality (central gate + handler both recheck owner).
   registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner });
   registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
-
+  registerV7ProjectGraphRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   // ---- V7.1 P0-11 egress runtime owner routes ------------------------------
   // Strictly instance-owner-only. The central auth gate already returns 401
   // for a signed-out caller and 403 authz/route-not-wired for a signed-in
