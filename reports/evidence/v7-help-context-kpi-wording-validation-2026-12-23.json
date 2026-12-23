@@ -1,0 +1,508 @@
+{
+  "schema": "shall.v7.helpContextKpiWordingValidation.evidence.v1",
+  "id": "v7-help-context-kpi-wording-validation-2026-12-23",
+  "kind": "v7-help-context-kpi-wording-validation",
+  "title": "V7.1 H01–H08 independent validation — SW-525-F1 Context Quality Help KPI wording refresh (help source v1.4.1)",
+  "task": "SW-545 / H01-H08 / SW-525-F1 / R05",
+  "validatedTask": "SW-538 / H01-H08 / SW-525-F1",
+  "validatedFixCommit": "8c7a0a47551bf31a948f2555a3784d2bae2ba319",
+  "validatedFixMergeCommit": "53973518a6e00ba258e73dbbb1dedce019a06426",
+  "worker": "w545-help-wording-audit",
+  "branch": "swarm/v7-help-context-kpi-wording-validation",
+  "worktree": ".worktrees/worker-545-help-wording-audit",
+  "baseCommit": "53973518a6e00ba258e73dbbb1dedce019a06426",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-545/H01-H08/SW-525-F1/R05"
+  },
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T09:53:38Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS, NO BLOCKING FINDINGS AGAINST THE FIX",
+  "ok": true,
+  "releaseGoClaimed": false,
+  "selfReviewed": false,
+  "releaseReady": false,
+  "verdict": "PASS — w538 SW-525-F1 is independently confirmed fixed at base 53973518. Help source v1.4.1 (455747 bytes, sha256 fbe11368…, semantic 607cd49e…) differs from v1.4.0 only in version, reviewNote, the EN+AR context-quality#current-requirements text and the two Context Quality examples. Both locales and both examples match the shipped v3-client KPI label 'Current requirements observed' / value 'not observed', report the reported count only in the sub-line, omit the old 'stays at zero' / 'current prompt requirements observed' wording, and keep the currentRequirements-not-observed caveat. Counts 26/18/127+127/52, search rows, review state (reviewed:false, 18 critical / 0 independent, benchmark unreviewed, coverage RED), H08 935/898/37/96.04% RED/102 triggers and v3-client 6430b63c… are unchanged. No new finding.",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-help-context-kpi-wording-validation.test.js",
+      "docs/implementation/workstreams/v7-help-context-kpi-wording-validation.md",
+      "reports/evidence/v7-help-context-kpi-wording-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": [],
+    "productSourceFilesModified": [],
+    "helpSourceEdited": false,
+    "sourceEditsByValidation": 0,
+    "note": "NEW files only. No help source, product source, existing test, pin, evidence JSON, hook/trigger/inventory file, package or lockfile was edited. The validation test writes only inside a mkdtempSync(os.tmpdir()) directory and removes it in a finally block. No merge, rebase, push or background process is part of this validation."
+  },
+  "inputsRead": [
+    "docs/implementation/workstreams/v7-help-context-kpi-wording.md",
+    "apps/local-runtime/test/v10-help-new-ui-content-validation.test.js",
+    "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
+    "apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js",
+    "apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+    "apps/local-runtime/test/v10-h07-packaged-help-search.test.js",
+    "docs/help/shall-help.v1.json",
+    "apps/local-runtime/src/v3-client.js",
+    "packages/shall-product/src/helpCenter.js",
+    "packages/shall-product/src/helpQuality.js",
+    "packages/shall-product/src/helpBundle.js",
+    "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json",
+    "reports/evidence/v7-help-new-ui-dedicated-content-validation-2026-12-23.json (at 8c7a0a47^ for the 11 w525 search rows)",
+    "scripts/build-help-bundle.mjs",
+    "scripts/check-help-coverage.mjs",
+    "git show 8c7a0a47^:docs/help/shall-help.v1.json",
+    "git show 8c7a0a47^:apps/local-runtime/src/v3-client.js",
+    "git show 8c7a0a47^:reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "git diff --name-only 8c7a0a47^ 8c7a0a47"
+  ],
+  "method": {
+    "newTest": "apps/local-runtime/test/v10-help-context-kpi-wording-validation.test.js — 9 node:test tests reading the real source, the real helpCenter/helpQuality/helpBundle helpers, the real coverage CLI and git objects; no source edits.",
+    "identity": "sha256 + byte length of the current and git-parent help source, plus semantic helpSourceHash. Re-hash v3-client and the H08 inventory from both the working tree and 8c7a0a47^.",
+    "diffScope": "Recursive leaf-path diff of the parsed v1.4.0 and v1.4.1 JSON objects; expect exactly six changed leaf paths (version, reviewNote, EN+AR current-requirements text, both Context Quality example texts).",
+    "wordingVerdict": "A pure predicate set for the required post-fix state (label/value, reported count only in the sub-line, old phrases absent, honest caveat present) evaluated against both v1.4.0 and v1.4.1; expected false on v1.4.0 and true on v1.4.1.",
+    "shippedKpi": "Parse the single data-v7cq-kpi='requirements' markup in v3-client.js into label / strong value / sub-line; assert exact label and value, reported count only in the sub-line, no numeric 0 in label or value, no old label.",
+    "reviewGate": "Call the real auditHelpQuality, benchmarkHelp (262 queries, measureLatency:false), checkHelpCoverage and the real check-help-coverage.mjs CLI (strict exit 1, --structural-only exit 0).",
+    "h08": "Recompute total / hooked / missing / coverage percent / ? trigger count from the committed 935 raw inventory rows; compare embedded counts and w538 record; confirm sha256 of inventory and v3-client equal the fix parent.",
+    "search": "searchHelp over the 11 w525 queries on both source versions; require equal total / top article / top section / top score / deep link / locale and fallback.used:false. Expected rows read from the w525 validation evidence at 8c7a0a47^.",
+    "tempBundle": "spawnSync build-help-bundle.mjs --output <fresh os.tmpdir() dir> --now 2026-12-23T00:00:00Z, assert reproduced digests/counts/review state, then --verify the same dir and rmSync it in finally. No generated artifact committed.",
+    "priorTests": "Help-focused suite before and after adding the new validation file; shall-product package tests; strict and structural-only coverage gates; secret scan; git diff --check."
+  },
+  "claims": [
+    {
+      "id": "SW545-C1",
+      "claim": "Help source v1.4.1 is 455747 bytes / sha256 fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad / semantic 607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf; the pre-fix v1.4.0 source from 8c7a0a47^ is 454661 bytes / b86a0bc1… / semantic e57a2424….",
+      "result": "pass",
+      "detail": "Direct byte length, sha256, version and helpSourceHash on the working-tree source; the same on the git blob at 8c7a0a47^; fix parent resolves to 5ff0e8eef2f505a790afccfcfed7eb75502b310d."
+    },
+    {
+      "id": "SW545-C2",
+      "claim": "v1.4.0→v1.4.1 changes exactly version, reviewNote, the EN+AR context-quality#current-requirements text and the two Context Quality examples; counts stay 26 articles / 18 criticalSafety / 127+127 sections / 52 examples / 52 search documents.",
+      "result": "pass",
+      "detail": "Recursive leaf diff returned exactly the six derived paths. Counts recomputed on both sources are equal: articles 26, criticalSafety 18, sectionsEn 127, sectionsAr 127, examples 52, searchDocuments 52, localizedArticles 52, errorCodes 60, flags 20, screens 27, actions 80, interactiveEntries 45. Section ids/headings and example ids unchanged."
+    },
+    {
+      "id": "SW545-C3",
+      "claim": "The shipped v3-client KPI renders label 'Current requirements observed', value 'not observed', and reports the count only in the sub-line; old label absent; client sha256 6430b63c… is unchanged from 8c7a0a47^.",
+      "result": "pass",
+      "detail": "One data-v7cq-kpi='requirements' markup at v3-client.js:14772; label exact, <strong>not observed</strong>, sub-line starts 'Route does not observe currentRequirements (reported …)' and also carries ignored and provenance.requirements.total. No numeric 0 in label/value. Client sha256 6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536, 2522725 bytes, equal at 8c7a0a47^ and working tree; the fix commit diff does not touch the client."
+    },
+    {
+      "id": "SW545-C4",
+      "claim": "EN + AR context-quality#current-requirements text and both synthetic examples align with the shipped KPI: label 'Current requirements observed', value 'not observed', reported 0 only in the sub-line; old phrases 'stays at zero' / 'current prompt requirements observed' absent; honest caveat persisted.",
+      "result": "pass",
+      "detail": "All 10 independent wording predicate results true on v1.4.1. EN section: 'value is not observed', 'Any reported count (for example reported 0) appears only in the sub-line under that value', 'currentRequirements is not observed', 'requirement-override contradictions are therefore not assessed'. AR section: label, 'not observed', 'reported 0', 'السطر الفرعي', currentRequirements / مش متشاف. Both examples carry the same label/value/sub-line facts. EN+AR article text + examples have none of 'current prompt requirements observed', 'stays at zero', 'بيفضل صفر', 'shows 0 current prompt requirements observed', 'بيورّي 0'."
+    },
+    {
+      "id": "SW545-C5",
+      "claim": "Pre-fix sensitivity: the identical wording checks fail on v1.4.0 and find the old wording in EN+AR sections and both examples.",
+      "result": "pass",
+      "detail": "On 8c7a0a47^: EN section has 'current prompt requirements observed' + 'stays at zero'; AR section has 'current prompt requirements observed' + 'بيفضل صفر'; EN example 'shows 0 current prompt requirements observed'; AR example 'بيورّي 0 current prompt requirements observed'. All 8 KPI-alignment/staleness predicates are false pre-fix and true post-fix; the 2 honest-caveat predicates are true on both versions (persisted, not a fix)."
+    },
+    {
+      "id": "SW545-C6",
+      "claim": "Review state is unchanged: reviewed:false, all verifiedAt/verifiedBaseline null, 18 critical / 0 independent, benchmark unreviewed (262), coverage gate RED with 18 missing-critical-verification.",
+      "result": "pass",
+      "detail": "reviewed false, sourceStatus baseline-authored-unreviewed, reviewQueue pending-independent-review/reviewed false. All 26 articles verifiedAt null + verifiedBaseline null. auditHelpQuality ok:false, findings 37, criticalFindings 36, byCode {missing-critical-verification:18, critical-review-missing:18, benchmark-unreviewed:1}, criticalWithIndependentReview 0. Source benchmark reviewed:false with 262 queries; benchmarkHelp run reviewed:false, reviewer/reviewedAt null. checkHelpCoverage ok:false, sourceVersion 1.4.1, 18 failures all missing-critical-verification across the 18 critical ids. CLI: strict exit 1 'release gate RED'; --structural-only exit 0 'STRUCTURAL PASS — NOT RELEASE-READY'."
+    },
+    {
+      "id": "SW545-C7",
+      "claim": "H08 is unchanged: 935 controls / 898 hooked / 37 missing / 96.04% RED / 102 ? triggers; inventory and client byte-identical to the pre-fix parent.",
+      "result": "pass",
+      "detail": "Recomputed from 935 raw inventory rows: 898 with non-empty helpId (all helpHookKind data-help-id), 37 null (helpHookKind null), 96.04% coverage RED, ok:false; 74 surfaces; 102 questionMarkHelpTriggers length, questionMarkTriggerCount and checks.questionMarkHelpTriggerCount; dataHelpId 898, ariaDescribedByToHelp 0. Inventory sha256 47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78 and client sha256 6430b63c… both equal at 8c7a0a47^; fix commit diff excludes both. w538 H08 evidence pins and unchangedCounts agree."
+    },
+    {
+      "id": "SW545-C8",
+      "claim": "Search is unchanged: all 11 w525 rows keep totals, top article/section, top score, deep link and no locale fallback; 52 search documents.",
+      "result": "pass",
+      "detail": "All 11 rows reproduce exactly on both v1.4.0 and v1.4.1, fallback.used:false, result locale equal, 52 docs. Spot rows: 'context quality' EN total 10 top context-quality#what 370.9411; 'context quality' AR total 3 top what 370.9411; 'provenance' total 3 top release-provenance#what 233.7143. Expected rows read from the w525 validation evidence at 8c7a0a47^."
+    },
+    {
+      "id": "SW545-C9",
+      "claim": "Optional temp bundle rebuild/verify reproduces the v1.4.1 artifact digests, verifies clean and stays unreviewed / releaseReady:false.",
+      "result": "pass",
+      "detail": "Build exit 0, ok:true. bundle 1723106 bytes / sha256 22dffae8… / exportDigest 8f42cc11…; package 5386 / 541876a3…; static manifest 3257119d…; EN page 356095 / a880778e…; AR page 441696 / 21947021…; help source copy 455747 / fbe11368…. validation ok:true, failures 0, warnings 20 (source-unreviewed 1, critical-unreviewed 18, benchmark-unreviewed 1), criticalUnreviewed 18, coverageOk:false, reviewReady:false, releaseReady:false. review.reviewed:false, status:'unreviewed', selfCertified:false, criticalVerified 0/18, benchmarkReviewed:false, coverageStatus:'red', releaseReady:false. Verify exit 0, ok:true, problems:[]."
+    }
+  ],
+  "sourceIdentity": {
+    "path": "docs/help/shall-help.v1.json",
+    "version": "1.4.1",
+    "schema": "shall.help.source.v1",
+    "bytes": 455747,
+    "sha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad",
+    "semanticSourceHash": "607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf",
+    "preFix": {
+      "commit": "8c7a0a47551bf31a948f2555a3784d2bae2ba319",
+      "parent": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+      "version": "1.4.0",
+      "bytes": 454661,
+      "sha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
+      "semanticSourceHash": "e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370"
+    }
+  },
+  "diffScope": {
+    "changedLeafPaths": [
+      "/version",
+      "/reviewNote",
+      "/articles/24/locales/en/body/3/text",
+      "/articles/24/locales/ar/body/3/text",
+      "/articles/24/examples/0/text",
+      "/articles/24/examples/1/text"
+    ],
+    "changedLeafPathCount": 6,
+    "onlyWordingFieldsChanged": true,
+    "articleOrderIdentical": true,
+    "fixCommitChangedFiles": [
+      "apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+      "apps/local-runtime/test/v10-h07-packaged-help-search.test.js",
+      "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
+      "apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js",
+      "apps/local-runtime/test/v10-help-new-ui-content-validation.test.js",
+      "docs/help/shall-help.v1.json",
+      "docs/implementation/workstreams/v7-help-context-kpi-wording.md",
+      "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json",
+      "reports/evidence/v7-help-new-ui-dedicated-content-2026-12-23.json",
+      "reports/evidence/v7-help-new-ui-dedicated-content-validation-2026-12-23.json"
+    ],
+    "productSourceTouchedByFixCommit": false,
+    "h08InventoryTouchedByFixCommit": false
+  },
+  "counts": {
+    "v140": {
+      "articles": 26,
+      "criticalSafety": 18,
+      "sectionsEn": 127,
+      "sectionsAr": 127,
+      "examples": 52,
+      "searchDocuments": 52,
+      "localizedArticles": 52,
+      "errorCodes": 60,
+      "flags": 20,
+      "screens": 27,
+      "actions": 80,
+      "interactiveEntries": 45
+    },
+    "v141": {
+      "articles": 26,
+      "criticalSafety": 18,
+      "sectionsEn": 127,
+      "sectionsAr": 127,
+      "examples": 52,
+      "searchDocuments": 52,
+      "localizedArticles": 52,
+      "errorCodes": 60,
+      "flags": 20,
+      "screens": 27,
+      "actions": 80,
+      "interactiveEntries": 45
+    },
+    "countsUnchanged": true
+  },
+  "shippedKpi": {
+    "path": "apps/local-runtime/src/v3-client.js",
+    "line": 14772,
+    "bytes": 2522725,
+    "sha256": "6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536",
+    "shaMatchesFixParent": true,
+    "markupCount": 1,
+    "label": "Current requirements observed",
+    "value": "not observed",
+    "sublinePrefix": "Route does not observe currentRequirements (reported …)",
+    "sublineAlsoIncludes": ["ignored …", "provenance.requirements.total …"],
+    "reportedCountOnlyInSubline": true,
+    "numericZeroInLabelOrValue": false,
+    "oldLabelAbsent": true,
+    "staysAtZeroAbsent": true
+  },
+  "wording": {
+    "section": "context-quality#current-requirements",
+    "locales": ["en", "ar"],
+    "label": "Current requirements observed",
+    "value": "not observed",
+    "examples": ["ex-context-quality-en", "ex-context-quality-ar"],
+    "verdict": {
+      "enSectionLabelAndValue": true,
+      "arSectionLabelAndValue": true,
+      "enReportedCountOnlySubline": true,
+      "arReportedCountOnlySubline": true,
+      "enExampleAligned": true,
+      "arExampleAligned": true,
+      "enOldWordingAbsent": true,
+      "arOldWordingAbsent": true,
+      "enHonestCaveat": true,
+      "arHonestCaveat": true
+    },
+    "enSectionExcerpt": "The KPI is labelled Current requirements observed and its value is not observed because none are observed — not because there are none. Any reported count (for example reported 0) appears only in the sub-line under that value",
+    "arSectionExcerpt": "سطر KPI عنوانه Current requirements observed وقيمته not observed لأنها مش متشافّة — مش لأنها مش موجودة. أي عدد متبلّغ عنه (مثلاً reported 0) بيظهر بس في السطر الفرعي تحت القيمة دي",
+    "oldPhrasesAbsent": [
+      "current prompt requirements observed",
+      "stays at zero",
+      "بيفضل صفر",
+      "shows 0 current prompt requirements observed",
+      "بيورّي 0"
+    ],
+    "honestCaveatPreserved": true
+  },
+  "preFixSensitivity": {
+    "source": "git show 8c7a0a47^:docs/help/shall-help.v1.json",
+    "version": "1.4.0",
+    "oldWordingFound": {
+      "enSectionCurrentPromptRequirementsObserved": true,
+      "enSectionStaysAtZero": true,
+      "arSectionCurrentPromptRequirementsObserved": true,
+      "arSectionBifdalSifr": true,
+      "enExampleShowsZeroCurrentPromptRequirementsObserved": true,
+      "arExampleYuwriZeroCurrentPromptRequirementsObserved": true
+    },
+    "oldVerdict": {
+      "enSectionLabelAndValue": false,
+      "arSectionLabelAndValue": false,
+      "enReportedCountOnlySubline": false,
+      "arReportedCountOnlySubline": false,
+      "enExampleAligned": false,
+      "arExampleAligned": false,
+      "enOldWordingAbsent": false,
+      "arOldWordingAbsent": false,
+      "enHonestCaveat": true,
+      "arHonestCaveat": true
+    },
+    "newVerdictAllTrue": true,
+    "caveatPersistedAcrossBothVersions": true
+  },
+  "reviewState": {
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "articles": 26,
+    "criticalSafetyArticles": 18,
+    "articlesWithVerifiedAt": 0,
+    "articlesWithVerifiedBaseline": 0,
+    "criticalWithIndependentReview": 0,
+    "reviewQueueStatus": "pending-independent-review",
+    "reviewQueueReviewed": false,
+    "qualityOk": false,
+    "qualityFindings": 37,
+    "qualityCriticalFindings": 36,
+    "qualityByCode": {
+      "missing-critical-verification": 18,
+      "critical-review-missing": 18,
+      "benchmark-unreviewed": 1
+    },
+    "benchmarkReviewed": false,
+    "benchmarkTotal": 262,
+    "benchmarkReviewer": null,
+    "benchmarkReviewedAt": null,
+    "coverageOk": false,
+    "coverageFailures": 18,
+    "coverageFailureCode": "missing-critical-verification",
+    "coverageFailureArticles": 18,
+    "releaseReady": false,
+    "selfReviewedByThisValidation": false,
+    "verifiedAtSetByThisValidation": 0
+  },
+  "coverageGate": {
+    "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z",
+    "sourceLine": "source: docs/help/shall-help.v1.json v1.4.1 sha256=fbe11368d12ed703… asOf=2026-12-23T00:00:00Z",
+    "coverageLine": "coverage: FAIL — failures=18 screens=27/27 actions=80/80 locales=en,ar codes=missing-critical-verification×18",
+    "qualityLine": "quality: FAIL — findings=37 criticalFindings=36 … articles=26 critical=18 independentReview=0/18 localized=26 missingTranslations=0",
+    "benchmarkLine": "benchmark: FAIL — 262 queries top1=100.0% top3=100.0% critical-top1=30/30 reviewed=false",
+    "resultLine": "RESULT: FAIL (exit 1) — release gate RED",
+    "exitCode": 1,
+    "structuralOnly": {
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z --structural-only",
+      "exitCode": 0,
+      "resultLine": "RESULT: STRUCTURAL PASS (exit 0) — NOT RELEASE-READY: the release gate remains RED"
+    }
+  },
+  "h08Inventory": {
+    "evidencePath": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+    "sha256": "47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78",
+    "shaMatchesFixParent": true,
+    "recomputedFromRawRows": true,
+    "liveRerun": false,
+    "rawRows": 935,
+    "totalControls": 935,
+    "withHelpHook": 898,
+    "missingHelpHooks": 37,
+    "helpHookCoveragePercent": 96.04,
+    "status": "RED",
+    "ok": false,
+    "helpHookKinds": {
+      "dataHelpId": 898,
+      "ariaDescribedByToHelp": 0
+    },
+    "surfaces": 74,
+    "questionMarkHelpTriggerCount": 102,
+    "questionMarkHelpTriggersLength": 102,
+    "checksQuestionMarkHelpTriggerCount": 102,
+    "checksVisibleControlCount": 935
+  },
+  "search": {
+    "expectedRowsSource": "reports/evidence/v7-help-new-ui-dedicated-content-validation-2026-12-23.json at 8c7a0a47^",
+    "queriesCompared": 11,
+    "reproduceOnV140": true,
+    "reproduceOnV141": true,
+    "searchDocuments": 52,
+    "fallbackUsed": false,
+    "spotRows": {
+      "en|context quality": { "total": 10, "topArticleId": "context-quality", "topSection": "what", "topScore": 370.9411 },
+      "ar|context quality": { "total": 3, "topArticleId": "context-quality", "topSection": "what", "topScore": 370.9411 },
+      "en|provenance": { "total": 3, "topArticleId": "release-provenance", "topSection": "what", "topScore": 233.7143 }
+    }
+  },
+  "tempBundle": {
+    "builtInTmpdir": true,
+    "tempDirRemoved": true,
+    "committed": false,
+    "buildExitCode": 0,
+    "verifyExitCode": 0,
+    "verifyOk": true,
+    "verifyProblems": [],
+    "bundle": {
+      "bytes": 1723106,
+      "sha256": "22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188",
+      "exportDigest": "8f42cc113829526d8d313f04512715da65bbcc766745e2f8c7abd08a9b79401f"
+    },
+    "packageMetadata": {
+      "bytes": 5386,
+      "sha256": "541876a32105fb9f6a9794c0cb5bb3081e10b6e9abd32e4df28460f714e139b5"
+    },
+    "staticManifestSha256": "3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d",
+    "staticPages": {
+      "en": { "bytes": 356095, "sha256": "a880778e61179bcf841efd84ac3804ada559ffa8eee202a2221f22b10189ad95" },
+      "ar": { "bytes": 441696, "sha256": "2194702128dbc92f12e81ca8aa40598ce48f09636d535ad141e36c6c5ee0b040" }
+    },
+    "counts": {
+      "articlesPerLocale": { "ar": 26, "en": 26 },
+      "sectionsPerLocale": { "ar": 127, "en": 127 },
+      "articleCount": 26,
+      "localizedArticles": 52,
+      "errorCodes": 60,
+      "flags": 20,
+      "searchDocuments": 52,
+      "screens": 27,
+      "actions": 80,
+      "staticPages": 2,
+      "staticFiles": 3
+    },
+    "validation": {
+      "ok": true,
+      "failures": 0,
+      "warnings": 20,
+      "warningsByCode": {
+        "source-unreviewed": 1,
+        "critical-unreviewed": 18,
+        "benchmark-unreviewed": 1
+      },
+      "criticalUnreviewed": 18,
+      "coverageOk": false,
+      "reviewReady": false,
+      "releaseReady": false
+    },
+    "review": {
+      "reviewed": false,
+      "status": "unreviewed",
+      "selfCertified": false,
+      "criticalTotal": 18,
+      "criticalVerified": 0,
+      "criticalUnreviewed": 18,
+      "coverageOk": false,
+      "coverageStatus": "red",
+      "benchmarkReviewed": false,
+      "releaseReady": false
+    }
+  },
+  "tests": {
+    "newValidation": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-help-context-kpi-wording-validation.test.js",
+      "exitCode": 0,
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 24962.893208
+    },
+    "helpSuiteAfter": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/*help*.test.js",
+      "files": 21,
+      "exitCode": 0,
+      "tests": 122,
+      "pass": 111,
+      "fail": 0,
+      "skipped": 11,
+      "skipReason": "opt-in live/browser/packaged gates",
+      "durationMs": 38887.576208
+    },
+    "helpSuiteBefore": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/*help*.test.js",
+      "files": 20,
+      "exitCode": 0,
+      "tests": 113,
+      "pass": 102,
+      "fail": 0,
+      "skipped": 11,
+      "durationMs": 37660.663083
+    },
+    "shallProduct": {
+      "command": "node --test --test-reporter=spec packages/shall-product/test/*.test.js",
+      "exitCode": 0,
+      "tests": 1464,
+      "pass": 1464,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 53528.249292
+    },
+    "coverageGate": {
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z",
+      "exitCode": 1,
+      "expected": "RED release gate (18 missing-critical-verification)"
+    },
+    "structuralOnly": {
+      "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z --structural-only",
+      "exitCode": 0,
+      "expected": "STRUCTURAL PASS / NOT RELEASE-READY"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "scannedTextFiles": 2056,
+      "findings": 0,
+      "note": "current tree only (git ls-files --cached --others --exclude-standard), run after the three new files were staged"
+    },
+    "gitDiffCheck": "clean"
+  },
+  "findings": [
+    {
+      "id": "SW-525-F1",
+      "severity": "Low",
+      "status": "INDEPENDENTLY_VERIFIED_FIXED",
+      "fixedBy": "w538-help-wording",
+      "fixCommit": "8c7a0a47551bf31a948f2555a3784d2bae2ba319",
+      "fixMergeCommit": "53973518a6e00ba258e73dbbb1dedce019a06426",
+      "resolutionRef": "docs/implementation/workstreams/v7-help-context-kpi-wording-validation.md",
+      "detail": "EN+AR context-quality#current-requirements body and both synthetic examples now match the shipped KPI label/value and reported-in-subline wording; old phrases absent; honest caveat preserved."
+    }
+  ],
+  "newFindings": [],
+  "unchangedFindings": [
+    "Help remains reviewed:false / baseline-authored-unreviewed; 18 criticalSafety articles pending independent review; 0/18 independent; benchmark unreviewed (262); coverage RED; releaseReady:false.",
+    "H08 remains 935 controls / 898 hooked / 37 missing / 96.04% RED / 102 ? triggers."
+  ],
+  "limits": [
+    "Validation only at static/unit level: no live browser, WKWebView, screen-reader, mobile, dark-theme or bidi run was performed. Help content remains unreviewed; no independent content review is claimed.",
+    "H08 counts were recomputed from the committed 935-row H08 inventory evidence and proved byte-identical to the pre-fix parent; no fresh live Chromium H08 harness run was executed in this slice.",
+    "The temp help bundle/static rebuild happened under os.tmpdir() and was removed in a finally block; no generated artifact is committed.",
+    "Pre-fix sensitivity uses git objects at 8c7a0a47^ (v1.4.0); the fix parent must exist in local git history.",
+    "The secret scan is the repository's current-tree scanner (not a history scan and not a substitute for GitHub secret scanning).",
+    "Only the help-focused suite, the new validation file, shall-product package tests, the coverage CLI and the secret scan were run; the full repository suite was not run by this slice.",
+    "Historical pins/docs and existing evidence were not rewritten; only the three new files were added."
+  ],
+  "nextActions": [
+    "Integrate the three new files only; keep the commit additive.",
+    "Keep Help RED / unreviewed — the wording fix does not change 18 critical / 0 independent / benchmark unreviewed / coverage RED / releaseReady:false.",
+    "After merge to main, run the normal R01 real-source-manifest refresh outside this validation's scope."
+  ]
+}
