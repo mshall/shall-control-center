@@ -1,0 +1,318 @@
+{
+  "kind": "v7-p108-project-health-ui-status-validation",
+  "task": "SW-509/P1-08/H05/R05",
+  "status": "INDEPENDENT_VALIDATION — PASS for W491-O1 (fixed verified); 2 residual Low defense-in-depth findings (W509-O1, W509-O2) opened as observations; no source edits",
+  "verdict": "W491-O1 independently verified FIXED at base 112b62b9 (fix 14cd727a): the forged healthy/healthy:true/severity:none flip with blocker reasons and the original stale digest is refused (ui/unexpected-shape, 200) and leaves ui.ph null; status/severity derivation, 8-dimension own-reason agreement and summary-vs-dimension/freshness counters hold; coherent real-evaluator healthy/unknown/degraded reports are still accepted; 83/83 dishonest variants refused vs 70/83 leaked by the unfixed 01662fbb parent; 13/13 new VM tests pass; real Chromium live gate passes 2/2. Residual Low observations: W509-O1 summary classification counts/buckets not tied to reasons; W509-O2 freshness counts not tied to evidence arrays; the documented browser digest non-recompute residual remains. Full local-runtime suite exit 1 with 2 pre-existing failures unrelated to SW-504/SW-509.",
+  "branch": "swarm/v7-p108-project-health-ui-status-validation",
+  "worktree": ".worktrees/worker-509-health-status-audit",
+  "worker": "w509-health-status-audit",
+  "timeline": "tree-5b69afa374319480",
+  "baseCommit": "112b62b931a20c303958bdc567c01dac8eef2189",
+  "fixCommit": "14cd727a",
+  "preFixCommit": "01662fbbe4281c3ff16058169af1d377c9accb04",
+  "asOf": "2026-12-23T07:24:09.118Z",
+  "ok": true,
+  "sourceEdits": false,
+  "filesNew": [
+    "apps/local-runtime/test/v10-p108-project-health-ui-status-validation.test.js",
+    "docs/implementation/workstreams/v7-p108-project-health-ui-status-validation.md",
+    "reports/evidence/v7-p108-project-health-ui-status-validation-2026-12-23.json"
+  ],
+  "underTest": {
+    "v3ClientSha256": "6ca115a9e846420a050811e020f08a72b37bcdd7b3695c0f1e5bf46564cf75cf",
+    "thisValidationTestSha256": "b992ddb1c77ac4553760edc82844a1c433da2b78e9aea8cce9a87309a1de3ca3",
+    "thisValidationDocSha256": "b8c92c80d5aa8fba0ca96c3e688fdb4339e52b565fbdad6997922a2819d14925",
+    "w504StatusFixTestSha256": "5cff6597456c3e2801d994b0f91061e51faa9511aad48bc4e04829cb97285dbe",
+    "w504StatusFixDocSha256": "cbaafb7e50decb388aef5de24414709da4b7bfaf88047367ace54886121704aa",
+    "node": "v24.15.0",
+    "platform": "darwin/arm64"
+  },
+  "method": "Node VM loads the REAL Project Health block from apps/local-runtime/src/v3-client.js (and the unfixed 01662fbb block via git show) with only v7IsRecord/v7ShapeError plus the shipped esc line and tiny render stubs; fixture is the real-shape w478 PH_FIXTURE; coherent accepted reports come from the real evaluateProjectHealth evaluator on this test's own synthetic inputs; dishonest matrices are derived from the evaluator precedence/severity-rank contract. No source was edited.",
+  "checks": {
+    "positiveControl": {
+      "fixture": "w478 PH_FIXTURE (unchanged, real shape)",
+      "status": "unhealthy",
+      "severity": "high",
+      "healthy": false,
+      "reasons": 8,
+      "blockerCount": 1,
+      "unknownCount": 4,
+      "warningCount": 3,
+      "unknownDimensionKeys": [
+        "ci",
+        "dependencies",
+        "coverage",
+        "security"
+      ],
+      "notPersistedForUnknownKeys": true,
+      "accepted": true,
+      "wrongProjectIdRefused": true
+    },
+    "w491O1": {
+      "forged": "status=healthy, healthy=true, severity=none on the real 8-reason unhealthy/high payload; blocker reasons and the ORIGINAL digest unchanged; project.name=W491_COHERENT_HEALTHY_FLIP_PROBE",
+      "blockerReasonsStillPresent": 1,
+      "digestStillOriginal": true,
+      "accepted": false,
+      "refusal": {
+        "kind": "invalid",
+        "code": "ui/unexpected-shape",
+        "status": 200
+      },
+      "realLoaderFlow": {
+        "vmLevel": true,
+        "accepted": false,
+        "uiPhAfterRefusal": null,
+        "uiErrorKind": "invalid",
+        "uiErrorCode": "ui/unexpected-shape",
+        "uiErrorStatus": 200,
+        "uiPhLoadingAfter": false,
+        "uiPhLoadedAtAfter": null,
+        "previousGoodSnapshotClearedOnLaterRefusal": true,
+        "validPayloadAcceptedAfterwards": true
+      },
+      "liveChromiumGate": {
+        "command": "SHALL_V10_P108_PROJECT_HEALTH_UI_VALIDATION=1 SHALL_V10_P108_PROJECT_HEALTH_UI_VALIDATION_EVIDENCE=/tmp/w509-w491-live-evidence.json SHALL_V10_P108_PROJECT_HEALTH_UI_VALIDATION_SCREENSHOT_DIR=/tmp/w509-w491-shots node --test --test-reporter=spec apps/local-runtime/test/v10-p108-project-health-ui-validation.test.js",
+        "note": "existing opt-in gate re-run at this base; raw evidence and screenshots written to /tmp only, not committed",
+        "ok": true,
+        "browser": "161.0.8219.4",
+        "startedAt": "2026-12-23T07:17:18.558Z",
+        "finishedAt": "2026-12-23T07:17:45.278Z",
+        "tests": 2,
+        "pass": 2,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 26897.5,
+        "rejectedProbeCount": 15,
+        "coherentHealthyFlip": {
+          "view": false,
+          "error": true,
+          "errorKind": "invalid",
+          "statusAttr": "",
+          "markerPainted": false,
+          "staleDigestDisplayed": false,
+          "blockerReasonsShown": 0,
+          "activeId": "v3-v7-project-health-refresh",
+          "accepted": false,
+          "rejected": true,
+          "forgedPayloadIsOriginalRealPayloadWithStatusFlip": true,
+          "originalDigestStillDisplayed": false,
+          "fixedBy": "SW-504"
+        },
+        "findings": [
+          {
+            "id": "W491-O1",
+            "severity": "Low",
+            "status": "FIXED"
+          },
+          {
+            "id": "W491-O2",
+            "severity": "Info",
+            "status": "OPEN_OBSERVATION"
+          }
+        ]
+      }
+    },
+    "derivation": {
+      "precedence": "blocker -> unhealthy; else unknown -> unknown; else warning -> degraded; else healthy (order independent)",
+      "severityRank": {
+        "none": 0,
+        "low": 1,
+        "medium": 2,
+        "unknown": 2,
+        "high": 3,
+        "critical": 4
+      },
+      "rankTableEqualsEvaluatorExportedRankTable": true,
+      "unhealthySeverityUsesBlockersOnly": true,
+      "degradedSeverityUsesWarningsOnly": true,
+      "equalRankTieKeepsFirstReasonLikeEvaluatorMaxSeverity": true
+    },
+    "matrices": {
+      "overallStatusSeverityHealthyCases": 9,
+      "dimensionOwnReasonCases": 51,
+      "dimensionBreakdown": "8 dimensions x (status relabeled + severity tampered + blockerCount + unknownCount + warningCount + reasonCodes) = 48, plus category outside eight, blocker moved to another dimension, not-persisted ci relabeled degraded = 51",
+      "summaryVsDimensionFreshnessCases": 23,
+      "totalDishonestCases": 83,
+      "fixedRejected": 83,
+      "fixedLeaks": 0,
+      "preFixRejected": 13,
+      "preFixLeaks": 70,
+      "preFixSource": "01662fbb:apps/local-runtime/src/v3-client.js via git show (112b62b9^)",
+      "preFixAcceptsW491O1HealthyFlip": true,
+      "fixedRefusesW491O1HealthyFlip": true
+    },
+    "coherentEvaluatorAccepted": {
+      "healthy": {
+        "status": "healthy",
+        "severity": "none",
+        "healthy": true,
+        "reasons": 0,
+        "allDimensionsHealthyNone": true,
+        "accepted": true
+      },
+      "unknown": {
+        "status": "unknown",
+        "severity": "unknown",
+        "healthy": false,
+        "exampleReason": "coverage_missing",
+        "accepted": true
+      },
+      "degraded": {
+        "status": "degraded",
+        "severity": "medium",
+        "healthy": false,
+        "exampleReason": "coverage_below_target",
+        "accepted": true
+      },
+      "reverseReasonlessUnhealthyFlipRefused": true
+    },
+    "xssSmoke": {
+      "hostileFields": [
+        "project.name",
+        "project.repository",
+        "project.defaultBranch",
+        "owner.name",
+        "owner.role",
+        "reason.message",
+        "reason.evidenceIds",
+        "reason.owner",
+        "nextAction.action",
+        "nextAction.evidenceIds",
+        "nextAction.owner",
+        "limitations[0]",
+        "provenance.notes",
+        "provenance.sections.ci.sources"
+      ],
+      "hostileStringsAcceptedByChecker": true,
+      "rawImgTagPresent": false,
+      "rawScriptTagPresent": false,
+      "escapedVisibleAsText": true,
+      "escapedUsingShippedEscLine": true,
+      "normalRenderMarkers": {
+        "view": true,
+        "statusUnhealthy": true,
+        "statusBadge": true,
+        "digestShown": true,
+        "unknownNotHealthyCopy": true,
+        "unknownHeading": "4 of 8 dimensions unknown",
+        "dimensionArticles": 8,
+        "reasonArticles": 8,
+        "actionArticles": 8,
+        "unknownRows": 4
+      }
+    },
+    "digestResidual": {
+      "projectHealthBlockPerformsHashWork": false,
+      "coherentRenameWithStaleDigestAcceptedByChecker": true,
+      "routeRecomputesDigest": true,
+      "routeEvidence": "apps/local-runtime/src/projectHealthRoute.js:448-455 hasValidReportDigest -> digestProjectHealth(report) === report.digest; called at :613",
+      "note": "recorded residual limit, not claimed fixed; browser defense-in-depth only"
+    }
+  },
+  "findings": [
+    {
+      "id": "W491-O1",
+      "severity": "Low",
+      "status": "FIXED (independently verified)",
+      "kind": "browser status-honesty checker (defense-in-depth)",
+      "area": "apps/local-runtime/src/v3-client.js v7PhCheckedPayload / v7PhDerivedStatus / v7PhDerivedSeverity",
+      "detail": "Forged healthy/healthy:true/severity:none flip on the real 8-reason unhealthy/high payload with blocker reasons and the original stale digest is refused with ui/unexpected-shape (200). The real loader leaves ui.ph null and clears a previous good snapshot on a later forged read. 83/83 dishonest variants refused; 70/83 leaked by pre-fix parent. Real Chromium gate PASS.",
+      "evidence": "new test cases 2,3,4,5,6,9,12; /tmp/w509-w491-live-evidence.json coherentHealthyFlip {accepted:false,rejected:true,errorKind:\"invalid\",staleDigestDisplayed:false,blockerReasonsShown:0}"
+    },
+    {
+      "id": "W509-O1",
+      "severity": "Low",
+      "status": "OPEN_OBSERVATION (residual, defense-in-depth; not fixed — validation-only slice)",
+      "kind": "summary classification counters/buckets vs reasons",
+      "area": "apps/local-runtime/src/v3-client.js:15945-15948 (bucket lengths only), :15989-16001 (dimension counts validated, summary classifications not reconciled), :16014-16024 (summary counters checked do not include blocker/unknown/warning counts)",
+      "detail": "FORGED payload accepted: summary.blockerCount=0, summary.warningCount=4, unhealthyReasons=[], warningReasons = existing 3 warning entries + 1 duplicate warning entry, while report.reasons still contains 1 blocker, 4 unknown, 3 warning and dimensions still show checks blockerCount=1. v7PhViewHtml then paints \"blockers 0 · unknown 4 · warnings 4\" in the Reasons KPI while the reasons list still paints one blocker article. Root cause: summary classification counters and classification buckets are only length/classification-checked, never required to equal the classifications of report.reasons or the sum of dimension counts.",
+      "impact": "Browser-side defense-in-depth only: the real route recomputes and refuses report.digest before serving (projectHealthRoute.js:448-455, :613), so a tampered report is not served by this route. Not a route compromise and does not change W491-O1 fixed status.",
+      "recommendation": "Require summary.blockerCount/unknownCount/warningCount to equal the corresponding counts over report.reasons (equivalently the sum of per-dimension counts) and require the three classification buckets to be the filtered reasons (same order/content).",
+      "evidence": "new test case \"W509-O1: summary classification counts/buckets are NOT tied to report.reasons classifications (accepted, visible)\""
+    },
+    {
+      "id": "W509-O2",
+      "severity": "Low",
+      "status": "OPEN_OBSERVATION (residual, defense-in-depth; not fixed — validation-only slice)",
+      "kind": "freshness counts vs evidence arrays / unchecked freshEvidenceCount",
+      "area": "apps/local-runtime/src/v3-client.js:16008-16010 (shape/count types only), :16022-16023 (summary counts equal freshness counts, not array lengths), :16200/:16218 (view paints counts; issues list built from array lengths)",
+      "detail": "FORGED payload accepted: freshness.staleCount=1 with staleEvidence=[] (and likewise undatedCount/undatedEvidence, futureCount/futureEvidence) when summary.staleEvidenceCount (etc.) matches; the view paints \"stale 1\" but no data-v7ph-freshness-issues list exists. freshness.freshEvidenceCount is only shape-checked: 99 is accepted and painted as \"fresh 99\".",
+      "impact": "Browser-side defense-in-depth only (same trust boundary as the digest residual; the route recomputes report.digest before serving). Does not change W491-O1 fixed status.",
+      "recommendation": "Require freshness.staleCount === freshness.staleEvidence.length and likewise undated/future; validate or derive freshEvidenceCount consistently with the reported observations (and the state).",
+      "evidence": "new test case \"W509-O2: freshness counts are NOT tied to the evidence arrays; freshEvidenceCount is unchecked (accepted, visible)\""
+    }
+  ],
+  "suiteFailures": [
+    {
+      "file": "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
+      "name": "SW-500 validation evidence — hashes, reproduced counts, static pins, live rerun and limits are recorded consistently",
+      "detail": "pinned v3ClientSha256 394c5969… vs current source hash 6ca115a9…; reproduced in a clean git archive of base 112b62b9 AND at pre-fix parent 01662fbb (then source hashed dc12b5cc…), so pre-existing at base and unrelated to SW-504/SW-509."
+    },
+    {
+      "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+      "name": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+      "detail": "asserts git branch === main; fails on any worker branch (also documented as pre-existing in the w504 report)."
+    }
+  ],
+  "tests": {
+    "newValidation": {
+      "command": "node --test apps/local-runtime/test/v10-p108-project-health-ui-status-validation.test.js",
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "focusedProjectHealth": {
+      "files": 7,
+      "tests": 61,
+      "pass": 59,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "durationMs": 3186
+    },
+    "fullLocalRuntime": {
+      "command": "cd apps/local-runtime && node --test --test-concurrency=2 test/*.test.js",
+      "exitCode": 1,
+      "tests": 2538,
+      "pass": 2461,
+      "fail": 2,
+      "skipped": 75,
+      "cancelled": 0,
+      "durationMs": 359057,
+      "failures": 2,
+      "failureFiles": [
+        "v10-h08-help-ui-inventory-validation.test.js",
+        "v10-r01-real-source-manifest.test.js"
+      ],
+      "allFailuresPreExistingAtBase": true,
+      "sideEffectReverted": "reports/evidence/v64-app-bundle-updater-2026-12-22.json (git checkout --, not committed)"
+    },
+    "packages": {
+      "suites": 26,
+      "exit0": 26,
+      "tests": 2110,
+      "pass": 2108,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs (after staging the 3 scoped files)",
+      "exitCode": 0,
+      "passed": true,
+      "trackedTextFiles": 1998,
+      "findings": 0,
+      "scope": "current tree only"
+    }
+  },
+  "limits": [
+    "The browser still does not recompute the report digest; a coherent payload with a stale digest is accepted by the browser checker. The route recomputes/refuses before serving (projectHealthRoute.js:448-455, :613).",
+    "W509-O1 and W509-O2 remain open Low defense-in-depth observations; validation-only scope made no source change.",
+    "Default new test is Node VM/static (loads real source block, calls real checker/derive/render/loader); not a browser DOM run. The opt-in real Chromium gate was re-run for W491-O1 and passed, with its raw evidence/screenshots only in /tmp (not committed).",
+    "Fixtures are synthetic/single real-shape fixture mutations; 83-case matrix is not exhaustive fuzz coverage.",
+    "W491-O2 (inherited observer route 200 vs owner-only UI gate info observation) is untouched.",
+    "No real owner data, provider, credential or external network was used; live gate is loopback temp runtime/IdP as documented by w491."
+  ]
+}
