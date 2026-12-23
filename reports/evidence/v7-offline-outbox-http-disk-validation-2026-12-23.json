@@ -1,0 +1,329 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-offline-outbox-http-disk-validation-2026-12-23",
+  "kind": "independent-validation-evidence",
+  "title": "SW-467/P1-04/R05 — independent validation of w461 HTTP offline-outbox enqueue under SQLITE_FULL disk pressure: bounded [1000,2000] real waits, 507 storage/full with exact safe retry facts, no partial write, idempotent recovery",
+  "task": "SW-467/P1-04/R05",
+  "validatedTask": "SW-461/P1-04/R05",
+  "worker": "w467-outbox-http-audit",
+  "branch": "swarm/v7-offline-outbox-http-disk-validation",
+  "worktree": ".worktrees/worker-467-outbox-http-audit",
+  "baseCommit": "1ca4b48a17e02ac8b48303b09160cea6cd20bc75",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-467/P1-04/R05"
+  },
+  "generatedAt": "2026-12-23T05:57:23Z",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED",
+  "verdict": "PASS — the w461 HTTP outbox SQLITE_FULL fix is independently confirmed; no new defect found",
+  "qualificationClaimed": false,
+  "r05PassClaimed": false,
+  "openFindings": [],
+  "closedFindings": [
+    "w452 F1 (Medium): HTTP POST /api/v1/outbox was still synchronous; fixed by w461 and independently confirmed fixed by this validation"
+  ],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-offline-outbox-http-disk-validation.test.js",
+      "docs/implementation/workstreams/v7-offline-outbox-http-disk-validation.md",
+      "reports/evidence/v7-offline-outbox-http-disk-validation-2026-12-23.json"
+    ],
+    "sourceEdits": 0,
+    "trackedDiffAtBase": "empty",
+    "w461AppDiffNumstat": {
+      "parent": "20ae087a6b10ef4b3cbe23b787e5f1c824ea4f45",
+      "commit": "1ca4b48a17e02ac8b48303b09160cea6cd20bc75",
+      "path": "apps/local-runtime/src/app.js",
+      "insertions": 5,
+      "deletions": 5,
+      "linesBefore": 16276,
+      "linesAfter": 16276
+    },
+    "notTouched": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/src/v7OutboxHttpWiring.js",
+      "packages/shall-product/src/offlineOutbox.js",
+      "apps/local-runtime/test/v7-offline-outbox-http-disk.test.js",
+      "apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js",
+      "packages/shall-product/src/authIdentity.js",
+      "packages/shall-product/src/accountMigration.js",
+      "apps/local-runtime/test/v64-app-bundle-updater.test.js",
+      "migrations/schema",
+      "lockfiles"
+    ],
+    "readOnlyReferences": [
+      "docs/implementation/workstreams/v7-offline-outbox-http-disk.md",
+      "apps/local-runtime/test/v7-offline-outbox-http-disk.test.js",
+      "apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js",
+      "apps/local-runtime/src/app.js /api/v1/outbox POST route and outboxRoute",
+      "apps/local-runtime/src/v7OutboxHttpWiring.js",
+      "packages/shall-product/src/offlineOutbox.js",
+      "apps/local-runtime/test/v7-offline-outbox-http-disk.test.js setup helpers (loopback IdP, linkOwnerIdentity, clientFor, page-cap helpers)"
+    ]
+  },
+  "validatedFix": {
+    "commit": "1ca4b48a17e02ac8b48303b09160cea6cd20bc75",
+    "parent": "20ae087a6b10ef4b3cbe23b787e5f1c824ea4f45",
+    "commitSubject": "merge(v7.1): P1-04 wire HTTP outbox to disk retry seam + 507 storage/full retry facts, no partial rows/raw sqlite; app.js 16276; 4 tests from w461",
+    "appJs": {
+      "path": "apps/local-runtime/src/app.js",
+      "lines": 16276,
+      "lineGate": "< 16277",
+      "bytes": 997349,
+      "sha256": "c47bc27295b2c5c299c00a32a427d8af4aecf26a20f1449ad1063b4e137e51c6"
+    },
+    "route": {
+      "method": "POST",
+      "path": "/api/v1/outbox",
+      "awaitedSeam": "await service.enqueueWithDiskPressureRetry({",
+      "awaitedSeamCallCountInApp": 1,
+      "synchronousEnqueueCallInRoute": false,
+      "wrappedByOutboxRouteAsyncAwait": true,
+      "allowedTopLevelFields": ["commandId", "kind", "scopeType", "scopeId", "payload", "attachments", "maxAttempts"],
+      "hasSyncedField": false,
+      "synchronousSwitchExists": false,
+      "syncedTrueRequest": {
+        "status": 400,
+        "code": "outbox/invalid-input",
+        "errorIncludes": "unexpected field: synced",
+        "writes": 0,
+        "fast": true
+      }
+    },
+    "outboxHttpStatusEntry": {
+      "outbox/storage-full": 507
+    },
+    "helperModule": {
+      "path": "apps/local-runtime/src/v7OutboxHttpWiring.js",
+      "bytes": 2290,
+      "sha256": "8b72eb409e93395044f56c3e23da1e8e606e736437fc0b373f7e825482994867",
+      "exports": ["OUTBOX_STORAGE_FULL_HTTP_STATUS", "OUTBOX_STORAGE_FULL_ERROR_MESSAGE", "outboxStorageFullRetryFacts", "outboxStorageFullHttpBody"]
+    },
+    "terminalStatus": 507,
+    "terminalBodyExactly": {
+      "error": "the local database is full; free disk space and retry this outbox write",
+      "code": "storage/full",
+      "retry": {
+        "attempts": 3,
+        "retries": 2,
+        "delaysMs": [1000, 2000],
+        "maxRetries": 2,
+        "exhausted": true,
+        "escalated": true
+      }
+    },
+    "terminalBodyKeys": ["error", "code", "retry"],
+    "retryKeys": ["attempts", "retries", "delaysMs", "maxRetries", "exhausted", "escalated"],
+    "cacheControl": "no-store",
+    "successShapeUnchanged": ["entry", "duplicate"],
+    "successStatuses": {"fresh": 201, "replay": 200},
+    "conflictStatus": 409,
+    "conflictCode": "outbox/command-id-conflict",
+    "defaultDelaysMs": [1000, 2000],
+    "defaultRetryService": "OfflineOutboxService.enqueueWithDiskPressureRetry in packages/shall-product/src/offlineOutbox.js",
+    "ownerCanonicalServiceDelaysMs": [1000, 2000]
+  },
+  "method": {
+    "runtime": "createApp({ dbPath: disposable temp SQLite FILE, dataDir: temp dir, autoStartScheduler:false, authTestIdp: gated loopback test IdP, v7WatchdogTickMs:0 })",
+    "database": "disposable temp SQLite FILE per test under mkdtempSync(tmpdir(), 'shall-w467-http-outbox-'); removed in the helper finally",
+    "diskPressure": "PRAGMA max_page_count = page_count on the disposable temp DB only; original value recorded and restored in finally; no host disk filled and no partition touched",
+    "payload": "16 KiB prompt.create payload; T1 also includes one validated attachment descriptor so the no-partial check spans shall_offline_outbox, shall_offline_outbox_events and shall_offline_outbox_attachments",
+    "auth": "gated loopback test IdP: synthetic owner linked via AccountMigrationService.issueOwnerProof/prepareLink/completeLink, real POST /api/v1/auth/google/start -> loopback authorize 302 -> GET /api/v1/auth/google/callback -> shall_web_session cookie; /api/v1/auth/me signedIn:true, isInstanceOwner:true, principal.userId===bootstrap.owner.id",
+    "nonowner": "second synthetic identity linked to a second active user placed in the owning organization (legacy org_owner required for the link flow), then downgraded to the documented read-only observer role in users, org_members and shall_account_membership_roles before sign-in; /api/v1/auth/me signedIn:true, isInstanceOwner:false, principal.roles includes observer, different accountId",
+    "realRetryWaits": "production setTimeout path, no injected sleep; T1 exhausts the default schedule; T2 restores capacity with a real timer at 400 ms (inside the first 1000 ms wait); T3 restores at 2400 ms (after the first retry failed at ~1000 ms, during the second 2000 ms wait); elapsed times measured with performance.now()",
+    "noPartialCheck": "whole-table SHA-256 snapshot of every non-sqlite_% table + row counts before/after; only shall_account_sessions.last_seen_at/idle_expires_at heartbeat excluded and session rows asserted equal without those columns; all three outbox counts; runtime.offlineOutbox.get(commandId)===null; PRAGMA integrity_check=ok; PRAGMA foreign_key_check empty; db.isTransaction===false; page cap still in force",
+    "headerAndLogCheck": "response body and headers scanned for SQLite/errcode/errorCode/ERR_SQLITE/stack/.js:<line>/absolute path/dataDir/DB filename; console.error and console.warn captured and asserted empty for the 507 request",
+    "timingNote": "timings are from the test process; the full-suite run under load produced slightly higher waits but all assertions passed"
+  },
+  "observations": [
+    {
+      "id": "T1",
+      "result": "pass",
+      "isolatedTestDurationMs": 3308.09,
+      "diagnostics": {
+        "http507ElapsedMs": 3005,
+        "cappedReplayElapsedMs": 1,
+        "cappedConflictElapsedMs": 1
+      },
+      "summary": "Owner POST /api/v1/outbox under real page-capped SQLITE_FULL: 507 after the real ~3000 ms [1000,2000] schedule; exact safe six-key retry body; no-store; no server log; no raw SQLite/stack/path in body or headers; counts 0/0/0 and whole-table snapshot unchanged apart from the session heartbeat; integrity ok; FK check empty; no open transaction; cap still in force. Restore: same commandId 201 once, one row, one enqueued event, one pending attachment, entry has no diskPressureRetry; cap again: replay 200 duplicate in 1 ms byte-identical, conflict 409 outbox/command-id-conflict in 1 ms, counts unchanged."
+    },
+    {
+      "id": "T2",
+      "result": "pass",
+      "isolatedTestDurationMs": 1264.63,
+      "diagnostics": {"restoreDuringFirstWaitElapsedMs": 1001},
+      "summary": "Real restore timer at 400 ms: same owner POST succeeds 201 after 1001 ms (one real 1000 ms wait, no second 2000 ms wait); +1 row/+1 event; replay 200 duplicate with byte-identical entry and no extra row/event."
+    },
+    {
+      "id": "T3",
+      "result": "pass",
+      "isolatedTestDurationMs": 3307.34,
+      "diagnostics": {"restoreDuringSecondWaitElapsedMs": 3049},
+      "summary": "Real restore timer at 2400 ms (after first retry failed, during second 2000 ms wait): same owner POST succeeds 201 after 3049 ms (full real 1000+2000 schedule, then successful third attempt); +1 row/+1 event; replay 200 duplicate byte-identical, no extra row/event."
+    },
+    {
+      "id": "T4",
+      "result": "pass",
+      "isolatedTestDurationMs": 1269.11,
+      "diagnostics": {"observer403ElapsedMs": 2},
+      "summary": "No synced field: synced:true is rejected 400 outbox/invalid-input (unexpected field: synced), fast, no write. Under active page cap: anonymous 401 auth/not-signed-in; signed-in observer nonowner in the owning org 403 authz/forbidden in 2 ms with no retry key and no echoed commandId; other errors stay 400 invalid-command-id / 400 unsupported-kind / 400 invalid-input unexpected field / 400 invalid-scope / 404 not-found / 400 invalid-input invalid maxAttempts / 400 secret-rejected (value never echoed) / 413 payload-too-large, each fast, no-store, no retry block. No table/write change; integrity ok; cap in force. After uncap: normal 201, replay 200, conflict 409, one row/one event."
+    },
+    {
+      "id": "T5",
+      "result": "pass",
+      "isolatedTestDurationMs": 2.82,
+      "diagnostics": {},
+      "summary": "Static/pure: app.js 16276 lines (<16277 gate, equals base), exactly one awaited enqueueWithDiskPressureRetry call in app.js and in the POST route, no synchronous service.enqueue in the route, outbox/storage-full:507 map, helper import and outboxRoute safe branch, allowed-field list has no synced. Pure mapper returns exactly the safe body and six-key retry facts for a poisoned terminal error and strips SQLite code/errcode/errorCode/message/stack/path/terminal/maxDelayMs; malformed/null/array details degrade to null/[]/false."
+    }
+  ],
+  "findings": [],
+  "notes": [
+    "w452 F1 (Medium) is fixed by w461 and independently confirmed fixed. No open findings from this validation.",
+    "POST /api/v1/outbox has no synced field and no synchronous switch: the allowed top-level fields are commandId, kind, scopeType, scopeId, payload, attachments, maxAttempts; synced:true is rejected 400 outbox/invalid-input.",
+    "The 507 body uses code:'storage/full' plus the six-key retry block (prompt-create parity), not the internal outbox/storage-full code; success remains {entry,duplicate} with no disk-retry count.",
+    "A signed-in read-only observer in the owning organization gets 403 authz/forbidden even with the page cap active and never enters the retry wait; anonymous stays 401.",
+    "After restoring capacity the same commandId creates exactly once; with the cap active again, same-commandId replay is 200 duplicate and different-payload conflict is 409, both fast and side-effect-free.",
+    "Full suite had 5 failures: 3 pre-existing deterministic (branch-pinned manifest evidence + two stale app.js/runWatchdog.js fingerprint pins) and 2 transient under load that passed in isolation; no failures were waived and none are caused by this slice."
+  ],
+  "verification": {
+    "nodeVersion": "v24.15.0",
+    "platform": "darwin arm64",
+    "newTestCommand": "node --test --test-reporter=spec apps/local-runtime/test/v7-offline-outbox-http-disk-validation.test.js",
+    "newTestResult": "tests 5 · pass 5 · fail 0 · cancelled 0 · skipped 0 · todo 0 · duration_ms 9468.04 · exit 0",
+    "newTestDiagnostics": {
+      "http507ElapsedMs": 3005,
+      "cappedReplayElapsedMs": 1,
+      "cappedConflictElapsedMs": 1,
+      "restoreDuringFirstWaitElapsedMs": 1001,
+      "restoreDuringSecondWaitElapsedMs": 3049,
+      "observer403ElapsedMs": 2
+    },
+    "relatedTestsCommand": "node --test --test-reporter=spec apps/local-runtime/test/v7-offline-outbox-http-disk.test.js apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js apps/local-runtime/test/v64-outbox-runtime.test.js packages/shall-product/test/offlineOutbox.test.js",
+    "relatedTestsResult": "tests 51 · pass 51 · fail 0 · cancelled 0 · skipped 0 · todo 0 · duration_ms 11379.85 · exit 0",
+    "gateTestsCommand": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-provenance-route.test.js apps/local-runtime/test/v7-p007-readiness-history.test.js apps/local-runtime/test/v7-p108-context-quality-route-wired.test.js apps/local-runtime/test/v7-p002-mission-extraction.test.js apps/local-runtime/test/v7-p108-project-health-route-wired.test.js apps/local-runtime/test/v7-offline-outbox-http-disk.test.js",
+    "gateTestsResult": "tests 48 · pass 48 · fail 0 · cancelled 0 · skipped 0 · todo 0 · duration_ms 32807.21 · exit 0",
+    "fullSuiteCommand": "TMPDIR=$(mktemp -d /tmp/shall-w467-suite.XXXXXX) npm test",
+    "fullSuiteResult": "exit 1 · 26 workspace summary blocks · tests 4465 · pass 4389 · fail 5 · cancelled 0 · skipped 71 · todo 0",
+    "fullSuiteDurationMsSum": 368767.49,
+    "fullSuiteLocalRuntimeBlock": "tests 2342 · pass 2268 · fail 5 · cancelled 0 · skipped 69 · todo 0 · duration_ms 317773.71",
+    "fullSuiteNewTestsPassedInside": true,
+    "fullSuiteDiagnostics": {
+      "http507ElapsedMs": 3017,
+      "cappedReplayElapsedMs": 3,
+      "cappedConflictElapsedMs": 1,
+      "restoreDuringFirstWaitElapsedMs": 1007,
+      "restoreDuringSecondWaitElapsedMs": 3011,
+      "observer403ElapsedMs": 105
+    },
+    "fullSuiteFailures": [
+      {
+        "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:467",
+        "assertion": "main-generated evidence must be checked on that main branch",
+        "actual": "swarm/v7-offline-outbox-http-disk-validation",
+        "expected": "main",
+        "cause": "branch-pinned committed manifest evidence; current branch is the assigned validation branch (same class reported by w461/w452)"
+      },
+      {
+        "test": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js:1058",
+        "assertion": "fingerprint bytes mismatch for packages/shall-execute/src/runWatchdog.js",
+        "pinnedBytes": 44741,
+        "liveBytes": 45352,
+        "alsoPinned": {"path": "apps/local-runtime/src/app.js", "pinnedBytes": 996449, "liveBytes": 997349},
+        "cause": "pre-existing stale committed fingerprints at base 1ca4b48a; both files are unmodified by this validation (git diff 1ca4b48a empty)"
+      },
+      {
+        "test": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js:709",
+        "assertion": "fingerprint bytes mismatch for packages/shall-execute/src/runWatchdog.js",
+        "pinnedBytes": 44741,
+        "liveBytes": 45352,
+        "alsoPinned": {"path": "apps/local-runtime/src/app.js", "pinnedBytes": 996449, "liveBytes": 997349},
+        "cause": "same pre-existing stale committed fingerprints at base 1ca4b48a"
+      },
+      {
+        "test": "apps/local-runtime/test/v63-runtime-profile.test.js:458",
+        "assertion": "duplicate start must not spawn another local-runtime process",
+        "actual": [77335],
+        "expected": [],
+        "cause": "transient under full-suite parallel load; isolated rerun with --test-name-pattern='profile lifecycle: SHALL_PORT beats CLI default' → tests 1 · pass 1 · fail 0 · duration_ms 12389.77"
+      },
+      {
+        "test": "apps/local-runtime/test/v7-p007-readiness-independent.test.js:961",
+        "assertion": "TypeError: fetch failed / ECONNRESET from the loopback fixture",
+        "cause": "transient under full-suite parallel load; isolated rerun with --test-name-pattern='SW-373 independent: with healthy fixture evidence' → tests 1 · pass 1 · fail 0 · duration_ms 12322.12"
+      }
+    ],
+    "trackedFilesRewrittenByFullSuite": [
+      "reports/evidence/v64-app-bundle-updater-2026-12-22.json — timestamp plus bundle-plan payload/digest churn from the full run; restored with git checkout -- before commit; not part of this change"
+    ],
+    "secretScanCommand": "npm run secret-scan",
+    "secretScanResult": "secret scan passed: 1903 tracked text files, 0 findings (current tree only), exit 0",
+    "secretScanExitCode": 0,
+    "sourceDiffCheck": "git diff 1ca4b48a -- apps/local-runtime/src/app.js apps/local-runtime/src/v7OutboxHttpWiring.js packages/shall-product/src/offlineOutbox.js is empty",
+    "fullSuiteCommandNote": "full suite recorded in the job stdout log; summary totals recomputed from all 26 workspace summary blocks"
+  },
+  "limits": [
+    "Synthetic temp SQLite only: PRAGMA max_page_count = page_count on disposable temp DBs removed in the test helper finally. No host disk fill, partition, real filesystem ENOSPC, WAL corruption, power loss or fsync failure exercised; one host (macOS arm64), Node v24.15.0.",
+    "In-request waits: the default [1000,2000] retry sleeps run inside the request (~3 s to exhaustion; ~1 s if capacity returns during the first wait; ~3 s if it returns during the second). There is no background scheduler or durable retry state; a never-fitting write has no row by design. The success response does not report how many disk retries occurred.",
+    "Owner canonical outbox path is fully page-capped. The signed-in nonowner observer is verified blocked 403 authz/forbidden in the owning organization under the cap; the per-account outbox service used by other accounts with write access is the same route/service code but was not itself page-capped here.",
+    "Sequential idempotency only: exhaustion -> restore -> same-commandId create -> 200 replay -> 409 conflict, plus restore during first/second waits. A concurrent same-commandId race under pressure was not exercised.",
+    "507 body uses code:'storage/full' plus the six-key retry block (prompt-create parity), not the generic outbox/* body code; a client branching on the internal outbox/storage-full code over HTTP would see storage/full. Validated as the w461 design.",
+    "Pre-existing full-suite failures remain: branch-pinned manifest evidence and two stale app.js/runWatchdog.js fingerprint pin assertions (pinned 996449/44741 vs live 997349/45352); two transient failures passed in isolation. No failure was waived.",
+    "Full-suite static line gate coverage: the other app.js 16277-line gate tests (v7-p010-release-provenance-route, v7-p007-readiness-history, v7-p108-context-quality-route-wired, v7-p002-mission-extraction, v7-p108-project-health-route-wired) passed inside the full suite.",
+    "Not an R05 pass, not live qualification, not a GO: this validates only the w461 HTTP outbox enqueue disk-pressure F1 slice.",
+    "Whole-table digest excludes only shall_account_sessions.last_seen_at/idle_expires_at heartbeat columns; all table names, row counts and every other column are included; the auth session rows are separately asserted equal modulo those columns."
+  ],
+  "references": [
+    "repo:docs/implementation/workstreams/v7-offline-outbox-http-disk.md",
+    "repo:docs/implementation/workstreams/v7-offline-outbox-disk-pressure-validation.md",
+    "repo:reports/evidence/v7-offline-outbox-disk-pressure-validation-2026-12-23.json",
+    "repo:apps/local-runtime/test/v7-offline-outbox-http-disk.test.js",
+    "repo:apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js",
+    "repo:apps/local-runtime/src/app.js",
+    "repo:apps/local-runtime/src/v7OutboxHttpWiring.js",
+    "repo:packages/shall-product/src/offlineOutbox.js"
+  ],
+  "referencedFileFingerprints": [
+    {
+      "path": "packages/shall-product/src/offlineOutbox.js",
+      "bytes": 74979,
+      "sha256": "38cefd5148e9ea070dbdacb51f76c0125d92726f5387a6326545326d970245ba"
+    },
+    {
+      "path": "apps/local-runtime/src/app.js",
+      "bytes": 997349,
+      "sha256": "c47bc27295b2c5c299c00a32a427d8af4aecf26a20f1449ad1063b4e137e51c6"
+    },
+    {
+      "path": "apps/local-runtime/src/v7OutboxHttpWiring.js",
+      "bytes": 2290,
+      "sha256": "8b72eb409e93395044f56c3e23da1e8e606e736437fc0b373f7e825482994867"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-offline-outbox-http-disk.test.js",
+      "bytes": 29779,
+      "sha256": "185769b1a23599f118d569745ebc7af72277e1476c1e4966aff52506bf01fcf9"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-offline-outbox-disk-pressure-validation.test.js",
+      "bytes": 37921,
+      "sha256": "0960afe7ada4a0186aa275ef5e7fd8914fba8217d9bc8f76bacce0f5aac4e5fd"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-offline-outbox-http-disk.md",
+      "bytes": 19044,
+      "sha256": "4138e891706c19ea8e3272b7cd80eaf06a588145293c949f78b8e1bbe242e146"
+    }
+  ],
+  "validationFiles": [
+    {
+      "path": "apps/local-runtime/test/v7-offline-outbox-http-disk-validation.test.js",
+      "bytes": 47644,
+      "sha256": "fc14ebeb831abef63bcc380746d44f1474eb3b11e2d8fb44ed88bcaaee80cbfb"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-offline-outbox-http-disk-validation.md",
+      "bytes": 19195,
+      "sha256": "4f0be73175a2048d50f58210782aefa7d17510e81173e37312e09a7f627db223"
+    }
+  ]
+}
