@@ -1,13 +1,16 @@
 // SW-410 / P0-07 / R05 — independent re-validation of the SW-401 readiness fixes.
+// SW-430 / P0-07 / R05 refresh on base 67d9d4a3 (SW-409 merged): only the stale
+// F4 history assertions/comments were updated to the persisted monotonic
+// contract; F1-F3 and the negative controls are unchanged.
 //
-// Scope: NEW test file only; no source edits. Every assertion goes through real
+// Scope: test-only; no source edits. Every assertion goes through real
 // createApp HTTP routes with a temp SQLite FILE, a temp dataDir and a loopback
 // IdP (owner + valid non-owner). F1 additionally uses the REAL host-facts path
 // (no v7HostResourceFacts override): only node:fs.statfsSync is controlled to
 // change the disk facts, plus an injected v7Now clock for deterministic TTL
 // boundaries. All other host facts remain live OS values.
 //
-// What is independently re-verified (base 8e2b2c69, SW-401 merged):
+// What is independently re-verified (base 67d9d4a3, SW-401 + SW-409 merged):
 //   F1  live 5 s host-facts cache: real observedAt, true age inside the TTL,
 //       refresh at the exact TTL boundary, fail-closed on failed/incomplete
 //       telemetry, and a rejected (stale/future) sample never becomes a fresh
@@ -18,9 +21,12 @@
 //   F3  egress enforcement is required for unattended readiness; enabling it
 //       via the owner-persisted egress state clears the blocker while the check
 //       stays required; a non-owner cannot enable it (403).
-//   F4  readiness history is still in-memory only (documented LOW): restart
-//       resets checkNumber to 1 / recheck null; no readiness table/key persists;
-//       non-owner GET/POST are 403 and never advance the owner's history.
+//   F4  SW-409 durable history (was w373 LOW): bounded content-free history is
+//       persisted in workforce_settings['v7.readiness.history.v1']; checkNumber
+//       continues monotonically across restart (never resets to 1); the first
+//       post-restart snapshot has recheck null (no pre-restart diff baseline
+//       is synthesized). Only the bounded history row persists.
+//       Non-owner GET/POST are 403 and never advance the owner's history.
 //
 // The healthy host facts used by the F2/F3/F4 scenarios are explicitly a
 // labelled synthetic fixture; they do not show this machine is ready.
@@ -45,13 +51,14 @@ const savedShallEnv = new Map(Object.keys(process.env).filter((k) => k.startsWit
 for (const key of Object.keys(process.env)) if (key.startsWith('SHALL_')) delete process.env[key];
 
 const EVIDENCE = {
-  schema: 'shall.v7.p007ReadinessFixesIndependentValidation.v1',
-  kind: 'v7-p007-readiness-fixes-independent-validation',
-  task: 'SW-410/P0-07/R05',
-  requirement: 'P0-07 Execution Readiness — F1/F2/F3 fix re-validation + F4 residual',
-  branch: 'swarm/v7-p007-readiness-fixes-independent',
-  baseCommit: '8e2b2c69ec42579342b873fa2c504d7ef3bac13a',
-  worktree: '.worktrees/worker-410-readiness-reverify',
+  schema: 'shall.v7.p007ReadinessRevalidationRefresh.v1',
+  kind: 'v7-p007-readiness-revalidation-refresh',
+  task: 'SW-430/P0-07/R05',
+  requirement: 'P0-07 Execution Readiness — F1/F2/F3 re-validation after SW-409 + F4 persisted-history refresh',
+  branch: 'swarm/v7-p007-readiness-revalidation-refresh',
+  baseCommit: '67d9d4a3c2bb51ded01e5d3d5e8dcf3fe24b1549',
+  worktree: '.worktrees/worker-430-readiness-reverify-refresh',
+  refreshOf: 'SW-410/P0-07/R05 independent validation (base 8e2b2c69)',
   generatedAt: null,
   node: process.version,
   platform: `${process.platform} ${process.arch}`,
@@ -1032,10 +1039,12 @@ test('SW-410 independent F3: egress enforcement Disabled makes unattendedAllowed
 });
 
 // ===========================================================================
-// 7. F4 — readiness history remains in-memory; restart resets checkNumber;
-//    non-owner 403 GET/POST (never advances history); no readiness persistence.
+// 7. F4 — SW-409 persisted, bounded, content-free readiness history:
+//    checkNumber restores across restart and never resets; the first
+//    post-restart snapshot has recheck null; only the history row persists.
+//    non-owner 403 GET/POST (never advances history) is unchanged.
 // ===========================================================================
-test('SW-410 independent F4: readiness history is in-memory only (restart resets checkNumber to 1 / recheck null, no readiness table/key persists); valid non-owner GET/POST are 403 and never advance history', { timeout: 180_000 }, async () => {
+test('SW-410 independent F4 (SW-430 refresh): persisted bounded readiness history restores monotonic checkNumber across restart (never resets to 1), the first post-restart recheck diffs only against the post-restart snapshot, and only the content-free history row persists; valid non-owner GET/POST are 403 and never advance history', { timeout: 180_000 }, async () => {
   const port = await reserveLoopbackPort();
   const callback = `http://127.0.0.1:${port}/api/v1/auth/google/callback`;
   await withLoopbackIdp(callback, async (provider) => {
@@ -1118,7 +1127,7 @@ test('SW-410 independent F4: readiness history is in-memory only (restart resets
         evaluatedAtMs: fourth.evaluatedAtMs,
       };
 
-      // ---- restart the SAME temp DB/dataDir: history is in-memory only ------
+      // ---- restart the SAME temp DB/dataDir: SW-409 restores persisted history ----
       await closeRuntime(ctx1, { remove: false });
       ctx2 = makeRuntime({
         authTestIdp: provider,
@@ -1127,17 +1136,31 @@ test('SW-410 independent F4: readiness history is in-memory only (restart resets
       }, { dir: ctx1.dir });
 
       let restartCookie = ownerCookie;
-      let restartedRes = await request(ctx2.runtime.app, 'GET', '/api/v1/v7/readiness', undefined, { cookie: restartCookie });
-      let sessionSurvivedRestart = restartedRes.status === 200;
+      let restartedHistoryRes = await request(ctx2.runtime.app, 'GET', '/api/v1/v7/readiness/history', undefined, { cookie: restartCookie });
+      let sessionSurvivedRestart = restartedHistoryRes.status === 200;
       if (!sessionSurvivedRestart) {
         restartCookie = await signIn(ctx2.runtime.app);
-        restartedRes = await request(ctx2.runtime.app, 'GET', '/api/v1/v7/readiness', undefined, { cookie: restartCookie });
+        restartedHistoryRes = await request(ctx2.runtime.app, 'GET', '/api/v1/v7/readiness/history', undefined, { cookie: restartCookie });
         sessionSurvivedRestart = true;
       }
+      assert.equal(restartedHistoryRes.status, 200, restartedHistoryRes.text);
+      const restoredHistory = restartedHistoryRes.body.history;
+      assert.equal(restoredHistory.corrupt, false);
+      assert.equal(restoredHistory.key, 'v7.readiness.history.v1');
+      assert.equal(restoredHistory.checkNumber, beforeRestart.checkNumber,
+        'SW-409/F4 regression: persisted checkNumber is restored before any new evaluation and never resets');
+      assert.equal(restoredHistory.entryCount, 4);
+      assert.deepEqual(restoredHistory.entries.map((entry) => entry.checkNumber), [1, 2, 3, 4]);
+      assert.deepEqual(restoredHistory.entries.map((entry) => entry.kind), ['check', 'recheck', 'check', 'check']);
+      assert.equal(restoredHistory.limit, 50, 'persisted history is bounded to 50 entries');
+      assert.equal(restoredHistory.lastRecheck?.checkNumber, 2, 'the last recheck summary survives the restart');
+
+      let restartedRes = await request(ctx2.runtime.app, 'GET', '/api/v1/v7/readiness', undefined, { cookie: restartCookie });
       assert.equal(restartedRes.status, 200, restartedRes.text);
       const restarted = restartedRes.body.readiness;
       assertReadinessSelfConsistent(restarted);
-      assert.equal(restarted.checkNumber, 1, 'checkNumber resets: history is per app instance');
+      assert.equal(restarted.checkNumber, beforeRestart.checkNumber + 1,
+        'SW-409/F4: checkNumber continues monotonically across restart (4 → 5) and never resets to 1');
       assert.equal(restarted.recheck, null, 'the first snapshot after restart has no previous diff');
       assert.deepEqual(restarted.statusByFlag, beforeRestart.statusByFlag, 'boot flags are re-observed identically after restart');
       assert.ok(Date.parse(restarted.evaluatedAt) >= Date.parse(thirdRes.body.readiness.evaluatedAt),
@@ -1146,7 +1169,8 @@ test('SW-410 independent F4: readiness history is in-memory only (restart resets
       const postRestartRes = await request(ctx2.runtime.app, 'POST', '/api/v1/v7/readiness/recheck', undefined, { cookie: restartCookie });
       assert.equal(postRestartRes.status, 200, postRestartRes.text);
       const postRestart = postRestartRes.body.readiness;
-      assert.equal(postRestart.checkNumber, 2);
+      assert.equal(postRestart.checkNumber, restarted.checkNumber + 1,
+        'SW-409/F4: the post-restart recheck continues the persisted sequence (5 → 6)');
       assert.ok(isRecord(postRestart.recheck));
       assert.equal(postRestart.recheck.previousEvaluatedAt, restarted.evaluatedAt,
         'the post-restart diff compares only with the post-restart snapshot, never the pre-restart one');
@@ -1159,7 +1183,28 @@ test('SW-410 independent F4: readiness history is in-memory only (restart resets
         "SELECT key FROM workforce_settings WHERE lower(key) LIKE '%readiness%' OR value_json LIKE '%shall.executionReadiness%' OR value_json LIKE '%unattendedAllowed%'",
       ).all();
       assert.deepEqual(readinessTables, [], 'no readiness table is persisted');
-      assert.deepEqual(readinessSettings, [], 'no readiness snapshot/history key/value is persisted');
+      assert.deepEqual(readinessSettings.map((row) => row.key), ['v7.readiness.history.v1'],
+        'SW-409/F4: only the bounded content-free readiness history row is persisted (no full snapshot)');
+      const persistedHistoryRow = ctx2.runtime.db.prepare(
+        'SELECT value_json FROM workforce_settings WHERE key = ?',
+      ).get('v7.readiness.history.v1');
+      assert.ok(persistedHistoryRow?.value_json, 'the persisted readiness history row exists after restart');
+      const persistedHistory = JSON.parse(persistedHistoryRow.value_json);
+      assert.equal(persistedHistory.schema, 'shall.v7.readinessHistory.state.v1');
+      assert.equal(persistedHistory.checkNumber, postRestart.checkNumber, 'persisted sequence equals the post-restart checkNumber');
+      assert.equal(persistedHistory.checkNumber >= beforeRestart.checkNumber, true, 'the persisted sequence never went backwards across restart');
+      assert.equal(persistedHistory.entries.length <= 50, true, 'persisted history is bounded to 50 entries');
+      assert.deepEqual(persistedHistory.entries.map((entry) => entry.checkNumber), [1, 2, 3, 4, 5, 6]);
+      const persistedHistoryText = JSON.stringify(persistedHistory);
+      assert.equal(persistedHistoryText.includes('shall.executionReadiness'), false, 'no full readiness snapshot is persisted');
+      for (const key of ['evidence', 'remedy', 'reason', 'provenance', 'sources', 'inputs', 'checks', 'policy', 'activeLeases', 'backups']) {
+        assert.equal(persistedHistoryText.includes(`"${key}"`), false, `persisted history must not contain a ${key} field`);
+      }
+      const finalHistoryRes = await request(ctx2.runtime.app, 'GET', '/api/v1/v7/readiness/history', undefined, { cookie: restartCookie });
+      assert.equal(finalHistoryRes.status, 200, finalHistoryRes.text);
+      assert.equal(finalHistoryRes.body.history.checkNumber, postRestart.checkNumber);
+      assert.equal(finalHistoryRes.body.history.entryCount, 6);
+      assert.equal(finalHistoryRes.body.history.latest.checkNumber, postRestart.checkNumber);
 
       EVIDENCE.observed.f4HistoryAndAccess = {
         signedOut: { get: 401, post: 401, code: 'auth/not-signed-in' },
@@ -1171,6 +1216,10 @@ test('SW-410 independent F4: readiness history is in-memory only (restart resets
         f5HardwareStatePersisted: persistedHardwareEvaluatedAt,
         restart: {
           beforeCheckNumber: beforeRestart.checkNumber,
+          restoredHistoryCheckNumber: restoredHistory.checkNumber,
+          restoredHistoryEntryCount: restoredHistory.entryCount,
+          restoredHistoryKinds: restoredHistory.entries.map((entry) => entry.kind),
+          restoredHistoryLastRecheckNumber: restoredHistory.lastRecheck?.checkNumber,
           firstAfterRestartCheckNumber: restarted.checkNumber,
           firstAfterRestartRecheck: restarted.recheck,
           evaluatedAtAfterRestart: restarted.evaluatedAt,
@@ -1178,11 +1227,16 @@ test('SW-410 independent F4: readiness history is in-memory only (restart resets
           postRestartRecheckCheckNumber: postRestart.checkNumber,
           postRestartRecheckPreviousEvaluatedAt: postRestart.recheck.previousEvaluatedAt,
           readinessTables,
-          readinessSettings,
+          readinessSettings: readinessSettings.map((row) => row.key),
+          persistedHistorySchema: persistedHistory.schema,
+          persistedHistoryCheckNumber: persistedHistory.checkNumber,
+          persistedHistoryEntryCount: persistedHistory.entries.length,
+          persistedHistoryBounded: persistedHistory.entries.length <= 50,
+          persistedHistoryContentFree: true,
           persistedStateKeys: ctx2.runtime.db.prepare('SELECT key FROM workforce_settings').all()
             .map((r) => r.key).filter((k) => /readiness|v7\.runtime/i.test(k)),
         },
-        residual: 'F4 LOW remains by design: in-memory single previous snapshot per app; restart resets history/checkNumber and loses the pre-restart diff. Not fixed by SW-401.',
+        residual: 'SW-409/F4: bounded content-free history is persisted in workforce_settings[v7.readiness.history.v1]; checkNumber restores across restart (4 → history 4 → 5 → 6) and never resets. The full previous snapshot is still not persisted, so the first post-restart recheck diffs only against the first post-restart GET snapshot (recheck:null before that GET) — no pre-restart diff synthesis.',
       };
     } finally {
       await closeRuntime(ctx1, { remove: false });
