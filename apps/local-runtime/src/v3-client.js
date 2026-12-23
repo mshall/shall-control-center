@@ -13293,6 +13293,10 @@ const V7_CONTROLS = Object.freeze({
   // pinned four-route load/poll contract above is unchanged. No query string
   // or body is ever sent: the route derives every observation server-side.
   releaseProvenancePath: '/api/v1/v7/release/provenance',
+  // V7.1 P1-08 Context Quality is read ON DEMAND (its own button), so the
+  // pinned four-route load/poll contract above is unchanged. No query string,
+  // body, path, workspace, requirement or clock input is ever sent.
+  cqPath: '/api/v1/v7/context/quality',
   // V7.1 P0-12 Autonomy Qualification is read ON DEMAND (its own button), so
   // the pinned four-route load/poll contract above is unchanged.
   qualificationStatusPath: '/api/v1/v7/qualification/status',
@@ -13343,6 +13347,9 @@ const settingsV7Ui = {
   // V7.1 P0-10 on-demand Release Provenance state (its own request, not part
   // of the pinned four-route load/poll contract).
   release: null, releaseLoading: false, releaseError: null, releaseLoadedAt: null, releaseSeq: 0,
+  // V7.1 P1-08 on-demand Context Quality state (its own request, not part of
+  // the pinned four-route load/poll contract).
+  cq: null, cqLoading: false, cqError: null, cqLoadedAt: null, cqSeq: 0,
   // V7.1 P0-12 on-demand Autonomy Qualification state (its own request, not
   // part of the pinned four-route load/poll contract).
   qualification: null, qualificationLoading: false, qualificationError: null, qualificationLoadedAt: null, qualificationSeq: 0,
@@ -14027,6 +14034,7 @@ function settingsV7ControlsBodyHtml() {
   const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''}</span></div>`;
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
   const releaseSection = v7ReleaseSectionHtml();
+  const cqSection = v7CqSectionHtml();
   const readinessSection = v7ReadinessSectionHtml();
   const qualificationSection = v7QualificationSectionHtml();
   const stopControlSection = v7StopSectionHtml();
@@ -14036,7 +14044,7 @@ function settingsV7ControlsBodyHtml() {
   const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
   const enforcement = v7EnforcementHtml();
   const enforcementSection = enforcement ? v7SectionShell('enforcement', 'Enforcement status', 'Only explicit runtime fields are shown; absent fields remain “not reported”.', enforcement) : '';
-  return `${toolbar}${action}${releaseSection}${readinessSection}${qualificationSection}${stopControlSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
+  return `${toolbar}${action}${releaseSection}${readinessSection}${qualificationSection}${stopControlSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}${cqSection}`;
 }
 function settingsV7ControlsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-controls" data-settings-card="v7-controls"${settingsPanelHiddenAttr('v7-controls', filter)} aria-labelledby="v3-settings-v7-title">
@@ -14389,6 +14397,7 @@ async function loadSettingsV7Release() {
   const ui = settingsV7Ui;
   if (!ownerOnlyUiAllowed()) {
     v7ReleaseClearState();
+    v7CqClearState();
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -14444,6 +14453,383 @@ function openSettingsV7ReleaseFromAbout() {
   try { if (typeof heading.focus === 'function') heading.focus({ preventScroll: true }); } catch { /* focus best effort */ }
   try { if (scroller && scroller.style && savedScrollBehavior !== null) scroller.style.scrollBehavior = savedScrollBehavior; } catch { /* best effort */ }
   return true;
+}
+
+// ---- V7.1 P1-08 Context Quality (owner-only, read-only, on-demand) --------
+// Readable presentation of the real owner-only GET /api/v1/v7/context/quality
+// route. It is read ON DEMAND (its own button; never part of the pinned
+// four-route load/poll), sends no query string or body and supplies no
+// workspace, owner, path, requirement, coverage or clock input. The server
+// assessed persisted ContextManager state only: current prompt requirements,
+// retrieval metadata and coverage are not observed by this reader.
+// Correction routes are rendered as plain text hints; there is no apply,
+// approve, edit, pin, revoke or rebuild control here. Any 401/403/405/5xx or
+// unexpected payload clears the live view (fail closed, no optimistic state).
+const V7_CQ_ISSUE_LABELS = Object.freeze([
+  ['outdated', 'Outdated entries'],
+  ['expired', 'Expired entries'],
+  ['missingEvidence', 'Missing evidence'],
+  ['superseded', 'Superseded entries'],
+  ['lowTrust', 'Low-trust entries'],
+  ['missingTrust', 'Missing trust'],
+  ['stale', 'Stale entries'],
+  ['unknownDates', 'Unknown dates'],
+  ['contradictoryEntries', 'Contradictory entries'],
+  ['contradictionGroups', 'Contradiction groups'],
+  ['exactDuplicateGroups', 'Exact duplicate groups'],
+  ['nearDuplicateGroups', 'Near duplicate groups'],
+  ['crossScopeDuplicateGroups', 'Cross-scope duplicate groups'],
+  ['coverageGaps', 'Coverage gaps'],
+  ['corrections', 'Owner correction suggestions'],
+]);
+const V7_CQ_ITEM_KEYS = Object.freeze(['outdated', 'expired', 'missingEvidence', 'superseded', 'staleLowTrust', 'unknownDates', 'contradictions', 'coverageGaps', 'excluded', 'audit']);
+function v7CqCount(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+function v7CqScalar(value, fallback = 'not reported') {
+  if (typeof value === 'string' && value) return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  return fallback;
+}
+function v7CqArc(value) { return Array.isArray(value) ? value : []; }
+function v7CqObj(value) { return v7IsRecord(value) ? value : {}; }
+function v7CqClearState() {
+  const ui = settingsV7Ui;
+  ui.cq = null; ui.cqError = null; ui.cqLoadedAt = null; ui.cqLoading = false;
+  ui.cqSeq += 1;
+}
+function v7CqCheckedPayload(raw) {
+  const bad = () => ({ error: v7ShapeError('Context Quality') });
+  if (!v7IsRecord(raw)) return bad();
+  if (raw.schema !== 'shall.contextQualityRoute.response.v1' || raw.version !== 1) return bad();
+  if (raw.readOnly !== true || raw.autoApply !== false) return bad();
+  if (!v7IsRecord(raw.route) || raw.route.method !== 'GET' || raw.route.path !== '/api/v1/v7/context/quality') return bad();
+  if (!v7IsRecord(raw.actor) || raw.actor.source !== 'verified_session'
+    || typeof raw.actor.userId !== 'string' || !raw.actor.userId
+    || typeof raw.actor.accountId !== 'string' || !raw.actor.accountId) return bad();
+  if (!v7IsRecord(raw.adapter) || raw.adapter.schema !== 'shall.contextQualityAdapter.v1' || raw.adapter.version !== 1) return bad();
+  const report = raw.report;
+  if (!v7IsRecord(report) || report.schema !== 'shall.contextQuality.report.v1' || report.version !== 1) return bad();
+  if (report.readOnly !== true || report.autoApply !== false) return bad();
+  if (typeof report.assessedAt !== 'string' || !Number.isFinite(Date.parse(report.assessedAt))) return bad();
+  if (!v7IsRecord(report.policy) || !v7IsRecord(report.summary) || !v7IsRecord(report.summary.issueCounts)) return bad();
+  if (!v7IsRecord(report.summary.tokenImpact) || !v7IsRecord(report.summary.retrieval)) return bad();
+  if (!Array.isArray(report.corrections) || !Array.isArray(report.currentRequirements) || !Array.isArray(report.ignoredRequirements)) return bad();
+  for (const key of V7_CQ_ITEM_KEYS) {
+    if (!Array.isArray(report[key])) return bad();
+  }
+  if (!v7IsRecord(report.duplicates)
+    || !Array.isArray(report.duplicates.exact) || !Array.isArray(report.duplicates.near) || !Array.isArray(report.duplicates.crossScope)) return bad();
+  for (const correction of report.corrections) {
+    if (!v7IsRecord(correction) || correction.schema !== 'shall.contextQuality.ownerAction.v1') return bad();
+    if (typeof correction.correctionId !== 'string' || !correction.correctionId || typeof correction.action !== 'string') return bad();
+    if (correction.requiresOwnerAction !== true || correction.autoApply !== false || correction.applied !== false) return bad();
+  }
+  const provenance = raw.provenance;
+  if (!v7IsRecord(provenance) || provenance.schema !== 'shall.contextQualityAdapter.provenance.v1') return bad();
+  if (!v7IsRecord(provenance.state) || typeof provenance.state.digestVerified !== 'boolean') return bad();
+  if (!v7IsRecord(provenance.entries) || !v7IsRecord(provenance.requirements) || !v7IsRecord(provenance.retrievals)) return bad();
+  if (!Array.isArray(provenance.notes)) return bad();
+  if (!Array.isArray(raw.limitations) || raw.limitations.some((entry) => typeof entry !== 'string')) return bad();
+  if (!Array.isArray(raw.correctionRoutes) || raw.correctionRoutes.length !== report.corrections.length) return bad();
+  for (let index = 0; index < raw.correctionRoutes.length; index += 1) {
+    const hint = raw.correctionRoutes[index];
+    if (!v7IsRecord(hint) || hint.schema !== 'shall.contextQualityAdapter.routeHint.v1') return bad();
+    if (hint.requiresOwnerAction !== true || hint.autoApply !== false) return bad();
+    if (hint.correctionId !== report.corrections[index].correctionId) return bad();
+    if (typeof hint.action !== 'string' || typeof hint.supported !== 'boolean' || typeof hint.complete !== 'boolean') return bad();
+  }
+  return { value: raw };
+}
+function v7CqIssueCountsHtml(summary) {
+  const counts = v7CqObj(summary.issueCounts);
+  const rows = V7_CQ_ISSUE_LABELS.map(([key, label]) => {
+    const value = v7CqCount(counts[key]);
+    return `<li class="v7-cq-issue" data-v7cq-issue-count="${esc(key)}"><span class="muted small">${esc(label)}</span> <strong>${value === null ? 'not reported' : esc(v7FmtInt(value))}</strong></li>`;
+  }).join('');
+  return `<ul class="v7-compact-list v7-cq-issues" data-v7cq-issue-counts="1">${rows}</ul>`;
+}
+function v7CqItemSummaryHtml(item) {
+  if (!v7IsRecord(item)) return '<span class="muted small">unexpected entry</span>';
+  const bits = [];
+  const code = (value) => (typeof value === 'string' && value ? `<code>${esc(value)}</code>` : '');
+  if (code(item.id)) bits.push(code(item.id));
+  if (code(item.entryId)) bits.push(`entry ${code(item.entryId)}`);
+  if (typeof item.kind === 'string' && item.kind) bits.push(code(item.kind));
+  if (typeof item.reason === 'string' && item.reason) bits.push(`reason ${code(item.reason)}`);
+  if (typeof item.topic === 'string' && item.topic) bits.push(`topic ${code(item.topic)}`);
+  if (Array.isArray(item.topics) && item.topics.length) bits.push(`topics ${item.topics.filter((entry) => typeof entry === 'string').map((entry) => `<code>${esc(entry)}</code>`).join(', ')}`);
+  if (Array.isArray(item.reasons) && item.reasons.length) bits.push(`reasons ${item.reasons.filter((entry) => typeof entry === 'string').map((entry) => `<code>${esc(entry)}</code>`).join(', ')}`);
+  if (typeof item.trust === 'string' && item.trust) bits.push(`trust ${esc(item.trust)}`);
+  if (typeof item.reviewAt === 'string' && item.reviewAt) bits.push(`reviewAt ${esc(item.reviewAt)}`);
+  if (typeof item.expiresAt === 'string' && item.expiresAt) bits.push(`expiresAt ${esc(item.expiresAt)}`);
+  if (typeof item.overdueDays === 'number' && Number.isFinite(item.overdueDays)) bits.push(`overdue ${esc(String(item.overdueDays))} day(s)`);
+  if (typeof item.ageDays === 'number' && Number.isFinite(item.ageDays)) bits.push(`age ${esc(String(item.ageDays))} day(s)`);
+  if (typeof item.expiredBy === 'string' && item.expiredBy) bits.push(`expired by ${esc(item.expiredBy)}`);
+  if (typeof item.resolution === 'string' && item.resolution) bits.push(`resolution ${esc(item.resolution)}`);
+  if (typeof item.recommendedAction === 'string' && item.recommendedAction) bits.push(`recommended ${code(item.recommendedAction)}`);
+  if (typeof item.winnerId === 'string' && item.winnerId) bits.push(`winner ${code(item.winnerId)}`);
+  if (typeof item.keepId === 'string' && item.keepId) bits.push(`keep ${code(item.keepId)}`);
+  if (Array.isArray(item.entryIds) && item.entryIds.length) bits.push(`entries ${item.entryIds.filter((entry) => typeof entry === 'string').map((entry) => `<code>${esc(entry)}</code>`).join(', ')}`);
+  if (Array.isArray(item.duplicateIds) && item.duplicateIds.length) bits.push(`duplicate ids ${item.duplicateIds.filter((entry) => typeof entry === 'string').map((entry) => `<code>${esc(entry)}</code>`).join(', ')}`);
+  if (typeof item.action === 'string' && item.action) bits.push(`action ${code(item.action)}`);
+  return bits.join(' · ') || '<span class="muted small">summary fields not reported</span>';
+}
+function v7CqItemsHtml(report, key, title) {
+  const list = v7CqArc(report[key]).filter(v7IsRecord);
+  const body = list.length
+    ? `<ul class="v7-compact-list">${list.map((item) => `<li class="v7-cq-item" data-v7cq-item="${esc(key)}">${v7CqItemSummaryHtml(item)}</li>`).join('')}</ul>`
+    : '<div class="muted small">None reported by the server.</div>';
+  return `<details class="v7-details" data-v7cq-items="${esc(key)}"><summary>${esc(title)} — ${v7CqArc(report[key]).length}</summary>${body}</details>`;
+}
+function v7CqDuplicatesHtml(duplicates) {
+  const dup = v7CqObj(duplicates);
+  const parts = [['exact', 'Exact duplicates'], ['near', 'Near duplicates'], ['crossScope', 'Cross-scope duplicates']];
+  const total = parts.reduce((sum, [key]) => sum + v7CqArc(dup[key]).length, 0);
+  const inner = parts.map(([key, label]) => {
+    const groups = v7CqArc(dup[key]).filter(v7IsRecord);
+    const body = groups.length
+      ? `<ul class="v7-compact-list">${groups.map((group) => `<li data-v7cq-duplicate="${esc(key)}">${v7CqItemSummaryHtml(group)}</li>`).join('')}</ul>`
+      : '<div class="muted small">None reported by the server.</div>';
+    return `<div data-v7cq-duplicate-group="${esc(key)}"><strong>${esc(label)} — ${groups.length}</strong>${body}</div>`;
+  }).join('');
+  return `<details class="v7-details" data-v7cq-items="duplicates"><summary>Duplicate groups — ${total}</summary>${inner}</details>`;
+}
+function v7CqCorrectionsHtml(report) {
+  const corrections = v7CqArc(report.corrections).filter(v7IsRecord);
+  if (!corrections.length) return '<div class="muted small" data-v7cq-corrections="1">No owner correction suggestions were reported.</div>';
+  return `<div class="v7-list" data-v7cq-corrections="1">${corrections.map((correction) => {
+    const id = String(correction.correctionId);
+    const entryId = typeof correction.entryId === 'string' && correction.entryId ? correction.entryId : '';
+    const reason = typeof correction.reason === 'string' && correction.reason ? correction.reason : '';
+    const payload = v7IsRecord(correction.payload) ? JSON.stringify(correction.payload) : '';
+    return `<article class="v7-row v7-cq-correction" data-v7cq-correction="${esc(id)}">
+      <div class="v7-row-head"><strong>${esc(String(correction.action))}</strong> <code>${esc(id)}</code> <span class="badge neutral">suggestion only</span></div>
+      <div class="v7-summary-row">${entryId ? `<code>${esc(entryId)}</code>` : '<span class="muted small">no entry id</span>'}${reason ? ` · reason <code>${esc(reason)}</code>` : ''} · requiresOwnerAction: true · autoApply: false · applied: false</div>
+      ${payload ? `<div class="muted small">proposed payload (not sent): <code class="v7-cq-code">${esc(payload)}</code></div>` : ''}
+    </article>`;
+  }).join('')}</div>`;
+}
+function v7CqRoutesHtml(raw) {
+  const hints = v7CqArc(raw.correctionRoutes).filter(v7IsRecord);
+  if (!hints.length) return '<div class="muted small" data-v7cq-routes="1">No correction route hints were reported.</div>';
+  return `<div class="v7-list" data-v7cq-routes="1">${hints.map((hint) => {
+    const id = String(hint.correctionId);
+    const supported = hint.supported === true;
+    const complete = hint.complete === true;
+    const badge = supported ? (complete ? 'complete hint' : 'partial hint — check before use') : 'unsupported hint';
+    const badgeTone = !supported ? 'red' : (complete ? 'green' : 'orange');
+    const method = typeof hint.method === 'string' && hint.method ? hint.method : 'no method';
+    const path = typeof hint.path === 'string' && hint.path ? hint.path : 'no route path';
+    const entryId = typeof hint.entryId === 'string' && hint.entryId ? hint.entryId : 'none';
+    const reason = typeof hint.reason === 'string' && hint.reason ? hint.reason : 'not reported';
+    const unmapped = v7CqArc(hint.unmappedFields).filter((entry) => typeof entry === 'string');
+    const notes = v7CqArc(hint.notes).filter((note) => typeof note === 'string');
+    const suggested = v7CqArc(hint.suggestedFields).filter((entry) => typeof entry === 'string');
+    const body = hint.body === null || hint.body === undefined ? '' : JSON.stringify(hint.body);
+    const extras = [];
+    if (typeof hint.precondition === 'string' && hint.precondition) extras.push(`<div class="muted small">Precondition: ${esc(hint.precondition)}</div>`);
+    if (typeof hint.unsupportedReason === 'string' && hint.unsupportedReason) extras.push(`<div class="muted small">Unsupported reason: ${esc(hint.unsupportedReason)}</div>`);
+    if (unmapped.length) extras.push(`<div class="muted small">Unmapped fields: ${unmapped.map((entry) => `<code>${esc(entry)}</code>`).join(', ')}</div>`);
+    if (suggested.length) extras.push(`<div class="muted small">Suggested fields: ${suggested.map((entry) => `<code>${esc(entry)}</code>`).join(', ')}</div>`);
+    if (hint.needsOwnerValues === true) extras.push('<div class="muted small">needsOwnerValues: true — you must supply the values in a separate owner action.</div>');
+    return `<article class="v7-row v7-cq-route" data-v7cq-route="${esc(id)}" data-v7cq-route-supported="${supported ? 'true' : 'false'}" data-v7cq-route-complete="${complete ? 'true' : 'false'}">
+      <div class="v7-row-head"><strong>${esc(String(hint.action))}</strong> <code>${esc(id)}</code> <span class="badge ${badgeTone}">${esc(badge)}</span></div>
+      <div class="v7-summary-row"><code>${esc(method)}</code> <code class="v7-cq-code">${esc(path)}</code></div>
+      <div class="muted small">entry <code>${esc(entryId)}</code> · reason <code>${esc(reason)}</code> · requiresOwnerAction: true · autoApply: false</div>
+      <div class="muted small">supported: ${supported ? 'true' : 'false'} · complete: ${complete ? 'true' : 'false'} · needsOwnerValues: ${hint.needsOwnerValues === true ? 'true' : 'false'}</div>
+      ${extras.join('')}
+      <details class="v7-details" data-v7cq-route-detail="1"><summary>Hint detail (not sent by this page)</summary>
+        ${body ? `<div class="muted small">Example body (never sent here): <code class="v7-cq-code">${esc(body)}</code></div>` : '<div class="muted small">No example request body was reported.</div>'}
+        ${notes.length ? `<ul class="v7-compact-list">${notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
+        ${Array.isArray(hint.mappedFields) && hint.mappedFields.length ? `<div class="muted small">Mapped fields: ${hint.mappedFields.filter((entry) => typeof entry === 'string').map((entry) => `<code>${esc(entry)}</code>`).join(', ')}</div>` : ''}
+      </details>
+    </article>`;
+  }).join('')}</div>`;
+}
+function v7CqProvenanceHtml(raw) {
+  const p = raw.provenance;
+  const state = v7CqObj(p.state);
+  const entries = v7CqObj(p.entries);
+  const excluded = v7CqObj(entries.excluded);
+  const hashes = v7CqObj(entries.contentHash);
+  const tokens = v7CqObj(entries.tokenEstimate);
+  const requirements = v7CqObj(p.requirements);
+  const retrievals = v7CqObj(p.retrievals);
+  const notes = v7CqArc(p.notes).filter((note) => typeof note === 'string');
+  const byId = v7CqArc(entries.byId).filter(v7IsRecord);
+  const digestVerified = state.digestVerified === true;
+  const byIdHtml = byId.length
+    ? `<ul class="v7-compact-list">${byId.map((entry) => `<li data-v7cq-provenance-entry="1"><code>${esc(v7CqScalar(entry.id, 'unknown'))}</code> · contentHashSource ${esc(v7CqScalar(entry.contentHashSource, 'unknown'))} · tokenEstimateSource ${esc(v7CqScalar(entry.tokenEstimateSource, 'unknown'))}</li>`).join('')}</ul>`
+    : '<div class="muted small">No entry ids were reported.</div>';
+  return `<section class="v7-cq-block" aria-labelledby="v3-v7-cq-provenance-title" data-v7cq-provenance="1">
+    <h5 class="v7-subhead" id="v3-v7-cq-provenance-title">Mapping provenance</h5>
+    <dl class="v7-dl">
+      <dt>State schema</dt><dd><code>${esc(v7CqScalar(state.schema))}</code></dd>
+      <dt>State revision</dt><dd>${esc(v7CqScalar(state.revision))} · index generation ${esc(v7CqScalar(state.indexGeneration))}</dd>
+      <dt>Saved at</dt><dd>${esc(v7CqScalar(state.savedAt))}</dd>
+      <dt>State digest</dt><dd><span class="badge ${digestVerified ? 'green' : 'red'}" data-v7cq-digest-verified="${digestVerified ? 'true' : 'false'}">${digestVerified ? 'digest verified' : 'digest NOT verified'}</span> <code class="v7-cq-code">${esc(v7CqScalar(state.digest, 'no digest reported'))}</code></dd>
+      <dt>Entries mapped</dt><dd>total ${esc(v7CqScalar(entries.total))} · mapped ${esc(v7CqScalar(entries.mapped))} · excluded: deleted ${esc(v7CqScalar(excluded.deleted))}, revoked ${esc(v7CqScalar(excluded.revoked))}, proposed ${esc(v7CqScalar(excluded.proposed))}, excluded ${esc(v7CqScalar(excluded.excluded))}</dd>
+      <dt>Content hashes</dt><dd>stored ${esc(v7CqScalar(hashes.stored))} · derived ${esc(v7CqScalar(hashes.derived))} · unknown ${esc(v7CqScalar(hashes.unknown))}</dd>
+      <dt>Token estimates</dt><dd>mode <code>${esc(v7CqScalar(tokens.mode, 'unknown'))}</code> · stored ${esc(v7CqScalar(tokens.stored))} · estimate ${esc(v7CqScalar(tokens.estimate))} · unknown ${esc(v7CqScalar(tokens.unknown))}</dd>
+      <dt>Requirements mapped</dt><dd>total ${esc(v7CqScalar(requirements.total))} — current prompt requirements are not observed by this reader</dd>
+      <dt>Retrievals mapped</dt><dd>total ${esc(v7CqScalar(retrievals.total))} · native ${esc(v7CqScalar(retrievals.native))} · prompt-context metadata adapted ${esc(v7CqScalar(retrievals.promptContextMetadataAdapted))}</dd>
+    </dl>
+    <details class="v7-details" data-v7cq-provenance-notes="1"><summary>Mapping notes — ${notes.length}</summary>
+      ${notes.length ? `<ul class="v7-compact-list">${notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : '<div class="muted small">No mapping notes were reported.</div>'}
+    </details>
+    <details class="v7-details" data-v7cq-provenance-entries="1"><summary>Per-entry mapping provenance — ${byId.length}</summary>${byIdHtml}</details>
+  </section>`;
+}
+function v7CqLimitationsHtml(raw) {
+  const limits = v7CqArc(raw.limitations).filter((entry) => typeof entry === 'string');
+  return `<section class="v7-cq-block" aria-labelledby="v3-v7-cq-limitations-title" data-v7cq-limitations-box="1">
+    <h5 class="v7-subhead" id="v3-v7-cq-limitations-title">Route limitations — ${limits.length}</h5>
+    <ul class="v7-compact-list" data-v7cq-limitations="1">${limits.map((entry) => `<li data-v7cq-limitation="1">${esc(entry)}</li>`).join('')}</ul>
+  </section>`;
+}
+function v7CqViewHtml(raw) {
+  const report = raw.report;
+  const summary = v7CqObj(report.summary);
+  const excluded = v7CqObj(summary.excludedEntries);
+  const tokenImpact = v7CqObj(summary.tokenImpact);
+  const retrieval = v7CqObj(summary.retrieval);
+  const provenance = raw.provenance;
+  const state = v7CqObj(provenance.state);
+  const pEntries = v7CqObj(provenance.entries);
+  const tokenProvenance = v7CqObj(pEntries.tokenEstimate);
+  const requirements = v7CqObj(provenance.requirements);
+  const policy = v7CqObj(report.policy);
+  const counts = v7CqObj(summary.issueCounts);
+  const corrections = v7CqArc(report.corrections).length;
+  const currentRequirements = v7CqArc(report.currentRequirements).length;
+  const ignoredRequirements = v7CqArc(report.ignoredRequirements).length;
+  const requirementTotal = v7CqCount(requirements.total);
+  const digestVerified = state.digestVerified === true;
+  const num = (value) => { const n = v7CqCount(value); return n === null ? 'not reported' : v7FmtInt(n); };
+  const entryTotal = v7CqCount(summary.entries);
+  const assessed = v7CqCount(summary.assessedEntries);
+  const tokenMode = v7CqScalar(tokenProvenance.mode, 'unknown');
+  const lowTrustLevels = v7CqArc(policy.lowTrustLevels).filter((entry) => typeof entry === 'string');
+  return `<div class="v7-cq" data-v7cq-view="1" data-v7cq-assessed-at="${esc(report.assessedAt)}" data-v7cq-digest-verified="${digestVerified ? 'true' : 'false'}">
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7cq-kpi="entries"><span class="muted small">Context entries assessed</span><strong>${assessed === null ? 'not reported' : `${esc(v7FmtInt(assessed))} of ${esc(v7FmtInt(entryTotal ?? 0))}`}</strong><span class="muted small">excluded: deleted ${num(excluded.deleted)} · revoked ${num(excluded.revoked)} · proposed ${num(excluded.proposed)} · excluded ${num(excluded.excluded)}</span></div>
+        <div class="v7-kpi" data-v7cq-kpi="corrections"><span class="muted small">Owner correction suggestions</span><strong>${esc(v7FmtInt(corrections))}</strong><span class="muted small">Read-only suggestions; none applied (autoApply false). issueCounts.corrections: ${num(counts.corrections)}</span></div>
+        <div class="v7-kpi" data-v7cq-kpi="requirements"><span class="muted small">Current prompt requirements observed</span><strong>${esc(v7FmtInt(currentRequirements))}</strong><span class="muted small">currentRequirements is not observed by this route · ignored ${esc(v7FmtInt(ignoredRequirements))} · provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}</span></div>
+        <div class="v7-kpi" data-v7cq-kpi="digest"><span class="muted small">Persisted state digest</span><strong>${digestVerified ? 'Verified' : 'NOT verified'}</strong><span class="muted small">revision ${esc(v7CqScalar(state.revision))} · saved ${esc(v7CqScalar(state.savedAt))}</span></div>
+      </div>
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7cq-kpi="assessed"><span class="muted small">Assessed at (server clock)</span><strong><time datetime="${esc(report.assessedAt)}" data-v7cq-assessed="1">${esc(report.assessedAt)}</time></strong><span class="muted small">${esc(v7FmtWhen(report.assessedAt))} local</span></div>
+        <div class="v7-kpi" data-v7cq-kpi="tokens"><span class="muted small">Token impact (approximation only)</span><strong>${num(tokenImpact.tokens)}</strong><span class="muted small">mode <code>${esc(tokenMode)}</code> · unknown ${num(tokenProvenance.unknown)} · not a provider token count</span></div>
+        <div class="v7-kpi" data-v7cq-kpi="retrieval"><span class="muted small">Retrievals observed</span><strong>${num(retrieval.retrievals)}</strong><span class="muted small">returned refs ${num(retrieval.returnedRefs)} · ignored refs ${num(retrieval.ignoredRefs)} — the reader supplies no retrieval metadata</span></div>
+        <div class="v7-kpi" data-v7cq-kpi="policy"><span class="muted small">Review policy</span><strong>${esc(v7CqScalar(policy.reviewIntervalDays))} d review · ${esc(v7CqScalar(policy.staleAfterDays))} d stale</strong><span class="muted small">low trust: ${esc(lowTrustLevels.join(', ') || 'not reported')}</span></div>
+      </div>
+      <p class="v7-cq-honesty muted small" data-v7cq-honesty="1"><strong>Read-only · persisted-state only.</strong> This report assesses persisted ContextManager state and never applies corrections or changes memory. This route supplies no current prompt requirements, retrieval metadata or coverage — <strong>currentRequirements is not observed</strong> (reported ${esc(v7FmtInt(currentRequirements))}; provenance.requirements.total ${requirementTotal === null ? 'not reported' : esc(v7FmtInt(requirementTotal))}). Requirement-override contradictions are therefore not assessed. Token estimates stay unknown where no estimate is stored; 0 is not a provider token count.</p>
+      <section class="v7-cq-block" aria-labelledby="v3-v7-cq-issues-title">
+        <h5 class="v7-subhead" id="v3-v7-cq-issues-title">Report findings — ${num(counts.corrections)} correction suggestion(s)</h5>
+        ${v7CqIssueCountsHtml(summary)}
+        ${v7CqItemsHtml(report, 'outdated', 'Outdated entries')}
+        ${v7CqItemsHtml(report, 'expired', 'Expired entries')}
+        ${v7CqItemsHtml(report, 'missingEvidence', 'Missing evidence')}
+        ${v7CqItemsHtml(report, 'superseded', 'Superseded entries')}
+        ${v7CqItemsHtml(report, 'staleLowTrust', 'Stale / low-trust entries')}
+        ${v7CqItemsHtml(report, 'unknownDates', 'Unknown dates')}
+        ${v7CqItemsHtml(report, 'contradictions', 'Contradictions')}
+        ${v7CqDuplicatesHtml(report.duplicates)}
+        ${v7CqItemsHtml(report, 'coverageGaps', 'Coverage gaps')}
+        ${v7CqItemsHtml(report, 'excluded', 'Excluded entries')}
+        ${v7CqItemsHtml(report, 'audit', 'Audit trail (read-only)')}
+        <div class="muted small" data-v7cq-digest="1">Report digest: <code class="v7-cq-code">${esc(v7CqScalar(report.digest, 'no digest reported'))}</code></div>
+      </section>
+      <section class="v7-cq-block" aria-labelledby="v3-v7-cq-corrections-title">
+        <h5 class="v7-subhead" id="v3-v7-cq-corrections-title">Owner correction suggestions — ${esc(v7FmtInt(corrections))}</h5>
+        <p class="muted small">Pure descriptors from the server (requiresOwnerAction true, autoApply false, applied false). Nothing is applied, approved, edited, pinned, revoked, expired, deleted or rebuilt from this page.</p>
+        ${v7CqCorrectionsHtml(report)}
+      </section>
+      <section class="v7-cq-block" aria-labelledby="v3-v7-cq-routes-title">
+        <h5 class="v7-subhead" id="v3-v7-cq-routes-title">Correction route hints — ${esc(v7FmtInt(v7CqArc(raw.correctionRoutes).length))}</h5>
+        <p class="muted small">Read-only descriptors copied from the server. This page renders them as text and never sends them. If you decide to act, use the existing context API routes yourself.</p>
+        ${v7CqRoutesHtml(raw)}
+      </section>
+      ${v7CqProvenanceHtml(raw)}
+      ${v7CqLimitationsHtml(raw)}
+      <p class="muted small" data-v7cq-caveat="1"><strong>Honesty:</strong> 0 token values are unknown estimates, not a measured saving. A verified state digest only means the persisted state matches its stored unkeyed SHA-256 digest; it is not a signature and does not prove who wrote it.</p>
+    </div>`;
+}
+function v7CqSectionHtml() {
+  const ui = settingsV7Ui;
+  const has = ui.cq !== null && ui.cq !== undefined;
+  // aria-disabled (not the native disabled attribute) keeps the read control
+  // keyboard-focusable across the loading repaint; loadSettingsV7Cq ignores a
+  // second activation while a read is in flight.
+  const disabled = ui.cqLoading ? ' aria-disabled="true"' : '';
+  const checkedText = ui.cqLoadedAt
+    ? `Last checked by this page: ${esc(v7FmtWhen(ui.cqLoadedAt))}`
+    : (ui.cqError ? 'not loaded — last check failed' : 'not checked yet');
+  const liveText = ui.cqLoading ? 'Reading context quality from the live runtime.'
+    : (has ? 'Context Quality report loaded.' : (ui.cqError ? 'Context Quality check failed.' : 'Context Quality not checked yet.'));
+  const toolbar = `<div class="v7-toolbar" data-v7cq-toolbar="1">
+    <button type="button" class="btn" id="v3-v7-context-quality-refresh" data-v7cq-refresh aria-describedby="v3-v7-context-quality-note"${disabled}>${ui.cqLoading ? 'Checking…' : has ? 'Refresh Context Quality' : 'Check Context Quality'}</button>
+    <span class="muted small" data-v7cq-checked="1">${checkedText}</span>
+    <span class="sr-only" role="status" aria-live="polite" data-v7cq-live="1">${esc(liveText)}</span>
+  </div>`;
+  const errorHtml = ui.cqError ? `<div data-v7cq-error="1">${v7ErrorBoxHtml(ui.cqError, 'context-quality')}</div>` : '';
+  let content;
+  if (has) content = v7CqViewHtml(ui.cq);
+  else if (ui.cqLoading) content = '<div class="v7-loading" role="status" data-v7-loading="context-quality" data-v7cq-loading="1">Reading Context Quality from the live runtime…</div>';
+  else if (ui.cqError) content = '';
+  else content = '<div class="v7-idle muted small" data-v7-empty="context-quality" data-v7cq-empty="1">Not checked yet. Choose Check Context Quality to read persisted ContextManager state. This check is read-only: it never applies a correction.</div>';
+  return v7SectionShell('context-quality', 'Context Quality', 'Persisted ContextManager state — GET /api/v1/v7/context/quality. Read-only report, mapping provenance, pure correction route hints and limitations. Reading it never applies a correction.', `${toolbar}${errorHtml}${content}<p class="muted small" id="v3-v7-context-quality-note" data-v7cq-note="1">Owner-only and read-only. The request is a single GET with no query string, body, path, clock or requirement input, and this page never sends a correction or apply request.</p>`);
+}
+// Context Quality is loaded ON DEMAND by an explicit owner action,
+// independent of the four-route load/poll so existing V7 Controls contracts
+// stay unchanged. Every read clears the previous snapshot first (no stale or
+// optimistic report is kept) and any error leaves only the alert visible.
+async function loadSettingsV7Cq() {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) {
+    v7CqClearState();
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  if (ui.cqLoading) return false;
+  const seq = ++ui.cqSeq;
+  ui.cqLoading = true;
+  ui.cqError = null;
+  ui.cq = null;
+  ui.cqLoadedAt = null;
+  paintSettingsV7ControlsPanel();
+  let raw = null;
+  let requestError = null;
+  try { raw = await api(V7_CONTROLS.cqPath); }
+  catch (error) { requestError = v7UiError(error, 'Context Quality'); }
+  if (seq !== ui.cqSeq) return false;
+  ui.cqLoading = false;
+  if (requestError) {
+    ui.cqError = requestError;
+    ui.cq = null;
+    ui.cqLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const checked = v7CqCheckedPayload(raw);
+  if (checked.error) {
+    ui.cqError = checked.error;
+    ui.cq = null;
+    ui.cqLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  ui.cq = checked.value;
+  ui.cqError = null;
+  ui.cqLoadedAt = Date.now();
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+function refreshSettingsV7Cq() {
+  return loadSettingsV7Cq();
 }
 
 // ---- V7.1 P0-12 Autonomy Qualification (owner-only, on-demand) -----------
@@ -15919,6 +16305,7 @@ function v7StopFailClosedOwner(message) {
   ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
   ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
   v7ReleaseClearState();
+  v7CqClearState();
   v7QualificationClearState();
   paintSettingsV7ControlsPanel();
 }
@@ -16524,6 +16911,7 @@ async function loadSettingsV7(options = {}) {
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
     v7ReleaseClearState();
+    v7CqClearState();
     v7QualificationClearState();
     v7StopClearState();
     paintSettingsV7ControlsPanel();
@@ -16555,6 +16943,7 @@ async function loadSettingsV7(options = {}) {
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
     v7ReleaseClearState();
+    v7CqClearState();
     v7QualificationClearState();
     v7StopClearState();
     paintSettingsV7ControlsPanel();
@@ -25771,6 +26160,7 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.v7ReadinessRecheck !== undefined) { recheckSettingsV7Readiness().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7releaseRefresh !== undefined) { refreshSettingsV7Release().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7releaseOpen !== undefined) { openSettingsV7ReleaseFromAbout(); return; }
+    if (t.dataset && t.dataset.v7cqRefresh !== undefined) { refreshSettingsV7Cq().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitSave !== undefined) { saveSettingsV7Limit().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitRemove) { removeSettingsV7Limit(t.dataset.v7LimitRemove).catch(() => {}); return; }
     if (t.dataset && t.dataset.v7HardwareProfile) { setSettingsV7HardwareProfile(t.dataset.v7HardwareProfile).catch(() => {}); return; }
@@ -28297,6 +28687,7 @@ const HELP_HOOK_SPECS_EXPANDED = [
   // --- settings cards: V7 controls / routing / mission ---------------------
   { selector: '[data-v7-field], #v3-v7-limit-save, [data-v7-hardware-profile]', helpId: 'budget.view' },
   { selector: '[data-v7-readiness-refresh], [data-v7-refresh], [data-v7q-refresh], [data-v7release-refresh], [data-v7release-open]', helpId: 'diagnostics.check' },
+  { selector: '[data-v7cq-refresh]', helpId: 'diagnostics.check' },
   { selector: '[data-v7rt-field], [data-v7rt-action]', helpId: 'settings.models.routing' },
   { selector: '[data-v7m-field], [data-v7m-night-preview], [data-v7m-night-start], [data-v7m-night-reconcile], [data-v7m-night-resume], [data-v7m-night-tick]', helpId: 'mission.authorize' },
   { selector: '[data-v7m-filter], [data-v7m-filter-clear]', helpId: 'ui.mission.overview' },

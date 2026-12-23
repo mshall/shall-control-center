@@ -1,0 +1,177 @@
+{
+  "kind": "v10-p108-context-quality-ui-live-e2e",
+  "status": "BUILT · FIXTURE_TESTED — owner-only Context Quality UI over the real route; persisted-state-only report; not a quality certification",
+  "task": "SW-457/P1-08/H05",
+  "branch": "swarm/v71-p108-context-quality-ui",
+  "baseCommit": "1bd74817",
+  "startedAt": "2026-12-23T05:35:15.897Z",
+  "finishedAt": "2026-12-23T05:35:24.722Z",
+  "ok": true,
+  "envGated": true,
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "mode": "temp in-memory SQLite through all migrations + fresh temp dataDir + dynamic loopback port + loopback test IdP",
+    "port": 65520
+  },
+  "route": {
+    "path": "/api/v1/v7/context/quality",
+    "method": "GET"
+  },
+  "emulatedResponses": [
+    {
+      "kind": "emulated-503",
+      "how": "Playwright route.fulfill with the route content-free 503 envelope",
+      "why": "prove the UI fail-closed reaction without corrupting the real runtime"
+    }
+  ],
+  "checks": {
+    "realRoute": {
+      "ownerGet": 200,
+      "schema": "shall.contextQualityRoute.response.v1",
+      "assessedAt": "2026-12-23T00:00:00.000Z",
+      "entries": 2,
+      "assessedEntries": 2,
+      "outdated": 1,
+      "corrections": 2,
+      "correctionRoutes": 2,
+      "limitations": 7,
+      "digestVerified": true,
+      "currentRequirements": 0,
+      "requirementProvenanceTotal": 0,
+      "correctionsRequiredOwnerAction": true,
+      "routesAutoApplyFalse": true
+    },
+    "authMatrix": {
+      "ownerGet": 200,
+      "nonOwnerGet": 403,
+      "signedOutGet": 401,
+      "ownerPost": 405,
+      "allow": "GET"
+    },
+    "requestInputRefused": {
+      "queryAccepted": true,
+      "reportEqual": true,
+      "attackerValuesEchoed": false,
+      "currentRequirements": 0
+    },
+    "onDemandBeforeClick": {
+      "view": false,
+      "empty": true,
+      "button": true,
+      "buttonLabel": "Check Context Quality",
+      "text": "Context Quality\n\nPersisted ContextManager state — GET /api/v1/v7/context/quality. Read-only report, mapping provenance, pure correction route hints and limitations. Reading it never applies a correction.\n\nCheck Context Quality\nnot checked yet\nContext Quality not checked yet.\nNot checked yet. Choose Check Context Quality to read persisted ContextManager state. This check is read-only: it never applies a correction.\n\nOwner-only and read-only. The request is a single GET with no query string, body, path, clock or requirement input, and this page never sends a correction or apply request.",
+      "cqRequests": 0
+    },
+    "ownerUi": {
+      "assessedAt": "2026-12-23T00:00:00.000Z",
+      "digestVerified": "true",
+      "kpiEntries": "Context entries assessed\n2 of 2\nexcluded: deleted 0 · revoked 0 · proposed 0 · excluded 0",
+      "kpiRequirements": "Current prompt requirements observed\n0\ncurrentRequirements is not observed by this route · ignored 0 · provenance.requirements.total 0",
+      "outdatedRow": "Outdated entries 1",
+      "correctionCount": 2,
+      "routeCount": 2,
+      "limitationCount": 7,
+      "viewButtons": 0,
+      "viewLinks": 0,
+      "viewForms": 0,
+      "headingText": "Context Quality",
+      "activeIdAfterLoad": "v3-v7-context-quality-refresh",
+      "ariaDescribedBy": "v3-v7-context-quality-note",
+      "live": "polite",
+      "overflow": false,
+      "refreshHeight": 40
+    },
+    "responsive": {
+      "lightColors": {
+        "color": "rgb(41, 35, 28)",
+        "pageBg": "rgb(245, 241, 233)"
+      },
+      "darkColors": {
+        "color": "rgb(241, 233, 220)",
+        "pageBg": "rgb(23, 21, 18)",
+        "theme": "dark"
+      },
+      "rtl": {
+        "dir": "rtl",
+        "rootDirection": "rtl",
+        "overflow": false
+      },
+      "mobile": {
+        "overflow": false,
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "buttonHeight": 40,
+        "buttonWidth": 332
+      },
+      "darkMethod": "document.documentElement.dataset.theme = \"dark\" (token switch + screenshot)",
+      "rtlMethod": "document.documentElement.dir = \"rtl\" (layout + screenshot; no translation claim)"
+    },
+    "failClosed503": {
+      "emulated": true,
+      "view": false,
+      "errorText": "V7 runtime unavailable. Context Quality is unavailable (503 · context_quality_route/state_corrupt). context quality is unavailable: persisted context state failed validation",
+      "hasAlert": true,
+      "staleText": false,
+      "buttonLabel": "Check Context Quality",
+      "recovered": {
+        "view": true,
+        "error": false,
+        "assessedAt": "2026-12-23T00:00:00.000Z",
+        "activeId": "v3-v7-context-quality-refresh"
+      }
+    },
+    "contextRequests": [
+      {
+        "url": "http://127.0.0.1:65520/api/v1/v7/context/quality",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:65520/api/v1/v7/context/quality",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:65520/api/v1/v7/context/quality",
+        "method": "GET",
+        "postData": null
+      }
+    ],
+    "nonOwnerBrowser": {
+      "blocked": true,
+      "blockedText": "Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+      "cqSection": false,
+      "cqButton": false,
+      "cqRequests": 0
+    }
+  },
+  "screenshots": [
+    "v10-p108-context-quality-idle-desktop.png",
+    "v10-p108-context-quality-desktop-light.png",
+    "v10-p108-context-quality-desktop-corrections.png",
+    "v10-p108-context-quality-desktop-route-hints.png",
+    "v10-p108-context-quality-desktop-provenance.png",
+    "v10-p108-context-quality-desktop-limitations.png",
+    "v10-p108-context-quality-desktop-dark.png",
+    "v10-p108-context-quality-desktop-rtl.png",
+    "v10-p108-context-quality-mobile-390.png",
+    "v10-p108-context-quality-503-fail-closed.png"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:65520/api/v1/updates/status",
+    "503 http://127.0.0.1:65520/api/v1/v7/context/quality"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440x900 + mobile 390x844 viewport emulation only; no physical phone, native WKWebView or screen-reader certification is claimed.",
+    "The UI is a read-only consumer of the real owner route. The report is persisted-state-only: currentRequirements/retrievals/coverage are not observed by the wired reader, and no correction is applied, approved, edited, pinned, revoked, expired, deleted or rebuilt.",
+    "The 503 fail-closed step is an emulated response (Playwright route.fulfill with the real route 503 envelope), labelled in the evidence. 401/403/405 are real node-level auth answers; non-owner UI is a real signed-in second account.",
+    "Dark/RTL checks are DOM/computed-style and screenshot evidence from switching the document theme/dir; they are not a full theme or Arabic translation audit.",
+    "No external network, real credential, real owner data or secret is involved (the only socket is the loopback test IdP)."
+  ]
+}
