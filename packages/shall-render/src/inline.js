@@ -6,6 +6,7 @@
 // become an `href` and are attribute-escaped afterwards.
 
 import { escapeHtml, sanitizeLinkUrl } from './escape.js';
+import { escapeWithBidiIsolation } from './text.js';
 
 const MAX_INLINE_DEPTH = 12;
 const ASCII_PUNCT_RE = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
@@ -14,10 +15,23 @@ function isWhitespace(ch) {
   return ch === undefined || ch === '' || /\s/.test(ch);
 }
 
-/** Render one line-level inline Markdown string to safe HTML. */
-export function renderInlineMarkdown(text) {
+/**
+ * Render one line-level inline Markdown string to safe HTML.
+ *
+ * Optional second argument:
+ *   - direction: 'rtl' | 'ltr' — wrap opposite-direction literal runs and link
+ *     labels in `<bdi>` so the Unicode Bidi Algorithm lays them out without
+ *     changing/copying any characters.
+ *   - citations: { [id]: ordinal } — resolve `[^id]` footnote references to
+ *     links pointing at the rendered citations block.
+ */
+export function renderInlineMarkdown(text, options = {}) {
   if (typeof text !== 'string') throw new TypeError('renderInlineMarkdown expects a string');
-  return renderInline(text, { allowLinks: true }, 0);
+  const direction =
+    options && (options.direction === 'rtl' || options.direction === 'ltr') ? options.direction : null;
+  const citations =
+    options && options.citations && typeof options.citations === 'object' ? options.citations : null;
+  return renderInline(text, { allowLinks: true, direction, citations }, 0);
 }
 
 function renderInline(s, opts, depth) {
@@ -27,7 +41,7 @@ function renderInline(s, opts, depth) {
   let buf = '';
   const flush = () => {
     if (buf) {
-      out += escapeHtml(buf);
+      out += opts.direction ? escapeWithBidiIsolation(buf, opts.direction) : escapeHtml(buf);
       buf = '';
     }
   };
@@ -104,21 +118,37 @@ function renderInline(s, opts, depth) {
       continue;
     }
 
+    // Footnote/citation references: only when the caller supplied a citation
+    // map containing this id; otherwise the text stays literal as before.
+    if (ch === '[' && opts.citations && s[i + 1] === '^') {
+      const marker = /^\[\^([^\]\s]+)\]/.exec(s.slice(i));
+      if (marker) {
+        const ordinal = opts.citations[marker[1]];
+        if (Number.isInteger(ordinal)) {
+          flush();
+          out += `<sup class="citation-ref"><a href="#cite-${ordinal}" role="doc-noteref" aria-label="Citation ${ordinal}">[${ordinal}]</a></sup>`;
+          i += marker[0].length;
+          continue;
+        }
+      }
+    }
+
     // Explicit inline links only. Autolinks and reference links are not part
     // of the supported subset. Nested links are disabled via `allowLinks`.
     if (ch === '[' && opts.allowLinks) {
       const link = parseLinkAt(s, i);
       if (link) {
         flush();
-        const label = renderInline(link.label, { ...opts, allowLinks: false }, depth + 1);
+        const label = renderInline(link.label, { ...opts, allowLinks: false, direction: null }, depth + 1);
+        const labelHtml = opts.direction ? `<bdi>${label}</bdi>` : label;
         const href = sanitizeLinkUrl(link.url);
         if (href) {
           const title = link.title ? ` title="${escapeHtml(link.title)}"` : '';
           const target = /^https?:/i.test(href) ? ' target="_blank"' : '';
-          out += `<a href="${escapeHtml(href)}"${title}${target} rel="noopener noreferrer">${label}</a>`;
+          out += `<a href="${escapeHtml(href)}"${title}${target} rel="noopener noreferrer">${labelHtml}</a>`;
         } else {
           // Rejected targets keep the visible label but lose the link entirely.
-          out += label;
+          out += labelHtml;
         }
         i = link.end;
         continue;
