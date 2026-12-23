@@ -1134,38 +1134,92 @@ test('RF1-5 idempotent repeat: same merge SHA is a no-op allow; a wrong or missi
   assert.ok(otherId.errors.some((e) => e.code === 'no-open-train'));
 });
 
-test('RF4 NEW FINDING (low): a closed history entry without mergeSha lets any merge SHA pass as an idempotent repeat', async () => {
+test('RF4 FIXED: a closed history entry without a recorded mergeSha fails closed; same-SHA repeat stays idempotent', async () => {
   const manifest = auditManifest();
   const opened = openedTrainState(manifest);
   // Build the closed shape with no history.mergeSha (legacy/corrupt/hand-edited
-  // local state). There is no validation that a closed record carries the SHA.
+  // local state). The fixed branch must refuse to treat this as the same merge.
   const closed = clone(opened);
   closed.openTrain = null;
   closed.lastMergedAt = new Date(NOW + 60_000).toISOString();
   closed.history[0].mergedAt = closed.lastMergedAt;
   delete closed.history[0].mergeSha;
+  const closedBytes = JSON.stringify(closed);
   const arbitrarySha = 'd'.repeat(40);
+
   const result = applyRecordMerged(closed, {
     trainId: manifest.id, now: new Date(NOW + 120_000).toISOString(),
     mainRun: greenMainRun({ head_sha: 'f'.repeat(40) }), mergeSha: arbitrarySha,
   });
-  assert.equal(result.ok, true, 'FINDING RF4: closed.mergeSha is falsy, so the equality check is skipped');
-  assert.equal(result.idempotent, true);
-  assert.equal(result.state.history[0].mergeSha, undefined);
-  assert.equal(result.state.history[0].mergedAt, closed.history[0].mergedAt, 'the original recorded merge timestamp is kept');
+  assert.equal(result.ok, false, 'RF4 FIXED: a closed entry without mergeSha cannot prove the same SHA');
+  assert.notEqual(result.idempotent, true);
+  assert.ok(result.errors.some((e) => e.code === 'closed-history-merge-sha-missing'), JSON.stringify(result.errors));
+  assert.equal(JSON.stringify(closed), closedBytes, 'the input state is not mutated');
+  assert.equal(JSON.stringify(result.state ?? closed), closedBytes, 'no replacement state is produced');
 
-  // Same defect through the CLI: any non-empty --merge-sha returns exit 0/idempotent for this state.
+  // null / blank / non-string recorded values are just as unproven as a missing one.
+  for (const recorded of [null, '', '   ', 0, false, 42]) {
+    const legacy = clone(closed);
+    legacy.history[0].mergeSha = recorded;
+    const before = JSON.stringify(legacy);
+    const verdict = applyRecordMerged(legacy, {
+      trainId: manifest.id, now: new Date(NOW + 120_000).toISOString(),
+      mainRun: greenMainRun({ head_sha: 'f'.repeat(40) }), mergeSha: arbitrarySha,
+    });
+    assert.equal(verdict.ok, false, `recorded mergeSha=${JSON.stringify(recorded)} must fail closed`);
+    assert.ok(verdict.errors.some((e) => e.code === 'closed-history-merge-sha-missing'));
+    assert.equal(JSON.stringify(legacy), before);
+  }
+
+  // Control: a normally closed record still accepts only the exact same SHA.
+  const merged = applyRecordMerged(opened, { trainId: manifest.id, now: new Date(NOW + 60_000).toISOString(), mainRun: greenMainRun(), mergeSha: MERGE });
+  assert.equal(merged.ok, true, JSON.stringify(merged.errors));
+  const mergedBytes = JSON.stringify(merged.state);
+  const repeat = applyRecordMerged(merged.state, { trainId: manifest.id, now: new Date(NOW + 999_000).toISOString(), mainRun: greenMainRun(), mergeSha: MERGE });
+  assert.equal(repeat.ok, true);
+  assert.equal(repeat.idempotent, true);
+  assert.equal(JSON.stringify(repeat.state), mergedBytes, 'a same-SHA repeat does not move timestamps');
+  const wrong = applyRecordMerged(merged.state, { trainId: manifest.id, now: new Date(NOW + 999_000).toISOString(), mainRun: greenMainRun(), mergeSha: arbitrarySha });
+  assert.equal(wrong.ok, false);
+  assert.ok(wrong.errors.some((e) => e.code === 'merge-sha-mismatch'));
+  assert.equal(JSON.stringify(merged.state), mergedBytes);
+
+  // Through the CLI the missing-history-SHA shape now defers with exit 2 and
+  // the state file byte-identical; only the same-SHA repeat still exits 0.
   const dir = tempDir('shall-reval-rf4-');
   try {
     const files = writeTrainFixture(dir, { manifest, state: closed });
-    const runPath = path.join(dir, 'run.json');
-    writeFileSync(runPath, JSON.stringify(greenMainRun({ head_sha: 'f'.repeat(40) })));
+    const before = readFileSync(files.state, 'utf8');
+    const runF = path.join(dir, 'run-f.json');
+    writeFileSync(runF, JSON.stringify(greenMainRun({ head_sha: 'f'.repeat(40) })));
     const cli = await runTrainCli([
       'record-merged', '--manifest', files.manifest, '--state', files.state,
-      '--now', new Date(NOW + 120_000).toISOString(), '--main-run', runPath, '--merge-sha', arbitrarySha,
+      '--now', new Date(NOW + 120_000).toISOString(), '--main-run', runF, '--merge-sha', arbitrarySha,
     ], { cwd: dir });
-    assert.equal(cli.code, 0, 'FINDING RF4: CLI accepts an arbitrary merge-sha for a closed record without a recorded sha');
-    assert.equal(cli.json.idempotent, true);
+    assert.equal(cli.code, 2, 'RF4 FIXED: CLI rejects an arbitrary merge-sha for a closed record without a recorded sha');
+    assert.ok(cli.json.reasons.includes('closed-history-merge-sha-missing'), JSON.stringify(cli.json.reasons));
+    assert.notEqual(cli.json.idempotent, true);
+    assert.equal(readFileSync(files.state, 'utf8'), before, 'state file stays byte-identical');
+
+    const goodFiles = writeTrainFixture(dir, { manifest, state: merged.state });
+    const goodBefore = readFileSync(goodFiles.state, 'utf8');
+    const goodRun = path.join(dir, 'run-good.json');
+    writeFileSync(goodRun, JSON.stringify(greenMainRun()));
+    const same = await runTrainCli([
+      'record-merged', '--manifest', goodFiles.manifest, '--state', goodFiles.state,
+      '--now', new Date(NOW + 999_000).toISOString(), '--main-run', goodRun, '--merge-sha', MERGE,
+    ], { cwd: dir });
+    assert.equal(same.code, 0, JSON.stringify(same.json));
+    assert.equal(same.json.idempotent, true);
+    assert.equal(readFileSync(goodFiles.state, 'utf8'), goodBefore, 'same-SHA repeat leaves the state bytes unchanged');
+
+    const wrongCli = await runTrainCli([
+      'record-merged', '--manifest', goodFiles.manifest, '--state', goodFiles.state,
+      '--now', new Date(NOW + 999_000).toISOString(), '--main-run', goodRun, '--merge-sha', arbitrarySha,
+    ], { cwd: dir });
+    assert.equal(wrongCli.code, 2);
+    assert.ok(wrongCli.json.reasons.includes('merge-sha-mismatch'));
+    assert.equal(readFileSync(goodFiles.state, 'utf8'), goodBefore);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

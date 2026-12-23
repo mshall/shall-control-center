@@ -158,3 +158,22 @@ GitHub request and `gh` answer.
 - All prior lease/capacity/PR-train/metrics invariants and the known
   duplicate-release residual still reproduce as previously documented.
 - **No rollout and no after-window measurement is claimed.**
+
+---
+
+## Addendum — RF4 fixed (CI-TRAIN-RF4-FIX, w644)
+
+RF4 is now **fixed** on branch `swarm/v10-ci-train-rf4-fix` (base
+`5fbac3bfc32b11b10a708d303f86fad084e45aef`). In `scripts/ci/pr-train.mjs`,
+`applyRecordMerged`'s closed-history branch now requires a recorded non-empty
+string `mergeSha`: a closed entry with `mergedAt` but missing/blank/non-string
+`mergeSha` fails closed with `closed-history-merge-sha-missing` (no state
+mutation), and a non-empty but different SHA still fails with
+`merge-sha-mismatch`. Normal same-SHA repeats remain `ok:true, idempotent:true`
+with state bytes unchanged. The `RF4 NEW FINDING (low)` test in
+`v10-ci-train-revalidation.test.js` was replaced by an `RF4 FIXED` regression
+test covering pure and CLI paths; all other tests are unchanged.
+
+Verification: the five targeted suites total **116 tests, 116 pass, 0 fail**
+(revalidation 28/28); `git diff --check` clean; secret scan 0 findings.
+Details: `docs/implementation/workstreams/v10-ci-train-rf4-fix.md`.

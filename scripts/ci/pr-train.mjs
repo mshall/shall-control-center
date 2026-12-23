@@ -469,7 +469,11 @@ export function applyRecordMerged(state, { trainId, now, mainRun, mergeSha } = {
   if (!isPlainObject(current.openTrain)) {
     const closed = Array.isArray(current.history) ? current.history.find((item) => item && item.id === id && item.mergedAt) : null;
     if (closed) {
-      if (closed.mergeSha && String(closed.mergeSha).toLowerCase() !== expectedSha.toLowerCase()) {
+      const recordedSha = typeof closed.mergeSha === 'string' ? closed.mergeSha.trim() : '';
+      if (!recordedSha) {
+        return { ok: false, errors: [{ code: 'closed-history-merge-sha-missing', detail: 'the closed train has no recorded merge sha; cannot prove this repeat is the same merge' }] };
+      }
+      if (recordedSha.toLowerCase() !== expectedSha.toLowerCase()) {
         return { ok: false, errors: [{ code: 'merge-sha-mismatch', detail: `the closed train was recorded with merge sha ${closed.mergeSha}` }] };
       }
       return { ok: true, idempotent: true, state: current };
