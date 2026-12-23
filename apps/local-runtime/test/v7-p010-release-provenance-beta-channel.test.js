@@ -60,7 +60,7 @@ function candidate(placement, overrides = {}) {
     channel: placement.channel,
     artifactSha256: ARTIFACT,
     packageManifest: { sha256: MANIFEST },
-    databaseMigrationVersion: '0067_v66_schedules.sql',
+    databaseMigrationVersion: '0069_v10_account_security.sql',
     effectiveFlags: { SHALL_V7_HARDWARE_ENFORCEMENT: true, SHALL_V7_EGRESS_ENFORCEMENT: false },
     signing: { ...SIGNED_NOTARIZED },
     bundleId: placement.bundleId,

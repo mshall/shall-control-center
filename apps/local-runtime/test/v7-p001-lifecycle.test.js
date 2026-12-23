@@ -344,7 +344,7 @@ test('V7.1 P0-01 lifecycle: owner-authenticated plan -> Run -> existing schedule
       try {
         runtime = open();
         const { db } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
         await linkIdentity(runtime, { subject: OWNER_USER.sub, ownerUserId: runtime.bootstrap.owner.id });
         const second = createSecondAccount(runtime);
         await linkIdentity(runtime, { subject: SECOND_USER.sub, ownerUserId: second.userId, key: 'w265-link-second' });

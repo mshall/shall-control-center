@@ -118,12 +118,13 @@ function projectRow(ctx, name = 'Schedules project') {
 // 1. Migration + schema safeguards
 // ---------------------------------------------------------------------------
 
-test('V6.6 schedules: 0067 applies on top of all 67 migrations; schema, ledger triggers and ownership are durable', () => {
+test('V6.6 schedules: 0067 applies on top of all 68 migrations; schema, ledger triggers and ownership are durable', () => {
   const ctx = makeRuntime();
   try {
     const versions = ctx.db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => r.version);
-    assert.equal(versions.length, 67);
-    assert.equal(versions.at(-1), '0067_v66_schedules');
+    assert.equal(versions.length, 68);
+    assert.equal(versions[66], '0067_v66_schedules');
+    assert.equal(versions.at(-1), '0069_v10_account_security');
     for (const table of SCHEDULE_TABLES) {
       assert.ok(ctx.db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = ?").get(table), `missing table ${table}`);
     }

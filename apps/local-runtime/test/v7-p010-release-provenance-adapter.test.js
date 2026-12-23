@@ -223,7 +223,7 @@ function runtimeFacts(fx, overrides = {}) {
   const capturedAt = overrides.capturedAt ?? NOW_ISO;
   const healthVersion = overrides.healthVersion ?? fx.healthVersion;
   const observedPackage = overrides.observedPackage ?? fx.packageJsonVersion;
-  const migrations = overrides.migrations ?? 67;
+  const migrations = overrides.migrations ?? 68;
 
   const health = {
     status: 'ok',
@@ -432,7 +432,7 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
         details: { observedRuntime: pkgVersion, observedPackage: pkgVersion, match: true },
         findings: [],
       },
-      { id: 'database', status: 'pass', details: { migrations: 67, ready: true }, findings: [] },
+      { id: 'database', status: 'pass', details: { migrations: 68, ready: true }, findings: [] },
       { id: 'bundle', status: 'untested', details: {}, findings: [] },
     ],
   };
@@ -451,7 +451,7 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
   assert.equal(obs.runtimeKind, 'source-checkout');
   assert.equal(obs.readiness.flags.flagOne, false);
   assert.equal(obs.readiness.flags.flagTwo, true);
-  assert.equal(obs.diagnostics.database.migrations, 67);
+  assert.equal(obs.diagnostics.database.migrations, 68);
 
   const mapped = mapReleaseProvenanceInput(obs, { now: NOW });
   assert.equal(mapped.input.installed, undefined, 'no installed packaged candidate exists in a source checkout');
@@ -461,7 +461,7 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
     'build', 'commit', 'channel', 'artifactSha256', 'packageManifestSha256', 'signing',
   ]);
   assert.equal(mapped.input.running.version, pkgVersion);
-  assert.equal(mapped.input.running.databaseMigrationVersion, '67');
+  assert.equal(mapped.input.running.databaseMigrationVersion, '68');
   assert.equal(mapped.input.running.effectiveFlags.flagOne, false);
   assert.equal('build' in mapped.input.running, false);
   assert.equal('signing' in mapped.input.running, false);
@@ -544,7 +544,7 @@ test('synthetic packaged Developer ID + notarized + verified needs explicit comp
   assert.equal(evOnly.report.roles.installed.channel, 'stable');
   assert.equal(evOnly.report.roles.installed.artifactSha256, DMG_SHA);
   assert.equal(evOnly.report.roles.installed.packageManifestSha256, observationsOnly.packageManifestSha256);
-  assert.equal(evOnly.report.roles.running.databaseMigrationVersion, '67');
+  assert.equal(evOnly.report.roles.running.databaseMigrationVersion, '68');
 
   const { ev, mapped } = completeEvaluation(fx);
   assert.deepEqual(mapped.contradictions, []);

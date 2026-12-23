@@ -14,7 +14,7 @@
 // database, real account, network or secret is touched.
 //
 // What runs:
-//   - a temp SQLite DB through all 67 real shall-store migrations, a temp dataDir,
+//   - a temp SQLite DB through all 68 real shall-store migrations, a temp dataDir,
 //     synthetic profile files with distinct modes, secret-named files and a
 //     synthetic security epoch set with a ledger-revoked device plus a device
 //     revoked in its own DB row;
@@ -1533,7 +1533,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       },
     ];
     evidence.limits = [
-      'Synthetic temp-only run: temp SQLite DB through all 67 migrations, temp dataDir, synthetic rows/files/modes/security epochs; no owner runtime, real account, network or secret.',
+      'Synthetic temp-only run: temp SQLite DB through all 68 migrations, temp dataDir, synthetic rows/files/modes/security epochs; no owner runtime, real account, network or secret.',
       'The isolatedRestoreService is additive and not runtime-wired; this exercise is direct-import only (no HTTP route, UI, packaged app or host restart).',
       'The seal and receipt chain are unkeyed SHA-256 consistency checks, not signatures or secret-key authentication.',
       'restoreDrill is an evidence evaluator; it does not authenticate receipts or prove the host honoured isolation. Its blocked verdict is an evidence-contract signal, not a failed restore or a pass/qualification.',

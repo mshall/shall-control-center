@@ -73,7 +73,7 @@ const MANIFEST = '7'.repeat(64);
 const MANIFEST_B = '8'.repeat(64);
 const VERSION = '4.2.0';
 const BUILD = '420';
-const MIGRATION = '0067_v66_schedules.sql';
+const MIGRATION = '0069_v10_account_security.sql';
 
 const STABLE = Object.freeze({
   channel: 'stable',
@@ -660,7 +660,7 @@ function betaObservations() {
     diagnostics: {
       capturedAt: NOW_ISO,
       runtimeVersion: { observedRuntime: VERSION, observedPackage: VERSION },
-      database: { migrations: 67 },
+      database: { migrations: 68 },
     },
     readiness: {
       evaluatedAt: NOW_ISO,

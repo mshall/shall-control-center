@@ -11,7 +11,7 @@
 //
 // Independent harness written from the documented W374 contract, not copied
 // from the w514 regression test:
-//   * real createApp + fresh temp SQLite FILE through all 67 migrations +
+//   * real createApp + fresh temp SQLite FILE through all 68 migrations +
 //     temp dataDir + fixed clock + legacy local-instance owner + fake counted
 //     sink / fake local model / fake execution runner;
 //   * approvals and classifications are created through the real owner routes;
@@ -112,7 +112,7 @@ function makeFixtureRepo() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Shared real-app harness (fresh temp SQLite through all 67 migrations)       */
+/* Shared real-app harness (fresh temp SQLite through all 68 migrations)       */
 /* -------------------------------------------------------------------------- */
 
 async function withHarness(run) {
@@ -140,8 +140,8 @@ async function withHarness(run) {
       },
     });
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67,
-      'all 67 real migrations applied to the temp SQLite file');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
+      'all 68 real migrations applied to the temp SQLite file');
 
     const api = async (method, path, body) => {
       const init = { method, headers: {} };

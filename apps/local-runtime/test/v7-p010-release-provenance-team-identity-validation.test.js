@@ -95,7 +95,7 @@ function candidate(overrides = {}) {
     ...PLACEMENT,
     artifactSha256: ARTIFACT,
     packageManifest: { sha256: MANIFEST },
-    databaseMigrationVersion: '0067_v66_schedules.sql',
+    databaseMigrationVersion: '0069_v10_account_security.sql',
     effectiveFlags: { SHALL_V7_HARDWARE_ENFORCEMENT: true, SHALL_V7_EGRESS_ENFORCEMENT: false },
     signing: teamSigned(),
     observedAt: OBSERVED_AT,
@@ -221,7 +221,7 @@ function canonicalObservations(team = TEAM_A, signer = SIGNER_A) {
     diagnostics: {
       capturedAt: OBSERVED_AT,
       runtimeVersion: { status: 'ok', observedRuntime: '3.1.0', observedPackage: '3.1.0' },
-      database: { status: 'ok', migrations: 67, ready: true },
+      database: { status: 'ok', migrations: 68, ready: true },
     },
     readiness: {
       evaluatedAt: OBSERVED_AT,

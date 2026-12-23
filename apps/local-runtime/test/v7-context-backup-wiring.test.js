@@ -1,6 +1,6 @@
 // V7 C3 Context Manager + C4 encrypted backup wiring — real runtime tests.
 //
-// Every runtime uses a temp SQLite FILE through all 67 migrations, a temp
+// Every runtime uses a temp SQLite FILE through all 68 migrations, a temp
 // dataDir and (for the auth cases) the loopback test IdP. Clocks and security
 // metadata are injected; no real host state, provider, network or owner data is
 // touched. Passphrases used here are synthetic test constants.
@@ -231,7 +231,7 @@ test('V7 C3 context wiring: validated lifecycle, server-derived actor/owner, red
   try {
     const { runtime, dir, dbPath, clock } = ctx;
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
     const bootRow = stateJson(db, V7_CONTEXT_STATE_KEY);
     assert.ok(bootRow, 'context state row exists in workforce_settings from boot');
     const bootDoc = JSON.parse(bootRow);

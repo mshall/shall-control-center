@@ -10,7 +10,7 @@
 // Independent validation only: no source file is edited by this slice.
 //
 // What runs (all synthetic, all temp):
-//   - a temp local runtime with a temp SQLite file through all 67 migrations,
+//   - a temp local runtime with a temp SQLite file through all 68 migrations,
 //     a temp dataDir and the real loopback test IdP owner sign-in flow;
 //   - synthetic owner state: a project, a redacted context entry, owner profile
 //     files with distinct modes, secret-named attachments, a device row,
@@ -60,6 +60,8 @@ const SKIP = RUN ? false : 'opt-in V10 R02 runtime backup/restore drill: set SHA
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
+const MIGRATION_COUNT = readdirSync(path.join(REPO_ROOT, 'packages/shall-store/migrations'))
+  .filter((file) => file.endsWith('.sql')).length;
 const EVIDENCE_RAW = process.env.SHALL_V10_R02_BACKUP_DRILL_EVIDENCE || '';
 const EVIDENCE_PATH = EVIDENCE_RAW
   ? path.resolve(process.cwd(), EVIDENCE_RAW)
@@ -493,7 +495,7 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
       v7HostResourceFacts: () => ({}),
     });
 
-    assert.equal(runtime.db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c, 67);
+    assert.equal(runtime.db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c, MIGRATION_COUNT);
     const tableCount = runtime.db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().c;
 
     await linkIdentity(runtime, OWNER_USER.sub);
@@ -585,7 +587,7 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
       contextEntryId,
       contextEmailRedacted: true,
       tables: tableCount,
-      migrations: 67,
+      migrations: MIGRATION_COUNT,
       files: catalogLogicalFiles(dataDir),
       excludedSecretPaths: ['profile/attachments/.env', 'profile/attachments/credentials.json'],
       secretMarkersNotReproducedInEvidence: [
@@ -649,7 +651,7 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
     evaluate('create', 'plugin-connections.json is not in the V7 backup catalog/manifest', !manifestPaths.includes('plugin-connections.json') && manifest1.files.every((file) => !file.path.includes('plugin-connections')), {});
     evaluate('create', 'backup passphrase is never persisted in workforce_settings nor present in response/state',
       !stateRowsContain(runtime.db, STRONG) && !createRes.text.includes(STRONG), {});
-    evaluate('create', 'manifest schema carries only a version (no migration chain)', JSON.stringify(Object.keys(manifest1.schema)) === JSON.stringify(['version']) && manifest1.schema.version === 67, { schema: manifest1.schema });
+    evaluate('create', 'manifest schema carries only a version (no migration chain)', JSON.stringify(Object.keys(manifest1.schema)) === JSON.stringify(['version']) && manifest1.schema.version === MIGRATION_COUNT, { schema: manifest1.schema });
     evaluate('create', 'manifest runtimeCounts are all zero even though a synthetic device row exists',
       manifest1.runtimeCounts.devices === 0 && manifest1.runtimeCounts.schedules === 0 && manifest1.runtimeCounts.approvals === 0 && manifest1.runtimeCounts.inFlightWrites === 0
       && runtime.db.prepare('SELECT COUNT(*) c FROM devices').get().c === 1,
@@ -875,7 +877,7 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
       source: { profileId: SOURCE_PROFILE_ID, path: dataDir },
       target: { profileId: ISOLATED_PROFILE_ID, path: isolatedDir, isolated: true },
       backup: { id: backup1.id, archiveSha256: backup1.archiveSha256 },
-      expectedSchema: { version: 67, supportedBackupVersions: [67], migrations: schemaAtBackup.migrations },
+      expectedSchema: { version: MIGRATION_COUNT, supportedBackupVersions: [MIGRATION_COUNT], migrations: schemaAtBackup.migrations },
     };
     const v7Plan = createRestoreDrillPlan(v7PlanInput, { now: BASE });
     const v7Steps = [
@@ -1174,9 +1176,9 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
     // Integrity of the live DB after all HTTP restore operations.
     const integrity = runtime.db.prepare('PRAGMA integrity_check').all().map((row) => Object.values(row)[0]);
     const fkIssues = runtime.db.prepare('PRAGMA foreign_key_check').all();
-    evaluate('isolation', 'source SQLite stays healthy after the drill (integrity_check ok, no FK violations, 67 migrations)',
+    evaluate('isolation', `source SQLite stays healthy after the drill (integrity_check ok, no FK violations, ${MIGRATION_COUNT} migrations)`,
       integrity.length === 1 && integrity[0] === 'ok' && fkIssues.length === 0
-      && runtime.db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c === 67,
+      && runtime.db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c === MIGRATION_COUNT,
       { integrity, fkIssueCount: fkIssues.length });
 
     // =====================================================================
@@ -1233,7 +1235,7 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
     const legacyRestoreElapsedMs = legacyRestoreEndWall - legacyRestoreStartWall;
 
     evaluate('legacy', 'legacy createBackup/verifyBackup/restoreBackup roundtrip restores the full SQLite DB into an isolated temp dir',
-      legacyVerify.ok === true && legacyRestore.migrations === 67
+      legacyVerify.ok === true && legacyRestore.migrations === MIGRATION_COUNT
       && existsSync(legacyRestore.restored), { restored: path.basename(legacyRestore.restored), migrations: legacyRestore.migrations });
     evaluate('legacy', 'legacy verify rejects wrong passphrase and tampered archive',
       legacyWrongPass.threw === true && legacyTamper.threw === true, { wrongPass: legacyWrongPass, tamper: legacyTamper });
@@ -1287,7 +1289,7 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
       source: { profileId: LEGACY_SOURCE_PROFILE_ID, path: dataDir },
       target: { profileId: LEGACY_TARGET_PROFILE_ID, path: legacyTarget, isolated: true },
       backup: { id: legacyCreated.id, archiveSha256: legacyArchiveSha },
-      expectedSchema: { version: 67, supportedBackupVersions: [67], migrations: legacySourceSchema.migrations },
+      expectedSchema: { version: MIGRATION_COUNT, supportedBackupVersions: [MIGRATION_COUNT], migrations: legacySourceSchema.migrations },
       requiredExclusionCategories: [],
     }, { now: BASE });
     const legacySteps = [
@@ -1465,7 +1467,7 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
     ];
 
     evidence.limits = [
-      'Synthetic temp-only drill: temp SQLite file (67 migrations), temp dataDir, loopback test IdP owner, synthetic constants; no real account, owner runtime, Kiorly data, network provider or real secret.',
+      'Synthetic temp-only drill: temp SQLite file (68 migrations), temp dataDir, loopback test IdP owner, synthetic constants; no real account, owner runtime, Kiorly data, network provider or real secret.',
       'In-process app.request + loopback IdP only (no browser, no OS-level firewall, no packaged app, no restart of the host process).',
       'One observed run: recovery timings are single-sample host measurements, not performance guarantees.',
       'restoreDrill evidence is harness-built from actual receipts; audit hashes are sha256(row JSON) because audit_events has no hash columns; account consentEpoch has no runtime counterpart and was set to 0; revocationEpoch was mapped to security.epochs.device.',

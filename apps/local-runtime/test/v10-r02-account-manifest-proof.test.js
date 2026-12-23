@@ -1,18 +1,19 @@
-// V10 R02 — SW-411/R02 account manifest proof verdict.
+// V10 R02 — SW-411/R02 account manifest contract (superseded model verdict by SW-562).
 //
-// VERDICT: the product has NO account consent/revocation epoch model, so the
-// real isolated restore -> adapter -> restoreDrill path stays BLOCKED with
-// exactly 2 account_manifest_missing blockers. Nothing in this file is R02
-// proof and no restoreDrill pass is claimed for real evidence.
+// SW-562 added the genuine product account-security ledger (migration 0069,
+// packages/shall-product/src/accountSecurity.js); see
+// v10-r02-account-security-model.test.js for the clean restore pass with
+// product-db/present evidence. THIS fixture seeds its two accounts AFTER
+// migration and adds no security-state rows, so it still has no account
+// evidence and the default path honestly stays blocked with exactly 2
+// account_manifest_missing blockers. Nothing in this file is R02 proof.
 //
-// What this file proves:
-//   A. Actual persisted schema/data (all 67 migrations, source + restored DB):
-//      no consentEpoch/revocationEpoch column or consent/epoch table exists;
-//      shall_accounts / account identity rows are deliberately excluded from
-//      the isolated archive; the only durable revocation evidence is
-//      domain-scoped (devices.state='revoked'/revoked_at, V7 backup security
-//      ledger). The service report keeps accountId/consentEpoch/revocationEpoch
-//      typed null and emits no account manifest.
+// What this file still proves:
+//   A. The SW-411 fixture has no security-state rows: consent is never inferred
+//      from shall_accounts; account identity rows stay excluded from the
+//      isolated archive; the service emits no account evidence (typed nulls);
+//      the only durable revocation evidence is domain-scoped
+//      (devices.state='revoked'/revoked_at, V7 backup security ledger).
 //   B. A pure CALLER-SUPPLIED sealed account manifest contract (provenance
 //      evidenceSource:'caller-supplied', productModel:'absent'): create/seal,
 //      verify against the actual collected manifest binding, and an opt-in
@@ -245,7 +246,7 @@ function rowsInCollectedTable(manifest, tableName) {
   return table ? table.rows.length : null;
 }
 
-test('SW-411/R02 account manifest: product model absent -> runtime stays blocked 2; caller-supplied sealed contract helpers verify and fail closed', {
+test('SW-411/R02 account manifest contract: fixture without security-state rows stays blocked 2; caller-supplied sealed contract helpers verify and fail closed', {
   timeout: 300_000,
 }, async (t) => {
   const fixture = createFixture(t);
@@ -335,18 +336,34 @@ test('SW-411/R02 account manifest: product model absent -> runtime stays blocked
   const drill = evaluated.report;
   const evaluateInput = (input) => evaluateRestoreRehearsal(input, { now: EVAL_NOW });
 
-  await t.test('A. actual persisted schema/data: no consent/revocation epoch model; account rows excluded; real revocation is device-scoped', () => {
+  await t.test('A. actual persisted schema/data: migration 0069 ledger exists but this fixture has no state rows (no inferred consent); account rows excluded; real revocation is device-scoped', () => {
     const sourceDb = new DatabaseSync(fixture.dbPath, { readOnly: true });
     const restoredDb = new DatabaseSync(join(restored.targetDir, 'shall-control-center.db'), { readOnly: true });
     try {
-      // No table or column anywhere in the 67-migration schema names a consent
-      // or epoch field. This is the core schema verdict.
+      // SW-562 added the genuine account-security ledger (migration 0069):
+      // consent/revocation epoch columns are now product-persisted. The old
+      // "no consent/epoch model" assertion was superseded by the model below.
       assert.deepEqual(tablesNamed(sourceDb, 'consent'), []);
       assert.deepEqual(tablesNamed(sourceDb, 'epoch'), []);
-      assert.deepEqual(consentOrEpochColumns(sourceDb), []);
+      const expectedLedgerColumns = [
+        'shall_account_security_audit.consent_epoch_after',
+        'shall_account_security_audit.consent_epoch_before',
+        'shall_account_security_audit.revocation_epoch_after',
+        'shall_account_security_audit.revocation_epoch_before',
+        'shall_account_security_state.consent_epoch',
+        'shall_account_security_state.consent_state',
+        'shall_account_security_state.revocation_epoch',
+      ];
+      assert.deepEqual(consentOrEpochColumns(sourceDb), expectedLedgerColumns);
       assert.deepEqual(tablesNamed(restoredDb, 'consent'), []);
       assert.deepEqual(tablesNamed(restoredDb, 'epoch'), []);
-      assert.deepEqual(consentOrEpochColumns(restoredDb), []);
+      assert.deepEqual(consentOrEpochColumns(restoredDb), expectedLedgerColumns);
+      for (const ledgerTable of ['shall_account_security_state', 'shall_account_revocation', 'shall_account_security_audit']) {
+        assert.ok(tableColumns(sourceDb, ledgerTable).length > 0, `${ledgerTable} exists after migration 0069`);
+        assert.equal(sourceDb.prepare(`SELECT COUNT(*) AS n FROM ${ledgerTable}`).get().n, 0,
+          'this fixture seeded accounts AFTER migration, so no security state/consent was inferred for them');
+        assert.equal(restoredDb.prepare(`SELECT COUNT(*) AS n FROM ${ledgerTable}`).get().n, 0);
+      }
 
       // Account identity lives in shall_accounts (+ identities/sessions/...)
       // and is deliberately emptied by the isolated archive policy.
@@ -680,6 +697,6 @@ test('SW-411/R02 account manifest: product model absent -> runtime stays blocked
     assert.ok(directDrill.blockers.some((blocker) => blocker.code === 'restoreDrill/account_manifest_missing'));
   });
 
-  t.diagnostic(`REAL runtime verdict: ${drill.verdict} (${drill.blockers.length} blockers: ${JSON.stringify(countBlockers(drill))}); account evidence absent in product schema`);
+  t.diagnostic(`REAL runtime verdict: ${drill.verdict} (${drill.blockers.length} blockers: ${JSON.stringify(countBlockers(drill))}); fixture has no account security-state rows so no product-db evidence is emitted`);
   t.diagnostic('caller-supplied sealed contract helpers: verified; contract-only pass is NOT product evidence and NOT an R02 qualification');
 });

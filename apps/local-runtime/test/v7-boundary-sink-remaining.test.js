@@ -16,7 +16,7 @@
 // claims) runs immediately before the effect and, for the remote model pull,
 // egress's shared final gate runs before the process is spawned.
 //
-// Everything is a temp SQLite file through all 67 migrations + a temp dataDir.
+// Everything is a temp SQLite file through all 68 migrations + a temp dataDir.
 // The model installer binary is /usr/bin/true (set before app.js is imported),
 // so an allowed pull exits 0 without touching any network or model store.
 import { test } from 'node:test';
@@ -70,7 +70,7 @@ async function withHarness(options, run) {
   });
   try {
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
     const api = async (method, path, body) => {
       const init = { method, headers: {} };
       if (body !== undefined) { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); }

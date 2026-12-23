@@ -2,7 +2,7 @@
 //
 // Synthetic temp dirs only. No owner/real dataDir, no HTTP route, no browser,
 // no live restore or promotion. The fixture uses the canonical promise chain
-// (real 67 migrations) and the real encrypted-backup module; the service is
+// (real 68 migrations) and the real encrypted-backup module; the service is
 // imported directly from the additive module this branch adds.
 
 import test from 'node:test';
@@ -35,6 +35,7 @@ import {
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../../packages/shall-store/migrations/', import.meta.url));
 const MIGRATION_FILES = readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort();
+const EXPECTED_SCHEMA_VERSION = MIGRATION_FILES.length;
 const PASSPHRASE = 'synthetic-only-passphrase-358-r02';
 const AT = '2026-12-23T00:00:00.000Z';
 const SECURITY = Object.freeze({
@@ -281,9 +282,10 @@ test('SW-358/R02/C4: create → verify → isolated restore reproduces kept rows
 
   const verified = verifyFullDatabaseBackup({ archivePath: created.archivePath, passphrase: PASSPHRASE });
   assert.equal(verified.ok, true);
-  assert.equal(verified.schema.version, 67);
-  assert.equal(verified.summary.db.schemaVersion, 67);
-  assert.equal(verified.summary.db.tableCount, 168);
+  assert.equal(verified.schema.version, EXPECTED_SCHEMA_VERSION);
+  assert.equal(verified.summary.db.schemaVersion, EXPECTED_SCHEMA_VERSION);
+  // 168 tables before migration 0069 + 3 account security ledger tables.
+  assert.equal(verified.summary.db.tableCount, 171);
   assert.equal(verified.summary.profileFileCount, PROFILE.length);
   assert.equal(verified.summary.excludedFileCount, 4);
   assert.equal(verified.summary.excludedTableRowCount, expectedExcluded);
@@ -322,8 +324,8 @@ test('SW-358/R02/C4: create → verify → isolated restore reproduces kept rows
   assert.equal(restored.schema.status, 'up_to_date');
   assert.equal(restored.schema.verified, true);
   assert.deepEqual(restored.schema.applied, []);
-  assert.equal(restored.schema.migrationsBefore, 67);
-  assert.equal(restored.schema.migrationsAfter, 67);
+  assert.equal(restored.schema.migrationsBefore, EXPECTED_SCHEMA_VERSION);
+  assert.equal(restored.schema.migrationsAfter, EXPECTED_SCHEMA_VERSION);
 
   // Measured, actual comparison (not a declared-zero constant).
   assert.equal(restored.dataLoss.status, 'measured');
@@ -355,7 +357,7 @@ test('SW-358/R02/C4: create → verify → isolated restore reproduces kept rows
   try {
     assert.deepEqual(db.prepare('PRAGMA integrity_check').all().map((row) => Object.values(row)[0]), ['ok']);
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, EXPECTED_SCHEMA_VERSION);
     assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users').get().c, 2);
     assert.equal(db.prepare('SELECT COUNT(*) AS c FROM projects').get().c, 1);
     assert.equal(db.prepare('SELECT COUNT(*) AS c FROM devices').get().c, 1);
@@ -573,7 +575,7 @@ test('SW-358/R02/C4: an older archived schema is really migrated; migration-disa
   const fixture = createFixture(t, { migrationsUpTo: MIGRATION_FILES.length - 1 });
   const created = backupFixture(fixture);
   const verified = verifyFullDatabaseBackup({ archivePath: created.archivePath, passphrase: PASSPHRASE });
-  assert.equal(verified.schema.version, 66);
+  assert.equal(verified.schema.version, EXPECTED_SCHEMA_VERSION - 1);
   const expectedApplied = MIGRATION_FILES.slice(MIGRATION_FILES.length - 1).map((file) => file.replace(/\.sql$/, ''));
 
   const target = join(fixture.root, 'migrated-restore');
@@ -585,16 +587,18 @@ test('SW-358/R02/C4: an older archived schema is really migrated; migration-disa
   assert.equal(restored.schema.status, 'migrated');
   assert.equal(restored.schema.verified, true);
   assert.deepEqual(restored.schema.applied, expectedApplied);
-  assert.equal(restored.schema.migrationsBefore, 66);
-  assert.equal(restored.schema.migrationsAfter, 67);
-  assert.ok(restored.dataComparison.tablesAddedByMigration.includes('schedules'));
+  assert.equal(restored.schema.migrationsBefore, EXPECTED_SCHEMA_VERSION - 1);
+  assert.equal(restored.schema.migrationsAfter, EXPECTED_SCHEMA_VERSION);
+  assert.ok(restored.dataComparison.tablesAddedByMigration.includes('shall_account_security_state'));
+  assert.ok(restored.dataComparison.tablesAddedByMigration.includes('shall_account_revocation'));
+  assert.ok(restored.dataComparison.tablesAddedByMigration.includes('shall_account_security_audit'));
   assert.equal(restored.dataLoss.unintendedRows, 0);
   assert.equal(restored.dataLoss.unintendedBytes, 0);
   const db = new DatabaseSync(join(restored.targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
     assert.deepEqual(db.prepare('PRAGMA integrity_check').all().map((row) => Object.values(row)[0]), ['ok']);
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, EXPECTED_SCHEMA_VERSION);
     assert.ok(db.prepare("SELECT 1 AS present FROM sqlite_master WHERE type='table' AND name='schedules'").get());
     for (const name of EXCLUDED_TABLE_ROWS) {
       assert.equal(db.prepare(`SELECT COUNT(*) AS c FROM "${name}"`).get().c, 0);
@@ -615,11 +619,11 @@ test('SW-358/R02/C4: an older archived schema is really migrated; migration-disa
   assert.equal(pending.schema.verified, false);
   assert.equal(pending.schema.pending, true);
   assert.deepEqual(pending.schema.applied, []);
-  assert.equal(pending.schema.migrationsAfter, 66);
+  assert.equal(pending.schema.migrationsAfter, EXPECTED_SCHEMA_VERSION - 1);
   const pendingDb = new DatabaseSync(join(pending.targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
-    assert.equal(pendingDb.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 66);
-    assert.equal(pendingDb.prepare("SELECT 1 AS present FROM sqlite_master WHERE type='table' AND name='schedules'").get(), undefined);
+    assert.equal(pendingDb.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, EXPECTED_SCHEMA_VERSION - 1);
+    assert.equal(pendingDb.prepare("SELECT 1 AS present FROM sqlite_master WHERE type='table' AND name='shall_account_security_state'").get(), undefined);
   } finally { pendingDb.close(); }
 
   const receiptsPath = join(pendingTarget, ...ISOLATED_RESTORE_RECEIPTS_PATH.split('/'));

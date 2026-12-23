@@ -416,7 +416,7 @@ test('W531 owner GET is wired: real single-project graph, digest, provenance, in
     assert.deepEqual(res.body.provenance, direct.provenance);
     assert.deepEqual(res.body.graph.scope.authorizedRepositoryIds, ['repo_w531_main']);
 
-    // Honest empty evidence after 67 migrations: no package/contract tables,
+    // Honest empty evidence after 68 migrations: no package/contract tables,
     // so no invented edges; the workspace/project/repository nodes are real.
     assert.equal(res.body.graph.edges.length, 0);
     const kinds = res.body.graph.nodes.map((node) => node.kind).sort();

@@ -160,8 +160,8 @@ async function withRuntime(run, { nonowner = false } = {}) {
       authTestIdp: provider, v7HostResourceFacts: () => ({}),
     });
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67,
-      'the temp SQLite file must be through all 67 migrations');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
+      'the temp SQLite file must be through all 68 migrations');
 
     await linkIdentity(runtime, { subject: OWNER_USER.sub });
     const owner = await signIn(app);
@@ -306,7 +306,7 @@ test('W428 owner GET returns the honest source-checkout Unknown verdict with mis
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('cache-control'), 'no-store');
     assertHonestSourceCheckout(res.body);
-    // Real migration count was observed (67 applied) — the database check can be
+    // Real migration count was observed (68 applied) — the database check can be
     // Verified while the overall verdict stays Unknown because the candidate is
     // missing; this is not a release verification.
     const database = res.body.report.checks.find((check) => check.id === 'database');

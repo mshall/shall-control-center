@@ -22,7 +22,7 @@
 // record's own classification is the gate classification; after revoke the
 // same calls succeed and write allow audit rows.
 //
-// Harness: temp SQLite through all 67 migrations + temp dataDir, fixed v7Now,
+// Harness: temp SQLite through all 68 migrations + temp dataDir, fixed v7Now,
 // legacy local-instance owner, injected fake spawn seam and a stub Ollama
 // runtime. No network, no real ollama process, no owner data, no secret.
 import { test } from 'node:test';
@@ -84,7 +84,7 @@ async function withHarness(run) {
   });
   try {
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
     const api = async (method, path, body) => {
       const init = { method, headers: {} };
       if (body !== undefined) { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); }

@@ -9,7 +9,7 @@
 // second cap, and that pre-existing legacy caps fail closed rather than being
 // silently bypassed.
 //
-// Every runtime uses a temp SQLite FILE through all 67 migrations, a temp
+// Every runtime uses a temp SQLite FILE through all 68 migrations, a temp
 // dataDir, a fake clock, the real DurablePromptScheduler with an injected
 // deterministic local worker (no provider/network/paid call).
 import { test } from 'node:test';

@@ -1,7 +1,7 @@
 // V7.1 P1-08 — persisted project/workspace/repository rows + caller-supplied
 // manifest observations -> projectDependencyGraph adapter.
 //
-// Fixtures use the real 67-migration schema in temp SQLite files (tenants /
+// Fixtures use the real 68-migration schema in temp SQLite files (tenants /
 // organizations / workspaces / projects / repositories) and synthetic package.json
 // / contract observations. No app server, real repository, network, prompt text,
 // owner data or real secret is touched.
@@ -227,15 +227,15 @@ const CONSUME_EDGE_ID = `contract-use:${PROJECT_B}:${PROJECT_A}:orders-api`;
 
 // ---------------------------------------------------------------------------
 
-test('real 67 migrations: only authorized persisted rows are returned, with redacted labels', (t) => {
+test('real 68 migrations: only authorized persisted rows are returned, with redacted labels', (t) => {
   const { path, applied } = newFixture(t);
-  assert.equal(applied.length, 67);
-  assert.equal(new Set(applied).size, 67);
+  assert.equal(applied.length, 68);
+  assert.equal(new Set(applied).size, 68);
   {
     const db = new DatabaseSync(path, { readOnly: true });
     try {
       const migrated = db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get();
-      assert.equal(migrated.n, 67);
+      assert.equal(migrated.n, 68);
       const columns = db.prepare('PRAGMA table_info(projects)').all().map((row) => row.name);
       for (const column of ['id', 'workspace_id', 'name', 'description', 'repo_url', 'repo_path']) {
         assert.ok(columns.includes(column), `projects.${column} must exist after migration 0067`);

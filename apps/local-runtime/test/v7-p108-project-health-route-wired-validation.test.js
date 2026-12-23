@@ -484,12 +484,12 @@ function assertNoReport(response, label = 'response') {
 }
 
 // ===========================================================================
-// 1. Real fixture: temp createApp runtime, 67 migrations, dataDir, loopback IdP
+// 1. Real fixture: temp createApp runtime, 68 migrations, dataDir, loopback IdP
 // ===========================================================================
-test('W458 fixture: real createApp runtime applies 67 migrations to a temp SQLite/dataDir with loopback-IdP owner/observer/nonmember/foreign sessions', async () => {
+test('W458 fixture: real createApp runtime applies 68 migrations to a temp SQLite/dataDir with loopback-IdP owner/observer/nonmember/foreign sessions', async () => {
   await withRuntime(async ({ runtime, app, db, bootstrap, dir, dbPath, ownerApi, observerApi, nonmemberApi, foreignApi, anonymousApi, ownerUserId, observerId, nonmemberId, foreignId, foreignProjectId }) => {
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67,
-      'all 67 real migrations were applied by createApp');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
+      'all 68 real migrations were applied by createApp');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
     assert.equal(runtime.db, db);
@@ -926,9 +926,9 @@ test('W458 encoded project ids match the gate and the handler with one decode (s
 });
 
 // ===========================================================================
-// 10. :memory: runtime — 67 migrations, adapter parity, auth, corrupt 503, no writes
+// 10. :memory: runtime — 68 migrations, adapter parity, auth, corrupt 503, no writes
 // ===========================================================================
-test('W458 :memory: runtime: 67 migrations, owner/observer 200 matches the SELECT-only in-memory adapter loader, nonmember 404, corrupt state 503, no business writes', async () => {
+test('W458 :memory: runtime: 68 migrations, owner/observer 200 matches the SELECT-only in-memory adapter loader, nonmember 404, corrupt state 503, no business writes', async () => {
   await withRuntime(async ({ runtime, db, ownerApi, observerApi, nonmemberApi, clock, ownerUserId, observerId }) => {
     const projectId = await createOwnerProject(runtime, ownerApi);
     const before = canonicalTableSnapshot(db);
@@ -945,7 +945,7 @@ test('W458 :memory: runtime: 67 migrations, owner/observer 200 matches the SELEC
     assertHealthBody(observer.body, { actorUserId: observerId, projectId, now: clock.now });
     assert.equal((await nonmemberApi.get(healthPath(projectId))).status, 404);
 
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
     assert.deepEqual(canonicalTableSnapshot(db), before, ':memory: reads write no business row');
 
     const key = 'v7.lifecycle.integration.state';

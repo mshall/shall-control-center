@@ -1,6 +1,6 @@
 // V7.1 P0-01 / P0-05 — real local lifecycle -> integration queue adapter.
 //
-// Every test uses a temp SQLite file through all 67 migrations, temp git
+// Every test uses a temp SQLite file through all 68 migrations, temp git
 // repositories and clones with the REAL git binary, the gated loopback test
 // IdP for the owner (and a second non-owner account), a DETERMINISTIC LOCAL
 // FAKE MODEL driving the real LocalCodingAgent tool loop, and REAL `node --test`
@@ -335,7 +335,7 @@ test('V7.1 P0-01/P0-05: real lifecycle evidence builds a candidate commit, owner
       const runtime = openRuntime({ dir, provider, model });
       try {
         const { app, db } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
         await linkIdentity(runtime, { subject: OWNER_USER.sub, ownerUserId: runtime.bootstrap.owner.id });
         const second = createSecondAccount(runtime);
         await linkIdentity(runtime, { subject: SECOND_USER.sub, ownerUserId: second.userId, key: 'w268-link-second' });

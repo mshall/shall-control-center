@@ -2,7 +2,7 @@
 // (SW-378/P0-10/R01, branch swarm/v7-p010-release-provenance-validation).
 //
 // Black-box against the real local-runtime app: a temp SQLite FILE through all
-// 67 migrations, a temp dataDir, a temp managed update root with synthetic
+// 68 migrations, a temp dataDir, a temp managed update root with synthetic
 // local candidates only, and the gated loopback test IdP for a real owner
 // session plus a real signed-in non-owner. The owner update routes are the real
 // /api/v1/updates/{status,check,preview,apply,rollback,channel} handlers.
@@ -173,7 +173,7 @@ async function linkIdentity(runtime, { subject, ownerUserId = runtime.bootstrap.
 }
 
 /**
- * Fresh temp runtime per test: temp SQLite FILE (67 migrations asserted), temp
+ * Fresh temp runtime per test: temp SQLite FILE (68 migrations asserted), temp
  * dataDir, autoStartScheduler:false, the gated loopback IdP, owner session and
  * (optionally) a real signed-in non-owner account in the same tenant.
  */
@@ -204,8 +204,8 @@ async function withRuntime(run, { nonowner = false } = {}) {
       updateSigningTrust: UPDATE_SIGNING_KIT.updateSigningTrust,
     });
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67,
-      'the temp SQLite file must be through all 67 migrations');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
+      'the temp SQLite file must be through all 68 migrations');
 
     await linkIdentity(runtime, { subject: OWNER_USER.sub });
     const owner = await signIn(app);
@@ -374,7 +374,7 @@ function provenanceCandidate(overrides = {}) {
   return {
     version: '3.1.0', build: '301', commit: EVAL_COMMIT, channel: 'stable',
     artifactSha256: EVAL_ARTIFACT, packageManifest: { sha256: EVAL_MANIFEST },
-    databaseMigrationVersion: '0067_v66_schedules.sql',
+    databaseMigrationVersion: '0069_v10_account_security.sql',
     effectiveFlags: { SHALL_V7_HARDWARE_ENFORCEMENT: true, SHALL_V7_EGRESS_ENFORCEMENT: false },
     signing: { ...SIGNED_NOTARIZED },
     bundleId: STABLE.bundleId, profileName: STABLE.profileName, port: STABLE.port,
@@ -416,7 +416,7 @@ const findingCodes = (report, id) => checkFor(report, id).findings.map((finding)
 
 test('C01/C02 temp runtime reports version, effective flags and migrations honestly; a dev source run has no signing claim and cannot be Verified from route facts', async () => {
   await withRuntime(async (h) => {
-    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
     assert.ok(h.dir.startsWith(tmpdir()) || h.dir.startsWith('/private/var/folders/'), 'temp dataDir');
 
     const health = await h.ownerApi.get('/api/v1/health');
@@ -439,7 +439,7 @@ test('C01/C02 temp runtime reports version, effective flags and migrations hones
     assert.equal(byId.get('runtime_version').details.observedRuntime, '0.1.0');
     assert.equal(byId.get('runtime_version').details.observedPackage, '0.1.0');
     assert.equal(byId.get('database').status, 'pass');
-    assert.equal(byId.get('database').details.migrations, 67);
+    assert.equal(byId.get('database').details.migrations, 68);
     assert.equal(byId.get('bundle').status, 'untested',
       'a source checkout cannot prove installed bundle resources');
     assert.match(byId.get('bundle').summary, /source checkout cannot prove installed bundle/);

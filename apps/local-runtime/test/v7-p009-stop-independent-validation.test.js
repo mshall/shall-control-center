@@ -3,7 +3,7 @@
 //
 // This file is validation only: it edits no source. Everything is exercised
 // black-box through the real app, the real HTTP routes, the real
-// DurablePromptScheduler and a temp SQLite FILE through all 67 migrations,
+// DurablePromptScheduler and a temp SQLite FILE through all 68 migrations,
 // with a temp dataDir, an injected fixed clock and a deterministic gated
 // worker (no model/network/provider call, no OS process kill). The auth test
 // uses the gated loopback IdP with a real owner and a verified non-owner.
@@ -166,7 +166,7 @@ function errorText(error) {
 // ---------------------------------------------------------------------------
 test('V7.1 P0-09 independent validation: baseline — real scheduler claims a queued prompt; empty ledger is active, not stopped', async () => {
   await withRuntime({}, async (h) => {
-    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
     const api = apiFor(h.app);
     const projectId = await createProject(api, h);
 
@@ -1013,7 +1013,7 @@ test('V7.1 P0-09 independent validation: restart restores barrier/tasks/acks/eff
   const seeded = {};
   try {
     await withRuntime({ dir, clock, keepDir: true }, async (h) => {
-      assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+      assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
       const api = apiFor(h.app);
       const projectId = await createProject(api, h, 'W356 restart');
       seeded.projectId = projectId;
@@ -1046,7 +1046,7 @@ test('V7.1 P0-09 independent validation: restart restores barrier/tasks/acks/eff
     });
 
     await withRuntime({ dir, clock, keepDir: true }, async (h) => {
-      assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+      assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
       const api = apiFor(h.app);
 
       // Barrier, tasks, acks and effects are restored from the same row.
@@ -1633,7 +1633,7 @@ test('V7.1 P0-09 independent validation: all stop-control routes are owner-only 
       const gated = createGatedWorker();
       const runtime = openRuntime({ dir, clock, gated, authTestIdp: provider });
       try {
-        assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+        assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
 
         const stopRoutes = [
           ['GET', '/api/v1/v7/stop-control/status', undefined],

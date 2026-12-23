@@ -87,7 +87,7 @@ function appLikeDeps(overrides = {}) {
     now: () => new Date().toISOString(),
     runtimeRoot: REPO,
     health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
-    databaseReadiness: () => ({ ready: true, migrations: migrationList(67) }),
+    databaseReadiness: () => ({ ready: true, migrations: migrationList(68) }),
     readinessLatest: () => null,
     runtimeVersion: '0.1.0',
     packageVersion: '0.1.0',

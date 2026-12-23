@@ -7,7 +7,7 @@
 // private function inside app.js is imported or asserted, so the same suite
 // must pass unchanged after the use-case extraction.
 //
-// Real seams: a temp SQLite file through all 67 migrations, the real Hono app
+// Real seams: a temp SQLite file through all 68 migrations, the real Hono app
 // and auth gate, a loopback test IdP with the linked owner and a second active
 // non-owner account, a deterministic worker standing in for the local model,
 // and the real DurablePromptScheduler (started manually through its public
@@ -388,8 +388,8 @@ test('V7.1 P0-01 Queue/Goals characterization: 43 authenticated route registrati
     }
 
     const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version);
-    assert.equal(migrations.length, 67, 'all 67 migrations are applied to the temp SQLite file');
-    assert.equal(migrations.at(-1), '0067_v66_schedules');
+    assert.equal(migrations.length, 68, 'all 68 migrations are applied to the temp SQLite file');
+    assert.equal(migrations.at(-1), '0069_v10_account_security');
     const tables = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'`).all().map((row) => row.name);
     for (const table of [...GOAL_TABLES, 'prompt_runs', 'prompt_revisions', 'workforce_settings', 'audit_events']) {
       assert.ok(tables.includes(table), `persisted table ${table} exists`);
@@ -1236,7 +1236,7 @@ test('V7.1 P0-01 Draft/queue restart persistence: edited queue revision, command
       session = await signIn(runtime.app);
       ({ request } = makeRequest(runtime.app));
       const migrationsAfter = runtime.db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c;
-      assert.equal(migrationsAfter, 67);
+      assert.equal(migrationsAfter, 68);
       assert.equal(migrationsAfter, before.migrations);
 
       const afterPrompt = await request(session.cookie, 'GET', `/api/v1/prompts/${prompt.id}?projectId=${project.id}`);

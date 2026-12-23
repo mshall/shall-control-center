@@ -1,7 +1,7 @@
 // V7.1 P0-04 unified spending authority — INDEPENDENT validation (SW-370).
 //
 // Read-only against production source. Every test builds a temp runtime from a
-// fresh temp dataDir and a SQLite FILE through all 67 migrations, with a fixed
+// fresh temp dataDir and a SQLite FILE through all 68 migrations, with a fixed
 // clock, the real DurablePromptScheduler / HTTP routes and an injected
 // deterministic worker. The auth test is the only one that opens a socket: the
 // loopback test IdP on 127.0.0.1. No provider, model, paid API or real user

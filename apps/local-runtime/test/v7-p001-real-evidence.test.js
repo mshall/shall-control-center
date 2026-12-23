@@ -1,6 +1,6 @@
 // V7.1 P0-01 / P0-08 — real local worker lifecycle evidence.
 //
-// Every runtime uses a temp SQLite file through all 67 migrations, a temp
+// Every runtime uses a temp SQLite file through all 68 migrations, a temp
 // dataDir, a temp git repository, the gated loopback test IdP for the owner
 // session and a DETERMINISTIC LOCAL FAKE MODEL (scripted JSON tool calls — no
 // external provider, no real model, no network). The model output only drives
@@ -290,7 +290,7 @@ test('V7.1 P0-01 real evidence: LocalCodingAgent changed-file hashes + executed 
       });
       const runtime = open(model, repo);
       const { app, db } = runtime;
-      assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+      assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
       await linkIdentity(runtime, OWNER_USER.sub);
       const owner = await signIn(app);
       const headers = ownerHeadersFor(owner);

@@ -1,6 +1,6 @@
 // V7 D3 — owner-managed runtime wiring for the pure mobile remote-control core.
 //
-// Real createApp + real auth gate + temp SQLite through all 67 migrations +
+// Real createApp + real auth gate + temp SQLite through all 68 migrations +
 // loopback test IdP for the auth cases + a temp dataDir for the local replay
 // seed. No network, no relay, no push provider, no real credential: the phone
 // side is the pure MobileRemoteClient fixture (never an owner session cookie).
@@ -218,7 +218,7 @@ test('V7 D3 owner pairing routes: ephemeral single-use challenge, hashed durable
   try {
     const { runtime } = ctx;
     const { app } = runtime;
-    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
 
     let r = await beginPairing(app, { scopes: ['view', 'submit_prompts', 'emergency_stop'], label: 'W230 phone' });
     assert.equal(r.status, 201, JSON.stringify(r.body));
@@ -615,7 +615,7 @@ test('V7 D3 durable restart: replay rebuilds devices/commands/events; per-device
     const runtime2 = reopened.runtime;
     const app2 = runtime2.app;
     assert.equal(runtime2.v7RemoteRuntime.unavailable, null, 'journal replay must succeed');
-    assert.equal(runtime2.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(runtime2.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
 
     r = await request(app2, 'GET', '/api/v1/remote-control/devices');
     assert.equal(r.status, 200);

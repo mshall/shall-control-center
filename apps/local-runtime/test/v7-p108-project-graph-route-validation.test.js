@@ -9,7 +9,7 @@
 //
 // VALIDATION ONLY. This file is NEW and edits no source. Every fixture is
 // synthetic, lives in a fresh temp SQLite file migrated with the real
-// shall-store schema (67 migrations), and is deleted afterwards. No owner
+// shall-store schema (68 migrations), and is deleted afterwards. No owner
 // database, real account, IdP, cookie, network, route registration or
 // scheduler is touched.
 //
@@ -19,7 +19,7 @@
 // is still unwired — asserted below).
 //
 // What is exercised through the REAL handler + REAL adapter + REAL SQLite:
-//   - fresh temp DB: 67 real migrations, synthetic tenant/org/workspace/
+//   - fresh temp DB: 68 real migrations, synthetic tenant/org/workspace/
 //     project/repository rows and server-side observations;
 //   - authorizeProject is called before the single injected clock read and
 //     before the reader; every 400/401/403/404/405/500 path reads nothing;
@@ -492,14 +492,15 @@ after(() => {
 // ---------------------------------------------------------------------------
 
 test('fixture, module surface, unwired boundary and source purity', async () => {
-  await evaluate('schema', 'a fresh temp SQLite file applies all 67 real shall-store migrations', () => {
+  await evaluate('schema', 'a fresh temp SQLite file applies all 68 real shall-store migrations', () => {
     const migrationFiles = readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith('.sql')).sort()
       .map((name) => name.replace(/\.sql$/, ''));
-    assert.equal(migrationFiles.length, 67);
-    assert.equal(base.applied.length, 67);
+    assert.equal(migrationFiles.length, 68);
+    assert.equal(base.applied.length, 68);
     assert.deepEqual(base.applied, migrationFiles);
     assert.equal(base.applied[0], '0001_init');
     assert.equal(base.applied[66], '0067_v66_schedules');
+    assert.equal(base.applied[67], '0069_v10_account_security');
     return { migrationCount: base.applied.length, first: base.applied[0], last: base.applied.at(-1) };
   });
 
@@ -2046,7 +2047,7 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON and as
     },
     limits: [
       'The w440 validation slice originally edited no source file. SW-450/P1-08 later fixed F1-F4 in projectGraphRoute.js/projectGraphAdapter.js and updated only these defect probes; no wiring, route registration, UI, scheduler, migration, package export or provider was changed. The route module is imported by no runtime source (asserted by the unwired evaluation).',
-      'Synthetic fixtures only: a fresh temp SQLite file with all 67 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows plus synthetic server-side package/contract observations; no real owner DB, account, network, cookie, IdP or credential was used and all temp dirs were removed.',
+      'Synthetic fixtures only: a fresh temp SQLite file with all 68 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows plus synthetic server-side package/contract observations; no real owner DB, account, network, cookie, IdP or credential was used and all temp dirs were removed.',
       'Auth is a fake verified-session context plus a fake authorizeProject decision shaped like PrincipalAuthorizationService.check(); this does not prove central auth-gate wiring or real membership rows (route is unwired).',
       'Read-only proof: DELETE-mode main DB bytes, directory entries and every table row count are unchanged by a successful handler read. WAL-mode proof keeps a writer connection open: main DB and -wal bytes and the sidecar set are unchanged while the WAL-only row is visible; the -shm read-mark bytes do change (expected SQLite shared-memory read marks) and this is recorded, not hidden. A read is not a snapshot lock.',
       'The graph digest is an unkeyed SHA-256 integrity check recomputed independently here; it detects changed contents, not authorship.',
