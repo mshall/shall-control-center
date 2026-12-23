@@ -27,7 +27,10 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { canonicalJson } from '../../../packages/shall-backup/src/encryptedBackup.js';
-import { ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA } from './isolatedRestoreService.js';
+import {
+  ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
+  verifyRestoreRuntimeManifest,
+} from './isolatedRestoreService.js';
 import {
   createRestoreDrillPlan,
   evaluateRestoreRehearsal,
@@ -233,13 +236,18 @@ function isPlainRecord(value) {
  * return its runtime collections for the restoreDrill input.
  *
  * Requirements: a valid SHA-256 seal over canonical JSON without `seal`; all
- * four runtime collections present with counts that match; and restored-state
+ * four runtime collections present with counts that match; restored-state
  * facts that agree with targetAfter (schema version + migration head, table
- * row counts/bytes, profile file hashes/sizes/modes, runtime row counts).
+ * row counts/bytes, profile file hashes/sizes/modes, runtime row counts); and
+ * the same restored-state facts agreeing with the AUTHORITATIVE
+ * verifyRestoreRuntimeManifest re-derivation from the actual target on disk.
+ * `targetDir` is the trusted actual target path; when it is omitted the
+ * caller-collected targetAfter.profile.path is used. With neither, the
+ * verifier fails closed (runtime_manifest_authoritative_target_required).
  * Any problem returns ok:false and runtime:null, so the adapter omits the
  * runtime evidence and restoreDrill blocks with runtime_manifest_missing.
  */
-export function verifyServiceRuntimeManifest(manifest, { targetAfter } = {}) {
+export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir } = {}) {
   const problems = [];
   if (!isPlainRecord(manifest)) return { ok: false, problems: ['runtime_manifest_missing'], runtime: null };
   if (manifest.schema !== ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA || manifest.version !== 1) {
@@ -335,6 +343,56 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter } = {}) {
       problems.push('runtime_manifest_target_files_required');
     }
   }
+  // The resealable SHA-256 seal only proves internal consistency. Anchor the
+  // manifest's restoredState to the actual target with the authoritative
+  // service verifier (it re-reads the target audit chain/report, database
+  // rows and profile files; W414-F1/F2/F3). Only the restored-state claims
+  // are anchored here: runtime collection semantics (active/trusted) remain
+  // the evaluator's job (W414-F4 boundary).
+  const actualTargetDir = typeof targetDir === 'string' && targetDir.length > 0
+    ? targetDir
+    : (typeof targetAfter?.profile?.path === 'string' && targetAfter.profile.path.length > 0
+      ? targetAfter.profile.path
+      : null);
+  if (actualTargetDir === null) {
+    problems.push('runtime_manifest_authoritative_target_required');
+  } else {
+    let authoritative = null;
+    try {
+      authoritative = verifyRestoreRuntimeManifest({ targetDir: actualTargetDir });
+    } catch {
+      problems.push('runtime_manifest_authoritative_verification_failed');
+    }
+    if (authoritative !== null && isPlainRecord(restoredState)) {
+      if (restoredState.schemaVersion !== authoritative.schemaVersion
+        || restoredState.migrationHead !== authoritative.migrationHead
+        || restoredState.migrationCount !== authoritative.migrationCount
+        || restoredState.migrationsSha256 !== authoritative.migrationsSha256) {
+        problems.push('runtime_manifest_authoritative_migration_mismatch');
+      }
+      if (restoredState.tableCount !== authoritative.tableCount
+        || restoredState.rowCount !== authoritative.rowCount
+        || restoredState.byteCount !== authoritative.byteCount
+        || restoredState.tablesDigest !== authoritative.tablesDigest
+        || !Array.isArray(restoredState.tables)
+        || canonicalJson(restoredState.tables) !== canonicalJson(authoritative.tables)) {
+        problems.push('runtime_manifest_authoritative_tables_mismatch');
+      }
+      if (restoredState.profileFilesDigest !== authoritative.profileFilesDigest
+        || !Array.isArray(restoredState.profileFiles)
+        || canonicalJson(restoredState.profileFiles) !== canonicalJson(authoritative.profileFiles)) {
+        problems.push('runtime_manifest_authoritative_profile_files_mismatch');
+      }
+      if (restoredState.databaseFile !== authoritative.databaseFile) {
+        problems.push('runtime_manifest_authoritative_database_file_mismatch');
+      }
+    }
+    if (authoritative !== null && isPlainRecord(manifest.runtime)
+      && isPlainRecord(manifest.runtime.counts)
+      && canonicalJson(manifest.runtime.counts) !== canonicalJson(authoritative.runtimeCounts)) {
+      problems.push('runtime_manifest_authoritative_runtime_counts_mismatch');
+    }
+  }
   const unique = [...new Set(problems)];
   return {
     ok: unique.length === 0,
@@ -380,6 +438,7 @@ export function mapServiceRestoreToDrillInput({
   sourceAfter,
   targetBefore,
   targetAfter,
+  targetDir,
   targetProfileId,
 } = {}) {
   if (!report || typeof report !== 'object') throw new Error('mapServiceRestoreToDrillInput requires the recovery report');
@@ -437,7 +496,7 @@ export function mapServiceRestoreToDrillInput({
   // evaluator keeps reporting runtime_manifest_missing.
   let targetAfterOut = targetAfter;
   if (report.runtimeManifest !== undefined && report.runtimeManifest !== null) {
-    const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter });
+    const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter, targetDir });
     if (verifiedRuntime.ok) {
       targetAfterOut = { ...targetAfter, runtime: verifiedRuntime.runtime };
     }
@@ -508,6 +567,7 @@ export function evaluateServiceRestoreEvidence({
   sourceAfter,
   targetBefore,
   targetAfter,
+  targetDir,
   sourceProfileId,
   targetProfileId,
   planId,
@@ -524,7 +584,7 @@ export function evaluateServiceRestoreEvidence({
     plan,
     ...mapServiceRestoreToDrillInput({
       report, receipts, verifiedBackup,
-      sourceBefore, sourceAfter, targetBefore, targetAfter,
+      sourceBefore, sourceAfter, targetBefore, targetAfter, targetDir,
       targetProfileId,
     }),
   };
