@@ -11,6 +11,13 @@
 > digests, counts and `fail` verdict are unchanged. See
 > `docs/implementation/workstreams/v10-r05-fault-evidence-refresh.md`. The rest
 > of this document is the original SW-417 snapshot.
+>
+> **Fingerprint refresh (SW-434/R05):** on base `9ca9b832` the `app.js` pin was
+> re-bound again after SW-428 added 17 lines (`996449` bytes; SHA-256
+> `1daea79681ea424d98a44f36d71c744b6034bc3b20c15c575a21f701ac412941`);
+> the SW-434 provenance assertion edit also re-bound this test file. Fixture
+> facts, plan/report digests, counts and `fail` verdict are unchanged. See
+> `docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md`.
 
 > **Evidence label:** INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED for
 > watchdog-derived synthetic observations. **Not live qualification, not an R05 pass,

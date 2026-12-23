@@ -30,6 +30,13 @@
 // readiness-history merge changed app.js. Fixture facts, plan/report digests
 // and the strict fail verdict are unchanged. See
 // docs/implementation/workstreams/v10-r05-fault-evidence-refresh.md.
+//
+// SW-434/R05 (branch swarm/v10-r05-watchdog-quota-validation, base 9ca9b832):
+// minimal provenance refresh after SW-428 added 17 lines to app.js. Fixture
+// facts, plan/report digests, counts and the strict fail verdict are unchanged.
+// The SW-426 after values are kept as history; fingerprintRefreshW434 records
+// the chain to the current bytes. See
+// docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -1059,10 +1066,11 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
   assert.equal(evidence.referencedFileFingerprints.some((entry) => (
     entry.path === 'packages/shall-router/src/failover.js')), true);
 
-  // SW-426 refresh provenance: the only pre-existing evidence pin that was
-  // stale on current main was app.js after the readiness-history merge. The
-  // refresh recorded the real current bytes/digest without changing any fact,
-  // count or report digest. w425's future watchdog change is not adopted here.
+  // SW-426 refresh provenance (recorded as a historical step): app.js was
+  // re-bound after the readiness-history merge without changing any fact,
+  // count or report digest. SW-434 re-bound app.js again after SW-428 added
+  // 17 lines and updated this test's own provenance. The chain below carries
+  // the SW-426 `after` values to the current recorded fingerprints.
   const refresh = evidence.fingerprintRefresh;
   assert.equal(refresh.task, 'SW-426/R05');
   assert.equal(refresh.worker, 'w426-fault-refresh');
@@ -1078,12 +1086,36 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
     'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js',
     'apps/local-runtime/src/app.js',
   ]);
+  const refreshW434 = evidence.fingerprintRefreshW434;
+  assert.equal(refreshW434.task, 'SW-434/R05');
+  assert.equal(refreshW434.worker, 'w434-watchdog-validation');
+  assert.equal(refreshW434.branch, 'swarm/v10-r05-watchdog-quota-validation');
+  assert.equal(refreshW434.baseCommit, '9ca9b8323453c10c2ca5afb5dc6c89c836b4be3f');
+  assert.equal(refreshW434.planDigestUnchanged, true);
+  assert.equal(refreshW434.reportDigestUnchanged, true);
+  assert.equal(refreshW434.factsChanged, false);
+  assert.equal(refreshW434.countsChanged, false);
+  assert.equal(refreshW434.unchangedFingerprintCount, 7);
+  assert.equal(refreshW434.sourceEdits, 0);
+  assert.equal(refreshW434.planDigest,
+    'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac');
+  assert.equal(refreshW434.reportDigest,
+    'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c');
+  assert.deepEqual(refreshW434.changedFingerprints.map((entry) => entry.path), [
+    'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js',
+    'apps/local-runtime/src/app.js',
+  ]);
   for (const changed of refresh.changedFingerprints) {
     const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
+    const next = refreshW434.changedFingerprints.find((entry) => entry.path === changed.path);
     assert.ok(current, `refresh entry ${changed.path} must have a recorded fingerprint`);
-    assert.equal(changed.after.bytes, current.bytes);
-    assert.equal(changed.after.sha256, current.sha256);
+    assert.ok(next, `SW-434 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.equal(next.before.bytes, changed.after.bytes);
+    assert.equal(next.before.sha256, changed.after.sha256);
+    assert.equal(next.after.bytes, current.bytes);
+    assert.equal(next.after.sha256, current.sha256);
     assert.notEqual(changed.before.sha256, changed.after.sha256);
+    assert.notEqual(next.before.sha256, next.after.sha256);
   }
 
   // The w400 baseline really reports zero evidence for the seven gaps, and
