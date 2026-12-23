@@ -1,0 +1,511 @@
+{
+  "schema": "shall.v7.p007ReadinessHistoryIndependentValidation.v1",
+  "kind": "v7-p007-readiness-history-independent-validation",
+  "task": "SW-423/P0-07/R05",
+  "requirement": "P0-07 Execution Readiness \u2014 independent validation of the SW-409 durable readiness history (w373 F4 fix)",
+  "branch": "swarm/v7-p007-readiness-history-independent",
+  "baseCommit": "481b250918a882e9ebf861489759d2503f98bdbe",
+  "worktree": ".worktrees/worker-423-history-audit",
+  "generatedAt": "2026-12-23T04:11:16.419Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "release": "27.0.0",
+  "fixture": "All scenarios use labelled synthetic host facts + an injected v7Now clock in a temp SQLite FILE (all migrations) and temp dataDir; the owner boundary uses a real loopback IdP with real session cookies. Synthetic host facts are a fixture, not a readiness claim about this machine or any real credential.",
+  "observed": {
+    "monotonicAndRestart": {
+      "initialHistory": {
+        "checkNumber": 0,
+        "entryCount": 0,
+        "limit": 50,
+        "persistedRowAfterHistoryReads": null,
+        "evaluatorHostFactCalls": 0
+      },
+      "ownerSequence": {
+        "first": 1,
+        "recheck": 2,
+        "check": 3
+      },
+      "kinds": [
+        "check",
+        "recheck",
+        "check",
+        "check",
+        "recheck"
+      ],
+      "restart": {
+        "historyRestoredBeforeEvaluation": 3,
+        "firstCheckAfterRestart": 4,
+        "firstRecheck": 5,
+        "firstPostRestartRecheck": null,
+        "postRestartPreviousEvaluatedAt": "2026-12-23T10:00:03.000Z",
+        "postRestartSnapshotEvaluatedAt": "2026-12-23T10:00:03.000Z",
+        "preRestartLastEvaluatedAt": "2026-12-23T10:00:02.000Z",
+        "persistedHistoryRowRewrittenByHistoryGet": false
+      },
+      "readinessTopLevelKeys": 25,
+      "readinessKeysUnchanged": true,
+      "historyFieldInReadinessSnapshot": false,
+      "entriesResultsEqualReadinessChecks": true,
+      "storedDigestMatchesIndependentSha256": true,
+      "persistedFullSnapshotFieldsAbsent": true
+    },
+    "boundAndLastRecheck": {
+      "totalChecksAtPruneObservation": 55,
+      "entryCount": 50,
+      "limit": 50,
+      "range": {
+        "fromCheckNumber": 6,
+        "toCheckNumber": 55
+      },
+      "recheckEntryPruned": true,
+      "lastRecheckCheckNumber": 2,
+      "lastRecheckAt": "2026-12-23T10:00:02.000Z",
+      "lastRecheckSurvivedPrune": true,
+      "afterRestartCheckNumber": 56,
+      "afterRestartEntries": [
+        7,
+        56
+      ],
+      "recheckAfterRestartCheckNumber": 57,
+      "recheckAfterRestartLastRecheck": 57,
+      "afterRecheckRange": {
+        "fromCheckNumber": 8,
+        "toCheckNumber": 57
+      },
+      "persistedCheckNumber": 55,
+      "persistedEntryCount": 50
+    },
+    "corruptionMatrix": {
+      "initialChecks": [
+        1,
+        2
+      ],
+      "rounds": [
+        {
+          "tamper": "checkNumber edited without re-hashing",
+          "corruptionCode": "state-integrity",
+          "readinessGet": 503,
+          "readinessPost": 503,
+          "historyGet": 503,
+          "rowByteIdenticalAfterAllThreeCalls": true,
+          "evaluatorHostFactCalls": 0,
+          "runtimeStateChanged": false,
+          "restartWithCorruptRow": true,
+          "restartStill503": true,
+          "resumedCheckNumber": 3,
+          "historyAfterRestore": {
+            "checkNumber": 3,
+            "corrupt": false
+          }
+        },
+        {
+          "tamper": "invalid JSON text",
+          "corruptionCode": "state-parse",
+          "readinessGet": 503,
+          "readinessPost": 503,
+          "historyGet": 503,
+          "rowByteIdenticalAfterAllThreeCalls": true,
+          "evaluatorHostFactCalls": 0,
+          "runtimeStateChanged": false,
+          "restartWithCorruptRow": false,
+          "resumedCheckNumber": 4,
+          "historyAfterRestore": {
+            "checkNumber": 4,
+            "corrupt": false
+          }
+        },
+        {
+          "tamper": "extra top-level key with a recomputed digest",
+          "corruptionCode": "state-schema",
+          "readinessGet": 503,
+          "readinessPost": 503,
+          "historyGet": 503,
+          "rowByteIdenticalAfterAllThreeCalls": true,
+          "evaluatorHostFactCalls": 0,
+          "runtimeStateChanged": false,
+          "restartWithCorruptRow": false,
+          "resumedCheckNumber": 5,
+          "historyAfterRestore": {
+            "checkNumber": 5,
+            "corrupt": false
+          }
+        },
+        {
+          "tamper": "dropped oldest entry with a recomputed digest",
+          "corruptionCode": "state-sequence",
+          "readinessGet": 503,
+          "readinessPost": 503,
+          "historyGet": 503,
+          "rowByteIdenticalAfterAllThreeCalls": true,
+          "evaluatorHostFactCalls": 0,
+          "runtimeStateChanged": false,
+          "restartWithCorruptRow": false,
+          "resumedCheckNumber": 6,
+          "historyAfterRestore": {
+            "checkNumber": 6,
+            "corrupt": false
+          }
+        },
+        {
+          "tamper": "inconsistent summary count with a recomputed digest",
+          "corruptionCode": "state-entries",
+          "readinessGet": 503,
+          "readinessPost": 503,
+          "historyGet": 503,
+          "rowByteIdenticalAfterAllThreeCalls": true,
+          "evaluatorHostFactCalls": 0,
+          "runtimeStateChanged": false,
+          "restartWithCorruptRow": false,
+          "resumedCheckNumber": 7,
+          "historyAfterRestore": {
+            "checkNumber": 7,
+            "corrupt": false
+          }
+        },
+        {
+          "tamper": "content-shaped unsafe result string with a recomputed digest",
+          "corruptionCode": "state-entries",
+          "readinessGet": 503,
+          "readinessPost": 503,
+          "historyGet": 503,
+          "rowByteIdenticalAfterAllThreeCalls": true,
+          "evaluatorHostFactCalls": 0,
+          "runtimeStateChanged": false,
+          "restartWithCorruptRow": false,
+          "resumedCheckNumber": 8,
+          "historyAfterRestore": {
+            "checkNumber": 8,
+            "corrupt": false
+          }
+        },
+        {
+          "tamper": "lastRecheck disagrees with the newest recheck entry (recomputed digest)",
+          "corruptionCode": "state-lastrecheck",
+          "readinessGet": 503,
+          "readinessPost": 503,
+          "historyGet": 503,
+          "rowByteIdenticalAfterAllThreeCalls": true,
+          "evaluatorHostFactCalls": 0,
+          "runtimeStateChanged": false,
+          "restartWithCorruptRow": false,
+          "resumedCheckNumber": 9,
+          "historyAfterRestore": {
+            "checkNumber": 9,
+            "corrupt": false
+          }
+        }
+      ],
+      "finalCheckNumber": 9,
+      "finalEntryCount": 9,
+      "finalIntegrityValid": true,
+      "restoreResumesNumbering": true,
+      "corruptRowNeverReset": true,
+      "evaluatorNotRunOn503": true,
+      "v7RuntimeStateUnchangedOn503": true,
+      "restartWithCorruptRowStill503": true
+    },
+    "ownerBoundary": {
+      "signedOut": {
+        "historyGet": 401,
+        "readinessGet": 401,
+        "readinessPost": 401,
+        "historyPost": 401,
+        "code": "auth/not-signed-in"
+      },
+      "nonOwner": {
+        "readinessGet": 403,
+        "readinessGetOwnerIdSpoof": 403,
+        "historyGet": 403,
+        "historyGetOwnerIdSpoof": 403,
+        "readinessPostOwnerIdSpoof": 403,
+        "historyPostOwnerIdSpoof": 403,
+        "code": "authz/route-not-wired",
+        "historyBodyLeaked": false,
+        "advancedHistory": false
+      },
+      "owner": {
+        "readinessFirst": 1,
+        "historyCheckNumberAfterOneCheck": 1,
+        "recheck": 2,
+        "getAfterRecheck": 3,
+        "kinds": [
+          "check",
+          "recheck",
+          "check"
+        ]
+      },
+      "historyViewKeys": 13,
+      "tokenOrCookieLeaked": false,
+      "ownerIdentityLeaked": false,
+      "signedOutAfterDataStill401": true
+    },
+    "contentFree": {
+      "liveSnapshotInputsContainedSecret": true,
+      "viewBytes": 5052,
+      "storedBytes": 3395,
+      "entries": 2,
+      "summaryCheckCount": 12,
+      "promptTextOrTitleAbsent": true,
+      "promptProjectWorkspaceOwnerIdsAbsent": true,
+      "leaseOwnerAbsent": true,
+      "tempPathAbsent": true,
+      "evidenceRemedyReasonProvenanceSourcesInputsChecksPolicyActiveLeasesBackupsAbsent": true,
+      "tokenCookieSecretKeysAbsent": true,
+      "stillCarriesResultIdStatusReasonCode": true
+    },
+    "concurrentSingleProcess": {
+      "calls": 12,
+      "httpStatuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "checkNumbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "uniqueCheckNumbers": 12,
+      "kinds": {
+        "check": 8,
+        "recheck": 4
+      },
+      "finalHistoryCheckNumber": 12,
+      "entryCount": 12,
+      "lostUpdate": false,
+      "scope": "single Node process / one app instance / one SQLite file; no cross-process guarantee (documented limit)"
+    },
+    "documentedUnkeyedDigestLimit": {
+      "originalSummaryStatus": "Blocked",
+      "editedSummaryStatus": "Ready",
+      "rehashedEditAccepted": true,
+      "historyStatusAfterRehash": 200,
+      "numberingContinued": 2,
+      "classification": "LIMIT \u2014 the SHA-256 envelope detects non-rehashed edits; a DB writer who can recompute the unkeyed digest can rewrite a well-formed summary. Documented in SW-409 \u00a76."
+    },
+    "documentedBoundLimit": {
+      "rowContainsLimitField": false,
+      "boundWrittenWith": 3,
+      "checkNumber": 5,
+      "entries": 3,
+      "validatesWithCurrentLimit": true,
+      "validatesWithDefaultLimit50": false,
+      "defaultValidationReason": "state-sequence",
+      "classification": "LIMIT \u2014 the entry bound (50) is not persisted; changing V7_READINESS_HISTORY_DEFAULT_LIMIT would fail-closed existing valid rows (state-sequence / state-bounds). Current default is a constant, so no runtime impact today."
+    },
+    "residualGaps": {
+      "rowDeletion": {
+        "historyGet": 200,
+        "corrupt": false,
+        "checkNumber": 0,
+        "entryCount": 0,
+        "nextReadinessGet": 200,
+        "checkNumberAfterDelete": 1,
+        "resetWithout503": true
+      },
+      "olderValidRowRestore": {
+        "restoredCheckNumber": 3,
+        "nextCheck": 4,
+        "followingCheck": 5,
+        "rolledBackThenNextCheck": 4,
+        "reissuedCheckNumber": 4,
+        "detected": false
+      },
+      "classification": "GAP \u2014 row absence is indistinguishable from a first run, and restoring an older valid row/backup rewinds the sequence. Only a present-but-invalid row fails closed. No out-of-DB monotonic anchor exists (same local DB-writer trust boundary as the documented unkeyed digest limit)."
+    }
+  },
+  "findings": [
+    {
+      "id": "SW-423-PASS",
+      "severity": "INFO",
+      "status": "PASS",
+      "title": "SW-409 durable readiness history independently confirmed on the real routes.",
+      "summary": "Fresh history is empty; checkNumber is 1, 2, 3 and continues 4, 5 after a same-DB restart; the bounded 50-entry history prunes to 6..55 while lastRecheck #2 survives; tampered/malformed rows fail closed 503 v7/readiness-history-corrupt on GET/POST readiness and history GET without running the evaluator or resetting the row; a restored valid row resumes numbering; the owner boundary and content-free view/persisted row hold; 12 concurrent single-process calls get unique contiguous numbers.",
+      "evidenceRefs": [
+        "observed.monotonicAndRestart",
+        "observed.boundAndLastRecheck",
+        "observed.corruptionMatrix",
+        "observed.ownerBoundary",
+        "observed.contentFree",
+        "observed.concurrentSingleProcess"
+      ]
+    },
+    {
+      "id": "SW-423-F1",
+      "severity": "MEDIUM",
+      "status": "OPEN \u2014 stale existing test, not edited (out of scope)",
+      "title": "SW-410 independent F4 test still asserts the pre-SW-409 in-memory history and is red at this base.",
+      "summary": "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js:1140 asserts restarted.checkNumber === 1 (\"checkNumber resets: history is per app instance\"); actual is 5 after SW-409. It would also assert post-restart recheck 2 (actual 6) and readinessSettings [] (actual v7.readiness.history.v1). The w409 handoff updated the w373 independent F4 probe but omitted this SW-410 file and its readiness set. Needs a lead-approved stale-assertion update (out of this new-files-only scope). Full suite is red until then.",
+      "evidenceRefs": [
+        "verification.readinessSet",
+        "verification.fullSuite.failures[1]"
+      ]
+    },
+    {
+      "id": "SW-423-L1",
+      "severity": "LOW",
+      "status": "DOCUMENTED LIMIT \u2014 confirmed",
+      "title": "The history integrity envelope is unkeyed SHA-256: tamper-evident, not a MAC.",
+      "summary": "A DB writer who edits a summary field and recomputes the digest is accepted by the history read and the next check continues. This is explicitly documented in SW-409 \u00a76 and matches the other v7.* state rows; structural validation still rejects malformed rows.",
+      "evidenceRefs": [
+        "observed.documentedUnkeyedDigestLimit"
+      ]
+    },
+    {
+      "id": "SW-423-L2",
+      "severity": "LOW",
+      "status": "DOCUMENTED LIMIT \u2014 observation",
+      "title": "The 50-entry bound is not stored in the row; validation assumes the current default limit.",
+      "summary": "A valid state written with a different bound is rejected (state-sequence/state-bounds) by the current default-limit reader. Changing V7_READINESS_HISTORY_DEFAULT_LIMIT in a future release would fail-closed existing rows. Current default is a fixed constant (50), so no runtime impact today.",
+      "evidenceRefs": [
+        "observed.documentedBoundLimit"
+      ]
+    },
+    {
+      "id": "SW-423-L3",
+      "severity": "INFO",
+      "status": "DOCUMENTED LIMIT \u2014 not tested",
+      "title": "Single-process serialisation only; no cross-process lock.",
+      "summary": "12 concurrent same-process requests lost no update because check() is synchronous. Two processes sharing one SQLite file are not covered by a lock/transaction (documented in SW-409 \u00a76); this validation did not run multi-process writers.",
+      "evidenceRefs": [
+        "observed.concurrentSingleProcess"
+      ]
+    },
+    {
+      "id": "SW-423-G1",
+      "severity": "LOW",
+      "status": "GAP \u2014 residual; not a regression of the stated corrupt-row contract",
+      "title": "Deleting the history row, or restoring an older valid row, resets/rewinds checkNumber without a 503.",
+      "summary": "readState() treats a missing row as a fresh history: history GET is 200 (checkNumber 0) and the next readiness GET is 1 \u2014 no v7/readiness-history-corrupt. Restoring the older check-3 snapshot after check 5 reissues checkNumber 4. Only a present-but-invalid row fails closed; there is no out-of-DB monotonic anchor. Same local DB-writer trust boundary as the documented unkeyed digest limit. A future add could persist an independent anchor or require an explicit owner reset.",
+      "evidenceRefs": [
+        "observed.residualGaps"
+      ]
+    }
+  ],
+  "limits": [
+    "Validation only: no source, UI, migration, dependency or existing-test edits; suggestions are not implemented.",
+    "One macOS host and one moment (2026-12-23, darwin arm64, Node v24.15.0); synthetic host facts + injected v7Now clock; no Linux/Windows run, no real credential, no external network (only the loopback IdP).",
+    "No UI/browser run; no real model, provider or paid API call.",
+    "The concurrency test is single Node process / one app instance / one SQLite file only; cross-process writers are not tested (documented no-lock limit).",
+    "The restored valid row must be the last valid text to continue numbering from where it left off; restoring an older valid row rolls the sequence back and can reissue numbers, and deleting the row resets to 1 with no 503 (observed in the GAP test; only a present-but-invalid row fails closed).",
+    "The integrity envelope is tamper-evident only (unkeyed SHA-256, documented); a writer who recomputes the digest can rewrite a well-formed summary (observed in the LIMIT test).",
+    "checkNumber counts every readiness evaluation through the wrapped runtime, including qualification server-side readiness snapshots (documented in SW-409 \u00a76) \u2014 the direct readiness route sequence is the one exercised here.",
+    "The full suite is red at this base because the SW-410 independent revalidation test still asserts the old in-memory F4 behaviour (SW-423-F1); it was not edited in this new-files-only scope."
+  ],
+  "verification": {
+    "scope": {
+      "newFiles": [
+        "apps/local-runtime/test/v7-p007-readiness-history-independent.test.js",
+        "docs/implementation/workstreams/v7-p007-readiness-history-independent.md",
+        "reports/evidence/v7-p007-readiness-history-independent-2026-12-23.json"
+      ],
+      "modifiedExistingFiles": [],
+      "sourceEdits": 0
+    },
+    "independentFile": {
+      "command": "SHALL_V7_P007_READINESS_HISTORY_INDEPENDENT_EVIDENCE=reports/evidence/v7-p007-readiness-history-independent-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v7-p007-readiness-history-independent.test.js",
+      "testFile": "apps/local-runtime/test/v7-p007-readiness-history-independent.test.js",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 1689.098125,
+      "node": "v24.15.0",
+      "platform": "darwin arm64",
+      "evidenceWrittenByTest": true
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "exitCode": 1,
+      "durationSeconds": 411,
+      "isolatedTmpdir": true,
+      "workspaceBlocks": 26,
+      "workspaceBlocksPassed": 25,
+      "totals": {
+        "tests": 4127,
+        "pass": 4057,
+        "fail": 3,
+        "skipped": 67
+      },
+      "localRuntime": {
+        "tests": 2047,
+        "pass": 1979,
+        "fail": 3,
+        "skipped": 65,
+        "durationMs": 341493.019667
+      },
+      "newTestsInsideFullSuite": "9/9 pass",
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "line": 435,
+          "test": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+          "cause": "pre-existing branch-sensitive assertion: manifest.repo.branch 'swarm/v10-r01-real-source-manifest' !== current branch 'swarm/v7-p007-readiness-history-independent'",
+          "relatedToThisChange": false,
+          "handling": "left untouched (out of scope)"
+        },
+        {
+          "file": "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js",
+          "line": 1140,
+          "test": "SW-410 independent F4: readiness history is in-memory only ...",
+          "cause": "stale pre-SW-409 assertion: 'checkNumber resets: history is per app instance' \u2014 actual 5, expected 1 (also post-restart recheck 2 vs 6, and readinessSettings [] vs ['v7.readiness.history.v1'])",
+          "relatedToThisChange": true,
+          "finding": "SW-423-F1",
+          "handling": "not edited (scope is new files only); needs lead-approved stale-assertion update"
+        },
+        {
+          "file": "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+          "test": "SW-373 independent: with healthy fixture evidence, controls OFF still blocks unattended; flags ON + owner limit reach all-Enabled; egress is required for unattended",
+          "cause": "TypeError: fetch failed / ECONNRESET from loopback IdP under full-suite load",
+          "relatedToThisChange": false,
+          "handling": "passed in the readiness set and standalone rerun (8 tests / 7 pass / 1 skipped) \u2014 known loopback flake (also seen by w409/w410)"
+        }
+      ]
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "exitCode": 0,
+      "result": "secret scan passed: 1789 tracked text files, 0 findings (current tree only)",
+      "trackedTextFiles": 1789,
+      "findings": 0,
+      "ranAfterStagingAllThreeNewFiles": true
+    },
+    "readinessSet": {
+      "excludingStaleW410File": {
+        "tests": 85,
+        "pass": 83,
+        "fail": 0,
+        "skipped": 2,
+        "exitCode": 0
+      },
+      "includingStaleW410File": {
+        "tests": 92,
+        "pass": 89,
+        "fail": 1,
+        "skipped": 2,
+        "exitCode": 1,
+        "onlyFailure": "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js:1140 \u2014 SW-410 independent F4 still asserts in-memory history (restart checkNumber 1, actual 5)"
+      }
+    },
+    "gitDiffCachedCheck": "clean"
+  }
+}
