@@ -789,6 +789,32 @@ export function createV7StopControlRuntime({
         }
         return operations.retryPrompt(args);
       },
+      // W577-F1: send-now is a dispatch request too. Before this gate, an
+      // onBusy:'next' send-now on a busy lane returned 202 accepted and
+      // persisted metadata_json.sendNowNext while a Stop barrier was active
+      // (the prompt could not actually be claimed). Fail closed with the same
+      // stop-control admission decision as create/retry, BEFORE any queue
+      // marker or lane mutation (no scheduler.kick / no sendNowNext written).
+      // A replay of a send-now commandId accepted before the barrier is also
+      // refused while the barrier is active (same fail-closed admission
+      // ordering as the existing createPrompt idempotency contract).
+      sendNowPrompt(args) {
+        const promptId = typeof args?.promptId === 'string' ? args.promptId : null;
+        if (promptId) {
+          let row = null;
+          try { row = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId) ?? null; } catch { row = null; }
+          if (row) {
+            try {
+              const decision = admitClaim({ scope: scopeForPromptRun(row) });
+              if (!decision.admitted) return admissionError(decision);
+            } catch (error) {
+              if (error?.code === 'stop_control/state_corrupt') return corruptResponse(error);
+              throw error;
+            }
+          }
+        }
+        return operations.sendNowPrompt(args);
+      },
     };
   }
 
