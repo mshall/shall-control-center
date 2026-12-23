@@ -138,6 +138,7 @@ import { registerV7ContextQualityRoute } from './v7ContextQualityWiring.js'; // 
 import { authorizeProjectHealthGate, registerV7ProjectHealthRoute } from './v7ProjectHealthWiring.js'; // V7.1 P1-08 SW-445 project read
 import { authorizeProjectGraphGate, registerV7ProjectGraphRoute } from './v7ProjectGraphWiring.js'; // V7.1 P1-08 SW-531 graph read
 import { registerV7PluginHealthRoute } from './v7PluginHealthWiring.js'; // V7.1 P1-06 SW-521 plugin health
+import { registerV7QualificationEvidenceRoute } from './v7QualificationWiring.js'; // V10 QA-01 SW-357-F2 read-only evidence status
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -7732,6 +7733,7 @@ export function createApp({
     'execution readiness is unavailable; no qualification state was changed',
     503,
   );
+  registerV7QualificationEvidenceRoute(app, { db, now: v7NowFn, isOwner: authIsInstanceOwner });
 
   app.get('/api/v1/v7/qualification/status', (c) => {
     try {
@@ -7745,11 +7747,9 @@ export function createApp({
       });
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
-
   app.get('/api/v1/v7/qualification/windows', (c) => {
     try { return c.json(v7Qualification.windows()); } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
-
   app.get('/api/v1/v7/qualification/plans', (c) => {
     try { return c.json(v7Qualification.listPlans()); } catch (error) { return v7QualificationErrorResponse(c, error); }
   });

@@ -13318,6 +13318,7 @@ const V7_CONTROLS = Object.freeze({
   qualificationDefectsPath: '/api/v1/v7/qualification/defects',
   qualificationDefectsResolvePath: '/api/v1/v7/qualification/defects/resolve',
   qualificationDailyLogPath: '/api/v1/v7/qualification/daily-log',
+  qualificationEvidencePath: '/api/v1/v7/qualification/evidence',
 });
 const V7_LIMIT_SCOPE_TYPES = Object.freeze(['account', 'workspace', 'project', 'team', 'provider', 'task', 'overnight_session']);
 const V7_LIMIT_METRICS = Object.freeze([
@@ -13362,6 +13363,8 @@ const settingsV7Ui = {
   // part of the pinned four-route load/poll contract).
   qualification: null, qualificationLoading: false, qualificationError: null, qualificationLoadedAt: null, qualificationSeq: 0,
   qualificationSelectedRunId: null, qualificationBusy: null,
+  qualificationEvidence: null, qualificationEvidenceLoading: false, qualificationEvidenceError: null,
+  qualificationEvidenceLoadedAt: null, qualificationEvidenceSeq: 0,
   qualificationActionError: null, qualificationActionNotice: null, qualificationBlockers: [],
   qualificationFields: {
     windowId: '', buildId: '', scope: '', ack: false,
@@ -15381,7 +15384,135 @@ function v7QualificationSectionHtml() {
   if (ui.qualification) content = v7QualificationHtml(ui.qualification);
   else if (ui.qualificationLoading) content = '<div class="v7-loading" role="status" data-v7q-loading="1">Checking qualification state from the live runtime…</div>';
   else content = '<div class="v7-idle muted small" data-v7-empty="qualification">Not checked yet. Choose Check qualification to read the real qualification windows, plans and honest elapsed accounting. This never starts a run on its own.</div>';
-  return v7SectionShell('qualification', 'Autonomy Qualification', 'GET /api/v1/v7/qualification/* — owner-only real wall-time windows, checkpoints, sleep/pause accounting, daily log and morning summary. Elapsed time is what the server last observed; this page never estimates it.', `${v7QualificationToolbarHtml()}${errorHtml}${content}`);
+  return v7SectionShell('qualification', 'Autonomy Qualification', 'GET /api/v1/v7/qualification/* — owner-only real wall-time windows, checkpoints, sleep/pause accounting, daily log and morning summary. Elapsed time is what the server last observed; this page never estimates it.', `${v7QualificationToolbarHtml()}${errorHtml}${content}${v7QualificationEvidencePanelHtml()}`);
+}
+
+// ---- V10 QA-01 / SW-357-F2 qualification evidence status (owner-only, on-demand) ----
+// Read-only presentation of GET /api/v1/v7/qualification/evidence. Only the
+// server's honest lifecycle evidence gate status is painted: not_run, blocked
+// or pass (pass = the pure evidence gate returned zero blockers for sealed
+// predeclaration, independent review, exact binding and recorded negative
+// controls). The four unwired pure cores are shown as not wired / not_run.
+// Nothing here runs a gate, seeds a plan, records evidence or claims a full
+// qualification pass.
+const V7_QE_RESPONSE_SCHEMA = 'shall.v7QualificationEvidenceRoute.response.v1';
+function v7QualificationEvidenceCheckedPayload(raw) {
+  if (!v7IsRecord(raw) || raw.schema !== V7_QE_RESPONSE_SCHEMA) return { error: v7ShapeError('QA qualification evidence') };
+  if (raw.readOnly !== true || raw.autoApply !== false) return { error: v7ShapeError('QA qualification evidence') };
+  const ev = raw.evidence;
+  if (!v7IsRecord(ev) || ev.schema !== 'shall.v7QualificationEvidence.v1') return { error: v7ShapeError('QA qualification evidence') };
+  if (!['not_run', 'blocked', 'pass'].includes(ev.status)) return { error: v7ShapeError('QA qualification evidence') };
+  if (!Array.isArray(ev.lifecycleRuns) || !Array.isArray(ev.cores) || !v7IsRecord(ev.summary)) return { error: v7ShapeError('QA qualification evidence') };
+  return { value: ev };
+}
+function v7QualificationEvidenceStatusLabel(status) {
+  if (status === 'pass') return 'Passed — lifecycle evidence gate only';
+  if (status === 'blocked') return 'Blocked';
+  return 'Not run';
+}
+function v7QualificationEvidenceSizes(sizes) {
+  const parts = [];
+  for (const [key, value] of Object.entries(v7IsRecord(sizes) ? sizes : {})) {
+    if (Array.isArray(value)) parts.push(`${esc(key)}: ${esc(value.map(String).join(', '))}`);
+    else if (value !== null && typeof value !== 'object') parts.push(`${esc(key)}: ${esc(String(value))}`);
+  }
+  return parts.join(' · ');
+}
+function v7QualificationEvidenceHtml(ev) {
+  const summary = v7IsRecord(ev.summary) ? ev.summary : {};
+  const cores = Array.isArray(ev.cores) ? ev.cores.filter(v7IsRecord) : [];
+  const runs = Array.isArray(ev.lifecycleRuns) ? ev.lifecycleRuns.filter(v7IsRecord) : [];
+  const reasons = Array.isArray(ev.statusReasons) ? ev.statusReasons.map(String) : [];
+  const limitations = Array.isArray(ev.limitations) ? ev.limitations.filter((line) => typeof line === 'string') : [];
+  const status = ['not_run', 'blocked', 'pass'].includes(ev.status) ? ev.status : 'blocked';
+  const coreRows = cores.map((core) => {
+    const wired = core.wired === true ? 'wired' : 'not wired';
+    return `<li data-v7qe-core="${esc(String(core.id ?? ''))}"><strong>${esc(String(core.id ?? 'core'))}</strong> — ${esc(wired)}, ${esc(String(core.status ?? 'not_run'))}. ${esc(String(core.note ?? ''))} <span class="muted small">${esc(v7QualificationEvidenceSizes(core.sizes))}</span></li>`;
+  }).join('');
+  const runRows = runs.map((run) => {
+    const codes = Array.isArray(run.blockerCodes) ? run.blockerCodes.map(String).join(', ') : '';
+    const missing = Array.isArray(run.missingFacts) ? run.missingFacts.length : 0;
+    const missingText = Array.isArray(run.missingFacts) && run.missingFacts.length
+      ? ` (${esc(run.missingFacts.slice(0, 8).map(String).join(', '))})` : '';
+    const err = typeof run.errorCode === 'string' ? ` · error ${esc(run.errorCode)}` : '';
+    return `<li data-v7qe-run="${esc(String(run.runId ?? ''))}"><strong>${esc(String(run.runId ?? 'run'))}</strong> — ${esc(String(run.verdict ?? 'blocked'))} · blockers ${esc(v7FmtInt(run.blockerCount ?? 0))} · missing facts ${esc(v7FmtInt(missing))}${missingText} · criteria ${esc(v7FmtInt(run.criterionCount ?? 0))}${err}${codes ? ` · ${esc(codes)}` : ''}</li>`;
+  }).join('');
+  return `<div data-v7qe-view="1">
+      <div class="v7-alert" role="note" data-v7qe-status="${esc(status)}"><strong>Evidence gate status: ${esc(v7QualificationEvidenceStatusLabel(status))}.</strong>${reasons.length ? ` Reason codes: ${esc(reasons.join(', '))}.` : ''}</div>
+      <p class="muted small" data-v7qe-summary="1">Lifecycle runs ${esc(v7FmtInt(summary.lifecycleRunCount ?? runs.length))} · evaluated ${esc(v7FmtInt(summary.evaluatedRunCount ?? runs.length))} · blocked ${esc(v7FmtInt(summary.blockedRunCount ?? 0))} · passing ${esc(v7FmtInt(summary.passingRunCount ?? 0))} · omitted ${esc(v7FmtInt(summary.omittedRunCount ?? 0))}</p>
+      <h5 class="v7-subhead">Pure qualification cores (${esc(v7FmtInt(cores.length))})</h5>
+      ${coreRows ? `<ul class="v7-compact-list" data-v7qe-cores="1">${coreRows}</ul>` : ''}
+      <h5 class="v7-subhead">Persisted lifecycle runs (${esc(v7FmtInt(runs.length))})</h5>
+      ${runRows ? `<ul class="v7-compact-list" data-v7qe-runs="1">${runRows}</ul>` : '<p class="muted small" data-v7qe-no-runs="1">No persisted lifecycle run exists. The evidence gate has not run; status is not_run, never pass.</p>'}
+      <p class="muted small" data-v7qe-honesty="1"><strong>Honest limits:</strong> only the lifecycleEvidenceAdapter → evidenceGate path is wired. verificationDossier, ownerReadinessReport, permissionRehearsal and faultLab are not wired and are reported not_run. This is not a QA-01 / R04 / R05 / R07 pass and not a release qualification.</p>
+      ${limitations.length ? `<details class="v7-details" data-v7qe-limitations="1"><summary>Read-only limitations (${esc(v7FmtInt(limitations.length))})</summary><ul class="v7-compact-list">${limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></details>` : ''}
+    </div>`;
+}
+function v7QualificationEvidencePanelHtml() {
+  const ui = settingsV7Ui;
+  const has = ui.qualificationEvidence !== null && ui.qualificationEvidence !== undefined;
+  const disabled = ui.qualificationEvidenceLoading ? ' aria-disabled="true"' : '';
+  const checkedText = ui.qualificationEvidenceLoadedAt
+    ? `Last checked by this page: ${esc(v7FmtWhen(ui.qualificationEvidenceLoadedAt))}`
+    : 'not checked yet';
+  const toolbar = `<div class="v7-toolbar" data-v7qe-toolbar="1">
+    <button type="button" class="btn" data-v7qe-refresh aria-describedby="v3-v7-qualification-evidence-note"${disabled}>${ui.qualificationEvidenceLoading ? 'Checking…' : has ? 'Refresh QA evidence' : 'Check QA evidence'}</button>
+    <span class="muted small" data-v7qe-checked="1">${checkedText}</span>
+  </div>`;
+  const errorHtml = ui.qualificationEvidenceError
+    ? `<div data-v7qe-error="1">${v7ErrorBoxHtml(ui.qualificationEvidenceError, 'qualification-evidence')}</div>` : '';
+  let content;
+  if (has) content = v7QualificationEvidenceHtml(ui.qualificationEvidence);
+  else if (ui.qualificationEvidenceLoading) content = '<div class="v7-loading" role="status" data-v7qe-loading="1">Reading qualification evidence status from the live runtime…</div>';
+  else if (ui.qualificationEvidenceError) content = '';
+  else content = '<div class="v7-idle muted small" data-v7qe-empty="1">Not checked yet. Choose Check QA evidence to read the owner-only, read-only qualification evidence status. This never runs a gate, seeds a plan or records evidence.</div>';
+  return `<section class="v7q" data-v7qe-section="1" aria-labelledby="v3-v7-qualification-evidence-title">
+      <h4 class="v7-subhead" id="v3-v7-qualification-evidence-title">QA qualification evidence</h4>
+      <p class="muted small" id="v3-v7-qualification-evidence-note">GET /api/v1/v7/qualification/evidence — owner-only read-only status composed from persisted lifecycle runs through the existing evidenceGate adapter. A pass is only the server's lifecycle evidence gate result; the other four pure cores are reported not wired.</p>
+      ${toolbar}${errorHtml}${content}
+    </section>`;
+}
+function v7QualificationEvidenceClearState() {
+  const ui = settingsV7Ui;
+  ui.qualificationEvidenceSeq += 1;
+  ui.qualificationEvidence = null; ui.qualificationEvidenceLoading = false;
+  ui.qualificationEvidenceError = null; ui.qualificationEvidenceLoadedAt = null;
+}
+async function loadSettingsV7QualificationEvidence() {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) { v7QualificationEvidenceClearState(); paintSettingsV7ControlsPanel(); return false; }
+  if (ui.qualificationEvidenceLoading) return false;
+  const seq = ++ui.qualificationEvidenceSeq;
+  ui.qualificationEvidenceLoading = true;
+  ui.qualificationEvidenceError = null;
+  ui.qualificationEvidence = null;
+  ui.qualificationEvidenceLoadedAt = null;
+  paintSettingsV7ControlsPanel();
+  let raw = null;
+  let requestError = null;
+  try { raw = await api(V7_CONTROLS.qualificationEvidencePath); }
+  catch (error) { requestError = v7UiError(error, 'Qualification evidence'); }
+  if (seq !== ui.qualificationEvidenceSeq) return false;
+  ui.qualificationEvidenceLoading = false;
+  if (requestError) {
+    ui.qualificationEvidenceError = requestError;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const checked = v7QualificationEvidenceCheckedPayload(raw);
+  if (checked.error) {
+    ui.qualificationEvidenceError = checked.error;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  ui.qualificationEvidence = checked.value;
+  ui.qualificationEvidenceError = null;
+  ui.qualificationEvidenceLoadedAt = Date.now();
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+function refreshSettingsV7QualificationEvidence() {
+  return loadSettingsV7QualificationEvidence();
 }
 
 // Payload guards: only the real runtime shapes are painted as live state.
@@ -15417,6 +15548,7 @@ function v7QualificationClearState() {
   ui.qualificationSelectedRunId = null; ui.qualificationBusy = null;
   ui.qualificationActionError = null; ui.qualificationActionNotice = null; ui.qualificationBlockers = [];
   ui.qualificationFields.ack = false;
+  v7QualificationEvidenceClearState();
 }
 function v7QualificationApplyFailure(error) {
   const ui = settingsV7Ui;
@@ -15785,6 +15917,7 @@ function handleSettingsV7QualificationClick(t) {
   if (!t || !t.dataset) return false;
   const d = t.dataset;
   if (d.v7qRefresh !== undefined) { refreshSettingsV7Qualification().catch(() => {}); return true; }
+  if (d.v7qeRefresh !== undefined) { refreshSettingsV7QualificationEvidence().catch(() => {}); return true; }
   if (d.v7qSelect) { selectSettingsV7QualificationRun(d.v7qSelect).catch(() => {}); return true; }
   if (d.v7qCreate !== undefined) { createSettingsV7QualificationPlan().catch(() => {}); return true; }
   if (d.v7qStart) { startSettingsV7Qualification(d.v7qStart).catch(() => {}); return true; }

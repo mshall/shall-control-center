@@ -294,6 +294,8 @@ function createHarness(options = {}) {
     'handleSettingsV7QualificationInput', 'handleSettingsV7QualificationChange', 'handleSettingsV7QualificationClick',
     'v7QualificationClearState', 'v7CheckedQualificationPayload', 'v7CheckedQualificationPlanPayload',
     'v7qFmtElapsed', 'v7qFmtDays', 'v7qStatusLabel', 'v7QualificationBlockerItemsHtml',
+    'loadSettingsV7QualificationEvidence', 'refreshSettingsV7QualificationEvidence',
+    'v7QualificationEvidenceHtml', 'v7QualificationEvidencePanelHtml', 'v7QualificationEvidenceCheckedPayload',
   ];
   const script = `${SOURCE.slice(start, stop)}
 ;globalThis.__sidebar = { ${exportNames.join(', ')},
@@ -1032,4 +1034,139 @@ test('V7 qualification UI fails closed on 401/403/404/503 and unexpected payload
   assert.equal(server.requests.length, 0, 'non-owner sends zero qualification requests');
   assert.equal(h.fetchDetails.length, before, 'non-owner sends zero requests at the fetch boundary');
   assert.equal(h.api.settingsV7Ui.qualification, null, 'no qualification state is kept for a non-owner');
+});
+
+// ===========================================================================
+// V10 QA-01 / SW-357-F2 — qualification evidence status panel (on demand)
+// ===========================================================================
+test('V10 QA evidence panel: on-demand single GET with no query, honest blocked/not_run status, unwired cores shown not wired, invalid payload and error fail closed', async () => {
+  const server = makeQualificationServer();
+  const baseRespond = server.respond;
+  let evidenceMode = 'blocked';
+  const blockedEvidence = {
+    schema: 'shall.v7QualificationEvidenceRoute.response.v1',
+    version: 1,
+    route: { method: 'GET', path: '/api/v1/v7/qualification/evidence' },
+    readOnly: true,
+    autoApply: false,
+    actor: { source: 'verified_session', userId: 'u_w564', accountId: 'acct_w564' },
+    evidence: {
+      schema: 'shall.v7QualificationEvidence.v1',
+      version: 1,
+      readOnly: true,
+      autoApply: false,
+      scope: 'lifecycle_evidence_gate_only',
+      evaluatedAt: '2026-12-23T09:00:00.000Z',
+      status: 'blocked',
+      statusReasons: ['lifecycle_evidence_blocked'],
+      summary: { lifecycleRunCount: 1, evaluatedRunCount: 1, omittedRunCount: 0, passingRunCount: 0, blockedRunCount: 1 },
+      lifecycleRuns: [{
+        runId: 'lr_w564_fixture', evaluatedAt: '2026-12-23T09:00:00.000Z', verdict: 'blocked', gateVerdict: null,
+        lifecycleStatus: 'plan', planRevision: 1, planDigest: 'a'.repeat(64), criterionCount: 1,
+        deliveryVerified: false, negativeControlCount: 0, blockerCount: 6,
+        blockerCodes: ['dispatch_event_missing', 'negative_control_required'],
+        blockerSeverityCounts: { blocker: 6, high: 0, medium: 0, low: 0 },
+        missingFactsCount: 1, missingFacts: ['negativeControls:lifecycle:task-impl:crit-tests'],
+        reportDigest: null, reportSchema: null, reviewOutcomeCount: 0, scoring: null,
+      }],
+      cores: [
+        { id: 'evidenceGate', wired: true, status: 'blocked', via: 'lifecycleEvidenceAdapter.evaluateLifecycleEvidenceGate',
+          schema: 'shall.evidenceGate.report.v1', version: 1, sizes: { domains: 10, bindingFields: 7, verdicts: ['pass', 'blocked'] },
+          evaluatedRunCount: 1, passingRunCount: 0, blockedRunCount: 1, note: 'Evaluated for every persisted lifecycle run in this report.' },
+        { id: 'verificationDossier', wired: false, status: 'not_run', sizes: { areas: 10 }, note: 'Pure core only.' },
+        { id: 'ownerReadinessReport', wired: false, status: 'not_run', sizes: { capabilities: 16 }, note: 'Pure core only.' },
+        { id: 'permissionRehearsal', wired: false, status: 'not_run', sizes: { scenarios: 68 }, note: 'Pure core only.' },
+        { id: 'faultLab', wired: false, status: 'not_run', sizes: { scenarios: 9, criticalCriteria: 31 }, note: 'Pure core only.' },
+      ],
+      gaps: ['evidenceGate: wired through lifecycleEvidenceAdapter for persisted lifecycle runs only.'],
+      limitations: ['Read-only: evaluates persisted lifecycle records and never writes.'],
+      provenance: { schema: 'shall.v7QualificationEvidence.provenance.v1', requestReads: [] },
+    },
+  };
+  server.respond = (ctx) => {
+    if (ctx.method === 'GET' && ctx.pathname === '/api/v1/v7/qualification/evidence') {
+      server.requests.push(`GET ${ctx.pathname}`);
+      if (evidenceMode === 'error') return ctx.jsonResponse({ error: 'restricted to the instance owner', code: 'authz/route-not-wired' }, 403);
+      if (evidenceMode === 'invalid') {
+        return ctx.jsonResponse({ schema: 'shall.v7QualificationEvidenceRoute.response.v1', readOnly: true, autoApply: false,
+          evidence: { schema: 'shall.v7QualificationEvidence.v1', status: 'PASSED', lifecycleRuns: [], cores: [], summary: {} } });
+      }
+      if (evidenceMode === 'not_run') {
+        return ctx.jsonResponse({ ...blockedEvidence, evidence: {
+          ...blockedEvidence.evidence, status: 'not_run', statusReasons: ['no_lifecycle_runs'],
+          summary: { lifecycleRunCount: 0, evaluatedRunCount: 0, omittedRunCount: 0, passingRunCount: 0, blockedRunCount: 0 },
+          lifecycleRuns: [],
+        } });
+      }
+      return ctx.jsonResponse(blockedEvidence);
+    }
+    return baseRespond(ctx);
+  };
+
+  const h = createHarness({ url: CODE_BOOT, onV7: server.respond });
+  await bootQualification(h);
+  const evidenceFetches = () => h.fetchDetails.filter((d) => {
+    try { return new URL(d.raw, 'http://127.0.0.1:3995').pathname === '/api/v1/v7/qualification/evidence'; } catch { return false; }
+  });
+
+  let html = paintV7Body(h);
+  assert.ok(html.includes('data-v7qe-refresh'), 'the evidence control is rendered');
+  assert.ok(html.includes('data-v7qe-empty="1"'));
+  assert.equal(evidenceFetches().length, 0, 'evidence is NOT loaded on demand until the owner clicks');
+  assert.equal(h.api.settingsV7Ui.qualificationEvidence, null);
+
+  clickView(h, { v7qeRefresh: '' });
+  await waitFor(() => h.api.settingsV7Ui.qualificationEvidence && !h.api.settingsV7Ui.qualificationEvidenceLoading, 'evidence loads');
+  const calls = evidenceFetches();
+  assert.equal(calls.length, 1, 'one on-demand evidence GET');
+  assert.equal(calls[0].method, 'GET');
+  assert.equal(new URL(calls[0].raw, 'http://127.0.0.1:3995').search, '', 'the evidence request carries no query string');
+  assert.equal(h.api.settingsV7Ui.qualification, null, 'the evidence read never triggers the qualification loader');
+  assert.equal(h.api.settingsV7Ui.qualificationEvidence.status, 'blocked');
+
+  html = paintV7Body(h);
+  assert.ok(html.includes('data-v7qe-view="1"'));
+  assert.ok(html.includes('data-v7qe-status="blocked"'));
+  assert.ok(html.includes('Evidence gate status: Blocked'));
+  assert.ok(html.includes('data-v7qe-core="evidenceGate"') && html.includes('data-v7qe-core="faultLab"'));
+  assert.ok(html.includes('not wired'));
+  assert.ok(html.includes('not_run'));
+  assert.ok(html.includes('data-v7qe-run="lr_w564_fixture"'));
+  assert.ok(html.includes('negativeControls:lifecycle:task-impl:crit-tests'));
+  assert.ok(html.includes('not a QA-01 / R04 / R05 / R07 pass'));
+  assert.equal(html.includes('"schema":'), false, 'no raw developer JSON dump in the DOM');
+  assert.equal(html.includes('data-v7q-view="1"'), false, 'qualification view stays unloaded');
+
+  // Invalid payload: no view painted, error text visible, state cleared.
+  evidenceMode = 'invalid';
+  clickView(h, { v7qeRefresh: '' });
+  await waitFor(() => h.api.settingsV7Ui.qualificationEvidenceError && !h.api.settingsV7Ui.qualificationEvidenceLoading, 'invalid payload error');
+  assert.equal(h.api.settingsV7Ui.qualificationEvidence, null, 'a dishonest status word is never painted');
+  html = paintV7Body(h);
+  assert.equal(html.includes('data-v7qe-view="1"'), false);
+  assert.ok(html.includes('data-v7qe-error="1"'));
+
+  // HTTP error: fail closed, no stale view.
+  evidenceMode = 'error';
+  assert.equal(await h.api.loadSettingsV7QualificationEvidence(), false);
+  assert.equal(h.api.settingsV7Ui.qualificationEvidence, null);
+  html = paintV7Body(h);
+  assert.ok(html.includes('data-v7qe-error="1"'));
+
+  // Honest not_run (zero persisted runs).
+  evidenceMode = 'not_run';
+  assert.equal(await h.api.loadSettingsV7QualificationEvidence(), true);
+  html = paintV7Body(h);
+  assert.ok(html.includes('data-v7qe-status="not_run"'));
+  assert.ok(html.includes('Evidence gate status: Not run'));
+  assert.ok(html.includes('data-v7qe-no-runs="1"'));
+  assert.ok(html.includes('status is not_run, never pass'));
+
+  // Non-owner: no evidence request is sent and no state is kept.
+  h.api.state.auth.phase = 'signed_in';
+  h.api.state.auth.user = { isInstanceOwner: false };
+  const before = evidenceFetches().length;
+  assert.equal(await h.api.loadSettingsV7QualificationEvidence(), false);
+  assert.equal(evidenceFetches().length, before, 'non-owner sends zero evidence requests');
+  assert.equal(h.api.settingsV7Ui.qualificationEvidence, null);
 });
