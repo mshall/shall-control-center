@@ -75,6 +75,7 @@ import {
   boundarySinkBodySha256 as v7SinkBodySha256, boundarySinkPluginOAuthDestination as v7PluginOAuthDestination,
   boundarySinkModelRegistryDestination as v7ModelRegistryDestination,
 } from './boundarySinks.js';
+import { runV7PluginActionWiring } from './v7PluginActionWiring.js';
 import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
 } from './lifecycleEvidence.js';
@@ -683,7 +684,7 @@ export function createApp({
   queueCancelAckTimeoutMs = process.env.SHALL_QUEUE_CANCEL_ACK_MS === undefined ? 5_000 : Number(process.env.SHALL_QUEUE_CANCEL_ACK_MS),
   // V6.5 local adapter health/action seam (tests may inject adapters or tune
   // the bounded probe; production uses the real merged local adapters).
-  pluginAdapters: pluginAdapterOverride = null,
+  pluginAdapters: pluginAdapterOverride = null, pluginActionHostMetadata = null,
   pluginHealthTimeoutMs = 2500,
   pluginHealthCacheTtlMs = 30_000,
   // V6.5 §6 plugin connection lifecycle seams. Production defaults are: the
@@ -11914,53 +11915,52 @@ export function createApp({
     if (!action) return pluginJsonError(c, 404, 'action_not_found', 'the adapter does not support this action');
     if (action.access !== 'read') return pluginJsonError(c, 403, 'action_not_read_only', 'only read-only actions can be invoked');
 
-    if (v7BoundaryFacadeOn) {
-      const gate = await v7SinkGate(c, { kind: 'plugin_action', operationKey: `plugin-action:${id}:${actionId}`, classification: 'confidential', destination: { id: 'local:plugin', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/plugins/:id/action', pluginId: id, actionId, paramsSha256: v7SinkBodySha256(params ?? {}) }, });
-      if (!gate.allowed) return v7SinkBlocked(c, gate);
-    }
-
-    const projectId = 'catalog';
-    const serviceGate = pluginServiceGate(plugins, { permission: 'project:read', defaultProjectId: projectId });
-    const permissionCheck = async (input) => {
-      await serviceGate(input);
-      const scope = input?.ctx?.projectId ?? input?.params?.projectId ?? projectId;
-      // Every local adapter manifest declares files:project-read; Ollama also
-      // declares loopback network. Require the installed manifest to hold the
-      // declared capabilities and to declare the exact tool being invoked.
-      plugins.assertPermission(id, 'files:project-read', { projectId: scope });
-      if (id === 'ollama') plugins.assertPermission(id, 'network:loopback', { projectId: scope });
-      const expectedTool = `${id}_${actionId}`.replace(/[^a-z0-9_-]+/g, '_').toLowerCase().slice(0, 64);
-      const declared = Array.isArray(installedPlugin.manifest?.tools) ? installedPlugin.manifest.tools : [];
-      if (!declared.some((tool) => tool && tool.name === expectedTool)) {
-        throw new Error('the installed plugin manifest does not declare this tool');
-      }
-      return true;
-    };
-    try {
-      const registry = createAdapterRegistry({ adapters: [adapter], permissionCheck });
-      registry.enable(id);
-      // Approvals are server-side configuration, never request-body input.
-      const ctx = {
-        projectId,
-        timeoutMs: 10_000,
-        approvedRoots: pluginEnvPathList(),
-        approvedContexts: pluginEnvList('SHALL_PLUGIN_APPROVED_CONTEXTS'),
-        approvedOrigins: pluginEnvList('SHALL_PLUGIN_APPROVED_ORIGINS'),
+    const invokeExistingAction = async () => {
+      const projectId = 'catalog';
+      const serviceGate = pluginServiceGate(plugins, { permission: 'project:read', defaultProjectId: projectId });
+      const permissionCheck = async (input) => {
+        await serviceGate(input);
+        const scope = input?.ctx?.projectId ?? input?.params?.projectId ?? projectId;
+        // Every local adapter manifest declares files:project-read; Ollama also
+        // declares loopback network. Require the installed manifest to hold the
+        // declared capabilities and to declare the exact tool being invoked.
+        plugins.assertPermission(id, 'files:project-read', { projectId: scope });
+        if (id === 'ollama') plugins.assertPermission(id, 'network:loopback', { projectId: scope });
+        const expectedTool = `${id}_${actionId}`.replace(/[^a-z0-9_-]+/g, '_').toLowerCase().slice(0, 64);
+        const declared = Array.isArray(installedPlugin.manifest?.tools) ? installedPlugin.manifest.tools : [];
+        if (!declared.some((tool) => tool && tool.name === expectedTool)) {
+          throw new Error('the installed plugin manifest does not declare this tool');
+        }
+        return true;
       };
-      const result = await registry.invoke(id, actionId, params ?? {}, ctx);
-      if (!result || result.ok !== true) {
-        const failure = result && typeof result.error === 'object' && result.error ? result.error : {};
-        return pluginJson(c, {
-          ok: false,
-          error: typeof failure.message === 'string' && failure.message ? failure.message : 'adapter action failed',
-          code: typeof failure.code === 'string' ? failure.code : 'adapter_error',
-          result,
-        });
+      try {
+        const registry = createAdapterRegistry({ adapters: [adapter], permissionCheck });
+        registry.enable(id);
+        // Approvals are server-side configuration, never request-body input.
+        const ctx = {
+          projectId,
+          timeoutMs: 10_000,
+          approvedRoots: pluginEnvPathList(),
+          approvedContexts: pluginEnvList('SHALL_PLUGIN_APPROVED_CONTEXTS'),
+          approvedOrigins: pluginEnvList('SHALL_PLUGIN_APPROVED_ORIGINS'),
+        };
+        const result = await registry.invoke(id, actionId, params ?? {}, ctx);
+        if (!result || result.ok !== true) {
+          const failure = result && typeof result.error === 'object' && result.error ? result.error : {};
+          return pluginJson(c, {
+            ok: false,
+            error: typeof failure.message === 'string' && failure.message ? failure.message : 'adapter action failed',
+            code: typeof failure.code === 'string' ? failure.code : 'adapter_error',
+            result,
+          });
+        }
+        return pluginJson(c, { ok: true, result });
+      } catch {
+        return pluginJsonError(c, 500, 'plugin_action_failed', 'adapter action could not be completed');
       }
-      return pluginJson(c, { ok: true, result });
-    } catch {
-      return pluginJsonError(c, 500, 'plugin_action_failed', 'adapter action could not be completed');
-    }
+    };
+
+    return runV7PluginActionWiring({ enabled: v7BoundaryFacadeOn, c, pluginId: id, actionId, params: params ?? {}, hostMetadata: pluginActionHostMetadata, v7SinkGate, v7Boundary, v7SinkBlocked, invoke: invokeExistingAction });
   });
 
   // --- V6.5 §6 plugin connection lifecycle + Keychain-backed credential vault --
