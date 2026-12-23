@@ -1,7 +1,7 @@
 // V7.1 P0-03 — INDEPENDENT runtime permission-matrix validation (SW-374 / P0-03 / R04).
 //
 // Validation only: no source edit. Everything is exercised through the real
-// app, the real HTTP routes, a temp SQLite FILE through all 67 migrations, a
+// app, the real HTTP routes, a temp SQLite FILE through all 68 migrations, a
 // temp dataDir, the gated loopback IdP (verified owner + verified non-owner),
 // the real DurablePromptScheduler, an injected fixed clock, a fake local model
 // call, a fake local coding agent and a counted provider runner. No real
@@ -168,7 +168,7 @@ function fixedEstimate(estimatedMaxMinor, extra = {}) {
   });
 }
 
-/** Temp SQLite (67 migrations) + temp dataDir + loopback IdP owner/non-owner +
+/** Temp SQLite (68 migrations) + temp dataDir + loopback IdP owner/non-owner +
  *  fixed clock + fake local model/agent + counted provider runner. All three
  *  V7.1 layers (policy + unified spending + egress) are ON through the ONE
  *  execution boundary facade. */
@@ -216,7 +216,7 @@ async function withMatrixHarness(options, run) {
       });
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67, 'all 67 migrations on the temp SQLite file');
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations on the temp SQLite file');
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const second = createSecondAccount(runtime);
         await linkIdentity(runtime, { subject: SECOND_USER.sub, ownerUserId: second.userId });

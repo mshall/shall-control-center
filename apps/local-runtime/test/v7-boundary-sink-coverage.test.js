@@ -1,6 +1,6 @@
 // V7.1 P0-03 + P0-11 — owner boundary sinks that were previously unwrapped.
 //
-// Every test runs a temp SQLite FILE through all 67 migrations, a temp dataDir,
+// Every test runs a temp SQLite FILE through all 68 migrations, a temp dataDir,
 // the gated loopback IdP owner (+ a signed-in non-owner where relevant), a
 // fixed clock, temp repair/capture/backup fixtures and synthetic plugin
 // fixtures. No live provider, network target, owner data or secret is used.
@@ -274,7 +274,7 @@ async function withSinkHarness(options, run) {
       });
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const owner = await signIn(app);
         const api = async (method, path, body, cookie = owner.cookie) => {

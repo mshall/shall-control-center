@@ -3,7 +3,7 @@
 // the pending-approval decoration they overlay, and the actionable approval
 // routes (/api/v1/approvals + /:id/decide) that the Mission Control UI links to.
 //
-// Every runtime below uses a temp SQLite FILE through all 67 migrations, a
+// Every runtime below uses a temp SQLite FILE through all 68 migrations, a
 // temp dataDir and (for the auth cases) the gated loopback test identity
 // provider. No real owner data, provider call, network action or paid API is
 // involved.
@@ -86,7 +86,7 @@ test('P0-02 characterization: Mission Control snapshot shape, filters, draft sta
   const ctx = makeRuntime();
   const { app, db, bootstrap } = ctx.runtime;
   try {
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67, 'no schema change in this slice');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'no schema change in this slice');
     const projectId = await createProject(ctx.runtime);
 
     // Goal A: active → verifying, one verified criterion with evidence and one

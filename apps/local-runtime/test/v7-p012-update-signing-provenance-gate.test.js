@@ -166,7 +166,7 @@ async function withRuntime(run, { updateSigningTrust = KIT.updateSigningTrust } 
       authTestIdp: provider, v7HostResourceFacts: () => ({}), updateSigningTrust,
     });
     const { app, db } = runtime;
-    assert.ok(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c >= 67,
+    assert.ok(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c >= 68,
       'the temp SQLite file must be through all migrations');
     await linkIdentity(runtime, { subject: OWNER_USER.sub });
     const owner = await signIn(app);

@@ -373,7 +373,7 @@ test('SW-359 independent validation: owner-only enqueue/integrate CAS-delivers t
       const runtime = openRuntime({ dir: root, provider, model });
       try {
         const { app, db } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
         await linkIdentity(runtime, { subject: OWNER_USER.sub, ownerUserId: runtime.bootstrap.owner.id });
         const second = createSecondAccount(runtime);
         await linkIdentity(runtime, { subject: SECOND_USER.sub, ownerUserId: second.userId, key: 'w359-link-second' });

@@ -51,6 +51,17 @@ import {
   REVOCATION_EPOCH_DOMAINS,
 } from '../../../packages/shall-backup/src/encryptedBackup.js';
 import { migrate as runStoreMigrations } from '../../../packages/shall-store/src/migrate.js';
+import {
+  ACCOUNT_SECURITY_EVIDENCE_SCHEMA,
+  ACCOUNT_SECURITY_EVIDENCE_VERSION,
+  ACCOUNT_SECURITY_MANIFEST_PROVENANCE,
+  accountSecurityLedgerDigests,
+  buildAccountSecurityManifest,
+  hasAccountSecurityLedgerSchema,
+  listAccountSecurityAccountIds,
+  readAccountSecurityLedger,
+  verifyAccountSecurityManifest,
+} from '../../../packages/shall-product/src/accountSecurity.js';
 
 export const ISOLATED_RESTORE_SERVICE_SCHEMA = 'shall.isolated-full-restore.service.v1';
 export const ISOLATED_RESTORE_META_FORMAT = 'shall.isolated-full-restore.meta.v1';
@@ -146,6 +157,20 @@ export const ISOLATED_RESTORE_ERROR_CODES = Object.freeze({
   PROFILE_MISMATCH: 'ERR_RESTORE_PROFILE_MISMATCH',
   AUDIT_TAMPERED: 'ERR_RESTORE_AUDIT_TAMPERED',
   RUNTIME_MANIFEST_TAMPERED: 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED',
+  ACCOUNT_SECURITY_SCOPE_REQUIRED: 'ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_REQUIRED',
+  ACCOUNT_SECURITY_SCOPE_MISMATCH: 'ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_MISMATCH',
+  ACCOUNT_SECURITY_LEDGER_MISSING: 'ERR_RESTORE_ACCOUNT_SECURITY_LEDGER_MISSING',
+  ACCOUNT_SECURITY_LEDGER_INVALID: 'ERR_RESTORE_ACCOUNT_SECURITY_LEDGER_INVALID',
+  ACCOUNT_SECURITY_CONSENT_REQUIRED: 'ERR_RESTORE_ACCOUNT_SECURITY_CONSENT_REQUIRED',
+  ACCOUNT_SECURITY_NOT_ACTIVE: 'ERR_RESTORE_ACCOUNT_SECURITY_NOT_ACTIVE',
+  ACCOUNT_SECURITY_REVOKED: 'ERR_RESTORE_ACCOUNT_SECURITY_REVOKED',
+  ACCOUNT_SECURITY_DELETED: 'ERR_RESTORE_ACCOUNT_SECURITY_DELETED',
+  ACCOUNT_SECURITY_EPOCH_REGRESSED: 'ERR_RESTORE_ACCOUNT_SECURITY_EPOCH_REGRESSED',
+  ACCOUNT_SECURITY_EPOCH_MISMATCH: 'ERR_RESTORE_ACCOUNT_SECURITY_EPOCH_MISMATCH',
+  ACCOUNT_SECURITY_REVOCATION_LOST: 'ERR_RESTORE_ACCOUNT_SECURITY_REVOCATION_LOST',
+  ACCOUNT_SECURITY_LEDGER_MISMATCH: 'ERR_RESTORE_ACCOUNT_SECURITY_LEDGER_MISMATCH',
+  ACCOUNT_SECURITY_TARGET_MISMATCH: 'ERR_RESTORE_ACCOUNT_SECURITY_TARGET_MISMATCH',
+  ACCOUNT_EVIDENCE_TAMPERED: 'ERR_RESTORE_ACCOUNT_EVIDENCE_TAMPERED',
 });
 
 export class IsolatedRestoreError extends Error {
@@ -1051,6 +1076,39 @@ function parseMetaFile(entry) {
   return meta;
 }
 
+/**
+ * Read every account-security ledger present in an open DB (usually the
+ * archived snapshot or the restored target). Rows are read from the actual
+ * tables; a damaged ledger is reported as ok:false rather than trusted.
+ */
+function readAccountSecurityFromOpenDb(db) {
+  if (!hasAccountSecurityLedgerSchema(db)) return { schemaPresent: false, accounts: [] };
+  const accountIds = listAccountSecurityAccountIds(db);
+  const accounts = accountIds.map((accountId) => {
+    const read = readAccountSecurityLedger(db, accountId);
+    if (!read.ok) return { accountId, ok: false, problems: read.problems, ledger: null };
+    return { accountId, ok: true, problems: [], ledger: read.ledger };
+  });
+  return { schemaPresent: true, accounts };
+}
+
+/**
+ * Read the live source ledger through a read-only immutable connection. When
+ * the source DB is unavailable the caller decides whether that is fatal: an
+ * archive carrying account evidence cannot be verified without it.
+ */
+function readAccountSecurityFromDbFile(dbPath) {
+  let db = null;
+  try {
+    db = new DatabaseSync(`${pathToFileURL(dbPath).href}?immutable=1`, { readOnly: true });
+    return { available: true, ...readAccountSecurityFromOpenDb(db) };
+  } catch {
+    return { available: false, schemaPresent: false, accounts: [] };
+  } finally {
+    try { db?.close(); } catch { /* already closed */ }
+  }
+}
+
 function inspectArchiveDatabase(dbBytes, meta) {
   const dbDir = mkdtempSync(join(tmpdir(), 'shall-r02-c4-verify-'));
   chmodSync(dbDir, 0o700);
@@ -1082,7 +1140,7 @@ function inspectArchiveDatabase(dbBytes, meta) {
       if (canonicalJson(summary) !== canonicalJson(meta.db.snapshot)) {
         throw new IsolatedRestoreError(E.DB_INTEGRITY_MISMATCH, 'archived DB row summary does not match the encrypted meta manifest');
       }
-      return { schema, summary };
+      return { schema, summary, accountSecurity: readAccountSecurityFromOpenDb(db) };
     } finally {
       try { db?.close(); } catch { /* already closed */ }
     }
@@ -1175,6 +1233,7 @@ function verifyArchiveInternal({ archivePath, passphrase }) {
     security: decrypted.security,
     schema: decrypted.schema ?? decrypted.manifest?.schema,
     meta,
+    accountSecurity: dbInspect.accountSecurity,
     dbBytes: dbEntry.bytes,
     profileFiles: profileEntries,
     summary: {
@@ -1552,6 +1611,309 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
   };
 }
 
+/**
+ * Verify the sealed product-db account evidence (v2) embedded in the recovery
+ * report AND re-derive both sides from the actual databases:
+ *   1. verifyRestoreAuditChain binds the report bytes to the receipt chain;
+ *   2. the source/target manifests must have schema v2, provenance
+ *      product-db/present, side source/target and a valid SHA-256 seal;
+ *   3. the target ledger is re-read from the restored DB on disk and the
+ *      source ledger from the live source DB; both must rebuild the sealed
+ *      manifest byte-for-byte (canonical JSON) and be equal to each other;
+ *   4. consent must be 'granted' and lifecycle 'active' on both sides.
+ *
+ * Any mismatch throws ERR_RESTORE_ACCOUNT_EVIDENCE_TAMPERED (or a more
+ * specific account-security error). The seal is an unkeyed consistency check,
+ * not a signature; actual row re-derivation is what anchors the values.
+ */
+export function verifyRestoreAccountEvidence({ targetDir } = {}) {
+  requireString(targetDir, 'targetDir');
+  const root = resolve(targetDir);
+  verifyRestoreAuditChain({ targetDir: root });
+  const reportPath = join(root, ...ISOLATED_RESTORE_REPORT_PATH.split('/'));
+  let report;
+  try {
+    report = JSON.parse(readFileSync(reportPath, 'utf8'));
+  } catch {
+    throw new IsolatedRestoreError(E.ACCOUNT_EVIDENCE_TAMPERED, 'restore recovery report is missing or unreadable');
+  }
+  const tampered = (message, details) => {
+    throw new IsolatedRestoreError(E.ACCOUNT_EVIDENCE_TAMPERED, message, details);
+  };
+  const evidence = report?.accountEvidence;
+  if (!isPlainObject(evidence)) tampered('restore recovery report carries no product-db account evidence');
+  if (evidence.schema !== ACCOUNT_SECURITY_EVIDENCE_SCHEMA || evidence.version !== ACCOUNT_SECURITY_EVIDENCE_VERSION) {
+    tampered('account evidence has an unexpected schema/version');
+  }
+  if (!isPlainObject(evidence.provenance)
+    || evidence.provenance.evidenceSource !== ACCOUNT_SECURITY_MANIFEST_PROVENANCE.evidenceSource
+    || evidence.provenance.productModel !== ACCOUNT_SECURITY_MANIFEST_PROVENANCE.productModel) {
+    tampered('account evidence provenance is not product-db/present');
+  }
+  if (typeof evidence.accountId !== 'string' || evidence.accountId.length === 0) {
+    tampered('account evidence accountId is missing');
+  }
+  if (!isSafeTargetName(evidence.databaseFile)) {
+    tampered('account evidence databaseFile is not a safe target file name');
+  }
+  const sourceManifest = evidence.source;
+  const targetManifest = evidence.target;
+  const sourceCheck = verifyAccountSecurityManifest(sourceManifest, { side: 'source' });
+  const targetCheck = verifyAccountSecurityManifest(targetManifest, { side: 'target' });
+  if (!sourceCheck.ok) tampered('source account manifest failed verification', { problems: sourceCheck.problems });
+  if (!targetCheck.ok) tampered('target account manifest failed verification', { problems: targetCheck.problems });
+  if (!isPlainObject(sourceManifest.binding)
+    || !isPlainObject(targetManifest.binding)
+    || canonicalJson(sourceManifest.binding) !== canonicalJson(targetManifest.binding)) {
+    tampered('source/target account manifests are not bound to the same restore evidence');
+  }
+  const binding = sourceManifest.binding;
+  if (binding.archiveSha256 !== report.archive?.archiveSha256
+    || binding.backupId !== report.archive?.backupId
+    || binding.databaseFile !== evidence.databaseFile) {
+    tampered('account manifest binding does not match the restore archive evidence');
+  }
+  if (sourceManifest.accountId !== evidence.accountId || targetManifest.accountId !== evidence.accountId
+    || sourceManifest.account?.accountId !== evidence.accountId || targetManifest.account?.accountId !== evidence.accountId) {
+    tampered('account evidence accountId differs between source/target/evidence');
+  }
+
+  const targetDbPath = join(root, evidence.databaseFile);
+  if (!isSameOrInside(root, targetDbPath)) tampered('account evidence databaseFile points outside the target');
+  const targetRead = readAccountSecurityFromDbFile(targetDbPath);
+  if (!targetRead.available) tampered('the restored target database could not be read for account re-derivation');
+  const targetEntry = targetRead.accounts.find((entry) => entry.accountId === evidence.accountId);
+  if (!targetEntry || !targetEntry.ok || !targetEntry.ledger) {
+    tampered('restored target account ledger is missing or invalid', { problems: targetEntry?.problems ?? [] });
+  }
+  const rebuiltTarget = buildAccountSecurityManifest({
+    ledger: targetEntry.ledger,
+    side: 'target',
+    binding: targetManifest.binding,
+  });
+  if (canonicalJson(rebuiltTarget) !== canonicalJson(targetManifest)) {
+    tampered('sealed target account manifest does not match the restored target DB rows');
+  }
+
+  const liveDataDir = report.target?.liveDataDir;
+  if (typeof liveDataDir !== 'string' || liveDataDir.length === 0) {
+    tampered('restore report has no live source data directory for account re-derivation');
+  }
+  const sourceDbPath = join(liveDataDir, evidence.databaseFile);
+  const sourceRead = readAccountSecurityFromDbFile(sourceDbPath);
+  if (!sourceRead.available) tampered('the live source database could not be read for account re-derivation');
+  const sourceEntry = sourceRead.accounts.find((entry) => entry.accountId === evidence.accountId);
+  if (!sourceEntry || !sourceEntry.ok || !sourceEntry.ledger) {
+    tampered('source account ledger is missing or invalid', { problems: sourceEntry?.problems ?? [] });
+  }
+  const rebuiltSource = buildAccountSecurityManifest({
+    ledger: sourceEntry.ledger,
+    side: 'source',
+    binding: sourceManifest.binding,
+  });
+  if (canonicalJson(rebuiltSource) !== canonicalJson(sourceManifest)) {
+    tampered('sealed source account manifest does not match the actual source DB rows');
+  }
+  if (accountSecurityLedgerDigests(sourceEntry.ledger).ledgerDigest
+    !== accountSecurityLedgerDigests(targetEntry.ledger).ledgerDigest) {
+    tampered('source and restored target account ledgers differ');
+  }
+  for (const [label, ledger] of [['source', sourceEntry.ledger], ['target', targetEntry.ledger]]) {
+    if (ledger.lifecycleState === 'revoked' || ledger.lifecycleState === 'deleted') {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_REVOKED,
+        `the ${label} account security lifecycle is terminal`, { accountId: evidence.accountId });
+    }
+    if (ledger.lifecycleState !== 'active') {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_NOT_ACTIVE,
+        `the ${label} account is not active`, { accountId: evidence.accountId });
+    }
+    if (ledger.consentState !== 'granted') {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_CONSENT_REQUIRED,
+        `the ${label} account consent is not granted`, { accountId: evidence.accountId });
+    }
+  }
+  return {
+    ok: true,
+    schema: evidence.schema,
+    accountId: evidence.accountId,
+    databaseFile: evidence.databaseFile,
+    evidence,
+    source: sourceManifest,
+    target: targetManifest,
+    sourceAccount: sourceManifest.account,
+    targetAccount: targetManifest.account,
+    sourceLedger: sourceEntry.ledger,
+    targetLedger: targetEntry.ledger,
+    ledgerDigest: accountSecurityLedgerDigests(targetEntry.ledger).ledgerDigest,
+  };
+}
+
+/**
+ * Account-security preflight. Runs read-only BEFORE any target directory is
+ * created. It compares the archive's account ledger with the live source
+ * ledger and fails closed on scope/epoch/consent/revocation problems.
+ *
+ * Returns null when neither the archive nor the live source carries any
+ * account security state (legacy/account-free databases keep the old honest
+ * blocked-with-2-account_manifest_missing behavior; no evidence is emitted).
+ * Otherwise returns the explicit account scope and both validated ledgers.
+ */
+function evaluateAccountSecurityPreflight({ internal, liveDataDir, requestedAccountId } = {}) {
+  const archive = internal.accountSecurity ?? { schemaPresent: false, accounts: [] };
+  const requested = requestedAccountId === undefined || requestedAccountId === null ? null : requestedAccountId;
+  if (requested !== null && (typeof requested !== 'string' || requested.length === 0)) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'accountId must be a non-empty string when supplied');
+  }
+  const source = readAccountSecurityFromDbFile(join(liveDataDir, internal.meta.db.targetName));
+  if (archive.accounts.length === 0) {
+    if (requested !== null) {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_LEDGER_MISSING,
+        'accountId was requested but the archive carries no account security ledger', { accountId: requested });
+    }
+    if (source.available && source.accounts.length > 0) {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_LEDGER_MISSING,
+        'the live source carries account security state but the archive carries no ledger; refusing a stale/legacy archive',
+        { sourceAccountIds: source.accounts.map((entry) => entry.accountId).sort() });
+    }
+    return null;
+  }
+  if (!source.available) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_LEDGER_MISSING,
+      'the live source database could not be read; the archive account ledger cannot be compared');
+  }
+  const archiveIds = archive.accounts.map((entry) => entry.accountId).sort();
+  const sourceIds = source.accounts.map((entry) => entry.accountId).sort();
+  if (canonicalJson(archiveIds) !== canonicalJson(sourceIds)) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_SCOPE_MISMATCH,
+      'source and archive account security scopes differ', { archiveAccountIds: archiveIds, sourceAccountIds: sourceIds });
+  }
+  let accountId = requested;
+  if (accountId === null) {
+    if (archiveIds.length !== 1) {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_SCOPE_REQUIRED,
+        `the account security ledger holds ${archiveIds.length} accounts; an explicit accountId scope is required`,
+        { accountIds: archiveIds });
+    }
+    accountId = archiveIds[0];
+  }
+  const archiveEntry = archive.accounts.find((entry) => entry.accountId === accountId);
+  if (!archiveEntry) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_SCOPE_MISMATCH,
+      'the requested accountId is not in the archive account security ledger', { accountId, accountIds: archiveIds });
+  }
+  if (!archiveEntry.ok || !archiveEntry.ledger) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_LEDGER_INVALID,
+      'the archived account security ledger is invalid', { accountId, problems: archiveEntry.problems });
+  }
+  const sourceEntry = source.accounts.find((entry) => entry.accountId === accountId);
+  if (!sourceEntry) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_SCOPE_MISMATCH,
+      'the source account security ledger does not contain the scoped account', { accountId });
+  }
+  if (!sourceEntry.ok || !sourceEntry.ledger) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_LEDGER_INVALID,
+      'the source account security ledger is invalid', { accountId, problems: sourceEntry.problems });
+  }
+  const archivedLedger = archiveEntry.ledger;
+  const sourceLedger = sourceEntry.ledger;
+
+  for (const [label, ledger] of [['source', sourceLedger], ['archive', archivedLedger]]) {
+    if (ledger.lifecycleState === 'deleted') {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_DELETED,
+        `the ${label} account is deleted (terminal); refusing account-scoped restore`, { accountId });
+    }
+    if (ledger.lifecycleState === 'revoked') {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_REVOKED,
+        `the ${label} account is revoked (terminal); refusing account-scoped restore`, { accountId });
+    }
+    if (ledger.lifecycleState !== 'active') {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_NOT_ACTIVE,
+        `the ${label} account lifecycle is ${ledger.lifecycleState}; an active account is required`, { accountId });
+    }
+    if (ledger.consentState !== 'granted') {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_CONSENT_REQUIRED,
+        `account consent is ${ledger.consentState}; an explicit granted consent record is required`,
+        { accountId, side: label, consentState: ledger.consentState, consentEpoch: ledger.consentEpoch });
+    }
+  }
+  if (sourceLedger.consentEpoch > archivedLedger.consentEpoch) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_EPOCH_REGRESSED,
+      'the archive consent epoch is older than the live source; refusing a stale backup',
+      { accountId, epoch: 'consent', archive: archivedLedger.consentEpoch, source: sourceLedger.consentEpoch });
+  }
+  if (sourceLedger.consentEpoch < archivedLedger.consentEpoch) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_EPOCH_MISMATCH,
+      'the archive consent epoch is newer than the live source; the ledger does not match',
+      { accountId, epoch: 'consent', archive: archivedLedger.consentEpoch, source: sourceLedger.consentEpoch });
+  }
+  if (sourceLedger.revocationEpoch > archivedLedger.revocationEpoch) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_EPOCH_REGRESSED,
+      'the archive revocation epoch is older than the live source; refusing a stale backup',
+      { accountId, epoch: 'revocation', archive: archivedLedger.revocationEpoch, source: sourceLedger.revocationEpoch });
+  }
+  if (sourceLedger.revocationEpoch < archivedLedger.revocationEpoch) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_EPOCH_MISMATCH,
+      'the archive revocation epoch is newer than the live source; the ledger does not match',
+      { accountId, epoch: 'revocation', archive: archivedLedger.revocationEpoch, source: sourceLedger.revocationEpoch });
+  }
+  const archiveRevoked = new Set(archivedLedger.account.revoked);
+  const sourceRevoked = new Set(sourceLedger.account.revoked);
+  const lost = [...sourceRevoked].filter((subject) => !archiveRevoked.has(subject)).sort();
+  if (lost.length > 0) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_REVOCATION_LOST,
+      'the archive lost account revocation subject(s) still present in the live source', { accountId, lostCount: lost.length });
+  }
+  const extra = [...archiveRevoked].filter((subject) => !sourceRevoked.has(subject)).sort();
+  if (extra.length > 0) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_LEDGER_MISMATCH,
+      'the archive contains account revocation subject(s) absent from the live source', { accountId, extraCount: extra.length });
+  }
+  if (accountSecurityLedgerDigests(archivedLedger).ledgerDigest
+    !== accountSecurityLedgerDigests(sourceLedger).ledgerDigest) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_LEDGER_MISMATCH,
+      'archive and source account security ledgers differ at equal epochs/revocations', { accountId });
+  }
+  return {
+    accountId,
+    accountIds: archiveIds,
+    archiveLedger: archivedLedger,
+    sourceLedger,
+  };
+}
+
+/** Re-read the restored target ledger and require it to equal the archive ledger. */
+function verifyRestoredAccountSecurity(targetDbPath, plan) {
+  const target = readAccountSecurityFromDbFile(targetDbPath);
+  if (!target.available) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_TARGET_MISMATCH,
+      'the restored target database could not be read for account-security re-derivation');
+  }
+  if (plan === null) {
+    if (target.accounts.length !== 0) {
+      throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_LEDGER_MISSING,
+        'the restored target gained account security state the archive did not carry; refusing unverifiable evidence',
+        { targetAccountIds: target.accounts.map((entry) => entry.accountId).sort() });
+    }
+    return null;
+  }
+  const targetIds = target.accounts.map((entry) => entry.accountId).sort();
+  if (canonicalJson(targetIds) !== canonicalJson(plan.accountIds)) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_TARGET_MISMATCH,
+      'restored target account security scope differs from the archive', { targetAccountIds: targetIds, archiveAccountIds: plan.accountIds });
+  }
+  const entry = target.accounts.find((item) => item.accountId === plan.accountId);
+  if (!entry || !entry.ok || !entry.ledger) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_TARGET_MISMATCH,
+      'restored target account security ledger is missing or invalid', { accountId: plan.accountId, problems: entry?.problems ?? [] });
+  }
+  if (accountSecurityLedgerDigests(entry.ledger).ledgerDigest
+    !== accountSecurityLedgerDigests(plan.archiveLedger).ledgerDigest) {
+    throw new IsolatedRestoreError(E.ACCOUNT_SECURITY_TARGET_MISMATCH,
+      'restored target account security ledger does not equal the archived ledger', { accountId: plan.accountId });
+  }
+  return entry.ledger;
+}
+
 export function restoreFullDatabaseBackup({
   archivePath,
   passphrase,
@@ -1559,6 +1921,7 @@ export function restoreFullDatabaseBackup({
   liveDataDir,
   confirm,
   currentSecurity,
+  accountId,
   now,
   migrateOnRestore = true,
   migrations = runStoreMigrations,
@@ -1600,6 +1963,11 @@ export function restoreFullDatabaseBackup({
   }
 
   const preflight = preflightIsolatedRestoreTarget({ targetDir, liveDataDir });
+  const accountSecurityPlan = evaluateAccountSecurityPreflight({
+    internal,
+    liveDataDir: preflight.liveDataDir,
+    requestedAccountId: accountId,
+  });
   const target = preflight.targetDir;
   let created = false;
   let db = null;
@@ -1712,6 +2080,11 @@ export function restoreFullDatabaseBackup({
     }
     assertRestoredProfileFiles(target, internal.meta.profile.files);
     recordStep('verify_restored', 'ok', 'post-restore DB integrity/schema/data comparison and profile file hash/mode checks passed');
+    // Re-derive the account-security ledger from the ACTUAL restored target DB
+    // and require it to equal the archived/source ledger. A null plan means no
+    // account security state existed on either side; a target that gained
+    // state anyway (e.g. a partial migration backfill) fails closed above.
+    const restoredAccountLedger = verifyRestoredAccountSecurity(finalDbPath, accountSecurityPlan);
 
     // Everything below is measurement/reporting after the restored state has
     // been verified. Timing stops just before audit files are written.
@@ -1802,6 +2175,36 @@ export function restoreFullDatabaseBackup({
       const table = restoredSummary.tables.find((entry) => entry.name === name);
       return table ? table.rows : null;
     };
+    // Sealed product-db account evidence (v2). Emitted only for a fully
+    // verified restore and only when the archive/source actually carried a
+    // validated account-security ledger. Both sides are built from the real
+    // ledger rows (source = live source ledger compared at preflight; target =
+    // re-read from the restored DB after verification). No caller-supplied
+    // account value is ever accepted here.
+    const accountEvidenceBinding = {
+      archiveSha256: internal.archiveSha256,
+      backupId: internal.backupId,
+      databaseFile: internal.meta.db.targetName,
+    };
+    const accountEvidence = schemaVerified && accountSecurityPlan !== null
+      ? {
+        schema: ACCOUNT_SECURITY_EVIDENCE_SCHEMA,
+        version: ACCOUNT_SECURITY_EVIDENCE_VERSION,
+        provenance: { ...ACCOUNT_SECURITY_MANIFEST_PROVENANCE },
+        accountId: accountSecurityPlan.accountId,
+        databaseFile: internal.meta.db.targetName,
+        source: buildAccountSecurityManifest({
+          ledger: accountSecurityPlan.sourceLedger,
+          side: 'source',
+          binding: accountEvidenceBinding,
+        }),
+        target: buildAccountSecurityManifest({
+          ledger: restoredAccountLedger,
+          side: 'target',
+          binding: accountEvidenceBinding,
+        }),
+      }
+      : null;
     const securitySnapshot = {
       source: 'caller-supplied shall-backup security metadata, normalized by normalizeSecurityMetadata',
       backup: internal.security,
@@ -1809,14 +2212,26 @@ export function restoreFullDatabaseBackup({
       currentChecked: currentSecurity !== undefined,
       revocationDomains: [...REVOCATION_EPOCH_DOMAINS],
       revokedIds: internal.security.revoked.map((entry) => entry.id),
-      accountId: null,
-      consentEpoch: null,
-      revocationEpoch: null,
-      unavailableFields: {
-        accountId: 'isolated full-database archives are deliberately not account-bound (verifyArchiveInternal rejects accountId)',
-        consentEpoch: 'the product security model has no consent epoch; this snapshot is not a substitute',
-        revocationEpoch: 'the product security model has three domain epochs (access/device/publication), not one revocationEpoch',
-      },
+      accountId: accountEvidence ? accountEvidence.accountId : null,
+      consentEpoch: accountEvidence ? accountEvidence.source.account.consentEpoch : null,
+      revocationEpoch: accountEvidence ? accountEvidence.source.account.revocationEpoch : null,
+      ...(accountEvidence
+        ? {
+          accountEvidence: {
+            schema: accountEvidence.schema,
+            accountId: accountEvidence.accountId,
+            ledgerDigest: accountEvidence.source.ledger.ledgerDigest,
+            sourceSealDigest: accountEvidence.source.seal.digest,
+            targetSealDigest: accountEvidence.target.seal.digest,
+          },
+        }
+        : {
+          unavailableFields: {
+            accountId: 'isolated full-database archives are deliberately not account-bound (verifyArchiveInternal rejects accountId)',
+            consentEpoch: 'no validated account security ledger was present in this restore; no consent epoch is inferred',
+            revocationEpoch: 'no validated account security ledger was present in this restore; domain epochs are not an account revocationEpoch',
+          },
+        }),
     };
     // Sealed restored-runtime manifest. It is emitted only for a fully verified
     // restore (all schema/data/file checks passed) and is derived from the
@@ -1886,6 +2301,7 @@ export function restoreFullDatabaseBackup({
         isolated: true,
         canonicalPath: target,
         liveDataDir: preflight.liveDataDir,
+        databaseFile: internal.meta.db.targetName,
         createdNew: true,
       },
       recoveryTime: {
@@ -1904,6 +2320,7 @@ export function restoreFullDatabaseBackup({
       steps,
       space: spaceObservation,
       securitySnapshot,
+      accountEvidence,
       runtimeSnapshot,
       runtimeManifest,
       profileFiles: {
@@ -2010,6 +2427,7 @@ export function restoreFullDatabaseBackup({
       steps,
       space: spaceObservation,
       securitySnapshot,
+      accountEvidence,
       runtimeSnapshot,
       runtimeManifest,
       profileFiles: reportBase.profileFiles,

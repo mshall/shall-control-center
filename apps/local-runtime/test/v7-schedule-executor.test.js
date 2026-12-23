@@ -1,6 +1,6 @@
 // V7 schedule executor — durable schedule_runs -> real prompt_runs execution.
 //
-// Temp SQLite through all 67 migrations + real createApp/ScheduleService/
+// Temp SQLite through all 68 migrations + real createApp/ScheduleService/
 // DurablePromptScheduler. The worker is a deterministic injected prompt worker
 // (no model/provider/network call). Auth cases use the loopback test IdP.
 import { test } from 'node:test';
@@ -117,7 +117,7 @@ test('V7 schedule executor: a due safe run creates one real prompt and runs the 
       title: 'Daily owner digest',
       instructions: '  Summarize the open work for today.  ',
     });
-    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
 
     ctx.clock.now = T(DUE);
     const tick = ctx.runtime.schedules.tick();
@@ -987,7 +987,7 @@ test('V7 schedule executor: loopback IdP keeps owner schedule/prompt routes gate
     }, async () => {
       const ctx = makeRuntime({ extraOptions: { authTestIdp: provider } });
       try {
-        assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+        assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
         let r = await api(ctx.runtime, '/api/v1/schedules');
         assert.equal(r.status, 401);
         assert.equal(r.body.code, 'auth/not-signed-in');

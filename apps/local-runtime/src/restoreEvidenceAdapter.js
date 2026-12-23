@@ -29,8 +29,16 @@ import { pathToFileURL } from 'node:url';
 import { canonicalJson } from '../../../packages/shall-backup/src/encryptedBackup.js';
 import {
   ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
+  verifyRestoreAccountEvidence,
   verifyRestoreRuntimeManifest,
 } from './isolatedRestoreService.js';
+import {
+  ACCOUNT_SECURITY_MANIFEST_PROVENANCE,
+  ACCOUNT_SECURITY_MANIFEST_SCHEMA,
+  ACCOUNT_SECURITY_MANIFEST_VERSION,
+  ACCOUNT_SECURITY_TABLES,
+  accountSecurityLedgerDigests,
+} from '../../../packages/shall-product/src/accountSecurity.js';
 import {
   createRestoreDrillPlan,
   evaluateRestoreRehearsal,
@@ -501,10 +509,32 @@ export function mapServiceRestoreToDrillInput({
       targetAfterOut = { ...targetAfter, runtime: verifiedRuntime.runtime };
     }
   }
+  // Genuine product-db account evidence (schema v2) is attached to the default
+  // evaluator input ONLY when the sealed report evidence verifies against the
+  // actual source+target DB rows and the collected manifests. The opt-in v1
+  // caller-supplied helper (applyVerifiedServiceAccountManifests) is never
+  // called here; no caller-provided account value is accepted.
+  let sourceBeforeOut = withExclusions(sourceBefore);
+  let sourceAfterOut = withExclusions(sourceAfter);
+  if (report.accountEvidence !== undefined && report.accountEvidence !== null) {
+    const verifiedAccount = verifyServiceAccountEvidence(report, {
+      sourceBefore,
+      sourceAfter,
+      targetAfter,
+      targetDir,
+    });
+    if (verifiedAccount.ok) {
+      sourceBeforeOut = { ...sourceBeforeOut, account: verifiedAccount.sourceAccount };
+      if (isPlainRecord(sourceAfterOut)) {
+        sourceAfterOut = { ...sourceAfterOut, account: verifiedAccount.sourceAccount };
+      }
+      targetAfterOut = { ...targetAfterOut, account: verifiedAccount.targetAccount };
+    }
+  }
 
   return {
-    sourceBefore: withExclusions(sourceBefore),
-    sourceAfter: withExclusions(sourceAfter),
+    sourceBefore: sourceBeforeOut,
+    sourceAfter: sourceAfterOut,
     targetBefore,
     targetAfter: targetAfterOut,
     backup,
@@ -839,4 +869,169 @@ export function applyVerifiedServiceAccountManifests(input, {
     attached.sourceAfter = { ...input.sourceAfter, account: sourceCheck.account };
   }
   return { ok: true, problems: [], input: attached };
+}
+
+// ---------------------------------------------------------------------------
+// Genuine product-db account evidence — schema v2 (default flow)
+// ---------------------------------------------------------------------------
+//
+// isolatedRestoreService emits report.accountEvidence with two sealed v2
+// manifests whose provenance is product-db / productModel:'present'. The
+// adapter verifies them against the ACTUAL source+restored DB rows (via
+// verifyRestoreAccountEvidence) and against the collected restoreDrill data
+// manifests before attaching `account` to the evaluator input. The v1
+// caller-supplied helper above is never called by this default path.
+
+export const RESTORE_EVIDENCE_ACCOUNT_MANIFEST_V2_SCHEMA = ACCOUNT_SECURITY_MANIFEST_SCHEMA;
+export const RESTORE_EVIDENCE_ACCOUNT_MANIFEST_V2_VERSION = ACCOUNT_SECURITY_MANIFEST_VERSION;
+export const RESTORE_EVIDENCE_ACCOUNT_MANIFEST_V2_PROVENANCE = ACCOUNT_SECURITY_MANIFEST_PROVENANCE;
+
+function collectedTable(manifest, name) {
+  if (!isPlainRecord(manifest) || !isPlainRecord(manifest.data)
+    || !Array.isArray(manifest.data.tables)) return null;
+  const table = manifest.data.tables.find((entry) => entry?.name === name);
+  if (!isPlainRecord(table) || !Array.isArray(table.rows)) return null;
+  return table;
+}
+
+/**
+ * Check that the exact ledger rows that produced a sealed v2 manifest are
+ * present in an actual collected restoreDrill data manifest (the collector
+ * hashed every DB row). This binds account values to the caller-collected
+ * sourceBefore/targetAfter data evidence, not to caller-supplied values.
+ */
+function accountLedgerRowsMatchCollectedManifest(manifest, ledger, label) {
+  const problems = [];
+  const digests = accountSecurityLedgerDigests(ledger);
+  const state = collectedTable(manifest, ACCOUNT_SECURITY_TABLES.state);
+  if (!state || !state.rows.some((row) => row?.sha256 === digests.stateRowHash)) {
+    problems.push(`${label}:account_security_state_row_mismatch`);
+  }
+  const revocation = collectedTable(manifest, ACCOUNT_SECURITY_TABLES.revocation);
+  if (!revocation) {
+    problems.push(`${label}:account_security_revocation_table_missing`);
+  } else {
+    for (const hash of digests.revocationRowHashes) {
+      if (!revocation.rows.some((row) => row?.sha256 === hash)) {
+        problems.push(`${label}:account_security_revocation_row_mismatch`);
+        break;
+      }
+    }
+  }
+  const audit = collectedTable(manifest, ACCOUNT_SECURITY_TABLES.audit);
+  if (!audit) {
+    problems.push(`${label}:account_security_audit_table_missing`);
+  } else {
+    for (let index = 0; index < digests.auditRowIds.length; index += 1) {
+      const id = digests.auditRowIds[index];
+      const hash = digests.auditRowHashes[index];
+      if (!audit.rows.some((row) => row?.id === id && row?.sha256 === hash)) {
+        problems.push(`${label}:account_security_audit_row_mismatch`);
+        break;
+      }
+    }
+  }
+  return [...new Set(problems)];
+}
+
+/**
+ * Default-flow verifier for the sealed product-db account evidence.
+ *
+ * 1. verifyRestoreAccountEvidence re-reads the actual target/source DB rows,
+ *    the report receipt chain and both v2 seals (from `targetDir`);
+ * 2. this function additionally requires the passed report.accountEvidence to
+ *    equal the evidence re-read from disk (a caller-edited report fails);
+ * 3. sourceBefore/sourceAfter/targetAfter collected data manifests must
+ *    contain the exact ledger row hashes of the sealed manifests;
+ * 4. accountId must agree and the restored epochs/revocations must not regress.
+ *
+ * Any problem returns ok:false and no account value; the default mapper then
+ * leaves account absent, so restoreDrill keeps account_manifest_missing x2.
+ */
+export function verifyServiceAccountEvidence(report, {
+  sourceBefore,
+  sourceAfter,
+  targetAfter,
+  targetDir,
+} = {}) {
+  if (!isPlainRecord(report) || !isPlainRecord(report.accountEvidence)) {
+    return { ok: false, problems: ['account_evidence_missing'], accountId: null, sourceAccount: null, targetAccount: null };
+  }
+  const actualTargetDir = typeof targetDir === 'string' && targetDir.length > 0
+    ? targetDir
+    : (isPlainRecord(targetAfter?.profile) && typeof targetAfter.profile.path === 'string'
+      && targetAfter.profile.path.length > 0 ? targetAfter.profile.path : null);
+  if (actualTargetDir === null) {
+    return { ok: false, problems: ['account_evidence_authoritative_target_required'], accountId: null, sourceAccount: null, targetAccount: null };
+  }
+  let verified;
+  try {
+    verified = verifyRestoreAccountEvidence({ targetDir: actualTargetDir });
+  } catch (error) {
+    return {
+      ok: false,
+      problems: [`account_evidence_authoritative_verification_failed:${error?.code ?? 'unknown'}`],
+      errorCode: error?.code ?? null,
+      accountId: null,
+      sourceAccount: null,
+      targetAccount: null,
+    };
+  }
+  if (canonicalJson(report.accountEvidence) !== canonicalJson(verified.evidence)) {
+    return {
+      ok: false,
+      problems: ['account_evidence_report_mismatch'],
+      accountId: null,
+      sourceAccount: null,
+      targetAccount: null,
+    };
+  }
+  if (!isPlainRecord(sourceBefore) || !isPlainRecord(targetAfter)) {
+    return {
+      ok: false,
+      problems: ['account_evidence_collected_manifest_required'],
+      accountId: null,
+      sourceAccount: null,
+      targetAccount: null,
+    };
+  }
+  const problems = [];
+  problems.push(...accountLedgerRowsMatchCollectedManifest(sourceBefore, verified.sourceLedger, 'sourceBefore'));
+  if (isPlainRecord(sourceAfter)) {
+    problems.push(...accountLedgerRowsMatchCollectedManifest(sourceAfter, verified.sourceLedger, 'sourceAfter'));
+  }
+  problems.push(...accountLedgerRowsMatchCollectedManifest(targetAfter, verified.targetLedger, 'targetAfter'));
+  const sourceAccount = verified.sourceAccount;
+  const targetAccount = verified.targetAccount;
+  if (!isPlainRecord(sourceAccount) || !isPlainRecord(targetAccount)) {
+    problems.push('account_evidence_account_missing');
+  } else {
+    if (sourceAccount.accountId !== targetAccount.accountId) problems.push('account_evidence_account_mismatch');
+    if (targetAccount.consentEpoch < sourceAccount.consentEpoch) problems.push('account_evidence_consent_epoch_regressed');
+    if (targetAccount.revocationEpoch < sourceAccount.revocationEpoch) problems.push('account_evidence_revocation_epoch_regressed');
+    for (const subject of Array.isArray(sourceAccount.revoked) ? sourceAccount.revoked : []) {
+      if (!Array.isArray(targetAccount.revoked) || !targetAccount.revoked.includes(subject)) {
+        problems.push('account_evidence_revocation_lost');
+        break;
+      }
+    }
+  }
+  const unique = [...new Set(problems)];
+  if (unique.length > 0) {
+    return {
+      ok: false,
+      problems: unique,
+      accountId: verified.accountId,
+      sourceAccount: null,
+      targetAccount: null,
+    };
+  }
+  return {
+    ok: true,
+    problems: [],
+    accountId: verified.accountId,
+    sourceAccount,
+    targetAccount,
+    evidence: verified,
+  };
 }

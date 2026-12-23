@@ -509,15 +509,15 @@ async function invokeWrapped(wrapper, { method = 'GET', projectId, authContext }
 }
 
 // ===========================================================================
-// T1 — real temp createApp SQLite (67 migrations) + dataDir + loopback IdP
+// T1 — real temp createApp SQLite (68 migrations) + dataDir + loopback IdP
 // ===========================================================================
-test('W543 fixture: real createApp runtime applies 67 migrations to a temp SQLite file and dataDir; owner/observer/nonmember/foreign sessions resolve through the loopback IdP', async () => {
+test('W543 fixture: real createApp runtime applies 68 migrations to a temp SQLite file and dataDir; owner/observer/nonmember/foreign sessions resolve through the loopback IdP', async () => {
   await withRuntime(async ({
     runtime, app, db, bootstrap, dir, dbPath, ownerApi, observerApi, nonmemberApi,
     foreignApi, anonymousApi, ownerUserId, observerId, nonmemberId, foreignId, foreignProjectId,
   }) => {
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67,
-      'all 67 real migrations were applied by createApp');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
+      'all 68 real migrations were applied by createApp');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
     assert.equal(runtime.db, db);
@@ -567,7 +567,7 @@ test('W543 fixture: real createApp runtime applies 67 migrations to a temp SQLit
     assertNoGraph(anon, 'anonymous GET');
     assert.equal(anon.headers.get('cache-control'), 'no-store');
 
-    // No graph/observation table persisted after the 67 migrations: the graph
+    // No graph/observation table persisted after the 68 migrations: the graph
     // route's honest empty evidence is asserted independently in T2/T9.
     const graphTables = db.prepare(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND (name LIKE '%project_graph%' OR name LIKE '%project_dependency%' OR name LIKE '%graph_observation%')",
@@ -575,13 +575,13 @@ test('W543 fixture: real createApp runtime applies 67 migrations to a temp SQLit
     assert.deepEqual(graphTables, [], 'no project-graph table exists after migration 0067');
 
     setObserved('fixture', {
-      migrationsApplied: 67, integrityCheck: 'ok', foreignKeyRows: 0,
+      migrationsApplied: 68, integrityCheck: 'ok', foreignKeyRows: 0,
       liveFirstPartySessions: 4, observerRoles: ['observer'],
       tempDirPrefix: 'shall-w543-p108-',
       dbIsTempFile: true, graphTablesAfterMigration: graphTables.length,
       signedOutStatus: anon.status, nonmemberStatus: 404,
     });
-    record('fixture', '67-migrations-temp-sqlite-dataDir', { migrations: 67, dataDir: 'temp' });
+    record('fixture', '68-migrations-temp-sqlite-dataDir', { migrations: 68, dataDir: 'temp' });
     record('fixture', 'four-loopback-idp-sessions', { sessions: 4 });
     record('fixture', 'owner-observer-200-nonmember-foreign-404-signedout-401');
   });
@@ -1326,9 +1326,9 @@ test('W543 unsafe persisted labels: project / workspace / repository labels with
 });
 
 // ===========================================================================
-// T10 — :memory: runtime branch (67 migrations, SELECT-only memory builder)
+// T10 — :memory: runtime branch (68 migrations, SELECT-only memory builder)
 // ===========================================================================
-test('W543 :memory: runtime: 67 migrations, owner/observer 200 matches the SELECT-only memory-builder bundle with observations null, non-member 404, no business writes, no DB file', async () => {
+test('W543 :memory: runtime: 68 migrations, owner/observer 200 matches the SELECT-only memory-builder bundle with observations null, non-member 404, no business writes, no DB file', async () => {
   await withRuntime(async ({
     runtime, db, ownerApi, observerApi, nonmemberApi, anonymousApi, clock, dir, ownerUserId, observerId, bootstrap,
   }) => {
@@ -1362,18 +1362,18 @@ test('W543 :memory: runtime: 67 migrations, owner/observer 200 matches the SELEC
     assert.equal((await nonmemberApi.get(graphPath(projectId))).status, 404);
     assert.equal((await anonymousApi.get(graphPath(projectId))).status, 401);
 
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
     assert.equal(typeof db.prepare('SELECT 1 AS ok').get, 'function');
     assert.equal(existsSync(join(dir, 'runtime.sqlite')), false, ':memory: runtime must not create a sqlite file');
     assert.deepEqual(canonicalTableSnapshot(db), before, ':memory: reads write no business row');
 
     setObserved('memory', {
-      migrations: 67, ownerStatus: 200, observerStatus: 200,
+      migrations: 68, ownerStatus: 200, observerStatus: 200,
       nonmemberStatus: 404, anonymousStatus: 401,
       graphMatchesMemoryBuilder: true, observations: owner.body.provenance.observations,
       sqliteFileCreated: false, businessRowsUnchanged: true,
     });
-    record('memory', 'memory-67-migrations');
+    record('memory', 'memory-68-migrations');
     record('memory', 'owner-observer-200-equal-memory-builder-observations-null');
     record('memory', 'memory-nonmember-404-anonymous-401');
     record('memory', 'memory-no-db-file-no-business-writes');
@@ -1951,7 +1951,7 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
     method: {
       validationOnly: true,
       runtime: 'real createApp({dbPath, dataDir, autoStartScheduler:false, authTestIdp:provider, v7Now:()=>clock.now, v7HostResourceFacts:()=>({}), v7WatchdogTickMs:0}); temp dataDir shall-w543-p108-*',
-      schema: 'temp SQLite file through all 67 real migrations; PRAGMA integrity_check ok; PRAGMA foreign_key_check empty; a separate :memory: run also 67',
+      schema: 'temp SQLite file through all 68 real migrations; PRAGMA integrity_check ok; PRAGMA foreign_key_check empty; a separate :memory: run also 68',
       auth: 'real startLoopbackTestIdentityProvider + real /api/v1/auth/google/start -> loopback IdP authorize -> callback -> real shall_web_session cookie; AccountMigrationService.linkIdentity for owner, observer (normalized role observer), same-tenant other-org owner (non-member), foreign-tenant owner',
       http: 'in-process app.request("http://localhost...") with real first-party session cookies; no listener for the app; the only socket is the loopback test IdP',
       authz: 'real central gate (authGateAuthorizeRequest -> authorizeProjectGraphGate -> principalAuthz.authorize) + handler principalAuthz.check + real trusted expectedProjectScope resolver',
@@ -2008,7 +2008,7 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
     },
     limits: [
       'Validation only: these three NEW files are the only additions; source SHA-256 digests match base 5ff0e8ee before and after the run. No source, test, doc, migration or package export outside the three scope files was modified.',
-      'Synthetic fixtures only: fresh temp SQLite files with all 67 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows; no real owner DB, account, credential, external network or provider was touched. Temp dirs and the loopback IdP are removed in finally.',
+      'Synthetic fixtures only: fresh temp SQLite files with all 68 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows; no real owner DB, account, credential, external network or provider was touched. Temp dirs and the loopback IdP are removed in finally.',
       'The live HTTP path always runs the pre-existing session gate, which slides shall_account_sessions.last_seen_at/idle_expires_at. Whole-table hashes therefore strip exactly those two columns; the strict DB/WAL byte proof is at the wired handler + file-reader boundary with runtime.db closed (and query_only=ON for the open-DB handler call).',
       'The anchor is a server-derived allowlist from the CURRENT projects.workspace_id row, auth scope, exact project share and repository child rows — not an immutable historical binding and not a signed claim. Moving a project to another workspace the principal can already read is still accepted (documented limit re-observed).',
       'A direct project-read share anchors the project plus its persisted parent workspace context; principals that cannot read the workspace via accessibleIds still see the workspace id/name in this graph (documented w531 policy; re-observed).',

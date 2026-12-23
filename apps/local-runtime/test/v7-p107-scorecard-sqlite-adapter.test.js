@@ -1,6 +1,6 @@
 // V7.1 P1-07 (SW-393) — read-only SQLite -> lifecycle scorecard adapter.
 //
-// Every test uses a temp SQLite file migrated with the REAL 67-migration
+// Every test uses a temp SQLite file migrated with the REAL 68-migration
 // shall-store schema (migrate() applies 67 files) and synthetic lifecycle /
 // integration-state documents inserted into workforce_settings. No real
 // owner data, provider, network, route, scheduler or repository is touched.
@@ -316,7 +316,7 @@ function createFixtureDb(t, options = {}) {
   } finally {
     db.close();
   }
-  assert.equal(applied.length, 67, 'the real schema must apply all 67 migrations');
+  assert.equal(applied.length, 68, 'the real schema must apply all 68 migrations');
 
   const docs = options.docs ?? [deliveredDoc(), failedIntegrationDoc(), pendingReviewDoc(), unrecordableDoc()];
   const writer = new DatabaseSync(dbPath);
@@ -363,7 +363,7 @@ test('scorecard SQLite adapter exports are stable and document its honest limits
   assert.ok(SCORECARD_SQLITE_LIMITATIONS.some((line) => line.includes('Caller labels')));
 });
 
-test('loader reads the real 67-migration workforce_settings rows into frozen, sanitized adapter inputs', (t) => {
+test('loader reads the real 68-migration workforce_settings rows into frozen, sanitized adapter inputs', (t) => {
   const { dbPath } = createFixtureDb(t);
   const db = new DatabaseSync(dbPath, { readOnly: true });
   let sources;

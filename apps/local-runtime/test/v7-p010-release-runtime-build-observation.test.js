@@ -197,7 +197,7 @@ function responseDeps(fx, overrides = {}) {
       status: 'ok', app: CHANNEL_PLACEMENT[overrides.channel ?? 'beta'].appName,
       version: VERSION, time: NOW, dataDir: `/Users/private/${SENTINEL}`,
     }),
-    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 67 }) }),
+    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }) }),
     readinessLatest: () => ({
       evaluatedAt: NOW,
       provenance: [
@@ -371,7 +371,7 @@ test('W549 packaged producer emits an observed three-channel identity for stable
         capturedAt: NOW,
         checks: [
           { id: 'runtime_version', status: 'pass', details: { observedRuntime: VERSION, observedPackage: VERSION } },
-          { id: 'database', status: 'pass', details: { migrations: 67, ready: true } },
+          { id: 'database', status: 'pass', details: { migrations: 68, ready: true } },
         ],
       },
       readiness: {
@@ -418,7 +418,7 @@ test('W549 source checkout stays Unknown: no build info file in the checkout, an
   const body = buildReleaseProvenanceResponse({
     now: () => NOW, runtimeRoot: dir,
     health: () => ({ status: 'ok', app: 'Shall Control Center Beta', version: VERSION, time: NOW }),
-    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 67 }) }),
+    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }) }),
     readinessLatest: () => null,
     runtimeVersion: VERSION, packageVersion: VERSION,
   });
@@ -541,7 +541,7 @@ test('W549 absent/invalid build info stays Unknown with the same missing identit
   const build = (extra = {}) => buildReleaseProvenanceResponse({
     now: () => NOW, runtimeRoot: dir,
     health: () => ({ status: 'ok', app: 'Shall Control Center', version: VERSION, time: NOW }),
-    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 67 }) }),
+    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }) }),
     runtimeVersion: VERSION, packageVersion: VERSION,
     ...extra,
   });

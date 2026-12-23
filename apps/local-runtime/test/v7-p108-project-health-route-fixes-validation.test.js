@@ -3,7 +3,7 @@
 //
 // VALIDATION ONLY: this file adds no source change and makes no source edit.
 // It independently exercises the real route handler, real DB-membership
-// authorizer and real SQLite adapter against a freshly migrated 67-migration
+// authorizer and real SQLite adapter against a freshly migrated 68-migration
 // temp SQLite database with synthetic rows. Auth contexts are frozen fake
 // verified-session objects; there is no network, cookie/session lifecycle or
 // owner data involved.
@@ -15,7 +15,7 @@
 //   F3: out-of-range, infinite and NaN numeric clocks are 500
 //       invalid_configuration with zero reader calls.
 //   F4: /workspace, D:/, D:\, ~/, ~\, file:/ and file:// paths are withheld.
-//   Preserved: real 67-migration temp SQLite valid 200, 401/405 ordering and
+//   Preserved: real 68-migration temp SQLite valid 200, 401/405 ordering and
 //   Allow: GET, directory hashes unchanged (no writes).
 
 import { test } from 'node:test';
@@ -37,7 +37,7 @@ import {
   createProjectMembershipAuthorizer,
 } from '../src/projectHealthRoute.js';
 
-const MIGRATION_COUNT = 67;
+const MIGRATION_COUNT = 68;
 const NOW_MS = Date.parse('2026-12-23T11:30:00.000Z');
 const NOW_ISO = new Date(NOW_MS).toISOString();
 const SEEDED_AT = '2026-12-01T00:00:00.000Z';
@@ -186,7 +186,7 @@ function assertFixedError(outcome, status, code) {
 // Preserved real contract
 // ---------------------------------------------------------------------------
 
-test('real contract: 67-migration temp SQLite + real authorizer/reader still returns 200; 401/405 ordering, Allow: GET and zero-write bytes are preserved', async (t) => {
+test('real contract: 68-migration temp SQLite + real authorizer/reader still returns 200; 401/405 ordering, Allow: GET and zero-write bytes are preserved', async (t) => {
   const { dir, path } = makeFixture(t);
   const before = snapshotDir(dir);
   assert.deepEqual(before.files, ['health.sqlite']);

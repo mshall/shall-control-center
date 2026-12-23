@@ -2,7 +2,7 @@
 //
 // Auth is a fake session context in the exact shape the app's central auth
 // gate stores on the request; the project/membership rows are REAL SQLite rows
-// created by the real 67-migration schema in a temp file. The reader is the
+// created by the real 68-migration schema in a temp file. The reader is the
 // real projectHealthAdapter over that file (read-only connection). No app.js
 // edit, HTTP server (beyond an in-process Hono registration test), provider or
 // owner data is used.

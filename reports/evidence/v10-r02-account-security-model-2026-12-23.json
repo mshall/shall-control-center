@@ -1,0 +1,144 @@
+{
+  "schema": "shall.workstream.evidence.v1",
+  "task": "SW-562/R02/P0/W350-R02-RESIDUAL",
+  "worker": "w562-r02-account-model",
+  "branch": "swarm/v10-r02-account-security-model",
+  "base": "d1a4d5c3",
+  "worktree": ".worktrees/worker-562-r02-account-model",
+  "timeline": "tree-5b69afa374319480",
+  "date": "2026-12-23",
+  "status": "BUILT_FIXTURE_TESTED_VERIFIED_TEST_TARGETED",
+  "verdict": {
+    "cleanDisposableRestore": "pass",
+    "blockers": [],
+    "blockerCodes": {},
+    "accountEvidenceProvenance": {
+      "evidenceSource": "product-db",
+      "productModel": "present"
+    },
+    "manifestSchema": "shall.isolated-full-restore.account-manifest.v2",
+    "manifestVersion": 2,
+    "restoredTargetAccounts": 0,
+    "restoredTargetAccountSecurityState": 1,
+    "restoredTargetAccountSecurityAudit": 1,
+    "legacyFixtureWithoutSecurityStateRows": "blocked, account_manifest_missing x2 (no inference)",
+    "w350Closed": false,
+    "w350Remaining": "route/UI/app.js wiring (out of scope) + independent acceptance"
+  },
+  "changedProductFiles": [
+    "packages/shall-store/migrations/0069_v10_account_security.sql",
+    "packages/shall-product/src/accountSecurity.js",
+    "packages/shall-product/src/accountMigration.js",
+    "apps/local-runtime/src/isolatedRestoreService.js",
+    "apps/local-runtime/src/restoreEvidenceAdapter.js",
+    "apps/local-runtime/test/v10-r02-account-security-model.test.js",
+    "apps/local-runtime/test/v10-r02-account-manifest-proof.test.js",
+    "apps/local-runtime/test/v10-r02-isolated-restore.test.js",
+    "apps/local-runtime/test/v10-r02-restore-drill-real-receipts.test.js",
+    "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js",
+    "docs/implementation/workstreams/v10-r02-account-security-model.md"
+  ],
+  "migrationRipple": {
+    "migrationFiles": 68,
+    "head": "0069_v10_account_security",
+    "reservedUnused": "0068",
+    "dataTables": 171,
+    "testFilesCountSwept": 94,
+    "explicitMigrationArraysUpdated": 6,
+    "headLiteralFiles": 29
+  },
+  "tests": [
+    {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-r02-account-security-model.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v10-r02-account-manifest-proof.test.js",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v10-r02-isolated-restore.test.js",
+      "tests": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v10-r02-restore-evidence-contract.test.js apps/local-runtime/test/v10-r02-runtime-manifest-proof.test.js apps/local-runtime/test/v10-r02-authoritative-restore-verifier.test.js",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    {
+      "command": "SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1 node --test apps/local-runtime/test/v10-r02-restore-drill-real-receipts.test.js",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    {
+      "command": "node --test packages/shall-product/test/accountMigration.test.js packages/shall-product/test/resourceShares.test.js",
+      "tests": 21,
+      "pass": 21,
+      "fail": 0
+    },
+    {
+      "command": "node --test packages/shall-product/test/releaseProvenance.test.js",
+      "tests": 33,
+      "pass": 33,
+      "fail": 0
+    },
+    {
+      "command": "node --test packages/shall-product/test/health.test.js packages/shall-product/test/goals.test.js",
+      "tests": 33,
+      "pass": 33,
+      "fail": 0
+    },
+    {
+      "command": "node --test packages/shall-store/test/store.test.js packages/shall-backup/test/backup.test.js",
+      "tests": 13,
+      "pass": 13,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v66-schedules.test.js apps/local-runtime/test/v64-owner-columns.test.js apps/local-runtime/test/v64-template-owner.test.js",
+      "tests": 21,
+      "pass": 21,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js",
+      "tests": 17,
+      "pass": 17,
+      "fail": 0
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v5-health-api.test.js",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  ],
+  "checks": {
+    "secretScan": "passed: 2094 tracked text files, 0 findings (current tree only)",
+    "gitDiffCheck": "clean",
+    "nodeCheckModifiedJs": "clean"
+  },
+  "notRun": [
+    "full npm test \u2014 explicit keychain/SecureStore/credentials stop"
+  ],
+  "limits": [
+    "Seals are unkeyed SHA-256 consistency checks, not signatures.",
+    "No app.js/HTTP/UI wiring; W350-R02-RESIDUAL remains open for wiring and independent acceptance.",
+    "Multi-account scope requires explicit accountId; ambiguous scope fails closed.",
+    "Only targeted keychain-free tests were run; count sweep validated on representative files."
+  ]
+}

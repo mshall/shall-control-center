@@ -65,7 +65,7 @@ function candidate(overrides = {}) {
     channel: STABLE.channel,
     artifactSha256: ARTIFACT_A,
     packageManifest: { sha256: MANIFEST_A },
-    databaseMigrationVersion: '0067_v66_schedules.sql',
+    databaseMigrationVersion: '0069_v10_account_security.sql',
     effectiveFlags: { ...FLAGS },
     signing: { ...SIGNED_NOTARIZED },
     bundleId: STABLE.bundleId,
@@ -464,7 +464,7 @@ test('a compatible forward upgrade is Limited pending exact-candidate packaged U
     commit: COMMIT_B,
     artifactSha256: ARTIFACT_B,
     packageManifest: { sha256: MANIFEST_B },
-    databaseMigrationVersion: '0068_v71_new.sql',
+    databaseMigrationVersion: '0070_v71_new.sql',
   });
   const report = reportOf(input);
   const update = check(report, 'update');

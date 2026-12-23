@@ -1,7 +1,7 @@
 // V7.1 P0-02 — ONE execution boundary facade over executionPolicy +
 // spendingAuthority + egressPolicy.
 //
-// Every integration test runs a temp SQLite FILE through all 67 migrations, a
+// Every integration test runs a temp SQLite FILE through all 68 migrations, a
 // temp dataDir, the gated loopback IdP owner session, a fixed v7 clock, the
 // real DurablePromptScheduler, a fake local model call and an injected
 // execution runner that only counts calls. No real provider, network target,
@@ -192,7 +192,7 @@ async function withFacadeHarness(options, run) {
       });
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67);
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const owner = await signIn(app);
         db.prepare("UPDATE providers SET auth_status='authenticated', eligibility_json='{\"unattendedEligible\":true}' WHERE kind='codex'").run();

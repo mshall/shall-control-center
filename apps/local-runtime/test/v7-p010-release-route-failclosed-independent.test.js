@@ -214,7 +214,7 @@ function minimalDeps(root) {
 }
 
 function appLikeDeps(root, overrides = {}) {
-  const migrations = Array.from({ length: 67 }, (_value, index) => `000${index + 1}_migration.sql`);
+  const migrations = Array.from({ length: 68 }, (_value, index) => `000${index + 1}_migration.sql`);
   return {
     now: () => CLOCK,
     runtimeRoot: root,

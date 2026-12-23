@@ -1,7 +1,7 @@
 // SW-395 / V7.1 P0-11 R05 — independent egress channel coverage audit.
 //
 // Audit-only test file (no production source edits). It builds real temp
-// runtimes (temp SQLite through all 67 migrations + temp dataDir + temp git
+// runtimes (temp SQLite through all 68 migrations + temp dataDir + temp git
 // fixture repo) with SHALL_V7_BOUNDARY_FACADE and SHALL_V7_EGRESS_ENFORCEMENT
 // ON and injects counted stubs for every outbound primitive (execution runner,
 // global fetch, webhook fetch). No real provider, network target, credential
@@ -100,7 +100,7 @@ async function withAuditRuntime(run, options = {}) {
   });
   try {
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67, 'all 67 migrations applied');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations applied');
     const api = async (method, path, body) => {
       const init = { method, headers: {} };
       if (body !== undefined) {

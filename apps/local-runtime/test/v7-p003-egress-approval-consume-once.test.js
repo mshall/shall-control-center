@@ -1,6 +1,6 @@
 // V7.1 P0-03 / W374-O1 — egress approvals are consume-once at allow time.
 //
-// Real createApp + temp SQLite through all 67 migrations + temp dataDir +
+// Real createApp + temp SQLite through all 68 migrations + temp dataDir +
 // fixed clock + legacy local-instance owner + the ONE execution boundary
 // facade ON (policy + unified spending + egress). The egress approval matrix
 // is driven through the shared final gate `v7Boundary.attemptRemote(...)` with
@@ -71,7 +71,7 @@ async function withHarness(run) {
   });
   try {
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67, 'all 67 migrations on the temp SQLite file');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations on the temp SQLite file');
 
     const api = async (method, path, body) => {
       const init = { method, headers: {} };

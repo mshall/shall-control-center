@@ -9,7 +9,7 @@
 // fixtures and assertions) written from the documented contract and the
 // w440 finding record, not from the w450 regression test.
 //
-// Fresh temp SQLite files use all 67 real shall-store migrations. Synthetic
+// Fresh temp SQLite files use all 68 real shall-store migrations. Synthetic
 // tenant/org/2-workspace/2-project/2-repository rows and synthetic server-side
 // package/contract observations only; no owner database, real account, IdP,
 // cookie, network, live server or real credential is used. Temp dirs are
@@ -467,11 +467,11 @@ after(() => {
 // 1. Fixture and static boundaries
 // ---------------------------------------------------------------------------
 
-test('fixture: 67 real migrations, synthetic seeded rows, route still unwired and imports only graph core + adapter', async () => {
-  await evaluate('schema', 'fresh temp SQLite applies all 67 real migrations with the w460 synthetic seed rows', async () => {
-    assert.equal(base.applied.length, 67);
+test('fixture: 68 real migrations, synthetic seeded rows, route still unwired and imports only graph core + adapter', async () => {
+  await evaluate('schema', 'fresh temp SQLite applies all 68 real migrations with the w460 synthetic seed rows', async () => {
+    assert.equal(base.applied.length, 68);
     assert.equal(base.applied[0], '0001_init');
-    assert.equal(base.applied.at(-1), '0067_v66_schedules');
+    assert.equal(base.applied.at(-1), '0069_v10_account_security');
     const db = new DatabaseSync(base.dbPath, { readOnly: true });
     try {
       const counts = {};
@@ -484,10 +484,10 @@ test('fixture: 67 real migrations, synthetic seeded rows, route still unwired an
       ).all().map((row) => row.name);
       const tableCount = db.prepare("SELECT COUNT(*) AS c FROM sqlite_master WHERE type = 'table'").get().c;
       observed.schema = {
-        migrations: 67, first: base.applied[0], last: base.applied.at(-1), seededRows: counts, tableCount,
+        migrations: 68, first: base.applied[0], last: base.applied.at(-1), seededRows: counts, tableCount,
         projectGraphTables: graphTables,
       };
-      return { migrations: 67, counts, tableCount, projectGraphTables: graphTables };
+      return { migrations: 68, counts, tableCount, projectGraphTables: graphTables };
     } finally {
       db.close();
     }
@@ -1771,7 +1771,7 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON (findi
     },
     limits: [
       'Validation only: no source/runtime/test/doc edited beyond the three NEW w460 files; branch swarm/v71-p108-project-graph-route-fixes-validation at base 64a4b69a (merge of the SW-450 fix commit 747d0227). The route module is still imported by no runtime source (asserted) and app.js/index.js do not mention it.',
-      'Synthetic fixtures only: fresh temp SQLite files with all 67 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows + synthetic server-side observations; no real owner DB, account, IdP, cookie, network or credential was touched. Temp dirs are removed in after().',
+      'Synthetic fixtures only: fresh temp SQLite files with all 68 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows + synthetic server-side observations; no real owner DB, account, IdP, cookie, network or credential was touched. Temp dirs are removed in after().',
       'Auth is a fake verified-session context plus a fake authorizeProject decision shaped like PrincipalAuthorizationService.check(); central auth-gate wiring and real membership rows are not exercised. The Hono check is the thin registration helper only.',
       'F1 nuance: zero-byte, missing, directory and empty-schema stores are 503 state_unavailable; garbage and truncated stores (100/4096 bytes) are 503 state_corrupt via errcode 26/11. A 1-byte effectively-empty file is classified state_unavailable because node:sqlite reports errcode 1 (no such table) for it; the audit keeps the documented errcode-1 mapping rather than treating it as corrupt.',
       'F3 anchor is an optional injected dependency and is trusted: it is shape-validated and compared exactly to graph scope, but the route cannot prove its values. Without expectedProjectScope, a self-consistent projects.workspace_id tamper is accepted 200 with the foreign workspace name (asserted, matches the w450 documented limitation). Wiring must source expectedProjectScope from a trusted authorization snapshot. The anchor binds workspace/repository ids, not node names/content.',

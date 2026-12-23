@@ -388,7 +388,7 @@ test('V6.4 capture live E2E — real headless Chromium, temp runtime/SQLite thro
 
     // --- Real migration evidence: the head is 0066.
     const migrationVersions = runtime.db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version);
-    assert.equal(migrationVersions.at(-1), '0067_v66_schedules', '0067 must be the applied head migration');
+    assert.equal(migrationVersions.at(-1), '0069_v10_account_security', '0067 must be the applied head migration');
     assert.ok(migrationVersions.includes('0062_v64_accounts_identity'), 'account/session migrations must be applied');
     evidence.runtime.migrationsHead = migrationVersions.at(-1);
     evidence.runtime.migrationCount = migrationVersions.length;

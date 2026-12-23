@@ -21,6 +21,10 @@
 //    caller-supplied owner/user/account/tenant/role/permission identity header is
 //    rejected outright, even on localhost.
 import { createHash, randomBytes } from 'node:crypto';
+import {
+  ensureAccountSecurityState,
+  hasAccountSecurityLedgerSchema,
+} from './accountSecurity.js';
 
 export const ACCOUNT_MIGRATION_TABLES = Object.freeze([
   'shall_accounts',
@@ -694,8 +698,26 @@ export class AccountMigrationService {
       const accountStatus = user.status === 'active' ? 'active' : user.status === 'suspended' ? 'suspended' : 'disabled';
       this.db.prepare(`INSERT OR IGNORE INTO shall_accounts (id, user_id, status, created_at, updated_at)
         VALUES (?,?,?,?,?)`).run(accountId, user.id, accountStatus, user.created_at ?? at, at);
-      this.db.prepare('UPDATE shall_accounts SET status = ?, updated_at = ? WHERE id = ? AND status <> ?')
-        .run(accountStatus, at, accountId, accountStatus);
+      // The account security ledger is authoritative for terminal lifecycle
+      // state: a revoked/deleted account must never be projected back to
+      // active (or any other non-terminal status) by this legacy user sync.
+      const security = hasAccountSecurityLedgerSchema(this.db)
+        ? this.db.prepare('SELECT lifecycle_state FROM shall_account_security_state WHERE account_id = ?').get(accountId)
+        : null;
+      const terminal = security !== undefined && security !== null
+        && (security.lifecycle_state === 'revoked' || security.lifecycle_state === 'deleted');
+      if (terminal) {
+        this.db.prepare("UPDATE shall_accounts SET status = 'disabled', updated_at = ? WHERE id = ? AND status <> 'disabled'")
+          .run(at, accountId);
+      } else {
+        this.db.prepare('UPDATE shall_accounts SET status = ?, updated_at = ? WHERE id = ? AND status <> ?')
+          .run(accountStatus, at, accountId, accountStatus);
+      }
+      // New accounts created after migration 0069 get the default security row
+      // (consent_state='not_recorded', epochs 0) — never an inferred consent.
+      if (hasAccountSecurityLedgerSchema(this.db)) {
+        ensureAccountSecurityState(this.db, { accountId, at });
+      }
 
       const memberRows = this.db.prepare(`SELECT m.org_id, m.org_role FROM org_members m
         JOIN organizations o ON o.id = m.org_id WHERE m.user_id = ? AND o.tenant_id = ?`).all(user.id, user.tenant_id);
@@ -726,6 +748,12 @@ export class AccountMigrationService {
       JOIN users u ON u.id = a.user_id WHERE a.id = ?`).get(accountId);
     if (!account) fail('account/not-found', 'account not found', 404, { accountId });
     if (account.status !== 'active' || account.user_status !== 'active') fail('account/inactive', 'account is not active', 403, { accountId });
+    if (hasAccountSecurityLedgerSchema(this.db)) {
+      const security = this.db.prepare('SELECT lifecycle_state FROM shall_account_security_state WHERE account_id = ?').get(accountId);
+      if (security && (security.lifecycle_state === 'revoked' || security.lifecycle_state === 'deleted')) {
+        fail('account/inactive', 'account security lifecycle is terminal', 403, { accountId });
+      }
+    }
 
     const absoluteTtlMs = options.absoluteTtlMs === undefined
       ? DEFAULT_SESSION_ABSOLUTE_TTL_MS
@@ -831,6 +859,12 @@ export class AccountMigrationService {
       FROM shall_accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ?`).get(id);
     if (!row) fail('principal/not-found', 'account not found', 404, { accountId: id });
     if (row.account_status !== 'active' || row.user_status !== 'active') fail('principal/inactive', 'account is not active', 403, { accountId: id });
+    if (hasAccountSecurityLedgerSchema(this.db)) {
+      const security = this.db.prepare('SELECT lifecycle_state FROM shall_account_security_state WHERE account_id = ?').get(id);
+      if (security && (security.lifecycle_state === 'revoked' || security.lifecycle_state === 'deleted')) {
+        fail('principal/inactive', 'account security lifecycle is terminal', 403, { accountId: id });
+      }
+    }
     const memberships = this.#membershipsForAccount(row.account_id);
     const activeRoles = [...new Set(memberships.filter((m) => m.status === 'active').flatMap((m) => m.roles))].sort();
     return {

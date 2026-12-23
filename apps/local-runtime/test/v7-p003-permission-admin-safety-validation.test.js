@@ -172,7 +172,7 @@ function fixedEstimate(estimatedMaxMinor) {
   });
 }
 
-/** Fresh temp SQLite (all 67 migrations) + temp dataDir + loopback IdP
+/** Fresh temp SQLite (all 68 migrations) + temp dataDir + loopback IdP
  *  owner/non-owner + fixed clock + fake local model/agent. `facade` toggles the
  *  ONE execution boundary facade; `executionPolicy` toggles the unified policy
  *  runtime independently (used only for the facade-OFF negative control). */
@@ -209,7 +209,7 @@ async function withPermissionAdminHarness({ facade, executionPolicy = false }, r
       });
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67, 'all 67 migrations on the temp SQLite file');
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations on the temp SQLite file');
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const second = createSecondAccount(runtime);
         await linkIdentity(runtime, { subject: SECOND_USER.sub, ownerUserId: second.userId });

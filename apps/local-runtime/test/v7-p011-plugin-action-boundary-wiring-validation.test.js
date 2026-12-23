@@ -205,8 +205,8 @@ async function withRuntime(options, run) {
     });
     runtimeRef = runtime;
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67,
-      'all 67 migrations ran on the temp SQLite file');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
+      'all 68 migrations ran on the temp SQLite file');
     server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' });
     await once(server, 'listening');
     const address = server.address();

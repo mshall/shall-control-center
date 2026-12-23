@@ -929,7 +929,7 @@ test('V6.4 memory scope: signed-out routes are 401 and the legacy unconfigured r
       const runtime = createApp({ dbPath: temp.dbPath, dataDir: temp.dir, autoStartScheduler: false });
       try {
         const db = runtime.db;
-        assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 67, 'migrations through 0067');
+        assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 68, 'migrations through 0067');
         assert.ok(db.prepare("SELECT version FROM schema_migrations WHERE version = '0066_v64_template_ownership'").get(), '0066 recorded');
         db.prepare('INSERT INTO projects (id, workspace_id, name, kind, status) VALUES (?,?,?,?,?)')
           .run('p_w185_legacy', runtime.bootstrap.workspaceId, 'W185 Legacy Project', 'greenfield', 'active');
