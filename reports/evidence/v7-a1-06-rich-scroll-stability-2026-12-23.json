@@ -1,0 +1,67 @@
+{
+  "id": "v7-a1-06-rich-scroll-stability-2026-12-23",
+  "task": "SW-596 / V7-A1-06 / W594-F2",
+  "generatedAt": "2026-12-23T12:48:25.871Z",
+  "syntheticOnly": true,
+  "modelCalls": 0,
+  "checks": {
+    "top": {
+      "before": 0,
+      "trace": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "exact": true
+    },
+    "mid": {
+      "before": 600,
+      "trace": [
+        600,
+        600,
+        600,
+        600,
+        600,
+        600
+      ],
+      "after": {
+        "top": 600,
+        "max": 3693
+      }
+    },
+    "repeatAtMid": [
+      [
+        600,
+        600,
+        600,
+        600,
+        600,
+        600
+      ],
+      [
+        600,
+        600,
+        600,
+        600,
+        600,
+        600
+      ]
+    ],
+    "bottomFollow": {
+      "top": 3765,
+      "remaining": 0
+    },
+    "pageErrors": [],
+    "passed": true,
+    "stress": {
+      "snapshots": 4,
+      "exactAtTop": true,
+      "exactAtMid": true,
+      "bottomFollowed": true
+    }
+  },
+  "limits": []
+}

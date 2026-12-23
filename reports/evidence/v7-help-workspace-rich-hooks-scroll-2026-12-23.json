@@ -1,0 +1,163 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-help-workspace-rich-hooks-scroll-2026-12-23",
+  "kind": "v7-help-workspace-rich-hooks-scroll",
+  "task": "SW-596 / V7-A1-06 / H01-H08 P1",
+  "worker": "w596-help-hooks-scroll",
+  "branch": "swarm/v7-a1-06-workspace-rich-help-hooks-scroll",
+  "worktree": ".worktrees/worker-596-help-hooks-scroll",
+  "baseCommit": "941e30e5",
+  "asOf": "2026-12-23T12:55:00Z",
+  "helpSource": {
+    "version": "1.4.2",
+    "reviewed": false,
+    "sha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
+    "changed": false,
+    "articles": 28
+  },
+  "files": {
+    "apps/local-runtime/src/v3-client.js": {
+      "bytes": 2672188,
+      "sha256": "8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1"
+    },
+    "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json": {
+      "bytes": 882376,
+      "sha256": "c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129"
+    },
+    "reports/evidence/v7-a1-06-rich-scroll-stability-2026-12-23.json": {
+      "bytes": 1031,
+      "sha256": "fcbbc622e1f2e6153af4330796628bdb14fbcecab800ae178d88e09f0b1c2f9f"
+    },
+    "apps/local-runtime/test/v10-help-hooks-scroll.test.js": {
+      "sha256": "a78570f9821b39259f111b7a674ced4751cfd5d3d7d1bf19b33883bba49bca89"
+    },
+    "apps/local-runtime/test/v7-a1-06-rich-scroll-stability.test.js": {
+      "sha256": "1ff9db03d3437d2c419faa54ac239835e68bb00f02a402803ac8822f286b43f5"
+    },
+    "docs/implementation/workstreams/v7-help-workspace-rich-hooks-scroll.md": {
+      "sha256": "f75cfbce33d379572fdaee467b93a4aa7e80cc976e0337eda81e521a1ff1a16b"
+    }
+  },
+  "hooks": {
+    "specsBefore": 264,
+    "specsAfter": 307,
+    "triggersBefore": 63,
+    "triggersAfter": 84,
+    "helpIdsBefore": 122,
+    "helpIdsAfter": 133,
+    "newHelpIds": [
+      "workspace.tree",
+      "workspace.tree.smart-views",
+      "workspace.tree.archive",
+      "workspace.tree.restore",
+      "workspace.tree.move",
+      "rich.response",
+      "rich.response.tables",
+      "rich.response.copy",
+      "rich.response.columns",
+      "rich.response.bidi",
+      "chat.steer"
+    ],
+    "contextualExtraEntriesBefore": 114,
+    "contextualExtraEntriesAfter": 126,
+    "contextualExtraEntriesAdded": [
+      "workspace.tree",
+      "workspace.tree.smart-views",
+      "workspace.tree.archive",
+      "workspace.tree.restore",
+      "workspace.tree.move",
+      "rich.response",
+      "rich.response.tables",
+      "rich.response.copy",
+      "rich.response.columns",
+      "rich.response.bidi",
+      "chat.steer",
+      "chat.steer.disabled"
+    ]
+  },
+  "h08": {
+    "status": "RED",
+    "ok": false,
+    "helpReview": "unreviewed",
+    "beforeAtHead": {
+      "totalControls": 959,
+      "withHelpHook": 894,
+      "missingHelpHooks": 65,
+      "percent": 93.22,
+      "questionMarkTriggerCount": 103
+    },
+    "after": {
+      "totalControls": 975,
+      "withHelpHook": 937,
+      "missingHelpHooks": 38,
+      "percent": 96.1,
+      "questionMarkTriggerCount": 119,
+      "dataHelpIdElementsInFinalDom": 430,
+      "ariaDescribedByControls": 14,
+      "ariaDescribedByHelpControls": 0
+    },
+    "removedMissing": [
+      "18 workspace-tree controls",
+      "8 isolated-restore controls",
+      "1 queue-row Steer control"
+    ],
+    "newTriggers": {
+      "workspace.tree": 4,
+      "workspace.tree.smart-views": 8,
+      "chat.steer": 1,
+      "backup.restore": 3
+    },
+    "notWired": "account security (no dedicated v1.4.2 helpId/article); legacy pre-existing gaps (38 missing in total)"
+  },
+  "scrollFix": {
+    "finding": "W594-F2",
+    "cause": "CSS .view{scroll-behavior:smooth} animating plain scrollTop assignment; poll interrupts mid-flight",
+    "fix": "setTranscriptScroll(el, top) uses scrollTo({top,behavior:\"instant\"}) (auto fallback); applied to both renderChat scrolled-up restore paths; near-bottom follow unchanged",
+    "liveEvidence": "reports/evidence/v7-a1-06-rich-scroll-stability-2026-12-23.json",
+    "topTrace": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "midTrace": [
+      600,
+      600,
+      600,
+      600,
+      600,
+      600
+    ],
+    "bottomFollowRemaining": 0
+  },
+  "tests": {
+    "v10-help-hooks-scroll.test.js": "3/3 pass",
+    "v7-a1-06-rich-scroll-stability.test.js default": "2 pass, 1 opt-in skipped",
+    "v7-a1-06-rich-scroll-stability.test.js live": "3/3 pass",
+    "W594 live validation after fixes": "6/6 pass; scroll exactZero:true driftPx:0",
+    "help suite (*help*.test.js)": "125 tests / 97 pass / 17 fail / 11 skipped — all failures stale pins/counts (not re-pinned)",
+    "packages help+contextual + v65-queue-goals-ui": "131/131 pass",
+    "secret-scan": "passed, 0 findings",
+    "git diff --check": "clean"
+  },
+  "stalePinsLeft": [
+    "v10-h08-help-ui-inventory-validation.test.js 7 tests",
+    "v10-help-new-ui-triggers.test.js 3 tests",
+    "v10-help-new-ui-anchors-audit.test.js 3 tests",
+    "v10-help-context-kpi-wording-validation.test.js 1 test",
+    "v10-help-hooks-expansion.test.js 1 test",
+    "v10-help-hooks-remaining.test.js 1 test",
+    "v10-help-new-ui-content-validation.test.js 1 test"
+  ],
+  "preExistingUnrelated": [
+    "v7-a1-06-rich-live-wiring.test.js worktree node_modules absolute-path mismatch (2)",
+    "v10-r05-strict-unified-report-independent-validation.test.js old Steer-absent guard"
+  ],
+  "limits": [
+    "Help content unreviewed; coverage RED; no GO",
+    "Rich-response hooks not in H08 denominator (no completed assistant output in the H08 chat fixture)",
+    "Headless Chromium 1440x900 only; no screenshots regenerated"
+  ]
+}

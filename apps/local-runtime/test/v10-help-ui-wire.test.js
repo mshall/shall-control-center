@@ -160,7 +160,11 @@ test('V10 help UI registry — 38 embedded contextual helpIds + extras resolve t
   const embedded = entries.filter((e) => !excludedIds.includes(e.helpId));
   assert.equal(embedded.length, 38);
   assert.deepEqual(Object.keys(HELP_CONTEXTUAL).sort(), embedded.map((e) => e.helpId).sort(), 'client registry is the generated w296/w311 registry minus the 7 excluded ids');
-  assert.equal(/\bsteer\b/i.test(HELP_BLOCK), false, 'embedded client help block does not mention the unavailable instruction control');
+  // SW-596: Steer shipped (v1.4.2 rewrote chat.steer / chat.steer.disabled and
+  // the queue-row Steer control now carries a contextual `?`). The client
+  // embeds those answers as extra entries; the old "unavailable" copy is gone.
+  assert.equal(/\bsteer\b/i.test(HELP_BLOCK), true, 'shipped Steer contextual answers are embedded');
+  assert.equal(/Steer unavailable in this build/i.test(HELP_BLOCK), false, 'the stale Steer-unavailable copy is gone');
   for (const e of embedded) {
     const local = HELP_CONTEXTUAL[e.helpId];
     assert.ok(local, `client entry for ${e.helpId}`);

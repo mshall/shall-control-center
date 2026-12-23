@@ -893,7 +893,12 @@ test('SW-594 live Chromium: independent /v3 validation of rich responses live wi
         hasEscapedImgText: out.textContent.includes('<img src=x onerror="window.__pwned=true">'),
         hasEscapedButtonText: out.textContent.includes('data-approve="yes"'),
         buttonCount: buttons.length,
-        nonControlButtons: buttons.filter((b) => !b.hasAttribute('data-rich-view-button') && !b.hasAttribute('data-rich-action')).length,
+        // SW-596 (H04/H08): the host now injects sibling contextual `?` help
+        // triggers (data-help-trigger) beside the renderer controls. They are
+        // host help UI, not markdown-authored buttons: the hostile source must
+        // still yield exactly zero other buttons.
+        nonControlButtons: buttons.filter((b) => !b.hasAttribute('data-rich-view-button') && !b.hasAttribute('data-rich-action') && !b.hasAttribute('data-help-trigger')).length,
+        helpTriggerButtons: buttons.filter((b) => b.hasAttribute('data-help-trigger')).length,
         nonButtonType: buttons.filter((b) => b.getAttribute('type') !== 'button').length,
         approvalButtonLabels: buttons.filter((b) => /approve|confirm|submit|execute|allow|reject|grant/i.test(b.textContent)).length,
         pwned: typeof window.__pwned !== 'undefined',
@@ -913,7 +918,8 @@ test('SW-594 live Chromium: independent /v3 validation of rich responses live wi
     assert.equal(safety.hasEscapedScriptText, true, 'hostile script tag is literal escaped text');
     assert.equal(safety.hasEscapedImgText, true, 'hostile img/onerror is literal escaped text');
     assert.equal(safety.hasEscapedButtonText, true, 'hostile approval button is literal escaped text');
-    assert.equal(safety.nonControlButtons, 0, 'only renderer view/copy/expand buttons exist');
+    assert.equal(safety.nonControlButtons, 0, 'only renderer view/copy/expand buttons plus host help ? triggers exist');
+    assert.ok(safety.helpTriggerButtons > 0, 'host `?` help triggers sit beside the renderer controls');
     assert.equal(safety.nonButtonType, 0, 'all buttons are type=button');
     assert.equal(safety.approvalButtonLabels, 0, 'no approval/confirm/execute button label');
     assert.equal(safety.pwned, false, 'hostile handlers never executed');
@@ -1204,7 +1210,19 @@ test('SW-594 live Chromium: independent /v3 validation of rich responses live wi
       range.setStart(textNode, 0);
       range.setEnd(textNode, Math.min(10, textNode.textContent.length));
       const s = getSelection(); s.removeAllRanges(); s.addRange(range);
-      window.__v594StreamHtmlBefore = out.innerHTML;
+      // SW-596: the host help layer now injects sibling `?` triggers and
+      // data-help-id/data-help-hooked attributes into the rich output. Compare
+      // the renderer DOM only, ignoring those host-owned hooks, so this still
+      // proves the deferred snapshot did not rewrite the stream output.
+      window.__v594HelpNormalized = (node) => {
+        const clone = node.cloneNode(true);
+        clone.querySelectorAll('[data-help-trigger]').forEach((el) => el.remove());
+        clone.querySelectorAll('[data-help-id],[data-help-hooked]').forEach((el) => {
+          el.removeAttribute('data-help-id'); el.removeAttribute('data-help-hooked');
+        });
+        return clone.innerHTML;
+      };
+      window.__v594StreamHtmlBefore = window.__v594HelpNormalized(out);
       return s.toString();
     }, streamOutSel);
     assert.ok(selStreamBefore.length > 0);
@@ -1215,7 +1233,7 @@ test('SW-594 live Chromium: independent /v3 validation of rich responses live wi
       return {
         selected: getSelection()?.toString() || '',
         hasNewText: out.textContent.includes('Scrolled-up reader must stay put'),
-        htmlSame: out.innerHTML === window.__v594StreamHtmlBefore,
+        htmlSame: window.__v594HelpNormalized(out) === window.__v594StreamHtmlBefore,
       };
     }, streamOutSel);
     assert.equal(stillDeferred.selected, selStreamBefore, 'selection inside the streaming output is preserved');

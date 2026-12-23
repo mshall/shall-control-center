@@ -3548,6 +3548,29 @@ function renderMessage(m, outputOverride) {
       <div class="message-meta">${badge}<span>${esc(time)}</span>${m.mode ? `<span class="muted">${esc(m.mode)}</span>` : ''}${m.model ? `<span class="muted">${esc(m.model)}</span>` : ''}${title}${atts}${goalChips}</div>
       ${output}${controls}</div></div>`;
 }
+// SW-596 (W594-F2): `.view { scroll-behavior: smooth }` turns a plain
+// scrollTop assignment into an animated scroll. A streaming poll (every 1.6 s)
+// could interrupt that animation and leave a scrolled-up reader a few pixels
+// off (observed: 4px). `behavior: 'instant'` is the CSSOM bypass of the
+// stylesheet, so the restored position is exact; the fallback temporarily
+// switches the element to `auto` for the restore.
+function setTranscriptScroll(el, top) {
+  if (!el) return;
+  const y = Number.isFinite(Number(top)) ? Math.max(0, Number(top)) : 0;
+  try {
+    if (typeof el.scrollTo === 'function') { el.scrollTo({ top: y, behavior: 'instant' }); return; }
+  } catch { /* engines without ScrollBehavior 'instant' fall through */ }
+  try {
+    if (el.style) {
+      const prev = el.style.scrollBehavior || '';
+      el.style.scrollBehavior = 'auto';
+      el.scrollTop = y;
+      el.style.scrollBehavior = prev;
+      return;
+    }
+    el.scrollTop = y;
+  } catch { /* best effort */ }
+}
 function renderChat({ forceBottom = false } = {}) {
   if (!authContentAllowed()) return;
   const el = $('#v3-view'); el.className = 'view chat-view';
@@ -3571,7 +3594,7 @@ function renderChat({ forceBottom = false } = {}) {
       // scroll survive); only changed messages / output snapshots are patched.
       if (richPatchChat(liveShell)) {
         if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;
-        else el.scrollTop = scrollBefore;
+        else setTranscriptScroll(el, scrollBefore);
         return;
       }
     }
@@ -3580,6 +3603,7 @@ function renderChat({ forceBottom = false } = {}) {
   el.innerHTML = `<div class="chat-shell" data-rich-chat="${richResponsesAvailable() ? '1' : '0'}" data-chat-key="${esc(chatKey)}">${conversationGoalHeaderHtml()}${body}</div>`;
   if (richResponsesAvailable()) { richRememberChatShell(el, chatKey); richBindChatOutputs(el); }
   if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;
+  else setTranscriptScroll(el, scrollBefore);
 }
 async function loadChat({ silent = false } = {}) {
   clearTimeout(state.chatTimer);
@@ -30625,6 +30649,20 @@ const HELP_EXTRA_ENTRIES = {
   "ui.v7.contextQuality.refresh": {"slug":"context-quality","anchor":"read","tier":"routine","en":{"title":"Check or refresh Context Quality","answer":"Sends exactly one bare GET /api/v1/v7/context/quality for the owner on demand, with no query, body or input. It reads persisted ContextManager state only; the previous report is cleared before each read. Suggestions and correction route hints are text only — never link, button, form, fetch or auto-apply."},"ar":{"title":"فحص أو تحديث Context Quality","answer":"يرسل طلباً واحداً بالظبط GET /api/v1/v7/context/quality للمالك عند الطلب، بلا query أو body أو input. يقرأ حالة ContextManager المحفوظة فقط، ويُمسح التقرير السابق قبل كل قراءة. الاقتراحات وإشارات المسارات نص فقط — لا لينك ولا زرار ولا form ولا fetch ولا تطبيق تلقائي."}},
   "ui.v7.projectHealth.refresh": {"slug":"project-health","anchor":"read","tier":"routine","en":{"title":"Check or refresh Project Health","answer":"Sends exactly one bare GET /api/v1/v7/projects/…/health for the one listed project currently selected. Read-only: it never repairs, approves, schedules or executes anything, and next actions are descriptors only. A dimension the server did not observe stays Unknown — Unknown is not healthy."},"ar":{"title":"فحص أو تحديث Project Health","answer":"يرسل طلباً واحداً بالظبط GET /api/v1/v7/projects/…/health للمشروع الواحد المختار من القائمة. للقراءة فقط: لا يصلّح ولا يوافق ولا يجدول ولا ينفّذ شيئاً، والإجراءات الجاية وصف فقط. أي بُعد السيرفر ما شافوش يبقى Unknown — و Unknown مش healthy."}},
   "ui.v7.projectHealth.project": {"slug":"project-health","anchor":"read","tier":"routine","en":{"title":"Project Health project picker","answer":"Choose a project from the owner project list already loaded on the page; there is no free-text project-id field. The current project is preselected when listed. Choosing does not send a request; changing the picker clears the previous report, and an id not in the loaded list never reaches the network."},"ar":{"title":"اختيار مشروع Project Health","answer":"اختر مشروعاً من قائمة مشاريع المالك المحمّلة في الصفحة؛ لا توجد خانة كتابة project-id. المشروع الحالي بيتحدد لوحده لو موجود في القائمة. الاختيار لا يرسل طلباً؛ تغيير المختار يمسح التقرير السابق، وأي id مش في القائمة المحمّلة عمره ما يوصل الشبكة."}},
+  // SW-596: contextual answers for the new v1.4.2 workspace-tree, rich-response and shipped Steer controls.
+  // Generated verbatim from the pure contextual-help registry (en+ar title+plainAnswer).
+  "workspace.tree": {"slug":"workspace-tree","anchor":"what","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.smart-views": {"slug":"workspace-tree","anchor":"smart-views","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.archive": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.restore": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "workspace.tree.move": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
+  "rich.response": {"slug":"rich-responses","anchor":"what","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
+  "rich.response.tables": {"slug":"rich-responses","anchor":"views","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
+  "rich.response.copy": {"slug":"rich-responses","anchor":"copy-export","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
+  "rich.response.columns": {"slug":"rich-responses","anchor":"columns","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
+  "rich.response.bidi": {"slug":"rich-responses","anchor":"bidi-accessibility","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
+  "chat.steer": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer a queued or waiting prompt","answer":"Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn."},"ar":{"title":"توجيه طلب في الطابور أو في الانتظار","answer":"Steer إجراء متشحن للمالك فقط على طلب queued أو waiting. بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول ليه؛ والطلب اللي شغّال مينفعش يتوجّه وسط الدور."}},
+  "chat.steer.disabled": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer is unavailable for this prompt","answer":"Steer is shipped, but only a queued or waiting prompt can be steered. Steer is disabled for this prompt right now because it is running or claimed, already finished, flagged for cancellation or deleted, or its row is stale. Stop or cancel a running prompt and submit a new prompt instead."},"ar":{"title":"Steer مش متاح للطلب ده","answer":"Steer متشحن، لكن الطلب اللي queued أو waiting بس هو اللي ممكن يتوجّه. Steer معطّل للطلب ده دلوقتي لأنه running أو claimed، أو خلص، أو معلم للإلغاء أو محذوف، أو الصف بتاعه قديم. اعمل Stop أو cancel للطلب الشغّال وابعت طلب جديد بدلاً منه."}},
 };
 
 
@@ -31842,6 +31880,61 @@ const HELP_HOOK_SPECS_EXPANDED = [
   { selector: '[data-v7stop-dialog-kind="cancel"] ~ .form-actions #v7stop-dialog-confirm', helpId: 'ui.stopControl.dialog.cancel.confirm', trigger: true },
   { selector: '[data-v7stop-dialog-kind="emergency"] ~ .form-actions #v7stop-dialog-confirm', helpId: 'ui.stopControl.dialog.emergency.confirm', trigger: true },
   { selector: '[data-v7stop-dialog="resume"] #v7stop-dialog-confirm', helpId: 'ui.stopControl.dialog.resume.confirm', trigger: true },
+
+  // --- SW-596 / H04 / H08 — v1.4.2 helpIds: unified Workspace tree ----------
+  // Per-control: the pane itself is NOT marked as one container. Narrow section
+  // labels/targets get data-only; real buttons/selects get a sibling `?`.
+  // Editable fields and label-wrapped checkboxes stay data-only, so a trigger
+  // is never injected inside an input, textarea or <label>.
+  { selector: '.wt-pane-title', helpId: 'workspace.tree' },
+  { selector: '[data-tree-destination]', helpId: 'workspace.tree' },
+  { selector: '[data-tree-refresh]', helpId: 'workspace.tree', trigger: true },
+  { selector: '[data-tree-scope]', helpId: 'workspace.tree', trigger: true },
+  { selector: '[data-tree-mode]', helpId: 'workspace.tree' },
+  { selector: '[data-tree-view]', helpId: 'workspace.tree.smart-views', trigger: true },
+  { selector: '[data-tree-open]', helpId: 'workspace.tree' },
+  { selector: '[data-tree-toggle]', helpId: 'workspace.tree' },
+  { selector: '[data-tree-more]', helpId: 'workspace.tree', trigger: true },
+  { selector: '[data-tree-action="archive"]', helpId: 'workspace.tree.archive', trigger: true },
+  { selector: '[data-tree-action="restore"]', helpId: 'workspace.tree.restore', trigger: true },
+  { selector: '[data-tree-action="move"]', helpId: 'workspace.tree.move', trigger: true },
+  { selector: '[data-tree-action]:not([data-tree-action="archive"]):not([data-tree-action="restore"]):not([data-tree-action="move"])', helpId: 'workspace.tree' },
+  { selector: '[data-tree-undo]', helpId: 'workspace.tree.restore', trigger: true },
+  { selector: '[data-tree-move-target]', helpId: 'workspace.tree.move' },
+  { selector: '#wt-move-confirm', helpId: 'workspace.tree.move', trigger: true },
+  { selector: '[data-tree-impact-dialog][data-tree-impact-action="archive"] #wt-impact-confirm', helpId: 'workspace.tree.archive', trigger: true },
+  { selector: '[data-tree-impact-dialog][data-tree-impact-action="trash"] #wt-impact-confirm', helpId: 'workspace.tree', trigger: true },
+  { selector: '[data-tree-impact-dialog][data-tree-impact-action="move"] #wt-impact-confirm', helpId: 'workspace.tree.move', trigger: true },
+  { selector: '[data-tree-impact-dialog][data-tree-impact-action="archive"] [data-tree-keep]', helpId: 'workspace.tree.archive' },
+  { selector: '[data-tree-impact-dialog][data-tree-impact-action="trash"] [data-tree-keep]', helpId: 'workspace.tree' },
+  { selector: '[data-tree-impact-dialog][data-tree-impact-action="move"] [data-tree-keep]', helpId: 'workspace.tree.move' },
+  { selector: '.wt-dialog #wt-dialog-cancel', helpId: 'workspace.tree' },
+  { selector: '.wt-dialog #wt-dialog-confirm', helpId: 'workspace.tree', trigger: true },
+  { selector: '#wt-dialog-name', helpId: 'workspace.tree' },
+  { selector: '#wt-appearance-icon, #wt-appearance-accent, #wt-appearance-accent-custom', helpId: 'workspace.tree' },
+
+  // --- SW-596 — v1.4.2 helpIds: rich responses (markup from shall-render) ---
+  { selector: '.rich-response[data-rich-output]', helpId: 'rich.response' },
+  { selector: '[data-rich-view-button="table"], [data-rich-view-button="original"]', helpId: 'rich.response.tables', trigger: true },
+  { selector: '[data-rich-action="expand"]', helpId: 'rich.response.tables', trigger: true },
+  { selector: '[data-rich-action="copy-table"]', helpId: 'rich.response.copy', trigger: true },
+  { selector: '[data-rich-action="copy-cell"]', helpId: 'rich.response.copy' },
+  { selector: '[data-copy-markdown], [data-export-markdown]', helpId: 'rich.response.copy', trigger: true },
+  { selector: '[data-rich-table] thead th', helpId: 'rich.response.columns' },
+  { selector: '[data-block="list"][dir="rtl"], [data-block="list"][dir="ltr"]', helpId: 'rich.response.bidi' },
+  { selector: '[data-block="list"] [dir], [data-rich-table] [dir]', helpId: 'rich.response.bidi' },
+
+  // --- SW-596 — shipped Steer controls (helpIds rewritten in v1.4.2) --------
+  { selector: '[data-queue-steer]', helpId: 'chat.steer', trigger: true },
+  { selector: '#queue-steer-guidance', helpId: 'chat.steer' },
+  { selector: '#queue-steer-confirm', helpId: 'chat.steer', trigger: true },
+  { selector: '#queue-steer-cancel, #queue-steer-reload', helpId: 'chat.steer' },
+
+  // --- SW-596 — isolated restore (existing backup.restore metadata) ---------
+  { selector: '[data-v7data-field^="restore."]', helpId: 'backup.restore' },
+  { selector: '#v3-v7restore-passphrase, #v3-v7restore-confirm', helpId: 'backup.restore' },
+  { selector: '[data-v7restore-readiness]', helpId: 'backup.restore', trigger: true },
+  { selector: '[data-v7restore-preview], [data-v7restore-apply]', helpId: 'backup.restore', trigger: true },
 ];
 
 function helpTriggerLabel(helpId) {
