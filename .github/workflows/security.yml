@@ -1,24 +1,30 @@
 name: security
 
+# Mandatory PR/main secret scanning lives in ci.yml (job: secret-scan) so it
+# runs exactly once per relevant ref. This workflow is the low-frequency
+# scheduled/manual independent check and never duplicates PR/main runs.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: security-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: security-scheduled
+  cancel-in-progress: false
 
 jobs:
   secret-scan:
+    name: secret-scan
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -8,21 +8,38 @@ on:
 permissions:
   contents: read
 
+# Release runs are never cancelled by concurrency. They are outside the ci PR/
+# main cancellation group and this group itself never cancels in progress.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
+    name: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           submodules: true
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Secret scan
+        timeout-minutes: 5
         run: node scripts/secret-scan.mjs
-      - name: Full test suite
-        run: node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js
+      - name: Full test suite within wall-clock budget
+        timeout-minutes: 20
+        env:
+          CI_TEST_BUDGET_SECONDS: 900
+        run: node scripts/ci/run-budgeted-tests.mjs -- node --test --test-concurrency=2 --test-timeout=120000 apps/local-runtime/test/*.test.js packages/*/test/*.test.js
       - name: Build source archive (tracked files only)
         run: git archive --format=tar.gz --prefix=shall-control-center/ -o shall-control-center-source.tar.gz HEAD
       - uses: actions/upload-artifact@v4
