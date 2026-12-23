@@ -410,18 +410,18 @@
   "inputs": [
     {
       "path": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
-      "bytes": 148987,
-      "sha256": "bab0c79638100dcddebabf4b6cbf8ced5ab11fce92bf3cdab7e68846e285624e"
+      "bytes": 180860,
+      "sha256": "6848678b6892f920f9e169f5b418f7546d82bd9e21a551f2265006985785e80e"
     },
     {
       "path": "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json",
-      "bytes": 183180,
-      "sha256": "e25b895f656006efa530a642ebe586e02851670fbf3582ca827f5a5e2f843f92"
+      "bytes": 202084,
+      "sha256": "298f342c3db596d52ee02bcbe03ecb8792374296301a499003d3a862af204ba7"
     },
     {
       "path": "apps/local-runtime/test/v10-high-findings-ledger.test.js",
-      "bytes": 42026,
-      "sha256": "9ca8ac8e1779810f49061a7ffd3e9d73b7d2e8134c68c85ce526bf1b68cd10ea"
+      "bytes": 45201,
+      "sha256": "0b2aaae7d8956d8b44d73c75227784e2ea4dfb0f7d2a7062bc7b9b497ef480e6"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
@@ -465,12 +465,13 @@
     }
   ],
   "newFilesSha256": {
-    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "e43cebec03f684fac9bbb0a0f15f4457f1f74bef24444d573f7ac8a678735e5e",
-    "docs/implementation/workstreams/v7-high-findings-ledger-accuracy-audit.md": "4d088982012bd60ac9dbd9f46d2bd2771df8125289c88daf0934f92f0414cc5e",
+    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "e1473e075f4b303df4624ddb551f3c22a79cd148dfd48542a0fe1df7e6d13f70",
+    "docs/implementation/workstreams/v7-high-findings-ledger-accuracy-audit.md": "c5f642d4e32730abe34974ed6d212f16949cec21b5696706d26594b8cf45c431",
     "docs/implementation/workstreams/v7-ledger-validation-pins-last.md": "45e23cb49058b1c96b5b85428febaf6115f8732cdbfacb097a1650033dd3ab52",
     "docs/implementation/workstreams/v7-ledger-validation-input-pins-final.md": "c2ab38fd904fd65ca64f279d3ce0a1e1ee052b27ac4e816c6bedb2bc74957247",
     "docs/implementation/workstreams/v7-ledger-validation-input-pins-after-w533.md": "28cf0f8eb120e53106f5bc9c7b24ff9f353d92b7eef39b31f4cc52a54b3c6497",
-    "docs/implementation/workstreams/v7-ledger-validation-pins-after-w536.md": "252d8c579291af95b64b6233751b70167989adceaeaa260fd4b3de2525afc32c"
+    "docs/implementation/workstreams/v7-ledger-validation-pins-after-w536.md": "252d8c579291af95b64b6233751b70167989adceaeaa260fd4b3de2525afc32c",
+    "docs/implementation/workstreams/v7-ledger-validation-pins-after-w546.md": "336fd9a6a410803298703ee77d37f728adb921d85715268ccc93624ec11e4624"
   },
   "secretScan": {
     "command": "node scripts/secret-scan.mjs",
@@ -491,7 +492,8 @@
     "SW-511 input-pin refresh: the recorded `inputs` pins now describe the current files at main 52e37dae (ledger SW-510 at base 87cc1ced: 70 rows 53/12/5, High 16/8/1, no matrix flips, active lane w509); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings remain fixed by SW-492.",
     "SW-530 input-pin refresh: the recorded `inputs` pins now describe the current files at main 62ab8cdc after SW-520/SW-529 refreshed the R05 evidence (w417/w436/w480 JSONs: 3 changed, 8 unchanged; ledger unchanged at 87cc1ced: 70 rows 53/12/5, High 16/8/1, no matrix flips, active lane w509); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings remain fixed by SW-492. w434 remains un-pinned (refreshed through the w480 fingerprint chain).",
     "SW-535 input-pin refresh: the recorded `inputs` pins now describe the current files at main 1d33c7cd after SW-531/SW-533 refreshed app.js and the R05 evidence (w417/w436/w480 JSONs: 3 changed, 8 unchanged; ledger unchanged at 87cc1ced: 70 rows 53/12/5, High 16/8/1, no matrix flips, active lane w509); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings remain fixed by SW-492. w434 remains un-pinned (refreshed through the w480 fingerprint chain).",
-    "SW-537 input-pin refresh: the recorded `inputs` pins now describe the current files at main 6175e59c (ledger SW-536 at base 9bc5ccd1: 70 rows 56 FIXED_VERIFIED / 11 PARTIAL / 3 OPEN, High 16/8/1, Medium 38/3/2, Low 2/0/0; three flips W374-F2, W374-O1, W378-G3 -> FIXED_VERIFIED; no active lane); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings remain fixed by SW-492."
+    "SW-537 input-pin refresh: the recorded `inputs` pins now describe the current files at main 6175e59c (ledger SW-536 at base 9bc5ccd1: 70 rows 56 FIXED_VERIFIED / 11 PARTIAL / 3 OPEN, High 16/8/1, Medium 38/3/2, Low 2/0/0; three flips W374-F2, W374-O1, W378-G3 -> FIXED_VERIFIED; no active lane); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings remain fixed by SW-492.",
+    "SW-547 input-pin refresh: the recorded `inputs` pins now describe the current files at main 39f1034b (ledger SW-546 at base 56d2a476: 70 rows 56 FIXED_VERIFIED / 12 PARTIAL / 2 OPEN, High 16/8/1, Medium 38/4/1, Low 2/0/0; one flip W378-G4 OPEN -> PARTIAL; no active lane); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings remain fixed by SW-492."
   ],
   "inputPinRefreshW498": {
     "task": "SW-498/P0-12/R05",
@@ -1375,6 +1377,170 @@
       "w434 has no ledger-audit input pin (refreshed through the w480 fingerprint chain); the validation test cross-checks the w434 and w480 fingerprints for the refreshed w417 JSON against the audit pins.",
       "R05 remains BLOCKED (w417 fail 1/9, 8/31, 23 missing, 46 blockers; w436 fail 3/9, 11/31, 20 missing, 40 blockers); R02 blocked; Help RED; no GO, no R05 pass, no qualification.",
       "The R01 real-source-manifest evidence was not regenerated (out of scope). Its test has a main-branch guard (fails on a topic branch by design); the manifest source hashes for the edited validation test, audit doc and new handoff doc will need the lead checkpoint refresh."
+    ]
+  },
+  "inputPinRefreshW547": {
+    "task": "SW-547/P0-12/R05",
+    "worker": "w547-ledger-pins",
+    "branch": "swarm/v7-ledger-validation-pins-after-w546",
+    "worktree": ".worktrees/worker-547-ledger-pins",
+    "baseCommit": "39f1034b5427a5c0dd5af84faaa74309170cd12e",
+    "refreshedAt": "2026-12-23T10:20:00Z",
+    "cause": "SW-546 (487cf5ca, merged 39f1034b) refreshed the ledger MD/JSON and the ledger consistency test from base 9bc5ccd1 to 56d2a476: 70 rows, 56 FIXED_VERIFIED / 12 PARTIAL / 2 OPEN (High 16/8/1, Medium 38/4/1, Low 2/0/0); one matrix flip W378-G4 OPEN->PARTIAL (w539 beta channel + independent w544; runtime build/commit/channel/artifact observation absent); low-only SW-525-F1 FIXED_VERIFIED (w538 + w545), W519-F1/F2/F3 independently confirmed by w540, W524-O1/O2 independently confirmed by w541 with new Low W541-O1 OPEN, W544-F1 Low OPEN; helper wired-route audits w542/w543 PASS; Help v1.4.1; gates unchanged; no active lane at assignment. Three of the eleven inputs (ledger MD, ledger JSON, ledger consistency test) changed bytes/SHA-256; eight are unchanged.",
+    "method": "Re-pin the 11 `inputs` byte/SHA-256 values to the current files at base 39f1034b; refresh newFilesSha256 for the edited validation test and audit doc and add the new handoff doc; assert the 56d2a476 ledger snapshot and the one-flip delta read from git, plus the historical 9bc5ccd1 three-flip delta, the 87cc1ced no-flip delta and the 88631d50 three flips, the no-active-lane state, cited commits, paths, artifact contract and gate facts. Historical SW-490 snapshot fields and the inputPinRefreshW498/W505/W511/W530/W535/W537 blocks are preserved.",
+    "changedInputs": [
+      {
+        "path": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
+        "before": {
+          "bytes": 148987,
+          "sha256": "bab0c79638100dcddebabf4b6cbf8ced5ab11fce92bf3cdab7e68846e285624e"
+        },
+        "after": {
+          "bytes": 180860,
+          "sha256": "6848678b6892f920f9e169f5b418f7546d82bd9e21a551f2265006985785e80e"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json",
+        "before": {
+          "bytes": 183180,
+          "sha256": "e25b895f656006efa530a642ebe586e02851670fbf3582ca827f5a5e2f843f92"
+        },
+        "after": {
+          "bytes": 202084,
+          "sha256": "298f342c3db596d52ee02bcbe03ecb8792374296301a499003d3a862af204ba7"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-high-findings-ledger.test.js",
+        "before": {
+          "bytes": 42026,
+          "sha256": "9ca8ac8e1779810f49061a7ffd3e9d73b7d2e8134c68c85ce526bf1b68cd10ea"
+        },
+        "after": {
+          "bytes": 45201,
+          "sha256": "0b2aaae7d8956d8b44d73c75227784e2ea4dfb0f7d2a7062bc7b9b497ef480e6"
+        }
+      }
+    ],
+    "unchangedInputCount": 8,
+    "ledgerRefresh": {
+      "task": "SW-546 / P0-12",
+      "fixCommit": "487cf5ca9f5ccefa60df35e0cf6ff59c0d290220",
+      "mergeCommit": "39f1034b5427a5c0dd5af84faaa74309170cd12e",
+      "baseCommit": "56d2a476eab514cb857f07230353d52e61617782",
+      "previousBaseCommit": "9bc5ccd15f08bf4914b02f66f7f16538d70e4322",
+      "rows": 70,
+      "byStatus": {
+        "FIXED_VERIFIED": 56,
+        "PARTIAL": 12,
+        "OPEN": 2,
+        "STALE_EVIDENCE": 0,
+        "UNQUALIFIED": 0
+      },
+      "bySeverity": {
+        "high": 25,
+        "medium": 43,
+        "low": 2
+      },
+      "matrix": {
+        "high": {
+          "FIXED_VERIFIED": 16,
+          "PARTIAL": 8,
+          "OPEN": 1,
+          "STALE_EVIDENCE": 0,
+          "UNQUALIFIED": 0
+        },
+        "medium": {
+          "FIXED_VERIFIED": 38,
+          "PARTIAL": 4,
+          "OPEN": 1,
+          "STALE_EVIDENCE": 0,
+          "UNQUALIFIED": 0
+        },
+        "low": {
+          "FIXED_VERIFIED": 2,
+          "PARTIAL": 0,
+          "OPEN": 0,
+          "STALE_EVIDENCE": 0,
+          "UNQUALIFIED": 0
+        }
+      },
+      "flips": [
+        "W378-G4:OPEN->PARTIAL"
+      ],
+      "activeLanes": [],
+      "lowOnlyChanges": [
+        "SW-525-F1 FIXED_VERIFIED (w538 Help v1.4.1 + independent w545 PASS 9 tests)",
+        "W519-F1/F2/F3 fixed by w526 and independently confirmed by w540 (8 tests PASS)",
+        "W524-O1/O2 fixed by w532 and independently confirmed by w541 (15 tests PASS; 43/43 pre-fix forgeries -> 0)",
+        "new Low W541-O1 OPEN (CI current strict boolean not tied to latest-per-workflow; defense-in-depth)",
+        "pre-existing delivery-category undated/future tally residual OPEN",
+        "W544-F1 Low OPEN (older docs/dated evidence snapshots stale); W544-O1 Info (key order)",
+        "helper wired-route audits w542 plugin-health (13 tests PASS, 2 Info) and w543 project-graph (16 tests / 64 evaluations PASS, 2 documented limits)",
+        "W487-F1 content FIXED_VERIFIED but Help gate RED; SW-487-F2 fixed by w527",
+        "W374-O3 FIXED_VERIFIED (w513 + w523); W374-O2 documented OPEN limit; W491-O2 / W469-O2 Info open"
+      ],
+      "findingsFixed": [
+        "W490-F1",
+        "W490-F2",
+        "W490-F3",
+        "W490-F4"
+      ]
+    },
+    "snapshotAudit": {
+      "jsonDistinct40HexTokens": 142,
+      "markdownDistinctCommitTokens": 236,
+      "distinctCitedCommits": 231,
+      "digestPrefixes": [
+        "4c07f7c6",
+        "4c8b64e0",
+        "607cd49e",
+        "6430b63c",
+        "6ca115a9",
+        "e3c25ebe",
+        "fbe11368",
+        "fd841b17",
+        "fe9ccad8"
+      ],
+      "allCitedCommitsAncestorOfBase": true,
+      "allCitedCommitsAncestorOfHead": true,
+      "pathReferences": 901,
+      "distinctPaths": 246,
+      "distinctVerificationTestFiles": 85,
+      "caveatedRows": 9
+    },
+    "verification": {
+      "ledgerValidation": {
+        "command": "node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js",
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0
+      },
+      "ledgerConsistency": {
+        "command": "node --test apps/local-runtime/test/v10-high-findings-ledger.test.js",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0
+      },
+      "secretScan": {
+        "command": "node scripts/secret-scan.mjs",
+        "status": "passed",
+        "findings": 0,
+        "scannedTextFiles": 2073
+      }
+    },
+    "doc": "docs/implementation/workstreams/v7-ledger-validation-pins-after-w546.md",
+    "limits": [
+      "Validation-only snapshot/pin refresh: no ledger MD/JSON, ledger consistency test or product-source edit by SW-547; SW-546 authored the 56d2a476 ledger refresh. Counts, cited commits, paths and gate facts are re-derived at base 56d2a476.",
+      "Pins are exact only for main 39f1034b plus this validation-only commit; any later ledger or evidence edit needs another re-pin.",
+      "Caveated-row count 9 is the unchanged broad CAVEAT predicate over verificationNote+remainingLimitation; SW-382-F1 joins with its own OAuth-callback caveat; SW-440-F1..F4 and SW-447-F1/F2/F4 no longer match after their refreshed limitations cite independent post-wiring validation (w543/w541); W378-G3 still carries the pre-w540 verificationNote caveat alongside w540 confirmation.",
+      "w434 has no ledger-audit input pin (refreshed through the w480 fingerprint chain); the validation test cross-checks the w434 and w480 fingerprints for the refreshed w417 JSON against the audit pins.",
+      "R05 remains BLOCKED (w417 fail 1/9, 8/31, 23 missing, 46 blockers; w436 fail 3/9, 11/31, 20 missing, 40 blockers); R02 blocked; Help RED; no GO, no R05 pass, no qualification.",
+      "Residual stale-later ledger text: V10-R02-F01 Markdown and JSON still say At 9bc5ccd1 restoreDrill reports blocked in the 56d2a476 ledger; no count/status/path/gate effect, left unchanged (validation-only scope).",
+      "The R01 real-source-manifest evidence was not regenerated (out of scope). Its manifest source hashes for the edited validation test, audit doc and new handoff doc will need the lead checkpoint refresh."
     ]
   }
 }
