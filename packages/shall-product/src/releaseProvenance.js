@@ -86,6 +86,8 @@ export const RELEASE_PROVENANCE_POLICY_DEFAULTS = Object.freeze({
   futureSkewMs: 60_000,
   requiredFlags: Object.freeze([]),
   channelPlan: null,
+  trustedTeamIdentifiers: null,
+  trustedSignerIds: null,
 });
 
 export const RELEASE_PROVENANCE_LIMITS = Object.freeze([
@@ -93,7 +95,8 @@ export const RELEASE_PROVENANCE_LIMITS = Object.freeze([
   'Hashes, commits, manifests, flags, migration versions, signing and Dock-pin facts are trusted as supplied; contradictions are detected only when two supplied records disagree.',
   'Verified is provenance for these attestations, not a live packaged UI smoke, not independent review and not a release GO (R01/R07).',
   'An available upgrade is not the installed candidate: it is reported Limited/Blocked/Unknown until an exact-candidate packaged smoke and explicit update path succeed.',
-  'Signing models macOS Developer ID / ad-hoc / notarization; Windows Authenticode and Windows-host execution are not evaluated.',
+  'Signing models macOS Developer ID / ad-hoc / notarization plus caller-attested teamIdentifier/signerId identity; no certificate chain, revocation, timestamp, codesign, notarytool or Gatekeeper verification is performed and Windows Authenticode is not evaluated.',
+  'Signer team/signer identifiers are caller-attested strings; policy.trustedTeamIdentifiers/trustedSignerIds is an optional caller-injected allowlist (not a certificate authority). A matching identifier proves only that the attestation matches that allowlist.',
   'The Dock recommendation is the exact installed executable path. Symlink targets and actual Dock contents are not observed; an optional dockPin attestation is compared verbatim.',
 ]);
 
@@ -219,6 +222,23 @@ function normalizeMigration(value) {
   return { value: raw, ordinal: match ? Number(match[1]) : null };
 }
 
+// A signer identity is caller-attested text. It is not a certificate chain;
+// it is only useful for consistency comparison and an optional trusted-set
+// allowlist. Missing values stay null (unknown, never invented); malformed or
+// conflicting aliases poison the signing claim instead of being guessed.
+function readSigningIdentity(...values) {
+  const seen = [];
+  for (const value of values) {
+    if (value === undefined || value === null) continue;
+    if (typeof value !== 'string') return { value: null, invalid: true };
+    const text = value.trim();
+    if (!text || text.length > 128) return { value: null, invalid: true };
+    if (!seen.includes(text)) seen.push(text);
+  }
+  if (seen.length > 1) return { value: null, invalid: true };
+  return { value: seen.length === 1 ? seen[0] : null, invalid: false };
+}
+
 function serializeFlags(flags) {
   const out = {};
   for (const key of Object.keys(flags).sort()) out[key] = flags[key];
@@ -246,6 +266,8 @@ function normalizeFlags(value) {
 function normalizeSigning(raw) {
   const source = raw && isRecord(raw.signing) ? raw.signing : null;
   const sourceText = raw && typeof raw.signing === 'string' ? raw.signing : null;
+  const sourceSigner = source && isRecord(source.signer) ? source.signer : null;
+  const rawSigner = raw && isRecord(raw.signer) ? raw.signer : null;
   let kindRaw = null;
   let developerIdRaw = null;
   let notarizedRaw = null;
@@ -262,6 +284,19 @@ function normalizeSigning(raw) {
     notarizedRaw = raw.notarized ?? null;
     verifiedRaw = raw.signatureVerified ?? raw.codesignVerified ?? raw.signingVerified ?? null;
   }
+
+  const teamIdentity = readSigningIdentity(
+    source?.teamIdentifier, source?.teamID, source?.teamId, source?.signingTeamIdentifier,
+    sourceSigner?.teamIdentifier, sourceSigner?.teamID, sourceSigner?.teamId,
+    raw?.teamIdentifier, raw?.teamID, raw?.teamId, raw?.signingTeamIdentifier,
+    rawSigner?.teamIdentifier, rawSigner?.teamID, rawSigner?.teamId,
+  );
+  const signerIdentity = readSigningIdentity(
+    source?.signerId, source?.signerID, source?.signerIdentifier,
+    sourceSigner?.id, sourceSigner?.signerId,
+    raw?.signerId, raw?.signerID, raw?.signerIdentifier,
+    rawSigner?.id, rawSigner?.signerId,
+  );
 
   let kind = null;
   if (typeof kindRaw === 'string') {
@@ -285,6 +320,8 @@ function normalizeSigning(raw) {
   if ((kind === 'ad-hoc' || kind === 'unsigned') && developerId === true) inconsistent = `${kind} signing with developerId:true`;
   if ((kind === 'ad-hoc' || kind === 'unsigned') && notarized === true) inconsistent = `${kind} signing cannot be notarized`;
   if (kind === 'unknown' && (developerId === true || notarized === true)) inconsistent = 'unknown signing state with Developer ID/notarization claims';
+  if (teamIdentity.invalid) inconsistent = inconsistent ?? 'teamIdentifier is empty, too long or conflicting';
+  if (signerIdentity.invalid) inconsistent = inconsistent ?? 'signerId is empty, too long or conflicting';
 
   const complete = Boolean(kind && kind !== 'unknown' && developerId !== null && notarized !== null && verified !== null && !inconsistent);
   return {
@@ -292,6 +329,8 @@ function normalizeSigning(raw) {
     developerId,
     notarized,
     verified,
+    teamIdentifier: teamIdentity.value,
+    signerId: signerIdentity.value,
     complete,
     inconsistent,
   };
@@ -304,7 +343,22 @@ function signingKey(signing) {
     developerId: signing.developerId,
     notarized: signing.notarized,
     verified: signing.verified,
+    teamIdentifier: signing.teamIdentifier,
+    signerId: signing.signerId,
   });
+}
+
+function signingSummary(signing) {
+  if (signing === null) return null;
+  const summary = {
+    kind: signing.kind,
+    developerId: signing.developerId,
+    notarized: signing.notarized,
+    verified: signing.verified,
+  };
+  if (signing.teamIdentifier !== null) summary.teamIdentifier = signing.teamIdentifier;
+  if (signing.signerId !== null) summary.signerId = signing.signerId;
+  return summary;
 }
 
 function makeIssue(code, status, message, remedy, extra = {}) {
@@ -441,7 +495,25 @@ function normalizePolicy(policy) {
   }
   out.requiredFlags = Object.freeze([...new Set(out.requiredFlags)].sort());
   out.channelPlan = buildChannelPlan(policy.channelPlan);
+  out.trustedTeamIdentifiers = normalizeTrustedIdentityList(
+    policy.trustedTeamIdentifiers, 'trustedTeamIdentifiers',
+  );
+  out.trustedSignerIds = normalizeTrustedIdentityList(
+    policy.trustedSignerIds, 'trustedSignerIds',
+  );
   return out;
+}
+
+function normalizeTrustedIdentityList(value, field) {
+  if (value === undefined || value === null) return null;
+  if (!Array.isArray(value)
+    || value.some((entry) => typeof entry !== 'string' || !entry.trim() || entry.trim().length > 128)) {
+    throw new ReleaseProvenanceError(
+      'release-provenance/invalid-policy',
+      `policy.${field} must be null or an array of non-empty strings (max 128 chars)`,
+    );
+  }
+  return Object.freeze([...new Set(value.map((entry) => entry.trim()))].sort());
 }
 
 // ---------------------------------------------------------------------------
@@ -728,12 +800,15 @@ function describeCandidate(raw, role, policy) {
       mismatch('manifest_source_conflict', 'source.trackedDirty', false, true);
     }
     if (isRecord(manifest.signing) || typeof manifest.signing === 'string') {
-      const manifestSigning = normalizeSigning({ signing: manifest.signing });
-      if (candidate.signing && candidate.signingComplete && manifestSigning.kind !== null) {
+      const manifestSigning = normalizeSigning(manifest);
+      if (candidate.signing && candidate.signingComplete
+        && (manifestSigning.kind !== null || manifestSigning.teamIdentifier !== null || manifestSigning.signerId !== null)) {
         const comparisons = [
           ['kind', candidate.signing.kind, manifestSigning.kind],
           ['developerId', candidate.signing.developerId, manifestSigning.developerId],
           ['notarized', candidate.signing.notarized, manifestSigning.notarized],
+          ['teamIdentifier', candidate.signing.teamIdentifier, manifestSigning.teamIdentifier],
+          ['signerId', candidate.signing.signerId, manifestSigning.signerId],
         ];
         for (const [field, expected, actual] of comparisons) {
           if (actual !== null && expected !== actual) {
@@ -796,12 +871,7 @@ function candidateSummary(candidate) {
     databaseMigrationOrdinal: candidate.databaseMigrationOrdinal,
     effectiveFlags: candidate.effectiveFlags === null ? null : { ...candidate.effectiveFlags },
     effectiveFlagUnknownKeys: [...candidate.effectiveFlagUnknownKeys],
-    signing: candidate.signing === null ? null : {
-      kind: candidate.signing.kind,
-      developerId: candidate.signing.developerId,
-      notarized: candidate.signing.notarized,
-      verified: candidate.signing.verified,
-    },
+    signing: signingSummary(candidate.signing),
     bundleId: candidate.bundleId,
     profileName: candidate.profileName,
     port: candidate.port,
@@ -855,7 +925,52 @@ function buildCheck(id, label, issues, evidence, passReason) {
 // Signing assessment (shared by installed signing check and available update)
 // ---------------------------------------------------------------------------
 
-function assessSigning(candidate, role, codePrefix = '') {
+function signingIdentityTrustIssues(signing, role, codePrefix, policy) {
+  const issues = [];
+  const trustedTeams = policy?.trustedTeamIdentifiers ?? null;
+  if (trustedTeams !== null) {
+    if (signing.teamIdentifier === null) {
+      issues.push(makeIssue(
+        `${codePrefix}signing_team_identity_unknown`,
+        'Unknown',
+        `${role} has no attested Developer ID teamIdentifier; policy.trustedTeamIdentifiers cannot be satisfied.`,
+        `Attest the ${role} Developer ID teamIdentifier from caller codesign evidence (this evaluator does not read a certificate chain) and re-evaluate.`,
+        { role, field: 'signing.teamIdentifier' },
+      ));
+    } else if (!trustedTeams.includes(signing.teamIdentifier)) {
+      issues.push(makeIssue(
+        `${codePrefix}signing_team_untrusted`,
+        'Mismatched',
+        `${role} Developer ID teamIdentifier ${JSON.stringify(signing.teamIdentifier)} is not in the caller-supplied trusted team set.`,
+        `Only ship ${role} builds signed by a trusted team (${trustedTeams.join(', ') || 'none configured'}); re-sign the exact artifact, verify it and re-run the receipt.`,
+        { role, field: 'signing.teamIdentifier', teamIdentifier: signing.teamIdentifier },
+      ));
+    }
+  }
+  const trustedSigners = policy?.trustedSignerIds ?? null;
+  if (trustedSigners !== null) {
+    if (signing.signerId === null) {
+      issues.push(makeIssue(
+        `${codePrefix}signing_signer_identity_unknown`,
+        'Unknown',
+        `${role} has no attested signerId; policy.trustedSignerIds cannot be satisfied.`,
+        `Attest the ${role} signerId from caller codesign evidence (this evaluator does not read a certificate chain) and re-evaluate.`,
+        { role, field: 'signing.signerId' },
+      ));
+    } else if (!trustedSigners.includes(signing.signerId)) {
+      issues.push(makeIssue(
+        `${codePrefix}signing_signer_untrusted`,
+        'Mismatched',
+        `${role} signerId ${JSON.stringify(signing.signerId)} is not in the caller-supplied trusted signer set.`,
+        `Only ship ${role} builds signed by a trusted signer (${trustedSigners.join(', ') || 'none configured'}); re-sign the exact artifact, verify it and re-run the receipt.`,
+        { role, field: 'signing.signerId', signerId: signing.signerId },
+      ));
+    }
+  }
+  return issues;
+}
+
+function assessSigning(candidate, role, codePrefix = '', policy = null) {
   const issues = [];
   if (!candidate || !candidate.present || !candidate.signing) {
     issues.push(makeIssue(
@@ -938,6 +1053,7 @@ function assessSigning(candidate, role, codePrefix = '') {
         { role },
       ));
     }
+    for (const issue of signingIdentityTrustIssues(signing, role, codePrefix, policy)) issues.push(issue);
     if (signing.notarized === null) {
       issues.push(makeIssue(
         `${codePrefix}signing_notarization_unknown`,
@@ -1403,17 +1519,12 @@ export function evaluateReleaseProvenance(input) {
   );
 
   // ---- signing (installed) ----------------------------------------------
-  const signingIssues = assessSigning(candidates.installed, 'installed');
+  const signingIssues = assessSigning(candidates.installed, 'installed', '', policy);
   const signingCheck = buildCheck(
     'signing',
     'Developer ID signature verified and notarized',
     signingIssues,
-    candidates.installed.signing ? {
-      kind: candidates.installed.signing.kind,
-      developerId: candidates.installed.signing.developerId,
-      notarized: candidates.installed.signing.notarized,
-      verified: candidates.installed.signing.verified,
-    } : null,
+    signingSummary(candidates.installed.signing),
     'Installed candidate is Developer ID signed, signature verified and notarized.',
   );
 
@@ -1426,12 +1537,7 @@ export function evaluateReleaseProvenance(input) {
     matchesInstalled: false,
     requiresForwardMigration: false,
     databaseCompatible: null,
-    availableSignature: candidates.available.signing ? {
-      kind: candidates.available.signing.kind,
-      developerId: candidates.available.signing.developerId,
-      notarized: candidates.available.signing.notarized,
-      verified: candidates.available.signing.verified,
-    } : null,
+    availableSignature: signingSummary(candidates.available.signing),
   };
   if (!candidates.available.present) {
     updateIssues.push(makeIssue(
@@ -1455,6 +1561,30 @@ export function evaluateReleaseProvenance(input) {
       updateEvidence.kind = 'channel_change';
     } else if (availableC.identityComplete && installedC.identityComplete) {
       const diff = identityDiff(installedC, availableC);
+      if (installedC.signing && availableC.signing
+        && installedC.signing.complete && availableC.signing.complete) {
+        for (const field of ['teamIdentifier', 'signerId']) {
+          const installedValue = installedC.signing[field];
+          const availableValue = availableC.signing[field];
+          if (installedValue !== null && availableValue !== null && installedValue !== availableValue) {
+            updateIssues.push(makeIssue(
+              'available_signing_identity_mismatch',
+              'Mismatched',
+              `available ${field} ${JSON.stringify(availableValue)} differs from installed ${field} ${JSON.stringify(installedValue)}.`,
+              `Do not install a build signed by a different ${field}; obtain a candidate signed by the same trusted identity as the installed app, then re-test it.`,
+              { role: 'available', fields: [`signing.${field}`], installed: installedValue, available: availableValue },
+            ));
+          } else if (installedValue !== null && availableValue === null) {
+            updateIssues.push(makeIssue(
+              'available_signing_identity_unknown',
+              'Unknown',
+              `available signing does not attest ${field}; it cannot be shown to match installed ${field} ${JSON.stringify(installedValue)}.`,
+              `Attest the available candidate's ${field} from caller codesign evidence and re-evaluate the upgrade.`,
+              { role: 'available', fields: [`signing.${field}`] },
+            ));
+          }
+        }
+      }
       if (diff.length === 0) {
         updateEvidence.kind = 'up_to_date';
         updateEvidence.matchesInstalled = true;
@@ -1487,7 +1617,7 @@ export function evaluateReleaseProvenance(input) {
               'Mismatched',
               `available ${availableC.version} has the same version as installed but a different candidate identity.`,
               'Do not replace an installed artifact with a same-version rebuild. Freeze one immutable candidate and bump version/build before publishing.',
-              { role: 'available' },
+              { role: 'available', fields: diff },
             ));
           } else {
             updateEvidence.kind = 'upgrade';
@@ -1518,7 +1648,7 @@ export function evaluateReleaseProvenance(input) {
               updateEvidence.databaseCompatible = true;
             }
             if (availableOrdinal !== null && availableOrdinal >= installedOrdinal) {
-              const availableSigningIssues = assessSigning(availableC, 'available', 'available_');
+              const availableSigningIssues = assessSigning(availableC, 'available', 'available_', policy);
               for (const issue of availableSigningIssues) updateIssues.push(issue);
               updateIssues.push(makeIssue(
                 'upgrade_requires_exact_candidate_test',
@@ -1711,6 +1841,8 @@ export function evaluateReleaseProvenance(input) {
       maxTestReceiptAgeMs: policy.maxTestReceiptAgeMs,
       futureSkewMs: policy.futureSkewMs,
       requiredFlags: [...policy.requiredFlags],
+      trustedTeamIdentifiers: policy.trustedTeamIdentifiers === null ? null : [...policy.trustedTeamIdentifiers],
+      trustedSignerIds: policy.trustedSignerIds === null ? null : [...policy.trustedSignerIds],
       channelPlan: {
         stable: { ...policy.channelPlan.stable },
         development: { ...policy.channelPlan.development },
