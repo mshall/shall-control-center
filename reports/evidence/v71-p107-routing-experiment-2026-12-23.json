@@ -1,0 +1,2362 @@
+{
+  "schema": "shall.v71.routingExperiment.evidence.v1",
+  "task": "SW-345/P1-07",
+  "title": "V7.1 P1-07 routing experiment — deterministic synthetic held-out observation-only evidence",
+  "kind": "independent_test_only_synthetic_experiment",
+  "date": "2026-12-23",
+  "timeZone": "Asia/Dubai",
+  "branch": "swarm/v71-p107-routing-experiment-evidence",
+  "worktree": ".worktrees/worker-345-routing-experiment",
+  "baseCommit": "f0bfb39b18d59f8f5be07b531202bec3b4e34aef",
+  "timelineTree": "tree-5b69afa374319480",
+  "labels": [
+    "FIXTURE_TESTED",
+    "SYNTHETIC_ONLY",
+    "METHODOLOGY_ONLY",
+    "INDEPENDENT_EVIDENCE",
+    "NOT_MERGED",
+    "NOT_E3_QUALIFICATION"
+  ],
+  "synthetic": true,
+  "realProviderPerformance": false,
+  "e3Qualification": false,
+  "methodologyOnly": true,
+  "notClaimed": [
+    "not real provider or model performance",
+    "not a production routing evaluation or causal claim",
+    "not E3 qualification evidence",
+    "not wired into runtime dispatch, scheduler, HTTP or UI",
+    "not merged, not independently reviewed outside this test evidence",
+    "not proof that a caller-supplied synthetic oracle was truly independent",
+    "not severity-weighted: the synthetic critical regression id is counted like any other regression"
+  ],
+  "source": {
+    "path": "packages/shall-product/src/adaptiveRoutingScorecards.js",
+    "bytes": 62832,
+    "sha256": "f5375c7050ee278d06516a5ef6d1925aeec9aff630c7f11363924ab987e49f40"
+  },
+  "workload": {
+    "description": "Deterministic synthetic workload sealed through createRoutingExperiment/splitSyntheticWorkload; no real task or provider call exists.",
+    "taskCount": 200,
+    "perStratum": {
+      "coding/easy": 100,
+      "coding/hard": 100
+    },
+    "sensitivity": "synthetic",
+    "taskIdPattern": "sw345:coding:<difficultyBucket>:NNN (NNN = 001..100)",
+    "holdoutFraction": 0.5,
+    "splitAlgorithm": "sha256-stratified-sort-v1",
+    "splitDigest": "2233b4ff7f5486479c4d05c463d2bd2b8c9bcb1c28bf41109ca3b3e47fd4b5c6",
+    "split": {
+      "taskCount": 200,
+      "trainCount": 100,
+      "holdoutCount": 100,
+      "strata": [
+        {
+          "taskType": "coding",
+          "difficultyBucket": "easy",
+          "taskCount": 100,
+          "trainCount": 50,
+          "holdoutCount": 50
+        },
+        {
+          "taskType": "coding",
+          "difficultyBucket": "hard",
+          "taskCount": 100,
+          "trainCount": 50,
+          "holdoutCount": 50
+        }
+      ],
+      "trainDigestCount": 100,
+      "holdoutDigestCount": 100
+    },
+    "rawHoldoutTaskIdsExposedBySplit": false,
+    "workloadSha256": "04496aedc182204543e18a84556c5127288cb778db1e73808f05399528dd536e"
+  },
+  "experiment": {
+    "experimentId": "exp:sw345:routing-experiment:v1",
+    "name": "SW-345 deterministic synthetic held-out routing experiment (observation only)",
+    "mode": "observation",
+    "createdAt": "2026-12-23T04:00:00.000Z",
+    "baseline": {
+      "arm": "baseline",
+      "label": "synthetic baseline policy"
+    },
+    "candidate": {
+      "arm": "candidate",
+      "label": "synthetic candidate policy"
+    },
+    "policy": {
+      "minSamples": 20,
+      "minHoldoutSamples": 20,
+      "confidenceLevel": 0.95,
+      "freshnessMs": 604800000,
+      "minQuality": 0.5,
+      "maxRegressions": 0,
+      "maxCostRatio": 1,
+      "requireCompleteOutcomes": true
+    },
+    "initialStatus": "observation",
+    "initialActiveArm": "baseline",
+    "initialOverride": null,
+    "initialHistory": [
+      {
+        "seq": 1,
+        "type": "created",
+        "at": "2026-12-23T04:00:00.000Z",
+        "explicit": false,
+        "actor": null,
+        "reason": null,
+        "detail": null
+      }
+    ],
+    "arms": {
+      "baseline": {
+        "policyArm": "baseline",
+        "modelVersion": "synthetic-baseline-model-v1",
+        "provider": "synthetic-provider-baseline"
+      },
+      "candidate": {
+        "policyArm": "candidate",
+        "modelVersion": "synthetic-candidate-model-v2",
+        "provider": "synthetic-provider-candidate"
+      },
+      "localUnpriced": {
+        "policyArm": "local_unpriced",
+        "modelVersion": "synthetic-local-model-v3",
+        "provider": "local-unpriced-fixture"
+      }
+    },
+    "syntheticOutcomePattern": {
+      "easy": {
+        "baselineAccepted": 35,
+        "candidateAcceptedInitially": 47,
+        "candidateRetryStart": 47,
+        "candidateRetries": 2,
+        "baselineCostMinor": 70,
+        "candidateCostMinor": 60,
+        "localCount": 20,
+        "localAccepted": 14
+      },
+      "hard": {
+        "baselineAccepted": 25,
+        "candidateAcceptedInitially": 40,
+        "candidateRetryStart": 40,
+        "candidateRetries": 4,
+        "baselineCostMinor": 90,
+        "candidateCostMinor": 70,
+        "localCount": 20,
+        "localAccepted": 10
+      }
+    }
+  },
+  "mainEvaluation": {
+    "schema": "shall.adaptiveRouting.experimentEvaluation.v1",
+    "version": 1,
+    "experimentId": "exp:sw345:routing-experiment:v1",
+    "evaluatedAt": "2026-12-23T10:00:00.000Z",
+    "mode": "observation",
+    "applied": false,
+    "autoSwitch": false,
+    "status": "observation",
+    "activeArm": "baseline",
+    "overrideActive": false,
+    "recommendation": "promote_candidate",
+    "recommendedArm": "candidate",
+    "recommendationReason": "All homogeneous strata show a confident, fresh, cost-acceptable improvement with sufficient samples.",
+    "regressionDetected": false,
+    "evidenceReadyForPromotion": true,
+    "blockers": [],
+    "coverage": {
+      "holdoutTasks": 100,
+      "holdoutAttempts": 246,
+      "baselineAttempts": 100,
+      "candidateAttempts": 106,
+      "otherArmAttempts": 40,
+      "ignoredTrainAttempts": 0,
+      "ignoredOtherAttempts": 0
+    },
+    "summary": {
+      "strata": 2,
+      "readyStrata": 2,
+      "insufficientStrata": 0,
+      "candidateWins": 2,
+      "baselineWins": 0,
+      "inconclusive": 0,
+      "candidateRegressions": 0,
+      "baselineRegressions": 0,
+      "regressionDetected": false
+    },
+    "explanation": "Experiment \"exp:sw345:routing-experiment:v1\" (observation) recommendation: promote_candidate. Active arm: baseline; recommended arm: candidate; applied: false; autoSwitch: false. 2 homogeneous holdout strata, 2 ready; candidate wins 2, baseline wins 0, inconclusive 0.",
+    "strata": [
+      {
+        "taskType": "coding",
+        "difficultyBucket": "easy",
+        "comparison": "candidate_confidently_better",
+        "regressionSignals": [],
+        "readyForPromotion": true,
+        "promotionBlockers": [],
+        "otherArms": 20,
+        "baseline": {
+          "attempts": 50,
+          "completedAttempts": 50,
+          "pendingAttempts": 0,
+          "verifiedOutcomes": 35,
+          "rejectedOutcomes": 15,
+          "acceptanceRate": 0.7,
+          "confidence": {
+            "level": 0.95,
+            "lower": 0.562496,
+            "upper": 0.808965
+          },
+          "retries": {
+            "total": 0,
+            "mean": 0
+          },
+          "regressions": {
+            "total": 0,
+            "ids": []
+          },
+          "cost": {
+            "basisCounts": {
+              "estimated": 0,
+              "included": 0,
+              "unpriced": 0,
+              "measured": 50
+            },
+            "totalCostMinor": 3500,
+            "costPerVerifiedOutcomeMinor": 100,
+            "failedAttemptCostMinor": 1050,
+            "unpricedAttempts": 0,
+            "unpricedFailedAttempts": 0,
+            "costComplete": true,
+            "costBasisStatus": "measured"
+          },
+          "flags": [],
+          "sampleSufficient": true,
+          "qualityMet": true,
+          "routingQualified": true
+        },
+        "candidate": {
+          "attempts": 52,
+          "completedAttempts": 52,
+          "pendingAttempts": 0,
+          "verifiedOutcomes": 49,
+          "rejectedOutcomes": 3,
+          "acceptanceRate": 0.942308,
+          "confidence": {
+            "level": 0.95,
+            "lower": 0.843574,
+            "upper": 0.980186
+          },
+          "retries": {
+            "total": 2,
+            "mean": 0.038462
+          },
+          "regressions": {
+            "total": 0,
+            "ids": []
+          },
+          "cost": {
+            "basisCounts": {
+              "estimated": 0,
+              "included": 0,
+              "unpriced": 0,
+              "measured": 52
+            },
+            "totalCostMinor": 3120,
+            "costPerVerifiedOutcomeMinor": 63.673469,
+            "failedAttemptCostMinor": 180,
+            "unpricedAttempts": 0,
+            "unpricedFailedAttempts": 0,
+            "costComplete": true,
+            "costBasisStatus": "measured"
+          },
+          "flags": [],
+          "sampleSufficient": true,
+          "qualityMet": true,
+          "routingQualified": true
+        }
+      },
+      {
+        "taskType": "coding",
+        "difficultyBucket": "hard",
+        "comparison": "candidate_confidently_better",
+        "regressionSignals": [],
+        "readyForPromotion": true,
+        "promotionBlockers": [],
+        "otherArms": 20,
+        "baseline": {
+          "attempts": 50,
+          "completedAttempts": 50,
+          "pendingAttempts": 0,
+          "verifiedOutcomes": 25,
+          "rejectedOutcomes": 25,
+          "acceptanceRate": 0.5,
+          "confidence": {
+            "level": 0.95,
+            "lower": 0.366445,
+            "upper": 0.633555
+          },
+          "retries": {
+            "total": 0,
+            "mean": 0
+          },
+          "regressions": {
+            "total": 0,
+            "ids": []
+          },
+          "cost": {
+            "basisCounts": {
+              "estimated": 0,
+              "included": 0,
+              "unpriced": 0,
+              "measured": 50
+            },
+            "totalCostMinor": 4500,
+            "costPerVerifiedOutcomeMinor": 180,
+            "failedAttemptCostMinor": 2250,
+            "unpricedAttempts": 0,
+            "unpricedFailedAttempts": 0,
+            "costComplete": true,
+            "costBasisStatus": "measured"
+          },
+          "flags": [
+            "below_min_quality"
+          ],
+          "sampleSufficient": true,
+          "qualityMet": false,
+          "routingQualified": false
+        },
+        "candidate": {
+          "attempts": 54,
+          "completedAttempts": 54,
+          "pendingAttempts": 0,
+          "verifiedOutcomes": 44,
+          "rejectedOutcomes": 10,
+          "acceptanceRate": 0.814815,
+          "confidence": {
+            "level": 0.95,
+            "lower": 0.69164,
+            "upper": 0.896174
+          },
+          "retries": {
+            "total": 4,
+            "mean": 0.074074
+          },
+          "regressions": {
+            "total": 0,
+            "ids": []
+          },
+          "cost": {
+            "basisCounts": {
+              "estimated": 0,
+              "included": 0,
+              "unpriced": 0,
+              "measured": 54
+            },
+            "totalCostMinor": 3780,
+            "costPerVerifiedOutcomeMinor": 85.909091,
+            "failedAttemptCostMinor": 700,
+            "unpricedAttempts": 0,
+            "unpricedFailedAttempts": 0,
+            "costComplete": true,
+            "costBasisStatus": "measured"
+          },
+          "flags": [],
+          "sampleSufficient": true,
+          "qualityMet": true,
+          "routingQualified": true
+        }
+      }
+    ]
+  },
+  "mainScorecard": {
+    "schema": "shall.adaptiveRouting.scorecardReport.v1",
+    "version": 1,
+    "generatedAt": "2026-12-23T10:00:00.000Z",
+    "policy": {
+      "minSamples": 20,
+      "minHoldoutSamples": 20,
+      "confidenceLevel": 0.95,
+      "freshnessMs": 604800000,
+      "minQuality": 0.5,
+      "maxRegressions": 0,
+      "maxCostRatio": 1,
+      "requireCompleteOutcomes": true
+    },
+    "totals": {
+      "groups": 2,
+      "attempts": 246,
+      "completedAttempts": 246,
+      "pendingAttempts": 0,
+      "verifiedOutcomes": 177,
+      "rejectedOutcomes": 69
+    },
+    "groups": [
+      {
+        "groupKey": "[\"coding\",\"easy\"]",
+        "taskType": "coding",
+        "difficultyBucket": "easy",
+        "attempts": 122,
+        "seriesCount": 3,
+        "ranking": {
+          "orderedKeys": [
+            "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+            "[\"synthetic-baseline-model-v1\",\"baseline\",\"synthetic-provider-baseline\"]",
+            "[\"synthetic-local-model-v3\",\"local_unpriced\",\"local-unpriced-fixture\"]"
+          ],
+          "topKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentLeader": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentSeparation": true,
+          "tiedAtTop": false,
+          "reason": "Top series Wilson lower bound is above the runner-up upper bound."
+        },
+        "series": [
+          {
+            "seriesKey": "[\"synthetic-baseline-model-v1\",\"baseline\",\"synthetic-provider-baseline\"]",
+            "taskType": "coding",
+            "difficultyBucket": "easy",
+            "modelVersion": "synthetic-baseline-model-v1",
+            "policyArm": "baseline",
+            "provider": "synthetic-provider-baseline",
+            "attempts": 50,
+            "completedAttempts": 50,
+            "pendingAttempts": 0,
+            "verifiedOutcomes": 35,
+            "rejectedOutcomes": 15,
+            "acceptanceRate": 0.7,
+            "confidence": {
+              "level": 0.95,
+              "lower": 0.562496,
+              "upper": 0.808965
+            },
+            "retries": {
+              "total": 0,
+              "mean": 0
+            },
+            "regressions": {
+              "total": 0,
+              "ids": []
+            },
+            "cost": {
+              "basisCounts": {
+                "estimated": 0,
+                "included": 0,
+                "unpriced": 0,
+                "measured": 50
+              },
+              "totalCostMinor": 3500,
+              "costPerVerifiedOutcomeMinor": 100,
+              "failedAttemptCostMinor": 1050,
+              "unpricedAttempts": 0,
+              "unpricedFailedAttempts": 0,
+              "costComplete": true,
+              "costBasisStatus": "measured"
+            },
+            "flags": [],
+            "sampleSufficient": true,
+            "qualityMet": true,
+            "routingQualified": true
+          },
+          {
+            "seriesKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+            "taskType": "coding",
+            "difficultyBucket": "easy",
+            "modelVersion": "synthetic-candidate-model-v2",
+            "policyArm": "candidate",
+            "provider": "synthetic-provider-candidate",
+            "attempts": 52,
+            "completedAttempts": 52,
+            "pendingAttempts": 0,
+            "verifiedOutcomes": 49,
+            "rejectedOutcomes": 3,
+            "acceptanceRate": 0.942308,
+            "confidence": {
+              "level": 0.95,
+              "lower": 0.843574,
+              "upper": 0.980186
+            },
+            "retries": {
+              "total": 2,
+              "mean": 0.038462
+            },
+            "regressions": {
+              "total": 0,
+              "ids": []
+            },
+            "cost": {
+              "basisCounts": {
+                "estimated": 0,
+                "included": 0,
+                "unpriced": 0,
+                "measured": 52
+              },
+              "totalCostMinor": 3120,
+              "costPerVerifiedOutcomeMinor": 63.673469,
+              "failedAttemptCostMinor": 180,
+              "unpricedAttempts": 0,
+              "unpricedFailedAttempts": 0,
+              "costComplete": true,
+              "costBasisStatus": "measured"
+            },
+            "flags": [],
+            "sampleSufficient": true,
+            "qualityMet": true,
+            "routingQualified": true
+          },
+          {
+            "seriesKey": "[\"synthetic-local-model-v3\",\"local_unpriced\",\"local-unpriced-fixture\"]",
+            "taskType": "coding",
+            "difficultyBucket": "easy",
+            "modelVersion": "synthetic-local-model-v3",
+            "policyArm": "local_unpriced",
+            "provider": "local-unpriced-fixture",
+            "attempts": 20,
+            "completedAttempts": 20,
+            "pendingAttempts": 0,
+            "verifiedOutcomes": 14,
+            "rejectedOutcomes": 6,
+            "acceptanceRate": 0.7,
+            "confidence": {
+              "level": 0.95,
+              "lower": 0.481027,
+              "upper": 0.854523
+            },
+            "retries": {
+              "total": 0,
+              "mean": 0
+            },
+            "regressions": {
+              "total": 0,
+              "ids": []
+            },
+            "cost": {
+              "basisCounts": {
+                "estimated": 0,
+                "included": 0,
+                "unpriced": 20,
+                "measured": 0
+              },
+              "totalCostMinor": null,
+              "costPerVerifiedOutcomeMinor": null,
+              "failedAttemptCostMinor": 0,
+              "unpricedAttempts": 20,
+              "unpricedFailedAttempts": 6,
+              "costComplete": false,
+              "costBasisStatus": "incomplete"
+            },
+            "flags": [
+              "unpriced_not_free",
+              "below_min_quality"
+            ],
+            "sampleSufficient": true,
+            "qualityMet": false,
+            "routingQualified": false
+          }
+        ]
+      },
+      {
+        "groupKey": "[\"coding\",\"hard\"]",
+        "taskType": "coding",
+        "difficultyBucket": "hard",
+        "attempts": 124,
+        "seriesCount": 3,
+        "ranking": {
+          "orderedKeys": [
+            "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+            "[\"synthetic-baseline-model-v1\",\"baseline\",\"synthetic-provider-baseline\"]",
+            "[\"synthetic-local-model-v3\",\"local_unpriced\",\"local-unpriced-fixture\"]"
+          ],
+          "topKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentLeader": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentSeparation": true,
+          "tiedAtTop": false,
+          "reason": "Top series Wilson lower bound is above the runner-up upper bound."
+        },
+        "series": [
+          {
+            "seriesKey": "[\"synthetic-baseline-model-v1\",\"baseline\",\"synthetic-provider-baseline\"]",
+            "taskType": "coding",
+            "difficultyBucket": "hard",
+            "modelVersion": "synthetic-baseline-model-v1",
+            "policyArm": "baseline",
+            "provider": "synthetic-provider-baseline",
+            "attempts": 50,
+            "completedAttempts": 50,
+            "pendingAttempts": 0,
+            "verifiedOutcomes": 25,
+            "rejectedOutcomes": 25,
+            "acceptanceRate": 0.5,
+            "confidence": {
+              "level": 0.95,
+              "lower": 0.366445,
+              "upper": 0.633555
+            },
+            "retries": {
+              "total": 0,
+              "mean": 0
+            },
+            "regressions": {
+              "total": 0,
+              "ids": []
+            },
+            "cost": {
+              "basisCounts": {
+                "estimated": 0,
+                "included": 0,
+                "unpriced": 0,
+                "measured": 50
+              },
+              "totalCostMinor": 4500,
+              "costPerVerifiedOutcomeMinor": 180,
+              "failedAttemptCostMinor": 2250,
+              "unpricedAttempts": 0,
+              "unpricedFailedAttempts": 0,
+              "costComplete": true,
+              "costBasisStatus": "measured"
+            },
+            "flags": [
+              "below_min_quality"
+            ],
+            "sampleSufficient": true,
+            "qualityMet": false,
+            "routingQualified": false
+          },
+          {
+            "seriesKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+            "taskType": "coding",
+            "difficultyBucket": "hard",
+            "modelVersion": "synthetic-candidate-model-v2",
+            "policyArm": "candidate",
+            "provider": "synthetic-provider-candidate",
+            "attempts": 54,
+            "completedAttempts": 54,
+            "pendingAttempts": 0,
+            "verifiedOutcomes": 44,
+            "rejectedOutcomes": 10,
+            "acceptanceRate": 0.814815,
+            "confidence": {
+              "level": 0.95,
+              "lower": 0.69164,
+              "upper": 0.896174
+            },
+            "retries": {
+              "total": 4,
+              "mean": 0.074074
+            },
+            "regressions": {
+              "total": 0,
+              "ids": []
+            },
+            "cost": {
+              "basisCounts": {
+                "estimated": 0,
+                "included": 0,
+                "unpriced": 0,
+                "measured": 54
+              },
+              "totalCostMinor": 3780,
+              "costPerVerifiedOutcomeMinor": 85.909091,
+              "failedAttemptCostMinor": 700,
+              "unpricedAttempts": 0,
+              "unpricedFailedAttempts": 0,
+              "costComplete": true,
+              "costBasisStatus": "measured"
+            },
+            "flags": [],
+            "sampleSufficient": true,
+            "qualityMet": true,
+            "routingQualified": true
+          },
+          {
+            "seriesKey": "[\"synthetic-local-model-v3\",\"local_unpriced\",\"local-unpriced-fixture\"]",
+            "taskType": "coding",
+            "difficultyBucket": "hard",
+            "modelVersion": "synthetic-local-model-v3",
+            "policyArm": "local_unpriced",
+            "provider": "local-unpriced-fixture",
+            "attempts": 20,
+            "completedAttempts": 20,
+            "pendingAttempts": 0,
+            "verifiedOutcomes": 10,
+            "rejectedOutcomes": 10,
+            "acceptanceRate": 0.5,
+            "confidence": {
+              "level": 0.95,
+              "lower": 0.299298,
+              "upper": 0.700702
+            },
+            "retries": {
+              "total": 0,
+              "mean": 0
+            },
+            "regressions": {
+              "total": 0,
+              "ids": []
+            },
+            "cost": {
+              "basisCounts": {
+                "estimated": 0,
+                "included": 0,
+                "unpriced": 20,
+                "measured": 0
+              },
+              "totalCostMinor": null,
+              "costPerVerifiedOutcomeMinor": null,
+              "failedAttemptCostMinor": 0,
+              "unpricedAttempts": 20,
+              "unpricedFailedAttempts": 10,
+              "costComplete": false,
+              "costBasisStatus": "incomplete"
+            },
+            "flags": [
+              "unpriced_not_free",
+              "below_min_quality"
+            ],
+            "sampleSufficient": true,
+            "qualityMet": false,
+            "routingQualified": false
+          }
+        ]
+      }
+    ]
+  },
+  "mainHighlights": {
+    "easy": {
+      "baseline": {
+        "attempts": 50,
+        "completedAttempts": 50,
+        "pendingAttempts": 0,
+        "verifiedOutcomes": 35,
+        "rejectedOutcomes": 15,
+        "acceptanceRate": 0.7,
+        "confidence": {
+          "level": 0.95,
+          "lower": 0.562496,
+          "upper": 0.808965
+        },
+        "retries": {
+          "total": 0,
+          "mean": 0
+        },
+        "regressions": {
+          "total": 0,
+          "ids": []
+        },
+        "cost": {
+          "basisCounts": {
+            "estimated": 0,
+            "included": 0,
+            "unpriced": 0,
+            "measured": 50
+          },
+          "totalCostMinor": 3500,
+          "costPerVerifiedOutcomeMinor": 100,
+          "failedAttemptCostMinor": 1050,
+          "unpricedAttempts": 0,
+          "unpricedFailedAttempts": 0,
+          "costComplete": true,
+          "costBasisStatus": "measured"
+        },
+        "flags": [],
+        "sampleSufficient": true,
+        "qualityMet": true,
+        "routingQualified": true
+      },
+      "candidate": {
+        "attempts": 52,
+        "completedAttempts": 52,
+        "pendingAttempts": 0,
+        "verifiedOutcomes": 49,
+        "rejectedOutcomes": 3,
+        "acceptanceRate": 0.942308,
+        "confidence": {
+          "level": 0.95,
+          "lower": 0.843574,
+          "upper": 0.980186
+        },
+        "retries": {
+          "total": 2,
+          "mean": 0.038462
+        },
+        "regressions": {
+          "total": 0,
+          "ids": []
+        },
+        "cost": {
+          "basisCounts": {
+            "estimated": 0,
+            "included": 0,
+            "unpriced": 0,
+            "measured": 52
+          },
+          "totalCostMinor": 3120,
+          "costPerVerifiedOutcomeMinor": 63.673469,
+          "failedAttemptCostMinor": 180,
+          "unpricedAttempts": 0,
+          "unpricedFailedAttempts": 0,
+          "costComplete": true,
+          "costBasisStatus": "measured"
+        },
+        "flags": [],
+        "sampleSufficient": true,
+        "qualityMet": true,
+        "routingQualified": true
+      }
+    },
+    "hard": {
+      "baseline": {
+        "attempts": 50,
+        "completedAttempts": 50,
+        "pendingAttempts": 0,
+        "verifiedOutcomes": 25,
+        "rejectedOutcomes": 25,
+        "acceptanceRate": 0.5,
+        "confidence": {
+          "level": 0.95,
+          "lower": 0.366445,
+          "upper": 0.633555
+        },
+        "retries": {
+          "total": 0,
+          "mean": 0
+        },
+        "regressions": {
+          "total": 0,
+          "ids": []
+        },
+        "cost": {
+          "basisCounts": {
+            "estimated": 0,
+            "included": 0,
+            "unpriced": 0,
+            "measured": 50
+          },
+          "totalCostMinor": 4500,
+          "costPerVerifiedOutcomeMinor": 180,
+          "failedAttemptCostMinor": 2250,
+          "unpricedAttempts": 0,
+          "unpricedFailedAttempts": 0,
+          "costComplete": true,
+          "costBasisStatus": "measured"
+        },
+        "flags": [
+          "below_min_quality"
+        ],
+        "sampleSufficient": true,
+        "qualityMet": false,
+        "routingQualified": false
+      },
+      "candidate": {
+        "attempts": 54,
+        "completedAttempts": 54,
+        "pendingAttempts": 0,
+        "verifiedOutcomes": 44,
+        "rejectedOutcomes": 10,
+        "acceptanceRate": 0.814815,
+        "confidence": {
+          "level": 0.95,
+          "lower": 0.69164,
+          "upper": 0.896174
+        },
+        "retries": {
+          "total": 4,
+          "mean": 0.074074
+        },
+        "regressions": {
+          "total": 0,
+          "ids": []
+        },
+        "cost": {
+          "basisCounts": {
+            "estimated": 0,
+            "included": 0,
+            "unpriced": 0,
+            "measured": 54
+          },
+          "totalCostMinor": 3780,
+          "costPerVerifiedOutcomeMinor": 85.909091,
+          "failedAttemptCostMinor": 700,
+          "unpricedAttempts": 0,
+          "unpricedFailedAttempts": 0,
+          "costComplete": true,
+          "costBasisStatus": "measured"
+        },
+        "flags": [],
+        "sampleSufficient": true,
+        "qualityMet": true,
+        "routingQualified": true
+      }
+    },
+    "observationOnly": {
+      "applied": false,
+      "autoSwitch": false,
+      "recommendation": "promote_candidate",
+      "recommendedArm": "candidate",
+      "evidenceReadyForPromotion": true,
+      "blockers": []
+    }
+  },
+  "lifecycle": {
+    "manualOverride": {
+      "errors": {
+        "explicitRequired": {
+          "code": "experiment/explicit-override-required",
+          "details": null
+        },
+        "actorRequired": {
+          "code": "experiment/actor-required",
+          "details": null
+        },
+        "invalidArm": {
+          "code": "experiment/invalid-arm",
+          "details": null
+        },
+        "noChange": {
+          "code": "experiment/override-no-change",
+          "details": null
+        },
+        "cannotOverridePromoted": {
+          "code": "experiment/cannot-override-promoted",
+          "details": null
+        }
+      },
+      "applied": {
+        "status": "observation",
+        "activeArm": "candidate",
+        "override": {
+          "arm": "candidate",
+          "actor": "owner:synthetic-fixture",
+          "reason": "Explicit fixture-owner observation-mode trial of the candidate arm.",
+          "at": "2026-12-23T10:00:00.000Z"
+        },
+        "history": [
+          {
+            "seq": 1,
+            "type": "created",
+            "at": "2026-12-23T04:00:00.000Z",
+            "explicit": false,
+            "actor": null,
+            "reason": null,
+            "detail": null
+          },
+          {
+            "seq": 2,
+            "type": "manual_override",
+            "at": "2026-12-23T10:00:00.000Z",
+            "explicit": true,
+            "actor": "owner:synthetic-fixture",
+            "reason": "Explicit fixture-owner observation-mode trial of the candidate arm.",
+            "detail": {
+              "previousArm": "baseline",
+              "arm": "candidate"
+            }
+          }
+        ],
+        "evaluation": {
+          "recommendation": "promote_candidate",
+          "applied": false,
+          "autoSwitch": false,
+          "activeArm": "candidate",
+          "overrideActive": true
+        }
+      },
+      "cleared": {
+        "status": "observation",
+        "activeArm": "baseline",
+        "override": null,
+        "history": [
+          {
+            "seq": 1,
+            "type": "created",
+            "at": "2026-12-23T04:00:00.000Z",
+            "explicit": false,
+            "actor": null,
+            "reason": null,
+            "detail": null
+          },
+          {
+            "seq": 2,
+            "type": "manual_override",
+            "at": "2026-12-23T10:00:00.000Z",
+            "explicit": true,
+            "actor": "owner:synthetic-fixture",
+            "reason": "Explicit fixture-owner observation-mode trial of the candidate arm.",
+            "detail": {
+              "previousArm": "baseline",
+              "arm": "candidate"
+            }
+          },
+          {
+            "seq": 3,
+            "type": "override_cleared",
+            "at": "2026-12-23T11:00:00.000Z",
+            "explicit": true,
+            "actor": "owner:synthetic-fixture",
+            "reason": "Explicit fixture-owner end of observation-mode trial; return to baseline.",
+            "detail": {
+              "previousArm": "candidate",
+              "arm": "baseline"
+            }
+          }
+        ],
+        "evaluation": {
+          "recommendation": "promote_candidate",
+          "applied": false,
+          "autoSwitch": false,
+          "activeArm": "baseline",
+          "overrideActive": false
+        }
+      },
+      "rollbackFromOverride": {
+        "status": "rolled_back",
+        "activeArm": "baseline",
+        "rollbackTrigger": "manual",
+        "history": [
+          {
+            "seq": 1,
+            "type": "created",
+            "at": "2026-12-23T04:00:00.000Z",
+            "explicit": false,
+            "actor": null,
+            "reason": null,
+            "detail": null
+          },
+          {
+            "seq": 2,
+            "type": "manual_override",
+            "at": "2026-12-23T10:00:00.000Z",
+            "explicit": true,
+            "actor": "owner:synthetic-fixture",
+            "reason": "Explicit fixture-owner observation-mode trial of the candidate arm.",
+            "detail": {
+              "previousArm": "baseline",
+              "arm": "candidate"
+            }
+          },
+          {
+            "seq": 3,
+            "type": "rolled_back",
+            "at": "2026-12-23T11:00:00.000Z",
+            "explicit": true,
+            "actor": "owner:synthetic-fixture",
+            "reason": "Explicit fixture-owner ends the observation-mode override (no automatic switch).",
+            "detail": {
+              "trigger": "manual",
+              "recommendation": "promote_candidate",
+              "evaluatedAt": "2026-12-23T11:00:00.000Z"
+            }
+          }
+        ]
+      }
+    },
+    "promotion": {
+      "errors": {
+        "explicitRequired": {
+          "code": "experiment/explicit-promotion-required",
+          "details": null
+        },
+        "alreadyPromoted": {
+          "code": "experiment/already-promoted",
+          "details": null
+        }
+      },
+      "promoted": {
+        "status": "promoted",
+        "activeArm": "candidate",
+        "promotedAt": "2026-12-23T11:00:00.000Z",
+        "override": null,
+        "history": [
+          {
+            "seq": 1,
+            "type": "created",
+            "at": "2026-12-23T04:00:00.000Z",
+            "explicit": false,
+            "actor": null,
+            "reason": null,
+            "detail": null
+          },
+          {
+            "seq": 2,
+            "type": "promoted",
+            "at": "2026-12-23T11:00:00.000Z",
+            "explicit": true,
+            "actor": "owner:synthetic-fixture",
+            "reason": "Synthetic held-out evidence meets every declared gate; explicit fixture-owner promotion.",
+            "detail": {
+              "recommendation": "promote_candidate",
+              "evaluatedAt": "2026-12-23T11:00:00.000Z",
+              "readyStrata": 2
+            }
+          }
+        ]
+      },
+      "evaluationAfterPromotion": {
+        "recommendation": "keep_promoted",
+        "recommendedArm": "candidate",
+        "applied": false,
+        "autoSwitch": false,
+        "status": "promoted",
+        "activeArm": "candidate",
+        "regressionDetected": false,
+        "blockers": []
+      }
+    },
+    "postPromotionRegression": {
+      "regressionId": "reg:sw345:easy:critical-1",
+      "regressionAttemptId": "exp:sw345:routing-experiment:v1:easy:candidate:1:post-promotion-1",
+      "regressionOutcome": {
+        "independentAcceptance": "reject",
+        "regressions": {
+          "count": 1,
+          "ids": [
+            "reg:sw345:easy:critical-1"
+          ]
+        },
+        "retries": 1,
+        "retryOf": "exp:sw345:routing-experiment:v1:easy:candidate:1"
+      },
+      "observationEvaluation": {
+        "schema": "shall.adaptiveRouting.experimentEvaluation.v1",
+        "version": 1,
+        "experimentId": "exp:sw345:routing-experiment:v1",
+        "evaluatedAt": "2026-12-23T13:00:00.000Z",
+        "mode": "observation",
+        "applied": false,
+        "autoSwitch": false,
+        "status": "observation",
+        "activeArm": "baseline",
+        "overrideActive": false,
+        "recommendation": "keep_baseline",
+        "recommendedArm": "baseline",
+        "recommendationReason": "Held-out evidence favors keeping the existing baseline policy.",
+        "regressionDetected": true,
+        "evidenceReadyForPromotion": false,
+        "blockers": [
+          "candidate_regression"
+        ],
+        "coverage": {
+          "holdoutTasks": 100,
+          "holdoutAttempts": 247,
+          "baselineAttempts": 100,
+          "candidateAttempts": 107,
+          "otherArmAttempts": 40,
+          "ignoredTrainAttempts": 0,
+          "ignoredOtherAttempts": 0
+        },
+        "summary": {
+          "strata": 2,
+          "readyStrata": 1,
+          "insufficientStrata": 0,
+          "candidateWins": 2,
+          "baselineWins": 0,
+          "inconclusive": 0,
+          "candidateRegressions": 1,
+          "baselineRegressions": 0,
+          "regressionDetected": true
+        },
+        "explanation": "Experiment \"exp:sw345:routing-experiment:v1\" (observation) recommendation: keep_baseline. Active arm: baseline; recommended arm: baseline; applied: false; autoSwitch: false. 2 homogeneous holdout strata, 1 ready; candidate wins 2, baseline wins 0, inconclusive 0.",
+        "strata": [
+          {
+            "taskType": "coding",
+            "difficultyBucket": "easy",
+            "comparison": "candidate_confidently_better",
+            "regressionSignals": [
+              "regressions_exceed_limit",
+              "regressions_above_baseline"
+            ],
+            "readyForPromotion": false,
+            "promotionBlockers": [
+              "candidate_regression"
+            ],
+            "otherArms": 20,
+            "baseline": {
+              "attempts": 50,
+              "completedAttempts": 50,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 35,
+              "rejectedOutcomes": 15,
+              "acceptanceRate": 0.7,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.562496,
+                "upper": 0.808965
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 50
+                },
+                "totalCostMinor": 3500,
+                "costPerVerifiedOutcomeMinor": 100,
+                "failedAttemptCostMinor": 1050,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [],
+              "sampleSufficient": true,
+              "qualityMet": true,
+              "routingQualified": true
+            },
+            "candidate": {
+              "attempts": 53,
+              "completedAttempts": 53,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 49,
+              "rejectedOutcomes": 4,
+              "acceptanceRate": 0.924528,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.821415,
+                "upper": 0.970261
+              },
+              "retries": {
+                "total": 3,
+                "mean": 0.056604
+              },
+              "regressions": {
+                "total": 1,
+                "ids": [
+                  "reg:sw345:easy:critical-1"
+                ]
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 53
+                },
+                "totalCostMinor": 3180,
+                "costPerVerifiedOutcomeMinor": 64.897959,
+                "failedAttemptCostMinor": 240,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "regressions_present",
+                "above_max_regressions"
+              ],
+              "sampleSufficient": true,
+              "qualityMet": true,
+              "routingQualified": false
+            }
+          },
+          {
+            "taskType": "coding",
+            "difficultyBucket": "hard",
+            "comparison": "candidate_confidently_better",
+            "regressionSignals": [],
+            "readyForPromotion": true,
+            "promotionBlockers": [],
+            "otherArms": 20,
+            "baseline": {
+              "attempts": 50,
+              "completedAttempts": 50,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 25,
+              "rejectedOutcomes": 25,
+              "acceptanceRate": 0.5,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.366445,
+                "upper": 0.633555
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 50
+                },
+                "totalCostMinor": 4500,
+                "costPerVerifiedOutcomeMinor": 180,
+                "failedAttemptCostMinor": 2250,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "below_min_quality"
+              ],
+              "sampleSufficient": true,
+              "qualityMet": false,
+              "routingQualified": false
+            },
+            "candidate": {
+              "attempts": 54,
+              "completedAttempts": 54,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 44,
+              "rejectedOutcomes": 10,
+              "acceptanceRate": 0.814815,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.69164,
+                "upper": 0.896174
+              },
+              "retries": {
+                "total": 4,
+                "mean": 0.074074
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 54
+                },
+                "totalCostMinor": 3780,
+                "costPerVerifiedOutcomeMinor": 85.909091,
+                "failedAttemptCostMinor": 700,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [],
+              "sampleSufficient": true,
+              "qualityMet": true,
+              "routingQualified": true
+            }
+          }
+        ]
+      },
+      "observationRanking": [
+        {
+          "groupKey": "[\"coding\",\"easy\"]",
+          "taskType": "coding",
+          "difficultyBucket": "easy",
+          "topKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentLeader": null,
+          "confidentSeparation": false,
+          "tiedAtTop": false,
+          "reason": "Top series exceeds the regression limit."
+        },
+        {
+          "groupKey": "[\"coding\",\"hard\"]",
+          "taskType": "coding",
+          "difficultyBucket": "hard",
+          "topKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentLeader": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentSeparation": true,
+          "tiedAtTop": false,
+          "reason": "Top series Wilson lower bound is above the runner-up upper bound."
+        }
+      ],
+      "pooledAcceptance": {
+        "note": "Illustrative pooled arithmetic only; the core never pools strata into a scorecard group and this value is not used for ranking or promotion.",
+        "baseline": {
+          "verified": 60,
+          "completed": 100,
+          "acceptanceRate": 0.6
+        },
+        "candidate": {
+          "verified": 93,
+          "completed": 107,
+          "acceptanceRate": 0.869159
+        }
+      },
+      "promotionRejected": {
+        "code": "experiment/promotion-blocked",
+        "details": {
+          "recommendation": "keep_baseline",
+          "blockers": [
+            "candidate_regression"
+          ],
+          "applied": false
+        }
+      },
+      "promotedEvaluation": {
+        "recommendation": "rollback",
+        "recommendedArm": "baseline",
+        "applied": false,
+        "autoSwitch": false,
+        "status": "promoted",
+        "activeArm": "candidate",
+        "regressionDetected": true,
+        "blockers": [
+          "candidate_regression"
+        ],
+        "summary": {
+          "strata": 2,
+          "readyStrata": 1,
+          "insufficientStrata": 0,
+          "candidateWins": 2,
+          "baselineWins": 0,
+          "inconclusive": 0,
+          "candidateRegressions": 1,
+          "baselineRegressions": 0,
+          "regressionDetected": true
+        }
+      },
+      "rollback": {
+        "errors": {
+          "explicitRequired": {
+            "code": "experiment/explicit-rollback-required",
+            "details": null
+          },
+          "notActiveCandidate": {
+            "code": "experiment/not-active-candidate",
+            "details": null
+          },
+          "alreadyRolledBack": {
+            "code": "experiment/already-rolled-back",
+            "details": null
+          },
+          "promoteAfterRollback": {
+            "code": "experiment/already-rolled-back",
+            "details": null
+          }
+        },
+        "result": {
+          "status": "rolled_back",
+          "activeArm": "baseline",
+          "rollbackTrigger": "regression",
+          "rolledBackAt": "2026-12-23T14:00:00.000Z",
+          "override": null,
+          "history": [
+            {
+              "seq": 1,
+              "type": "created",
+              "at": "2026-12-23T04:00:00.000Z",
+              "explicit": false,
+              "actor": null,
+              "reason": null,
+              "detail": null
+            },
+            {
+              "seq": 2,
+              "type": "promoted",
+              "at": "2026-12-23T11:00:00.000Z",
+              "explicit": true,
+              "actor": "owner:synthetic-fixture",
+              "reason": "Synthetic held-out evidence meets every declared gate; explicit fixture-owner promotion.",
+              "detail": {
+                "recommendation": "promote_candidate",
+                "evaluatedAt": "2026-12-23T11:00:00.000Z",
+                "readyStrata": 2
+              }
+            },
+            {
+              "seq": 3,
+              "type": "rolled_back",
+              "at": "2026-12-23T14:00:00.000Z",
+              "explicit": true,
+              "actor": "owner:synthetic-fixture",
+              "reason": "Synthetic post-promotion regression; explicit fixture-owner rollback to baseline.",
+              "detail": {
+                "trigger": "regression",
+                "recommendation": "rollback",
+                "evaluatedAt": "2026-12-23T14:00:00.000Z"
+              }
+            }
+          ]
+        },
+        "evaluationAfterRollback": {
+          "recommendation": "none",
+          "recommendationReason": "Experiment is rolled back; the baseline policy is active.",
+          "recommendedArm": null,
+          "applied": false,
+          "autoSwitch": false,
+          "status": "rolled_back",
+          "activeArm": "baseline"
+        }
+      }
+    }
+  },
+  "negativeControls": {
+    "insufficientSamples": {
+      "description": "12 completed holdout attempts per arm per stratum is below minHoldoutSamples/minSamples 20 even though Wilson intervals happen to separate.",
+      "minSamples": 20,
+      "minHoldoutSamples": 20,
+      "workload": {
+        "taskCount": 48,
+        "holdoutCount": 24,
+        "strata": [
+          {
+            "taskType": "coding",
+            "difficultyBucket": "easy",
+            "taskCount": 24,
+            "trainCount": 12,
+            "holdoutCount": 12
+          },
+          {
+            "taskType": "coding",
+            "difficultyBucket": "hard",
+            "taskCount": 24,
+            "trainCount": 12,
+            "holdoutCount": 12
+          }
+        ]
+      },
+      "evaluation": {
+        "schema": "shall.adaptiveRouting.experimentEvaluation.v1",
+        "version": 1,
+        "experimentId": "exp:sw345:insufficient-samples",
+        "evaluatedAt": "2026-12-23T10:00:00.000Z",
+        "mode": "observation",
+        "applied": false,
+        "autoSwitch": false,
+        "status": "observation",
+        "activeArm": "baseline",
+        "overrideActive": false,
+        "recommendation": "collect_more_data",
+        "recommendedArm": null,
+        "recommendationReason": "Insufficient, stale, missing or inconclusive holdout evidence; collect more verified outcomes before changing policy.",
+        "regressionDetected": false,
+        "evidenceReadyForPromotion": false,
+        "blockers": [
+          "insufficient_holdout_samples"
+        ],
+        "coverage": {
+          "holdoutTasks": 24,
+          "holdoutAttempts": 48,
+          "baselineAttempts": 24,
+          "candidateAttempts": 24,
+          "otherArmAttempts": 0,
+          "ignoredTrainAttempts": 0,
+          "ignoredOtherAttempts": 0
+        },
+        "summary": {
+          "strata": 2,
+          "readyStrata": 0,
+          "insufficientStrata": 2,
+          "candidateWins": 2,
+          "baselineWins": 0,
+          "inconclusive": 0,
+          "candidateRegressions": 0,
+          "baselineRegressions": 0,
+          "regressionDetected": false
+        },
+        "explanation": "Experiment \"exp:sw345:insufficient-samples\" (observation) recommendation: collect_more_data. Active arm: baseline; recommended arm: none; applied: false; autoSwitch: false. 2 homogeneous holdout strata, 0 ready; candidate wins 2, baseline wins 0, inconclusive 0.",
+        "strata": [
+          {
+            "taskType": "coding",
+            "difficultyBucket": "easy",
+            "comparison": "candidate_confidently_better",
+            "regressionSignals": [],
+            "readyForPromotion": false,
+            "promotionBlockers": [
+              "insufficient_holdout_samples"
+            ],
+            "otherArms": 0,
+            "baseline": {
+              "attempts": 12,
+              "completedAttempts": 12,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 6,
+              "rejectedOutcomes": 6,
+              "acceptanceRate": 0.5,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.253781,
+                "upper": 0.746219
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 12
+                },
+                "totalCostMinor": 600,
+                "costPerVerifiedOutcomeMinor": 100,
+                "failedAttemptCostMinor": 300,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "insufficient_samples",
+                "below_min_quality"
+              ],
+              "sampleSufficient": false,
+              "qualityMet": false,
+              "routingQualified": false
+            },
+            "candidate": {
+              "attempts": 12,
+              "completedAttempts": 12,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 12,
+              "rejectedOutcomes": 0,
+              "acceptanceRate": 1,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.757505,
+                "upper": 1
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 12
+                },
+                "totalCostMinor": 480,
+                "costPerVerifiedOutcomeMinor": 40,
+                "failedAttemptCostMinor": 0,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "insufficient_samples"
+              ],
+              "sampleSufficient": false,
+              "qualityMet": false,
+              "routingQualified": false
+            }
+          },
+          {
+            "taskType": "coding",
+            "difficultyBucket": "hard",
+            "comparison": "candidate_confidently_better",
+            "regressionSignals": [],
+            "readyForPromotion": false,
+            "promotionBlockers": [
+              "insufficient_holdout_samples"
+            ],
+            "otherArms": 0,
+            "baseline": {
+              "attempts": 12,
+              "completedAttempts": 12,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 6,
+              "rejectedOutcomes": 6,
+              "acceptanceRate": 0.5,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.253781,
+                "upper": 0.746219
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 12
+                },
+                "totalCostMinor": 600,
+                "costPerVerifiedOutcomeMinor": 100,
+                "failedAttemptCostMinor": 300,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "insufficient_samples",
+                "below_min_quality"
+              ],
+              "sampleSufficient": false,
+              "qualityMet": false,
+              "routingQualified": false
+            },
+            "candidate": {
+              "attempts": 12,
+              "completedAttempts": 12,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 12,
+              "rejectedOutcomes": 0,
+              "acceptanceRate": 1,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.757505,
+                "upper": 1
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 12
+                },
+                "totalCostMinor": 480,
+                "costPerVerifiedOutcomeMinor": 40,
+                "failedAttemptCostMinor": 0,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "insufficient_samples"
+              ],
+              "sampleSufficient": false,
+              "qualityMet": false,
+              "routingQualified": false
+            }
+          }
+        ]
+      },
+      "ranking": [
+        {
+          "groupKey": "[\"coding\",\"easy\"]",
+          "taskType": "coding",
+          "difficultyBucket": "easy",
+          "topKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentLeader": null,
+          "confidentSeparation": false,
+          "tiedAtTop": false,
+          "reason": "Top series has insufficient samples."
+        },
+        {
+          "groupKey": "[\"coding\",\"hard\"]",
+          "taskType": "coding",
+          "difficultyBucket": "hard",
+          "topKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentLeader": null,
+          "confidentSeparation": false,
+          "tiedAtTop": false,
+          "reason": "Top series has insufficient samples."
+        }
+      ],
+      "promotionRejected": {
+        "code": "experiment/promotion-blocked",
+        "details": {
+          "recommendation": "collect_more_data",
+          "blockers": [
+            "insufficient_holdout_samples"
+          ],
+          "applied": false
+        }
+      }
+    },
+    "unpricedLocal": {
+      "description": "A local candidate with 19/20 accepted per stratum (Wilson lower bound above baseline upper bound) is still not promotable because all its attempts are unpriced: cost is null, never zero. Scorecard routingQualified/confidentLeader cover sample, freshness, quality and regression gates but not cost, so the experiment evaluation is the cost gate.",
+      "evaluation": {
+        "schema": "shall.adaptiveRouting.experimentEvaluation.v1",
+        "version": 1,
+        "experimentId": "exp:sw345:unpriced-local",
+        "evaluatedAt": "2026-12-23T10:00:00.000Z",
+        "mode": "observation",
+        "applied": false,
+        "autoSwitch": false,
+        "status": "observation",
+        "activeArm": "baseline",
+        "overrideActive": false,
+        "recommendation": "collect_more_data",
+        "recommendedArm": null,
+        "recommendationReason": "Insufficient, stale, missing or inconclusive holdout evidence; collect more verified outcomes before changing policy.",
+        "regressionDetected": false,
+        "evidenceReadyForPromotion": false,
+        "blockers": [
+          "candidate_cost_unknown"
+        ],
+        "coverage": {
+          "holdoutTasks": 40,
+          "holdoutAttempts": 80,
+          "baselineAttempts": 40,
+          "candidateAttempts": 40,
+          "otherArmAttempts": 0,
+          "ignoredTrainAttempts": 0,
+          "ignoredOtherAttempts": 0
+        },
+        "summary": {
+          "strata": 2,
+          "readyStrata": 0,
+          "insufficientStrata": 0,
+          "candidateWins": 2,
+          "baselineWins": 0,
+          "inconclusive": 0,
+          "candidateRegressions": 0,
+          "baselineRegressions": 0,
+          "regressionDetected": false
+        },
+        "explanation": "Experiment \"exp:sw345:unpriced-local\" (observation) recommendation: collect_more_data. Active arm: baseline; recommended arm: none; applied: false; autoSwitch: false. 2 homogeneous holdout strata, 0 ready; candidate wins 2, baseline wins 0, inconclusive 0.",
+        "strata": [
+          {
+            "taskType": "coding",
+            "difficultyBucket": "easy",
+            "comparison": "candidate_confidently_better",
+            "regressionSignals": [],
+            "readyForPromotion": false,
+            "promotionBlockers": [
+              "candidate_cost_unknown"
+            ],
+            "otherArms": 0,
+            "baseline": {
+              "attempts": 20,
+              "completedAttempts": 20,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 8,
+              "rejectedOutcomes": 12,
+              "acceptanceRate": 0.4,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.218806,
+                "upper": 0.613419
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 20
+                },
+                "totalCostMinor": 2000,
+                "costPerVerifiedOutcomeMinor": 250,
+                "failedAttemptCostMinor": 1200,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "below_min_quality"
+              ],
+              "sampleSufficient": true,
+              "qualityMet": false,
+              "routingQualified": false
+            },
+            "candidate": {
+              "attempts": 20,
+              "completedAttempts": 20,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 19,
+              "rejectedOutcomes": 1,
+              "acceptanceRate": 0.95,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.763868,
+                "upper": 0.991119
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 20,
+                  "measured": 0
+                },
+                "totalCostMinor": null,
+                "costPerVerifiedOutcomeMinor": null,
+                "failedAttemptCostMinor": 0,
+                "unpricedAttempts": 20,
+                "unpricedFailedAttempts": 1,
+                "costComplete": false,
+                "costBasisStatus": "incomplete"
+              },
+              "flags": [
+                "unpriced_not_free"
+              ],
+              "sampleSufficient": true,
+              "qualityMet": true,
+              "routingQualified": true
+            }
+          },
+          {
+            "taskType": "coding",
+            "difficultyBucket": "hard",
+            "comparison": "candidate_confidently_better",
+            "regressionSignals": [],
+            "readyForPromotion": false,
+            "promotionBlockers": [
+              "candidate_cost_unknown"
+            ],
+            "otherArms": 0,
+            "baseline": {
+              "attempts": 20,
+              "completedAttempts": 20,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 8,
+              "rejectedOutcomes": 12,
+              "acceptanceRate": 0.4,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.218806,
+                "upper": 0.613419
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 20
+                },
+                "totalCostMinor": 2000,
+                "costPerVerifiedOutcomeMinor": 250,
+                "failedAttemptCostMinor": 1200,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "below_min_quality"
+              ],
+              "sampleSufficient": true,
+              "qualityMet": false,
+              "routingQualified": false
+            },
+            "candidate": {
+              "attempts": 20,
+              "completedAttempts": 20,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 19,
+              "rejectedOutcomes": 1,
+              "acceptanceRate": 0.95,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.763868,
+                "upper": 0.991119
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 20,
+                  "measured": 0
+                },
+                "totalCostMinor": null,
+                "costPerVerifiedOutcomeMinor": null,
+                "failedAttemptCostMinor": 0,
+                "unpricedAttempts": 20,
+                "unpricedFailedAttempts": 1,
+                "costComplete": false,
+                "costBasisStatus": "incomplete"
+              },
+              "flags": [
+                "unpriced_not_free"
+              ],
+              "sampleSufficient": true,
+              "qualityMet": true,
+              "routingQualified": true
+            }
+          }
+        ]
+      },
+      "ranking": [
+        {
+          "groupKey": "[\"coding\",\"easy\"]",
+          "taskType": "coding",
+          "difficultyBucket": "easy",
+          "topKey": "[\"synthetic-local-model-v3\",\"local_unpriced\",\"local-unpriced-fixture\"]",
+          "confidentLeader": "[\"synthetic-local-model-v3\",\"local_unpriced\",\"local-unpriced-fixture\"]",
+          "confidentSeparation": true,
+          "tiedAtTop": false,
+          "reason": "Top series Wilson lower bound is above the runner-up upper bound."
+        },
+        {
+          "groupKey": "[\"coding\",\"hard\"]",
+          "taskType": "coding",
+          "difficultyBucket": "hard",
+          "topKey": "[\"synthetic-local-model-v3\",\"local_unpriced\",\"local-unpriced-fixture\"]",
+          "confidentLeader": "[\"synthetic-local-model-v3\",\"local_unpriced\",\"local-unpriced-fixture\"]",
+          "confidentSeparation": true,
+          "tiedAtTop": false,
+          "reason": "Top series Wilson lower bound is above the runner-up upper bound."
+        }
+      ],
+      "promotionRejected": {
+        "code": "experiment/promotion-blocked",
+        "details": {
+          "recommendation": "collect_more_data",
+          "blockers": [
+            "candidate_cost_unknown"
+          ],
+          "applied": false
+        }
+      }
+    },
+    "criticalRegression": {
+      "description": "A synthetic confirmed regression is added after promotion; pooled acceptance still favours candidate but the affected homogeneous stratum is not ready and promotion is rejected.",
+      "regressionId": "reg:sw345:easy:critical-1",
+      "pooledAcceptance": {
+        "note": "Illustrative pooled arithmetic only; the core never pools strata into a scorecard group and this value is not used for ranking or promotion.",
+        "baseline": {
+          "verified": 60,
+          "completed": 100,
+          "acceptanceRate": 0.6
+        },
+        "candidate": {
+          "verified": 93,
+          "completed": 107,
+          "acceptanceRate": 0.869159
+        }
+      },
+      "observationEvaluation": {
+        "schema": "shall.adaptiveRouting.experimentEvaluation.v1",
+        "version": 1,
+        "experimentId": "exp:sw345:routing-experiment:v1",
+        "evaluatedAt": "2026-12-23T13:00:00.000Z",
+        "mode": "observation",
+        "applied": false,
+        "autoSwitch": false,
+        "status": "observation",
+        "activeArm": "baseline",
+        "overrideActive": false,
+        "recommendation": "keep_baseline",
+        "recommendedArm": "baseline",
+        "recommendationReason": "Held-out evidence favors keeping the existing baseline policy.",
+        "regressionDetected": true,
+        "evidenceReadyForPromotion": false,
+        "blockers": [
+          "candidate_regression"
+        ],
+        "coverage": {
+          "holdoutTasks": 100,
+          "holdoutAttempts": 247,
+          "baselineAttempts": 100,
+          "candidateAttempts": 107,
+          "otherArmAttempts": 40,
+          "ignoredTrainAttempts": 0,
+          "ignoredOtherAttempts": 0
+        },
+        "summary": {
+          "strata": 2,
+          "readyStrata": 1,
+          "insufficientStrata": 0,
+          "candidateWins": 2,
+          "baselineWins": 0,
+          "inconclusive": 0,
+          "candidateRegressions": 1,
+          "baselineRegressions": 0,
+          "regressionDetected": true
+        },
+        "explanation": "Experiment \"exp:sw345:routing-experiment:v1\" (observation) recommendation: keep_baseline. Active arm: baseline; recommended arm: baseline; applied: false; autoSwitch: false. 2 homogeneous holdout strata, 1 ready; candidate wins 2, baseline wins 0, inconclusive 0.",
+        "strata": [
+          {
+            "taskType": "coding",
+            "difficultyBucket": "easy",
+            "comparison": "candidate_confidently_better",
+            "regressionSignals": [
+              "regressions_exceed_limit",
+              "regressions_above_baseline"
+            ],
+            "readyForPromotion": false,
+            "promotionBlockers": [
+              "candidate_regression"
+            ],
+            "otherArms": 20,
+            "baseline": {
+              "attempts": 50,
+              "completedAttempts": 50,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 35,
+              "rejectedOutcomes": 15,
+              "acceptanceRate": 0.7,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.562496,
+                "upper": 0.808965
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 50
+                },
+                "totalCostMinor": 3500,
+                "costPerVerifiedOutcomeMinor": 100,
+                "failedAttemptCostMinor": 1050,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [],
+              "sampleSufficient": true,
+              "qualityMet": true,
+              "routingQualified": true
+            },
+            "candidate": {
+              "attempts": 53,
+              "completedAttempts": 53,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 49,
+              "rejectedOutcomes": 4,
+              "acceptanceRate": 0.924528,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.821415,
+                "upper": 0.970261
+              },
+              "retries": {
+                "total": 3,
+                "mean": 0.056604
+              },
+              "regressions": {
+                "total": 1,
+                "ids": [
+                  "reg:sw345:easy:critical-1"
+                ]
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 53
+                },
+                "totalCostMinor": 3180,
+                "costPerVerifiedOutcomeMinor": 64.897959,
+                "failedAttemptCostMinor": 240,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "regressions_present",
+                "above_max_regressions"
+              ],
+              "sampleSufficient": true,
+              "qualityMet": true,
+              "routingQualified": false
+            }
+          },
+          {
+            "taskType": "coding",
+            "difficultyBucket": "hard",
+            "comparison": "candidate_confidently_better",
+            "regressionSignals": [],
+            "readyForPromotion": true,
+            "promotionBlockers": [],
+            "otherArms": 20,
+            "baseline": {
+              "attempts": 50,
+              "completedAttempts": 50,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 25,
+              "rejectedOutcomes": 25,
+              "acceptanceRate": 0.5,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.366445,
+                "upper": 0.633555
+              },
+              "retries": {
+                "total": 0,
+                "mean": 0
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 50
+                },
+                "totalCostMinor": 4500,
+                "costPerVerifiedOutcomeMinor": 180,
+                "failedAttemptCostMinor": 2250,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [
+                "below_min_quality"
+              ],
+              "sampleSufficient": true,
+              "qualityMet": false,
+              "routingQualified": false
+            },
+            "candidate": {
+              "attempts": 54,
+              "completedAttempts": 54,
+              "pendingAttempts": 0,
+              "verifiedOutcomes": 44,
+              "rejectedOutcomes": 10,
+              "acceptanceRate": 0.814815,
+              "confidence": {
+                "level": 0.95,
+                "lower": 0.69164,
+                "upper": 0.896174
+              },
+              "retries": {
+                "total": 4,
+                "mean": 0.074074
+              },
+              "regressions": {
+                "total": 0,
+                "ids": []
+              },
+              "cost": {
+                "basisCounts": {
+                  "estimated": 0,
+                  "included": 0,
+                  "unpriced": 0,
+                  "measured": 54
+                },
+                "totalCostMinor": 3780,
+                "costPerVerifiedOutcomeMinor": 85.909091,
+                "failedAttemptCostMinor": 700,
+                "unpricedAttempts": 0,
+                "unpricedFailedAttempts": 0,
+                "costComplete": true,
+                "costBasisStatus": "measured"
+              },
+              "flags": [],
+              "sampleSufficient": true,
+              "qualityMet": true,
+              "routingQualified": true
+            }
+          }
+        ]
+      },
+      "observationRanking": [
+        {
+          "groupKey": "[\"coding\",\"easy\"]",
+          "taskType": "coding",
+          "difficultyBucket": "easy",
+          "topKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentLeader": null,
+          "confidentSeparation": false,
+          "tiedAtTop": false,
+          "reason": "Top series exceeds the regression limit."
+        },
+        {
+          "groupKey": "[\"coding\",\"hard\"]",
+          "taskType": "coding",
+          "difficultyBucket": "hard",
+          "topKey": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentLeader": "[\"synthetic-candidate-model-v2\",\"candidate\",\"synthetic-provider-candidate\"]",
+          "confidentSeparation": true,
+          "tiedAtTop": false,
+          "reason": "Top series Wilson lower bound is above the runner-up upper bound."
+        }
+      ],
+      "promotionRejected": {
+        "code": "experiment/promotion-blocked",
+        "details": {
+          "recommendation": "keep_baseline",
+          "blockers": [
+            "candidate_regression"
+          ],
+          "applied": false
+        }
+      }
+    }
+  },
+  "verification": {
+    "focusedCommand": "node --test test/v7-p107-routing-experiment.test.js",
+    "focusedResult": "10 tests, 10 pass, 0 fail",
+    "coreCommand": "node --test packages/shall-product/test/adaptiveRoutingScorecards.test.js",
+    "coreResult": "22 tests, 22 pass, 0 fail",
+    "fullLocalRuntimeCommand": "npm test (apps/local-runtime)",
+    "fullLocalRuntimeResult": "1522 tests, 1472 pass, 0 fail, 50 skipped",
+    "fullLocalRuntimeNote": "One first-run transient ECONNRESET in the unrelated v64-owner-migration.test.js passed 14/14 when rerun alone; the full suite then passed cleanly.",
+    "node": "v24.15.0"
+  },
+  "limits": [
+    "All outcomes, costs, regressions, latencies and user-acceptance values are synthetic caller input recorded through the core API; they are not measurements of any real model or provider.",
+    "Methodology and negative-control evidence only; not E3 qualification, production readiness, causal evidence or a routing recommendation for real traffic.",
+    "The core is pure and unwired: no dispatcher, scheduler, HTTP route, UI, persistence or provider was touched or called by this slice.",
+    "Wilson intervals assume independent trials; no multiple-comparison, optional-stopping, paired-task or drift adjustment is claimed.",
+    "The deterministic sha256 split is reproducible by the caller and is not a secret or cryptographic holdout oracle; process discipline remains caller-owned.",
+    "Caller-supplied reviewer identity independence, synthetic sensitivity classification and cost basis are validated structurally, not attested.",
+    "Regressions are equal-weighted counts/ids; the synthetic \"critical\" id has no severity weighting in the core.",
+    "Any unpriced attempt makes candidate total cost and cost per verified outcome null; unknown is never treated as zero.",
+    "Retries add completed attempts to the candidate arm denominator (52 vs 50 easy; 54 vs 50 hard), so acceptance rates are per attempt, not per unique task.",
+    "No promotion, override or rollback happens automatically; every evaluation reports applied:false and autoSwitch:false, and every state change requires explicit:true with actor and reason."
+  ]
+}
