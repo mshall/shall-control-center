@@ -1071,8 +1071,8 @@ test('SW-362 independent: schedule expiry cancels a queued run and never creates
     assert.equal(expired.claimed, 0);
     assert.ok(expired.expiredCancelled >= 1);
     assert.equal(runRows(ctx, schedule.id)[0].status, 'cancelled');
-    assert.equal(runRows(ctx, schedule.id)[0].error, null,
-      'FINDING W362-F4: finishRun drops the "schedule expired" cancellation reason');
+    assert.equal(runRows(ctx, schedule.id)[0].error, 'schedule expired',
+      'W362-F4 fixed: the expiry cancellation reason is persisted on the cancelled run');
     assert.equal(occurrenceRows(ctx, schedule.id)[0].status, 'cancelled');
     assert.ok(ctx.db.prepare("SELECT 1 FROM schedule_events WHERE schedule_id = ? AND type = 'run_cancelled'").get(schedule.id),
       'expiry records the run_cancelled ledger event');
@@ -1425,7 +1425,7 @@ test('SW-362 independent: DST fall-back fold chooses the earlier 01:30 New York 
 // ===========================================================================
 // 12. Stop-control pause barrier blocks materialization (and recovery)
 // ===========================================================================
-test('SW-362 independent: stop-control pause barrier blocks schedule prompt materialization; resume allows the retry run to execute once', async () => {
+test('SW-362 independent: stop-control pause barrier defers schedule prompt materialization; resume executes the same queued run once', async () => {
   await withRuntime({ clock: '2026-01-01T08:00:00Z', fakeV7Clock: true }, async (ctx) => {
     const projectId = await createProject(ctx, 'SW-362 stop barrier materialize');
     const schedule = await createSchedule(ctx, projectId, {
@@ -1441,16 +1441,17 @@ test('SW-362 independent: stop-control pause barrier blocks schedule prompt mate
     assert.equal(pause.body.view.display, 'paused');
 
     const blocked = ctx.runtime.scheduleExecutor.tick();
-    assert.equal(blocked.claimed, 1, 'executor tried to claim while the barrier was active');
+    assert.equal(blocked.claimed, 0, 'a barrier-deferred claim is rolled back, not counted as claimed');
     assert.equal(blocked.promptCreated, 0);
-    assert.equal(blocked.failures, 1);
-    assert.ok(blocked.errors.some((error) => /stop control barrier active/i.test(error.message)));
+    assert.equal(blocked.failures, 0, 'operator hold is not a failed attempt');
+    assert.equal(blocked.barrierDeferred, 1);
+    assert.equal(blocked.errors.length, 0, JSON.stringify(blocked.errors));
     assert.equal(promptRows(ctx, projectId).length, 0, 'DB trigger blocked prompt materialization');
     const runs = runRows(ctx, schedule.id);
-    assert.equal(runs.length, 2);
-    assert.equal(runs[0].status, 'failed');
-    assert.match(runs[0].error, /stop control barrier active/i);
-    assert.equal(runs[1].status, 'queued', 'failure policy retry leaves the next attempt queued');
+    assert.equal(runs.length, 1, 'no retry attempt is created for a transient operator hold');
+    assert.equal(runs[0].status, 'queued', 'the original run stays queued for after resume');
+    assert.equal(runs[0].attempt, 1);
+    assert.equal(runs[0].error, null);
     assert.equal(occurrenceRows(ctx, schedule.id)[0].status, 'queued');
     assert.equal(ctx.workerState.calls.length, 0);
 
@@ -1470,12 +1471,12 @@ test('SW-362 independent: stop-control pause barrier blocks schedule prompt mate
     assert.equal(retried.errors.length, 0, JSON.stringify(retried.errors));
     assert.equal(retried.claimed, 1);
     assert.equal(retried.promptCreated, 1);
-    await waitFor(() => runRows(ctx, schedule.id)[1]?.status === 'succeeded'
+    await waitFor(() => runRows(ctx, schedule.id)[0]?.status === 'succeeded'
       && promptRows(ctx, projectId)[0]?.status === 'completed', 'retry after barrier resume succeeded');
     assert.equal(promptRows(ctx, projectId).length, 1);
     assert.equal(ctx.workerState.calls.length, 1);
-    assert.deepEqual(runRows(ctx, schedule.id).map((row) => row.status), ['failed', 'succeeded']);
-    assert.equal(JSON.parse(promptRows(ctx, projectId)[0].metadata_json).schedule.attempt, 2);
+    assert.deepEqual(runRows(ctx, schedule.id).map((row) => row.status), ['succeeded']);
+    assert.equal(JSON.parse(promptRows(ctx, projectId)[0].metadata_json).schedule.attempt, 1);
   });
 });
 
@@ -1532,9 +1533,9 @@ test('SW-362 independent: stop-control pause barrier blocks claim of a materiali
 });
 
 // ===========================================================================
-// 14. Repeated stop-control barrier ticks: finding probe (retry budget burn)
+// 14. Repeated stop-control barrier ticks: fixed W362-F1 (hold, not a failure)
 // ===========================================================================
-test('SW-362 independent finding probe: repeated barrier-blocked ticks burn schedule retries and permanently lose the occurrence', async () => {
+test('SW-362 independent: repeated barrier-blocked ticks keep the run queued; resume executes the same run exactly once', async () => {
   await withRuntime({ clock: '2026-01-01T08:00:00Z', fakeV7Clock: true }, async (ctx) => {
     const projectId = await createProject(ctx, 'SW-362 stop barrier retry probe');
     const schedule = await createSchedule(ctx, projectId, {
@@ -1548,22 +1549,33 @@ test('SW-362 independent finding probe: repeated barrier-blocked ticks burn sche
     });
     assert.equal(pause.status, 201, JSON.stringify(pause.body));
 
-    // Two executor ticks while the operator pause is active (the production
-    // opt-in timer would tick every ~30s): each blocked materialization is
-    // recorded as a FAILED run and consumes one retry.
+    // Three executor ticks while the operator pause is active (the production
+    // opt-in timer would tick every ~30s): every blocked materialization is an
+    // operator hold, not a failed attempt, so no retry budget is consumed.
     const first = ctx.runtime.scheduleExecutor.tick();
-    assert.equal(first.failures, 1);
-    assert.deepEqual(runRows(ctx, schedule.id).map((row) => row.status), ['failed', 'queued']);
+    assert.equal(first.failures, 0);
+    assert.equal(first.claimed, 0);
+    assert.equal(first.barrierDeferred, 1);
+    assert.deepEqual(runRows(ctx, schedule.id).map((row) => row.status), ['queued']);
     const second = ctx.runtime.scheduleExecutor.tick();
-    assert.equal(second.failures, 1);
-    assert.deepEqual(runRows(ctx, schedule.id).map((row) => row.status), ['failed', 'failed']);
-    assert.equal(occurrenceRows(ctx, schedule.id)[0].status, 'failed',
-      'FINDING: a transient operator pause barrier permanently fails the occurrence after retries are exhausted');
+    assert.equal(second.failures, 0);
+    assert.equal(second.claimed, 0);
+    assert.equal(second.barrierDeferred, 1);
+    const third = ctx.runtime.scheduleExecutor.tick();
+    assert.equal(third.barrierDeferred, 1);
+    assert.deepEqual(runRows(ctx, schedule.id).map((row) => row.status), ['queued'],
+      'W362-F1 fixed: no retry attempts are burned by a transient operator hold');
+    assert.equal(runRows(ctx, schedule.id).length, 1);
+    assert.equal(occurrenceRows(ctx, schedule.id)[0].status, 'queued');
+    assert.equal(runRows(ctx, schedule.id)[0].error, null);
     assert.equal(promptRows(ctx, projectId).length, 0);
     assert.equal(ctx.workerState.calls.length, 0);
+    const heldEvents = ctx.db.prepare('SELECT type FROM schedule_events WHERE schedule_id = ?').all(schedule.id).map((row) => row.type);
+    assert.equal(heldEvents.filter((type) => type === 'run_failed').length, 0);
+    assert.equal(heldEvents.filter((type) => type === 'retry_queued').length, 0);
+    assert.equal(heldEvents.filter((type) => type === 'retries_exhausted').length, 0);
 
-    // Releasing the barrier no longer lets the occurrence run: the only run
-    // queue entry is terminal failed and no retry remains.
+    // Releasing the barrier lets the same queued run execute exactly once.
     const preview = await api(ctx, '/api/v1/v7/stop-control/preview-resume', { method: 'POST', body: {} });
     assert.equal(preview.status, 200, JSON.stringify(preview.body));
     const resumed = await api(ctx, '/api/v1/v7/stop-control/resume', {
@@ -1573,20 +1585,24 @@ test('SW-362 independent finding probe: repeated barrier-blocked ticks burn sche
     assert.equal(resumed.status, 200, JSON.stringify(resumed.body));
     ctx.runtime.scheduler.start();
     const after = ctx.runtime.scheduleExecutor.tick();
-    assert.equal(after.claimed, 0, 'no run remains to execute after the barrier is lifted');
-    assert.equal(after.promptCreated, 0);
-    assert.equal(promptRows(ctx, projectId).length, 0);
-    assert.equal(ctx.workerState.calls.length, 0);
+    assert.equal(after.errors.length, 0, JSON.stringify(after.errors));
+    assert.equal(after.claimed, 1, 'the held queued run executes after the barrier is lifted');
+    assert.equal(after.promptCreated, 1);
+    await waitFor(() => runRows(ctx, schedule.id)[0]?.status === 'succeeded'
+      && promptRows(ctx, projectId)[0]?.status === 'completed', 'held occurrence ran after barrier resume');
+    assert.equal(promptRows(ctx, projectId).length, 1);
+    assert.equal(ctx.workerState.calls.length, 1);
     const eventTypes = ctx.db.prepare('SELECT type FROM schedule_events WHERE schedule_id = ?').all(schedule.id).map((row) => row.type);
-    assert.equal(eventTypes.filter((type) => type === 'retries_exhausted').length, 1);
+    assert.equal(eventTypes.filter((type) => type === 'retries_exhausted').length, 0);
+    assert.equal(JSON.parse(promptRows(ctx, projectId)[0].metadata_json).schedule.attempt, 1);
   });
 });
 
 // ===========================================================================
 // 15. Schedule update invalidation: pending occurrences are cancelled by rule
-//     edits; already-queued old-grid occurrence behavior is measured (finding)
+//     edits; a queued old-grid occurrence is revalidated before execution
 // ===========================================================================
-test('SW-362 independent: schedule update invalidates old pending occurrences; already-queued old-grid occurrence survives the edit (finding probe)', async () => {
+test('SW-362 independent: schedule update invalidates old pending occurrences; a queued old-grid occurrence is cancelled before it can run', async () => {
   // (a) Pending occurrences are reconciled/cancelled on a timezone edit.
   await withRuntime({ clock: '2026-01-01T08:00:00Z' }, async (ctx) => {
     const projectId = await createProject(ctx, 'SW-362 update pending invalidation');
@@ -1646,9 +1662,10 @@ test('SW-362 independent: schedule update invalidates old pending occurrences; a
     assert.equal(promptRows(ctx, projectId).length, 1);
   });
 
-  // (b) FINDING probe: an occurrence already queued BEFORE the rule edit is
-  // not invalidated. It still runs (old slot) and, with overlapPolicy=skip,
-  // causes the new-rule occurrence at the new time to be `skipped_overlap`.
+  // (b) W362-F2 fixed: an occurrence already queued BEFORE the rule edit is
+  // re-validated against the current rule before it can be claimed. The stale
+  // old-grid occurrence is cancelled, so the new 10:00 occurrence is not
+  // blocked by it under overlapPolicy=skip.
   await withRuntime({ clock: '2026-01-01T08:45:00Z' }, async (ctx) => {
     const projectId = await createProject(ctx, 'SW-362 update queued probe');
     const created = await createSchedule(ctx, projectId, {
@@ -1673,34 +1690,49 @@ test('SW-362 independent: schedule update invalidates old pending occurrences; a
     const stillQueued = runRows(ctx, created.id)[0];
     assert.equal(stillQueued.id, oldRun.id);
     assert.equal(stillQueued.status, 'queued',
-      'FINDING: update cancels pending occurrences but leaves an already-queued old-grid run queued');
+      'revalidation happens in the executor tick, not inside the PATCH transaction');
 
-    // At the NEW 10:00 due time the queued old 09:00 occurrence blocks the
-    // new one under overlapPolicy=skip: the new occurrence is skipped_overlap.
+    // Before any claim the executor revalidates queued work against the
+    // current rule and cancels the stale old-grid run/occurrence.
+    const reconcile = ctx.runtime.scheduleExecutor.tick();
+    assert.equal(reconcile.errors.length, 0, JSON.stringify(reconcile.errors));
+    assert.equal(reconcile.claimed, 0);
+    assert.equal(reconcile.promptCreated, 0);
+    assert.equal(reconcile.ruleStaleCancelled, 1);
+    const oldAfterReconcile = runRows(ctx, created.id)[0];
+    assert.equal(oldAfterReconcile.status, 'cancelled');
+    assert.match(oldAfterReconcile.error, /rule changed/i);
+    assert.equal(occurrenceRows(ctx, created.id).find((row) => row.id === oldOccurrence.id).status, 'cancelled');
+    assert.equal(promptRows(ctx, projectId).length, 0);
+    assert.equal(ctx.workerState.calls.length, 0);
+
+    // At the NEW 10:00 due time the stale blocker is gone: the new occurrence
+    // queues and runs once under the edited rule.
     ctx.clock.now = T('2026-01-01T10:00:00Z');
     const atNewTime = ctx.runtime.schedules.tick();
-    assert.equal(atNewTime.skippedOverlap, 1, 'new-rule occurrence is skipped as overlap with the stale queued run');
+    assert.equal(atNewTime.skippedOverlap, 0, 'the stale queued occurrence must not overlap-skip the new slot');
+    assert.equal(atNewTime.runsQueued, 1);
     const newOccurrence = occurrenceRows(ctx, created.id).find((row) => row.nominal_at === '2026-01-01T10:00:00.000Z');
-    assert.equal(newOccurrence.status, 'skipped_overlap');
+    assert.equal(newOccurrence.status, 'queued');
 
-    // The executor still materializes and runs the old 09:00 occurrence after
-    // the rule edit (one prompt, at the stale slot).
     const summary = ctx.runtime.scheduleExecutor.tick();
     assert.equal(summary.claimed, 1);
     assert.equal(summary.promptCreated, 1);
     assert.equal(promptRows(ctx, projectId).length, 1);
     const promptMeta = JSON.parse(promptRows(ctx, projectId)[0].metadata_json);
-    assert.equal(promptMeta.schedule.occurrenceId, oldOccurrence.id);
+    assert.equal(promptMeta.schedule.occurrenceId, newOccurrence.id);
     ctx.runtime.scheduler.start();
-    await waitFor(() => runRows(ctx, created.id)[0]?.status === 'succeeded', 'stale queued occurrence executed after rule edit');
+    await waitFor(() => runRows(ctx, created.id)[1]?.status === 'succeeded'
+      && promptRows(ctx, projectId)[0]?.status === 'completed', 'new-rule occurrence executed after rule edit');
     assert.equal(ctx.workerState.calls.length, 1);
-    assert.equal(occurrenceRows(ctx, created.id).find((row) => row.id === oldOccurrence.id).status, 'succeeded');
+    assert.equal(occurrenceRows(ctx, created.id).find((row) => row.id === oldOccurrence.id).status, 'cancelled');
+    assert.equal(occurrenceRows(ctx, created.id).find((row) => row.id === newOccurrence.id).status, 'succeeded');
 
     // The next day's occurrence follows the new 10:00 rule and runs once.
     ctx.clock.now = T('2026-01-02T10:00:00Z');
     assert.equal(ctx.runtime.schedules.tick().runsQueued, 1);
     assert.equal(ctx.runtime.scheduleExecutor.tick().claimed, 1);
-    await waitFor(() => runRows(ctx, created.id)[1]?.status === 'succeeded'
+    await waitFor(() => runRows(ctx, created.id)[2]?.status === 'succeeded'
       && promptRows(ctx, projectId)[1]?.status === 'completed', 'new-rule next-day occurrence succeeded');
     assert.equal(ctx.workerState.calls.length, 2);
     assert.equal(promptRows(ctx, projectId).length, 2);

@@ -12,6 +12,19 @@
 //     so retry / pause / skip / cancellation policy stays in one place;
 //   * the worker wrapper reports the real prompt outcome and reconciles stale or
 //     interrupted claims on the next tick (restart recovery).
+//   * W362-F1: a stop-control pause barrier that blocks prompt materialization is
+//     an operator hold, not a failed attempt. The claim transaction is rolled back
+//     so the run/occurrence stay queued and no retry budget or failure policy is
+//     consumed. The next tick retries once the barrier is released;
+//   * W362-F2: queued schedule work is re-validated against the schedule's current
+//     rule before it is claimed. Rule edits supersede queued old-grid occurrences
+//     (never running/committed work); new-grid occurrences that were skipped only
+//     because a stale queued occurrence was still open are reinstated and queued;
+//   * W362-F4: cancellation reasons are persisted on the schedule run row so
+//     history shows why a run was cancelled (for example `schedule expired`).
+
+import { randomUUID } from 'node:crypto';
+import { enumerateOccurrenceSlots } from '../../../packages/shall-product/src/schedules.js';
 
 export const SCHEDULE_EXECUTOR_COMMAND_PREFIX = 'schedule-executor:';
 export const SCHEDULE_EXECUTOR_DEFAULT_LIMIT = 50;
@@ -33,6 +46,16 @@ function parseJsonRecord(raw) {
 
 function errorMessage(error) {
   return String(error?.message ?? error ?? 'unknown schedule executor error').slice(0, 1000);
+}
+
+/**
+ * The stop-control runtime blocks prompt admission with a SQLite BEFORE INSERT
+ * trigger that RAISE(ABORT, 'stop control barrier active'). It is an operator
+ * hold (transient), not a failure of the scheduled task.
+ */
+export function isStopControlBarrierError(error) {
+  const text = `${error?.message ?? error ?? ''} ${error?.cause?.message ?? ''}`;
+  return /stop control barrier active/i.test(text);
 }
 
 /** Stable commandId for the prompt created from exactly one schedule run. */
@@ -158,18 +181,41 @@ export class ScheduleExecutor {
   #runOutcomeForPrompt(prompt) {
     if (!prompt) return null;
     if (prompt.status === 'completed') return { status: 'succeeded' };
-    if (prompt.status === 'cancelled') return { status: 'cancelled' };
+    if (prompt.status === 'cancelled') {
+      return { status: 'cancelled', error: String(prompt.error ?? 'scheduled prompt cancelled').slice(0, 1000) };
+    }
     if (prompt.status === 'failed' || prompt.status === 'blocked') {
       return { status: 'failed', error: String(prompt.error ?? `scheduled prompt ${prompt.status}`).slice(0, 1000) };
     }
     return null;
   }
 
+  /**
+   * ScheduleService.finishRun intentionally stores `error` only for failed runs.
+   * W362-F4: keep the executor's cancellation reason on the cancelled run row so
+   * schedule history (and the Schedules UI, which renders run.error) explains a
+   * cancellation such as expiry or a rule supersession.
+   */
+  #persistCancelledReason(runId, reason) {
+    if (typeof reason !== 'string' || !reason.trim()) return;
+    try {
+      this.db.prepare(`UPDATE schedule_runs SET error = ?
+        WHERE id = ? AND status = 'cancelled' AND error IS NULL`).run(reason.slice(0, 2000), runId);
+    } catch (error) {
+      // Observability must never turn a successful ledger transition into a failed tick.
+      this.#reportError(error, 'persistCancelReason');
+    }
+  }
+
   #finish(runId, outcome, nowMs, summary) {
     const input = { runId, status: outcome.status, now: nowMs };
     if (outcome.status === 'failed') input.error = outcome.error ?? 'scheduled prompt failed';
+    if (outcome.status === 'cancelled' && typeof outcome.error === 'string' && outcome.error) {
+      input.error = outcome.error;
+    }
     try {
       this.schedules.finishRun(input);
+      if (outcome.status === 'cancelled') this.#persistCancelledReason(runId, input.error);
       return true;
     } catch (error) {
       // A run already terminal for another reason (for example superseded by
@@ -223,6 +269,156 @@ export class ScheduleExecutor {
     }
   }
 
+  /**
+   * W362-F2: does this occurrence still belong to the schedule's current rule grid?
+   * Re-enumerates the grid around the occurrence's nominal instant with the same
+   * product helper the ScheduleService uses (same timezone/DST/quiet-hours rules)
+   * and returns { checkable, slot }. `checkable:false` means the stored rule could
+   * not be evaluated (or the scan truncated); callers must not cancel on that.
+   */
+  #currentRuleSlot(schedule, occurrence) {
+    const nominalMs = Date.parse(occurrence.nominal_at);
+    if (!Number.isFinite(nominalMs)) return { checkable: false, slot: null };
+    let recurrence;
+    let quietHours;
+    try {
+      recurrence = JSON.parse(schedule.recurrence_json);
+      quietHours = schedule.quiet_hours_json ? JSON.parse(schedule.quiet_hours_json) : null;
+    } catch {
+      return { checkable: false, slot: null };
+    }
+    try {
+      const { slots, truncated } = enumerateOccurrenceSlots({
+        timeZone: schedule.timezone,
+        recurrence,
+        startsAtMs: Date.parse(schedule.starts_at),
+        expiresAtMs: schedule.expires_at ? Date.parse(schedule.expires_at) : null,
+        quietHours,
+        // Quiet hours can only defer forward and never by more than a day; this
+        // window also keeps the scan bounded to the neighbourhood of the occurrence.
+        notBeforeMs: nominalMs - 2 * 86_400_000,
+        nominalMaxMs: nominalMs,
+        scheduleId: schedule.id,
+      });
+      const slot = slots.find((entry) => entry.occurrenceId === occurrence.id) ?? null;
+      if (!slot && truncated) return { checkable: false, slot: null };
+      return { checkable: true, slot };
+    } catch {
+      return { checkable: false, slot: null };
+    }
+  }
+
+  /** Append an audit/schedule event for a rule-edit recovery (append-only tables). */
+  #recordRuleRecoveryEvent(schedule, occurrence, nowMs) {
+    const id = `sevt_${randomUUID().replace(/-/g, '')}`;
+    const createdAt = new Date(nowMs).toISOString();
+    const detail = {
+      scheduleId: schedule.id, workspaceId: schedule.workspace_id,
+      occurrenceId: occurrence.id, nominalAt: occurrence.nominal_at,
+      scheduledFor: occurrence.scheduled_for, reason: 'rule_changed',
+    };
+    this.db.prepare(`INSERT INTO schedule_events
+        (id, schedule_id, occurrence_id, run_id, type, actor_user_id, detail_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, schedule.id, occurrence.id, null, 'rule_changed_requeued', null, JSON.stringify(detail), createdAt);
+    this.db.prepare(`INSERT INTO audit_events (id, ts, tenant_id, user_id, project_id, action, payload_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, createdAt, schedule.tenant_id, null, schedule.project_id ?? null,
+        'schedule.rule_changed_requeued', JSON.stringify(detail));
+  }
+
+  /**
+   * W362-F2: a new-grid occurrence may have been marked `skipped_overlap` by the
+   * schedule tick that ran just before this executor tick saw the stale queued
+   * occurrence. Now that the stale blocker is cancelled, put that occurrence back
+   * to pending so the normal schedule tick can queue it under the current rule.
+   * Only occurrences whose overlap event names the stale occurrence as a blocker
+   * are touched, and only while they still match the current grid.
+   */
+  #requeueOverlapSkipped(schedule, staleOccurrence, nowMs, summary) {
+    const events = this.db.prepare(`SELECT occurrence_id, detail_json FROM schedule_events
+      WHERE schedule_id = ? AND type = 'overlap_skipped' ORDER BY rowid ASC`).all(schedule.id);
+    const candidates = [];
+    for (const event of events) {
+      if (!event.occurrence_id) continue;
+      let detail;
+      try { detail = JSON.parse(event.detail_json ?? '{}'); } catch { continue; }
+      const blockers = Array.isArray(detail?.blockingOccurrenceIds) ? detail.blockingOccurrenceIds : [];
+      if (!blockers.includes(staleOccurrence.id)) continue;
+      const occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(event.occurrence_id);
+      if (!occurrence || occurrence.status !== 'skipped_overlap') continue;
+      const check = this.#currentRuleSlot(schedule, occurrence);
+      if (!check.checkable || !check.slot || check.slot.scheduledFor !== occurrence.scheduled_for) continue;
+      candidates.push(occurrence);
+    }
+    if (candidates.length === 0) return 0;
+    const nowIso = new Date(nowMs).toISOString();
+    let requeued = 0;
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const occurrence of candidates) {
+        const result = this.db.prepare(`UPDATE schedule_occurrences
+            SET status = 'pending', completed_at = NULL, catch_up = 0, updated_at = ?
+          WHERE id = ? AND status = 'skipped_overlap'`).run(nowIso, occurrence.id);
+        if (Number(result.changes) !== 1) continue;
+        this.#recordRuleRecoveryEvent(schedule, occurrence, nowMs);
+        requeued += 1;
+        summary.overlapRequeued += 1;
+      }
+      this.db.exec('COMMIT');
+    } catch (error) {
+      try { if (this.db.isTransaction) this.db.exec('ROLLBACK'); } catch { /* no active transaction */ }
+      this.#reportError(error, 'requeueOverlapSkipped');
+      summary.errors.push({ runId: null, message: errorMessage(error) });
+      return 0;
+    }
+    return requeued;
+  }
+
+  /**
+   * W362-F2: re-validate every queued run against the schedule's current rule
+   * before any queued run is claimed. A run/occurrence that is no longer on the
+   * current grid (edited time, timezone, start/expiry, quiet hours or recurrence)
+   * is cancelled through ScheduleService.finishRun (reason persisted by W362-F4).
+   * Running runs and materialized prompts are deliberately NOT selected: they are
+   * already committed work and finish with their original prompt outcome.
+   */
+  #reconcileStaleQueued(nowMs, summary) {
+    // Deliberately no LIMIT: a busy queue of approval-held/paused runs must not
+    // starve the revalidation of another schedule's stale queued run.
+    const rows = this.db.prepare(`SELECT id, occurrence_id, schedule_id FROM schedule_runs
+      WHERE status = 'queued' ORDER BY rowid ASC`).all();
+    let recovered = 0;
+    for (const row of rows) {
+      const schedule = this.db.prepare('SELECT * FROM schedules WHERE id = ?').get(row.schedule_id);
+      const occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(row.occurrence_id);
+      if (!schedule || !occurrence || occurrence.status !== 'queued') continue;
+      const check = this.#currentRuleSlot(schedule, occurrence);
+      if (!check.checkable) continue; // fail open to the previous behaviour
+      if (check.slot && check.slot.scheduledFor === occurrence.scheduled_for) continue; // still current
+      if (this.#finish(row.id, {
+        status: 'cancelled',
+        error: 'schedule rule changed; stale queued occurrence cancelled',
+      }, nowMs, summary)) {
+        summary.ruleStaleCancelled += 1;
+        if (schedule.state === 'active' && !schedule.deleted_at) {
+          recovered += this.#requeueOverlapSkipped(schedule, occurrence, nowMs, summary);
+        }
+      }
+    }
+    if (recovered > 0) {
+      // Queue the reinstated current-grid occurrences through the normal service
+      // tick (same now); the candidate query below can then claim them.
+      try {
+        this.schedules.tick({ now: nowMs });
+      } catch (error) {
+        this.#reportError(error, 'requeueRuleChangedTick');
+        summary.errors.push({ runId: null, message: errorMessage(error) });
+      }
+    }
+    return recovered;
+  }
+
   #cancelLinkedPrompts(summary) {
     const rows = this.db.prepare(`SELECT id, metadata_json FROM prompt_runs
       WHERE status IN ('queued', 'running')
@@ -246,6 +442,7 @@ export class ScheduleExecutor {
   #consumeQueued(runId, nowMs, summary) {
     this.db.exec('BEGIN IMMEDIATE');
     let claimedAndMaterialized = false;
+    let claimRecorded = false;
     try {
       const run = this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId);
       if (!run || run.status !== 'queued') { this.db.exec('COMMIT'); return false; }
@@ -272,6 +469,7 @@ export class ScheduleExecutor {
       // service's own transaction helper joins this BEGIN IMMEDIATE. beginRun
       // re-checks active/not-deleted and the queued occurrence state.
       this.schedules.beginRun({ runId: run.id, now: nowMs });
+      claimRecorded = true;
       summary.claimed += 1;
 
       if (existing.conflict) {
@@ -307,6 +505,24 @@ export class ScheduleExecutor {
             this.db.exec('ROLLBACK TO schedule_executor_materialize');
             this.db.exec('RELEASE schedule_executor_materialize');
           } catch { /* savepoint already released/transaction aborted */ }
+
+          if (isStopControlBarrierError(error)) {
+            // W362-F1: an active stop-control barrier blocks prompt admission by
+            // DB trigger. Treat it as an operator hold: roll back the whole claim
+            // transaction (beginRun -> queued again, no run_started event, no
+            // failed attempt) so neither retry budget nor failurePolicy=pause is
+            // spent. No immediate retry loop: the next tick will re-evaluate the
+            // same queued run once the operator resumes.
+            try {
+              this.db.exec('ROLLBACK');
+            } catch (rollbackError) {
+              // Let the outer handler report/clean the transaction.
+              throw rollbackError;
+            }
+            if (claimRecorded) summary.claimed = Math.max(0, summary.claimed - 1);
+            summary.barrierDeferred += 1;
+            return false;
+          }
           // The claim transition is kept and recorded as a failed attempt so
           // the schedule's failure policy (bounded retry / pause / skip) applies.
           this.#finish(run.id, { status: 'failed', error: errorMessage(error) }, nowMs, summary);
@@ -328,6 +544,14 @@ export class ScheduleExecutor {
       this.db.exec('COMMIT');
       claimedAndMaterialized = true;
     } catch (error) {
+      if (isStopControlBarrierError(error) && claimRecorded) {
+        // Defensive path: a barrier error outside the materializer SAVEPOINT
+        // still rolls the whole claim back instead of consuming the attempt.
+        try { if (this.db.isTransaction) this.db.exec('ROLLBACK'); } catch { /* no active transaction */ }
+        summary.claimed = Math.max(0, summary.claimed - 1);
+        summary.barrierDeferred += 1;
+        return false;
+      }
       try { if (this.db.isTransaction) this.db.exec('ROLLBACK'); } catch { /* no active transaction */ }
       this.#reportError(error, 'consumeQueued');
       summary.errors.push({ runId, message: errorMessage(error) });
@@ -348,12 +572,15 @@ export class ScheduleExecutor {
     const summary = {
       now: nowIso, queuedScanned: 0, claimed: 0, promptCreated: 0, promptReused: 0,
       reconciled: 0, staleClaimsFailed: 0, expiredCancelled: 0, promptsCancelled: 0,
+      barrierDeferred: 0, ruleStaleCancelled: 0, overlapRequeued: 0,
       failures: 0, skippedPaused: 0, skippedDeleted: 0, skippedApproval: 0, errors: [],
     };
     try {
       this.#reconcileRunning(nowMs, summary, limit);
       this.#expireQueued(nowMs, nowIso, summary, limit);
       this.#cancelLinkedPrompts(summary);
+      // W362-F2: validate queued work against the current rule before claiming.
+      this.#reconcileStaleQueued(nowMs, summary);
       const candidates = this.db.prepare(`SELECT r.id FROM schedule_runs r JOIN schedules s ON s.id = r.schedule_id
         WHERE r.status = 'queued' AND r.requires_approval = 0 AND s.action_safety = 'safe'
           AND s.deleted_at IS NULL AND s.state = 'active'
@@ -485,8 +712,15 @@ export class ScheduleExecutor {
     if (outcome === 'failed') {
       finishInput.error = String((isRecord(result) && result.error) || 'scheduled prompt failed').slice(0, 1000);
     }
+    if (outcome === 'cancelled') {
+      finishInput.error = String(
+        (isRecord(result) && result.error)
+        || (abortReason && abortReason !== 'cancelled' ? `scheduled prompt ${abortReason}` : 'scheduled prompt cancelled'),
+      ).slice(0, 1000);
+    }
     try {
       this.schedules.finishRun(finishInput);
+      if (outcome === 'cancelled') this.#persistCancelledReason(scheduleRunId, finishInput.error);
       return 'finished';
     } catch (error) {
       this.#reportError(error, 'workerFinishRun');
