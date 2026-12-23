@@ -13,6 +13,13 @@
 > `fingerprintRefreshW488` carries the chain to current bytes. Counts, claims,
 > facts, digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md`.
+>
+> **SW-496/R05 provenance refresh — final pin refresh for the SW-484 signing
+> gate.** `app.js` changed from `997382` to `998704` bytes after the SW-488
+> pins; the cascaded w417 test/evidence/doc and this test/evidence/doc were
+> re-pinned. `fingerprintRefreshW496` carries the chain to current bytes.
+> Counts, claims, facts, digests and verdicts are unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md`.
 
 **Verdict for the Lead:** the SW-425 core policy holds under independent
 purity-only fixtures. A first `quota_exhausted` observation with

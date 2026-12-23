@@ -45,6 +45,13 @@
 > the recorded digest and counts. Report bytes, verdict and counts are
 > unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md`.
+>
+> **SW-496/R05 — final pin refresh for the SW-484 signing gate.** `app.js`
+> changed from `997382` to `998704` bytes after the SW-488 pins; this evidence
+> JSON's `app.js` pin and this test/doc were re-bound to current bytes/SHA-256
+> through `fingerprintRefreshW496`. Facts, mappings, `observedAt` values,
+> plan/report digests, counts and the strict `fail` verdict are unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md`.
 
 > **Evidence label:** INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED for
 > watchdog-derived synthetic observations. **Not live qualification, not an R05 pass,

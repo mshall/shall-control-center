@@ -33,6 +33,14 @@
 > `fingerprintRefreshW488` carries the chain to current bytes. Counts, mappings,
 > digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md`.
+>
+> **SW-496/R05 provenance refresh — final pin refresh for the SW-484 signing
+> gate.** `app.js` changed from `997382` to `998704` bytes after the SW-488
+> pins, cascading into the referenced w417 evidence JSON and this test/doc.
+> `fingerprintRefreshW496` carries the chain to current bytes. The 6 scenarios
+> (3 passed), 31 criteria, counts, mappings, digests and verdicts are
+> unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md`.
 
 ## 1. Scope — three NEW files only, zero source edits
 
