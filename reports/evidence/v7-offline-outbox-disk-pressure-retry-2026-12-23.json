@@ -1,0 +1,496 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-offline-outbox-disk-pressure-retry-2026-12-23",
+  "kind": "fault-fix-evidence",
+  "title": "SW-442/P1-04/R05 — bounded SQLITE_FULL retry/backoff for the offline outbox enqueue seam and atomic prompt create; closes G-W436-1",
+  "task": "SW-442/P1-04/R05",
+  "worker": "w442-disk-retry",
+  "branch": "swarm/v7-offline-outbox-disk-pressure-retry",
+  "worktree": ".worktrees/worker-442-disk-retry",
+  "baseCommit": "d714c5db00bfa194169b6d0b01b3887f3670be74",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-442/P1-04/R05"
+  },
+  "generatedAt": "2026-12-23T05:01:52.000Z",
+  "evidenceLabel": "FIXTURE_TESTED",
+  "qualificationClaimed": false,
+  "r05PassClaimed": false,
+  "gapFixed": "G-W436-1",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+      "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md",
+      "reports/evidence/v7-offline-outbox-disk-pressure-retry-2026-12-23.json"
+    ],
+    "modifiedSourceFiles": [
+      "packages/shall-product/src/offlineOutbox.js",
+      "apps/local-runtime/src/promptQueueOperations.js"
+    ],
+    "modifiedW436Files": [
+      "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+      "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+    ],
+    "modifiedByFingerprintRefresh": [
+      "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+    ],
+    "notTouched": [
+      "apps/local-runtime/src/app.js",
+      "apps/web",
+      "packages/shall-product/src/faultLab.js",
+      "migrations/schema",
+      "lockfiles"
+    ]
+  },
+  "fix": {
+    "offlineOutbox": {
+      "module": "packages/shall-product/src/offlineOutbox.js",
+      "additions": [
+        "OUTBOX_DISK_PRESSURE_RETRY_DEFAULTS ({delaysMs:[1000,2000]})",
+        "isOutboxStorageFullError(error)",
+        "constructor option diskPressureRetry.delaysMs validation (0-10 non-decreasing positive integers)",
+        "async OfflineOutboxService.enqueueWithDiskPressureRetry(input,{sleep?})"
+      ],
+      "defaultDelaysMs": [
+        1000,
+        2000
+      ],
+      "maxRetries": 2,
+      "maxAttempts": 3,
+      "terminalError": {
+        "code": "outbox/storage-full",
+        "details": {
+          "exhausted": true,
+          "escalated": true,
+          "terminal": true,
+          "errcode": 13,
+          "attempts": 3,
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 2000
+        }
+      },
+      "guarantees": [
+        "each failed attempt rolls back: no partial row/event/attachment",
+        "pre-existing rows and checkpoint payload digest preserved",
+        "retries only when the service owns the transaction boundary (db.isTransaction !== true)",
+        "restored-space retry enqueues once; same commandId replay is duplicate:true byte-identical; dispatch acks one effect and is idle on replay"
+      ]
+    },
+    "promptQueueOperations": {
+      "module": "apps/local-runtime/src/promptQueueOperations.js",
+      "change": "createPrompt is async and retries the atomic repository.joinableTransaction on SQLITE_FULL with delaysMs [1000,2000]; proposal and transaction-scoped initialStatus reset per attempt (transactionStatus snapshot); ids/position computed once outside; 507 storage/full includes retry {attempts:3,retries:2,delaysMs:[1000,2000],maxRetries:2,exhausted:true,escalated:true}; outer transaction not retried in place; optional env.diskPressureRetry test seam"
+    }
+  },
+  "observations": {
+    "offlineOutbox": {
+      "exhaustedFacts": {
+        "retries": 2,
+        "maxRetries": 2,
+        "delaysMs": [
+          1000,
+          2000
+        ],
+        "maxDelayMs": 2000,
+        "exhausted": true,
+        "escalated": true
+      },
+      "attempts": 3,
+      "sleepsRecorded": [
+        1000,
+        2000
+      ],
+      "noPartialRow": true,
+      "checkpointPreserved": true,
+      "payloadDigestPreserved": true,
+      "integrityCheck": "ok",
+      "spaceRestoredDuringFirstSleep": {
+        "sleeps": [
+          1000
+        ],
+        "retries": 1,
+        "rowsEnqueued": 1,
+        "ackedEffects": 2,
+        "replayDuplicate": true,
+        "replayAdditionalEffects": 0
+      },
+      "zeroDelaySchedule": {
+        "retries": 0,
+        "maxRetries": 0,
+        "attempts": 1,
+        "maxDelayMs": 0
+      },
+      "callerOwnedTransaction": {
+        "retried": false,
+        "sleeps": [],
+        "rawErrcode": 13
+      }
+    },
+    "promptQueue": {
+      "http507Retry": {
+        "attempts": 3,
+        "retries": 2,
+        "delaysMs": [
+          1000,
+          2000
+        ],
+        "maxRetries": 2,
+        "exhausted": true,
+        "escalated": true
+      },
+      "noPartialRows": true,
+      "integrityCheck": "ok",
+      "restoredCapacitySameIdempotencyKey": {
+        "status": 201,
+        "newPromptRows": 1,
+        "newConversationRows": 1
+      },
+      "replay": {
+        "status": 200,
+        "idempotent": true,
+        "additionalRows": 0
+      }
+    }
+  },
+  "negativeControls": [
+    {
+      "id": "w442-disk-reset-after-exhaustion-broken",
+      "scenarioId": "disk_pressure",
+      "criterionId": "bounded_retry_backoff",
+      "deliberatelyBroken": true,
+      "brokenFixture": "caller ignored terminal outbox/storage-full, waited another 1000 ms and manually retried enqueue (real SQLITE_FULL again)",
+      "facts": {
+        "retries": 3,
+        "maxRetries": 2,
+        "delaysMs": [
+          1000,
+          2000,
+          1000
+        ],
+        "maxDelayMs": 2000,
+        "exhausted": false,
+        "escalated": false
+      },
+      "invariantOk": false,
+      "failure": "retries (3) exceeds maxRetries (2)"
+    },
+    {
+      "id": "w442-disk-prefix-no-retry-507-broken",
+      "scenarioId": "disk_pressure",
+      "criterionId": "bounded_retry_backoff",
+      "deliberatelyBroken": true,
+      "brokenFixture": "one enqueue attempt throws raw SQLITE_FULL; caller reports exhausted with no escalation/retry schedule",
+      "facts": {
+        "retries": 0,
+        "maxRetries": 2,
+        "delaysMs": [],
+        "maxDelayMs": 2000,
+        "exhausted": true,
+        "escalated": false
+      },
+      "invariantOk": false,
+      "failure": "retry budget exhausted without escalation"
+    },
+    {
+      "id": "w436-disk-auto-reset-after-exhaustion-broken",
+      "scenarioId": "disk_pressure",
+      "criterionId": "bounded_retry_backoff",
+      "deliberatelyBroken": true,
+      "facts": {
+        "retries": 3,
+        "maxRetries": 2,
+        "delaysMs": [
+          1000,
+          2000,
+          1000
+        ],
+        "maxDelayMs": 2000,
+        "exhausted": false,
+        "escalated": false
+      },
+      "invariantOk": false,
+      "note": "the negative control embedded in the refreshed w436 mapping"
+    }
+  ],
+  "mappingFlip": {
+    "mappingId": "disk-bounded-retry-backoff",
+    "scenarioId": "disk_pressure",
+    "criterionId": "bounded_retry_backoff",
+    "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+    "negativeEvidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+    "before": {
+      "scenarioStatus": "blocked",
+      "passed": 2,
+      "missing": 1,
+      "scenariosPassed": 2,
+      "scenariosBlocked": 7,
+      "criteriaPassed": 10,
+      "criteriaMissing": 21,
+      "observations": 10,
+      "negativeControls": 10,
+      "negativeControlsDetected": 10,
+      "blockers": 42,
+      "reportDigest": "sha256:3163f1420eaf313e2a22741ce14c1120e996ffc8f7ae8db224312a3bbab6b4b5"
+    },
+    "after": {
+      "scenarioStatus": "pass",
+      "passed": 3,
+      "missing": 0,
+      "scenariosPassed": 3,
+      "scenariosBlocked": 6,
+      "criteriaPassed": 11,
+      "criteriaMissing": 20,
+      "observations": 11,
+      "negativeControls": 11,
+      "negativeControlsDetected": 11,
+      "blockers": 40,
+      "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455"
+    },
+    "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+    "planDigestUnchanged": true,
+    "strictVerdict": "fail",
+    "remainingMissingCriteria": 20,
+    "remainingBlockedScenarios": 6
+  },
+  "fingerprintRefresh": {
+    "w417Evidence": {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "before": {
+        "bytes": 43388,
+        "sha256": "c626fd7a939595c371c5dadc08ce55331d78b84f7207b87293467108cd45600b"
+      },
+      "after": {
+        "bytes": 45698,
+        "sha256": "2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb"
+      },
+      "cause": "SW-434 (merged after w436) added fingerprintRefreshW434 to the w417 JSON; w417 report digest/counts/verdict unchanged"
+    },
+    "changedFiles": [
+      {
+        "path": "packages/shall-product/src/offlineOutbox.js",
+        "before": {
+          "bytes": 70326,
+          "sha256": "7c6d781b493135f564eabb7734d0e014423bd57b231a70d0ad8add1bc20afdac"
+        },
+        "after": {
+          "bytes": 74979,
+          "sha256": "38cefd5148e9ea070dbdacb51f76c0125d92726f5387a6326545326d970245ba"
+        }
+      },
+      {
+        "path": "apps/local-runtime/src/promptQueueOperations.js",
+        "before": {
+          "bytes": 62532,
+          "sha256": "144a02a92236b5514838c63c61a1b3bceb998676e87cade2edd5c008cd8c62ee"
+        },
+        "after": {
+          "bytes": 64551,
+          "sha256": "4ae7dad6fae3908c2b129a0f37f989fe9e04dbbc893761fccc4dbc1d9504ef1b"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 74300,
+          "sha256": "de9914b0b9264b9cfc275c56b49bddd078f57907632a9a84f9c86e670ff1a40a"
+        },
+        "after": {
+          "bytes": 80334,
+          "sha256": "a4230f396f5c58187da17ca926c71cd8df80b5f5d539d90e9be5260d9f5e539d"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "before": {
+          "bytes": 21456,
+          "sha256": "46b4fdd9c938161424777eac31e7ac77e622adf0f68083fe49b8f8dd072e9483"
+        },
+        "after": {
+          "bytes": 26494,
+          "sha256": "02ca3cf660b3122cf3172dc14be569e3acb10bb1ec0f6e79ce538980c1e4117a"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "before": {
+          "bytes": 31309,
+          "sha256": "d714793316e0213c17928cbb8150d6ef9b361120aae6e6812786f6a163c66ae7"
+        },
+        "after": {
+          "bytes": 40254,
+          "sha256": "4d1f4961e0e2805c5785dc3b8b741cfc98a02646113b2a3d762ded986675ed8a"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 45698,
+          "sha256": "2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb"
+        },
+        "after": {
+          "bytes": 45698,
+          "sha256": "2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb"
+        }
+      }
+    ]
+  },
+  "verification": {
+    "newTestCommand": "node --test --test-reporter=spec apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+    "newTestResult": "tests 5 · pass 5 · fail 0 · cancelled 0 · skipped 0 · todo 0 · exit 0",
+    "w436TestCommand": "node --test --test-reporter=spec apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+    "w436TestResult": "tests 6 · pass 6 · fail 0 · cancelled 0 · skipped 0 · todo 0 · exit 0",
+    "offlineOutboxTestResult": "29/29 pass",
+    "promptSqliteFullTestResult": "1/1 pass",
+    "fullSuiteCommand": "TMPDIR=$(mktemp -d /tmp/shall-w442-suite.XXXXXX) npm test",
+    "fullSuiteResult": "exit 1 · 26 workspace summary blocks · tests 4268 · pass 4195 · fail 5 · cancelled 0 · skipped 68 · todo 0",
+    "fullSuiteFailuresArePreExisting": true,
+    "baselineReproductionResult": "tests 14 · pass 11 · fail 3 · exit 1 (same SW-432 plugin-health-route available !== verified failures on stashed base)",
+    "secretScanCommand": "npm run secret-scan",
+    "secretScanResult": "passed — 1837 tracked text files, 0 findings",
+    "suiteSideEffectRestored": "reports/evidence/v64-app-bundle-updater-2026-12-22.json restored with git checkout --",
+    "fullSuiteNote": "4 stable pre-existing failures at base d714c5db (branch-main assertion + 3 SW-432 plugin-health-route available !== verified) plus 1 transient ECONNRESET in v64-owner-migration.test.js (passes isolated 1/1 in 8.8s; earlier same-code run had pass 4196 / fail 4)",
+    "fullSuitePriorRun": "same tree earlier run: tests 4268 · pass 4196 · fail 4 · skipped 68 · exit 1"
+  },
+  "limits": [
+    "Synthetic temp SQLite only: PRAGMA max_page_count = page_count on a disposable temp DB. No host disk fill, partition, network, provider or worker touched.",
+    "app.js is out of scope: the existing outbox HTTP route still calls synchronous service.enqueue() and does not use enqueueWithDiskPressureRetry; prompt-create HTTP route does use the retry path.",
+    "Retry sleeps happen inside the request (default 1000+2000 ms). No background scheduler or cross-restart retry state: a write that never fit has no row to persist (no partial row).",
+    "Disk-pressure escalation is the terminal outbox/storage-full error / 507 retry metadata, not a durable failed outbox row (impossible to persist when SQLite is full). faultLab is pure/unwired synthetic evidence.",
+    "Strict R05 verdict still fail: 3/9 scenarios pass, 6 blocked, 20/31 criteria missing. Not an R05 pass, not live qualification, not a GO.",
+    "Full suite exit 1 with 4 pre-existing failures unrelated to this change (branch main pin + 3 SW-432 plugin-health-route available != verified); no failures waived."
+  ],
+  "references": [
+    "repo:docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md",
+    "repo:docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+    "repo:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+    "repo:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+    "repo:apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+    "repo:packages/shall-product/src/offlineOutbox.js",
+    "repo:apps/local-runtime/src/promptQueueOperations.js"
+  ],
+  "referencedFileFingerprints": [
+    {
+      "path": "packages/shall-product/src/offlineOutbox.js",
+      "bytes": 74979,
+      "sha256": "38cefd5148e9ea070dbdacb51f76c0125d92726f5387a6326545326d970245ba"
+    },
+    {
+      "path": "apps/local-runtime/src/promptQueueOperations.js",
+      "bytes": 64723,
+      "sha256": "709c0404392cf7cb98603ab6c23956c171d3e71c6aa7d27323fd9f656d3b970b"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "bytes": 80334,
+      "sha256": "a4230f396f5c58187da17ca926c71cd8df80b5f5d539d90e9be5260d9f5e539d"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+      "bytes": 27053,
+      "sha256": "62ba5682b286fdec96da960fb055939482780c6bc676efdfd520bea0bfce4c31"
+    },
+    {
+      "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "bytes": 40542,
+      "sha256": "7ad43c55ee98e7f14d51caf6290f4fa937f3ce6976bc8f99ce339f3fffbae6b8"
+    },
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "bytes": 45698,
+      "sha256": "2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
+      "bytes": 22542,
+      "sha256": "c5b8ca6647e773a1aa6d472be4eaf340da7d352ed2b5acf4bfa44bbbadb95da9"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-offline-outbox-disk-pressure-retry.md",
+      "bytes": 18071,
+      "sha256": "fe5e0f8b21fd72ade4ddee86acc49d7d39b4156b4c28edac03f1374f0d0d0b56"
+    },
+    {
+      "path": "packages/shall-product/src/faultLab.js",
+      "bytes": 53184,
+      "sha256": "e1eb4ddaa0addd4579de0954ae8a89979971ea5907f93e1bdc2c735e2c5d37fe"
+    },
+    {
+      "path": "packages/shall-store/src/migrate.js",
+      "bytes": 1903,
+      "sha256": "109885dd74e989ee73e4980aeda0e2de83713654e7f086ed939568689151fa9e"
+    }
+  ],
+  "w442FingerprintChain": [
+    {
+      "path": "packages/shall-product/src/offlineOutbox.js",
+      "before": {
+        "bytes": 70326,
+        "sha256": "7c6d781b493135f564eabb7734d0e014423bd57b231a70d0ad8add1bc20afdac"
+      },
+      "after": {
+        "bytes": 74979,
+        "sha256": "38cefd5148e9ea070dbdacb51f76c0125d92726f5387a6326545326d970245ba"
+      }
+    },
+    {
+      "path": "apps/local-runtime/src/promptQueueOperations.js",
+      "before": {
+        "bytes": 62532,
+        "sha256": "144a02a92236b5514838c63c61a1b3bceb998676e87cade2edd5c008cd8c62ee"
+      },
+      "after": {
+        "bytes": 64723,
+        "sha256": "709c0404392cf7cb98603ab6c23956c171d3e71c6aa7d27323fd9f656d3b970b"
+      }
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "before": {
+        "bytes": 74300,
+        "sha256": "de9914b0b9264b9cfc275c56b49bddd078f57907632a9a84f9c86e670ff1a40a"
+      },
+      "after": {
+        "bytes": 80334,
+        "sha256": "a4230f396f5c58187da17ca926c71cd8df80b5f5d539d90e9be5260d9f5e539d"
+      }
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+      "before": {
+        "bytes": 21456,
+        "sha256": "46b4fdd9c938161424777eac31e7ac77e622adf0f68083fe49b8f8dd072e9483"
+      },
+      "after": {
+        "bytes": 27053,
+        "sha256": "62ba5682b286fdec96da960fb055939482780c6bc676efdfd520bea0bfce4c31"
+      }
+    },
+    {
+      "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "before": {
+        "bytes": 31309,
+        "sha256": "d714793316e0213c17928cbb8150d6ef9b361120aae6e6812786f6a163c66ae7"
+      },
+      "after": {
+        "bytes": 40542,
+        "sha256": "7ad43c55ee98e7f14d51caf6290f4fa937f3ce6976bc8f99ce339f3fffbae6b8"
+      }
+    },
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "before": {
+        "bytes": 45698,
+        "sha256": "2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb"
+      },
+      "after": {
+        "bytes": 45698,
+        "sha256": "2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb"
+      }
+    }
+  ]
+}

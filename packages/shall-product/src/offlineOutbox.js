@@ -49,6 +49,13 @@
 //      credential URL query). Executor error messages/stack are never stored —
 //      only a bounded error code. Conflict messages are redacted. Listing views
 //      omit payload text unless `includePayload: true` is requested.
+//   9. Storage pressure: the additive `enqueueWithDiskPressureRetry()` seam
+//      retries SQLITE_FULL/full-disk enqueue failures on a bounded, fixed
+//      backoff schedule (default [1000, 2000] ms) and then raises a terminal
+//      `outbox/storage-full` error with exhausted/escalated facts. The failed
+//      transaction rolls back (no partial row; earlier rows untouched), and a
+//      later call with the same commandId is the normal idempotent enqueue.
+//      Retries only happen when the service owns the transaction boundary.
 //
 // Runtime schema: additive tables prefixed `shall_offline_outbox*`, created
 // idempotently on construction because this workstream's file scope forbids
@@ -92,6 +99,7 @@ export const OUTBOX_MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024 * 1024;
 export const OUTBOX_DEFAULT_MAX_ATTEMPTS = 5;
 export const OUTBOX_MAX_ATTEMPTS_LIMIT = 20;
 export const OUTBOX_RETRY_DEFAULTS = Object.freeze({ baseDelayMs: 1000, factor: 2, maxDelayMs: 60_000 });
+export const OUTBOX_DISK_PRESSURE_RETRY_DEFAULTS = Object.freeze({ delaysMs: Object.freeze([1000, 2000]) });
 export const OUTBOX_DEFAULT_LEASE_MS = 30_000;
 export const OUTBOX_MAX_RESULT_BYTES = 16 * 1024;
 export const OUTBOX_MAX_UPLOAD_STEPS = 64;
@@ -337,6 +345,13 @@ export function classifyOutboxError(error) {
   return { action: 'retry', code, retryAfterMs };
 }
 
+/** True for a SQLite storage-full error (errcode 13 / SQLITE_FULL message). */
+export function isOutboxStorageFullError(error) {
+  if (!error || typeof error !== 'object') return false;
+  if (error.errcode === 13) return true;
+  return /SQLITE_FULL|database or disk is full/i.test(String(error.message ?? ''));
+}
+
 // ---------------------------------------------------------------------------
 // Internal validation
 // ---------------------------------------------------------------------------
@@ -428,12 +443,14 @@ function parseJson(text) {
 /**
  * Durable offline outbox.
  *
- * `new OfflineOutboxService(db, { now?, executor?, retry?, leaseMs? })`
+ * `new OfflineOutboxService(db, { now?, executor?, retry?, leaseMs?, diskPressureRetry? })`
  *   db        SQLite handle (node:sqlite DatabaseSync or @shall/shall-store openStore)
  *   now       injectable clock `() => Date | epochMs | ISO string` (default: current time)
  *   executor  optional default executor (see `dispatchNext`)
  *   retry     `{ maxAttempts?, baseDelayMs?, factor?, maxDelayMs? }` defaults for new entries
  *   leaseMs   how long an inflight claim is owned before `recoverInflight` may reclaim it
+ *   diskPressureRetry `{ delaysMs? }` bounded backoff for `enqueueWithDiskPressureRetry`
+ *             (default [1000, 2000] ms; non-decreasing positive integers)
  *
  * Executor contract (all methods optional except `execute`):
  *   execute(entry, ctx)            -> Promise<{ status, result?, error?, conflict?, reason?, retryAfterMs? }>
@@ -459,6 +476,19 @@ export class OfflineOutboxService {
     const leaseMs = options.leaseMs === undefined ? OUTBOX_DEFAULT_LEASE_MS : options.leaseMs;
     if (!Number.isInteger(leaseMs) || leaseMs < 1 || leaseMs > 3_600_000) fail('outbox/invalid-options', 'leaseMs must be an integer between 1 and 3600000');
     this.leaseMs = leaseMs;
+    const diskPressure = options.diskPressureRetry ?? {};
+    if (diskPressure === null || typeof diskPressure !== 'object' || Array.isArray(diskPressure)) {
+      fail('outbox/invalid-options', 'diskPressureRetry must be an object');
+    }
+    const diskDelays = diskPressure.delaysMs === undefined
+      ? [...OUTBOX_DISK_PRESSURE_RETRY_DEFAULTS.delaysMs]
+      : diskPressure.delaysMs;
+    if (!Array.isArray(diskDelays) || diskDelays.length > 10
+      || !diskDelays.every((value, index) => Number.isInteger(value) && value >= 1 && value <= 3_600_000
+        && (index === 0 || value >= diskDelays[index - 1]))) {
+      fail('outbox/invalid-options', 'diskPressureRetry.delaysMs must be 0-10 non-decreasing positive integers between 1 and 3600000');
+    }
+    this.diskPressureRetry = { delaysMs: Object.freeze([...diskDelays]) };
     db.exec(OUTBOX_SCHEMA_SQL);
   }
 
@@ -643,6 +673,61 @@ export class OfflineOutboxService {
       this.#event(commandId, null, 'pending', 'enqueued', null, at);
     });
     return { entry: this.#entryView(this.#row(commandId), { includePayload: Boolean(input.includePayload) }), duplicate: false };
+  }
+
+  /**
+   * Enqueue with bounded automatic retry when SQLite reports storage full
+   * (`SQLITE_FULL`, errcode 13). Each failed transaction rolls back (SQLite +
+   * the service's #tx), so no partial row exists; a successful attempt after
+   * retries is the ordinary idempotent enqueue and a later same-commandId
+   * replay returns `duplicate: true` without another write.
+   *
+   * The default schedule is [1000, 2000] ms: after the 3rd failed attempt the
+   * budget is exhausted and a terminal `outbox/storage-full` OutboxError is
+   * raised with details `{ exhausted: true, escalated: true, terminal: true,
+   * attempts, retries, maxRetries, delaysMs, maxDelayMs, errcode: 13 }`.
+   * A successful call returns the enqueue result plus `diskPressureRetry:
+   * { retries, delaysMs }`. `sleep` may be injected for deterministic tests.
+   * Inside a caller-owned transaction the error propagates untouched (the
+   * transaction owner must decide); non-storage errors propagate immediately.
+   */
+  async enqueueWithDiskPressureRetry(input = {}, options = {}) {
+    if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+      fail('outbox/invalid-options', 'enqueueWithDiskPressureRetry options must be an object');
+    }
+    if (options.sleep !== undefined && typeof options.sleep !== 'function') {
+      fail('outbox/invalid-options', 'sleep must be a function');
+    }
+    if (this.db.isTransaction === true) return this.enqueue(input);
+    const sleep = options.sleep ?? ((ms) => new Promise((resolve) => { setTimeout(resolve, ms); }));
+    const delaysMs = this.diskPressureRetry.delaysMs;
+    const applied = [];
+    for (;;) {
+      try {
+        return { ...this.enqueue(input), diskPressureRetry: { retries: applied.length, delaysMs: [...applied] } };
+      } catch (error) {
+        if (!isOutboxStorageFullError(error)) throw error;
+        if (applied.length >= delaysMs.length) {
+          throw new OutboxError('outbox/storage-full',
+            'outbox enqueue failed: storage is full after a bounded retry schedule', {
+              exhausted: true,
+              escalated: true,
+              terminal: true,
+              code: 'SQLITE_FULL',
+              errcode: 13,
+              errorCode: error.code ?? 'ERR_SQLITE_ERROR',
+              attempts: applied.length + 1,
+              retries: applied.length,
+              maxRetries: delaysMs.length,
+              delaysMs: [...applied],
+              maxDelayMs: delaysMs.length ? Math.max(...applied) : 0,
+            });
+        }
+        const delayMs = delaysMs[applied.length];
+        await sleep(delayMs);
+        applied.push(delayMs);
+      }
+    }
   }
 
   /** Entry view by commandId, or null. Payload text is included only when requested. */

@@ -33,12 +33,28 @@ export function createPromptQueueOperations(env) {
   const ok = (body, status = 200) => ({ status, body });
   const isStorageFull = (error) => error?.errcode === 13
     || /SQLITE_FULL|database or disk is full/i.test(String(error?.message ?? error));
+  // Disk-pressure retry policy for the atomic prompt-create transaction. The
+  // whole transaction is rolled back on SQLITE_FULL, so re-running it is safe:
+  // the ids and position were computed once outside the transaction, and a
+  // replay of the same request still dedupes on commandId/idempotencyKey.
+  // env.diskPressureRetry is an optional test seam; production uses the
+  // bounded default schedule below.
+  const diskPressureRetryEnv = env.diskPressureRetry && typeof env.diskPressureRetry === 'object'
+    && !Array.isArray(env.diskPressureRetry) ? env.diskPressureRetry : {};
+  const diskPressureDelaysMs = Array.isArray(diskPressureRetryEnv.delaysMs)
+    && diskPressureRetryEnv.delaysMs.length <= 10
+    && diskPressureRetryEnv.delaysMs.every((ms, index) => Number.isInteger(ms) && ms >= 1 && ms <= 3_600_000
+      && (index === 0 || ms >= diskPressureRetryEnv.delaysMs[index - 1]))
+    ? [...diskPressureRetryEnv.delaysMs] : [1000, 2000];
+  const diskPressureSleep = typeof diskPressureRetryEnv.sleep === 'function'
+    ? diskPressureRetryEnv.sleep
+    : (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
   // -------------------------------------------------------------------------
   // POST /api/v1/prompts — create a prompt run (moved verbatim from the route
   // except SQL -> repository and HTTP response -> { status, body }).
   // -------------------------------------------------------------------------
-  const createPrompt = ({ body, authContext, actorUserId, idempotencyKey, boundaryHeader: rawBoundaryHeader }) => {
+  const createPrompt = async ({ body, authContext, actorUserId, idempotencyKey, boundaryHeader: rawBoundaryHeader }) => {
     if (!body.promptText?.trim()) return ok({ error: 'a prompt is required' }, 400);
     if (!body.projectId) return ok({ error: 'projectId is required; the UI active project is not an execution target' }, 400);
     // V6.5 local tools: optional per-prompt tool selection. Absent = legacy
@@ -328,57 +344,82 @@ export function createPromptQueueOperations(env) {
     // guard they already check, so goals.attach joins instead of nesting.
     let proposal = null;
     let created;
+    const transactionStatus = initialStatus;
+    let diskRetries = 0;
     try {
-      created = repository.joinableTransaction(() => {
-        conversations.ensure({ id: conversationId, projectId: body.projectId, title: conversationTitle });
-        repository.insertPromptRun({
-          id, projectId: ctx.projectId, promptText: body.promptText, title, priority, position, mode: ctx.mode,
-          requestedRole, contextJson: JSON.stringify(ctx), capacityJson: capacity ? JSON.stringify(capacity) : null,
-          conversationId, backlogId, parentPromptId, scheduledFor, dependenciesJson: JSON.stringify(dependencies),
-          updatedAt: new Date().toISOString(), status: initialStatus, metadataJson: promptMetaJson(storedPromptMetadata),
-          permissionMode, permissionGrantId: promptPermission.grant?.id ?? null, requestedModelId, manualProposalId: null,
-        });
-        persistExecutionContext(db, ctx, { promptRunId: id });
-        if (requestedGoal) {
-          goals.attach({ goalId: requestedGoal.id, actorId: actorUserId, promptRunId: id });
-          const inserted = repository.promptById(id);
-          const goalBlockers = promptHoldBlockers(inserted);
-          if (goalBlockers.length) {
-            if (initialStatus === 'queued') {
-              if (holdQueuedPromptForBlockers(inserted, goalBlockers)) initialStatus = 'waiting';
-            } else {
-              holdMetadataForBlockers(inserted, goalBlockers);
+      for (;;) {
+        proposal = null;
+        initialStatus = transactionStatus;
+        try {
+          created = repository.joinableTransaction(() => {
+            conversations.ensure({ id: conversationId, projectId: body.projectId, title: conversationTitle });
+            repository.insertPromptRun({
+              id, projectId: ctx.projectId, promptText: body.promptText, title, priority, position, mode: ctx.mode,
+              requestedRole, contextJson: JSON.stringify(ctx), capacityJson: capacity ? JSON.stringify(capacity) : null,
+              conversationId, backlogId, parentPromptId, scheduledFor, dependenciesJson: JSON.stringify(dependencies),
+              updatedAt: new Date().toISOString(), status: initialStatus, metadataJson: promptMetaJson(storedPromptMetadata),
+              permissionMode, permissionGrantId: promptPermission.grant?.id ?? null, requestedModelId, manualProposalId: null,
+            });
+            persistExecutionContext(db, ctx, { promptRunId: id });
+            if (requestedGoal) {
+              goals.attach({ goalId: requestedGoal.id, actorId: actorUserId, promptRunId: id });
+              const inserted = repository.promptById(id);
+              const goalBlockers = promptHoldBlockers(inserted);
+              if (goalBlockers.length) {
+                if (initialStatus === 'queued') {
+                  if (holdQueuedPromptForBlockers(inserted, goalBlockers)) initialStatus = 'waiting';
+                } else {
+                  holdMetadataForBlockers(inserted, goalBlockers);
+                }
+              }
             }
+            if (manualApprovalRequired) {
+              proposal = permissions.createProposal({ userId: actorUserId, projectId: ctx.projectId, promptId: id, requestedMode, payload: { promptText: body.promptText, title, requestedMode, requestedRole, conversationId, backlogId, attachmentIds }, ttlSeconds: 3600 });
+              repository.setPromptManualProposal(id, proposal.id, new Date().toISOString());
+              pushStep(id, 'Manual approval required', `proposal ${proposal.id} · scope project ${ctx.projectId} · expires ${proposal.expiresAt}`);
+            }
+            for (const attachmentId of attachmentIds) repository.linkAttachmentToPrompt(id, attachmentId, ctx.projectId);
+            conversations.markMessage(conversationId, ctx.projectId, { titleHint: title });
+            if (body.requirements !== undefined) {
+              try { traceability.addRequirements(id, { projectId: ctx.projectId, requirements: body.requirements }); }
+              catch (error) { pushStep(id, 'Requirements', `traceability link failed: ${error.message}`); }
+            }
+            pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
+            if (v7PolicyAdmission) {
+              const pd = v7PolicyAdmission.publicDecision ?? {};
+              pushStep(id, 'Execution policy', v7PolicyAdmission.decision === 'allow'
+                ? `allowed at admission · ${v7PolicyAdmission.code} · action ${pd.action ?? v7PolicyAdmission.operation?.action ?? '?'} · ${v7PolicyAdmission.boundary}`
+                : `approval required · ${v7PolicyAdmission.code} · operation ${pd.operationId ?? ''} rev ${pd.operationRevision ?? ''} digest ${String(pd.operationDigest ?? '').slice(0, 24)} · no dispatch until an exact approval is issued`);
+            }
+            return {
+              queuePosition: initialStatus === 'queued' ? (promptQueuePositions(ctx.projectId).get(id) ?? null) : null,
+              createdRow: repository.promptById(id),
+            };
+          });
+          break;
+        } catch (error) {
+          if (isStorageFull(error) && db.isTransaction !== true && diskRetries < diskPressureDelaysMs.length) {
+            await diskPressureSleep(diskPressureDelaysMs[diskRetries]);
+            diskRetries += 1;
+            continue;
           }
+          throw error;
         }
-        if (manualApprovalRequired) {
-          proposal = permissions.createProposal({ userId: actorUserId, projectId: ctx.projectId, promptId: id, requestedMode, payload: { promptText: body.promptText, title, requestedMode, requestedRole, conversationId, backlogId, attachmentIds }, ttlSeconds: 3600 });
-          repository.setPromptManualProposal(id, proposal.id, new Date().toISOString());
-          pushStep(id, 'Manual approval required', `proposal ${proposal.id} · scope project ${ctx.projectId} · expires ${proposal.expiresAt}`);
-        }
-        for (const attachmentId of attachmentIds) repository.linkAttachmentToPrompt(id, attachmentId, ctx.projectId);
-        conversations.markMessage(conversationId, ctx.projectId, { titleHint: title });
-        if (body.requirements !== undefined) {
-          try { traceability.addRequirements(id, { projectId: ctx.projectId, requirements: body.requirements }); }
-          catch (error) { pushStep(id, 'Requirements', `traceability link failed: ${error.message}`); }
-        }
-        pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
-        if (v7PolicyAdmission) {
-          const pd = v7PolicyAdmission.publicDecision ?? {};
-          pushStep(id, 'Execution policy', v7PolicyAdmission.decision === 'allow'
-            ? `allowed at admission · ${v7PolicyAdmission.code} · action ${pd.action ?? v7PolicyAdmission.operation?.action ?? '?'} · ${v7PolicyAdmission.boundary}`
-            : `approval required · ${v7PolicyAdmission.code} · operation ${pd.operationId ?? ''} rev ${pd.operationRevision ?? ''} digest ${String(pd.operationDigest ?? '').slice(0, 24)} · no dispatch until an exact approval is issued`);
-        }
-        return {
-          queuePosition: initialStatus === 'queued' ? (promptQueuePositions(ctx.projectId).get(id) ?? null) : null,
-          createdRow: repository.promptById(id),
-        };
-      });
+      }
     } catch (error) {
       if (isStorageFull(error)) {
+        const retryInfo = db.isTransaction === true ? null : {
+          attempts: diskRetries + 1,
+          retries: diskRetries,
+          delaysMs: diskPressureDelaysMs.slice(0, diskRetries),
+          maxRetries: diskPressureDelaysMs.length,
+          exhausted: true,
+          escalated: true,
+        };
         return ok({
           error: 'the local database is full; free disk space and retry this prompt',
           code: 'storage/full',
+          ...(retryInfo ? { retry: retryInfo } : {}),
         }, 507);
       }
       // A concurrent commandId winner is detected by the UNIQUE index; the
