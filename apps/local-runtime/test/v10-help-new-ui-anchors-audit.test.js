@@ -398,7 +398,7 @@ test('SW-527 inventory refresh — committed 935/898/37 (96.04%, RED) at 1f0153e
 test('SW-487 honesty — help is reviewed:false with 18 critical articles pending / 0 verified, coverage RED; the archived w487 gap snapshot stays historical and SW-516 now documents the new UIs', () => {
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(HELP_SOURCE.version, '1.4.0');
+  assert.equal(HELP_SOURCE.version, '1.4.1');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
   assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');

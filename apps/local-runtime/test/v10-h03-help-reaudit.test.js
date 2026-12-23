@@ -126,9 +126,9 @@ function viewMetaKeys(source) {
 // 1. Corpus + exact en/ar parity + translation scan
 // ---------------------------------------------------------------------------
 
-test('re-audit corpus: v1.4.0 has 26 articles, 18 critical, 127 en + 127 ar sections, 60 errorCodes and 262 queries', () => {
+test('re-audit corpus: v1.4.1 has 26 articles, 18 critical, 127 en + 127 ar sections, 60 errorCodes and 262 queries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.0');
+  assert.equal(HELP.version, '1.4.1');
   assert.deepEqual(HELP.locales, ['en', 'ar']);
   assert.deepEqual(HELP.requiredLocales, ['en', 'ar']);
   assert.equal(HELP.articles.length, 26);

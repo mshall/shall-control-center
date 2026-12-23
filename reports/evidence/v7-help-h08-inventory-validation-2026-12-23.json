@@ -21,7 +21,7 @@
   "generatedAt": "2026-12-23T07:00:15Z",
   "node": "v24.15.0",
   "platform": "darwin arm64",
-  "evidenceLabel": "INDEPENDENT_READ_ONLY_VALIDATION \u2014 counts reproduced statically and by a fresh live Chromium rerun at HEAD; 1 Low documentation finding (SW-500-F1, fixed by SW-507); NO_SOURCE_EDIT; NO_GO; no self-review; SW-507 pin refresh; SW-522 final pin refresh (v3-client fd841b17..., help source v1.4.0 b86a0bc1...); SW-534 pin refresh after w532 (v3-client 6430b63c..., 2,522,725 bytes; Project Health freshness payload checker only, no DOM/hook change)",
+  "evidenceLabel": "INDEPENDENT_READ_ONLY_VALIDATION — counts reproduced statically and by a fresh live Chromium rerun at HEAD; 1 Low documentation finding (SW-500-F1, fixed by SW-507); NO_SOURCE_EDIT; NO_GO; no self-review; SW-507 pin refresh; SW-522 final pin refresh (v3-client fd841b17..., help source v1.4.0 b86a0bc1...); SW-534 pin refresh after w532 (v3-client 6430b63c..., 2,522,725 bytes; Project Health freshness payload checker only, no DOM/hook change) SW-538 pin refresh (help source v1.4.1 fbe11368..., SW-525-F1 wording fixed; counts/review unchanged).",
   "ok": true,
   "qualificationClaimed": false,
   "releaseGoClaimed": false,
@@ -70,13 +70,13 @@
   },
   "pinnedInputs": {
     "v3ClientSha256": "6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536",
-    "helpSourceSha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
+    "helpSourceSha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad",
     "h08InventorySha256": "47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
     "h08RefreshDocSha256": "ea030c91d907b7f402dd9309a7ccf0fa33bdd25ea2bb4bc3816a4dc58f36bdab",
     "h08InventoryDocSha256": "e3c25ebeb4b62bc30464137c7c070d75be9d43fabe37a29f0d577b028891777d",
     "w487AuditDocSha256": "c9e5da5971727df65d841020f2f5f419e00d4f97e5f24249e04fd00570eb5f5d",
-    "helpSourceVersion": "1.4.0",
+    "helpSourceVersion": "1.4.1",
     "helpSourceUpdatedAt": "2026-12-23",
     "helpSourceReviewed": false,
     "helpSourceSourceStatus": "baseline-authored-unreviewed"
@@ -193,8 +193,8 @@
         "questionMarkTriggerCount": 97,
         "deltaVsCommitted": -1
       },
-      "varianceTolerance": "Documented \u00b11 Git-plugin fixture variance only: delta in [-1, 0, 1] confined to view:plugins:discover; missingHelpHooks fixed at 38; all other surfaces and stable hook/class vector rows must match the committed snapshot. SW-507 made the opt-in live wrapper variance-aware because the w500 strict deepEqual failed on this documented variance at 112b62b9 (observed 930/892/38, 97 ?).",
-      "result": "10/10 pass at 112b62b9 after w499 + w504 with the documented \u00b11 Git-plugin fixture variance accepted; missing 38 and all other surfaces/rows equal the committed snapshot; tracked inventory evidence unchanged; temp evidence only"
+      "varianceTolerance": "Documented ±1 Git-plugin fixture variance only: delta in [-1, 0, 1] confined to view:plugins:discover; missingHelpHooks fixed at 38; all other surfaces and stable hook/class vector rows must match the committed snapshot. SW-507 made the opt-in live wrapper variance-aware because the w500 strict deepEqual failed on this documented variance at 112b62b9 (observed 930/892/38, 97 ?).",
+      "result": "10/10 pass at 112b62b9 after w499 + w504 with the documented ±1 Git-plugin fixture variance accepted; missing 38 and all other surfaces/rows equal the committed snapshot; tracked inventory evidence unchanged; temp evidence only"
     },
     "filesUpdated": [
       "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
@@ -253,7 +253,9 @@
     "dedicatedNewUiArticles": 3,
     "pinsRefreshedByFinal": "w522-h08-pins-final",
     "pinsRefreshedByW527": "w527-help-triggers",
-    "pinsRefreshedByW534": "w534-help-pins"
+    "pinsRefreshedByW534": "w534-help-pins",
+    "pinsRefreshedByW538": "w538-help-wording",
+    "sw525F1Status": "FIXED_BY_W538"
   },
   "recomputedCounts": {
     "totalControls": 935,
@@ -408,7 +410,7 @@
       "withHelpHook": 5,
       "missingHelpHooks": -1,
       "questionMarkTriggers": 4,
-      "note": "935 vs 931: +5 new-UI triggers; withHelpHook +5 (5 triggers + the select hook) = 898; missing 38\u219237 (the select now hooked). \u00b11 fixture variance may move total/hooked/triggers by 1."
+      "note": "935 vs 931: +5 new-UI triggers; withHelpHook +5 (5 triggers + the select hook) = 898; missing 38→37 (the select now hooked). ±1 fixture variance may move total/hooked/triggers by 1."
     },
     "missingConsequential": 9,
     "missingDisabled": 0,
@@ -452,7 +454,7 @@
       "id=v3-palette-open",
       "id=v3-panel-toggle",
       "id=v3-settings-search",
-      "role=disclosure-summary|label=Canonical settings registry \u2014 15 sections \u00b7 59 definitions"
+      "role=disclosure-summary|label=Canonical settings registry — 15 sections · 59 definitions"
     ],
     "prior37UnchangedFromW487": true,
     "projectHealthSelectNowHooked": true,
@@ -493,7 +495,7 @@
       "id=v3-palette-open",
       "id=v3-panel-toggle",
       "id=v3-settings-search",
-      "role=disclosure-summary|label=Canonical settings registry \u2014 15 sections \u00b7 59 definitions"
+      "role=disclosure-summary|label=Canonical settings registry — 15 sections · 59 definitions"
     ]
   },
   "projectHealth": {
@@ -599,8 +601,8 @@
       "missingHelpHooks": 38,
       "questionMarkTriggers": 97,
       "recordedIn": [
-        "docs/implementation/workstreams/v7-help-h08-inventory-refresh.md \u00a73 limits",
-        "docs/implementation/workstreams/v10-h08-help-ui-inventory.md \u00a77 limit 3",
+        "docs/implementation/workstreams/v7-help-h08-inventory-refresh.md §3 limits",
+        "docs/implementation/workstreams/v10-h08-help-ui-inventory.md §7 limit 3",
         "apps/local-runtime/test/v10-help-hooks-remaining.test.js ranges"
       ],
       "separateArtifactCommitted": false,
@@ -639,13 +641,13 @@
         "unavailable": 4,
         "totalSetStateRows": 7
       },
-      "note": "The plugin-health Available/Unavailable split flipped by one in each direction while the total row count stayed 7; this is the same \u00b11 plugin-health state the docs name as the variance source. It did not change the 931 total in this rerun."
+      "note": "The plugin-health Available/Unavailable split flipped by one in each direction while the total row count stayed 7; this is the same ±1 plugin-health state the docs name as the variance source. It did not change the 931 total in this rerun."
     }
   },
   "helpReview": {
     "reviewed": false,
     "sourceStatus": "baseline-authored-unreviewed",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "updatedAt": "2026-12-23",
     "articles": 26,
     "criticalSafetyArticles": 18,
@@ -700,9 +702,9 @@
     "diagnosticsCheckSlug": "errors-troubleshooting",
     "diagnosticsCheckAnchor": "recovery",
     "w487Findings": {
-      "SW-487-F1": "ADDRESSED_BY_SW-516_CONTENT_ONLY (Medium) \u2014 dedicated EN+AR articles exist; the archived w487 audit record stays OPEN and independent content review is still pending",
-      "SW-487-F2": "ADDRESSED_BY_SW-527 (Low) \u2014 5 dedicated ui.v7.* helpIds + sibling ? triggers; the archived w487 audit record stays OPEN",
-      "SW-487-F3": "RESOLVED_BY_SW-494_REFRESH (Low) \u2014 stale inventory counts refreshed"
+      "SW-487-F1": "ADDRESSED_BY_SW-516_CONTENT_ONLY (Medium) — dedicated EN+AR articles exist; the archived w487 audit record stays OPEN and independent content review is still pending",
+      "SW-487-F2": "ADDRESSED_BY_SW-527 (Low) — 5 dedicated ui.v7.* helpIds + sibling ? triggers; the archived w487 audit record stays OPEN",
+      "SW-487-F3": "RESOLVED_BY_SW-494_REFRESH (Low) — stale inventory counts refreshed"
     },
     "updatedBy": "w516-help-content (SW-516); w522 re-pinned; w527-help-triggers (SW-527) added 5 dedicated ui.v7.* entries/triggers and re-ran the H08 inventory",
     "dedicatedArticleIds": [
@@ -722,7 +724,7 @@
       "ui.v7.projectHealth.refresh",
       "ui.v7.projectHealth.project"
     ],
-    "sw487F2": "ADDRESSED_BY_SW-527 \u2014 dedicated ? triggers + dedicated helpIds for the five new-UI controls; independent re-audit still welcome"
+    "sw487F2": "ADDRESSED_BY_SW-527 — dedicated ? triggers + dedicated helpIds for the five new-UI controls; independent re-audit still welcome"
   },
   "stalePins": {
     "currentCountAssertionsRemainingStale": 0,
@@ -856,7 +858,7 @@
       "exit": 0,
       "result": "tests 10, pass 10, fail 0, skipped 0, exit 0",
       "durationMs": 60990.73,
-      "note": "SW-522 re-run at 1577f600 after w515 + w516; spawns the real unmodified v10-h08 inventory harness against a temp evidence path (~58 s child); clears NODE_TEST_CONTEXT/NODE_TEST_WORKER_ID for the nested runner; live wrapper accepts only the documented \u00b11 Git-plugin fixture variance (missing stays 38)"
+      "note": "SW-522 re-run at 1577f600 after w515 + w516; spawns the real unmodified v10-h08 inventory harness against a temp evidence path (~58 s child); clears NODE_TEST_CONTEXT/NODE_TEST_WORKER_ID for the nested runner; live wrapper accepts only the documented ±1 Git-plugin fixture variance (missing stays 38)"
     },
     "focusedHelpSuite": {
       "command": "node --test --test-reporter=spec apps/local-runtime/test/*help*.test.js",
@@ -872,7 +874,7 @@
     "helpCoverageGate": {
       "command": "node scripts/check-help-coverage.mjs --now 2026-12-23T00:00:00Z",
       "exit": 1,
-      "result": "FAIL (expected RED) \u2014 source v1.4.0 sha256 b86a0bc1\u2026; coverage failures=18 (missing-critical-verification x18); articles=26 critical=18 independentReview=0/18; benchmark reviewed=false (262 queries, top1=100%, top3=100%, critical-top1=30/30); quality findings=37 criticalFindings=36; release gate FAIL (structural blockers=0)"
+      "result": "FAIL (expected RED) — source v1.4.0 sha256 b86a0bc1…; coverage failures=18 (missing-critical-verification x18); articles=26 critical=18 independentReview=0/18; benchmark reviewed=false (262 queries, top1=100%, top3=100%, critical-top1=30/30); quality findings=37 criticalFindings=36; release gate FAIL (structural blockers=0)"
     },
     "secretScan": {
       "command": "node scripts/secret-scan.mjs",
@@ -922,6 +924,24 @@
       "trackedTextFiles": 2046,
       "result": "secret scan passed: 2046 tracked text files, 0 findings (current tree only)",
       "scope": "current tree only after SW-534 in-scope edits (pin refresh docs/tests/evidence)"
+    },
+    "focusedHelpSuiteAfterW538": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/*help*.test.js",
+      "tests": 113,
+      "pass": 102,
+      "fail": 0,
+      "skipped": 11,
+      "exitCode": 0,
+      "note": "20 files; same counts as w534; the 11 skips are opt-in live browser/packaging tests."
+    },
+    "validationReRunAfterW538": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
+      "tests": 10,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 1,
+      "exitCode": 0,
+      "note": "1 opt-in live rerun skipped."
     }
   },
   "findings": [
@@ -931,9 +951,9 @@
       "status": "FIXED_BY_SW-507",
       "category": "documentation-accuracy",
       "title": "Refreshed H08 inventory doc references counts.missingBySurface, a field the committed evidence does not contain",
-      "detail": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md \u00a71 (line 35) says the 38 missing hooks 'are listed by surface in `counts.missingHelpHookSurfaceIds` and `counts.missingBySurface`'. The committed reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json has counts.missingHelpHookSurfaceIds (11 surface ids) but neither counts.missingBySurface nor inventory.coverage.missingBySurface. Per-surface missing counts exist as inventory.surfaces[].missingHelpHooks (sum 38, reproduces the documented table exactly) and only the w487 audit evidence separately carries a derived inventory.currentLiveRerun.missingBySurface.",
+      "detail": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md §1 (line 35) says the 38 missing hooks 'are listed by surface in `counts.missingHelpHookSurfaceIds` and `counts.missingBySurface`'. The committed reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json has counts.missingHelpHookSurfaceIds (11 surface ids) but neither counts.missingBySurface nor inventory.coverage.missingBySurface. Per-surface missing counts exist as inventory.surfaces[].missingHelpHooks (sum 38, reproduces the documented table exactly) and only the w487 audit evidence separately carries a derived inventory.currentLiveRerun.missingBySurface.",
       "evidence": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md:35; reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json counts keys; reports/evidence/v7-help-new-ui-anchors-audit-2026-12-23.json inventory.currentLiveRerun.missingBySurface; validation test SW-500 finding case",
-      "impact": "none \u2014 counts and gate status unchanged",
+      "impact": "none — counts and gate status unchanged",
       "detailImpact": "A reader following the refreshed doc looks up a field that is absent from the inventory evidence; the documented per-surface table itself is correct and independently derivable from inventory.surfaces[].missingHelpHooks.",
       "fixDirection": "Doc-only: point the sentence at inventory.surfaces[].missingHelpHooks (or add a derived missingBySurface map on the next inventory refresh). No product/help source change.",
       "foundBy": "w500-h08-inventory-audit",
@@ -949,15 +969,16 @@
     "Static validation recomputes counts from the 935 raw inventory rows (SW-527 refresh), re-parses the selector tables from v3-client.js, and re-derives the help review state via the real checkHelpCoverage/auditHelpQuality code.",
     "The committed H08 inventory was produced at base 45713ed2; w500 validated at 7afad40e where the only post-base source changes were the server-side w484 update-signing gate (app.js/updateSigningGate/updateSigning/shall-updates), outside the five rendered client files rendered by the H08 inventory. No DOM control, hook spec or help id changed since: w499/w504 moved v3-client.js 394c5969... -> 6ca115a9... (re-pinned by SW-507); w515 (bd70f7da, merged f2393abc) added only client-side Project Health counter/freshness reconciliation, moving v3-client.js to fd841b17... (2,513,670 bytes); w516 (872b8e9e, merged 1577f600) added 3 dedicated EN+AR help articles, moving help source v1.3.0 -> v1.4.0 (b86a0bc1..., 454,661 bytes, 26 articles / 18 critical, reviewed:false). SW-522 re-pinned the recorded input hashes to the current actual files and updated newUiHelpContent to the positive 3-article state; counts/hook tables stay 931/893/38 and 18/15/261/261/58/117. This validation still runs on one machine (darwin arm64) and one day.",
     "The live Chromium rerun is headless 161.0.8219.4 at 1440x900 light only: no physical display, WKWebView, screen reader, mobile viewport, Arabic bidi or dark-theme pass. It used a temp SQLite file, temp dataDir, loopback test IdP and synthetic owner/project/goal/prompt; no real owner, model, credential, external network or Google contact.",
-    "The \u00b11 fixture plugin-health variance is documented only (the other observed 930/892/38, 97 ? run has no separate committed artifact); the independent live rerun produced 931/893/38, 98 ? and observed only the plugin-health Available/Unavailable split flip (4/3 -> 3/4, total rows still 7), not a row-count variance.",
+    "The ±1 fixture plugin-health variance is documented only (the other observed 930/892/38, 97 ? run has no separate committed artifact); the independent live rerun produced 931/893/38, 98 ? and observed only the plugin-health Available/Unavailable split flip (4/3 -> 3/4, total rows still 7), not a row-count variance.",
     "The inventory's bounded dialog set and empty-state baseline are unchanged from the w303 harness; loaded-state Release Provenance / Context Quality / Project Health report content and <details> disclosures render only after an explicit owner click and are NOT in the 931 denominator. The w487-audited offline/contextual-help checks and the existing w439/w457/w478 live a11y measurements were not re-run in this validation. The SW-516 dedicated Help articles are copy only and add no control/hook/trigger to the H08 inventory.",
     "No help content review was performed: reviewed:false, 18 criticalSafety articles pending independent review / 0 verified, coverage RED (18 missing-critical-verification), benchmark unreviewed; the w516 content is baseline-authored-unreviewed (sourceStatus unchanged, verifiedAt null for all 26 articles); this validation sets no verifiedAt and claims no release readiness or self-review.",
     "The live harness run is opt-in (SHALL_H08_INVENTORY_VALIDATION_LIVE=1) and writes only to a temporary file; its temp evidence is not committed. The committed H08 evidence sha256 stayed 28d8e033... before and after.",
     "One Low doc-only finding SW-500-F1 was recorded by w500; SW-507 fixed its wording (FIXED_BY_SW-507) and no product, help or route source was edited by this validation.",
     "SW-507 pin refresh edited only the validation test, this validation evidence JSON, the validation handoff, the inventory doc SW-500-F1 sentence and the new pin-refresh doc. SW-522 final pin refresh edited only the validation test, this validation evidence JSON, the validation handoff and the new final pin-refresh doc (plus superseded notes on the two historical handoffs that named the old pins). The w487 audit evidence and its historical v3ClientSha256/helpSourceSha256 pins stay frozen; the current actual hashes are pinned at top-level and in pinRefreshFinal.",
-    "SW-522 re-pin is a static, read-only pin/evidence refresh: it changes no product source, help content, H08 inventory evidence, w487 audit evidence, existing help test (outside this validation test) or review state. The opt-in live wrapper was not modified; its documented \u00b11 Git-plugin fixture variance rule (missing fixed at 38) and the negative controls are unchanged.",
-    "SW-527 refresh: v3-client.js fe9ccad8... adds five dedicated ui.v7.* helpIds and trigger:true on the five new-UI specs; the fresh Chromium H08 inventory is 935/898/37 (96.04% RED) with 102 ? triggers at base 1f0153e8 (the \u00b11 Git-plugin fixture variant is 934/897/37/101). Archived w487 audit evidence/docs and the w507/w522 pin blocks are kept as history.",
-    "SW-534 pin refresh after w532: w532 (45bd57b0, merged d06b9077) changed only v3-client.js Project Health freshness validation/rendering helpers (v7PhCheckedPayload/v7PhFreshnessIssueHtml), moving the file from fe9ccad8... (2,518,540 bytes) to 6430b63c... (2,522,725 bytes: +77/-5, 82 changed lines). The parsed HELP_HOOK_SPECS (18/15), HELP_HOOK_SPECS_EXPANDED (264/264 selectors, 63 triggers, 122 helpIds), HELP_CONTEXTUAL and HELP_EXTRA_ENTRIES are deep-equal before/after, so H08 counts stay 935/898/37 (96.04% RED), 102 ? triggers. Only the v3ClientSha256 pin was re-read and refreshed; the w527 pin block stays historical and the other six recorded inputs are unchanged."
+    "SW-522 re-pin is a static, read-only pin/evidence refresh: it changes no product source, help content, H08 inventory evidence, w487 audit evidence, existing help test (outside this validation test) or review state. The opt-in live wrapper was not modified; its documented ±1 Git-plugin fixture variance rule (missing fixed at 38) and the negative controls are unchanged.",
+    "SW-527 refresh: v3-client.js fe9ccad8... adds five dedicated ui.v7.* helpIds and trigger:true on the five new-UI specs; the fresh Chromium H08 inventory is 935/898/37 (96.04% RED) with 102 ? triggers at base 1f0153e8 (the ±1 Git-plugin fixture variant is 934/897/37/101). Archived w487 audit evidence/docs and the w507/w522 pin blocks are kept as history.",
+    "SW-534 pin refresh after w532: w532 (45bd57b0, merged d06b9077) changed only v3-client.js Project Health freshness validation/rendering helpers (v7PhCheckedPayload/v7PhFreshnessIssueHtml), moving the file from fe9ccad8... (2,518,540 bytes) to 6430b63c... (2,522,725 bytes: +77/-5, 82 changed lines). The parsed HELP_HOOK_SPECS (18/15), HELP_HOOK_SPECS_EXPANDED (264/264 selectors, 63 triggers, 122 helpIds), HELP_CONTEXTUAL and HELP_EXTRA_ENTRIES are deep-equal before/after, so H08 counts stay 935/898/37 (96.04% RED), 102 ? triggers. Only the v3ClientSha256 pin was re-read and refreshed; the w527 pin block stays historical and the other six recorded inputs are unchanged.",
+    "SW-538 pin refresh: only the help source changed (v1.4.0 -> v1.4.1, SW-525-F1 Context Quality KPI wording fix). H08 counts 935/898/37 (96.04% RED), 102 ? triggers, v3-client 6430b63c... and the review gate are unchanged; H08 was not re-run."
   ],
   "pinRefreshFinal": {
     "by": "w522-h08-pins-final",
@@ -1117,7 +1138,7 @@
       "skipped": 0,
       "exit": 0,
       "durationMs": 60990.73,
-      "result": "10/10 pass at 1577f600 after the final pins; spawns the unmodified v10-h08 inventory harness against a temp evidence path; accepts only the documented \u00b11 Git-plugin fixture variance (missing fixed at 38) and leaves the tracked evidence unchanged; no help content review claimed"
+      "result": "10/10 pass at 1577f600 after the final pins; spawns the unmodified v10-h08 inventory harness against a temp evidence path; accepts only the documented ±1 Git-plugin fixture variance (missing fixed at 38) and leaves the tracked evidence unchanged; no help content review claimed"
     }
   },
   "pinRefreshW527": {
@@ -1160,7 +1181,7 @@
         "missingHelpHooks": 37,
         "questionMarkTriggerCount": 102
       },
-      "note": "Fresh opt-in Chromium run at base 1f0153e8; this run hit the -1 Git-plugin fixture variance (931\u2192935 total), missing fixed at 37. Accepted other run: 934/897/37/101 triggers."
+      "note": "Fresh opt-in Chromium run at base 1f0153e8; this run hit the -1 Git-plugin fixture variance (931→935 total), missing fixed at 37. Accepted other run: 934/897/37/101 triggers."
     },
     "hookTable": {
       "before": {
@@ -1203,7 +1224,7 @@
       "afterSha256": "6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536",
       "beforeBytes": 2518540,
       "bytes": 2522725,
-      "changedBy": "w532 (45bd57b0, merged d06b9077): Project Health UI freshness lows W524-O1/O2 \u2014 client payload checker only",
+      "changedBy": "w532 (45bd57b0, merged d06b9077): Project Health UI freshness lows W524-O1/O2 — client payload checker only",
       "commit": "45bd57b015865ea3a9db9f2a1efca4a802f34f82",
       "merge": "d06b9077ef08bbeef9267a760be5b67c178388f5",
       "diffStat": "v3-client.js: +77/-5 (82 lines changed) from the w527 pin state (fe9ccad8...); all hunks inside v7Ph* Project Health freshness validation/rendering helpers",
@@ -1246,5 +1267,80 @@
     "newDoc": "docs/implementation/workstreams/v7-help-h08-pins-after-w532.md",
     "noSourceOrHelpContentEdit": true,
     "noGoClaimed": true
+  },
+  "pinRefreshW538": {
+    "by": "w538-help-wording",
+    "task": "SW-538 / H01-H08 / SW-525-F1",
+    "branch": "swarm/v7-help-context-kpi-wording",
+    "worktree": ".worktrees/worker-538-help-wording",
+    "baseCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+    "asOf": "2026-12-23",
+    "supersedes": "top-level pinnedInputs.helpSourceSha256 / helpSourceVersion and helpReview.version only; pinRefresh (w507), pinRefreshFinal (w522), pinRefreshW527 (w527) and pinRefreshW534 (w534) stay as the historical snapshot records",
+    "reason": "SW-525-F1 (Low, Context Quality KPI wording drift) fixed in help source v1.4.1: the EN+AR current-requirements section and both synthetic examples now match the shipped KPI label Current requirements observed, value not observed, with the reported count only in the sub-line. No article/section/example/search count, UI, hook or help review state changed.",
+    "changedPins": [
+      "helpSourceSha256",
+      "helpSourceVersion"
+    ],
+    "helpSource": {
+      "path": "docs/help/shall-help.v1.json",
+      "beforeVersion": "1.4.0",
+      "version": "1.4.1",
+      "beforeSha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
+      "afterSha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad",
+      "beforeBytes": 454661,
+      "bytes": 455747,
+      "beforeSemanticSourceHash": "e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370",
+      "semanticSourceHash": "607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf",
+      "summary": "SW-525-F1 wording fix — Context Quality EN+AR current-requirements body and both synthetic examples (label Current requirements observed, value not observed, reported count only in the sub-line)."
+    },
+    "unchangedInputs": [
+      "v3ClientSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256"
+    ],
+    "countsUnchanged": true,
+    "unchangedCounts": {
+      "totalControls": 935,
+      "withHelpHook": 898,
+      "missingHelpHooks": 37,
+      "helpHookCoveragePercent": 96.04,
+      "questionMarkTriggerCount": 102
+    },
+    "hookTableUnchanged": true,
+    "hookTable": {
+      "originalHookSpecs": 18,
+      "originalDistinctHelpIds": 15,
+      "expandedHookSpecs": 264,
+      "expandedUniqueSelectors": 264,
+      "expandedTriggerSpecs": 63,
+      "expandedDistinctHelpIds": 122
+    },
+    "reviewUnchanged": {
+      "reviewed": false,
+      "sourceStatus": "baseline-authored-unreviewed",
+      "articles": 26,
+      "criticalSafetyArticles": 18,
+      "articlesWithVerifiedAt": 0,
+      "criticalWithIndependentReview": 0,
+      "coverageOk": false,
+      "coverageFailures": 18,
+      "qualityFindings": 37,
+      "qualityCriticalFindings": 36,
+      "benchmarkReviewed": false,
+      "benchmarkTotal": 262,
+      "releaseReady": false
+    },
+    "finding": {
+      "id": "SW-525-F1",
+      "severity": "Low",
+      "status": "FIXED_BY_W538",
+      "fixedBy": "w538-help-wording",
+      "fixedAt": "2026-12-23",
+      "resolutionRef": "docs/implementation/workstreams/v7-help-context-kpi-wording.md"
+    },
+    "note": "Only the help source pin changed; v3-client stays 6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536 and the H08 inventory evidence bytes are untouched."
   }
 }

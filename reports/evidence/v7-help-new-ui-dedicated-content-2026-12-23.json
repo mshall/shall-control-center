@@ -70,12 +70,12 @@
   "source": {
     "path": "docs/help/shall-help.v1.json",
     "versionBefore": "1.3.0",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "updatedAt": "2026-12-23",
     "sha256Before": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
-    "sha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
-    "bytes": 454661,
-    "semanticSourceHash": "e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370",
+    "sha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad",
+    "bytes": 455747,
+    "semanticSourceHash": "607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf",
     "sourceStatus": "baseline-authored-unreviewed",
     "reviewed": false
   },
@@ -149,8 +149,8 @@
           "ar": 6
         },
         "words": {
-          "en": 595,
-          "ar": 594
+          "en": 625,
+          "ar": 617
         },
         "titles": {
           "en": "Context Quality: read persisted state, never auto-apply a correction",
@@ -387,15 +387,15 @@
     "verifyOk": true,
     "source": {
       "schema": "shall.help.source.v1",
-      "version": "1.4.0",
-      "sourceHash": "e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370",
+      "version": "1.4.1",
+      "sourceHash": "607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf",
       "sourceStatus": "baseline-authored-unreviewed",
       "updatedAt": "2026-12-23",
       "evaluatedAt": "2026-12-23T00:00:00Z",
       "behaviorBaseline": "f1324b8",
       "path": "docs/help/shall-help.v1.json",
-      "bytes": 454661,
-      "sha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a"
+      "bytes": 455747,
+      "sha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad"
     },
     "validation": {
       "schema": "shall.help.bundle.validation.v1",
@@ -452,22 +452,22 @@
       "schema": "shall.help.bundle.v1",
       "version": "1.0.0",
       "path": "help/help-bundle.json",
-      "bytes": 1720015,
-      "sha256": "bfaf9076ca7b290b81cb444a1f17c11ae2903c9d0e885900c1dec2aa3e230dde",
-      "exportDigest": "7a018fc4a2016fcd33990d2d60bd786834841800109ad751d1ce446f41e4bc7e"
+      "bytes": 1723106,
+      "sha256": "22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188",
+      "exportDigest": "8f42cc113829526d8d313f04512715da65bbcc766745e2f8c7abd08a9b79401f"
     },
     "static": {
-      "manifestSha256": "d27bdff6ccf13961d00b86ce43503a76cf9d6ee9a330ed114dd3d2a71cf78faa",
+      "manifestSha256": "3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d",
       "pages": [
         {
           "name": "ar/index.html",
-          "bytes": 441046,
-          "sha256": "455fee31d1b17496a9268845e3ef9df73549dbf3f097876a4b281ad83191c4fd"
+          "bytes": 441696,
+          "sha256": "2194702128dbc92f12e81ca8aa40598ce48f09636d535ad141e36c6c5ee0b040"
         },
         {
           "name": "en/index.html",
-          "bytes": 355577,
-          "sha256": "3fd74e9cec1f06ca9456a88f7fb9a0274d0103f2c2c32e52ff45775dd146a2a6"
+          "bytes": 356095,
+          "sha256": "a880778e61179bcf841efd84ac3804ada559ffa8eee202a2221f22b10189ad95"
         }
       ]
     },
@@ -475,15 +475,15 @@
       "count": 0,
       "manifestSha256": "673720f17e742f13601f8b3b8a4f356360491eae659f29bc6a632f95c34aa081"
     },
-    "packageMetadataSha256": "bb006ca270b4ea550b9e6f47e43961c3e86c3f372f841e84acb526a62614bd21",
+    "packageMetadataSha256": "541876a32105fb9f6a9794c0cb5bb3081e10b6e9abd32e4df28460f714e139b5",
     "packageMetadataBytes": 5386,
     "artifactHashes": {
-      "help/help-bundle.json": "bfaf9076ca7b290b81cb444a1f17c11ae2903c9d0e885900c1dec2aa3e230dde",
-      "help/help-package.json": "bb006ca270b4ea550b9e6f47e43961c3e86c3f372f841e84acb526a62614bd21",
-      "help/static/manifest.json": "d27bdff6ccf13961d00b86ce43503a76cf9d6ee9a330ed114dd3d2a71cf78faa",
-      "help/static/en/index.html": "3fd74e9cec1f06ca9456a88f7fb9a0274d0103f2c2c32e52ff45775dd146a2a6",
-      "help/static/ar/index.html": "455fee31d1b17496a9268845e3ef9df73549dbf3f097876a4b281ad83191c4fd",
-      "docs/help/shall-help.v1.json": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a"
+      "help/help-bundle.json": "22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188",
+      "help/help-package.json": "541876a32105fb9f6a9794c0cb5bb3081e10b6e9abd32e4df28460f714e139b5",
+      "help/static/manifest.json": "3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d",
+      "help/static/en/index.html": "a880778e61179bcf841efd84ac3804ada559ffa8eee202a2221f22b10189ad95",
+      "help/static/ar/index.html": "2194702128dbc92f12e81ca8aa40598ce48f09636d535ad141e36c6c5ee0b040",
+      "docs/help/shall-help.v1.json": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad"
     },
     "committed": false
   },
@@ -610,5 +610,99 @@
     "v10-r01-real-source-manifest.test.js fails on this non-main branch by its pre-existing branch guard; after merge, the R01 source manifest/source manifest pins will need the usual main refresh because the help source changed.",
     "H08 inventory was not re-run; its 931/893/38 (95.92%, RED) snapshot and 98 ? triggers are unchanged controls (new help content only).",
     "No screen-reader/WKWebView/mobile/Arabic bidi audit of the new article rendering was claimed; search tests are in-process buildHelpIndex/searchHelp only. Quality gate has 0 structural blockers and 0 non-review findings."
-  ]
+  ],
+  "pinRefreshW538": {
+    "by": "w538-help-wording",
+    "task": "SW-538 / H01-H08 / SW-525-F1",
+    "branch": "swarm/v7-help-context-kpi-wording",
+    "worktree": ".worktrees/worker-538-help-wording",
+    "baseCommit": "5ff0e8eef2f505a790afccfcfed7eb75502b310d",
+    "asOf": "2026-12-23",
+    "supersedes": "current source/bundle/static digest fields and the Context Quality word counts only; w516 content counts (26 articles / 18 critical / 127+127 sections / 52 examples), search rows and review/coverage gate facts are unchanged",
+    "reason": "SW-525-F1 (Low, Context Quality KPI wording drift) fixed in help source v1.4.1: the EN+AR current-requirements section and both synthetic examples now match the shipped KPI label Current requirements observed, value not observed, with the reported count only in the sub-line. No article, section, example, alias, query, review or gate count changed.",
+    "helpSource": {
+      "path": "docs/help/shall-help.v1.json",
+      "beforeVersion": "1.4.0",
+      "version": "1.4.1",
+      "beforeSha256": "b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a",
+      "afterSha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad",
+      "beforeBytes": 454661,
+      "bytes": 455747,
+      "beforeSemanticSourceHash": "e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370",
+      "semanticSourceHash": "607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf"
+    },
+    "bundle": {
+      "beforeBytes": 1720015,
+      "bytes": 1723106,
+      "beforeSha256": "bfaf9076ca7b290b81cb444a1f17c11ae2903c9d0e885900c1dec2aa3e230dde",
+      "sha256": "22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188",
+      "beforeExportDigest": "7a018fc4a2016fcd33990d2d60bd786834841800109ad751d1ce446f41e4bc7e",
+      "exportDigest": "8f42cc113829526d8d313f04512715da65bbcc766745e2f8c7abd08a9b79401f"
+    },
+    "static": {
+      "beforeManifestSha256": "d27bdff6ccf13961d00b86ce43503a76cf9d6ee9a330ed114dd3d2a71cf78faa",
+      "manifestSha256": "3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d",
+      "en": {
+        "beforeBytes": 355577,
+        "bytes": 356095,
+        "beforeSha256": "3fd74e9cec1f06ca9456a88f7fb9a0274d0103f2c2c32e52ff45775dd146a2a6",
+        "sha256": "a880778e61179bcf841efd84ac3804ada559ffa8eee202a2221f22b10189ad95"
+      },
+      "ar": {
+        "beforeBytes": 441046,
+        "bytes": 441696,
+        "beforeSha256": "455fee31d1b17496a9268845e3ef9df73549dbf3f097876a4b281ad83191c4fd",
+        "sha256": "2194702128dbc92f12e81ca8aa40598ce48f09636d535ad141e36c6c5ee0b040"
+      }
+    },
+    "packageMetadata": {
+      "beforeSha256": "bb006ca270b4ea550b9e6f47e43961c3e86c3f372f841e84acb526a62614bd21",
+      "sha256": "541876a32105fb9f6a9794c0cb5bb3081e10b6e9abd32e4df28460f714e139b5",
+      "bytes": 5386
+    },
+    "countsUnchanged": {
+      "articles": 26,
+      "criticalSafety": 18,
+      "enSections": 127,
+      "arSections": 127,
+      "examples": 52,
+      "errorCodes": 60,
+      "flags": 20,
+      "interactiveEntries": 45,
+      "benchmarkQueries": 262,
+      "screens": 27,
+      "actions": 80
+    },
+    "reviewUnchanged": {
+      "reviewed": false,
+      "sourceStatus": "baseline-authored-unreviewed",
+      "articlesWithVerifiedAt": 0,
+      "criticalWithIndependentReview": 0,
+      "benchmarkReviewed": false,
+      "coverageOk": false,
+      "releaseReady": false
+    },
+    "wording": {
+      "finding": "SW-525-F1",
+      "status": "FIXED_BY_W538",
+      "en": {
+        "label": "Current requirements observed",
+        "value": "not observed",
+        "reportedCountSubLine": "reported 0"
+      },
+      "ar": {
+        "label": "Current requirements observed",
+        "value": "not observed",
+        "reportedCountSubLine": "reported 0"
+      },
+      "stalePhrasesRemoved": [
+        "current prompt requirements observed",
+        "stays at zero",
+        "بيفضل صفر",
+        "shows 0 current prompt requirements observed",
+        "بيورّي 0 current prompt requirements observed"
+      ]
+    },
+    "validation": "Temp rebuild + --verify exit 0, ok true, problems [], failures 0, warnings 20 (source-unreviewed x1, critical-unreviewed x18, benchmark-unreviewed x1); nothing committed (no tracked generated help payload exists in this repo)."
+  }
 }

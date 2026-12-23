@@ -16,7 +16,7 @@
 //     (explicit temp output + explicit free loopback port, no DMG, no install);
 //   - verifies the package manifest / package-info / bundled package.json /
 //     Info.plist / live health all report version 0.1.0 and the packaged help
-//     payload is source 1.4.0 with matching raw sha256 + semantic sourceHash;
+//     payload is source 1.4.1 with matching raw sha256 + semantic sourceHash;
 //   - runs the generated driver with the app's OWN bundled Node
 //     (Contents/Helpers/node), importing only modules under the packaged runtime
 //     root (createApp, helpRuntime, helpCenter, helpBundle, loopback test IdP);
@@ -62,7 +62,7 @@ const BASE_COMMIT = '71b5ac52dba60b92aa5872095a4217af3239ac16';
 const TIMELINE = Object.freeze({ treeId: 'tree-5b69afa374319480', tasks: Object.freeze(['SW-403', 'H01', 'H07']) });
 
 const EXPECTED_VERSION = '0.1.0';
-const EXPECTED_SOURCE_VERSION = '1.4.0';
+const EXPECTED_SOURCE_VERSION = '1.4.1';
 const WARM_ROUNDS = 10;
 const QUERY_COUNT = 262;
 const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
@@ -656,7 +656,7 @@ const DRIVER_SOURCE = [
   "        || body.meta.noAction !== true",
   "        || body.meta.writes !== false",
   "        || body.meta.network !== false",
-  "        || body.meta.sourceVersion !== '1.4.0'",
+  "        || body.meta.sourceVersion !== '1.4.1'",
   "        || body.meta.sourceHash !== (bundle.manifest?.sourceHash ?? null)",
   "        || body.meta.packaging?.reason !== 'verified'",
   "        || body.meta.packaging?.metadataVersion !== '1.0.0'",
@@ -878,7 +878,7 @@ const DRIVER_SOURCE = [
   "  };",
   "",
   "  // ---- evaluations (all driver-side gates recorded before assertions) ----",
-  "  evaluate('source', 'packaged help source is shall.help.source.v1 v1.4.0', source.schema === 'shall.help.source.v1' && source.version === '1.4.0', { schema: source.schema, version: source.version });",
+  "  evaluate('source', 'packaged help source is shall.help.source.v1 v1.4.1', source.schema === 'shall.help.source.v1' && source.version === '1.4.1', { schema: source.schema, version: source.version });",
   "  evaluate('source', '262 benchmark queries (en 130 / ar 132, 30 critical)', queries.length === 262 && byLocale.en.total === 130 && byLocale.ar.total === 132 && criticalRows.length === 30, { total: queries.length, en: byLocale.en.total, ar: byLocale.ar.total, critical: criticalRows.length });",
   "  evaluate('source', 'query ids are unique', new Set(queries.map((query) => query.id)).size === 262, queries.length);",
   "  {",
@@ -889,7 +889,7 @@ const DRIVER_SOURCE = [
   "",
   "  evaluate('packaged', 'default packaged createHelpRuntime() reports packaged=true and offlinePackaged=true', packagedStatus.packaged === true && packagedStatus.offlinePackaged === true, { packaged: packagedStatus.packaged, offlinePackaged: packagedStatus.offlinePackaged });",
   "  evaluate('packaged', 'packaged status origin is the module-relative packaged file and reason is verified', packagedStatus.source?.origin === 'module-relative-packaged-file' && packagedStatus.source?.relativePath === HELP_SOURCE_RELATIVE_PATH && packagedStatus.packaging?.reason === 'verified' && packagedStatus.packaging?.verified === true && (packagedStatus.packaging?.problems?.length ?? 1) === 0, { origin: packagedStatus.source?.origin, relativePath: packagedStatus.source?.relativePath, reason: packagedStatus.packaging?.reason, problems: packagedStatus.packaging?.problems });",
-  "  evaluate('packaged', 'packaged status source version is 1.4.0 with matching raw SHA-256 and metadata blocks', packagedStatus.sourceVersion === '1.4.0' && packagedStatus.packaging?.sourceSha256 === sourceRawSha && metadata.source?.sha256 === sourceRawSha && metadata.source?.version === '1.4.0', { sourceVersion: packagedStatus.sourceVersion, rawSha: packagedStatus.packaging?.sourceSha256 ?? null, expectedRawSha: sourceRawSha, metadataVersion: metadata.source?.version ?? null });",
+  "  evaluate('packaged', 'packaged status source version is 1.4.1 with matching raw SHA-256 and metadata blocks', packagedStatus.sourceVersion === '1.4.1' && packagedStatus.packaging?.sourceSha256 === sourceRawSha && metadata.source?.sha256 === sourceRawSha && metadata.source?.version === '1.4.1', { sourceVersion: packagedStatus.sourceVersion, rawSha: packagedStatus.packaging?.sourceSha256 ?? null, expectedRawSha: sourceRawSha, metadataVersion: metadata.source?.version ?? null });",
   "  evaluate('packaged', 'packaged metadata bundle digest matches independently rebuilt bundle', packagedStatus.bundle?.exportDigest === bundle.manifest?.exportDigest && metadata.bundle?.exportDigest === bundle.manifest?.exportDigest && packagedStatus.bundle?.sourceHash === bundle.manifest?.sourceHash, { statusDigest: packagedStatus.bundle?.exportDigest ?? null, metadataDigest: metadata.bundle?.exportDigest ?? null, rebuiltDigest: bundle.manifest?.exportDigest ?? null });",
   "  evaluate('packaged', 'packaged status json leaks no absolute runtime root path', !JSON.stringify(packagedStatus).includes(runtimeRoot), { leaked: JSON.stringify(packagedStatus).includes(runtimeRoot) });",
   "  evaluate('packaged', 'packaged direct search returns the expected top article', packagedSearch.results[0]?.articleId === 'backup-restore', packagedSearch.results.slice(0, 3).map((row) => row.articleId));",
@@ -929,9 +929,9 @@ const DRIVER_SOURCE = [
   "",
   "  evaluate('integrity', 'status.sourceHash equals the independently built bundle manifest sourceHash', status?.sourceHash === bundle.manifest?.sourceHash, { statusSourceHash: status?.sourceHash ?? null, bundleSourceHash: bundle.manifest?.sourceHash ?? null });",
   "  evaluate('integrity', 'status generatedBundleHash / bundle.exportDigest equal the independently built exportDigest', status?.generatedBundleHash === bundle.manifest?.exportDigest && status?.bundle?.exportDigest === bundle.manifest?.exportDigest && status?.bundle?.sourceHash === bundle.manifest?.sourceHash, { generatedBundleHash: status?.generatedBundleHash ?? null, bundleExportDigest: status?.bundle?.exportDigest ?? null, expected: bundle.manifest?.exportDigest ?? null });",
-  "  evaluate('integrity', 'status sourceVersion is 1.4.0 and validation is ok with 0 failures / 20 warnings', status?.sourceVersion === '1.4.0' && status?.validation?.ok === true && status?.validation?.failures === 0 && status?.validation?.warnings === 20 && validation.ok === true, { sourceVersion: status?.sourceVersion ?? null, validation: status?.validation ?? null });",
+  "  evaluate('integrity', 'status sourceVersion is 1.4.1 and validation is ok with 0 failures / 20 warnings', status?.sourceVersion === '1.4.1' && status?.validation?.ok === true && status?.validation?.failures === 0 && status?.validation?.warnings === 20 && validation.ok === true, { sourceVersion: status?.sourceVersion ?? null, validation: status?.validation ?? null });",
   "  evaluate('integrity', 'raw packaged help source bytes and sha256 are unchanged across the benchmark', sourceRawSha === sourceRawShaAfter, { before: sourceRawSha, after: sourceRawShaAfter });",
-  "  evaluate('integrity', 'packaged /api/v1/help/status reports packaged=true, offlinePackaged=true and packaged source origin', status?.packaged === true && status?.offlinePackaged === true && status?.source?.origin === 'module-relative-packaged-file' && status?.packaging?.reason === 'verified' && status?.packaging?.metadataVersion === '1.0.0' && status?.packaging?.sourceVersion === '1.4.0', { packaged: status?.packaged ?? null, offlinePackaged: status?.offlinePackaged ?? null, origin: status?.source?.origin ?? null, reason: status?.packaging?.reason ?? null });",
+  "  evaluate('integrity', 'packaged /api/v1/help/status reports packaged=true, offlinePackaged=true and packaged source origin', status?.packaged === true && status?.offlinePackaged === true && status?.source?.origin === 'module-relative-packaged-file' && status?.packaging?.reason === 'verified' && status?.packaging?.metadataVersion === '1.0.0' && status?.packaging?.sourceVersion === '1.4.1', { packaged: status?.packaged ?? null, offlinePackaged: status?.offlinePackaged ?? null, origin: status?.source?.origin ?? null, reason: status?.packaging?.reason ?? null });",
   "  evaluate('integrity', 'packaged status does not leak an absolute filesystem path', !JSON.stringify(status ?? {}).includes(runtimeRoot), { leaked: JSON.stringify(status ?? {}).includes(runtimeRoot) });",
   "",
   "  evaluate('honesty', 'search meta: reviewed=false, pendingReview=18, coverage red, releaseReady=false, readOnly/noAction/writes=false/network=false, packaged=true', coldBody?.meta?.reviewed === false && coldBody?.meta?.pendingReview === 18 && coldBody?.meta?.pendingReviewArticles === 26 && coldBody?.meta?.coverageStatus === 'red' && coldBody?.meta?.coverageOk === false && coldBody?.meta?.releaseReady === false && coldBody?.meta?.readOnly === true && coldBody?.meta?.noAction === true && coldBody?.meta?.writes === false && coldBody?.meta?.network === false && coldBody?.meta?.packaged === true && coldBody?.meta?.offlinePackaged === true, coldBody?.meta ?? null);",
@@ -1271,7 +1271,7 @@ test('V10 H07/H01 packaged Development app help search — real temp app, bundle
     evaluate('package', 'packaged help payload verifies against manifest.help with zero problems',
       helpCheck.problems.length === 0 && manifest.verification?.helpBundle === true,
       { problems: helpCheck.problems });
-    evaluate('package', 'packaged help source is 1.4.0 with the repo raw sha256, semantic sourceHash, bundle digest and 0 failures / 20 warnings',
+    evaluate('package', 'packaged help source is 1.4.1 with the repo raw sha256, semantic sourceHash, bundle digest and 0 failures / 20 warnings',
       manifest.help.source.version === EXPECTED_SOURCE_VERSION && packagedMetadata.source?.version === EXPECTED_SOURCE_VERSION
         && packagedSourceSha === repoSourceSha && manifest.help.source.sha256 === repoSourceSha
         && manifest.help.source.sourceHash === independentBundle.manifest?.sourceHash
@@ -1305,7 +1305,7 @@ test('V10 H07/H01 packaged Development app help search — real temp app, bundle
         && evidence.repoCheckout.relativePath === 'docs/help/shall-help.v1.json'
         && evidence.repoCheckout.reviewed === false && evidence.repoCheckout.releaseReady === false,
       evidence.repoCheckout);
-    evaluate('repoCheckout', 'same help source version 1.4.0 and sourceHash in repo and packaged payload (only the packaging provenance differs)',
+    evaluate('repoCheckout', 'same help source version 1.4.1 and sourceHash in repo and packaged payload (only the packaging provenance differs)',
       evidence.repoCheckout.sourceVersion === EXPECTED_SOURCE_VERSION
         && evidence.repoCheckout.sourceHash === manifest.help.source.sourceHash,
       { repo: evidence.repoCheckout.sourceHash, packaged: manifest.help.source.sourceHash });
@@ -1407,7 +1407,7 @@ test('V10 H07/H01 packaged Development app help search — real temp app, bundle
     evaluate('version', 'driver health dataDir is the disposable temp dataDir (never the owner profile)',
       typeof driver.health?.dataDir === 'string' && driver.health.dataDir.startsWith('<tempBase>'),
       { dataDir: driver.health?.dataDir ?? null });
-    evaluate('driver', 'packaged runtime createHelpRuntime() default path reports packaged=true / offlinePackaged=true / reason verified / source 1.4.0',
+    evaluate('driver', 'packaged runtime createHelpRuntime() default path reports packaged=true / offlinePackaged=true / reason verified / source 1.4.1',
       driver.packagedRuntime?.packaged === true && driver.packagedRuntime?.offlinePackaged === true
         && driver.packagedRuntime?.packaging?.reason === 'verified'
         && driver.packagedRuntime?.sourceVersion === EXPECTED_SOURCE_VERSION
