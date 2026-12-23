@@ -25,6 +25,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { enumerateOccurrenceSlots } from '../../../packages/shall-product/src/schedules.js';
+import { promptDestinationArchiveState } from '../../../packages/shall-product/src/promptDestinationArchive.js';
 
 export const SCHEDULE_EXECUTOR_COMMAND_PREFIX = 'schedule-executor:';
 export const SCHEDULE_EXECUTOR_DEFAULT_LIMIT = 50;
@@ -459,6 +460,18 @@ export class ScheduleExecutor {
         this.db.exec('COMMIT');
         return false;
       }
+      // V7.1 P0 archive boundary: an archived destination must not materialize
+      // scheduled work. Leave the schedule run/occurrence queued untouched (no
+      // beginRun claim, no prompt_runs row, no worker), like an operator hold.
+      const destinationArchive = promptDestinationArchiveState(this.db, {
+        projectId: schedule.project_id,
+        actorId: schedule.owner_user_id ?? schedule.created_by ?? null,
+      });
+      if (destinationArchive.archived) {
+        summary.archivedDeferred += 1;
+        this.db.exec('COMMIT');
+        return false;
+      }
 
       const commandId = scheduleRunCommandId(run);
       const promptText = buildSchedulePromptText(schedule);
@@ -573,6 +586,7 @@ export class ScheduleExecutor {
       now: nowIso, queuedScanned: 0, claimed: 0, promptCreated: 0, promptReused: 0,
       reconciled: 0, staleClaimsFailed: 0, expiredCancelled: 0, promptsCancelled: 0,
       barrierDeferred: 0, ruleStaleCancelled: 0, overlapRequeued: 0,
+      archivedDeferred: 0,
       failures: 0, skippedPaused: 0, skippedDeleted: 0, skippedApproval: 0, errors: [],
     };
     try {
