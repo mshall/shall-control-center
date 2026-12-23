@@ -829,6 +829,7 @@ export function createV7ContextBackup({
   function collectBackupFiles(sourceIds) {
     const files = [];
     const groups = [];
+    const losses = [];
     for (const sourceId of sourceIds) {
       const def = V7_BACKUP_SOURCE_DEFS.find((item) => item.id === sourceId);
       if (!def) fail('v7/backup/unknown-source', `unknown backup source: ${String(sourceId)}`, 400);
@@ -842,13 +843,26 @@ export function createV7ContextBackup({
       let bytes = 0;
       for (const entry of entries) {
         let data;
-        try { data = readFileSync(entry.abs); } catch { continue; }
+        try {
+          data = readFileSync(entry.abs);
+        } catch (error) {
+          // A file that was enumerable but could not be read must never be
+          // dropped silently: record the logical path and the OS error code so
+          // the backup receipt can report exactly what is missing.
+          losses.push({
+            path: entry.path,
+            reason: 'unreadable',
+            code: typeof error?.code === 'string' ? error.code : 'READ_FAILED',
+          });
+          continue;
+        }
         files.push({ path: entry.path, bytes: data, mode: entry.mode, mtimeMs: entry.mtimeMs });
         bytes += data.length;
       }
       groups.push({ id: sourceId, files: entries.length, bytes });
     }
-    return { files, groups };
+    losses.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    return { files, groups, losses };
   }
 
   function collectCurrentProfileFiles() {
@@ -919,6 +933,7 @@ export function createV7ContextBackup({
       id: record.id, createdAt: record.createdAt, bytes: record.bytes, archiveSha256: record.archiveSha256,
       archiveFile: record.archiveFile, sources: Array.isArray(record.sources) ? [...record.sources] : [],
       manifest: record.manifest,
+      losses: Array.isArray(record.losses) ? record.losses.map((loss) => ({ ...loss })) : [],
     };
   }
 
@@ -1093,8 +1108,29 @@ export function createV7ContextBackup({
         // through this API.
         fail('v7/backup/secret-paths-not-included', 'includeSecretPaths is not supported by this API; secret-named files are always excluded', 400);
       }
+      let idempotencyKey = null;
+      if (body.idempotencyKey !== undefined && body.idempotencyKey !== null) {
+        if (typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim()
+          || body.idempotencyKey.length > 160) {
+          fail('v7/backup/invalid-body', 'idempotencyKey must be a non-empty string of at most 160 characters', 400);
+        }
+        idempotencyKey = body.idempotencyKey.trim();
+        const replay = backupState.backups.find((item) => item.idempotencyKey === idempotencyKey);
+        if (replay) {
+          const fingerprint = sha256Hex(canonicalJson({
+            sourceIds: [...sourceIds].sort(), excludeGlobs: [...excludeGlobs].sort(),
+          }));
+          if (replay.requestFingerprint !== fingerprint) {
+            fail('v7/backup/idempotency-conflict',
+              'idempotencyKey was already used for a different backup request', 409);
+          }
+          // Replaying the same operation identity returns the identical
+          // receipt and writes no new archive/state.
+          return { backup: backupView(replay), idempotent: true };
+        }
+      }
       const pass = resolvePassphrase(body);
-      const { files } = collectBackupFiles(sourceIds);
+      const { files, losses } = collectBackupFiles(sourceIds);
       if (files.length === 0) fail('v7/backup/no-files-selected', 'the selected sources contain no profile files to back up', 400);
       const backupId = `v7b_${randomUUID()}`;
       const createdAtMs = clock();
@@ -1134,6 +1170,13 @@ export function createV7ContextBackup({
       const record = {
         id: created.id, createdAt: created.createdAt, archiveFile, archiveSha256: created.archiveSha256,
         bytes: created.bytes, manifest: created.manifest, sources: sourceIds, groups: includedGroups,
+        losses,
+        idempotencyKey,
+        requestFingerprint: idempotencyKey
+          ? sha256Hex(canonicalJson({
+            sourceIds: [...sourceIds].sort(), excludeGlobs: [...excludeGlobs].sort(),
+          }))
+          : null,
       };
       backupState.backups.push(record);
       persistBackup(true);
