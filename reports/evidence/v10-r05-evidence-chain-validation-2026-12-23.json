@@ -671,53 +671,53 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 60029,
-      "sha256": "63f6997742d4bfe51618c7ad89a4525e78f6dbc20d1b9ebdf6ec02e2eaffdd61"
+      "bytes": 62230,
+      "sha256": "079db5542a030831a063546d963941c404b237e227a9a9a29b9e21e472447a1a"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 37121,
-      "sha256": "d0fc45c52247139ebafcd48067eb91d4987694a1192a2502e7918965df7d3046"
+      "bytes": 40855,
+      "sha256": "ee138867e871d87f099ee04e2fbc7e329f9cb4be690b75dba053e00676ea3222"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 53470,
-      "sha256": "772c7e67449497ab5311745ec5b3b73f04a9d7ac609fe8e4f2e296cc18c11cdf"
+      "bytes": 56115,
+      "sha256": "7def04c478c1f7e9ae3505cda5c6b09893f8f19bded126f66f27fe3ab843fd7a"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 80339,
-      "sha256": "1cb2ab47ff13226b0d251fdd619ac14eb7512743f888210c707e8a0dd51e669c"
+      "bytes": 85033,
+      "sha256": "7cd96c5d20458809cbd23898fcb4cedcc5cd740f033d4c6338037f80636b8e26"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
-      "bytes": 58774,
-      "sha256": "520882af32274e90261dc666b1261f1a0c877d617b16ac7df3e3be802afc54f2"
+      "bytes": 63770,
+      "sha256": "78678a6b1b55728924b619ce2b43dbd9727b8a74f66b1d94ad71b25ecdeb1f0c"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 93373,
-      "sha256": "b2884ab30c31e1fe72b8ae8358db3f4d0083c2e3e4d1c0333c031fd726d7ebba"
+      "bytes": 96799,
+      "sha256": "5dadc964de2978d77a14859aded15a1fa6827c5ec54a7d576c48bd25d3d49a6a"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
-      "bytes": 55291,
-      "sha256": "e38df3e54b4b5fd3a8f5031fdfd487ab55c993591f5e868315b0ff2a9009cace"
+      "bytes": 57716,
+      "sha256": "ee061d901b65790849a9039750cd411f2344bf049473f3e7a22ac2528e4867ec"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
-      "bytes": 23027,
-      "sha256": "a2ba8c9cabadb0c785bc7c03b82fc3902b34b44def26417c45df877322c73770"
+      "bytes": 23537,
+      "sha256": "985dd7808343305f3a2ef4d21466ef78662a43344ad06fccce899867157def50"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
-      "bytes": 20006,
-      "sha256": "633f2e220d198e5a973ab064d5cc70b06114d41d55347c03d43a2eb82d7878e7"
+      "bytes": 20491,
+      "sha256": "fb62e9d7a3fa8ab01c85925225825e265de9177bafc95f82a7b2c0591afb4a7b"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
-      "bytes": 28469,
-      "sha256": "119ed6679bf647dc20c453cc7d49d518270ff717a1b6a2165c3231bb680fbb90"
+      "bytes": 28979,
+      "sha256": "af23975864b328aa321a4fc018f86a4d0612a937047715867f9c94fa1921e50a"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md",
@@ -726,8 +726,8 @@
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-evidence-chain-validation.md",
-      "bytes": 20429,
-      "sha256": "86930d4e365ee2eb5491e052166d222dc468de60c4c6a3aa85e77f6e2f0d0156"
+      "bytes": 21480,
+      "sha256": "eb61231aace3a3d79205dfaf1b47b4ea458eca074536c4cae3af91bc87f166cf"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -1187,5 +1187,147 @@
     "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
     "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
     "doc": "docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w513.md"
+  },
+  "fingerprintRefreshW529": {
+    "task": "SW-529/R05",
+    "worker": "w529-r05-refresh",
+    "branch": "swarm/v10-r05-evidence-pin-refresh-after-w521",
+    "worktree": ".worktrees/worker-529-r05-refresh",
+    "baseCommit": "d1a7f94be3bcf80cc84903c494b959c30d32865a",
+    "refreshedAt": "2026-12-23T08:40:19Z",
+    "cause": "SW-529/R05 provenance refresh: main's merge of SW-521's plugin health route changed apps/local-runtime/src/app.js from 999014 to 999517 bytes after the W520 pins. It cascaded through the w417/w434/w436 evidence JSONs, their tests and docs, plus this chain test/doc. This block re-pins from the W520 after values to current bytes.",
+    "method": "Minimal re-pin of every recorded fingerprint to actual current bytes/SHA-256; no fixture fact, mapping, plan/report digest, count, finding outcome or verdict changed. Chain continuity is verified by the updated chain test against the W529 blocks and all 48 current fingerprints.",
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 60029,
+          "sha256": "63f6997742d4bfe51618c7ad89a4525e78f6dbc20d1b9ebdf6ec02e2eaffdd61"
+        },
+        "after": {
+          "bytes": 62230,
+          "sha256": "079db5542a030831a063546d963941c404b237e227a9a9a29b9e21e472447a1a"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "before": {
+          "bytes": 37121,
+          "sha256": "d0fc45c52247139ebafcd48067eb91d4987694a1192a2502e7918965df7d3046"
+        },
+        "after": {
+          "bytes": 40855,
+          "sha256": "ee138867e871d87f099ee04e2fbc7e329f9cb4be690b75dba053e00676ea3222"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "before": {
+          "bytes": 53470,
+          "sha256": "772c7e67449497ab5311745ec5b3b73f04a9d7ac609fe8e4f2e296cc18c11cdf"
+        },
+        "after": {
+          "bytes": 56115,
+          "sha256": "7def04c478c1f7e9ae3505cda5c6b09893f8f19bded126f66f27fe3ab843fd7a"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 80339,
+          "sha256": "1cb2ab47ff13226b0d251fdd619ac14eb7512743f888210c707e8a0dd51e669c"
+        },
+        "after": {
+          "bytes": 85033,
+          "sha256": "7cd96c5d20458809cbd23898fcb4cedcc5cd740f033d4c6338037f80636b8e26"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "before": {
+          "bytes": 58774,
+          "sha256": "520882af32274e90261dc666b1261f1a0c877d617b16ac7df3e3be802afc54f2"
+        },
+        "after": {
+          "bytes": 63770,
+          "sha256": "78678a6b1b55728924b619ce2b43dbd9727b8a74f66b1d94ad71b25ecdeb1f0c"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 93373,
+          "sha256": "b2884ab30c31e1fe72b8ae8358db3f4d0083c2e3e4d1c0333c031fd726d7ebba"
+        },
+        "after": {
+          "bytes": 96799,
+          "sha256": "5dadc964de2978d77a14859aded15a1fa6827c5ec54a7d576c48bd25d3d49a6a"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+        "before": {
+          "bytes": 55291,
+          "sha256": "e38df3e54b4b5fd3a8f5031fdfd487ab55c993591f5e868315b0ff2a9009cace"
+        },
+        "after": {
+          "bytes": 57716,
+          "sha256": "ee061d901b65790849a9039750cd411f2344bf049473f3e7a22ac2528e4867ec"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+        "before": {
+          "bytes": 23027,
+          "sha256": "a2ba8c9cabadb0c785bc7c03b82fc3902b34b44def26417c45df877322c73770"
+        },
+        "after": {
+          "bytes": 23537,
+          "sha256": "985dd7808343305f3a2ef4d21466ef78662a43344ad06fccce899867157def50"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+        "before": {
+          "bytes": 20006,
+          "sha256": "633f2e220d198e5a973ab064d5cc70b06114d41d55347c03d43a2eb82d7878e7"
+        },
+        "after": {
+          "bytes": 20491,
+          "sha256": "fb62e9d7a3fa8ab01c85925225825e265de9177bafc95f82a7b2c0591afb4a7b"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "before": {
+          "bytes": 28469,
+          "sha256": "119ed6679bf647dc20c453cc7d49d518270ff717a1b6a2165c3231bb680fbb90"
+        },
+        "after": {
+          "bytes": 28979,
+          "sha256": "af23975864b328aa321a4fc018f86a4d0612a937047715867f9c94fa1921e50a"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-evidence-chain-validation.md",
+        "before": {
+          "bytes": 20429,
+          "sha256": "86930d4e365ee2eb5491e052166d222dc468de60c4c6a3aa85e77f6e2f0d0156"
+        },
+        "after": {
+          "bytes": 21480,
+          "sha256": "eb61231aace3a3d79205dfaf1b47b4ea458eca074536c4cae3af91bc87f166cf"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 4,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w521.md"
   }
 }

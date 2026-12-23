@@ -49,6 +49,14 @@
 > to current bytes. The 6 scenarios (3 passed), 31 criteria, counts, mappings,
 > digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w513.md`.
+>
+> **SW-529/R05 provenance refresh — evidence pins after the SW-521 merge.**
+> main's merge of SW-521's plugin health route grew `app.js` from `999014`
+> to `999517` bytes after the W520 pins, cascading into the referenced w417
+> evidence JSON and this test/doc. `fingerprintRefreshW529` carries the chain
+> to current bytes. The 6 scenarios (3 passed), 31 criteria, counts, mappings,
+> digests and verdicts are unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w521.md`.
 
 ## 1. Scope — three NEW files only, zero source edits
 
