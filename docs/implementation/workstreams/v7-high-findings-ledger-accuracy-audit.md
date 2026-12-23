@@ -105,3 +105,36 @@ node --test --test-name-pattern='DEFECT W374-D1' apps/local-runtime/test/v7-p003
 2. Add the W359-F1/F2/G1 independent-validation caveat (W490-F4).
 3. Refresh or add a merge-time addendum for w474/w480/w481/w485, including w481's independent PASS for SW-395-F01 and W480-F1/F2 (W490-F2); re-check against `main` before any onward claim.
 4. Keep the gate statement **R05 fail 3/9 · 11/31 · 20 missing · 6/9 blocked · 40 blockers; R02 blocked on 2 account blockers; Help RED; no GO**.
+
+## 10. Post-audit refresh — SW-492 ledger follow-up 4 and SW-498 input-pin refresh (w498)
+
+> **Status:** FIXTURE_TESTED / VALIDATION_ONLY PIN REFRESH — ledger validation **10/10**, ledger consistency **7/7**; ledger is now **70 rows · 52 FIXED_VERIFIED / 10 PARTIAL / 8 OPEN** (adds Medium OPEN `W480-F1`); **W490-F1..F4 fixed by SW-492**; 6 of the 11 recorded input pins re-pinned, 5 unchanged; **no ledger or product source edit by w498**.
+
+After this audit, SW-492 (`9c98abd5`, merged at main `88631d50`) refreshed the ledger to base `5085e4bf` and fixed all four audit findings:
+
+| Finding | Fixed state (asserted by the updated validation test) |
+|---|---|
+| **W490-F1** | §7.1 progression now reads `w400 (0/9) → w417 (1/9: duplicate_events) → w436 → w442 (3/9: process_loss_during_write, network_interruption, disk_pressure)`; no `w417 (2/9)` or wrong passing triple remains. |
+| **W490-F2** | w474/w480/w481/w485 are recorded and are ancestors of 5085e4bf; w481's independent PASS (9/9, 0 new findings) is cited for SW-395-F01; the new Medium OPEN row `W480-F1` and Low `W480-F2` note exist; active lanes are the seven at 5085e4bf (w484, w488, w489, w490, w491, w493, w494) — w481 is no longer active/unmerged. |
+| **W490-F3** | `V10-R02-F01` Markdown limitation equals its JSON row exactly at `At 5085e4bf restoreDrill reports blocked…`; the `At 86f37fc5` label is gone. |
+| **W490-F4** | `W359-F1/F2/G1` carry "No separate independent post-fix re-audit; the w359 validator's defect probes were flipped by the w366 fix (03832f5)" in `remainingLimitation` and `verificationNote`; the caveated set is now 8 rows (SW-395-F01 dropped after w481; W359 trio added). |
+
+The refreshed ledger asserts 70 rows · 52 FIXED_VERIFIED / 10 PARTIAL / 8 OPEN · High 16/7/2 · Medium 34/3/6 · Low 2/0/0; 98 distinct 40-hex JSON tokens and 122 distinct Markdown commit tokens resolve to 120 distinct commits (all ancestors of HEAD; all except the documented post-snapshot merge `3d82d077` are ancestors of the base 5085e4bf); the only non-commit hex token is the documented w417 report digest prefix `4c07f7c6…`. Path references are now 768 across 70 rows (199 distinct), verification tests 67 distinct. Gate facts are unchanged: R05 fail 3/9 · 11/31 · 20 missing · 6/9 blocked · 40 blockers; R02 blocked on 2 account blockers; Help RED; no GO.
+
+**Input pins — six of the 11 `inputs` changed after the audit (all re-pinned to the current files):**
+
+| Input | Before bytes | After bytes | After SHA-256 |
+|---|---:|---:|---|
+| `docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md` | 77185 | 90554 | `127a9c97741061ab34d41716dd1d7dc3c0a6ebcae976c86df559d016316d7392` |
+| `reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json` | 147932 | 159506 | `f19cf240b15b2f3cd4463d473194fe34f0455cd281756f5f2833820b94ecbed5` |
+| `apps/local-runtime/test/v10-high-findings-ledger.test.js` | 28191 | 33580 | `f8d5403946406f550c3a3b2b9f3767f759169f341fe1bc753d181c5a69402bf9` |
+| `reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json` (w417) | 50906 | 57824 | `e587a5437246296519fd3fe11d5217d37b227be04b86ad6275facf6441aecc0b` |
+| `reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json` (w436) | 45680 | 50826 | `c252dd4349c8f9276fa15c25b7f3e1c9d13686f1f28c26e8fc0ffb562e9b6b71` |
+| `reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json` (w480) | 24301 | 40918 | `3045a28a1441087f91e614ac8337539bdfd7bc74cd9651b0aacbc67c3a513661` |
+
+- The other **5** inputs (r02, help, w481, w474, w485) are unchanged and still match.
+- **w434 has no pin in this audit.** `v10-r05-watchdog-quota-validation-2026-12-23.json` is refreshed through the w480 fingerprint chain (w488/w496), not through the ledger audit's `inputs`; there is no ledger-audit pin to re-pin for it.
+- `inputPinRefreshW498` in the audit JSON records before/after pins and the rerun results; `newFilesSha256` was refreshed for the two edited new files. The SW-490 audit's historical snapshot fields (`counts` 69 rows, `ledgerBaseCommit` 3dd1b201, `baseCommit` 15c40a36, its four `findings`) are intentionally preserved — the four findings are now historical and fixed by SW-492.
+- No assertion is weakened: NC-7 still recomputes every recorded byte/SHA-256 over 11 `inputs` (an explicit `audit.inputs.length === 11` guard was added); the negative controls NC-1..NC-7 are intact (count flip, post-base ancestry, fake hash, removed fix commit, missing path, w417 source-count contradiction, input-pin mismatch), with NC-2 now using the post-base SW-492 commits and an extra NC-1b for the new W480-F1 row.
+
+Verification (w498 worktree, base main `88631d50`): `node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10**, `node --test apps/local-runtime/test/v10-high-findings-ledger.test.js` → **7/7**, `node scripts/secret-scan.mjs` → 0 findings. Pins are exact only for this HEAD; any later ledger or evidence edit needs another re-pin.
