@@ -136,6 +136,7 @@ import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
 import { registerReleaseProvenanceRoute as registerReleaseRoute } from './releaseRoute.js';
 import { registerV7ContextQualityRoute } from './v7ContextQualityWiring.js'; // V7.1 P1-08 read-only owner route
 import { authorizeProjectHealthGate, registerV7ProjectHealthRoute } from './v7ProjectHealthWiring.js'; // V7.1 P1-08 SW-445 project read
+import { registerV7PluginHealthRoute } from './v7PluginHealthWiring.js'; // V7.1 P1-06 SW-521 plugin health
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -687,7 +688,7 @@ export function createApp({
   // the bounded probe; production uses the real merged local adapters).
   pluginAdapters: pluginAdapterOverride = null, pluginActionHostMetadata = null,
   pluginHealthTimeoutMs = 2500,
-  pluginHealthCacheTtlMs = 30_000,
+  pluginHealthCacheTtlMs = 30_000, pluginHealthReceipts = null,
   // V6.5 §6 plugin connection lifecycle seams. Production defaults are: the
   // 8 public PKCE flow placeholders (+ SHALL_PLUGIN_CONNECTION_FLOWS public
   // clientId/redirectUri overrides), a fail-closed verifier until a provider
@@ -11711,7 +11712,6 @@ export function createApp({
       return c.json({ svg });
     } catch (error) { return c.json({ error: error.message }, 400); }
   });
-
   // --- V6.5 §5/6 plugin catalog, adapter status and read-only local actions ---
   // Contract (lead-defined, w61 consumes it):
   //   GET  /api/v1/plugins/catalog            -> {version,asOf,count,entries}
@@ -13035,7 +13035,6 @@ export function createApp({
       return pluginJson(c, setUpdateEngineChannel({ root, channel }));
     } catch { return updateNoStoreError(c, 'update_failed', 'the update channel could not be changed'); }
   });
-
   // --- V3.0 plugin registry and versioned artifacts ---------------------------
   const v7PluginSink = (c, kind, operationKey, details) => v7SinkGate(c, { kind, operationKey, classification: 'confidential', destination: { id: 'local:plugin', locality: 'local' }, details: { version: 1, ...details } });
   app.get('/api/v1/plugins', (c) => c.json({ plugins: plugins.list() }));
@@ -13049,6 +13048,7 @@ export function createApp({
       return c.json(result, 201);
     } catch (error) { return productError(c, error); }
   });
+  registerV7PluginHealthRoute(app, { isInstanceOwner: authIsInstanceOwner, resolveScope: pluginConnectionScope, connections: pluginConnectionRegistry, providerStatus: pluginConnectionProviderStatus, pluginRows: plugins, healthCache: pluginHealthCache, receipts: pluginHealthReceipts, now: v7NowFn }); // V7.1 P1-06 SW-521 owner-only read-only health; must precede :id
   app.get('/api/v1/plugins/:id', (c) => { const p = plugins.get(c.req.param('id')); return p ? c.json(p) : c.json({ error: 'plugin not found' }, 404); });
   app.patch('/api/v1/plugins/:id/config', async (c) => {
     const body = await c.req.json().catch(() => ({}));

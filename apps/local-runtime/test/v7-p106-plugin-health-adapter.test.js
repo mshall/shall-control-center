@@ -927,10 +927,10 @@ test('SW-413 no secrets: tokens in account/scopes/health/receipt/connection fiel
 });
 
 // ---------------------------------------------------------------------------
-// 10. Read-only source hygiene / unwired state
+// 10. Read-only source hygiene / wired-through-helper state
 // ---------------------------------------------------------------------------
 
-test('SW-413 adapter is unwired: no route registration, no app/v3-client import, no network or write calls', () => {
+test('SW-413/SW-521 adapter stays a pure seam: wired through v7PluginHealthWiring, no direct app/v3-client import, no network or write calls', () => {
   const adapterPath = fileURLToPath(new URL('../src/pluginHealthAdapter.js', import.meta.url));
   const appPath = fileURLToPath(new URL('../src/app.js', import.meta.url));
   const clientPath = fileURLToPath(new URL('../src/v3-client.js', import.meta.url));
@@ -938,8 +938,9 @@ test('SW-413 adapter is unwired: no route registration, no app/v3-client import,
   const app = readFileSync(appPath, 'utf8');
   const client = readFileSync(clientPath, 'utf8');
 
-  assert.equal(app.includes('pluginHealthAdapter'), false, 'app.js must not import the adapter yet');
-  assert.equal(app.includes('/api/v1/plugins/health'), false, 'no /api/v1/plugins/health route is wired yet');
+  assert.equal(app.includes('pluginHealthAdapter'), false, 'app.js must not import the adapter directly');
+  assert.equal(app.includes("from './v7PluginHealthWiring.js'"), true, 'app.js wires the owner plugin health route through the helper');
+  assert.equal(app.includes('/api/v1/plugins/health'), false, 'the path literal stays in the route/helper modules, not app.js');
   assert.equal(client.includes('pluginHealthAdapter'), false, 'v3-client must not import the adapter yet');
 
   assert.equal(/from ['"](node:)?(http|https|net|tls|dgram|child_process|worker_threads)['"]/.test(adapter), false);

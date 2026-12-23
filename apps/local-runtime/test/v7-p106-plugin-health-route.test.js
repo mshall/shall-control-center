@@ -1126,10 +1126,10 @@ test('SW-432 registration order: registered before /plugins/:id it wins; registe
 });
 
 // ---------------------------------------------------------------------------
-// 12. Unwired + no network/spawn + unwired source hygiene
+// 12. Wired (SW-521) + no network/spawn + source hygiene
 // ---------------------------------------------------------------------------
 
-test('SW-432 remains unwired: app.js/v3-client untouched; route source has no network, spawn, DB or ambient clock', () => {
+test('SW-432/SW-521 wired: app.js delegates the owner GET /api/v1/plugins/health to v7PluginHealthWiring before :id; route source has no network, spawn, DB or ambient clock', () => {
   const appPath = fileURLToPath(new URL('../src/app.js', import.meta.url));
   const clientPath = fileURLToPath(new URL('../src/v3-client.js', import.meta.url));
   const routePath = fileURLToPath(new URL('../src/pluginHealthRoute.js', import.meta.url));
@@ -1137,10 +1137,14 @@ test('SW-432 remains unwired: app.js/v3-client untouched; route source has no ne
   const clientSource = readFileSync(clientPath, 'utf8');
   const routeSource = readFileSync(routePath, 'utf8');
 
-  assert.equal(appSource.includes('pluginHealthRoute'), false, 'app.js must not import the route helper yet');
-  assert.equal(appSource.includes('/api/v1/plugins/health'), false, 'app.js must not register the health route yet');
+  // SW-521 wired the route through the additive v7PluginHealthWiring helper.
+  assert.equal(appSource.includes("from './v7PluginHealthWiring.js'"), true, 'app.js imports the wiring helper');
+  assert.equal(appSource.includes('registerV7PluginHealthRoute(app, {'), true, 'app.js registers the wired plugin health route');
+  assert.ok(appSource.indexOf('registerV7PluginHealthRoute(app, {')
+    < appSource.indexOf("app.get('/api/v1/plugins/:id'"), 'the health route registration precedes the :id catch-all');
+  assert.equal(appSource.includes("from './pluginHealthRoute.js'"), false, 'app.js wires through the helper, never the route module directly');
+  assert.equal(clientSource.includes('/api/v1/plugins/health'), false, 'v3-client does not call the route yet');
   assert.equal(appSource.includes("app.get('/api/v1/plugins/:id'"), true, 'the existing :id route is still present');
-  assert.equal(clientSource.includes('/api/v1/plugins/health'), false, 'v3-client must not call the route yet');
 
   // No network, no child process, no DB/file writes, no ambient clock/randomness
   // in the route helper. Only the read-only adapter and shared redactor are imported.

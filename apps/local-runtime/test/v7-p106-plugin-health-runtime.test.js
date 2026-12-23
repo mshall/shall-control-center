@@ -203,7 +203,7 @@ const EVIDENCE = {
     },
     {
       id: 'SW-382-G2', severity: 'gap (wiring/live-count)',
-      summary: 'No runtime aggregate plugin-health API exists and evaluatePluginHealth is not imported by app.js; the client computes state itself from the 4 real source routes. The 5/40 live-verified count is the catalog snapshot asOf 2026-12-21 mapped through liveReceiptsFromCatalogSnapshot; it is not a fresh live plugin measurement. Installed plugin count in the fresh temp runtime is 0.',
+      summary: 'Wired in SW-521: the owner-only GET /api/v1/plugins/health route now serves the aggregate report through the v7PluginHealthWiring helper (app.js itself still does not import evaluatePluginHealth). The 5/40 live-verified count is the catalog snapshot asOf 2026-12-21 mapped through liveReceiptsFromCatalogSnapshot; it is not a fresh live plugin measurement. Installed plugin count in the fresh temp runtime is 0.',
     },
     {
       id: 'SW-382-G3', severity: 'gap (live coverage)',
@@ -1739,14 +1739,16 @@ test('SW-382/P1-06 FINDING F2 (fixed by SW-424): canonical evaluator and the rea
 });
 
 // ===========================================================================
-// 10. Wiring/live-count gap — no runtime aggregate plugin-health route; the
-//     pure evaluator is not imported by app.js; the 5/40 "live verified" count
-//     is the dated catalog snapshot, not a fresh live measurement.
+// 10. Wiring/live-count status — SW-521 wired the owner-only aggregate
+//     plugin-health route through v7PluginHealthWiring.js; the pure evaluator
+//     is still not imported by app.js; the 5/40 "live verified" count is the
+//     dated catalog snapshot, not a fresh live measurement.
 // ===========================================================================
-test('SW-382/P1-06 gap: app.js has no aggregate plugin-health route and does not import the pure evaluator; GET /api/v1/plugins/health falls through to :id; 5/40 comes from the 2026-12-21 catalog snapshot while installed plugin count is 0', async () => {
+test('SW-382/P1-06 wiring (SW-521): GET /api/v1/plugins/health is the owner-only wired 200 route; app.js still does not import the pure evaluator; 5/40 comes from the 2026-12-21 catalog snapshot while installed plugin count is 0', async () => {
   assert.equal(APP_SOURCE.includes('evaluatePluginHealth'), false, 'the pure evaluator is not wired into app.js');
   assert.equal(APP_SOURCE.includes('pluginHealth.js'), false, 'app.js does not import pluginHealth.js');
-  assert.equal(/['"`]\/api\/v1\/plugins\/health['"`]/.test(APP_SOURCE), false, 'no aggregate plugin-health route literal');
+  assert.equal(/['"`]\/api\/v1\/plugins\/health['"`]/.test(APP_SOURCE), false, 'the aggregate plugin-health route literal stays in the wiring/route modules');
+  assert.equal(APP_SOURCE.includes('registerV7PluginHealthRoute'), true, 'app.js registers the plugin health wiring helper');
   assert.equal(UI_SOURCE.includes("api('/api/v1/plugins/adapters/status')"), true, 'the client composes state from the four real source routes');
 
   const ctx = bootRuntime();
@@ -1754,8 +1756,19 @@ test('SW-382/P1-06 gap: app.js has no aggregate plugin-health route and does not
     await prepareAccounts(ctx);
     const owner = await signIn(ctx.runtime.app);
     const aggregate = await req(ctx.runtime.app, 'GET', '/api/v1/plugins/health', { cookie: owner.cookie });
-    assert.equal(aggregate.status, 404);
-    assert.equal(aggregate.json?.error, 'plugin not found', 'the path falls through to the /api/v1/plugins/:id lookup');
+    assert.equal(aggregate.status, 200);
+    assertNoStore(aggregate, 'wired plugin health');
+    assert.equal(aggregate.json?.ok, true);
+    assert.equal(aggregate.json?.schema, 'shall.pluginHealthRoute.v1');
+    assert.equal(aggregate.json?.readOnly, true);
+    assert.deepEqual(aggregate.json?.scope, { workspaceId: ctx.workspaceId });
+    assert.equal(aggregate.json?.report?.catalogCount, 40);
+    assert.equal(aggregate.json?.report?.rows?.length, 40);
+    assert.equal(aggregate.json?.report?.summary?.liveVerifiedCount, 5);
+    assert.equal(aggregate.json?.report?.summary?.acceptedLiveReceipts, 5, 'the 5 accepted receipts come only from the dated catalog snapshot');
+    assert.equal(aggregate.json?.provenance?.sources?.installed?.plugins, 0, 'owner installed-plugin count is 0 in the fresh temp runtime');
+    assert.equal(aggregate.json?.report?.sources?.find((s) => s.source === 'operations')?.status, 'missing');
+    assert.equal(aggregate.json?.provenance?.sources?.liveEvidence?.status, 'ok');
     const surface = await readOwnerSurface(ctx, owner.cookie);
     const report = buildReport(surface);
     assert.equal(surface.catalog.asOf, '2026-12-21', 'the live-verified flags are dated catalog snapshot metadata');
@@ -1765,8 +1778,12 @@ test('SW-382/P1-06 gap: app.js has no aggregate plugin-health route and does not
     assert.equal(report.sources.find((s) => s.source === 'operations').status, 'missing');
     assert.equal(report.sources.find((s) => s.source === 'liveEvidence').status, 'ok');
     EVIDENCE.observations.wiringAndLiveCount = {
-      aggregateHealthRoutePresent: false,
-      aggregateProbe: { path: '/api/v1/plugins/health', status: aggregate.status, error: aggregate.json?.error },
+      aggregateHealthRoutePresent: true,
+      aggregateProbe: {
+        path: '/api/v1/plugins/health', status: aggregate.status,
+        schema: aggregate.json?.schema, rows: aggregate.json?.report?.rows?.length,
+        liveVerifiedCount: aggregate.json?.report?.summary?.liveVerifiedCount,
+      },
       evaluatorImportedByAppJs: false,
       clientSourceRoutes: ['GET /api/v1/plugins/catalog', 'GET /api/v1/plugins/adapters/status', 'GET /api/v1/plugins/connections', 'GET /api/v1/plugins'],
       catalogAsOf: '2026-12-21',
