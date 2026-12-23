@@ -66,6 +66,15 @@
 > mappings, digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md`.
 
+>
+> **SW-550/R05 provenance refresh — evidence pins after the SW-549 merge.**
+> main's merge of SW-549's runtime build observation grew `app.js` from
+> `999858` to `999901` bytes after the W533 pins, cascading into the referenced
+> w417 evidence JSON and this test/doc. `fingerprintRefreshW550` carries the
+> chain to current bytes. The 6 scenarios (3 passed), 31 criteria, counts,
+> mappings, digests and verdicts are unchanged. See
+> `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
+
 ## 1. Scope — three NEW files only, zero source edits
 
 | File | Change |

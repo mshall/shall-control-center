@@ -8,6 +8,9 @@
 
 > **Validation only:** no existing source/test/doc/evidence file was modified; only the three NEW files below are part of this slice. The full-suite side effect on `reports/evidence/v64-app-bundle-updater-2026-12-22.json` was reverted with `git checkout --` and is not committed. No live server, watcher, port, owner database, real account or real credential remains.
 
+>
+> **SW-550/R05 provenance re-pin (2026-12-23, after SW-549 merge `eaea4553`).** SW-549's runtime build observation changed `apps/local-runtime/src/app.js` from **999858** bytes (`3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d`) to **999901** bytes (`f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034`). The single `apps/local-runtime/src/app.js` entry in `BASE_SOURCE_DIGESTS` and in `observed.source.baseSourceDigests` was re-pinned to the current SHA-256; the other four graph-route source digests are unchanged. `runtimeBuildInfo.js` (new in SW-549) is not added to the graph-route digest guard — it is unrelated to the validated project-graph route and the guard is the validated five-file set. `baseCommit`/`validatedSourceCommit` remain `5ff0e8eef2f505a790afccfcfed7eb75502b310d` as the original validation commit. **Findings, 64 evaluations, counts, assertions and verdict are unchanged**; no product source was edited. See `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
+
 ## 1. Scope files (all NEW)
 
 | File | Change |

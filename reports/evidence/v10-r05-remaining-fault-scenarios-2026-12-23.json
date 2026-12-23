@@ -699,13 +699,13 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 100806,
-      "sha256": "5f86ac62e1359d4c6a5d7452b83208900f0b25eef0ba0421d4dc71c7b67a3d9e"
+      "bytes": 104960,
+      "sha256": "fde6c512d0e315d9f06000700ab87528bca0611eb17621824ab99befb333861c"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
-      "bytes": 29499,
-      "sha256": "d693e2ff579372730cbd85b296a1dbc1538d7de41ba9ca157a1547f18cb37f80"
+      "bytes": 30001,
+      "sha256": "5cc42a3cd9d5945206f8aacef6e60d776d6411289b400c47fb87b322a50ad7fc"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 64441,
-      "sha256": "ca61669b667d77d016495ca559f6ecde89cb0f4b4710f49e827f3090f7d00a63"
+      "bytes": 66617,
+      "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1196,5 +1196,59 @@
     "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
     "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
     "doc": "docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md"
+  },
+  "fingerprintRefreshW550": {
+    "task": "SW-550/R05",
+    "worker": "w550-appjs-pins",
+    "branch": "swarm/v7-appjs-pins-after-w549",
+    "worktree": ".worktrees/worker-550-appjs-pins",
+    "baseCommit": "eaea455372fb968841f2cb67a18a3686c924c72b",
+    "refreshedAt": "2026-12-23T10:30:44Z",
+    "cause": "SW-550/R05 provenance refresh: SW-549's runtime build observation (merge eaea4553) changed apps/local-runtime/src/app.js from 999858 to 999901 bytes after the W533 pins; the referenced w417 evidence JSON changed again and this test/doc were edited for the cascaded W550 provenance assertions. The historical w442/W471/W482/W488/W496/W520/W529/W533 after values stay recorded.",
+    "method": "Minimal re-pin of the three changed pins (w417 evidence JSON, this test, this doc) to current bytes/SHA-256; added fingerprintRefreshW550. No fixture fact, mapping, count, plan/report digest or verdict changed: 3/9 scenarios passed, 11/31 criteria, 11 observations, 11 negative controls.",
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 64441,
+          "sha256": "ca61669b667d77d016495ca559f6ecde89cb0f4b4710f49e827f3090f7d00a63"
+        },
+        "after": {
+          "bytes": 66617,
+          "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 100806,
+          "sha256": "5f86ac62e1359d4c6a5d7452b83208900f0b25eef0ba0421d4dc71c7b67a3d9e"
+        },
+        "after": {
+          "bytes": 104960,
+          "sha256": "fde6c512d0e315d9f06000700ab87528bca0611eb17621824ab99befb333861c"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "before": {
+          "bytes": 29499,
+          "sha256": "d693e2ff579372730cbd85b296a1dbc1538d7de41ba9ca157a1547f18cb37f80"
+        },
+        "after": {
+          "bytes": 30001,
+          "sha256": "5cc42a3cd9d5945206f8aacef6e60d776d6411289b400c47fb87b322a50ad7fc"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 9,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+    "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+    "doc": "docs/implementation/workstreams/v7-appjs-pins-after-w549.md"
   }
 }

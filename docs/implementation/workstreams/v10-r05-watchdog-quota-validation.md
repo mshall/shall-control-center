@@ -45,6 +45,15 @@
 > facts, digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md`.
 
+>
+> **SW-550/R05 provenance refresh — evidence pins after the SW-549 merge.**
+> main's merge of SW-549's runtime build observation grew `app.js` from
+> `999858` to `999901` bytes after the W533 pins; the cascaded w417
+> test/evidence/doc and this test/evidence/doc were re-pinned.
+> `fingerprintRefreshW550` carries the chain to current bytes. Counts, claims,
+> facts, digests and verdicts are unchanged. See
+> `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
+
 **Verdict for the Lead:** the SW-425 core policy holds under independent
 purity-only fixtures. A first `quota_exhausted` observation with
 `retryable:false` immediately becomes `non_retryable_failure`: the reducer
