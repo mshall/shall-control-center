@@ -1,0 +1,1079 @@
+{
+  "task": "SW-594 / V7-A1-06 / WORKSPACE-RICH independent validation",
+  "generatedAt": "2026-12-23T12:37:16.582Z",
+  "validatedBase": "899e6e8a2145e868369a0141367221deb00af8ad",
+  "branch": "swarm/v7-a1-06-rich-responses-live-validation",
+  "fixture": {
+    "syntheticOnly": true,
+    "modelCalls": 0,
+    "workspaceId": "w_12682739ada2cbe6",
+    "projectId": "p_d6ed1eab",
+    "conversationId": "conv_4fe9f443-3ce",
+    "messages": [
+      {
+        "key": "en",
+        "id": "pr_13c16360",
+        "title": "V594 EN all lists",
+        "bytes": 1532,
+        "sha256": "ae430e3469999850412a6827677f8c64748e19aa09a34d48ba78a67662b46086"
+      },
+      {
+        "key": "ar",
+        "id": "pr_b797a05e",
+        "title": "V594 AR readout",
+        "bytes": 741,
+        "sha256": "62ec8664e9d6a2c7fed860835db9c2873a19e6c194a22e5955bc23649401aa61"
+      },
+      {
+        "key": "safety",
+        "id": "pr_c543915e",
+        "title": "V594 safety probe",
+        "bytes": 504,
+        "sha256": "fd63148d0937168650acaa02b20750ed91887f5cf08fa64821d80f4d08a171fb"
+      },
+      {
+        "key": "crlf",
+        "id": "pr_cfd34dd1",
+        "title": "V594 CRLF exact",
+        "bytes": 72,
+        "sha256": "1ba7c67ded55fed72c72ef8efba6f6cc83c6d992b84bd02be18290d63516988c"
+      }
+    ]
+  },
+  "modelCalls": 0,
+  "checks": {
+    "boot": {
+      "assistantCount": 4,
+      "listSections": 13,
+      "tableCount": 15,
+      "orphanVisibleLists": 0,
+      "listShapes": {
+        "en": [
+          {
+            "id": "msg-pr_13c16360-1d9fewt-96da350a6599aeb6",
+            "kind": "simple",
+            "columns": [
+              "#",
+              "Item"
+            ],
+            "rows": 3
+          },
+          {
+            "id": "msg-pr_13c16360-1d9fewt-c7d1d558c44bc8cc",
+            "kind": "steps",
+            "columns": [
+              "#",
+              "Step"
+            ],
+            "rows": 3
+          },
+          {
+            "id": "msg-pr_13c16360-1d9fewt-fac6fa4e9b24f572",
+            "kind": "steps",
+            "columns": [
+              "#",
+              "Step"
+            ],
+            "rows": 2
+          },
+          {
+            "id": "msg-pr_13c16360-1d9fewt-77c85809811f482d",
+            "kind": "tasks",
+            "columns": [
+              "#",
+              "Done",
+              "Item"
+            ],
+            "rows": 2
+          },
+          {
+            "id": "msg-pr_13c16360-1d9fewt-3d09fc178272974b",
+            "kind": "comparison",
+            "columns": [
+              "#",
+              "Item",
+              "Cost",
+              "Latency",
+              "Notes"
+            ],
+            "rows": 2
+          },
+          {
+            "id": "msg-pr_13c16360-1d9fewt-265a64de1e48eab2",
+            "kind": "simple",
+            "columns": [
+              "#",
+              "Item"
+            ],
+            "rows": 1
+          },
+          {
+            "id": "msg-pr_13c16360-1d9fewt-62f22bfb2871e567",
+            "kind": "simple",
+            "columns": [
+              "#",
+              "Item"
+            ],
+            "rows": 2
+          },
+          {
+            "id": "msg-pr_13c16360-1d9fewt-9ed032db4d627bdf",
+            "kind": "simple",
+            "columns": [
+              "#",
+              "Item"
+            ],
+            "rows": 4
+          },
+          {
+            "id": "msg-pr_13c16360-1d9fewt-1e61aae1259a8cd5",
+            "kind": "simple",
+            "columns": [
+              "#",
+              "Item"
+            ],
+            "rows": 2
+          }
+        ],
+        "ar": [
+          {
+            "id": "msg-pr_b797a05e-11picw0-d041b59fa618d9a3",
+            "kind": "simple",
+            "columns": [
+              "#",
+              "Item"
+            ],
+            "rows": 3
+          },
+          {
+            "id": "msg-pr_b797a05e-11picw0-f38ca1b94bb84b95",
+            "kind": "steps",
+            "columns": [
+              "#",
+              "Step"
+            ],
+            "rows": 2
+          }
+        ],
+        "safety": [
+          {
+            "id": "msg-pr_c543915e-1af39kt-70fbca28bce5ec6c",
+            "kind": "simple",
+            "columns": [
+              "#",
+              "Item"
+            ],
+            "rows": 2
+          }
+        ],
+        "crlf": [
+          {
+            "id": "msg-pr_cfd34dd1-1na1xbz-209bc669ea21032d",
+            "kind": "simple",
+            "columns": [
+              "#",
+              "Item"
+            ],
+            "rows": 2
+          }
+        ]
+      },
+      "serverFallbackByteEqual": true
+    },
+    "toggle": {
+      "afterClick": {
+        "view": "original",
+        "tablePressed": "false",
+        "originalPressed": "true",
+        "tableHidden": true,
+        "originalHidden": false,
+        "stored": "original",
+        "storedOther": null,
+        "storedBlockCount": 1,
+        "otherView": "table"
+      },
+      "afterReload": {
+        "view": "original",
+        "originalPressed": "true",
+        "tableHidden": true,
+        "otherView": "table",
+        "stored": "original"
+      }
+    },
+    "keyboardToggle": {
+      "view": "table",
+      "tablePressed": "true",
+      "stored": "table",
+      "activeIsTableButton": true
+    },
+    "copyExport": {
+      "clipboardWriteSpy": true,
+      "perMessage": {
+        "en": {
+          "bytes": 1532,
+          "sha256": "ae430e3469999850412a6827677f8c64748e19aa09a34d48ba78a67662b46086",
+          "clipboardReadEqual": true,
+          "clipboardWriteArgEqual": true
+        },
+        "ar": {
+          "bytes": 741,
+          "sha256": "62ec8664e9d6a2c7fed860835db9c2873a19e6c194a22e5955bc23649401aa61",
+          "clipboardReadEqual": true,
+          "clipboardWriteArgEqual": true
+        },
+        "safety": {
+          "bytes": 504,
+          "sha256": "fd63148d0937168650acaa02b20750ed91887f5cf08fa64821d80f4d08a171fb",
+          "clipboardReadEqual": true,
+          "clipboardWriteArgEqual": true
+        },
+        "crlf": {
+          "bytes": 72,
+          "sha256": "1ba7c67ded55fed72c72ef8efba6f6cc83c6d992b84bd02be18290d63516988c",
+          "clipboardReadEqual": true,
+          "clipboardWriteArgEqual": true
+        }
+      },
+      "copyTable": {
+        "equal": true,
+        "rows": 4,
+        "toast": "Copied to clipboard."
+      },
+      "exports": {
+        "en": {
+          "suggestedFilename": "V594-EN-all-lists.md",
+          "bytes": 1532,
+          "sha256": "ae430e3469999850412a6827677f8c64748e19aa09a34d48ba78a67662b46086",
+          "equalToOutputText": true
+        },
+        "ar": {
+          "suggestedFilename": "V594-AR-readout.md",
+          "bytes": 741,
+          "sha256": "62ec8664e9d6a2c7fed860835db9c2873a19e6c194a22e5955bc23649401aa61",
+          "equalToOutputText": true
+        },
+        "safety": {
+          "suggestedFilename": "V594-safety-probe.md",
+          "bytes": 504,
+          "sha256": "fd63148d0937168650acaa02b20750ed91887f5cf08fa64821d80f4d08a171fb",
+          "equalToOutputText": true
+        },
+        "crlf": {
+          "suggestedFilename": "V594-CRLF-exact.md",
+          "bytes": 72,
+          "sha256": "1ba7c67ded55fed72c72ef8efba6f6cc83c6d992b84bd02be18290d63516988c",
+          "equalToOutputText": true
+        }
+      },
+      "crlfExact": {
+        "clipboardReadEqual": true,
+        "exportEqual": true
+      }
+    },
+    "bidi": {
+      "arFirstText": "تم دمج PR #128 في release/v2.4 — نجح 47/50 اختبارًا (94%)، والمتبقي ٣.",
+      "enFirstText": "DeepSeek خلّص الخطوة ٢ من ٥ في src/app.ts، والتكلفة USD 12.50.",
+      "arFirstDir": "rtl",
+      "arFirstLang": "ar",
+      "enFirstDir": "ltr",
+      "enFirstLang": null,
+      "bdiInArFirst": 2,
+      "bdiInEnFirst": 2,
+      "bdiCount": 6,
+      "bdiComputed": "isolate",
+      "bidiControls": false,
+      "arHeadingDir": "rtl",
+      "arParaText": "تم دمج PR #128 في release/v2.4 — نجح 47/50 اختبارًا (94%)، والمتبقي ٣.",
+      "arParaDir": "rtl",
+      "arParaLang": "ar",
+      "inlineCodeDir": "ltr",
+      "inlineCodeUnicodeBidi": "isolate",
+      "arListDir": "rtl",
+      "arListTableDir": "rtl",
+      "arFirstCell": "الخطوة الأولى: التوجيه حسب لغة النص.",
+      "expectedArabic": "تم دمج PR #128 في release/v2.4 — نجح 47/50 اختبارًا (94%)، والمتبقي ٣.",
+      "expectedEnglish": "DeepSeek خلّص الخطوة ٢ من ٥ في src/app.ts، والتكلفة USD 12.50.",
+      "manualReversalLooksDifferent": true
+    },
+    "safety": {
+      "scriptCount": 0,
+      "iframeCount": 0,
+      "imgCount": 0,
+      "objectEmbedCount": 0,
+      "formCount": 0,
+      "eventAttrs": [],
+      "dataApproveNodes": 0,
+      "badHrefs": [],
+      "hrefs": [
+        "https://example.invalid/safe?x=1&y=2",
+        "https://example.invalid/image.png"
+      ],
+      "hasEscapedScriptText": true,
+      "hasEscapedImgText": true,
+      "hasEscapedButtonText": true,
+      "buttonCount": 5,
+      "nonControlButtons": 0,
+      "nonButtonType": 0,
+      "approvalButtonLabels": 0,
+      "pwned": false,
+      "listTables": 1,
+      "buttonsInTaskList": 0,
+      "externalRequests": [],
+      "requestCountAtCheck": 83
+    },
+    "longTable": {
+      "id": "msg-pr_13c16360-1d9fewt-c61a108030008dd4",
+      "expanded": "true",
+      "rows": 12,
+      "label": "Show fewer rows",
+      "buttonExpanded": "true",
+      "collapsed": {
+        "expanded": "false",
+        "visibleRows": 8,
+        "label": "Show all rows",
+        "buttonExpanded": "false"
+      },
+      "expandedVisible": 12
+    },
+    "layout": {
+      "states": 16,
+      "allZeroOverflow": true,
+      "allNoClipping": true
+    },
+    "selection": {
+      "before": "Paragraph wi",
+      "after": {
+        "text": "Paragraph wi",
+        "sameFirstNode": true,
+        "anchorInFirst": true
+      },
+      "streamSelection": "Chunk zero",
+      "deferredAppliedAfterCollapse": true
+    },
+    "scroll": {
+      "before": 0,
+      "after": 4,
+      "maxScroll": 5160,
+      "postPatchTrace": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "exactZero": false,
+      "driftPx": 4,
+      "notJumpedToBottom": true
+    },
+    "streaming": {
+      "chunk1": {
+        "sameNode": true,
+        "incomplete": 1,
+        "assistantCount": 5,
+        "markerCount": 1
+      },
+      "chunk2": {
+        "sameNode": true,
+        "incomplete": 0,
+        "listBlocks": 1,
+        "rows": 3,
+        "listBlockId": "msg-pr_1f23e01c-17kr31t-bf9486a51c9dcc39",
+        "listView": "table",
+        "msgCount": 5,
+        "markerCount": 1
+      },
+      "chunk3": {
+        "blockExists": true,
+        "view": "original",
+        "rows": 3,
+        "sameNode": true,
+        "markerCount": 1,
+        "msgCount": 5
+      },
+      "unchangedPollHtmlEqual": true,
+      "composer": {
+        "value": "Draft while validating",
+        "focusId": "v3-input"
+      }
+    },
+    "restart": {
+      "messages": 5,
+      "richOutputs": 5,
+      "firstView": "original",
+      "streamView": "original",
+      "stored": {
+        "msg-pr_13c16360-1d9fewt-96da350a6599aeb6": "original",
+        "msg-pr_1f23e01c-17kr31t-bf9486a51c9dcc39": "original"
+      },
+      "firstTextHasHeading": true,
+      "streamTextHasLatest": true,
+      "richCss": true,
+      "tableCount": 16
+    },
+    "diagnostics": {
+      "pageErrors": 0,
+      "consoleErrors": 0,
+      "httpErrors": 0,
+      "requests": 1336,
+      "offOriginRequests": 0
+    }
+  },
+  "layout": {
+    "desktop-1440-en-light": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "none",
+      "cssLoaded": true,
+      "htmlLang": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "desktop-1440-en-light",
+      "locale": "en",
+      "width": 1440
+    },
+    "desktop-1440-ar-light": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "none",
+      "cssLoaded": true,
+      "htmlLang": "ar",
+      "htmlDir": "rtl",
+      "theme": "light",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "desktop-1440-ar-light",
+      "locale": "ar",
+      "width": 1440
+    },
+    "desktop-1440-en-dark": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "none",
+      "cssLoaded": true,
+      "htmlLang": "en",
+      "htmlDir": "ltr",
+      "theme": "dark",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "desktop-1440-en-dark",
+      "locale": "en",
+      "width": 1440
+    },
+    "desktop-1440-ar-dark": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "none",
+      "cssLoaded": true,
+      "htmlLang": "ar",
+      "htmlDir": "rtl",
+      "theme": "dark",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "desktop-1440-ar-dark",
+      "locale": "ar",
+      "width": 1440
+    },
+    "phone-390-en-light": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "\"Item\"",
+      "cssLoaded": true,
+      "htmlLang": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "phone-390-en-light",
+      "locale": "en",
+      "width": 390
+    },
+    "phone-390-ar-light": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "\"Item\"",
+      "cssLoaded": true,
+      "htmlLang": "ar",
+      "htmlDir": "rtl",
+      "theme": "light",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "phone-390-ar-light",
+      "locale": "ar",
+      "width": 390
+    },
+    "phone-390-en-dark": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "\"Item\"",
+      "cssLoaded": true,
+      "htmlLang": "en",
+      "htmlDir": "ltr",
+      "theme": "dark",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "phone-390-en-dark",
+      "locale": "en",
+      "width": 390
+    },
+    "phone-390-ar-dark": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "\"Item\"",
+      "cssLoaded": true,
+      "htmlLang": "ar",
+      "htmlDir": "rtl",
+      "theme": "dark",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "phone-390-ar-dark",
+      "locale": "ar",
+      "width": 390
+    },
+    "phone-360-en-light": {
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "\"Item\"",
+      "cssLoaded": true,
+      "htmlLang": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "phone-360-en-light",
+      "locale": "en",
+      "width": 360
+    },
+    "phone-360-ar-light": {
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "\"Item\"",
+      "cssLoaded": true,
+      "htmlLang": "ar",
+      "htmlDir": "rtl",
+      "theme": "light",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "phone-360-ar-light",
+      "locale": "ar",
+      "width": 360
+    },
+    "phone-360-en-dark": {
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "\"Item\"",
+      "cssLoaded": true,
+      "htmlLang": "en",
+      "htmlDir": "ltr",
+      "theme": "dark",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "phone-360-en-dark",
+      "locale": "en",
+      "width": 360
+    },
+    "phone-360-ar-dark": {
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "\"Item\"",
+      "cssLoaded": true,
+      "htmlLang": "ar",
+      "htmlDir": "rtl",
+      "theme": "dark",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "phone-360-ar-dark",
+      "locale": "ar",
+      "width": 360
+    },
+    "zoom200-720x450-en-light": {
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "none",
+      "cssLoaded": true,
+      "htmlLang": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "zoom200-720x450-en-light",
+      "locale": "en",
+      "width": 720
+    },
+    "zoom200-720x450-ar-light": {
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "none",
+      "cssLoaded": true,
+      "htmlLang": "ar",
+      "htmlDir": "rtl",
+      "theme": "light",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "zoom200-720x450-ar-light",
+      "locale": "ar",
+      "width": 720
+    },
+    "zoom200-720x450-en-dark": {
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "none",
+      "cssLoaded": true,
+      "htmlLang": "en",
+      "htmlDir": "ltr",
+      "theme": "dark",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "zoom200-720x450-en-dark",
+      "locale": "en",
+      "width": 720
+    },
+    "zoom200-720x450-ar-dark": {
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "pageOverflow": 0,
+      "viewOverflow": 0,
+      "outOfViewport": 0,
+      "clippedCells": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "stickyHeader": "sticky",
+      "dataLabelBefore": "none",
+      "cssLoaded": true,
+      "htmlLang": "ar",
+      "htmlDir": "rtl",
+      "theme": "dark",
+      "listViewCount": 13,
+      "defaultTableViewCount": 13,
+      "tableCount": 15,
+      "state": "zoom200-720x450-ar-dark",
+      "locale": "ar",
+      "width": 720
+    }
+  },
+  "screenshots": [
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-desktop-1440-en-light.png",
+      "state": "desktop-1440-en-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "locale": "en",
+      "sha256": "b0822be8be7c49055d10265d8ecd2e5d0b1cdc9795c0e4cf0f0b2c76477224c6",
+      "bytes": 127063
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-desktop-1440-ar-light.png",
+      "state": "desktop-1440-ar-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "locale": "ar",
+      "sha256": "4e24ad3d818db255b9c460e83ac9780f36ea4923394767deb4a1a97920a2c82c",
+      "bytes": 131037
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-desktop-1440-en-dark.png",
+      "state": "desktop-1440-en-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "locale": "en",
+      "sha256": "f6da7d83d3a95c837c45cc9e0c59054158400a4032ca11f865c1b894fad19b73",
+      "bytes": 126573
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-desktop-1440-ar-dark.png",
+      "state": "desktop-1440-ar-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "locale": "ar",
+      "sha256": "46dfe073ea28f4081064a38c8a359140491a1ebf3d670114a78dcd416da88b72",
+      "bytes": 130043
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-phone-390-en-light.png",
+      "state": "phone-390-en-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "locale": "en",
+      "sha256": "06095d83c15fab9e09c3a9a7a114b62ddc5d503d355868c263b1598c47062428",
+      "bytes": 44487
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-phone-390-ar-light.png",
+      "state": "phone-390-ar-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "locale": "ar",
+      "sha256": "2ec7d5d6628304281522675ec45b0f3350bede88c410ef7265705f48df7cac39",
+      "bytes": 45918
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-phone-390-en-dark.png",
+      "state": "phone-390-en-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "locale": "en",
+      "sha256": "770d4528e0ee6a4097c25ae705ad81d8a01de37a35ad0752bda96305b24c734e",
+      "bytes": 46443
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-phone-390-ar-dark.png",
+      "state": "phone-390-ar-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "locale": "ar",
+      "sha256": "82889da7ee69e1f20c2e53def210b4bbadb7cebf66301763ab0b1b23e400cce3",
+      "bytes": 47695
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-phone-360-en-light.png",
+      "state": "phone-360-en-light",
+      "width": 360,
+      "height": 800,
+      "theme": "light",
+      "locale": "en",
+      "sha256": "ff58ed75cdd5f1573ffff4820ac59865d3185a5412d3c39dbc85bf6df5297e51",
+      "bytes": 43505
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-phone-360-ar-light.png",
+      "state": "phone-360-ar-light",
+      "width": 360,
+      "height": 800,
+      "theme": "light",
+      "locale": "ar",
+      "sha256": "afbdd15f527d2a3624b28db5b2530847d286650fd453ceaceeaea9104c286a6e",
+      "bytes": 43902
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-phone-360-en-dark.png",
+      "state": "phone-360-en-dark",
+      "width": 360,
+      "height": 800,
+      "theme": "dark",
+      "locale": "en",
+      "sha256": "028d45823e3ffc3097c242852e8ddf7a37f969644ce4a6aa886ee90ed96b68dd",
+      "bytes": 45593
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-phone-360-ar-dark.png",
+      "state": "phone-360-ar-dark",
+      "width": 360,
+      "height": 800,
+      "theme": "dark",
+      "locale": "ar",
+      "sha256": "36eee9fd3d1befec57ee0cc1a69d79255bc97e6aa1bbf46687935daef9ac6659",
+      "bytes": 45359
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-zoom200-720x450-en-light.png",
+      "state": "zoom200-720x450-en-light",
+      "width": 720,
+      "height": 450,
+      "theme": "light",
+      "locale": "en",
+      "sha256": "752e9feb5b9521e65b3140973458d6db7610ddcabe53088ec2cc6c92d0e3a9d0",
+      "bytes": 36661
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-zoom200-720x450-ar-light.png",
+      "state": "zoom200-720x450-ar-light",
+      "width": 720,
+      "height": 450,
+      "theme": "light",
+      "locale": "ar",
+      "sha256": "22eb227aee3d466c14dd786617e6fad86f63b924c252b1a7b96394ab9cebd986",
+      "bytes": 35702
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-zoom200-720x450-en-dark.png",
+      "state": "zoom200-720x450-en-dark",
+      "width": 720,
+      "height": 450,
+      "theme": "dark",
+      "locale": "en",
+      "sha256": "9406d6572f1827d7c027acdc499b5d071fd1141130b9d2e499ecbe7c8437cdc4",
+      "bytes": 36224
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-validation/screenshots/v594-zoom200-720x450-ar-dark.png",
+      "state": "zoom200-720x450-ar-dark",
+      "width": 720,
+      "height": 450,
+      "theme": "dark",
+      "locale": "ar",
+      "sha256": "156cd178063d11a4f7804862ed4425c80cf4084d1d2fa66627bb6469d224bcb2",
+      "bytes": 35217
+    }
+  ],
+  "diagnostics": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "httpErrors": [],
+    "requestCount": 1336,
+    "externalRequests": [],
+    "requestsOnlyLoopback": true
+  },
+  "limits": [],
+  "legacyEvidenceAudit": {
+    "filesChecked": 64,
+    "filesMatched": 64,
+    "pngs": 60,
+    "beforePngs": 24,
+    "afterPngs": 36,
+    "embeddedPngHashes": 60,
+    "embeddedAllMatch": true,
+    "sha256sumsHash": "284d1d8c4a63a0ccaa3bbfa4bf51afbb932b5e4a72870130fc3dbdfdb6d21344",
+    "beforeEscapingStates": [
+      "phone390Light",
+      "phone360Dark",
+      "phone390Arabic",
+      "zoom200"
+    ],
+    "afterAllZeroOverflow": true
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "browserVersion": "161.0.8219.4"
+  },
+  "testFileSha256": "7b551d211dce9e0ccc0eab37cd2cef2991985f36c2facbba9795f871adac37d1",
+  "completedAt": "2026-12-23T12:37:44.196Z",
+  "verdict": "pass",
+  "assessment": {
+    "verdict": "PASS_WITH_FINDINGS",
+    "blockingFindings": 0,
+    "assertionsAllPassed": true,
+    "summary": "Independent real /v3 Chromium validation passed every assertion; two LOW non-blocking findings recorded below."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "kind": "evidence-coverage",
+      "blocking": false,
+      "title": "w586 live fixture's 'Comparison' section is a flat key:value list, not a comparison list shape",
+      "detail": "w586 capture-after shows the 'Comparison' block rendering as # | Item (e.g. 'Latency: 120 ms'), because its source is a flat '- Latency: ...' list. The renderer correctly keeps flat colon text as simple; comparison columns only arise from nested field lists. So w586's live screenshot/E2E never exercised comparison columns (its live test only counts tables). SW-594's independent fixture uses nested field lists and confirms live columns # | Item | Cost | Latency | Notes with source-only labels and an empty missing-value cell. Product behaviour is correct; w586's live coverage claim is narrower than it reads.",
+      "evidence": [
+        "w586 after-desktop-dark-1440-checks-table.png (Comparison => # | Item)",
+        "w586 apps/local-runtime/test/rich-live-fixture.js RICH_FIXTURE.messages[0] Comparison block",
+        "SW-594 evidence.checks.boot.listShapes.en[4] = comparison columns [\"#\",\"Item\",\"Cost\",\"Latency\",\"Notes\"], 2 rows"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "kind": "ui-scroll-observation",
+      "blocking": false,
+      "title": "A streaming patch can move a scrolled-up transcript by 4px instead of exactly scrollTop 0",
+      "detail": "In the final independent run scrollTop was 0 before a streamed snapshot on #v3-view and 4 afterwards; the 4px value persisted through the 8x100ms post-patch trace ([4,4,4,4,4,4,4,4]) while maxScroll was 5160, so the reader was NOT jumped to the bottom (notJumpedToBottom=true). Earlier SW-594 runs stayed at exactly 0. Host CSS has .view { scroll-behavior: smooth }, so programmatic scroll restoration / scroll anchoring can leave a small residual shift. w586's exact-'scrollTop stays 0' assertion passed in its run but is timing/flaky-sensitive. User-visible contract (no jump to bottom) holds; the exact-zero wording should be qualified or the restore made instant (scrollTo({top, behavior:'instant'})).",
+      "evidence": [
+        "evidence.checks.scroll",
+        "w586 browser-e2e.checks.scroll",
+        "apps/local-runtime/src/v3-style.css .view { scroll-behavior: smooth }"
+      ]
+    }
+  ],
+  "prefixSensitivity": {
+    "base": "899e6e8a^1 = 3de4bf4125fd87c09c313f4f20a68eb6060a471c",
+    "method": "git archive the pre-fix tree to /tmp, copy this exact new test file into the same relative path, symlink node_modules and the w586 evidence dir, run only the live test with SHALL_V7_A1_06_RICH_VALIDATION_E2E=1",
+    "command": "SHALL_V7_A1_06_RICH_VALIDATION_E2E=1 node --test --test-name-pattern='live Chromium' apps/local-runtime/test/v7-a1-06-rich-live-validation.test.js",
+    "result": "FAIL as expected",
+    "failure": "AssertionError: the /v3 client wires all four assistant responses into rich output containers — 0 !== 4",
+    "durationMs": 1152,
+    "note": "The same test file passes at the validated base 899e6e8a (6/6 including live); static pre-fix marker checks also assert the unwired client lacks /v3/render imports, rich output containers and copy/export controls.",
+    "cleanup": "temp checkout deleted"
+  },
+  "environmentNotes": [
+    "Worktree has no own node_modules; @shall/shall-render resolved to the main checkout via the parent node_modules symlinks. To remove ambiguity, gitignored worktree node_modules/@shall/* symlinks were created to this worktree's packages/apps; all SW-594 tests then resolved local sources. With those symlinks the w586 static test is 7/7 (without them its import.meta.resolve assertion points at the main repo path).",
+    "Keychain-free: all SHALL_* env cleared for the E2E; legacy local-owner mode, temp SQLite file, 127.0.0.1 dynamic port, synthetic fixture only; no model/provider call (0).",
+    "Full root npm test was NOT run; no Keychain/SecureStore/credentials tests were run."
+  ],
+  "visualInspection": {
+    "imagesInspected": 16,
+    "allNewScreenshots": true,
+    "method": "read_image on every v594-*.png after the final successful run",
+    "result": "no clipping or horizontal overflow observed; phones show stacked labelled cards; RTL mirroring and dark/light tokens render; sticky composer covers the lower part of the viewport by design (not cell clipping; clippedCells=0 in all 16 states).",
+    "existingW586Sample": "Visually spot-checked 8 of 60 w586 before/after PNGs (desktop light/dark, phone 390 light, phone 360 dark, zoom200, AR 1440, toggle original, mixed bidi); all 60 + 4 support files recomputed OK."
+  }
+}
