@@ -1,447 +1,314 @@
 {
-  "schema": "shall.v7.boundaryIndependentValidation.v2",
+  "schema": "shall.v7.boundaryIndependentValidation.v3",
   "kind": "v7-boundary-independent-validation",
-  "title": "V7.1 boundary independent validation — round 2: owner boundary sinks (SW-353 / P0-03 / P0-11)",
-  "task": "SW-353/P0-03/P0-11",
-  "generatedAt": "2026-12-23T00:40:00Z",
+  "title": "V7.1 boundary independent validation — round 3 revalidation: W353-D1 + W353-F1 resolved, bootstrap reopen verified, remaining runtime sibling gap",
+  "task": "SW-365/P0-03 revalidation",
+  "generatedAt": "2026-12-23T01:18:59Z",
   "asOfLocal": "2026-12-23 (Asia/Dubai)",
-  "branch": "swarm/v7-p003-boundary-independent-validation",
-  "baseCommit": "e6428c857acf20e7afb072f6c9cc81dd2e1ae115",
-  "baseCommitSubject": "merge(v7.1): P1-08 pure authorized onboarding discovery — stack/commands descriptors, nested repos, gaps/risks, proposed team, owner approval from w344 (unwired)",
-  "worktree": ".worktrees/worker-353-boundary-validation",
+  "branch": "swarm/v7-p003-boundary-revalidation",
+  "baseCommit": "87cc54859381c9664ca5105fd199e81f3a38563d",
+  "baseCommitSubject": "merge(v7.1): P0-03 bootstrap policy scope + curated model install egress gate + all knowledge writes; fixes High W353-D1 and w357 F1 fresh/reopen; 13 tests from w355",
+  "worktree": ".worktrees/worker-365-boundary-reverify",
   "timeline": "tree-5b69afa374319480",
   "node": "v24.15.0",
   "platform": "darwin",
-  "verdict": "PASS on the 9 new sink-validation tests and the 11 prior prompt-boundary tests (20/20) — but P0-03/P0-11 is NOT complete: one OPEN High defect W353-D1 (curated /settings/models/install bypasses the model-install boundary and remote egress) and one unwrapped high-risk knowledge write/delete family (W353-F1). No source edits.",
-  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — DEFECT_OPEN (W353-D1) — UNWRAPPED_FAMILY (W353-F1)",
+  "verdict": "PASS on independent revalidation: W353-D1 and W353-F1 (knowledge writes) are RESOLVED and verified; W357-F1 fresh DB + reopen bootstrap verified. One remaining sibling gap is OPEN and recorded: runtime/ollama/load|unload bypass an execute deny rule (W353-R1). P0-03/P0-11 is NOT complete; facade stays default OFF. No source edits.",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — W353-D1 RESOLVED (verified) — W353-F1 RESOLVED (verified) — W353-R1 OPEN (remaining model-runtime sibling) — P0-03/P0-11 NOT complete",
   "sourceEditsByValidation": 0,
-  "scopeNote": "The three assigned paths already existed in base e6428c8 (merged w298 round commit 1dfdffb; unchanged by the W298-D1 fix c1932ee, an ancestor of base). To stay inside the exclusive scope and preserve prior evidence this round appended 9 tests to the same test file and rewrote the same doc/evidence paths. No source, app.js, boundarySinks.js, facade, egress, migration, package, UI, lockfile or other workstream file was touched.",
   "scopeFilesChanged": [
     "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
     "docs/implementation/workstreams/v7-boundary-independent-validation.md",
     "reports/evidence/v7-boundary-independent-validation-2026-12-23.json"
   ],
-  "testFileChanges": "Existing 11 w298 tests preserved. Appended: SW-353 sink harness + 9 tests (S1-S9). Only edit to existing code: app.js is dynamically imported after SHALL_OLLAMA_BIN=/usr/bin/true is set (legacy /models/install resolves OLLAMA_BIN at module evaluation); no existing assertion was changed.",
-  "activation": {
-    "flag": "SHALL_V7_BOUNDARY_FACADE=1",
-    "note": "New tests activate exclusively through the real env flag (set before createApp); OFF tests delete the env var and do not pass the v7BoundaryFacade option. Default OFF verified: runtime.v7Boundary === null, zero state rows, zero boundary audit rows.",
-    "defaultOff": "S1 PASS",
-    "flagOn": "S2-S9 PASS (runtime.v7Boundary.status().enabled true, flag SHALL_V7_BOUNDARY_FACADE)"
+  "scopeNote": "Only the three assigned paths changed this round. No source, app.js, boundarySinks, facade, policy/egress runtime, migration, package, UI or lockfile was touched.",
+  "testFileChanges": "11 w298 tests preserved unchanged. S8 flipped to assert fixed W353-D1 (deny blocks curated install; requires_approval + exact policy approval + exact egress approval allow exactly one pull; replay consumed). S9 flipped to assert fixed W353-F1 (knowledge deny zero record change; revoke PATCH/classify/pin/delete; confidential gate classification). S10 added for fresh-DB bootstrap + reopen normal scope (SW-357 F1). S11 added as a PASSING finding-recording test for the remaining runtime/ollama/load|unload sibling gap. Harness accepts an optional injected ollamaRuntime stub used only by S11.",
+  "contractAdjustmentsForW355": {
+    "S2": "w355 adds the scope field to every v7.boundary.sink payload. The allow-audit key whitelist now includes 'scope' and asserts scope==='project'. All content-free checks preserved.",
+    "S7": "w355 now gates POST /api/v1/projects, so the setup createProject writes one allow row. S7 captures the audit count as a baseline and asserts non-owner attempts add zero rows (the old absolute 0 premise was stale). S7 cases were extended from 16 to 22 routes with the newly gated knowledge/settings-model/runtime-remove routes.",
+    "unchanged": "S1, S3, S4, S5, S6 and the 11 w298 tests are unchanged."
+  },
+  "revalidation": {
+    "round": 3,
+    "priorRound": "round 2 (w353) at base e6428c8 — 20/20 pass but S8/S9 recorded OPEN W353-D1 and W353-F1",
+    "w355FixCommitMergedInBase": "89d2c86 (merged as 87cc548)",
+    "whatWasRerun": "this file (22 tests), w355's 13 tests, a 16-file focused boundary set, npm test, secret scan",
+    "sourceEditsByValidation": 0
+  },
+  "resolvedFindings": [
+    {
+      "id": "W353-D1",
+      "status": "RESOLVED (independently verified)",
+      "severity": "high",
+      "title": "Curated POST /api/v1/settings/models/install bypassed the model-install boundary + remote egress",
+      "test": "S8 — FIXED W353-D1 — curated /settings/models/install is gated: deny blocks, requires_approval + exact egress approval allow one pull",
+      "verifiedFix": {
+        "route": "POST /api/v1/settings/models/install",
+        "gate": "same v7SinkGate kind:model_install + remote egress destination as legacy POST /api/v1/models/install, before modelMarketplace.installModel/spawn",
+        "deny": "403 policy_denied, classification internal, destination locality remote/providerId model_registry:ollama, no jobId, zero marketplace spawns, one deny audit, zero egress ledger entries",
+        "egressChainAfterRevoke": [
+          "quarantine_unknown_classification",
+          "declare internal via /v7/egress/classifications",
+          "deny_local_only_policy",
+          "allow exact destination via /v7/egress/policy",
+          "deny_approval_required with exact egress digest"
+        ],
+        "requiresApproval": "policy requires_approval gives 403 policy_requires_approval; wrong digest still requires approval; exact policy approval alone still yields 403 deny_approval_required (egress approval absent); exact egress approval + fresh exact policy approval -> 202, jobId, command 'ollama pull qwen2.5:0.5b', exactly one spawn ['pull','qwen2.5:0.5b'], job done",
+        "auditLedger": "allow audit kind:model_install allowed:true egress.allowed:true destination remote classification internal; egress ledger has quarantine/local-only/approval denials + one allow for operationId; entries use documented content-free keys",
+        "replay": "403 approval_consumed, no jobId, no second spawn",
+        "legacyControl": "POST /api/v1/models/install still 403 policy_denied under the same deny rule",
+        "note": "An exact policy approval is consumed at the policy side-effect gate before the separate egress gate decides; a fresh policy approval is required after egress advances (same documented caveat class as w331/w346). No source edit."
+      },
+      "w355TestsRerun": "v7-boundary-curated-knowledge.test.js 5/5 pass (includes curated deny/egress chain and sibling settings sync/toggle + legacy models/sync-local gates)"
+    },
+    {
+      "id": "W353-F1",
+      "status": "RESOLVED (independently verified)",
+      "severity": "high",
+      "title": "Knowledge write/delete family was unwrapped; PATCH changed content+classification under an execute deny rule",
+      "test": "S9 — FIXED W353-F1 — knowledge PATCH/delete family is gated: deny blocks with zero record change, revoke allows",
+      "verifiedFix": {
+        "deny": "verify, create, PATCH, pin, delete each 403 policy_denied with their kind (knowledge_verify/create/update/pin/delete), destination local:knowledge; content/classification/pinned_at/deleted_at unchanged; record count unchanged; deny audit rows only after the rule baseline; no knowledge allow audit while deny active",
+        "revoke": "PATCH 200 changes content and classification to confidential; pin 200 sets pinned_at; a fresh deny blocks delete with gate classification confidential; revoke allows delete 200 setting deleted_at",
+        "allowAudits": "knowledge_update (classification internal = pre-edit live), knowledge_pin, knowledge_delete (classification confidential = live record) with destination local:knowledge",
+        "fullFamily": "w355 curated knowledge tests 5/5 pass covering create/import/verify/PATCH/pin/unpin/restore/delete/retention/retention-apply and the confidential classification"
+      }
+    },
+    {
+      "id": "W357-F1 (bootstrap/reopen facet)",
+      "status": "VERIFIED",
+      "test": "S10 fresh-DB bootstrap and reopen normal project scope; plus w355 bootstrap tests 8/8 pass",
+      "verified": "fresh DB first workspace+project 201 bootstrap scope with project_id null; after reopen same DB (bootstrap.created:false, workspaceId:undefined) with 2 projects in default+named workspaces, POST workspaces 201 and POST projects 201 with scope:project and real project id; no project_missing, no bootstrap_closed"
+    }
+  ],
+  "openFindings": [
+    {
+      "id": "W353-R1",
+      "status": "OPEN",
+      "severity": "medium-high (model-runtime sibling; local state changes)",
+      "kind": "remaining unwrapped model-runtime siblings after w355",
+      "title": "POST /api/v1/runtime/ollama/load and /unload reach the injected Ollama runtime under an active execute deny rule with the facade ON and write no boundary audit; adjacent remove is gated",
+      "test": "S11 — REMAINING unwrapped runtime/ollama/load and unload reach the runtime under an execute deny rule while remove is gated (PASS records the open gap)",
+      "verified": "facade ON + execute deny rule: load 200 {loaded}, unload 200 {unloaded}, injected runtime stub called twice; zero boundary audit rows for load/unload; runtime/ollama/remove 403 policy_denied kind:model_remove (stub not called); settings/models/sync 403 policy_denied kind:model_sync_local",
+      "note": "Not fixed by w355; no source edit in this validation. This is a PASSING finding-recording test, not a claim the sibling is fixed."
+    }
+  ],
+  "staticRemainingSiblingObservations": [
+    "POST /api/v1/model-evolution/reviews, /:id/measurements, /:id/evaluate, /:id/promote, /model-evolution/champions/:category/rollback have no v7SinkGate (source review; not runtime-exercised).",
+    "POST /api/v1/models/discover calls searchHuggingFace (packages/shall-model-discovery/src/index.js) which uses a direct fetch to https://huggingface.co/api/models?... and then DiscoveryService.ingest writes catalog rows; no sink/egress gate or ledger entry (source review; not executed to avoid a real network call).",
+    "GET /api/v1/settings/models remains the read view with idempotent auto-detect/upsert; w355 documents it as an explicit read-path exclusion.",
+    "w346 remaining: remote-control events/snapshot refresh/sweep, legacy device heartbeat, compute node register/heartbeat/status/lease/recover, workspace/project misc (activate, import-repo, worktrees), documented safety/auth/policy-admin deliberate exclusions.",
+    "w339 remaining: app-update check/preview, identity/auth/session/device writes, prompt/queue/scheduler siblings, v7 governance/runtime admin, read-only GETs, pure POST computations, broad data/workflow domains (missions, objectives, artifacts, schedules, etc.).",
+    "Only two ollama pull call sites exist in source (legacy route and marketplace) and both are gated now; runtime/ollama/remove is gated (model_remove)."
+  ],
+  "unwrappedInventory": {
+    "counts": {
+      "appJsLines": 16273,
+      "mutatingRouteRegistrationLines": 474,
+      "v7SinkGateCallSites": 64,
+      "v7KnowledgeSinkCallSites": 5,
+      "note": "grep-based on app.js (app.post/put/patch/delete lines and helper call sites) — indicative, not an AST proof; includes loop-generated knowledge action route. Most mutating routes remain outside boundarySinks; do not claim P0-03/P0-11 complete."
+    },
+    "remainingFamilies": [
+      "models/runtime siblings: runtime/ollama/load|unload (S11 runtime-probed); model-evolution writes; models/discover outbound search (static only)",
+      "w339 §7 families: app-update check/preview; identity/auth/session/device; prompt/queue/scheduler siblings; v7 governance/runtime admin; data/workflow domains; read-only GETs and pure POST computations",
+      "w346 documented remaining: remote-control misc events/snapshot/sweep, legacy device heartbeat, compute node register/heartbeat/status/lease/recover, workspace/project misc",
+      "deliberately not self-gated: policy/egress administration; emergency stop / stop-control; auth sign-in/out/lock/session revoke; strong-confirmation ticket; mobile bearer transport (documented in w346)"
+    ]
+  },
+  "authControls": {
+    "harness": "verified loopback IdP owner + second verified non-owner (separate org/workspace); signed-out no cookie",
+    "routesCount": 22,
+    "signedOut": "22/22 returned 401",
+    "nonOwner": "22/22 returned 403 or 404 with an authz/* code",
+    "sideEffectsAfter": "no additional boundary audit rows (baseline = setup project_create allow row), 0 plugins, 0 permission grants, no knowledge upsert ('x' content absent), 0 marketplace spawns, capture opt-in unchanged, policy rules total 0, egress localOnly true, ledger entries 0",
+    "test": "S7"
+  },
+  "auditContentFree": {
+    "asserted": "S2 — all audit_events.payload_json contain no SINK_MARKER; boundary payload keys exactly the content-free whitelist incl. w355's scope key (scope==='project'); marker absent from egress ledger and workforce_settings state; S6 ledger keys exactly the documented whitelist.",
+    "marker": "SYNTHETIC_W353_SINK_PRIVATE_MARKER_91c4e7 (synthetic, assembled)"
   },
   "harness": {
     "sqlite": "temp SQLite file through all 67 migrations",
     "dataDir": "temp",
-    "repo": "temp synthetic git repo (notes.txt, fixture baseline commit)",
-    "identity": "gated loopback IdP; verified owner (linkIdentity + signIn) AND a second verified non-owner (u_w298_second / w_w298_second, test_user=1); signed-out requests use no cookie",
+    "identity": "gated loopback IdP; verified owner + second verified non-owner; signed-out requests use no cookie",
     "clock": "fixed v7Now clock BASE 2026-06-01T00:00:00Z, advanced only for expiry controls",
-    "scheduler": "real DurablePromptScheduler, autoStartScheduler:false",
-    "repair": "temp repair roots (stale lock local-runtime.lock, oversized log, old cache/temp) + repairDiagnostics async {checks:[]} + repairIsPidAlive false",
-    "capture": "captureAllowedOrigins ['https://app.example.com'] (no real desktop capture)",
-    "plugins": "catalog adapters with a synthetic git adapter stub recording pluginActionCalls (no real git execution in the gated actions)",
-    "modelInstall": "legacy /api/v1/models/install spawns the real module path with SHALL_OLLAMA_BIN=/usr/bin/true (instant exit 0, no network); curated /api/v1/settings/models/install uses a fake modelInstallerSpawn EventEmitter child (100% + close 0)",
-    "updates": "temp initializeInstall root via SHALL_UPDATE_ROOT (restored in finally)",
-    "egress": "v7EgressRegion=test-region; owner egress policy/classifications/approvals via real owner APIs",
-    "marker": "SYNTHETIC_W353_SINK_PRIVATE_MARKER_91c4e7 (assembled from fragments) asserted absent from every audit_events payload, egress ledger and persisted state",
+    "modelInstall": "legacy /api/v1/models/install uses SHALL_OLLAMA_BIN=/usr/bin/true; curated settings/models/install uses fake modelInstallerSpawn EventEmitter child (100% + close 0)",
+    "remainingSiblingProbe": "S11 uses an optional injected ollamaRuntime stub (loadModel/unloadModel/removeModel record calls; never a real Ollama HTTP request)",
+    "bootstrap": "S10 creates its own temp SQLite DB, closes and reopens createApp twice on the same dbPath (v7BoundaryFacade true, no auth/loopback IdP)",
     "noReal": "no real provider, network, owner data, UI, desktop capture or secret"
   },
-  "familyResults": [
-    {
-      "id": "F1",
-      "family": "permission decide / revoke-all (plus grant create)",
-      "routes": [
-        "POST /api/v1/permission-proposals/:id/decide",
-        "POST /api/v1/permissions/revoke-all",
-        "POST /api/v1/permissions/grants"
-      ],
-      "offBaseline": "S1 PASS — decide 200 (approved, prompt queued); revoke-all 200 revoked 1; grant 201",
-      "onDeny": "S3 PASS — 403 policy_denied with structured executionBoundary; proposal pending, prompt waiting, grant active, no new grant; deny audit rows",
-      "onAllow": "S2 PASS — decide 200 / revoke-all 200; allow audit rows (classification internal, destination local:runtime)",
-      "tests": [
-        "S1",
-        "S2",
-        "S3"
-      ]
-    },
-    {
-      "id": "F2",
-      "family": "capture opt-in",
-      "routes": [
-        "PUT /api/v1/capture/opt-in"
-      ],
-      "offBaseline": "S1 PASS — optIn finder/screenshots true",
-      "onDeny": "S3 PASS — 403 policy_denied; optIn deep-equal unchanged; destination local:capture classification internal",
-      "onAllow": "S2 PASS — 200; optIn finder/screenshots true; allow audit row",
-      "approval": "S5 PASS — requires_approval exact digest consumed once; wrong-digest/stale-body/expired/revoked denied",
-      "tests": [
-        "S1",
-        "S2",
-        "S3",
-        "S5"
-      ]
-    },
-    {
-      "id": "F3",
-      "family": "diagnostics safe repair",
-      "routes": [
-        "POST /api/v1/repairs/preview",
-        "POST /api/v1/repairs/apply"
-      ],
-      "offBaseline": "S1 PASS — preview fingerprint; apply 200 outcome applied; stale lock removed",
-      "onDeny": "S3 PASS — 403 policy_denied; lock bytes unchanged; repair-audit.sqlite absent; destination local:repair classification internal",
-      "onAllow": "S2 PASS — apply 200 outcome applied; allow audit row",
-      "tests": [
-        "S1",
-        "S2",
-        "S3"
-      ]
-    },
-    {
-      "id": "F4",
-      "family": "plugin action / install / enable",
-      "routes": [
-        "POST /api/v1/plugins/install",
-        "POST /api/v1/plugins/git/enable",
-        "POST /api/v1/plugins/git/action"
-      ],
-      "offBaseline": "S1 PASS — install 201, enable 200, action 200 with adapter call 1",
-      "onDeny": "S3 PASS — install 403 (no plugin row/event), enable 403 (still disabled), action 403 (adapter calls 0); destination local:plugin classification confidential",
-      "onAllow": "S2 PASS — install 201, enable 200 (enabled 1), action 200 with ok true; allow audit rows",
-      "tests": [
-        "S1",
-        "S2",
-        "S3"
-      ]
-    },
-    {
-      "id": "F5",
-      "family": "backup stage / live commit",
-      "routes": [
-        "POST /api/v1/v7/backups",
-        "POST /api/v1/v7/backups/:id/stage",
-        "POST /api/v1/v7/backups/staging/:stagingId/commit {target:'live'}"
-      ],
-      "offBaseline": "S1 PASS — create/stage 200; live commit 200 and brand.json restored to backup bytes",
-      "onDeny": "S3 PASS — stage 403 (no staging record); live commit 403 (brand.json unchanged); destination local:backup; stage/commit classification confidential, create internal",
-      "onAllow": "S2 PASS — create/stage/commit 200; backup bytes restored; allow audit rows",
-      "tests": [
-        "S1",
-        "S2",
-        "S3"
-      ]
-    },
-    {
-      "id": "F6",
-      "family": "model install (remote egress)",
-      "routes": [
-        "POST /api/v1/models/install"
-      ],
-      "offBaseline": "S1 PASS — 202 jobId, job done via /usr/bin/true stub; zero policy rows",
-      "egressChain": "S6 PASS — quarantine_unknown_classification -> declare internal -> deny_local_only_policy -> destination allowlist -> deny_approval_required -> owner-declared confidential -> classification_remote_prohibited/deny_classification_remote_prohibited (no jobId) -> revoke confidential declaration -> expired egress approval deny_approval_expired -> fresh exact egress approval -> 202 job done; ledger allow entry; audit egress.allowed true; ledger keys exactly documented whitelist",
-      "onDeny": "S6 via remote egress chain",
-      "onAllow": "S6 exact egress approval -> 202 job done; ledger allow + audit egress allowed",
-      "tests": [
-        "S1",
-        "S6"
-      ],
-      "bypass": "S8 (W353-D1) shows POST /api/v1/settings/models/install bypasses this gate"
-    },
-    {
-      "id": "F7",
-      "family": "app update channel",
-      "routes": [
-        "POST /api/v1/updates/channel"
-      ],
-      "offBaseline": "S1 PASS — stable -> beta 200",
-      "onDeny": "S4 PASS — 403 policy_denied; status channel stays stable",
-      "onAllow": "S4 PASS — 200 channel beta; allow audit (internal, local:runtime)",
-      "tests": [
-        "S1",
-        "S4"
-      ]
-    },
-    {
-      "id": "F8",
-      "family": "knowledge verify",
-      "routes": [
-        "POST /api/v1/knowledge/:id/verify"
-      ],
-      "offBaseline": "S1 PASS — unverified -> verified",
-      "onDeny": "S4 PASS — 403 policy_denied; status unverified; no knowledge.verified audit",
-      "onAllow": "S4 PASS — 200 verificationStatus verified; allow audit (internal, local:knowledge)",
-      "tests": [
-        "S1",
-        "S4"
-      ],
-      "adjacentUnwrappedFinding": "S9 (W353-F1): PATCH /api/v1/knowledge/:id and POST /api/v1/knowledge/:id/delete are not gated"
-    },
-    {
-      "id": "F9",
-      "family": "health repair apply",
-      "routes": [
-        "POST /api/v1/health/repairs/plans",
-        "POST /api/v1/health/repairs/:planId/apply"
-      ],
-      "offBaseline": "S1 PASS — plan 201; apply 200 status completed; stale run running -> queued",
-      "onDeny": "S4 PASS — 403 policy_denied; run remains running; no v7.health.repair_apply audit",
-      "onAllow": "S4 PASS — 200 completed; run queued; allow audit (internal, local:repair)",
-      "tests": [
-        "S1",
-        "S4"
-      ]
-    }
-  ],
   "testCases": [
     {
       "id": "S1",
       "name": "V7.1 sink boundary validation (SW-353): default OFF leaves every representative owner sink family working with zero boundary state",
       "result": "PASS",
-      "asserts": "9 families work with no env flag; state rows 0; boundary audit 0; v7Boundary null"
+      "asserts": "9 families work with no env flag; boundary/source state rows 0; boundary audit 0; v7Boundary null (unchanged)"
     },
     {
       "id": "S2",
       "name": "V7.1 sink boundary validation (SW-353): flag ON allows permission, capture, repair, plugin and backup families with structured content-free allow audits",
       "result": "PASS",
-      "asserts": "10 allow audit rows; schema/action/category/digest/opId/classification/destination/whitelist; marker absent from all audit_events, egress ledger and state rows"
+      "asserts": "10 allow audit rows; whitelist now includes w355's scope key and scope===project; classification/destination/digest/opId; SINK_MARKER absent from all audit_events, egress ledger and state rows"
     },
     {
       "id": "S3",
       "name": "V7.1 sink boundary validation (SW-353): flag ON deny blocks permission, capture, repair, plugin and backup sinks with zero side effects, then revoke restores them",
       "result": "PASS",
-      "asserts": "403 policy_denied structured + x-shall-execution-boundary denied; zero side effect; deny audit rows for 10 kinds; revoke restores each"
+      "asserts": "403 policy_denied structured + x-shall-execution-boundary denied; zero side effect; deny audit rows for 10 kinds; revoke restores each (unchanged)"
     },
     {
       "id": "S4",
       "name": "V7.1 sink boundary validation (SW-353): flag ON blocks health repair apply, knowledge verify and update channel on deny and allows each after revoke",
       "result": "PASS",
-      "asserts": "deny zero effect and no domain audit; revoke effects + allow audits"
+      "asserts": "deny zero effect and no domain audit; revoke effects + allow audits (unchanged)"
     },
     {
       "id": "S5",
       "name": "V7.1 sink boundary validation (SW-353): sink requires_approval binds the exact digest; wrong, stale, expired and revoked approvals do not authorize",
       "result": "PASS",
-      "asserts": "exact consumed once; replay approval_consumed; wrong digest & changed body still policy_requires_approval; expired approval_expired; revoked approval_revoked; state unchanged"
+      "asserts": "exact consumed once; replay approval_consumed; wrong digest & changed body still policy_requires_approval; expired approval_expired; revoked approval_revoked; state unchanged (unchanged)"
     },
     {
       "id": "S6",
       "name": "V7.1 sink boundary validation (SW-353): model install remote egress stays fail-closed (unknown -> local-only -> approval -> confidential denied -> exact approval allowed)",
       "result": "PASS",
-      "asserts": "full egress chain incl. confidential prohibition and expired egress approval; exact approval -> 202 job done; ledger whitelist; audit egress allowed true"
+      "asserts": "legacy route full egress chain incl. confidential prohibition and expired egress approval; exact approval -> 202 job done; ledger whitelist; audit egress.allowed true (unchanged)"
     },
     {
       "id": "S7",
       "name": "V7.1 sink boundary validation (SW-353): signed-out is 401 and a verified non-owner is denied on every gated sink route with zero side effects",
       "result": "PASS",
-      "asserts": "16 routes: signed-out 401; verified non-owner 403/404 authz/*; zero side effect/audit/spawn/policy change"
+      "asserts": "22 route/method cases incl. w355 knowledge PATCH/delete/import, settings models sync/toggle, runtime ollama remove: signed-out 401; verified non-owner 403/404 authz/*; zero side effects; boundary audit count equals the setup baseline (POST /projects is now gated by w355)"
     },
     {
       "id": "S8",
-      "name": "V7.1 sink boundary validation (SW-353): DEFECT W353-D1 — curated /settings/models/install bypasses the deny rule and the remote egress gate (unwrapped alternative route)",
-      "result": "PASS (reproduces OPEN defect)",
-      "asserts": "wrapped POST /models/install 403 policy_denied no jobId; alternative POST /settings/models/install 202 spawn ['pull','qwen2.5:0.5b'] job done; only denied audit; egress ledger empty; localOnly true"
+      "name": "V7.1 sink boundary validation (SW-353/SW-355): FIXED W353-D1 — curated /settings/models/install is gated: deny blocks, requires_approval + exact egress approval allow one pull",
+      "result": "PASS (fixed behaviour verified)",
+      "asserts": "deny: 403 policy_denied for both legacy and curated, no jobId, spawn 0, deny audits, egress ledger 0; revoke: quarantine -> internal declaration -> local_only -> destination allowlist -> deny_approval_required; requires_approval: wrong digest denied, exact policy approval alone still egress-blocked; exact egress approval + fresh exact policy approval -> 202, one spawn ['pull','qwen2.5:0.5b'], job done, allow audit egress.allowed:true, ledger allow + content-free keys; replay 403 approval_consumed, no second spawn"
     },
     {
       "id": "S9",
-      "name": "V7.1 sink boundary validation (SW-353): UNWRAPPED knowledge write/delete family succeeds while an execute deny rule is active (finding — not gated)",
-      "result": "PASS (records OPEN gap W353-F1)",
-      "asserts": "knowledge verify 403 but PATCH content+classification succeeds and delete 200 with no boundary audit"
-    }
-  ],
-  "defects": [
-    {
-      "id": "W353-D1",
-      "status": "OPEN",
-      "severity": "high",
-      "kind": "alternative-route bypass of a wrapped sink (P0-03/P0-11)",
-      "title": "Curated POST /api/v1/settings/models/install starts an outbound ollama pull while an execute deny rule and the default local-only egress policy are active, with no boundary audit and no egress ledger entry",
-      "test": "S8 — DEFECT W353-D1 — curated /settings/models/install bypasses the deny rule and the remote egress gate (unwrapped alternative route)",
-      "testFile": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
-      "criterion": "P0-03 one policy decision immediately before each side effect (deny/requires_approval binding); P0-11 final outbound classification/destination, unknown quarantine and redacted ledger",
-      "expected": "an owner deny rule on action execute and the default local-only egress policy must block any model download at least as the wrapped POST /api/v1/models/install is blocked; a boundary decision/audit must exist",
-      "observed": {
-        "wrappedControl": {
-          "route": "POST /api/v1/models/install",
-          "body": {
-            "identifier": "w353/model-fixture"
-          },
-          "status": 403,
-          "code": "policy_denied",
-          "jobId": null,
-          "marketplaceSpawns": 0,
-          "boundaryAudit": "1 deny row"
-        },
-        "alternativeBypass": {
-          "route": "POST /api/v1/settings/models/install",
-          "body": {
-            "name": "qwen2.5:0.5b"
-          },
-          "status": 202,
-          "jobId": "present",
-          "command": "ollama pull qwen2.5:0.5b",
-          "fakeSpawnArgs": [
-            "pull",
-            "qwen2.5:0.5b"
-          ],
-          "jobStatus": "done",
-          "boundaryAuditRowsForModelInstall": 1,
-          "boundaryAllowRows": 0,
-          "egressLedgerEntries": 0,
-          "egressLocalOnlyStillTrue": true
-        },
-        "code": {
-          "wrappedRoute": "apps/local-runtime/src/app.js:11098 (gate at 11104)",
-          "alternativeRoute": "apps/local-runtime/src/app.js:11156 (no v7SinkGate)",
-          "marketplaceSpawn": "apps/local-runtime/src/modelMarketplace.js:524-560; spawnImpl(ollamaBin, ['pull', name]) at line 547"
-        }
-      },
-      "rootCause": [
-        "POST /api/v1/models/install calls v7SinkGate({kind:'model_install', remote:true, channel:'tool_call', ...}) at app.js:11104 before spawning.",
-        "POST /api/v1/settings/models/install (v6.5 curated marketplace) has no v7SinkGate; it calls modelMarketplace.installModel(body.name ?? body.identifier) which spawns spawnImpl(ollamaBin, ['pull', name], ...) at modelMarketplace.js:547.",
-        "Both routes perform the same outbound effect (ollama pull) but only the legacy route passes policy + remote egress + boundary audit; default local-only egress (localOnly:true) and an owner deny rule did not stop the curated route.",
-        "The w339 §7 unwrapped list mentions settings model toggles/sync but not this curated install route; it is an alternative-route bypass of the claimed model_install remote boundary."
-      ],
-      "suggestedRemedyDirection": "Route the curated marketplace install (and review settings/models/sync, settings/models/:name/toggle, runtime/ollama/load|unload, model-evolution evaluate/promote) through the same v7SinkGate model_install + remote egress destination/allowed approval flow, or disable/redirect the alternative install route while the facade is ON. Add a regression asserting deny/confidential blocks BOTH routes; invert S8 after the fix.",
-      "sourceEditedByValidation": false
+      "name": "V7.1 sink boundary validation (SW-353/SW-355): FIXED W353-F1 — knowledge PATCH/delete family is gated: deny blocks with zero record change, revoke allows",
+      "result": "PASS (fixed behaviour verified)",
+      "asserts": "deny: verify/create/PATCH/pin/delete each 403 policy_denied with kind and local:knowledge, record count/content/classification/pinned_at/deleted_at unchanged, deny audit rows only (after-rule baseline), no knowledge allow audit; revoke: PATCH 200 sets content + confidential, pin 200; fresh deny blocks delete with gate classification confidential; revoke delete 200 sets deleted_at; allow audits for update/pin/delete with live classification"
     },
     {
-      "id": "W353-F1",
-      "status": "OPEN",
-      "severity": "high",
-      "kind": "unwrapped high-risk family",
-      "title": "Knowledge write/delete family (POST /knowledge, PATCH /knowledge/:id, POST /knowledge/:id/delete) has no v7SinkGate; PATCH changes content and classification under an active execute deny rule",
-      "test": "S9 — UNWRAPPED knowledge write/delete family succeeds while an execute deny rule is active (finding — not gated)",
-      "criterion": "P0-03 policy decision at every execution boundary",
-      "expected": "consequential knowledge writes/deletes consistent with knowledge verify: an execute deny rule must block them (or they must be explicitly out of scope with a recorded rationale)",
-      "observed": {
-        "verifyWrapped": {
-          "route": "POST /api/v1/knowledge/:id/verify",
-          "status": 403,
-          "code": "policy_denied",
-          "kind": "knowledge_verify"
-        },
-        "patchUnwrapped": {
-          "route": "PATCH /api/v1/knowledge/:id",
-          "status": 200,
-          "contentChanged": true,
-          "classificationAfter": "confidential"
-        },
-        "deleteUnwrapped": {
-          "route": "POST /api/v1/knowledge/:id/delete",
-          "status": 200
-        },
-        "boundaryAuditRowsForTheseWrites": 0,
-        "code": [
-          "apps/local-runtime/src/app.js:10260 (POST /knowledge)",
-          "apps/local-runtime/src/app.js:10342 (PATCH /knowledge/:id)",
-          "apps/local-runtime/src/app.js:10371 (POST /knowledge/:id/delete)"
-        ]
-      },
-      "note": "Already listed as an honest remaining gap in v7-boundary-sink-remaining.md §7 (knowledge except verify). S9 confirms it; it is not a regression. It still means P0-03/P0-11 cannot be reported complete.",
-      "suggestedRemedyDirection": "Wrap the knowledge write/delete family (and other high-risk families listed under unwrappedInventory) or explicitly accept/record the residual risk; keep the facade default OFF.",
-      "sourceEditedByValidation": false
+      "id": "S10",
+      "name": "V7.1 sink boundary validation (SW-353/SW-355): fresh-DB bootstrap and reopen normal project scope resolve without reopening bootstrap (SW-357 F1)",
+      "result": "PASS",
+      "asserts": "fresh DB: first workspace + first project use explicit bootstrap scope, audit project_id:null; second project uses scope:project; close+reopen with 2 projects default+named: bootstrap.created false and workspaceId undefined; POST workspaces + projects 201 with scope:project, real project id, no project_missing/bootstrap_closed"
+    },
+    {
+      "id": "S11",
+      "name": "V7.1 sink boundary validation (SW-365): REMAINING unwrapped runtime/ollama/load and unload reach the runtime under an execute deny rule while remove is gated",
+      "result": "PASS (records OPEN remaining gap W353-R1)",
+      "asserts": "facade ON + execute deny + injected Ollama runtime stub: load 200 and unload 200 reach runtime (2 stub calls) with zero boundary audit rows; adjacent remove 403 policy_denied model_remove (not called); settings/models/sync 403 policy_denied model_sync_local"
     }
   ],
-  "unwrappedInventory": {
-    "counts": {
-      "mutatingRouteLines": 474,
-      "getRouteLines": 366,
-      "gatedRouteRegistrationsDocumented": 40,
-      "gatedSinkKinds": 44,
-      "note": "grep-based on app.js (app.post/put/patch/delete lines) — indicative, not an AST proof; gated counts from w331+w339 docs (24 w331 kinds incl. 5 templated capture actions, 20 w339 kinds). Most mutating routes remain outside boundarySinks."
-    },
-    "examplesReadNotAllExecuted": [
-      "schedules: app.js:11499+ (create/update/pause/resume/skip/delete)",
-      "artifacts/objectives/data domains: app.js:13098+",
-      "runtime ollama load/unload: app.js:11018, 11031",
-      "settings models sync/toggle/curated install: app.js:11145, 11156, 11172",
-      "knowledge write/delete: app.js:10260, 10342, 10371 (S9 executed)",
-      "identity/workspace/device writes, stop-control (deliberately available), missions/objectives/backlogs/etc."
-    ]
+  "priorTestsSummary": {
+    "w298PromptBoundary": "11/11 unchanged and passing (facade activation + 401/403; direct execute deny; confidential/high/unknown provider sink blocks; fallback/telemetry; approvals; spending; grants/account switch; Night Shift; content-free ledger; W298-D1 classification)",
+    "w353": "round 2 added S1-S9 at base e6428c8; S8/S9 then recorded OPEN W353-D1/W353-F1 and are now flipped in this round"
   },
-  "authControls": {
-    "harness": "verified loopback IdP owner + second verified non-owner (separate org/workspace); signed-out no cookie",
-    "routesCount": 16,
-    "signedOut": "16/16 returned 401",
-    "nonOwner": "16/16 returned 403 or 404 with an authz/* code",
-    "sideEffectsAfter": "0 boundary audit rows, 0 plugins, 0 permission grants, no knowledge upsert ('x' content absent), 0 marketplace spawns, capture opt-in unchanged, policy rules total 0, egress localOnly true, ledger entries 0",
-    "test": "S7"
-  },
-  "auditContentFree": {
-    "asserted": "S2 — all audit_events.payload_json contain no SINK_MARKER; boundary payload keys exactly the 19-key whitelist; marker absent from egress ledger and workforce_settings state; S6 ledger keys exactly the 15-key documented whitelist.",
-    "marker": "SYNTHETIC_W353_SINK_PRIVATE_MARKER_91c4e7 (synthetic, assembled)",
-    "note": "W353-D1 bypass writes no boundary audit at all, so audit content-free cannot cover it."
-  },
-  "testRuns": {
-    "newFile": {
-      "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+  "verification": {
+    "independentFile": {
       "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-boundary-independent-validation.test.js",
-      "tests": 20,
-      "pass": 20,
+      "tests": 22,
+      "pass": 22,
       "fail": 0,
       "cancelled": 0,
       "skipped": 0,
       "todo": 0,
       "exitCode": 0,
-      "durationMs": 45298,
+      "durationMs": 90200,
       "breakdown": {
         "priorW298": 11,
-        "newSW353": 9
+        "sinkFamiliesS1toS7": 7,
+        "flippedS8S9": 2,
+        "newS10bootstrap": 1,
+        "newS11remainingSibling": 1
       }
     },
-    "focused": {
-      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-boundary-independent-validation.test.js apps/local-runtime/test/v7-boundary-sink-coverage.test.js apps/local-runtime/test/v7-boundary-sink-remaining.test.js apps/local-runtime/test/v7-boundary-d1-fix.test.js apps/local-runtime/test/v7-execution-boundary-facade.test.js apps/local-runtime/test/v7-p003-policy-runtime.test.js apps/local-runtime/test/v7-p011-egress-runtime.test.js apps/local-runtime/test/v7-p004-spending-runtime.test.js apps/local-runtime/test/v7-p004-single-authority.test.js apps/local-runtime/test/v7-nightshift-execution.test.js apps/local-runtime/test/v7-mobile-commands.test.js apps/local-runtime/test/v7-runtime-enforcement.test.js apps/local-runtime/test/v64-exec-isolation.test.js",
-      "files": 13,
-      "tests": 120,
-      "pass": 120,
+    "w355Files": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-bootstrap-policy-scope.test.js apps/local-runtime/test/v7-boundary-curated-knowledge.test.js",
+      "files": 2,
+      "tests": 13,
+      "pass": 13,
       "fail": 0,
-      "cancelled": 0,
-      "skipped": 0,
-      "todo": 0,
       "exitCode": 0,
-      "durationMs": 17525
+      "durationMs": 17492
+    },
+    "focused": {
+      "command": "node --test --test-reporter=spec <this file + the two w355 files + v7-boundary-sink-remote, v7-boundary-sink-coverage, v7-boundary-sink-remaining, v7-boundary-d1-fix, v7-execution-boundary-facade, v7-p003-policy-runtime, v7-p011-egress-runtime, v7-p004-spending-runtime, v7-p004-single-authority, v7-nightshift-execution, v7-mobile-commands, v7-runtime-enforcement, v64-exec-isolation>",
+      "files": 16,
+      "tests": 144,
+      "pass": 144,
+      "fail": 0,
+      "exitCode": 0,
+      "durationMs": 42526
     },
     "full": {
-      "command": "npm test",
+      "command": "TMPDIR=<fresh empty dir> npm test",
       "workspaceSummaries": 26,
-      "tests": 3532,
-      "pass": 3477,
-      "fail": 0,
+      "tests": 3636,
+      "pass": 3577,
+      "fail": 1,
       "cancelled": 0,
-      "skipped": 55,
+      "skipped": 58,
       "todo": 0,
-      "exitCode": 0,
-      "note": "Full suite rewrote the unrelated reports/evidence/v64-app-bundle-updater-2026-12-22.json; restored with git checkout -- and not part of this change."
+      "exitCode": 1,
+      "onlyFailure": {
+        "workspace": "@shall/local-runtime",
+        "test": "V6.4 owner migration: identity collision, missing/expired ticket and verifier failure fail closed",
+        "file": "apps/local-runtime/test/v64-owner-migration.test.js",
+        "error": "TypeError: fetch failed (ECONNRESET)",
+        "standaloneRerun": "PASS 1/1 (4.1 s) — load-flaky, unrelated to this round's files"
+      },
+      "note": "Not all-green. No failure in this round's files or the 16-file focused set. A first full run with inherited TMPDIR had 4 failures: this owner-migration ECONNRESET, the Godot 4.8 headless reference selftest (passes standalone 3/3), and two v10-r03 evidence-report checks polluted by a leftover shall-v10-r03-sw352-* OS temp dir from another run (pass 2/2 with a fresh empty TMPDIR). The full suite rewrote the unrelated reports/evidence/v64-app-bundle-updater-2026-12-22.json; restored with git checkout -- and not part of this change."
     },
     "secretScan": {
-      "command": "node scripts/secret-scan.mjs",
-      "result": "passed: 1587 tracked text files, 0 findings (current tree only)",
+      "command": "npm run secret-scan",
+      "result": "passed: 1616 tracked text files, 0 findings (current tree only)",
       "exitCode": 0
     },
     "syntaxCheck": {
       "command": "node --check apps/local-runtime/test/v7-boundary-independent-validation.test.js",
       "result": "OK"
+    },
+    "firstFullRunInheritedTmp": {
+      "tests": 3636,
+      "pass": 3574,
+      "fail": 4,
+      "skipped": 58,
+      "exitCode": 1,
+      "failures": [
+        "@shall/shall-product Godot 4.8 headless reference selftest (standalone 3/3 PASS)",
+        "@shall/local-runtime two v10-r03 evidence-report checks (clean TMPDIR 2/2 PASS; leftover OS temp dir)",
+        "@shall/local-runtime v64-owner-migration ECONNRESET (standalone 1/1 PASS)"
+      ]
     }
   },
   "priorRound": {
-    "task": "SW-298/R04/P0-03/04/11",
-    "commit": "1dfdffb",
-    "originallyReported": "10 pass / 1 fail at base 64fea9e — W298-D1 open",
-    "fixCommitInBase": "c1932ee (w301) — direct-execute classification snapshot includes work-item facts",
-    "currentAtBase": "11/11 pass (verified again in the 20/20 combined run)",
-    "criteriaSummary": "facade activation + 401/403; direct execute deny before work with relaxed controls; confidential/high/unknown never reach provider sink on dispatch/retry; shared fallback/telemetry channels + wrapped webhook; expired/revoked/stale policy approvals; egress approval expiry/revocation/digest; concurrent final spending allocation; revoked/expired grant + account switch; Night Shift unattended fail-closed; content-free ledger; W298-D1 direct-execute confidential classification"
+    "schema": "shall.v7.boundaryIndependentValidation.v2",
+    "task": "SW-353/P0-03/P0-11",
+    "baseCommit": "e6428c857acf20e7afb072f6c9cc81dd2e1ae115",
+    "verdict": "PASS on 20/20 but P0-03/P0-11 NOT complete: OPEN High W353-D1 (curated settings/models/install bypass) and OPEN W353-F1 (knowledge write/delete family unwrapped). No source edits.",
+    "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — DEFECT_OPEN (W353-D1) — UNWRAPPED_FAMILY (W353-F1)",
+    "gitHistory": "w353 commit 811f7cb / merge 6501fa8; prior evidence versions remain in git history",
+    "w298Round1": "11 prompt-boundary tests from 1dfdffb; W298-D1 fixed by c1932ee (ancestor of both bases) — still 11/11"
   },
   "limits": [
-    "FIXTURE_TESTED only: temp SQLite through 67 migrations, temp dataDir/repair roots, loopback IdP, fixed clock, synthetic adapters/spawns. No real provider, network, owner data, UI, desktop capture or physical device.",
-    "Legacy /api/v1/models/install is allowed to spawn the module-level ollama path, but SHALL_OLLAMA_BIN is set to /usr/bin/true before the dynamic app.js import (instant exit 0, no network). Curated /settings/models/install uses the fake EventEmitter modelInstallerSpawn seam.",
-    "S8/S9 are intentionally PASSING tests that assert the current defect/gap; a green file does NOT mean P0-03/P0-11 is complete. S8 must be inverted after W353-D1 is fixed.",
-    "Only representative families were exercised (9 families); not all 44 sink kinds. The existing w331/w339 files cover more sink kinds/edge actions.",
-    "Approval wrong/stale/expired/revoked semantics were deeply exercised on capture opt-in (S5); the same shared gate is used by other sinks, and prior w298 covers prompt/egress approvals.",
-    "The static route/gate counts are grep-based (not an AST proof) and include route lines that may be helper-generated/aliased.",
-    "Egress approvals are the pure egress store and are not consume-once (existing documented design); S6 asserts expiry/confidential/digest gating only.",
-    "Cache/evidence is tied to base e6428c8; stale after any source change. Unkeyed SHA-256 integrity; single-process SQLite.",
-    "The facade remains default OFF; this report does not claim default-on protection."
+    "FIXTURE_TESTED only: temp SQLite through 67 migrations, temp dataDir/repair roots, loopback IdP, fixed clock, synthetic adapters/spawns, injected Ollama runtime stub. No real provider, network, owner data, UI, desktop capture or physical device.",
+    "S11 is a PASSING finding-recording test for the still-unwrapped runtime/ollama/load|unload siblings; a green file does NOT mean P0-03/P0-11 is complete.",
+    "Approval caveat: the policy requires_approval approval is consumed at the policy side-effect gate before the separate egress gate decides; a fresh policy approval is required after egress advances (recorded in S8; same documented class as w331/w346).",
+    "Egress approvals are the pure egress store and are not consume-once (existing documented design); the policy approval for the same sink is consume-once.",
+    "S9 independently covers the key knowledge deny/allow path (verify/create/PATCH/pin/delete + confidential classification); the full family (import/unpin/restore/retention) is covered by w355's tests, not duplicated here.",
+    "Static-only inventory items (model-evolution routes, models/discover, w339/w346 families) were read from source, not all runtime-exercised; counts are grep-based, not an AST proof.",
+    "Only representative families were exercised; not all sink kinds are covered by this file.",
+    "The facade remains default OFF; this report does not claim default-on protection and makes no claim of full P0-03/P0-11 coverage.",
+    "Cache/evidence is tied to base 87cc548; stale after any source change. Unkeyed SHA-256 integrity; single-process SQLite."
   ],
   "artifactSha256": {
-    "apps/local-runtime/test/v7-boundary-independent-validation.test.js": "934c88b185724e5858280776d3a862e461801fd2ff76646c0e9f2f05f10d28ae",
-    "docs/implementation/workstreams/v7-boundary-independent-validation.md": "4818663b32e40772b7c9add65a526fb1ceb57149e3954d6e212a891395b9ed42"
+    "apps/local-runtime/test/v7-boundary-independent-validation.test.js": "67fcd9955226c6ff2c648c1c5aea9b0d6d7a212cdd19823cca6c4cd305d08845",
+    "docs/implementation/workstreams/v7-boundary-independent-validation.md": "31a2f9e7ebfab04811c77ac1d88be092ccd9b17d4385626ed61ca9a13cc3d4d0"
   }
 }
