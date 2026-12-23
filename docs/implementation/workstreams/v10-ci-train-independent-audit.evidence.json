@@ -1,0 +1,81 @@
+{
+  "schema": "shall.workstream-audit-evidence.v1",
+  "task": "CI-TRAIN-INDEPENDENT-AUDIT",
+  "worker": "w642-ci-train-audit",
+  "branch": "swarm/v10-ci-train-audit",
+  "baseHead": "7431bb2b8b0affb20edb8d526be6efbfcabb8d44",
+  "auditDateUtc": "2026-12-23",
+  "verdict": "PASS_WITH_FINDINGS",
+  "localOnly": true,
+  "remoteWrites": false,
+  "networkUsed": false,
+  "keychainUsed": false,
+  "fullNpmTestRun": false,
+  "rolloutClaimed": false,
+  "afterWindowMeasured": false,
+  "newFiles": [
+    "apps/local-runtime/test/v10-ci-train-independent-audit.test.js",
+    "docs/implementation/workstreams/v10-ci-train-independent-audit.md",
+    "docs/implementation/workstreams/v10-ci-train-independent-audit.evidence.json"
+  ],
+  "auditedFilesSha256Prefix16": {
+    "scripts/ci/admission-lease.mjs": "838c551c2c22f77d",
+    "scripts/ci/capacity-gate.mjs": "26a034c4bb1a5996",
+    "scripts/ci/read-capacity-metadata.mjs": "b8e0a944b8d693a6",
+    "scripts/ci/pr-train.mjs": "6a95222d5f53bf1b",
+    "scripts/ci/ci-metrics.mjs": "0a51a3a8d2a4358d",
+    ".github/workflows/ci.yml": "4160f5b74202652b"
+  },
+  "tests": {
+    "command": "node --test apps/local-runtime/test/v10-ci-train-independent-audit.test.js apps/local-runtime/test/v10-ci-train-admission.test.js apps/local-runtime/test/v10-ci-governance.test.js apps/local-runtime/test/v10-ci-metrics.test.js",
+    "total": 88,
+    "pass": 88,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "preexisting": 66,
+    "newIndependent": 22,
+    "newSuiteRepeatRuns": 5,
+    "newSuiteRepeatPass": 22,
+    "newSuiteRepeatFail": 0,
+    "gitDiffCheckExit": 0
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "title": "record-merged without a merge sha accepts a green main push for an unrelated commit",
+      "file": "scripts/ci/pr-train.mjs",
+      "lines": [774, 534, 464],
+      "test": "AUDIT-F1"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "title": "merge skips PR-head pinning when gh pr view omits headRefOid",
+      "file": "scripts/ci/pr-train.mjs",
+      "lines": [848, 854, 842],
+      "test": "AUDIT-F2"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "title": "metrics pagination trusts only the first page total_count",
+      "file": "scripts/ci/ci-metrics.mjs",
+      "lines": [790, 801, 827, 838],
+      "test": "AUDIT-F3"
+    }
+  ],
+  "knownResidualsReproduced": [
+    "duplicate-release TOCTOU can delete a successor ref (AUDIT-L5)",
+    "cancelled holder ref remains until bucket roll (AUDIT-L4)"
+  ],
+  "remainingGaps": [
+    "Dependabot/fork read-only token fails closed (heavy tests do not run)",
+    "light gate jobs (changes, secret-scan, admission waiter, release-lease) sit outside the heavy lease",
+    "local coordinator is voluntary; state is per-git-dir and has no inter-process lock; record-open checks are optional unless flags passed",
+    "branch-protection/ruleset namespace refs/heads/ci-admission must stay writable",
+    "true comparable 48h after-window measurement is NOT MEASURED"
+  ]
+}
