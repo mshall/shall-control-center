@@ -5,6 +5,7 @@
 > **Timeline:** tree `tree-5b69afa374319480`, task `SW-629/PWR-01/03/05/09/R02` · **As of:** 2026-12-23 (Asia/Dubai), Node v24.15.0, macOS arm64
 > **Subject under test (read-only):** `apps/local-runtime/src/v7PowerRecoveryWiring.js`, the additive power-recovery panel/loader in `apps/local-runtime/src/v3-client.js`, the additive route registration/option in `apps/local-runtime/src/app.js`, and `packages/shall-product/src/powerRecovery.js` (F1–F7 fixed state), on the base above.
 > **No source, existing test, doc, evidence or lockfile was edited. No full `npm test`; no Keychain/SecureStore/credentials test; no live hardware/network/power probe or action.**
+> **ADDENDUM (SW-630):** the single Low finding W629-O1 (trusted `evidence` shape) is **FIXED** on base `6490a2f9`; see §9 below and `v10-pwr-evidence-shape-fix.md`. This audit record remains the historical state at base `5f847405`.
 
 ---
 
@@ -122,3 +123,46 @@ The opt-in Chromium E2E ran at 1440×900 and 390×844; evidence was written to t
 * **INDEPENDENTLY_VALIDATED / FIXTURE_TESTED / HEADLESS CHROMIUM TESTED** — new audit test, route/UI/panel checks, F1–F7 spot-checks, pre-fix sensitivity.
 * **PASS_WITH_FINDINGS** — one Low non-blocking W629-O1; no blocking finding; W623-F1..F7 confirmed fixed.
 * **NOT A RELEASE GO / SYNTHETIC ONLY / NO LIVE PROBE / NO HARDWARE EVIDENCE** — read-only, server-injected facts only.
+
+---
+
+## 9. Addendum — SW-630 resolution of W629-O1 (2026-12-23)
+
+> **Status:** **W629-O1 FIXED · FIXTURE_TESTED (keychain-free, synthetic)** on branch
+> `swarm/v10-pwr-evidence-shape-fix` (base `6490a2f9`), task `SW-630/PWR-01/03/05/09`.
+> Still read-only, server-injected, synthetic-only; not a release GO and no hardware evidence.
+
+Chosen fix (the owner choice from §4): **normalise a single evidence object to a one-element
+array at both boundaries** rather than rejecting it.
+
+| File | Change |
+|---|---|
+| `packages/shall-product/src/powerRecovery.js` | New exported pure `normalizePowerRecoveryEvidence(evidenceInput)`: an array passes through; one non-null object becomes `[object]`; null/undefined becomes `[]`; any other single value is wrapped and then rejected/skipped by the unchanged binding gates. `assessModelSupport` (readiness) and `buildPowerRecoveryMatrix` both call this helper. |
+| `apps/local-runtime/src/v7PowerRecoveryWiring.js` | `buildPowerRecoveryReport` now passes the same normalized list to `buildPowerRecoveryMatrix` (the old `Array.isArray(input.evidence) ? input.evidence : []` dropped a lone object). `evaluatePowerReadiness` receives the trusted input unchanged and normalizes internally. |
+| `apps/local-runtime/test/v10-pwr-readonly-wiring-validation.test.js` | The `W629 OBSERVATION O1` characterisation test is flipped to `FIXED by SW-630`: object shape must equal array shape (same verdict/readiness/matrix/models), unbound single objects promote neither boundary, lone failed object stays sticky-unsupported. |
+| `packages/shall-product/test/v10-pwr-evidence-shape-regression.test.js` | **NEW** — 5 pure tests: normalizer shapes, readiness/matrix parity, modelId+architecture binding for single objects, kind/passed gates, non-object evidence. |
+| `apps/local-runtime/test/v10-pwr-evidence-shape-regression.test.js` | **NEW** — 4 report-boundary tests: report parity single object vs `[object]`, unbound/wrong-model/wrong-architecture refusal, synthetic/failed gates, absent/non-object fail-closed. |
+
+**Fixed contract.** The exact W629 O1 object-shape input (matching Intel
+`macbook-pro-16-2019-intel`, `architecture:'x86_64'`, `buildArchitecture:'x86_64'`,
+`kind:'hardware'`, `passed:true`, `caseId:'relay-down'`, `recoveryMs:41000`, `dataLoss:false`,
+12/12 supported facts) now yields `verdict:'ready'`, `matrix.summary.supported:1`,
+`untested:69`, relay-down row `supported` (recoveryMs 41000, dataLoss false), Intel model
+`partial` (1 supported / 13 untested) — the same matrix, readiness and models as the
+`[evidence]` shape. Unbound / blank / wrong-model / wrong-architecture single objects promote
+neither readiness nor matrix (still `untested`; matrix supported 0 / untested 70). No binding
+is bypassed: the same non-empty matching `modelId` + matching `architecture` (plus build,
+kind, passed) checks apply to a normalized single object.
+
+**Targeted keychain-free verification** (no full `npm test`; no Keychain/SecureStore/credentials
+test): `node --test` on the w606/w623/w626 pure suites + this w629 validation file →
+**91 tests, 90 pass, 0 fail, 1 skip** (opt-in Chromium E2E, not enabled). Adding the five w620
+wiring/http/UI files and the two new SW-630 regression files →
+**123 tests, 121 pass, 0 fail, 2 skip** (both opt-in Chromium). `node scripts/secret-scan.mjs`
+→ 0 findings; `git diff --check` clean. See `reports/evidence/v10-pwr-evidence-shape-fix-2026-12-23.json`.
+
+**Limits.** Synthetic fixtures only; no real hardware/power/relay/network action; still
+read-only with no action endpoint; the two opt-in Chromium tests were not enabled. This
+addendum fixes only W629-O1 (evidence-shape consistency). Other pre-existing evidence-field
+gate differences between readiness and matrix (e.g. `platform` / `modelIdentifier` fields)
+were not changed.
