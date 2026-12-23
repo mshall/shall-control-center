@@ -934,7 +934,7 @@ test('V7.1 P0-10 independent Release Provenance UI validation — real Chromium 
     assert.equal(view.viewButtons, 0, 'the verdict has zero action controls (button/role=button/form/input/select/textarea/link)');
     const nonHelpButtons = view.sectionButtons.filter((button) => !button.helpTrigger);
     assert.deepEqual(nonHelpButtons.map((button) => button.id), ['v3-v7-release-refresh'], 'only the read control is a non-help button in the section');
-    assert.equal(view.buttonHelpId, 'diagnostics.check', 'read control carries the existing diagnostics.check help id metadata');
+    assert.equal(view.buttonHelpId, 'ui.v7.releaseProvenance.refresh', 'read control carries its dedicated ui.v7.* help id metadata');
     assert.equal(view.buttonType, 'button');
     assert.equal(view.buttonDescribedBy, 'v3-v7-release-note');
     assert.match(view.buttonLabel, /Refresh release provenance/);

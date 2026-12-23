@@ -342,34 +342,33 @@ test('SW-351 H04/H08 — w343 Help Center a11y fixes are present (24px targets, 
   assert.ok(CLIENT.includes('helpSetBackgroundInert(true)') && CLIENT.includes('helpSetBackgroundInert(false)'), 'inert applied and released');
 });
 
-test('SW-494 H04/H08 inventory refresh — 893 hooked of 931 (95.92%), 38 documented remaining (incl. the w478 Project Health select), negative controls intact', () => {
+test('SW-527 H04/H08 inventory refresh — 898 hooked of 935 (96.04%), 37 documented remaining, five new-UI ? triggers, negative controls intact', () => {
   assert.ok(existsSync(INVENTORY_EVIDENCE_PATH), 'inventory evidence exists');
   const after = JSON.parse(readFileSync(INVENTORY_EVIDENCE_PATH, 'utf8'));
   const before = { totalControls: 915, withHelpHook: 689, missingHelpHooks: 226, helpHookCoveragePercent: 75.3, surfacesWithAnyHelpHook: 59, questionMarkTriggerCount: 88 };
-  assert.equal(after.worker, 'w494-help-inventory-refresh');
-  assert.equal(after.task, 'SW-494 / H08 (refresh of SW-388 H04/H08 inventory)');
-  assert.equal(after.baseCommit, '45713ed2');
-  assert.equal(after.branch, 'swarm/v7-help-h08-inventory-refresh');
+  assert.equal(after.worker, 'w527-help-triggers');
+  assert.equal(after.task, 'SW-527 / H08 (refresh after v3-client new-UI help triggers + Project Health select hook)');
+  assert.equal(after.baseCommit, '1f0153e8');
+  assert.equal(after.branch, 'swarm/v7-help-new-ui-triggers-and-select-hook');
+  assert.equal(after.worktree, '.worktrees/worker-527-help-triggers');
   assert.equal(after.timeline.treeId, 'tree-5b69afa374319480');
   const c = after.counts;
   assert.equal(c.withHelpHook + c.missingHelpHooks, c.totalControls, 'withHelpHook + remaining = totalControls');
-  // The SW-494 refresh re-ran the same inventory at 45713ed2 after the w478
-  // Project Health UI merged: +2 rendered controls in settings:v7-controls —
-  // the Check Project Health button (hooked, self, diagnostics.check) and the
-  // Project <select> (unhooked; aria-describedby -> the read-only note).
-  // Missing grows 37 -> 38. The fixture plugin state can still vary by one
-  // row (Git blocked vs retry); always keep 38 missing.
-  assert.ok(c.totalControls >= 930 && c.totalControls <= 931, `total controls after w478 Project Health UI: ${c.totalControls}`);
-  assert.equal(c.withHelpHook, c.totalControls - 38, 'hooked = total - the 38 documented remaining');
-  assert.ok(c.withHelpHook >= 892 && c.withHelpHook <= 893, `hooked count: ${c.withHelpHook}`);
-  assert.equal(c.missingHelpHooks, 38, 'exactly 38 documented low-risk controls remain');
-  assert.ok(c.helpHookCoveragePercent >= 95, `coverage >= 95%: ${c.helpHookCoveragePercent}`);
+  // SW-527: v3-client added dedicated helpIds + ? triggers for the five new-UI
+  // controls (Release Provenance open/refresh, Context Quality refresh, Project
+  // Health refresh + Project select), and the select is no longer missing.
+  // The fixture plugin health state can still vary by one row (Git blocked vs
+  // retry); missing stays 37 in both variants.
+  assert.ok(c.totalControls >= 934 && c.totalControls <= 935, `total controls after SW-527: ${c.totalControls}`);
+  assert.equal(c.withHelpHook, c.totalControls - 37, 'hooked = total - the 37 documented remaining');
+  assert.ok(c.withHelpHook >= 897 && c.withHelpHook <= 898, `hooked count: ${c.withHelpHook}`);
+  assert.equal(c.missingHelpHooks, 37, 'exactly 37 documented low-risk controls remain');
+  assert.ok(c.helpHookCoveragePercent >= 96, `coverage >= 96%: ${c.helpHookCoveragePercent}`);
   assert.ok(c.withHelpHook >= 850, 'SW-351 floor: >=850 hooked');
-  assert.ok(c.helpHookCoveragePercent >= 95, 'SW-351 floor: >=95% rendered controls hooked');
   assert.ok(c.surfacesWithAnyHelpHook >= 60, '>=60 surfaces with a hook');
-  assert.equal(c.status, 'RED', 'overall gate is honestly still RED while 38 controls remain unhooked');
+  assert.equal(c.status, 'RED', 'overall gate is honestly still RED while 37 controls remain unhooked');
   assert.equal(c.ok, false);
-  assert.ok(after.helpUi.questionMarkTriggerCount === 97 || after.helpUi.questionMarkTriggerCount === 98, `88→97/98: +9 new ? (4 account settings, 1 sessions dialog, 4 update center) plus the fixture ±1 plugin-health row`);
+  assert.ok(after.helpUi.questionMarkTriggerCount === 101 || after.helpUi.questionMarkTriggerCount === 102, `98→101/102: +5 dedicated new-UI ? triggers plus the fixture ±1 plugin-health row`);
   assert.ok(after.helpUi.questionMarkTriggerCount > before.questionMarkTriggerCount);
   // Every rendered helpId is a known contextual entry (no invented ids).
   const items = after.inventory.items;
@@ -385,18 +384,36 @@ test('SW-494 H04/H08 inventory refresh — 893 hooked of 931 (95.92%), 38 docume
   assert.ok(items.filter((i) => i.action === 'data-help-trigger=ui.account.sessions').length === 5, '4 account settings ? + 1 sessions-dialog sign-out ?');
   assert.ok(items.filter((i) => i.action.startsWith('data-help-trigger=ui.updates.unavailable')).length === 4, '4 update-center ? triggers');
   assert.ok(byAction('dialog:runtime-diagnostics', 'role=disclosure-summary|label=Observed facts').every((i) => i.helpId === 'diagnostics.check'), 'runtime diagnostics summaries hooked');
-  // SW-494: the w478 Project Health controls are in the refreshed inventory.
-  // Its button is self-hooked; its Project <select> is the one new missing hook.
+  // SW-527: the new-UI controls are hooked to dedicated helpIds with ? triggers.
+  const newUiHelpIds = [
+    ['data-v7release-open=1', 'ui.v7.releaseProvenance.open'],
+    ['data-v7release-refresh', 'ui.v7.releaseProvenance.refresh'],
+    ['data-v7cq-refresh', 'ui.v7.contextQuality.refresh'],
+    ['data-v7ph-refresh', 'ui.v7.projectHealth.refresh'],
+    ['data-v7ph-project', 'ui.v7.projectHealth.project'],
+  ];
+  for (const [action, helpId] of newUiHelpIds) {
+    const row = items.find((i) => i.action === action);
+    assert.ok(row, `inventory has ${action}`);
+    assert.equal(row.helpId, helpId, `${action} uses its dedicated helpId`);
+    assert.equal(row.helpHookKind, 'data-help-id');
+    assert.equal(row.helpHookVia, 'self');
+    const trigger = items.find((i) => i.action === `data-help-trigger=${helpId}`);
+    assert.ok(trigger, `${helpId} has a rendered ? trigger`);
+    assert.equal(trigger.helpId, helpId);
+    assert.equal(trigger.helpHookVia, 'self');
+  }
+  assert.equal(items.filter((i) => String(i.action).startsWith('data-help-trigger=ui.v7.')).length, 5, 'exactly 5 new-UI ? triggers');
   const projectHealth = items.filter((i) => /^data-v7ph-/.test(String(i.action || '')));
   assert.equal(projectHealth.length, 2, 'w478 Project Health adds 2 rendered controls');
   const phRefresh = projectHealth.find((i) => i.action === 'data-v7ph-refresh');
-  assert.ok(phRefresh && phRefresh.helpId === 'diagnostics.check' && phRefresh.helpHookKind === 'data-help-id' && phRefresh.helpHookVia === 'self', 'Project Health refresh button is self-hooked to diagnostics.check');
+  assert.ok(phRefresh && phRefresh.helpId === 'ui.v7.projectHealth.refresh' && phRefresh.helpHookKind === 'data-help-id' && phRefresh.helpHookVia === 'self', 'Project Health refresh button is self-hooked to its dedicated helpId');
   const phProject = projectHealth.find((i) => i.action === 'data-v7ph-project');
-  assert.ok(phProject && phProject.helpId === null && phProject.helpHookKind === null, 'Project Health project <select> is honestly unhooked');
-  assert.deepEqual(phProject.ariaDescribedBy, ['v3-v7-project-health-note'], 'the select only references the read-only note, not help');
-  // The remaining 38 are all routine low-risk and no consequential/disabled control is left unhooked.
+  assert.ok(phProject && phProject.helpId === 'ui.v7.projectHealth.project' && phProject.helpHookKind === 'data-help-id' && phProject.helpHookVia === 'self', 'Project Health project <select> is self-hooked to its dedicated helpId');
+  assert.deepEqual(phProject.ariaDescribedBy, ['v3-v7-project-health-note'], 'the select keeps the read-only note');
+  // The remaining 37 are all routine low-risk and no consequential/disabled control is left unhooked.
   const remaining = items.filter((i) => !i.helpId);
-  assert.equal(remaining.length, 38);
+  assert.equal(remaining.length, 37);
   assert.ok(remaining.every((i) => i.disabled === false), 'no disabled control remains unhooked');
   // The heuristic `consequential` flag is verb-driven (theme preset / font reset / danger class);
   // the only flagged remains are local-device appearance/theme preferences plus the legacy
@@ -412,7 +429,6 @@ test('SW-494 H04/H08 inventory refresh — 893 hooked of 931 (95.92%), 38 docume
     /^id=v3-font-scale$/, /^data-font-scale-reset$/, /^data-custom-theme-color=/, /^data-theme-preset=/, /^data-theme-reset=1$/,
     /^data-settings-registry-index-section=(general-desktop|appearance-accessibility|keyboard-shortcuts)$/,
     /^role=disclosure-summary\|label=Canonical settings registry/, /^data-account-action=settings$/,
-    /^data-v7ph-project$/,
   ];
   for (const item of remaining) {
     assert.ok(allowed.some((re) => re.test(item.action)), `remaining item is documented low-risk/no-anchor: ${item.surfaceId} ${item.action}`);
@@ -972,8 +988,8 @@ test('SW-351 H04/H08 live — remaining hooks render, disabled ? uses the .disab
       };
       check('afterInventoryHookCountAtLeast850', after.counts.withHelpHook >= 850, JSON.stringify(after.counts));
       check('afterInventoryCoverageAtLeast95Percent', after.counts.helpHookCoveragePercent >= 95, JSON.stringify({ pct: after.counts.helpHookCoveragePercent }));
-      check('afterInventoryOnly38Remaining', after.counts.missingHelpHooks === 38 && after.counts.status === 'RED', JSON.stringify(after.counts));
-      check('afterInventoryTriggerCountAtLeast97', (after.helpUi?.questionMarkTriggerCount ?? 0) >= 97 && (after.helpUi?.questionMarkTriggerCount ?? 0) <= 98, JSON.stringify({ triggers: after.helpUi?.questionMarkTriggerCount, note: '88 base + 9 new (4 account settings, 1 sessions dialog, 4 update center) + the fixture ±1 plugin-health row; ±1 from fixture plugin state (Git blocked vs retry)' }));
+      check('afterInventoryOnly37Remaining', after.counts.missingHelpHooks === 37 && after.counts.status === 'RED', JSON.stringify(after.counts));
+      check('afterInventoryTriggerCountAtLeast101', (after.helpUi?.questionMarkTriggerCount ?? 0) >= 101 && (after.helpUi?.questionMarkTriggerCount ?? 0) <= 102, JSON.stringify({ triggers: after.helpUi?.questionMarkTriggerCount, note: '98 at SW-494 + 5 dedicated new-UI triggers at SW-527, plus the fixture ±1 plugin-health row' }));
     } else {
       check('afterInventoryEvidencePresent', false, 'missing re-run inventory evidence');
     }
@@ -988,8 +1004,8 @@ test('SW-351 H04/H08 live — remaining hooks render, disabled ? uses the .disab
     ];
     evidence.limits = [
       'Headless Chromium only, one synthetic fixture (one project, one active goal, one queued prompt, scheduler off). Other data sets may render different controls.',
-      'before = committed SW-338 inventory evidence (689/915, 226 missing, 88 ?); after = the refreshed opt-in w303 inventory evidence at reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json (SW-494: 893/931, 38 missing, 98 ?; 892/930/97 in the other run). The ±1 is the fixture plugin health state (Git blocked vs retry); 9 new ? = 4 account settings + 1 sessions dialog + 4 update center, plus the ±1 plugin-health row.',
-      '38 routine low-risk controls remain unhooked (appearance/theme/language/experience-mode/search/palette/collapse plus the canonical registry summary, migration rollback and the w478 Project Health Project <select>): no honest help-source anchor exists for those capabilities. The overall H08 gate stays RED.',
+      'before = committed SW-338 inventory evidence (689/915, 226 missing, 88 ?); after = the refreshed opt-in w303 inventory evidence at reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json (SW-527: 898/935, 37 missing, 102 ?; 897/934/101 in the other run). The ±1 is the fixture plugin health state (Git blocked vs retry); the SW-527 delta removes the last missing select hook and adds five dedicated new-UI ? triggers.',
+      '37 routine low-risk controls remain unhooked (appearance/theme/language/experience-mode/search/palette/collapse plus the canonical registry summary and migration rollback): no honest help-source anchor exists for those capabilities. The overall H08 gate stays RED.',
       'The w343 independent Help Center a11y audit lives on its own branch and was not run from this branch; its six findings are fixed in product code and covered by this test, but the independent audit must be re-run after merge to re-issue its verdict.',
       'w343 node-identity opener checks may compare against a detached old node; our fix re-resolves the live equivalent by stable identity (the finding remedy), so the audit assertion should compare stable identity after the merge.',
       'DOM-based checks are not a physical screen-reader, WKWebView or native macOS F1 tooltip/F1 menu proof; the WCAG 2.5.8 spacing exception was not evaluated.',

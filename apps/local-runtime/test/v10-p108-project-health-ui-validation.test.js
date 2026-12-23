@@ -165,7 +165,8 @@ test('STATIC AUDIT — Project Health UI: one zero-input GET for a listed projec
   // Picker/button wiring and the shared help selector.
   assert.ok(block.includes('data-v7ph-project'), 'picker dataset marker present');
   assert.ok(block.includes('data-v7ph-refresh'), 'read control dataset marker present');
-  assert.ok(SOURCE.includes("{ selector: '[data-v7ph-refresh]', helpId: 'diagnostics.check' }"), 'read control has a real help entry');
+  assert.ok(SOURCE.includes("{ selector: '[data-v7ph-refresh]', helpId: 'ui.v7.projectHealth.refresh', trigger: true }"), 'read control has a dedicated help entry + trigger');
+  assert.ok(SOURCE.includes("{ selector: '[data-v7ph-project]', helpId: 'ui.v7.projectHealth.project', trigger: true }"), 'project select has a dedicated help entry + trigger');
   assert.ok(block.includes('handleSettingsV7ProjectHealthChange'), 'picker change handler exists');
   assert.ok(block.includes('refreshSettingsV7ProjectHealth'), 'explicit read handler exists');
 

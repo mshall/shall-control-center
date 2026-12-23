@@ -1339,8 +1339,12 @@ test('Project Health UI static: additive read-only section inside V7 Controls, o
   assert.ok(renderRegion.includes('Unknown is not healthy'), 'unknowns are labelled honestly');
   assert.ok(renderRegion.includes('never repairs, approves, schedules, executes, grants or mutates'), 'read-only honesty copy');
   assert.equal(/autoApply\s*:\s*true|applied\s*:\s*true/.test(SOURCE), false, 'no auto-apply/applied claim');
-  // Static help anchor is a separate registry entry (keeps the CQ literal intact).
-  assert.ok(SOURCE.includes("{ selector: '[data-v7ph-refresh]', helpId: 'diagnostics.check' }"), 'real diagnostics.check help anchor');
+  // SW-527: both Project Health controls have dedicated ui.v7.* helpIds and
+  // ? triggers anchored to the dedicated project-health article.
+  assert.ok(SOURCE.includes("{ selector: '[data-v7ph-refresh]', helpId: 'ui.v7.projectHealth.refresh', trigger: true }"), 'refresh control has a dedicated help hook + trigger');
+  assert.ok(SOURCE.includes("{ selector: '[data-v7ph-project]', helpId: 'ui.v7.projectHealth.project', trigger: true }"), 'project select has a dedicated help hook + trigger');
+  assert.ok(SOURCE.includes('"ui.v7.projectHealth.refresh": {"slug":"project-health","anchor":"read"'), 'refresh contextual entry points at project-health#read');
+  assert.ok(SOURCE.includes('"ui.v7.projectHealth.project": {"slug":"project-health","anchor":"read"'), 'select contextual entry points at project-health#read');
   // CSS: additive, token-only, logical/token layout, 620/380 breakpoints.
   const cssStart = CSS.indexOf('.v7-ph {');
   assert.ok(cssStart > 0, 'additive .v7-ph CSS block exists');
