@@ -1,0 +1,3006 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v71-p108-project-graph-route-root-names-validation-2026-12-23",
+  "kind": "v71-p108-project-graph-route-root-names-validation",
+  "workstream": "V7.1 P1-08 — independent validation of the SW-470 project graph route bare-root safety-net fix (w460-R1)",
+  "task": "SW-476/P1-08/R05",
+  "worker": "w476-graph-root-audit",
+  "branch": "swarm/v71-p108-project-graph-route-root-names-validation",
+  "worktree": ".worktrees/worker-476-graph-root-audit",
+  "baseCommit": "84a4d5d8c5f33813605493822fd4e486c8f0b5a8",
+  "fixCommit": "e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-476/P1-08/R05"
+    ]
+  },
+  "asOf": "2026-12-23",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+      "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md",
+      "reports/evidence/v71-p108-project-graph-route-root-names-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdits": false,
+    "runtimeCodeModified": false,
+    "validationOnly": true,
+    "independentVerificationOnly": true,
+    "selfCertification": false,
+    "wired": false
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "fixture": {
+    "synthetic": true,
+    "tempDirPrefix": "shall-w476-project-graph-route-root-names-validation-",
+    "migrationsApplied": 67,
+    "migrationFirst": "0001_init",
+    "migrationLast": "0067_v66_schedules",
+    "seededRows": {
+      "tenants": 1,
+      "organizations": 1,
+      "workspaces": 2,
+      "projects": 2,
+      "repositories": 2
+    },
+    "tableCount": 169,
+    "secretMarkersAreSynthetic": true,
+    "now": "2026-12-23T00:00:00.000Z",
+    "fakeAuth": "fake verified-session authContext + fake authorizeProject decision (PrincipalAuthorizationService.check-shaped); no real IdP/cookie/network"
+  },
+  "command": "SHALL_W476_PROJECT_GRAPH_ROUTE_ROOT_NAMES_VALIDATION_EVIDENCE=reports/evidence/v71-p108-project-graph-route-root-names-validation-2026-12-23.json node --test apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+  "evaluations": [
+    {
+      "group": "schema",
+      "name": "fresh temp SQLite applies all 67 real migrations with w476 synthetic seed rows",
+      "ok": true,
+      "detail": {
+        "migrations": 67,
+        "counts": {
+          "tenants": 1,
+          "organizations": 1,
+          "workspaces": 2,
+          "projects": 2,
+          "repositories": 2
+        },
+        "tableCount": 169
+      }
+    },
+    {
+      "group": "schema",
+      "name": "no runtime source imports projectGraphRoute.js; app.js/index.js do not mention it (route remains unwired)",
+      "ok": true,
+      "detail": {
+        "runtimeSourceFilesScanned": 87,
+        "importers": [],
+        "appMentionsRoute": false,
+        "indexMentionsRoute": false
+      }
+    },
+    {
+      "group": "schema",
+      "name": "route module imports only the graph core and the adapter",
+      "ok": true,
+      "detail": {
+        "imports": [
+          "../../../packages/shall-product/src/projectDependencyGraph.js",
+          "./projectGraphAdapter.js"
+        ]
+      }
+    },
+    {
+      "group": "source",
+      "name": "the three subject source files are byte-identical to base 84a4d5d8 (SHA-256)",
+      "ok": true,
+      "detail": {
+        "unchanged": true,
+        "digests": {
+          "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
+          "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
+          "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b"
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "200 response: exact v1 shape, single-project scope, verified-session actor, digest recomputed, provenanceDigest not echoed",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "nodeCount": 7,
+        "edgeCount": 2,
+        "digest": "4acae68f15fb5cbdf9fa9ba7dae0138f76cef9473bac39c7dd2d7735f5fabb0c",
+        "actor": {
+          "source": "verified_session",
+          "userId": "user-w476-member",
+          "accountId": "acct-w476-member"
+        },
+        "order": [
+          "authorize",
+          "expectedScope",
+          "now",
+          "read"
+        ],
+        "authorizeCalls": 1,
+        "expectedScopeCalls": 1,
+        "clockCalls": 1,
+        "readCalls": 1,
+        "readOnlySnapshotEqual": true,
+        "provenanceDigestEchoed": false,
+        "sentinelsChecked": 9,
+        "contentFree": true
+      }
+    },
+    {
+      "group": "valid",
+      "name": "baseline is content-free: persisted descriptions, path/domain sentinels, foreign names and credential sentinels are absent",
+      "ok": true,
+      "detail": {
+        "sentinelsChecked": 9,
+        "contentFree": true
+      }
+    },
+    {
+      "group": "benign",
+      "name": "project.name = @w460/main stays 200 after re-seal",
+      "ok": true,
+      "detail": {
+        "name": "@w460/main",
+        "status": 200,
+        "digestResealed": true,
+        "digestChanged": true
+      }
+    },
+    {
+      "group": "benign",
+      "name": "project.name = acme/main stays 200 after re-seal",
+      "ok": true,
+      "detail": {
+        "name": "acme/main",
+        "status": 200,
+        "digestResealed": true,
+        "digestChanged": true
+      }
+    },
+    {
+      "group": "benign",
+      "name": "project.name = W476 Ordinary Project Name stays 200 after re-seal",
+      "ok": true,
+      "detail": {
+        "name": "W476 Ordinary Project Name",
+        "status": 200,
+        "digestResealed": true,
+        "digestChanged": true
+      }
+    },
+    {
+      "group": "benign",
+      "name": "metadata value \"acme/main package @w460/main\" and repository.name \"acme/main\" stay 200 after re-seal",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "metadataNote": "acme/main package @w460/main",
+        "repositoryName": "acme/main"
+      }
+    },
+    {
+      "group": "benign",
+      "name": "mid-string-relative text \"docs/workspace/plan\" in metadata stays 200 after re-seal",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "relative": "docs/workspace/plan"
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as project.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "field": "name",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as workspace.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "field": "name",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as repository.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "field": "name",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as shared_package.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "field": "name",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as api_spec.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "field": "name",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as manifest.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "field": "name",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as project.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "field": "name",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as workspace.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "field": "name",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as repository.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "field": "name",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as shared_package.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "field": "name",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as api_spec.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "field": "name",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as manifest.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "field": "name",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as project.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "field": "name",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as workspace.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "field": "name",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as repository.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "field": "name",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as shared_package.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "field": "name",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as api_spec.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "field": "name",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as manifest.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "field": "name",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as project.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "field": "name",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as workspace.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "field": "name",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as repository.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "field": "name",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as shared_package.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "field": "name",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as api_spec.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "field": "name",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as manifest.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "field": "name",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as project.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "field": "name",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as workspace.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "field": "name",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as repository.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "field": "name",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as shared_package.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "field": "name",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as api_spec.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "field": "name",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as manifest.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "field": "name",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as project.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "field": "name",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as workspace.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "field": "name",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as repository.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "field": "name",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as shared_package.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "field": "name",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as api_spec.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "field": "name",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as manifest.name -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "field": "name",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as project.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataKey",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as project.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataValue",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as project.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "testCommands",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as workspace.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataKey",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as workspace.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataValue",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as workspace.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "testCommands",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as repository.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataKey",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as repository.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataValue",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as repository.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "testCommands",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as api_spec.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataKey",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as api_spec.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataValue",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as api_spec.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "testCommands",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as manifest.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataKey",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as manifest.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataValue",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as manifest.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "testCommands",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as shared_package.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataKey",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as shared_package.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataValue",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/ as shared_package.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "testCommands",
+        "root": "/",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as project.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataKey",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as project.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataValue",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as project.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "testCommands",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as workspace.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataKey",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as workspace.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataValue",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as workspace.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "testCommands",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as repository.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataKey",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as repository.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataValue",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as repository.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "testCommands",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as api_spec.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataKey",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as api_spec.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataValue",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as api_spec.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "testCommands",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as manifest.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataKey",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as manifest.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataValue",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as manifest.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "testCommands",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as shared_package.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataKey",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as shared_package.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataValue",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace as shared_package.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "testCommands",
+        "root": "/workspace",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as project.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataKey",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as project.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataValue",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as project.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "testCommands",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as workspace.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataKey",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as workspace.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataValue",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as workspace.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "testCommands",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as repository.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataKey",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as repository.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataValue",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as repository.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "testCommands",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as api_spec.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataKey",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as api_spec.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataValue",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as api_spec.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "testCommands",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as manifest.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataKey",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as manifest.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataValue",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as manifest.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "testCommands",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as shared_package.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataKey",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as shared_package.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataValue",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/Users as shared_package.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "testCommands",
+        "root": "/Users",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as project.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataKey",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as project.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataValue",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as project.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "testCommands",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as workspace.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataKey",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as workspace.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataValue",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as workspace.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "testCommands",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as repository.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataKey",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as repository.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataValue",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as repository.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "testCommands",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as api_spec.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataKey",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as api_spec.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataValue",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as api_spec.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "testCommands",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as manifest.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataKey",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as manifest.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataValue",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as manifest.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "testCommands",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as shared_package.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataKey",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as shared_package.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataValue",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/tmp as shared_package.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "testCommands",
+        "root": "/tmp",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as project.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataKey",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as project.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataValue",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as project.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "testCommands",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as workspace.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataKey",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as workspace.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataValue",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as workspace.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "testCommands",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as repository.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataKey",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as repository.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataValue",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as repository.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "testCommands",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as api_spec.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataKey",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as api_spec.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataValue",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as api_spec.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "testCommands",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as manifest.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataKey",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as manifest.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataValue",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as manifest.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "testCommands",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as shared_package.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataKey",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as shared_package.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataValue",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/etc as shared_package.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "testCommands",
+        "root": "/etc",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as project.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataKey",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as project.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "metadataValue",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as project.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "project",
+        "channel": "testCommands",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as workspace.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataKey",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as workspace.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "metadataValue",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as workspace.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "workspace",
+        "channel": "testCommands",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as repository.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataKey",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as repository.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "metadataValue",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as repository.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "repository",
+        "channel": "testCommands",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as api_spec.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataKey",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as api_spec.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "metadataValue",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as api_spec.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "api_spec",
+        "channel": "testCommands",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as manifest.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataKey",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as manifest.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "metadataValue",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as manifest.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "manifest",
+        "channel": "testCommands",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as shared_package.metadataKey -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataKey",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as shared_package.metadataValue -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "metadataValue",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "roots",
+      "name": "/workspace/x as shared_package.testCommands -> 500 unsafe_response",
+      "ok": true,
+      "detail": {
+        "kind": "shared_package",
+        "channel": "testCommands",
+        "root": "/workspace/x",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "persisted",
+      "name": "real adapter read -> handler returns fixed 500 unsafe_response, value absent, DB bytes/rows/dir unchanged",
+      "ok": true,
+      "detail": {
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "adapterNodeNameBeforeHandler": "/workspace",
+        "dbBytesUnchanged": true,
+        "dbRowsUnchanged": true,
+        "directoryUnchanged": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form POSIX /workspace path still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "POSIX /workspace path",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form POSIX /Users path still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "POSIX /Users path",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form POSIX /data path still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "POSIX /data path",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form POSIX /usr path still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "POSIX /usr path",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form Windows drive with forward slashes still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "Windows drive with forward slashes",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form Windows drive with backslashes still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "Windows drive with backslashes",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form tilde home path with forward slash still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "tilde home path with forward slash",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form tilde home path with backslash still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "tilde home path with backslash",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form file single-slash URI still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "file single-slash URI",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form file triple-slash URI still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "file triple-slash URI",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form https URI still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "https URI",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form UNC path still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "UNC path",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form GitHub token still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "GitHub token",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form npm token still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "npm token",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form Slack token still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "Slack token",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form AWS access key id still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "AWS access key id",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "f4",
+      "name": "prior F4 form Stripe live key still 500 unsafe_response after re-seal",
+      "ok": true,
+      "detail": {
+        "label": "Stripe live key",
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "valueAbsent": true,
+        "digestResealed": true
+      }
+    },
+    {
+      "group": "digest",
+      "name": "tampered /workspace project.name WITHOUT re-seal -> fixed 500 invalid_reader_result (not unsafe_response)",
+      "ok": true,
+      "detail": {
+        "status": 500,
+        "code": "project_graph_route/invalid_reader_result",
+        "digestResealed": false
+      }
+    },
+    {
+      "group": "digest",
+      "name": "same /workspace tamper WITH re-seal -> fixed 500 unsafe_response (safety net, not digest)",
+      "ok": true,
+      "detail": {
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "digestResealed": true,
+        "digestChanged": true
+      }
+    },
+    {
+      "group": "digest",
+      "name": "safe project.name \"W476 Re-sealed Safe Name\" WITH re-seal stays 200 and digest recomputes",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "digestChanged": true
+      }
+    },
+    {
+      "group": "digest",
+      "name": "re-sealed provenance note value beginning \"/\" -> 500 unsafe_response (provenance scanned too)",
+      "ok": true,
+      "detail": {
+        "status": 500,
+        "code": "project_graph_route/unsafe_response",
+        "provenanceResealed": true
+      }
+    },
+    {
+      "group": "digest",
+      "name": "re-sealed safe provenance note stays 200 (unkeyed digest limit control)",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "provenanceResealed": true
+      }
+    },
+    {
+      "group": "gates",
+      "name": "no auth -> 401 authRequired with zero authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "auth/not-signed-in",
+        "clockCalls": 0,
+        "readCalls": 0
+      }
+    },
+    {
+      "group": "gates",
+      "name": "malformed/revoked/mismatched auth -> 401 authInvalid with zero authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "cases": [
+          {
+            "label": "missing principal",
+            "status": 401
+          },
+          {
+            "label": "wrong kind",
+            "status": 401
+          },
+          {
+            "label": "revoked session",
+            "status": 401
+          },
+          {
+            "label": "account mismatch",
+            "status": 401
+          }
+        ]
+      }
+    },
+    {
+      "group": "gates",
+      "name": "invalid projectId -> 400 invalidProjectId with zero authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "status": 400,
+        "code": "project_graph_route/invalid_project_id",
+        "clockCalls": 0
+      }
+    },
+    {
+      "group": "gates",
+      "name": "denied non-member -> 404 notFound; authorize called once, zero clock/read",
+      "ok": true,
+      "detail": {
+        "status": 404,
+        "code": "authz/not-found",
+        "clockCalls": 0,
+        "readCalls": 0
+      }
+    },
+    {
+      "group": "gates",
+      "name": "explicit 403 forbidden decision -> 403 forbidden with zero clock/read",
+      "ok": true,
+      "detail": {
+        "status": 403,
+        "code": "authz/forbidden",
+        "clockCalls": 0,
+        "readCalls": 0
+      }
+    },
+    {
+      "group": "gates",
+      "name": "POST/HEAD/PUT/DELETE -> 405 methodNotAllowed Allow: GET with zero authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "statuses": {
+          "POST": 405,
+          "HEAD": 405,
+          "PUT": 405,
+          "DELETE": 405,
+          "PATCH": 405
+        },
+        "anonPost": 401,
+        "allow": "GET"
+      }
+    },
+    {
+      "group": "gates",
+      "name": "valid GET after the gate checks still 200 with exactly one authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "clockCalls": 1,
+        "readCalls": 1
+      }
+    }
+  ],
+  "evaluationSummary": {
+    "total": 185,
+    "passed": 185,
+    "failed": 0
+  },
+  "observed": {
+    "schema": {
+      "migrations": 67,
+      "first": "0001_init",
+      "last": "0067_v66_schedules",
+      "seededRows": {
+        "tenants": 1,
+        "organizations": 1,
+        "workspaces": 2,
+        "projects": 2,
+        "repositories": 2
+      },
+      "tableCount": 169,
+      "unwired": {
+        "runtimeSourceFilesScanned": 87,
+        "importers": [],
+        "appMentionsRoute": false,
+        "indexMentionsRoute": false
+      },
+      "routeImports": [
+        "../../../packages/shall-product/src/projectDependencyGraph.js",
+        "./projectGraphAdapter.js"
+      ]
+    },
+    "valid": {
+      "status": 200,
+      "nodeCount": 7,
+      "edgeCount": 2,
+      "digest": "4acae68f15fb5cbdf9fa9ba7dae0138f76cef9473bac39c7dd2d7735f5fabb0c",
+      "actor": {
+        "source": "verified_session",
+        "userId": "user-w476-member",
+        "accountId": "acct-w476-member"
+      },
+      "order": [
+        "authorize",
+        "expectedScope",
+        "now",
+        "read"
+      ],
+      "authorizeCalls": 1,
+      "expectedScopeCalls": 1,
+      "clockCalls": 1,
+      "readCalls": 1,
+      "readOnlySnapshotEqual": true,
+      "provenanceDigestEchoed": false,
+      "sentinelsChecked": 9,
+      "contentFree": true
+    },
+    "benign": {
+      "count": 5,
+      "cases": [
+        {
+          "name": "@w460/main",
+          "status": 200,
+          "digestResealed": true,
+          "digestChanged": true
+        },
+        {
+          "name": "acme/main",
+          "status": 200,
+          "digestResealed": true,
+          "digestChanged": true
+        },
+        {
+          "name": "W476 Ordinary Project Name",
+          "status": 200,
+          "digestResealed": true,
+          "digestChanged": true
+        },
+        {
+          "status": 200,
+          "metadataNote": "acme/main package @w460/main",
+          "repositoryName": "acme/main"
+        },
+        {
+          "status": 200,
+          "relative": "docs/workspace/plan"
+        }
+      ]
+    },
+    "roots": {
+      "roots": [
+        "/",
+        "/workspace",
+        "/Users",
+        "/tmp",
+        "/etc",
+        "/workspace/x"
+      ],
+      "nameKinds": [
+        "project",
+        "workspace",
+        "repository",
+        "shared_package",
+        "api_spec",
+        "manifest"
+      ],
+      "nameCases": 36,
+      "allNameCasesWithheld": true,
+      "metadataTestCommandsKinds": [
+        "project",
+        "workspace",
+        "repository",
+        "api_spec",
+        "manifest",
+        "shared_package"
+      ],
+      "metadataTestCommandsChannels": [
+        "metadataKey",
+        "metadataValue",
+        "testCommands"
+      ],
+      "metadataTestCommandsCases": 108,
+      "allMetadataTestCommandsCasesWithheld": true
+    },
+    "persisted": {
+      "status": 500,
+      "code": "project_graph_route/unsafe_response",
+      "valueAbsent": true,
+      "adapterNodeNameBeforeHandler": "/workspace",
+      "dbBytesUnchanged": true,
+      "dbRowsUnchanged": true,
+      "directoryUnchanged": true
+    },
+    "f4": {
+      "forms": [
+        "POSIX /workspace path",
+        "POSIX /Users path",
+        "POSIX /data path",
+        "POSIX /usr path",
+        "Windows drive with forward slashes",
+        "Windows drive with backslashes",
+        "tilde home path with forward slash",
+        "tilde home path with backslash",
+        "file single-slash URI",
+        "file triple-slash URI",
+        "https URI",
+        "UNC path",
+        "GitHub token",
+        "npm token",
+        "Slack token",
+        "AWS access key id",
+        "Stripe live key"
+      ],
+      "count": 17
+    },
+    "digest": {
+      "unsafeGraphResealedProbesAllPassed": true,
+      "staleDigestStillInvalidReaderResult": true,
+      "safeResealedControlStays200": true,
+      "provenanceNotePathWithheld": true,
+      "provenanceNoteSafeStays200": true,
+      "note": "graph.digest and provenanceDigest are unkeyed SHA-256; both were recomputed for negative probes so rejection comes from the content safety net, not a stale digest."
+    },
+    "gates": {
+      "non200ClockCalls": 0,
+      "non200ReadCalls": 0,
+      "validClockCalls": 1,
+      "statuses": {
+        "valid": 200,
+        "missingAuth": 401,
+        "invalidAuth": 401,
+        "forbidden": 403,
+        "notFound": 404,
+        "method": 405,
+        "badId": 400
+      },
+      "methodAllowHeader": "GET",
+      "authCheckedBeforeMethod": true
+    },
+    "source": {
+      "baseCommit": "84a4d5d8c5f33813605493822fd4e486c8f0b5a8",
+      "digests": {
+        "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
+        "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
+        "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b"
+      },
+      "unchanged": true
+    }
+  },
+  "findings": [
+    {
+      "id": "w460-R1",
+      "source": "w460",
+      "severity": "low",
+      "status": "FIXED_CONFIRMED_INDEPENDENTLY",
+      "title": "Bare single-segment well-known POSIX root names were echoed as a node name (fixed by SW-470/P1-08, independently confirmed)",
+      "observation": "At base 84a4d5d8 (merge of the SW-470 fix e2fc5c4c) the route rejects \"/\", \"/workspace\", \"/Users\", \"/tmp\", \"/etc\" and \"/workspace/x\" wherever a response string value or object key begins with \"/\": project/workspace/repository/shared_package names, metadata keys and values, and testCommands entries on every node kind all return the fixed 500 project_graph_route/unsafe_response with the value absent. A persisted projects.name = \"/workspace\" read through the real adapter and a copied temp SQLite DB also returns the fixed 500, is not echoed and leaves DB bytes, rows and the directory listing unchanged. All 17 prior w460 F4 forms still reject. Benign \"@w460/main\", \"acme/main\" and mid-string metadata remain 200 after re-seal. Static source digests match base.",
+      "evidence": {
+        "roots": {
+          "roots": [
+            "/",
+            "/workspace",
+            "/Users",
+            "/tmp",
+            "/etc",
+            "/workspace/x"
+          ],
+          "nameKinds": [
+            "project",
+            "workspace",
+            "repository",
+            "shared_package",
+            "api_spec",
+            "manifest"
+          ],
+          "nameCases": 36,
+          "allNameCasesWithheld": true,
+          "metadataTestCommandsKinds": [
+            "project",
+            "workspace",
+            "repository",
+            "api_spec",
+            "manifest",
+            "shared_package"
+          ],
+          "metadataTestCommandsChannels": [
+            "metadataKey",
+            "metadataValue",
+            "testCommands"
+          ],
+          "metadataTestCommandsCases": 108,
+          "allMetadataTestCommandsCasesWithheld": true
+        },
+        "persisted": {
+          "status": 500,
+          "code": "project_graph_route/unsafe_response",
+          "valueAbsent": true,
+          "adapterNodeNameBeforeHandler": "/workspace",
+          "dbBytesUnchanged": true,
+          "dbRowsUnchanged": true,
+          "directoryUnchanged": true
+        },
+        "f4": {
+          "forms": [
+            "POSIX /workspace path",
+            "POSIX /Users path",
+            "POSIX /data path",
+            "POSIX /usr path",
+            "Windows drive with forward slashes",
+            "Windows drive with backslashes",
+            "tilde home path with forward slash",
+            "tilde home path with backslash",
+            "file single-slash URI",
+            "file triple-slash URI",
+            "https URI",
+            "UNC path",
+            "GitHub token",
+            "npm token",
+            "Slack token",
+            "AWS access key id",
+            "Stripe live key"
+          ],
+          "count": 17
+        },
+        "benign": {
+          "count": 5,
+          "cases": [
+            {
+              "name": "@w460/main",
+              "status": 200,
+              "digestResealed": true,
+              "digestChanged": true
+            },
+            {
+              "name": "acme/main",
+              "status": 200,
+              "digestResealed": true,
+              "digestChanged": true
+            },
+            {
+              "name": "W476 Ordinary Project Name",
+              "status": 200,
+              "digestResealed": true,
+              "digestChanged": true
+            },
+            {
+              "status": 200,
+              "metadataNote": "acme/main package @w460/main",
+              "repositoryName": "acme/main"
+            },
+            {
+              "status": 200,
+              "relative": "docs/workspace/plan"
+            }
+          ]
+        }
+      },
+      "impact": "The Low residual W460-R1 is closed at this base. No new finding was identified in the tested scope.",
+      "recommendation": "Keep the leading-slash rejection and the bare-root probes; re-run this validation if the safety net or response DTO shape changes."
+    }
+  ],
+  "result": {
+    "ok": true,
+    "failedEvaluations": [],
+    "verdict": "W460_R1_FIX_CONFIRMED_INDEPENDENTLY",
+    "note": "Independent validation evidence only; NOT a certification, release approval or routing-readiness claim. No source was edited; the route remains unwired. All probes re-sealed the relevant unkeyed digest(s) so rejections come from the content safety net; no new finding was identified."
+  },
+  "limits": [
+    "Validation only: the three NEW w476 files are the only additions; source/adapter/core SHA-256 digests match base 84a4d5d8 and were re-checked after the focused run. The route module is still imported by no runtime source (asserted) and app.js/index.js do not mention it.",
+    "Synthetic fixtures only: fresh temp SQLite files with all 67 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows plus synthetic server-side observations; no real owner DB, account, IdP, cookie, network or credential was touched. Temp dirs are removed in after().",
+    "Auth is a fake verified-session context plus a fake authorizeProject decision shaped like PrincipalAuthorizationService.check(); central auth-gate wiring, real membership rows and an HTTP transport are not exercised (framework-free handler only).",
+    "The route remains UNWIRED: no live HTTP/central auth gate/session IdP test; valid 200/405/auth gates are for the handler call contract.",
+    "Response safety net only: the persisted SQLite row may still contain a leading-slash name (asserted: projects.name stays \"/workspace\" after the withheld read); it is simply never returned. Leading-slash strings are conservatively withheld by design, including any legitimate-looking absolute-path metadata.",
+    "The fixed route.path (/api/v1/v7/projects/:projectId/graph) is the one excluded trusted leading-slash value; every other scanned response string value/object key is subject to the leading-slash rule. New trusted leading-slash fields would be withheld unless intentionally excluded in the same way.",
+    "graph.digest and provenanceDigest are unkeyed SHA-256: they detect changed content, not a reader that recomputes both. Negative probes re-seal the relevant digest(s) so rejection is the content safety net; a re-sealed safe provenance note stays 200 (documented unkeyed-digest limit). The strict semantic validator is the primary guard; this is not request-reachable input in the tested handler contract.",
+    "Mid-string-relative text such as \"docs/workspace/plan\" is treated as safe because it neither starts with \"/\" nor has a path boundary before the inner \"/workspace/\"; this is the documented boundary semantics, not an absolute-path claim.",
+    "Full local-runtime/repo-wide suite and secret-scan results are recorded in externalVerification (attached after the focused evidence run) and in the workstream doc; pre-existing/environment failures are reported, not fixed or suppressed. Evidence JSON is written only when SHALL_W476_PROJECT_GRAPH_ROUTE_ROOT_NAMES_VALIDATION_EVIDENCE is set."
+  ],
+  "externalVerification": {
+    "focusedSevenFileSuite": {
+      "command": "node --test apps/local-runtime/test/v7-p108-project-graph-adapter.test.js apps/local-runtime/test/v7-p108-project-graph-route.test.js apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js apps/local-runtime/test/v7-p108-project-graph-route-fixes-validation.test.js apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+      "exitCode": 0,
+      "tests": 89,
+      "pass": 89,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 24436.650542,
+      "note": "79 pre-existing graph tests across 6 files (17 adapter + 13 route + 16 w440 validation + 9 w450 fixes + 15 w460 validation + 9 w470 root names) + 10 new w476 validation tests: all pass"
+    },
+    "newValidationTest": {
+      "command": "SHALL_W476_PROJECT_GRAPH_ROUTE_ROOT_NAMES_VALIDATION_EVIDENCE=reports/evidence/v71-p108-project-graph-route-root-names-validation-2026-12-23.json node --test apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+      "exitCode": 0,
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 3172.625167,
+      "recordedEvaluations": 185,
+      "recordedEvaluationsPassed": 185,
+      "recordedEvaluationsFailed": 0,
+      "defaultRunWritesNothing": true,
+      "note": "evidence is written only when the env var is set; the default focused run writes no file"
+    },
+    "localRuntimeSuite": {
+      "command": "npm test --workspace @shall/local-runtime --if-present",
+      "exitCode": 1,
+      "tests": 2408,
+      "pass": 2334,
+      "fail": 4,
+      "skipped": 70,
+      "durationMs": 204589.31675,
+      "failures": [
+        {
+          "test": "test/v10-r01-real-source-manifest.test.js:390 (assertion :467)",
+          "reason": "pre-existing branch guard: main-generated evidence must be checked on main; actual branch swarm/v71-p108-project-graph-route-root-names-validation"
+        },
+        {
+          "test": "test/v7-p108-project-health-route-wired-validation.test.js:998 (assertion :1051)",
+          "reason": "pre-existing stale W458 \"F4 open\" assertion expects /workspace/w458-private/persisted-label to be 200; the project health route (SW-455 hardening 00c08480) now returns fixed 500 project_health_route/unsafe_response"
+        },
+        {
+          "test": "test/v7-p108-project-health-route-wired-validation.test.js:1063 (assertion :1075)",
+          "reason": "pre-existing stale W458 \"F3 open\" assertion expects an out-of-range finite health clock to be internal_error; the hardened route now returns project_health_route/invalid_configuration"
+        },
+        {
+          "test": "test/v7-p108-project-health-route-wired-validation.test.js:1100 (assertion :1146)",
+          "reason": "pre-existing stale W458 \"F1/F2 open\" assertion expects a tampered health bundle to be served 200; the hardened health route now rejects it with 500"
+        }
+      ],
+      "failureFilesMentionGraphRoute": false,
+      "standaloneRerunOfHealthWiredValidation": {
+        "command": "node --test apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+        "exitCode": 1,
+        "tests": 16,
+        "pass": 13,
+        "fail": 3,
+        "skipped": 0,
+        "durationMs": 37512.745833,
+        "note": "the three health-route failures reproduce standalone, without the new validation file being run"
+      },
+      "standaloneRerunOfR01Manifest": {
+        "command": "node --test apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+        "exitCode": 1,
+        "tests": 6,
+        "pass": 5,
+        "fail": 1,
+        "skipped": 0,
+        "durationMs": 4682.225125
+      },
+      "preExistingAtBase": true,
+      "preExistingNote": "Tracked source at base 84a4d5d8 was unmodified for these runs apart from the reverted v64 evidence side-effect. SW-455 project-health hardening 00c08480 is an ancestor of base; its merge 61eb5410 landed after the w458 wired validation merge 128443fa and did not update that wired validation test file (git log for the test lists only 0e917353). Neither failing test file mentions projectGraph/project_graph (grep count 0), and both were unchanged by SW-470.",
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite; reverted with git checkout -- and not committed"
+    },
+    "rootSuite": {
+      "command": "npm test",
+      "exitCode": 1,
+      "workspaceTestScripts": 26,
+      "tests": 4531,
+      "pass": 4455,
+      "fail": 4,
+      "skipped": 72,
+      "wallSeconds": 216.5,
+      "localRuntimeBlock": {
+        "tests": 2408,
+        "pass": 2334,
+        "fail": 4,
+        "skipped": 70
+      },
+      "failures": "all four repo-wide failures are the localRuntimeSuite failures above; no other workspace test script failed",
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten again; reverted with git checkout -- and not committed"
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "exitCode": 0,
+      "result": "passed",
+      "trackedTextFiles": 1925,
+      "findings": 0,
+      "note": "run after staging the three new files; synthetic credential-shaped values are assembled at runtime and never stored literally"
+    },
+    "scopeCheck": {
+      "newFiles": [
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-root-names-validation-2026-12-23.json"
+      ],
+      "existingFilesModified": false,
+      "trackedSourceDiffAgainstBase": false,
+      "gitDiffCheck": "clean",
+      "untrackedUnexpectedFiles": []
+    }
+  }
+}
