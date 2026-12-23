@@ -12,9 +12,10 @@
 //     dimension, bucket, order, array, state and item-observation mutations);
 //   - checks coherent real evaluator reports (healthy/degraded/unknown/stale/
 //     undated/future/mixed/no-evidence and a superseded CI run) are accepted;
-//   - records the two residual Low defense-in-depth gaps found while probing
-//     (W524-O1 coverage/security freshness may be nulled; W524-O2 freshness
-//     evidence entry shapes are unchecked) and the documented digest limit.
+//   - records the documented digest limit and the two Low defense-in-depth
+//     gaps found while probing: W524-O1 (coverage/security freshness may be
+//     nulled) and W524-O2 (freshness evidence entry shapes are unchecked).
+//     Both are fixed by SW-532, so their probes below now assert refusal.
 //
 // Default run (VM/static, no browser/network/credentials):
 //   node --test apps/local-runtime/test/v10-p108-project-health-ui-counter-consistency-validation.test.js
@@ -738,7 +739,7 @@ test('pre-fix sensitivity: the 139107d5 parent leaks every W509-O1/O2 counter fo
 });
 
 // ---------------------------------------------------------------------------
-// Residual limits — recorded, not fixed by this validation-only slice.
+// Residual digest limit, plus the W524-O1/O2 observations fixed by SW-532.
 // ---------------------------------------------------------------------------
 test('residual limit (documented): the browser checker does not recompute the report digest; the route does', () => {
   const block = extractBlock(SOURCE);
@@ -756,7 +757,7 @@ test('residual limit (documented): the browser checker does not recompute the re
     'the real route recomputes and compares the canonical digest before serving');
 });
 
-test('residual W524-O1 (Low, defense-in-depth): nulling dimensions.coverage.freshness drops a real stale observation from the tally/state', () => {
+test('W524-O1 fixed (SW-532): nulling dimensions.coverage.freshness is refused, and honest missing coverage stays accepted', () => {
   const stale = scenario('stale');
   assert.equal(stale.report.freshness.state, 'stale');
   assert.equal(stale.report.freshness.staleCount, 1);
@@ -770,29 +771,23 @@ test('residual W524-O1 (Low, defense-in-depth): nulling dimensions.coverage.fres
   hidden.report.freshness.staleCount = 0;
   hidden.report.summary.staleEvidenceCount = 0;
   hidden.report.freshness.state = 'fresh';
-  const checked = ph.v7PhCheckedPayload(hidden, 'p1');
-  assert.equal(checked.error, undefined,
-    'current checker accepts the nulled coverage freshness even though the stale observation is still in the details');
+  rejection(hidden, 'W524-O1: nulled coverage freshness hides the stale observation still in the details');
   assert.equal(hidden.report.dimensions.coverage.stale, true, 'the coverage detail still says stale');
   assert.equal(hidden.report.dimensions.coverage.observedAt, OLD, 'the stale observedAt is still shown');
   assert.ok(hidden.report.reasons.some((reason) => reason.code === 'coverage_evidence_stale'),
     'the stale-coverage reason is still reported');
-  const html = ph.v7PhViewHtml(hidden);
-  assert.match(html, /stale 0 · undated 0 · future 0 · fresh 4/);
-  assert.match(html, /<strong>fresh<\/strong>/);
 
-  // The same hole adds a phantom fresh coverage observation to the w478
+  // The reverse forgery adds a phantom fresh coverage observation to the w478
   // fixture even though coverage is missing (percent null, freshness null).
   const phantom = clone(fixture);
   phantom.report.dimensions.coverage.freshness = 'fresh';
   phantom.report.freshness.freshEvidenceCount = 3;
-  const phantomChecked = ph.v7PhCheckedPayload(phantom, 'p1');
-  assert.equal(phantomChecked.error, undefined, 'current checker accepts a phantom fresh coverage observation');
+  rejection(phantom, 'W524-O1: phantom fresh coverage observation on missing coverage');
   assert.equal(phantom.report.dimensions.coverage.percent, null);
   assert.ok(phantom.report.reasons.some((reason) => reason.code === 'coverage_missing'));
 });
 
-test('residual W524-O2 (Low, defense-in-depth): freshness evidence-array entry shapes are not validated once length/count/tally agree', () => {
+test('W524-O2 fixed (SW-532): malformed freshness evidence-array entries are refused once length/count/tally agree', () => {
   const stale = scenario('stale');
   const entries = [42, {}, { category: 'checks', id: 'forged-524', reason: 'forged' }, ['x']];
   for (const entry of entries) {
@@ -800,13 +795,14 @@ test('residual W524-O2 (Low, defense-in-depth): freshness evidence-array entry s
     payload.report.freshness.staleEvidence = [entry];
     assert.equal(payload.report.freshness.staleEvidence.length, payload.report.freshness.staleCount,
       'the tailored array length still equals staleCount');
-    const checked = ph.v7PhCheckedPayload(payload, 'p1');
-    assert.equal(checked.error, undefined,
-      `current checker accepts the non-evidence entry ${JSON.stringify(entry)}`);
-    const html = ph.v7PhViewHtml(payload);
-    assert.match(html, /data-v7ph-freshness-issues="1"/, 'the accepted entry is painted in the freshness-issues list');
+    rejection(payload, `W524-O2: non-evidence entry ${JSON.stringify(entry)}`);
   }
+  // The renderer is still defensive when called directly with a forged entry:
+  // it never coerces the value with String(entry) into list text.
   const painted = clone(stale.envelope);
   painted.report.freshness.staleEvidence = [42];
-  assert.match(ph.v7PhViewHtml(painted), /<li>42<\/li>/, 'the primitive entry is rendered via String(entry)');
+  const paintedHtml = ph.v7PhViewHtml(painted);
+  assert.match(paintedHtml, /data-v7ph-freshness-issues="1"/, 'the forged entry is still listed');
+  assert.doesNotMatch(paintedHtml, /<li>42<\/li>/, 'the primitive is not coerced with String(entry)');
+  assert.match(paintedHtml, /<li>unrecognized evidence entry<\/li>/, 'the safe fallback string is rendered instead');
 });
