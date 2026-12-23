@@ -342,22 +342,24 @@ test('SW-351 H04/H08 — w343 Help Center a11y fixes are present (24px targets, 
   assert.ok(CLIENT.includes('helpSetBackgroundInert(true)') && CLIENT.includes('helpSetBackgroundInert(false)'), 'inert applied and released');
 });
 
-test('SW-351 H04/H08 inventory evidence — 887 hooked of 924 (96.0%), 37 documented low-risk remaining, negative controls intact', () => {
+test('SW-388 H04/H08 inventory evidence — 888 hooked of 925 (96.0%), 37 documented low-risk remaining, negative controls intact', () => {
   assert.ok(existsSync(INVENTORY_EVIDENCE_PATH), 'inventory evidence exists');
   const after = JSON.parse(readFileSync(INVENTORY_EVIDENCE_PATH, 'utf8'));
   const before = { totalControls: 915, withHelpHook: 689, missingHelpHooks: 226, helpHookCoveragePercent: 75.3, surfacesWithAnyHelpHook: 59, questionMarkTriggerCount: 88 };
-  assert.equal(after.worker, 'w351-help-hooks2 (re-run of w338 inventory)');
-  assert.equal(after.task, 'SW-351 / H04 / H08 (re-run of SW-338 inventory)');
-  assert.equal(after.baseCommit, '2a96656');
-  assert.equal(after.branch, 'swarm/v10-h08-help-hooks-remaining');
+  assert.equal(after.worker, 'w388-stop-help (re-run of w351 inventory)');
+  assert.equal(after.task, 'SW-388 / H04 / H08 (re-run of SW-351 inventory)');
+  assert.equal(after.baseCommit, '13b44d5');
+  assert.equal(after.branch, 'swarm/v10-h04-stop-control-ui-help');
   assert.equal(after.timeline.treeId, 'tree-5b69afa374319480');
   const c = after.counts;
   assert.equal(c.withHelpHook + c.missingHelpHooks, c.totalControls, 'withHelpHook + remaining = totalControls');
-  // The fixture plugin health state varies by one row between runs (Git blocked vs retry):
-  // 924/887/97 or 923/886/96, always with 37 missing. Never hard-code only one of them.
-  assert.ok(c.totalControls === 923 || c.totalControls === 924, `total controls (915 + 8 or 9 new ?): ${c.totalControls}`);
+  // The SW-388 re-run adds the on-demand Stop Control pre-read button and its
+  // one contextual ? on top of the SW-351 count (the loaded Stop Control view
+  // is on-demand and not opened by this inventory). The fixture plugin state
+  // can still vary by one row (Git blocked vs retry); always keep 37 missing.
+  assert.ok(c.totalControls >= 925 && c.totalControls <= 926, `total controls after SW-388 Stop Control pre-read hooks: ${c.totalControls}`);
   assert.equal(c.withHelpHook, c.totalControls - 37, 'hooked = total - the 37 documented remaining');
-  assert.ok(c.withHelpHook === 886 || c.withHelpHook === 887, `hooked count: ${c.withHelpHook}`);
+  assert.ok(c.withHelpHook >= 888 && c.withHelpHook <= 889, `hooked count: ${c.withHelpHook}`);
   assert.equal(c.missingHelpHooks, 37, 'exactly 37 documented low-risk controls remain');
   assert.ok(c.helpHookCoveragePercent >= 95, `coverage >= 95%: ${c.helpHookCoveragePercent}`);
   assert.ok(c.withHelpHook >= 850, 'SW-351 floor: >=850 hooked');
