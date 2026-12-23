@@ -335,6 +335,11 @@ async function bootRuntime(t) {
     provider = await startLoopbackTestIdentityProvider({
       clientId: CLIENT_ID, redirectUri: REDIRECT_URI, clientSecret: CLIENT_SECRET,
       users: [OWNER_USER, NONOWNER_USER], issuer: ISSUER,
+      // Deterministic iat/exp/code expiry: the IdP must use the same frozen
+      // clock as the runtime's authNow, otherwise the wall clock eventually
+      // overtakes NOW and a freshly minted ID token has iat > now
+      // (id_token_issued_in_future). This does not weaken any auth check.
+      clock: () => NOW,
     });
     Object.assign(process.env, AUTH_ENV);
     const liveDir = join(dir, 'live');
@@ -770,8 +775,16 @@ test('W581 independent validation — real temp createApp + loopback synthetic I
   assert.equal(transform('spending_authorizations').changedCount, 1);
   assert.equal(transform('compute_nodes').changedCount, 2);
   assert.equal(transform('shall_offline_outbox').changedCount, 2);
-  assert.equal(report.hardening.totals.rowsChanged, 16);
-  assert.equal(report.hardening.totals.tablesChanged, 9);
+  // w582 expanded the hardening policy from 9 to 19 tables. Four of the ten
+  // newly covered tables are seeded active in this fixture and must change.
+  assert.equal(transform('compute_leases').changedCount, 1);
+  assert.equal(transform('task_leases').changedCount, 1);
+  assert.equal(transform('game_build_jobs').changedCount, 1);
+  assert.equal(transform('autopilot_runs').changedCount, 1);
+  assert.equal(report.hardening.transformations.length, 19, 'all 19 hardening-policy tables are reported');
+  assert.equal(report.hardening.totals.tablesInPolicy, 19);
+  assert.equal(report.hardening.totals.rowsChanged, 20);
+  assert.equal(report.hardening.totals.tablesChanged, 13);
   const reportEvidence = JSON.stringify(report);
   for (const marker of [TOKEN_ACTIVE, TOKEN_REVOKED, OUTBOX_LEASE]) {
     assert.equal(reportEvidence.includes(marker), false, 'a credential/lease marker leaked into the recovery report');
@@ -852,11 +865,24 @@ test('W581 independent validation — real temp createApp + loopback synthetic I
     const sourceLedger = db.prepare('SELECT consent_state, consent_epoch, revocation_epoch, lifecycle_state FROM shall_account_security_state WHERE account_id = ?').get(accountId);
     assert.deepEqual({ ...sourceLedger }, { consent_state: 'granted', consent_epoch: 1, revocation_epoch: 0, lifecycle_state: 'active' });
 
-    // The remaining durable job tables are NOT in the hardening policy — observed limit.
-    assert.equal(target.prepare('SELECT status FROM compute_leases WHERE id = ?').get('lease_w581_compute').status, 'active');
-    assert.equal(target.prepare('SELECT state FROM task_leases WHERE id = ?').get('lease_w581_task').state, 'held');
-    assert.equal(target.prepare('SELECT status FROM game_build_jobs WHERE id = ?').get('job_w581_game').status, 'queued');
-    assert.equal(target.prepare('SELECT status FROM autopilot_runs WHERE id = ?').get('auto_w581').status, 'open');
+    // w582 durable-job hardening: the four previously-observed residual work
+    // rows are now physically neutralised and their invariants hold.
+    const computeLease = target.prepare('SELECT status FROM compute_leases WHERE id = ?').get('lease_w581_compute');
+    assert.equal(computeLease.status, 'released');
+    const taskLease = target.prepare('SELECT state, fencing_token FROM task_leases WHERE id = ?').get('lease_w581_task');
+    assert.equal(taskLease.state, 'fenced');
+    assert.equal(taskLease.fencing_token, 1, 'the task fencing token is preserved (monotonic counter)');
+    const gameJob = target.prepare('SELECT status, error, completed_at FROM game_build_jobs WHERE id = ?').get('job_w581_game');
+    assert.equal(gameJob.status, 'cancelled');
+    assert.ok(gameJob.error, 'a cancelled build job carries a reconciliation reason');
+    assert.ok(gameJob.completed_at, 'a cancelled build job carries completed_at');
+    const autopilot = target.prepare('SELECT status, stopped_reason FROM autopilot_runs WHERE id = ?').get('auto_w581');
+    assert.equal(autopilot.status, 'stopped');
+    assert.ok(autopilot.stopped_reason, 'a stopped autopilot run carries a reason');
+    assert.equal(target.prepare("SELECT COUNT(*) c FROM compute_leases WHERE status = 'active'").get().c, 0);
+    assert.equal(target.prepare("SELECT COUNT(*) c FROM task_leases WHERE state = 'held'").get().c, 0);
+    assert.equal(target.prepare("SELECT COUNT(*) c FROM game_build_jobs WHERE status IN ('queued','running')").get().c, 0);
+    assert.equal(target.prepare("SELECT COUNT(*) c FROM autopilot_runs WHERE status IN ('open','drafted','correcting','verifying')").get().c, 0);
   } finally {
     target.close();
   }
@@ -876,6 +902,16 @@ test('W581 independent validation — real temp createApp + loopback synthetic I
   assert.equal(manifest.runtime.outbox.counts.pending, 2);
   assert.equal(manifest.runtime.durableJobs.counts.schedule_runs, 3);
   assert.equal(manifest.runtime.durableJobs.counts.schedule_occurrences, 4);
+  assert.deepEqual(Object.keys(manifest.runtime.durableJobs.counts).sort(), [
+    'agent_assignments', 'autopilot_runs', 'compute_leases', 'game_build_jobs', 'goals', 'handoff_packages',
+    'prompt_runs', 'schedule_occurrences', 'schedule_runs', 'task_leases', 'watchdog_recovery_checkpoints', 'worktrees',
+  ], 'the v582 manifest seals all 12 durable-job collections');
+  assert.equal(manifest.runtime.durableJobs.counts.compute_leases, 1);
+  assert.equal(manifest.runtime.durableJobs.counts.task_leases, 1);
+  assert.equal(manifest.runtime.durableJobs.counts.game_build_jobs, 1);
+  assert.equal(manifest.runtime.durableJobs.counts.autopilot_runs, 1);
+  assert.equal(manifest.runtime.blockingControls.sealed, true);
+  assert.equal(manifest.runtime.blockingControls.preserved, true);
   for (const record of manifest.runtime.durableJobs.collections.schedule_runs) {
     assert.equal(record.state, 'pending_reconciliation');
     assert.equal(record.active, false);
@@ -948,6 +984,8 @@ test('W581 independent validation — real temp createApp + loopback synthetic I
       unintendedBytes: apply.body.dataLoss.unintendedBytes,
     },
     hardeningTotals: report.hardening.totals,
+    durableJobCounts: manifest.runtime.durableJobs.counts,
+    blockingControlCounts: manifest.runtime.blockingControls.counts,
     verificationChecks: apply.body.verification.checks,
     receipts: { ok: apply.body.receipts.ok, count: apply.body.receipts.count, tipEpoch: apply.body.receipts.tipEpoch },
     accountEvidence: {
@@ -1356,12 +1394,13 @@ test('W581 independent validation — interrupted migration (partial schema writ
 
 // ---------------------------------------------------------------------------
 // TEST 6 — residual hardening-scope observations (documented limits, not
-//          blocking the declared w574/w575 claims): tables outside the 9-table
-//          hardening policy are copied verbatim; the credential scan is
-//          column-name based, so a secret-shaped string in a JSON column survives
+//          blocking the declared w574/w575 claims; w582 expanded the policy to
+//          19 tables): tables outside the 19-table hardening policy are copied
+//          verbatim; the credential scan is column-name based, so a
+//          secret-shaped string in a JSON column survives
 // ---------------------------------------------------------------------------
 
-test('W581 residual hardening scope observed — hardening transforms exactly the 9 policy tables; a non-policy preview_sessions row stays active and a JSON-column secret-shaped value is not scanned', {
+test('W581 residual hardening scope observed — hardening transforms exactly the 19 policy tables (w582); a non-policy preview_sessions row stays active and a JSON-column secret-shaped value is not scanned', {
   timeout: 300_000,
 }, (t) => {
   const fixture = createCoordinatorFixture(t, { ledgerState: 'granted' });
@@ -1385,10 +1424,13 @@ test('W581 residual hardening scope observed — hardening transforms exactly th
 
   const report = JSON.parse(readFileSync(join(fixture.targetDir, 'restore-audit', 'recovery-report.json'), 'utf8'));
   assert.equal(report.hardening.applied, true);
+  assert.equal(report.hardening.totals.tablesInPolicy, 19);
   assert.deepEqual(report.hardening.transformations.map((entry) => entry.table).sort(), [
-    'approvals', 'compute_nodes', 'devices', 'permission_grants', 'schedule_occurrences',
-    'schedule_runs', 'schedules', 'shall_offline_outbox', 'spending_authorizations',
-  ], 'exactly the nine documented hardening tables are transformed');
+    'agent_assignments', 'approvals', 'autopilot_runs', 'compute_leases', 'compute_nodes', 'devices',
+    'game_build_jobs', 'goals', 'handoff_packages', 'permission_grants', 'prompt_runs',
+    'schedule_occurrences', 'schedule_runs', 'schedules', 'shall_offline_outbox',
+    'spending_authorizations', 'task_leases', 'watchdog_recovery_checkpoints', 'worktrees',
+  ], 'exactly the nineteen w582 hardening-policy tables are reported');
   assert.equal(report.hardening.transformations.some((entry) => entry.table === 'preview_sessions'), false);
 
   const targetDb = new DatabaseSync(join(fixture.targetDir, 'shall-control-center.db'), { readOnly: true });
