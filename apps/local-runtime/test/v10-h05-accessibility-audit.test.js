@@ -1,5 +1,7 @@
 // V10 H05 — independent accessibility, keyboard, RTL and theming audit
-// (SW-326 / H05 / R04, worker w326-a11y-audit).
+// (SW-326 / H05 / R04, worker w326-a11y-audit), re-audited on the merged
+// Help Center / help-hook / touch-target state (SW-371 / H05 / R04,
+// worker w371-ui-a11y-reaudit).
 //
 // INDEPENDENT AUDIT ONLY — no product source is edited by this file. It is a
 // new opt-in real-Chromium audit of the rendered UI, written from the task
@@ -12,7 +14,7 @@
 // Opt-in live run (real headless Chromium, temp SQLite, temp dataDir,
 // loopback-only test IdP, synthetic owner + synthetic project/goal/prompt):
 //   SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 \
-//   SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-accessibility-audit-2026-12-23.json \
+//   SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-full-a11y-reaudit-2026-12-23.json \
 //   SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR=reports/screenshots \
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js
 //
@@ -24,11 +26,14 @@
 // Scope: signed-out landing; signed-in Chat; Settings (theme + language
 // toggles, diagnostics card); Queue view + composer queue tray; three modal
 // dialogs (emergency controls, queue delete confirm, diagnostics & safe
-// repairs); narrow mobile (390×844) target sizes; 200% zoom equivalent
+// repairs); the Help Center modal (home/search/article: dialog semantics,
+// initial focus, background inert, Tab trap, Escape focus return, headings,
+// names, contrast, targets, mobile); narrow mobile (390×844) target sizes; 200% zoom equivalent
 // (1280×800 window -> 640×400 CSS px); light/dark contrast samples; Arabic
 // RTL toggle; prefers-reduced-motion; hover-only critical actions; help hooks
-// (cross-check w303). The live run also injects a synthetic inaccessible
-// fixture through DOM mutation and proves the checker detects it.
+// (live DOM + current H08 inventory cross-check); the prior three medium
+// touch-target fixes re-measured. The live run also injects a synthetic
+// inaccessible fixture through DOM mutation and proves the checker detects it.
 //
 // This is AUTOMATED DOM/computed-style/keyboard evidence only. It is NOT a
 // screen-reader (VoiceOver/NVDA) certification and NOT a WCAG conformance
@@ -50,10 +55,10 @@ const ENV_PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
 const ENV_EVIDENCE_PATH = process.env.SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE || '';
 const ENV_SCREENSHOT_DIR = process.env.SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR;
 
-const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h05-accessibility-audit-2026-12-23.json');
+const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h05-full-a11y-reaudit-2026-12-23.json');
 const EVIDENCE_PATH = ENV_EVIDENCE_PATH ? resolve(process.cwd(), ENV_EVIDENCE_PATH) : DEFAULT_EVIDENCE_PATH;
 const SCREENSHOT_DIR = ENV_SCREENSHOT_DIR === undefined ? join(REPO_ROOT, 'reports/screenshots') : (ENV_SCREENSHOT_DIR ? resolve(process.cwd(), ENV_SCREENSHOT_DIR) : '');
-const SCREENSHOT_PREFIX = 'v10-h05-a11y-';
+const SCREENSHOT_PREFIX = 'v10-h05-reaudit-';
 
 function loadPlaywright() {
   const req = createRequire(import.meta.url);
@@ -88,6 +93,7 @@ const PROJECT_NAME = 'W326 Synthetic Accessibility Audit Project';
 const GOAL_TITLE = 'W326 synthetic accessibility audit goal';
 const PROMPT_TITLE = 'W326 synthetic queued accessibility prompt';
 const PROMPT_TEXT = 'Synthetic queued prompt for the V10 H05 accessibility audit';
+// Current H08 rendered-help-hook inventory (SW-351: 887 / 924 controls, 96%).
 const W303_EVIDENCE_PATH = 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json';
 const CLIENT_SOURCE_FILES = [
   'apps/local-runtime/src/v3-client.js',
@@ -477,6 +483,7 @@ function activeElementState() {
   return {
     key, tag: a.tagName.toLowerCase(), id: a.id || null, sidebarId, name: name.slice(0, 80), visible,
     inSidebar: Boolean(a.closest('#v3-sidebar')), inModal: Boolean(a.closest('#v3-modal-box')),
+    inHelp: Boolean(a.closest('#v3-help-center')),
     outlineStyle: cs.outlineStyle, outlineWidth: parseFloat(cs.outlineWidth) || 0,
     boxShadow: cs.boxShadow, composerRing, parentRing,
     focusVisible: Boolean(a.matches && a.matches(':focus-visible')),
@@ -526,6 +533,57 @@ function dialogSnapshot() {
   };
 }
 
+// Help Center dialog snapshot (separate host: #v3-help-center, not #v3-modal).
+function helpCenterSnapshot() {
+  const host = document.getElementById('v3-help-center');
+  const dialog = host ? host.querySelector('.help-dialog') : null;
+  if (!host || !dialog) return { open: false, hostExists: Boolean(host), hidden: host ? host.hidden : null };
+  const shown = (el) => {
+    if (!el || !el.isConnected) return false;
+    if (el.closest('[hidden]') || el.closest('[inert]')) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const focusSel = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+  const focusables = [...dialog.querySelectorAll(focusSel)].filter(shown);
+  const key = (e) => {
+    if (!e) return null;
+    if (e.id) return `#${e.id}`;
+    return `${e.tagName}|${(e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50)}`;
+  };
+  const labelId = dialog.getAttribute('aria-labelledby');
+  const labelEl = labelId ? document.getElementById(labelId) : null;
+  const descId = dialog.getAttribute('aria-describedby');
+  const descEl = descId ? document.getElementById(descId) : null;
+  const active = document.activeElement;
+  const inert = {};
+  for (const sel of ['#v3-app', '#v3-bottom', '#v3-modal', '#v3-palette', '#v3-toast', 'a.skip-link']) {
+    const el = document.querySelector(sel);
+    inert[sel] = el ? { inert: el.inert === true, ariaHidden: el.getAttribute('aria-hidden') } : null;
+  }
+  const inertAll = Object.values(inert).every((v) => v === null || v.inert === true);
+  const shownOutside = [...document.querySelectorAll(focusSel)]
+    .filter((el) => !host.contains(el) && shown(el) && el.disabled !== true && !el.closest('[inert]'))
+    .map((el) => ({ tag: el.tagName.toLowerCase(), id: el.id || null, name: (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50) }));
+  return {
+    open: host.hidden !== true,
+    role: dialog.getAttribute('role'), ariaModal: dialog.getAttribute('aria-modal'),
+    labelledby: labelId, label: labelEl ? (labelEl.textContent || '').replace(/\s+/g, ' ').trim() : '', labelExists: Boolean(labelEl),
+    labelTag: labelEl ? labelEl.tagName.toLowerCase() : null,
+    describedby: descId, describedExists: Boolean(descEl), describedHidden: descEl ? descEl.hidden === true : null,
+    hostLang: host.getAttribute('lang'), hostDir: host.getAttribute('dir'),
+    docLang: document.documentElement.lang, docDir: document.documentElement.dir || 'ltr', theme: document.documentElement.getAttribute('data-theme'),
+    activeId: active ? active.id || null : null, activeTag: active ? active.tagName.toLowerCase() : null, activeInDialog: Boolean(dialog.contains(active)),
+    focusables: focusables.length, first: key(focusables[0]), last: key(focusables[focusables.length - 1]),
+    inert, inertAll, outsideFocusableCount: shownOutside.length, outsideFocusables: shownOutside.slice(0, 8),
+    h1Count: [...dialog.querySelectorAll('h1')].filter(shown).length,
+    docScrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth,
+    hostText: (host.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 240),
+  };
+}
+
 // Motion audit: count any transition/animation still active under reduced motion.
 function collectMotionAudit() {
   const transitions = [];
@@ -566,7 +624,7 @@ function collectMotionAudit() {
 // Node-side audit recording helpers
 // ---------------------------------------------------------------------------
 function createStore() {
-  return { checks: [], findings: [], surfaces: {}, dialogs: {}, tabTraversal: {}, narrowMobile: {}, zoom: {}, reducedMotion: {}, hoverOnly: {}, rtl: {}, contrast: {} };
+  return { checks: [], findings: [], surfaces: {}, dialogs: {}, tabTraversal: {}, narrowMobile: {}, zoom: {}, reducedMotion: {}, hoverOnly: {}, rtl: {}, contrast: {}, helpCenter: {}, targetFixMeasures: {} };
 }
 
 function addFinding(store, finding) {
@@ -579,7 +637,7 @@ function recordCheck(store, id, surface, pass, detail, finding) {
   if (!pass && finding) addFinding(store, { ...finding, checkId: id });
 }
 
-function recordTabSweep(store, surface, stops) {
+function recordTabSweep(store, surface, stops, opts = {}) {
   const summary = summarizeTabSweep(stops);
   store.tabTraversal[surface] = summary;
   recordCheck(store, `tab.${surface}.traversal`, surface, stops.length > 0,
@@ -593,7 +651,7 @@ function recordTabSweep(store, surface, stops) {
     { severity: 'high', category: 'keyboard-traversal', selector: summary.notVisible[0]?.selector || 'body', title: `${summary.notVisible.length} Tab stop(s) on ${surface} are off-screen or hidden`, detail: summary.notVisible.slice(0, 8).map((s) => s.key).join('; '), remedy: 'Remove hidden/off-canvas controls from the tab order (hidden, inert or tabindex=-1) until they are shown.' });
   recordCheck(store, `tab.${surface}.focus-visible`, surface, summary.noIndicator.length === 0,
     `${summary.noIndicator.length} of ${stops.length} Tab stops lacked a >=2px outline, box-shadow ring or auto focus ring`,
-    { severity: 'high', category: 'focus-visible', selector: summary.noIndicator[0]?.selector || 'body', selectors: summary.noIndicator.slice(0, 10).map((s) => s.selector), title: `${summary.noIndicator.length} Tab stop(s) on ${surface} have no visible focus indicator`, detail: summary.noIndicator.slice(0, 8).map((s) => `${s.key} outline=${s.outlineStyle} ${s.outlineWidth}px`).join('; '), remedy: 'Add :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px } (or an existing focus ring) to every focusable control.' });
+    { severity: opts.focusVisibleSeverity || 'high', category: 'focus-visible', selector: summary.noIndicator[0]?.selector || 'body', selectors: summary.noIndicator.slice(0, 10).map((s) => s.selector), title: `${summary.noIndicator.length} Tab stop(s) on ${surface} have no visible focus indicator`, detail: summary.noIndicator.slice(0, 8).map((s) => `${s.key} outline=${s.outlineStyle} ${s.outlineWidth}px`).join('; '), remedy: 'Add :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px } (or an existing focus ring) to every focusable control.' });
   return summary;
 }
 
@@ -670,7 +728,7 @@ async function tabSweep(page, maxStops = 110) {
   return stops;
 }
 
-async function auditModalDialog(page, store, name, { openerKey, shotName }) {
+async function auditModalDialog(page, store, name, { openerKey, shotName, settleMs = 0 }) {
   await page.waitForSelector('#v3-modal:not([hidden])', { state: 'visible', timeout: 15000 });
   await sleep(350);
   const s = await page.evaluate(dialogSnapshot);
@@ -708,6 +766,18 @@ async function auditModalDialog(page, store, name, { openerKey, shotName }) {
     { severity: 'high', category: 'dialog', selector: '#v3-modal-box', title: `Dialog "${name}" does not contain Tab focus`, detail: trapDetail, remedy: 'Wrap Tab/Shift+Tab within the dialog focusables and restore the opener on close.' });
 
   if (shotName) await captureShot(page, shotName);
+
+  // Optional steady-state wait: hold the dialog open across the 1.8 s queue
+  // poll, then record whether the opener element survived the re-render.
+  if (settleMs > 0) {
+    await sleep(settleMs);
+    const settle = await page.evaluate((sel) => ({
+      openerStillConnected: Boolean(document.querySelector(sel)),
+      openerSameNodeConnected: window.__w371SettledOpener ? window.__w371SettledOpener.isConnected === true : null,
+      openerIsActive: Boolean(document.activeElement && document.activeElement.matches && document.activeElement.matches(sel)),
+    }), openerKey);
+    store.dialogs[name].afterSettle = { waitedMs: settleMs, ...settle };
+  }
 
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelector('#v3-modal').hidden, null, { timeout: 10000 }).catch(() => {});
@@ -807,23 +877,30 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
   const store = createStore();
   const evidence = {
     schema: 'shall.evidence.v1',
-    id: 'v10-h05-accessibility-audit-2026-12-23',
-    kind: 'v10-h05-accessibility-audit',
-    workstream: 'V10 H05 independent accessibility/keyboard/RTL/theming audit (read-only, no source edits)',
-    task: 'SW-326 / H05 / R04',
-    worker: 'w326-a11y-audit',
-    branch: 'swarm/v10-h05-a11y-ui-audit',
-    baseCommit: '0ec3002',
-    worktree: '.worktrees/worker-326-a11y-audit',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-326', 'H05', 'R04'] },
+    id: 'v10-h05-full-a11y-reaudit-2026-12-23',
+    kind: 'v10-h05-full-a11y-reaudit',
+    workstream: 'V10 H05 full independent accessibility re-audit after Help Center + help hooks + touch-target fixes (read-only, no source edits)',
+    task: 'SW-371 / H05 / R04',
+    worker: 'w371-ui-a11y-reaudit',
+    branch: 'swarm/v10-h05-full-ui-a11y-reaudit',
+    baseCommit: '64aa793',
+    worktree: '.worktrees/worker-371-ui-a11y-reaudit',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-371', 'H05', 'R04'] },
+    reauditOf: {
+      id: 'v10-h05-accessibility-audit-2026-12-23',
+      task: 'SW-326 / H05 / R04',
+      worker: 'w326-a11y-audit',
+      baseCommit: '0ec3002',
+      result: '174 checks, 166 pass, 8 findings (3 medium touch-target, 5 low advisory) — help hooks 0, 3 medium targets open',
+    },
     startedAt,
     finishedAt: null,
     ok: false,
     optInEnv: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1',
-    command: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-accessibility-audit-2026-12-23.json SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js',
+    command: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-full-a11y-reaudit-2026-12-23.json SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js',
     environment: {},
     scope: {
-      surfaces: ['signed-out landing', 'signed-in Chat', 'Settings (appearance + language + diagnostics)', 'Queue view', 'Chat composer queue tray', 'Emergency dialog', 'Queue delete dialog', 'Diagnostics & safe repairs dialog'],
+      surfaces: ['signed-out landing', 'signed-in Chat', 'Settings (appearance + language + diagnostics)', 'Queue view', 'Chat composer queue tray', 'Emergency dialog', 'Queue delete dialog', 'Diagnostics & safe repairs dialog', 'Help Center modal (home / search results / article)', 'Help Center mobile 390×844'],
       viewports: ['1440×900 desktop', '390×844 narrow mobile', '640×400 CSS px (200% zoom equivalent of 1280×800)'],
       themes: ['light', 'dark'],
       locales: ['en', 'ar'],
@@ -842,6 +919,9 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     hoverOnly: {},
     reducedMotion: {},
     helpHooks: {},
+    helpCenter: {},
+    targetFixMeasures: {},
+    stopControl: {},
     negativeControl: null,
     diagnostics: { consoleErrors: [], pageErrors: [], httpErrors: [], consoleWarnings: [], responses4xx: [] },
     screenshots: [],
@@ -1050,9 +1130,10 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
 
     // --- Dialog: queue delete confirm (opened from the tray, never confirmed).
     const queueDeleteValue = await page.locator('#v3-queue-ui [data-queue-delete]').first().getAttribute('data-queue-delete');
+    await page.evaluate((sel) => { window.__w371SettledOpener = document.querySelector(sel); }, `#v3-queue-ui [data-queue-delete="${queueDeleteValue}"]`);
     await page.locator('#v3-queue-ui [data-queue-delete]').first().focus();
     await page.keyboard.press('Enter');
-    await auditModalDialog(page, store, 'queue-delete', { openerKey: `[data-queue-delete="${queueDeleteValue}"]`, shotName: '04-dialog-queue-delete' });
+    await auditModalDialog(page, store, 'queue-delete', { openerKey: `[data-queue-delete="${queueDeleteValue}"]`, shotName: '04-dialog-queue-delete', settleMs: 2300 });
 
     // --- Dialog: emergency controls (header trigger; never confirms a stop).
     await page.locator('#v3-emergency-open').focus();
@@ -1165,6 +1246,18 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     recordSurfaceAudit(store, 'chat-mobile', chatMobile, { lang: 'en', dir: 'ltr', checkTargets: true, checkOverflow: true });
     store.narrowMobile.chat = { ...chatMobile.targets, overflow: chatMobile.overflow };
     await captureShot(page, '12-chat-mobile-390');
+    // Explicit re-measure of the w326 medium finding (queue-row-toggle 23.4 tall).
+    const queueToggleMeasure = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('.queue-row-toggle')].filter((el) => el.getClientRects().length > 0);
+      return {
+        count: els.length,
+        dims: els.slice(0, 8).map((el) => { const r = el.getBoundingClientRect(); return { width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10, name: (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80) }; }),
+      };
+    });
+    store.targetFixMeasures.queueRowToggle = queueToggleMeasure;
+    recordCheck(store, 'target-fix.queue-row-toggle', 'chat-mobile', queueToggleMeasure.count > 0 && queueToggleMeasure.dims.every((d) => d.height >= 24),
+      `390px .queue-row-toggle: ${queueToggleMeasure.count} rendered; ${queueToggleMeasure.dims.map((d) => `${d.width}×${d.height}`).join(', ') || 'none'} (w326: 190.4×23.4, height <24)`,
+      { severity: 'medium', category: 'touch-target', selector: '.queue-row-toggle', title: 'Queue row toggle is again below the 24px minimum height', detail: JSON.stringify(queueToggleMeasure), remedy: 'Keep min-height:24px (44 recommended) on .queue-row-toggle.' });
     await page.waitForSelector('#v3-menu', { state: 'visible', timeout: 10000 });
     await page.locator('#v3-menu').click();
     await page.waitForFunction(() => document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 10000 }).catch(() => {});
@@ -1173,6 +1266,18 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     recordSurfaceAudit(store, 'drawer-mobile', drawerMobile, { lang: 'en', dir: 'ltr', checkTargets: true, checkOverflow: true, skipHeadings: true });
     store.narrowMobile.drawer = { ...drawerMobile.targets, overflow: drawerMobile.overflow };
     await captureShot(page, '13-drawer-mobile-390');
+    // Explicit re-measure of the w326 medium finding (.conv-more 22.7 wide).
+    const convMoreMeasure = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('.conv-more')].filter((el) => el.getClientRects().length > 0);
+      return {
+        count: els.length,
+        dims: els.slice(0, 8).map((el) => { const r = el.getBoundingClientRect(); return { width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10, name: (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80) }; }),
+      };
+    });
+    store.targetFixMeasures.convMore = convMoreMeasure;
+    recordCheck(store, 'target-fix.conv-more', 'drawer-mobile', convMoreMeasure.count > 0 && convMoreMeasure.dims.every((d) => d.width >= 24 && d.height >= 24),
+      `390px .conv-more: ${convMoreMeasure.count} rendered; ${convMoreMeasure.dims.map((d) => `${d.width}×${d.height}`).join(', ') || 'none'} (w326: 22.7×26.6, width <24)`,
+      { severity: 'medium', category: 'touch-target', selector: '.conv-more', title: 'Conversation More button is again below the 24px minimum target width', detail: JSON.stringify(convMoreMeasure), remedy: 'Keep min-width:24px; min-height:24px on .conv-more.' });
     await page.keyboard.press('Escape');
     await sleep(300);
 
@@ -1187,6 +1292,30 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     recordSurfaceAudit(store, 'settings-mobile', settingsMobile, { lang: 'en', dir: 'ltr', checkTargets: true, checkOverflow: true });
     store.narrowMobile.settings = { ...settingsMobile.targets, overflow: settingsMobile.overflow };
     await captureShot(page, '14-settings-mobile-390');
+    // Explicit re-measure of the w326 medium settings findings: font-scale
+    // range, share-permission checkbox labels and the <details> summaries.
+    const settingsTargetMeasures = await page.evaluate(() => {
+      const dim = (el) => { const r = el.getBoundingClientRect(); return { width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10 }; };
+      const grab = (sel, max = 20) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0).slice(0, max).map(dim);
+      return {
+        fontScale: grab('#v3-font-scale'),
+        shareActionLabels: grab('.share-action-option'),
+        permissionSummaries: grab('.permission-helper > summary'),
+        detailsSummaries: grab('.v7-details > summary'),
+      };
+    });
+    store.targetFixMeasures.settings = settingsTargetMeasures;
+    const allAtLeast24 = (list) => list.length > 0 && list.every((d) => d.width >= 24 && d.height >= 24);
+    const boxRange = (list) => list.length ? `${Math.min(...list.map((d) => d.width))}–${Math.max(...list.map((d) => d.width))}×${Math.min(...list.map((d) => d.height))}–${Math.max(...list.map((d) => d.height))}` : 'not rendered';
+    recordCheck(store, 'target-fix.font-scale', 'settings-mobile', allAtLeast24(settingsTargetMeasures.fontScale),
+      `#v3-font-scale at 390px: ${settingsTargetMeasures.fontScale.length} rendered, ${boxRange(settingsTargetMeasures.fontScale)} (w326: 213.7×16)`,
+      { severity: 'medium', category: 'touch-target', selector: '#v3-font-scale', title: 'Font scale range is again below 24px high', detail: JSON.stringify(settingsTargetMeasures.fontScale), remedy: 'Keep min-height:24px + padding-block on .font-scale-input.' });
+    recordCheck(store, 'target-fix.share-labels', 'settings-mobile', allAtLeast24(settingsTargetMeasures.shareActionLabels),
+      `.share-action-option labels at 390px: ${settingsTargetMeasures.shareActionLabels.length} rendered, ${boxRange(settingsTargetMeasures.shareActionLabels)} (w326: 310×18)`,
+      { severity: 'medium', category: 'touch-target', selector: '.share-action-option', title: 'Share-permission option labels are again below 24px high', detail: JSON.stringify(settingsTargetMeasures.shareActionLabels), remedy: 'Keep min-height:24px + padding-block on .share-action-option.' });
+    recordCheck(store, 'target-fix.settings-summaries', 'settings-mobile', allAtLeast24(settingsTargetMeasures.permissionSummaries) && allAtLeast24(settingsTargetMeasures.detailsSummaries),
+      `details summaries at 390px: .permission-helper ${settingsTargetMeasures.permissionSummaries.length} (${boxRange(settingsTargetMeasures.permissionSummaries)}); .v7-details ${settingsTargetMeasures.detailsSummaries.length} (${boxRange(settingsTargetMeasures.detailsSummaries)}) (w326: 19.4 high)`,
+      { severity: 'medium', category: 'touch-target', selector: '.permission-helper > summary', title: 'Settings <details> summaries are again below 24px high', detail: JSON.stringify({ permission: settingsTargetMeasures.permissionSummaries.slice(0, 4), details: settingsTargetMeasures.detailsSummaries.slice(0, 4) }), remedy: 'Keep min-height:24px + padding-block on .permission-helper > summary and .v7-details > summary.' });
 
     // Queue on mobile.
     await page.locator('#v3-menu').click();
@@ -1275,7 +1404,177 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     recordCheck(store, 'reduced-motion.scroll-behavior-auto', 'reduced-motion', reduced.viewScrollBehavior === 'auto', `#v3-view scroll-behavior=${reduced.viewScrollBehavior}`, { severity: 'low', category: 'reduced-motion', selector: '#v3-view', title: 'Smooth scrolling remains enabled under reduced motion', detail: `scroll-behavior=${reduced.viewScrollBehavior}`, remedy: 'Set scroll-behavior: auto under prefers-reduced-motion: reduce.' });
 
     // =====================================================================
-    // 9. Help hooks — cross-check w303 baseline (0 / 824 controls).
+    // 9. Help Center modal (arrived after the w326 audit: SW-330/343/351).
+    //    Re-open it in real Chromium: dialog semantics, initial focus,
+    //    background inert (including a.skip-link), Tab trap, Escape focus
+    //    return (header opener, F1 and the footer opener across the 1.8 s
+    //    queue poll), home/search/article headings/names/contrast/targets,
+    //    and 390×844 reflow.
+    // =====================================================================
+    const helpBoot = await page.evaluate(() => {
+      const host = document.getElementById('v3-help-center');
+      return {
+        hostExists: Boolean(host), hidden: host ? host.hidden === true : null,
+        header: Boolean(document.getElementById('v3-help-open-header')),
+        footer: Boolean(document.getElementById('v3-help-open-footer')),
+        shortcuts: [...document.querySelectorAll('[data-help-open]')].map((b) => b.getAttribute('aria-keyshortcuts')),
+        helpQ: document.querySelectorAll('.help-q').length,
+        triggers: document.querySelectorAll('[data-help-trigger]').length,
+      };
+    });
+    store.helpCenter.boot = helpBoot;
+    recordCheck(store, 'helpcenter.host-and-openers', 'helpcenter',
+      helpBoot.hostExists && helpBoot.hidden === true && helpBoot.header && helpBoot.footer && helpBoot.shortcuts.length >= 2 && helpBoot.shortcuts.every((s) => s === 'F1'),
+      `Help Center host=${helpBoot.hostExists} hidden=${helpBoot.hidden}; header opener=${helpBoot.header}; footer opener=${helpBoot.footer}; F1 shortcuts=${JSON.stringify(helpBoot.shortcuts)}; .help-q=${helpBoot.helpQ}; data-help-trigger=${helpBoot.triggers}`,
+      { severity: 'high', category: 'help-center', selector: '#v3-help-center', title: 'Help Center host/openers are missing or lack the F1 shortcut label', detail: JSON.stringify(helpBoot), remedy: 'Keep the hidden #v3-help-center host, header/footer openers and aria-keyshortcuts="F1".' });
+
+    await page.locator('#v3-help-open-header').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#v3-help-center:not([hidden]) .help-home-article', { state: 'visible', timeout: 20000 });
+    await sleep(300);
+    const hcHome = await page.evaluate(helpCenterSnapshot);
+    store.helpCenter.home = hcHome;
+    recordCheck(store, 'helpcenter.dialog-semantics', 'helpcenter',
+      hcHome.role === 'dialog' && hcHome.ariaModal === 'true' && hcHome.labelExists && Boolean(hcHome.label) && hcHome.labelledby === 'v3-help-title' && hcHome.describedExists,
+      `role=${hcHome.role} aria-modal=${hcHome.ariaModal} aria-labelledby=${hcHome.labelledby} label="${hcHome.label}" labelTag=${hcHome.labelTag} aria-describedby=${hcHome.describedby} exists=${hcHome.describedExists}`,
+      { severity: 'high', category: 'help-center', selector: '#v3-help-center .help-dialog', title: 'Help Center dialog lacks dialog semantics or an accessible name', detail: JSON.stringify(hcHome), remedy: 'Use role="dialog" aria-modal="true" aria-labelledby="v3-help-title" inside #v3-help-center.' });
+    recordCheck(store, 'helpcenter.initial-focus', 'helpcenter', hcHome.activeInDialog === true && hcHome.activeId === 'v3-help-title',
+      `initial focus inside Help Center=${hcHome.activeInDialog}; active=#${hcHome.activeId}; ${hcHome.focusables} focusable controls`,
+      { severity: 'high', category: 'help-center', selector: '#v3-help-center .help-dialog', title: 'Help Center does not move focus inside on open', detail: `active=${hcHome.activeId || hcHome.activeTag}`, remedy: 'On open focus #v3-help-title (tabindex=-1) inside the dialog.' });
+    const helpRootsInert = ['#v3-app', '#v3-bottom', '#v3-modal', '#v3-palette', '#v3-toast'].every((sel) => { const v = hcHome.inert[sel]; return v === null || v.inert === true; });
+    recordCheck(store, 'helpcenter.background-inert', 'helpcenter', helpRootsInert,
+      `inert roots=${JSON.stringify(['#v3-app', '#v3-bottom', '#v3-modal', '#v3-palette', '#v3-toast'].map((sel) => [sel, hcHome.inert[sel]?.inert ?? null]))}`,
+      { severity: 'high', category: 'help-center', selector: '#v3-app', title: 'Help Center leaves an app root focusable while the modal is open', detail: JSON.stringify(hcHome.inert), remedy: 'Inert #v3-app, #v3-bottom, #v3-modal, #v3-palette and #v3-toast while Help Center is open and release on close.' });
+    recordCheck(store, 'helpcenter.skip-link-inert', 'helpcenter', hcHome.inert['a.skip-link']?.inert === true && hcHome.outsideFocusableCount === 0,
+      `a.skip-link inert=${hcHome.inert['a.skip-link']?.inert}; focusable outside Help Center and not inert=${hcHome.outsideFocusableCount} ${JSON.stringify(hcHome.outsideFocusables)}`,
+      { severity: 'low', category: 'help-center', selector: 'a.skip-link', title: 'Help Center leaves the page-level skip link focusable while the modal is open', detail: `inert map=${JSON.stringify(hcHome.inert)}; outside=${JSON.stringify(hcHome.outsideFocusables)}`, remedy: 'Keep a.skip-link inert while Help Center is open. renderSidebarModel() removes the inert attribute on every queue-poll re-render (model.drawer.open is false), so the help-open state must be respected there or re-applied after the render.' });
+    recordCheck(store, 'helpcenter.no-overflow', 'helpcenter', hcHome.docScrollWidth <= hcHome.innerWidth + 1,
+      `document scrollWidth=${hcHome.docScrollWidth}; innerWidth=${hcHome.innerWidth}`,
+      { severity: 'medium', category: 'help-center', selector: '#v3-help-center', title: 'Help Center dialog causes horizontal overflow', detail: `scrollWidth=${hcHome.docScrollWidth} innerWidth=${hcHome.innerWidth}`, remedy: 'Constrain the Help Center dialog to max-width:100% with wrapping content.' });
+
+    const hcHomeAudit = await page.evaluate(collectPageAudit, { contrastRoots: ['#v3-help-center'] });
+    recordSurfaceAudit(store, 'helpcenter-home', hcHomeAudit, { lang: 'en', dir: 'ltr', checkTargets: false, checkOverflow: true });
+    recordCheck(store, 'helpcenter.heading-outline-h1', 'helpcenter', hcHomeAudit.headings[0]?.level === 1 && hcHomeAudit.headings.filter((h) => h.level === 1).length === 1,
+      `Help Center visible outline starts at h${hcHomeAudit.headings[0]?.level}: ${hcHomeAudit.headings.slice(0, 8).map((h) => `h${h.level}`).join(' → ')}${hcHomeAudit.headings.length > 8 ? ' → …' : ''}`,
+      { severity: 'low', category: 'help-center', selector: '#v3-help-title', title: 'Help Center visible heading outline no longer starts with its h1', detail: headingIssues(hcHomeAudit.headings).map((i) => i.code + ': ' + i.message).join('; '), remedy: 'Keep the dialog title as an <h1 id="v3-help-title"> and group/view headings as <h2>.' });
+    recordCheck(store, 'helpcenter-home.touch-targets-24', 'helpcenter', hcHomeAudit.targets.under24.length === 0,
+      `${hcHomeAudit.targets.checked} enabled Help Center controls at 1440px; ${hcHomeAudit.targets.under24.length} below 24×24`,
+      { severity: 'medium', category: 'touch-target', selector: hcHomeAudit.targets.under24[0]?.selector || '#v3-help-center', title: 'Help Center home has a control below the 24×24 minimum target', detail: JSON.stringify(hcHomeAudit.targets.under24.slice(0, 8)), remedy: 'Give help controls a ≥24×24 hit area (e.g. .help-q width/height/min 24).' });
+    await captureShot(page, '19-helpcenter-home-1440');
+
+    // Full Tab cycle inside the dialog — every stop must stay inside #v3-help-center.
+    const hcTabs = await tabSweep(page, 160);
+    recordTabSweep(store, 'helpcenter', hcTabs, { focusVisibleSeverity: 'medium' });
+    recordCheck(store, 'helpcenter.tab-trap-contained', 'helpcenter', hcTabs.length > 0 && hcTabs.every((s) => s.inHelp),
+      `${hcTabs.length} unique Tab stops traversed inside Help Center; stops outside=${hcTabs.filter((s) => !s.inHelp).length}`,
+      { severity: 'high', category: 'help-center', selector: hcTabs.find((s) => !s.inHelp)?.selector || '#v3-help-center', title: 'Help Center does not contain Tab focus', detail: hcTabs.filter((s) => !s.inHelp).slice(0, 8).map((s) => s.key).join('; '), remedy: 'Wrap Tab/Shift+Tab inside the Help Center dialog focusables.' });
+    store.helpCenter.tabTraversal = summarizeTabSweep(hcTabs);
+
+    // Search results — live status count + result-title target sizes (w343 fix).
+    await page.locator('#v3-help-search').fill('restore backup');
+    await page.waitForSelector('#v3-help-center .help-result-title', { state: 'visible', timeout: 20000 });
+    await sleep(250);
+    const hcSearchUi = await page.evaluate(() => ({
+      results: document.querySelectorAll('#v3-help-center .help-result').length,
+      countText: (document.querySelector('#v3-help-center .help-results-count')?.textContent || '').trim(),
+      statusRole: document.querySelector('#v3-help-center .help-results-count')?.getAttribute('role') || null,
+      titleBoxes: [...document.querySelectorAll('#v3-help-center .help-result-title')].slice(0, 20).map((el) => { const r = el.getBoundingClientRect(); return { width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10 }; }),
+    }));
+    store.helpCenter.searchUi = hcSearchUi;
+    recordCheck(store, 'helpcenter.search-results-and-status', 'helpcenter', hcSearchUi.results > 0 && /results for/i.test(hcSearchUi.countText) && hcSearchUi.statusRole === 'status',
+      `search "restore backup": ${hcSearchUi.results} results; count="${hcSearchUi.countText}" role=${hcSearchUi.statusRole}`,
+      { severity: 'medium', category: 'help-center', selector: '#v3-help-center .help-results-count', title: 'Help Center search results or live status count are missing', detail: JSON.stringify(hcSearchUi), remedy: 'Render search results with a role=status count that announces the total.' });
+    recordCheck(store, 'helpcenter.search-result-targets', 'helpcenter', hcSearchUi.titleBoxes.length > 0 && hcSearchUi.titleBoxes.every((b) => b.width >= 24 && b.height >= 24),
+      `${hcSearchUi.titleBoxes.length} .help-result-title controls; ${Math.min(...hcSearchUi.titleBoxes.map((b) => b.height))}–${Math.max(...hcSearchUi.titleBoxes.map((b) => b.height))}px high (w343 measured 22px before the w351 fix)`,
+      { severity: 'medium', category: 'touch-target', selector: '.help-result-title', title: 'Help search result title targets are below 24px high again', detail: JSON.stringify(hcSearchUi.titleBoxes.slice(0, 10)), remedy: 'Keep min-height:24px + padding-block:2px on .help-result-title.' });
+    const hcSearchAudit = await page.evaluate(collectPageAudit, { contrastRoots: ['#v3-help-center'] });
+    recordSurfaceAudit(store, 'helpcenter-search', hcSearchAudit, { lang: 'en', dir: 'ltr', checkTargets: false, checkOverflow: true });
+    recordCheck(store, 'helpcenter-search.touch-targets-24', 'helpcenter', hcSearchAudit.targets.under24.length === 0,
+      `${hcSearchAudit.targets.checked} enabled Help Center search controls at 1440px; ${hcSearchAudit.targets.under24.length} below 24×24`,
+      { severity: 'medium', category: 'touch-target', selector: hcSearchAudit.targets.under24[0]?.selector || '#v3-help-center', title: 'Help Center search state has a control below the 24×24 minimum target', detail: JSON.stringify(hcSearchAudit.targets.under24.slice(0, 8)), remedy: 'Give help controls and result titles a ≥24×24 hit area.' });
+    await captureShot(page, '20-helpcenter-search-1440');
+
+    // Open the first result → article (dialog h1 → article h2 → section h3).
+    await page.locator('#v3-help-center .help-result-title').first().click();
+    await page.waitForSelector('#v3-help-center #v3-help-article-title', { state: 'visible', timeout: 20000 });
+    await sleep(250);
+    const hcArticle = await page.evaluate(collectPageAudit, { contrastRoots: ['#v3-help-center'] });
+    recordSurfaceAudit(store, 'helpcenter-article', hcArticle, { lang: 'en', dir: 'ltr', checkTargets: false, checkOverflow: true });
+    recordCheck(store, 'helpcenter.article-heading-outline', 'helpcenter', headingIssues(hcArticle.headings).length === 0 && hcArticle.headings[0]?.level === 1,
+      `article outline starts h${hcArticle.headings[0]?.level}: ${hcArticle.headings.slice(0, 8).map((h) => `h${h.level}`).join(' → ')}${hcArticle.headings.length > 8 ? ' → …' : ''}`,
+      { severity: 'low', category: 'help-center', selector: '#v3-help-article-title', title: 'Help Center article heading outline has gaps or loses its h1', detail: headingIssues(hcArticle.headings).map((i) => i.code + ': ' + i.message).join('; '), remedy: 'Keep the dialog h1, the article title h2 and section headings h3 with no level skips.' });
+    recordCheck(store, 'helpcenter-article.touch-targets-24', 'helpcenter', hcArticle.targets.under24.length === 0,
+      `${hcArticle.targets.checked} enabled Help Center article controls at 1440px; ${hcArticle.targets.under24.length} below 24×24`,
+      { severity: 'medium', category: 'touch-target', selector: hcArticle.targets.under24[0]?.selector || '#v3-help-center', title: 'Help Center article has a control below the 24×24 minimum target', detail: JSON.stringify(hcArticle.targets.under24.slice(0, 8)), remedy: 'Give help controls a ≥24×24 hit area.' });
+    await captureShot(page, '21-helpcenter-article-1440');
+
+    // Escape closes and returns focus to the exact header opener; inert released.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
+    await sleep(200);
+    const hcAfterHeader = await page.evaluate(() => ({
+      hidden: document.getElementById('v3-help-center').hidden === true,
+      activeId: document.activeElement?.id || null,
+      activeTag: document.activeElement?.tagName?.toLowerCase() || null,
+      appInert: document.getElementById('v3-app').inert,
+      skipInert: document.querySelector('a.skip-link')?.inert ?? null,
+    }));
+    store.helpCenter.afterEscapeHeader = hcAfterHeader;
+    recordCheck(store, 'helpcenter.escape-closes-and-returns-focus', 'helpcenter', hcAfterHeader.hidden && hcAfterHeader.activeId === 'v3-help-open-header' && hcAfterHeader.appInert === false && hcAfterHeader.skipInert === false,
+      `Escape hidden=${hcAfterHeader.hidden}; focus=#${hcAfterHeader.activeId}; app inert=${hcAfterHeader.appInert}; skip-link inert=${hcAfterHeader.skipInert}`,
+      { severity: 'high', category: 'help-center', selector: '#v3-help-open-header', title: 'Help Center Escape close does not return focus to its opener or release inert', detail: JSON.stringify(hcAfterHeader), remedy: 'On close hide/clear the host, release background inert and focus the exact opener by stable identity.' });
+
+    // F1 from the composer opens Help Center and Escape returns to #v3-input.
+    await page.locator('#v3-input').focus();
+    await page.keyboard.press('F1');
+    await page.waitForSelector('#v3-help-center:not([hidden]) .help-home-article', { state: 'visible', timeout: 20000 });
+    await sleep(250);
+    const hcF1 = await page.evaluate(helpCenterSnapshot);
+    store.helpCenter.f1Open = { open: hcF1.open, activeInDialog: hcF1.activeInDialog, activeId: hcF1.activeId };
+    recordCheck(store, 'helpcenter.f1-opens', 'helpcenter', hcF1.open === true && hcF1.activeInDialog === true,
+      `F1 from #v3-input opened Help Center=${hcF1.open}; focus moved inside=${hcF1.activeInDialog} (#${hcF1.activeId})`,
+      { severity: 'high', category: 'help-center', selector: '#v3-input', title: 'F1 does not open the Help Center from the composer', detail: JSON.stringify(store.helpCenter.f1Open), remedy: 'Handle F1 at document capture level (no modifier) and open Help Center with the active element as opener.' });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
+    await sleep(200);
+    const hcAfterF1 = await page.evaluate(() => ({ activeId: document.activeElement?.id || null, hidden: document.getElementById('v3-help-center').hidden === true }));
+    store.helpCenter.afterEscapeF1 = hcAfterF1;
+    recordCheck(store, 'helpcenter.f1-escape-returns-focus', 'helpcenter', hcAfterF1.hidden && hcAfterF1.activeId === 'v3-input',
+      `Escape after F1: hidden=${hcAfterF1.hidden}; focus=#${hcAfterF1.activeId} (expected #v3-input)`,
+      { severity: 'high', category: 'help-center', selector: '#v3-input', title: 'Escape after opening Help Center with F1 does not return focus to the composer', detail: JSON.stringify(hcAfterF1), remedy: 'Record document.activeElement (#v3-input) as the F1 opener and restore it on Escape.' });
+
+    // Footer opener + 2.3 s wait across the 1.8 s queue poll: the w343 finding
+    // 005 fix must re-resolve the re-rendered opener and return focus to it.
+    await page.locator('#v3-help-open-footer').click();
+    await page.waitForSelector('#v3-help-center:not([hidden]) .help-home-article', { state: 'visible', timeout: 20000 });
+    await sleep(2300);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
+    await sleep(200);
+    const hcAfterFooter = await page.evaluate(() => ({ activeId: document.activeElement?.id || null, activeTag: document.activeElement?.tagName?.toLowerCase() || null }));
+    store.helpCenter.afterEscapeFooterPostPoll = hcAfterFooter;
+    recordCheck(store, 'helpcenter.opener-focus-return-after-poll', 'helpcenter', hcAfterFooter.activeId === 'v3-help-open-footer',
+      `after 2.3 s (1.8 s queue poll re-render): Escape focus=${hcAfterFooter.activeId || hcAfterFooter.activeTag} (expected #v3-help-open-footer)`,
+      { severity: 'medium', category: 'help-center', selector: '#v3-help-open-footer', title: 'Help Center loses focus return to the footer opener after the queue poll', detail: JSON.stringify(hcAfterFooter), remedy: 'Re-resolve a re-rendered opener by stable identity on close (id / data-help-open / data-help-trigger).' });
+
+    // Mobile 390×844 Help Center: min-24 targets + reflow.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sleep(400);
+    await page.locator('#v3-help-open-header').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#v3-help-center:not([hidden]) .help-home-article', { state: 'visible', timeout: 20000 });
+    await sleep(300);
+    const hcMobileAudit = await page.evaluate(collectPageAudit, { contrastRoots: ['#v3-help-center'] });
+    recordSurfaceAudit(store, 'helpcenter-mobile', hcMobileAudit, { lang: 'en', dir: 'ltr', checkTargets: true, checkOverflow: true });
+    await captureShot(page, '22-helpcenter-mobile-390');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await sleep(350);
+
+    // =====================================================================
+    // 10. Help hooks — live DOM + current H08 inventory cross-check
+    //     (SW-351: 887 / 924 controls, 96%; was 0 at w326 base).
     // =====================================================================
     const finalHelp = await page.evaluate(() => ({
       dataHelpIdElements: document.querySelectorAll('[data-help-id]').length,
@@ -1302,25 +1601,53 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
         };
       } catch { w303 = { path: W303_EVIDENCE_PATH, parseError: true }; }
     }
-    const helpHookCounts = [...new Set(Object.values(store.surfaces).map((s) => s.help.dataHelpIdElements))];
-    const allSurfacesZeroHelpHooks = helpHookCounts.every((n) => n === 0);
+    const surfaceHookTotals = Object.entries(store.surfaces).map(([surface, s]) => ({ surface, controls: s.help.interactiveCount, withHelpHook: s.help.withHelpHook, dataHelpIdElements: s.help.dataHelpIdElements }));
+    const appSurfaces = surfaceHookTotals.filter((s) => !s.surface.startsWith('helpcenter'));
+    const appSurfaceTotals = {
+      surfaces: appSurfaces.length,
+      controls: appSurfaces.reduce((n, s) => n + s.controls, 0),
+      withHelpHook: appSurfaces.reduce((n, s) => n + s.withHelpHook, 0),
+      surfacesWithAnyHelpHook: appSurfaces.filter((s) => s.withHelpHook > 0).length,
+    };
+    const appSurfacesAllHooked = appSurfaces.every((s) => s.withHelpHook > 0);
     evidence.helpHooks = {
       finalDomDataHelpIdElements: finalHelp.dataHelpIdElements,
       finalDomHelpHookControls: finalHelp.helpHookControls,
       perSurfaceDataHelpIdCounts: Object.fromEntries(Object.entries(store.surfaces).map(([k, v]) => [k, v.help])),
+      auditedSurfaceTotals: appSurfaceTotals,
       dataHelpIdSourceOccurrences,
       sourceFiles: CLIENT_SOURCE_FILES,
       w303CrossCheck: w303,
+      note: 'Live counts cover only the surfaces this audit visits (and count control elements with a hooked ancestor); the full-app H08 inventory is the 887/924 denominator. Hooks are injected at runtime from spec tables, so the literal data-help-id source occurrences (12) undercount rendered coverage.',
     };
-    recordCheck(store, 'help-hooks.dom-zero', 'help-hooks', finalHelp.dataHelpIdElements === 0 && allSurfacesZeroHelpHooks,
-      `data-help-id elements in the final DOM=${finalHelp.dataHelpIdElements}; every audited surface had 0 controls with a help hook`,
-      { severity: 'medium', category: 'help-hooks', selector: 'body', title: 'Rendered UI still exposes 0 stable help hooks', detail: `Final DOM data-help-id=${finalHelp.dataHelpIdElements}; source occurrences=${dataHelpIdSourceOccurrences}. This matches the w303 H08 baseline (0 / ${w303?.totalControls ?? '—'} controls).`, remedy: 'Wire stable data-help-id attributes to the primary controls/settings/dialogs (H04/H08), then re-run this audit to confirm the hook count is non-zero.' });
-    recordCheck(store, 'help-hooks.cross-check-w303', 'help-hooks', w303 !== null && w303.withHelpHook === 0 && dataHelpIdSourceOccurrences === 0,
-      `w303 baseline: withHelpHook=${w303?.withHelpHook} of ${w303?.totalControls} rendered controls, surfaces=${w303?.surfaces}; source data-help-id occurrences=${dataHelpIdSourceOccurrences}`,
-      { severity: 'low', category: 'help-hooks', selector: 'body', title: 'Help-hook count does not match the w303 zero-hook baseline', detail: `w303=${JSON.stringify(w303)}; own source occurrences=${dataHelpIdSourceOccurrences}`, remedy: 'Re-run the w303 help-hook inventory after any help wiring and update the baseline evidence.' });
+    recordCheck(store, 'help-hooks.dom-present', 'help-hooks',
+      finalHelp.dataHelpIdElements > 0 && finalHelp.helpHookControls > 0 && appSurfacesAllHooked && appSurfaceTotals.surfacesWithAnyHelpHook === appSurfaceTotals.surfaces,
+      `final DOM: ${finalHelp.dataHelpIdElements} data-help-id elements / ${finalHelp.helpHookControls} hooked controls; every audited app surface has ≥1 hook (${appSurfaceTotals.surfacesWithAnyHelpHook}/${appSurfaceTotals.surfaces}; ${appSurfaceTotals.withHelpHook}/${appSurfaceTotals.controls} surfaced control instances)`,
+      { severity: 'medium', category: 'help-hooks', selector: 'body', title: 'Rendered UI exposes no help hooks', detail: `Final DOM data-help-id=${finalHelp.dataHelpIdElements}; hooked controls=${finalHelp.helpHookControls}; per-surface=${JSON.stringify(surfaceHookTotals)}`, remedy: 'Wire stable data-help-id attributes to the primary controls/settings/dialogs (H04/H08).' });
+    recordCheck(store, 'help-hooks.cross-check-w303', 'help-hooks',
+      w303 !== null && w303.totalControls === 924 && w303.withHelpHook === 887 && w303.missingHelpHooks === 37 && w303.helpHookCoveragePercent === 96,
+      `current H08 inventory: withHelpHook=${w303?.withHelpHook} of ${w303?.totalControls} rendered controls (${w303?.helpHookCoveragePercent}%), missing=${w303?.missingHelpHooks}, surfaces=${w303?.surfaces}; source data-help-id occurrences=${dataHelpIdSourceOccurrences}`,
+      { severity: 'low', category: 'help-hooks', selector: 'body', title: 'Help-hook count does not match the current 887/924 H08 inventory', detail: `inventory=${JSON.stringify(w303)}; own live totals=${JSON.stringify(appSurfaceTotals)}`, remedy: 'Re-run the H08 help-hook inventory and update the recorded baseline.' });
+
+    // Stop-control ledger UI presence (scope statement): P0-09 wires the
+    // ledger API in app.js; v3-client.js has no stop-control markup/handler.
+    const stopClientText = readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8');
+    const stopControlUi = {
+      uiPresent: false,
+      clientStopControlRouteReferences: (stopClientText.match(/\/api\/v1\/v7\/stop-control/g) || []).length,
+      clientStopControlIdentifiers: (stopClientText.match(/stop-control|stopControl/g) || []).length,
+      domMarkers: await page.evaluate(() => document.querySelectorAll('[data-stop-control], [data-v7-stop-control], [data-stop-barrier], [data-stop-control-id]').length),
+      runtimeRoutes: ['POST /api/v1/v7/stop-control/{request,ack,outcome,effect,reconcile,sweep,preview-resume,resume}', 'GET /api/v1/v7/stop-control/status'],
+      note: 'The V7.1 P0-09 stop-control ledger is wired to app.js routes only; v3-client.js has no stop-control markup/handler at 64aa793. The existing emergency dialog and chat cancel affordance remain in the audited set; there is no new stop-control UI surface to audit.',
+    };
+    stopControlUi.uiPresent = stopControlUi.clientStopControlRouteReferences > 0;
+    evidence.stopControl = stopControlUi;
+    recordCheck(store, 'stop-control.ui-scope', 'stop-control', stopControlUi.clientStopControlRouteReferences === 0 && stopControlUi.domMarkers === 0,
+      `no stop-control ledger UI: ${stopControlUi.clientStopControlRouteReferences} /api/v1/v7/stop-control references in v3-client.js, ${stopControlUi.domMarkers} data-stop-control DOM markers; runtime routes exist but are API-only`,
+      { severity: 'low', category: 'scope', selector: 'body', title: 'Stop-control ledger UI appeared and needs its own a11y audit', detail: JSON.stringify(stopControlUi), remedy: 'If a stop-control UI is added, extend this audit to its dialog/controls before claiming coverage.' });
 
     // =====================================================================
-    // 10. Negative control: mutate the live DOM with deliberately
+    // 11. Negative control: mutate the live DOM with deliberately
     //     inaccessible fixtures and prove the same checker flags them.
     // =====================================================================
     const baselineAudit = await page.evaluate(collectPageAudit, { contrastRoots: ['#v3-main', '#v3-sidebar'] });
@@ -1400,6 +1727,8 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     evidence.reducedMotion = store.reducedMotion;
     evidence.contrast = { ...evidence.contrast, ...store.contrast };
     evidence.surfaces = store.surfaces;
+    evidence.helpCenter = store.helpCenter;
+    evidence.targetFixMeasures = store.targetFixMeasures;
     const bySeverity = {};
     for (const f of store.findings) bySeverity[f.severity] = (bySeverity[f.severity] || 0) + 1;
     evidence.summary = {
@@ -1426,9 +1755,12 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       '200% zoom is emulated by halving the CSS viewport (1280×800 → 640×400 CSS px) because Chromium exposes no page-zoom API; it exercises the same layout reflow as browser zoom but does not test OS text scaling or pinch zoom.',
       'Touch targets are measured at 390×844 only; WCAG 2.2 AA 24×24 pass/fail uses the minimum, 44×44 is an advisory mobile recommendation. Inline text links and disabled controls are exempted from the 24px failures.',
       'Reduced-motion checks use an emulated prefers-reduced-motion: reduce context and computed transition/animation durations; paused JS-driven animations are sampled only for the logo-motion elements.',
-      'Only the key surfaces listed in scope were audited (signed-out landing, Chat, Settings appearance/language/diagnostics cards, Queue view, composer queue tray, 3 modal dialogs). Other views (Goals, Backlog, Plugins, etc.), other dialogs and other seeds are NOT claimed covered.',
+      'Only the key surfaces listed in scope were audited (signed-out landing, Chat, Settings, Queue view, composer queue tray, 3 modal dialogs, Help Center home/search/article). Other views (Goals, Backlog, Plugins, etc.), other dialogs and other seeds are NOT claimed covered.',
       'The seeded fixture is synthetic (one project, one active goal, one queued prompt via the signed-in owner session); the scheduler is off in the temp runtime, so the prompt stays queued. No real account, credential, project or model was used and no external service was contacted.',
-      'The help-hook cross-check reads the w303 evidence file at base; it is an inventory comparison, not a claim that help UI exists.',
+      'The help-hook cross-check reads the current H08 inventory evidence (887/924 rendered controls, 96%, 73 surfaces); that is the full-app denominator. Live counts here cover only the audited surfaces and count controls with a hooked ancestor; the 12 literal data-help-id source occurrences undercount the runtime-injected hooks.',
+      'Help Center is audited in the theme active at that point of the run at 1440×900 and 390×844 (home/search/article); the Help Center dark and Arabic RTL states are covered by the w343 Help Center audit evidence, not re-sampled here.',
+      'The V7.1 P0-09 stop-control ledger has no UI at this commit (API-only); no stop-control dialog/controls exist to audit. The existing emergency dialog and chat cancel affordance remain in the audit set.',
+      'Touch-target pass/fail uses 24×24 CSS px (WCAG 2.2 AA minimum); the 44×44 mobile recommendation is advisory only and the WCAG 2.5.8 spacing exception is not evaluated.',
       'Arabic localization is partial by design at this commit; the RTL audit checks document/sidebar direction, layout overflow and heading levels, not translation completeness.',
       'A synthetic inaccessible fixture is injected via DOM mutation only for the checker negative control and is removed before the run ends.',
     ];
@@ -1468,6 +1800,8 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     evidence.hoverOnly = store.hoverOnly;
     evidence.reducedMotion = store.reducedMotion;
     evidence.surfaces = store.surfaces;
+    evidence.helpCenter = store.helpCenter;
+    evidence.targetFixMeasures = store.targetFixMeasures;
     if (store.surfaces.landing) {
       evidence.contrast = evidence.contrast || {};
       if (!evidence.contrast.landing) evidence.contrast.landing = { checked: store.surfaces.landing.contrast.checked, failures: store.surfaces.landing.contrast.failureCount };
