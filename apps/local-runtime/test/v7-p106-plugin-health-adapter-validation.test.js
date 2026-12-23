@@ -737,10 +737,10 @@ test('SW-419 validation: now is mandatory/validated, ISO-ms-Date are equal, outp
 });
 
 // ---------------------------------------------------------------------------
-// 7. No network / spawn / filesystem write; adapter still unwired.
+// 7. No network / spawn / filesystem write; the route is wired through the helper (SW-521).
 // ---------------------------------------------------------------------------
 
-test('SW-419 validation: adapter imports no network/child-process module, makes no fetch/spawn call, has no write API or mutating SQL, and is still unwired', (t) => {
+test('SW-419 validation: adapter imports no network/child-process module, makes no fetch/spawn call, has no write API or mutating SQL, and stays a pure seam after SW-521 wiring', (t) => {
   const adapter = readFileSync(ADAPTER_PATH, 'utf8');
   const specifiers = [...adapter.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
   assert.deepEqual([...new Set(specifiers)].sort(), [
@@ -781,12 +781,14 @@ test('SW-419 validation: adapter imports no network/child-process module, makes 
     globalThis.fetch = originalFetch;
   }
 
-  // Still unwired at this base (known gap G1; SW-413 documented it too).
+  // SW-521 wired the owner route through v7PluginHealthWiring.js; app.js still
+  // does not import the adapter directly and v3-client is unchanged.
   const app = readFileSync(APP_PATH, 'utf8');
   const client = readFileSync(CLIENT_PATH, 'utf8');
   assert.equal(app.includes('pluginHealthAdapter'), false);
   assert.equal(client.includes('pluginHealthAdapter'), false);
   assert.equal(app.includes('/api/v1/plugins/health'), false);
+  assert.equal(app.includes("from './v7PluginHealthWiring.js'"), true, 'app.js wires the route through the helper');
 });
 
 // ---------------------------------------------------------------------------
