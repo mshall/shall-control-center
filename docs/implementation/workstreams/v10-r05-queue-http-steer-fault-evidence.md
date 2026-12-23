@@ -201,9 +201,10 @@ app.post('/api/v1/prompts/:id/steer', async (c) => {
 ```
 
    The route must stay **instance-owner-only**: the service re-checks `isInstanceOwner(authContext)`
-   even if the prompt-level authz gate would allow a shared non-owner write grant. `dispatchers`
-   (`test`/`v3-client`) are w575's slice: the UI action/help copy is **not shipped here** and the
-   help availability text must be updated in the same change that exposes the route.
+   even if the prompt-level authz gate would allow a shared non-owner write grant. The UI/help
+   wiring (`v3-client.js` + the help article) is w575's slice: the UI action/help copy is **not
+   shipped here** and the help availability text must be updated in the same change that exposes
+   the route.
 
 ## 3. Files
 
