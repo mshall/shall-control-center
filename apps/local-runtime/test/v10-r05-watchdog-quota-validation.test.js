@@ -1,0 +1,782 @@
+// SW-434 / R05 — independent validation of the SW-425 quota_exhausted
+// non-retryable watchdog policy on base 9ca9b832 (which includes the SW-428
+// app.js +17-line release-provenance merge).
+//
+// VALIDATION ONLY: no product source edits. Every fixture drives the pure
+// runWatchdog reducer and the real failover classifier with synthetic,
+// deterministic observations. No live provider, worker, tool, network, DB or
+// timer is exercised.
+//
+// Covered: quota_exhausted(retryable:false) first-failure non_retryable_failure
+// -> immediate handoff/escalate; zero retry_scheduled; retriesUsed 0; budget
+// intact on escalation (one shared unit on a successful safe reassign); pending
+// backoff cleared; handoffRecommended:false; unsafe sideEffectState and token
+// cap precedence; retryable:true transient still bounded [1000, 2000]; flag
+// validation, omitted-flag persistence, latest-explicit override and reset on
+// different signature/progress/success/failure:null; omitted-flags legacy
+// behavior; purity. Low observations W434-O1/O2 are recorded in the evidence
+// and the report without source edits.
+//
+// Evidence: reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json
+// Report: docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  CONDITION_PRIORITY,
+  applyWatchdogObservation,
+  createWatchdogState,
+  serializeWatchdogDecision,
+  serializeWatchdogState,
+} from '../../../packages/shall-execute/src/runWatchdog.js';
+import { classifyProviderFailure } from '../../../packages/shall-router/src/failover.js';
+
+const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
+const NEW_EVIDENCE_FILE = 'reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json';
+const W417_EVIDENCE_FILE = 'reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json';
+const RUN_WATCHDOG_FILE = 'packages/shall-execute/src/runWatchdog.js';
+const W417_TEST_FILE = 'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js';
+const APP_FILE = 'apps/local-runtime/src/app.js';
+
+const T0 = 1_000_000;
+const RUN_ID = 'w434-watchdog-validation-run';
+const PRIMARY = 'primary';
+const SECONDARY = 'secondary';
+
+const POLICY = Object.freeze({
+  heartbeatTimeoutMs: 10_000_000,
+  noProgressTimeoutMs: 10_000_000,
+  baseBackoffMs: 1_000,
+  backoffFactor: 2,
+  maxBackoffMs: 10_000,
+  maxRetriesPerRun: 2,
+  globalRetryBudget: 2,
+  maxReassignments: 1,
+  repeatedFailureThreshold: 3,
+  providerFailureThreshold: 100,
+  runFailureThreshold: 100,
+  tokenCap: 100,
+});
+
+const quota = classifyProviderFailure({
+  output: 'Error: You have exceeded your quota for this billing period',
+});
+const rateLimited = classifyProviderFailure({ output: 'HTTP 429 Too Many Requests' });
+const unknown = classifyProviderFailure({ output: 'Something went wrong' });
+
+const failureOf = (classification) => ({
+  signature: classification.state,
+  kind: classification.state,
+  retryable: classification.retryable,
+  handoffRecommended: classification.handoffRecommended,
+});
+
+const obs = (seq, at, extra = {}) => ({
+  seq,
+  at,
+  runId: RUN_ID,
+  provider: PRIMARY,
+  heartbeatAt: at,
+  progressTokens: 0,
+  ...extra,
+});
+
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const key of Object.keys(value)) deepFreeze(value[key]);
+  }
+  return value;
+}
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+test('quota_exhausted retryable:false: first failure is non_retryable_failure, escalates, never retries, retriesUsed 0 and budget intact', () => {
+  assert.deepEqual(
+    { state: quota.state, retryable: quota.retryable, handoffRecommended: quota.handoffRecommended },
+    { state: 'quota_exhausted', retryable: false, handoffRecommended: true },
+  );
+  assert.ok(CONDITION_PRIORITY.indexOf('token_cap_exceeded')
+    < CONDITION_PRIORITY.indexOf('non_retryable_failure'));
+  assert.ok(CONDITION_PRIORITY.indexOf('non_retryable_failure')
+    < CONDITION_PRIORITY.indexOf('repeated_failure'));
+
+  const first = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+    failure: failureOf(quota),
+  }));
+  assert.equal(first.decision.condition, 'non_retryable_failure');
+  assert.equal(first.decision.action, 'escalate');
+  assert.equal(first.decision.reason, 'handoff_recommended');
+  assert.equal(first.decision.severity, 'critical');
+  assert.equal(first.decision.backoff, null);
+  assert.equal(first.decision.reassign.allowed, false);
+  assert.ok(first.decision.reassign.blockedReasons.includes('checkpoint_missing'));
+  assert.ok(first.decision.reassign.blockedReasons.includes('alternate_provider_required'));
+  assert.equal(first.decision.diagnostics.evidence.consecutiveFailures, 1);
+  assert.equal(first.decision.diagnostics.evidence.retriesUsed, 0);
+  assert.equal(first.decision.diagnostics.evidence.lastFailureSignature, 'quota_exhausted');
+  assert.equal(first.decision.diagnostics.evidence.lastFailureRetryable, false);
+  assert.equal(first.decision.diagnostics.evidence.lastFailureHandoffRecommended, true);
+  assert.deepEqual(first.decision.diagnostics.conditions, ['non_retryable_failure']);
+  assert.equal(first.state.runs[RUN_ID].retriesUsed, 0);
+  assert.equal(first.state.runs[RUN_ID].reassignmentsUsed, 0);
+  assert.equal(first.state.runs[RUN_ID].backoff, null);
+  assert.deepEqual(first.state.retryBudget, { limit: 2, used: 0, remaining: 2 });
+  assert.deepEqual(first.events.map((event) => event.type), [
+    'watchdog.condition_detected',
+    'watchdog.checkpoint_recommended',
+    'watchdog.escalated',
+  ]);
+  assert.equal(first.events.find((event) => event.type === 'watchdog.condition_detected').data.condition,
+    'non_retryable_failure');
+  assert.equal(first.events.find((event) => event.type === 'watchdog.escalated').data.reason,
+    'handoff_recommended');
+  for (const required of [
+    'do_not_retry_failure', 'handoff_recommended', 'preserve_checkpoint', 'escalate_to_owner',
+  ]) {
+    assert.ok(first.decision.diagnostics.guidance.includes(required), `guidance includes ${required}`);
+  }
+  assert.equal(first.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+
+  // Repeated quota failures stay non-retryable (even past repeatedFailureThreshold),
+  // emit no further events, never retry and never touch the shared budget.
+  let current = first;
+  let retryScheduledTotal = 0;
+  for (let index = 2; index <= 6; index += 1) {
+    const result = applyWatchdogObservation(current.state, obs(index, T0 + index * 100, {
+      failure: failureOf(quota),
+    }));
+    assert.equal(result.decision.condition, 'non_retryable_failure');
+    assert.equal(result.decision.action, 'escalate');
+    assert.equal(result.decision.reason, 'handoff_recommended');
+    assert.equal(result.decision.diagnostics.evidence.consecutiveFailures, index);
+    assert.equal(result.decision.diagnostics.evidence.retriesUsed, 0);
+    assert.deepEqual(result.state.retryBudget, { limit: 2, used: 0, remaining: 2 });
+    assert.equal(result.decision.backoff, null);
+    assert.equal(result.decision.reassign.allowed, false);
+    assert.deepEqual(result.events, []);
+    retryScheduledTotal += result.events
+      .filter((event) => event.type === 'watchdog.retry_scheduled').length;
+    current = result;
+  }
+  assert.equal(retryScheduledTotal, 0);
+  assert.ok(current.decision.diagnostics.conditions.includes('non_retryable_failure'));
+  assert.ok(current.decision.diagnostics.conditions.includes('repeated_failure'));
+  assert.equal(current.decision.diagnostics.conditions[0], 'non_retryable_failure');
+  assert.equal(current.decision.diagnostics.evidence.retriesUsed, 0);
+  assert.deepEqual(current.state.retryBudget, { limit: 2, used: 0, remaining: 2 });
+});
+
+test('quota_exhausted handoffRecommended:true with safe gates reassigns once, never retries, and spends one shared budget unit', () => {
+  const safeExtra = {
+    checkpoint: { id: 'cp-1', at: T0 },
+    alternateProvider: SECONDARY,
+    sideEffectState: 'none',
+  };
+  const first = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+    failure: failureOf(quota), ...safeExtra,
+  }));
+  assert.equal(first.decision.condition, 'non_retryable_failure');
+  assert.equal(first.decision.action, 'reassign');
+  assert.equal(first.decision.reason, 'handoff_recommended');
+  assert.equal(first.decision.provider, SECONDARY);
+  assert.equal(first.decision.reassign.allowed, true);
+  assert.equal(first.decision.reassign.fromProvider, PRIMARY);
+  assert.equal(first.decision.reassign.toProvider, SECONDARY);
+  assert.equal(first.decision.reassign.checkpointId, 'cp-1');
+  assert.equal(first.decision.reassign.ownershipEpoch, 2);
+  assert.deepEqual(first.decision.reassign.blockedReasons, []);
+  assert.equal(first.decision.diagnostics.evidence.retriesUsed, 0);
+  assert.equal(first.state.runs[RUN_ID].retriesUsed, 0);
+  assert.equal(first.state.runs[RUN_ID].reassignmentsUsed, 1);
+  assert.equal(first.state.runs[RUN_ID].ownershipEpoch, 2);
+  assert.equal(first.state.runs[RUN_ID].provider, SECONDARY);
+  assert.equal(first.state.runs[RUN_ID].backoff, null);
+  assert.deepEqual(first.state.retryBudget, { limit: 2, used: 1, remaining: 1 });
+  assert.deepEqual(first.events.map((event) => event.type), [
+    'watchdog.condition_detected',
+    'watchdog.checkpoint_recommended',
+    'watchdog.reassign_requested',
+  ]);
+  assert.equal(first.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+
+  const second = applyWatchdogObservation(first.state, {
+    seq: 2,
+    at: T0 + 1_000,
+    runId: RUN_ID,
+    provider: SECONDARY,
+    heartbeatAt: T0 + 1_000,
+    progressTokens: 0,
+    failure: failureOf(quota),
+  });
+  assert.equal(second.decision.condition, 'non_retryable_failure');
+  assert.equal(second.decision.action, 'escalate');
+  assert.equal(second.decision.reason, 'handoff_recommended');
+  assert.ok(second.decision.reassign.blockedReasons.includes('reassign_limit_reached'));
+  assert.equal(second.decision.diagnostics.evidence.retriesUsed, 0);
+  assert.equal(second.state.runs[RUN_ID].retriesUsed, 0);
+  assert.deepEqual(second.state.retryBudget, { limit: 2, used: 1, remaining: 1 });
+  assert.equal(second.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+});
+
+test('handoffRecommended:false (and omitted) retryable:false escalates with non_retryable_failure and never reassigns or retries', () => {
+  const safeExtra = { checkpoint: { id: 'cp-1' }, alternateProvider: SECONDARY };
+  assert.deepEqual(
+    { state: unknown.state, retryable: unknown.retryable, handoffRecommended: unknown.handoffRecommended },
+    { state: 'unknown', retryable: false, handoffRecommended: false },
+  );
+  const result = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+    failure: failureOf(unknown), ...safeExtra,
+  }));
+  assert.equal(result.decision.condition, 'non_retryable_failure');
+  assert.equal(result.decision.action, 'escalate');
+  assert.equal(result.decision.reason, 'non_retryable_failure');
+  assert.equal(result.decision.reassign, null);
+  assert.equal(result.decision.backoff, null);
+  assert.equal(result.decision.diagnostics.evidence.retriesUsed, 0);
+  assert.equal(result.decision.diagnostics.evidence.lastFailureRetryable, false);
+  assert.equal(result.decision.diagnostics.evidence.lastFailureHandoffRecommended, false);
+  assert.equal(result.state.runs[RUN_ID].reassignmentsUsed, 0);
+  assert.equal(result.state.runs[RUN_ID].ownershipEpoch, 1);
+  assert.deepEqual(result.state.retryBudget, { limit: 2, used: 0, remaining: 2 });
+  assert.equal(result.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+  assert.equal(result.events.some((event) => event.type === 'watchdog.reassign_requested'), false);
+  assert.ok(result.decision.diagnostics.guidance.includes('do_not_retry_failure'));
+  assert.ok(result.decision.diagnostics.guidance.includes('escalate_to_owner'));
+  assert.equal(result.decision.diagnostics.guidance.includes('handoff_recommended'), false);
+
+  const omitted = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+    failure: { signature: 'classified-no-handoff', kind: 'other', retryable: false },
+    ...safeExtra,
+  }));
+  assert.equal(omitted.decision.condition, 'non_retryable_failure');
+  assert.equal(omitted.decision.action, 'escalate');
+  assert.equal(omitted.decision.reason, 'non_retryable_failure');
+  assert.equal(omitted.decision.reassign, null);
+  assert.equal(omitted.decision.diagnostics.evidence.lastFailureHandoffRecommended, null);
+  assert.equal(omitted.state.runs[RUN_ID].reassignmentsUsed, 0);
+  assert.deepEqual(omitted.state.retryBudget, { limit: 2, used: 0, remaining: 2 });
+});
+
+test('unsafe sideEffectState wins over quota handoff and retry: side_effect_<state> escalation, no retry, no reassign, budget intact', () => {
+  for (const state of ['in_flight', 'uncertain', 'quarantined']) {
+    const result = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+      failure: failureOf(quota),
+      checkpoint: { id: 'cp-1', at: T0 },
+      alternateProvider: SECONDARY,
+      sideEffectState: state,
+    }));
+    assert.equal(result.decision.condition, 'non_retryable_failure', state);
+    assert.equal(result.decision.action, 'escalate', state);
+    assert.equal(result.decision.reason, `side_effect_${state}`, state);
+    assert.equal(result.decision.severity, 'critical', state);
+    assert.equal(result.decision.backoff, null, state);
+    assert.equal(result.decision.reassign.allowed, false, state);
+    assert.deepEqual(result.decision.reassign.blockedReasons, [`side_effect_${state}`], state);
+    assert.equal(result.decision.diagnostics.evidence.retriesUsed, 0, state);
+    assert.equal(result.state.runs[RUN_ID].reassignmentsUsed, 0, state);
+    assert.equal(result.state.runs[RUN_ID].ownershipEpoch, 1, state);
+    assert.equal(result.state.runs[RUN_ID].provider, PRIMARY, state);
+    assert.deepEqual(result.state.retryBudget, { limit: 2, used: 0, remaining: 2 }, state);
+    assert.equal(result.events.some((event) => event.type === 'watchdog.retry_scheduled'), false, state);
+    assert.equal(result.events.some((event) => event.type === 'watchdog.reassign_requested'), false, state);
+    const escalated = result.events.find((event) => event.type === 'watchdog.escalated');
+    assert.equal(escalated.data.reason, `side_effect_${state}`, state);
+  }
+  for (const state of ['none', 'reconciled']) {
+    const result = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+      failure: failureOf(quota),
+      checkpoint: { id: 'cp-1', at: T0 },
+      alternateProvider: SECONDARY,
+      sideEffectState: state,
+    }));
+    assert.equal(result.decision.action, 'reassign', state);
+    assert.equal(result.decision.reason, 'handoff_recommended', state);
+    assert.equal(result.decision.reassign.allowed, true, state);
+    assert.equal(result.state.runs[RUN_ID].retriesUsed, 0, state);
+    assert.deepEqual(result.state.retryBudget, { limit: 2, used: 1, remaining: 1 }, state);
+  }
+});
+
+test('token cap takes precedence over quota handoff: token_cap_exceeded escalates with no reassign or retry', () => {
+  const result = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+    failure: failureOf(quota),
+    checkpoint: { id: 'cp-1', at: T0 },
+    alternateProvider: SECONDARY,
+    sideEffectState: 'none',
+    tokensUsed: POLICY.tokenCap,
+  }));
+  assert.equal(result.decision.condition, 'token_cap_exceeded');
+  assert.equal(result.decision.action, 'escalate');
+  assert.equal(result.decision.reason, 'token_cap_exceeded');
+  assert.equal(result.decision.severity, 'critical');
+  assert.equal(result.decision.backoff, null);
+  assert.equal(result.decision.reassign, null);
+  assert.deepEqual(result.decision.diagnostics.conditions, ['token_cap_exceeded', 'non_retryable_failure']);
+  assert.equal(result.decision.diagnostics.evidence.retriesUsed, 0);
+  assert.equal(result.state.runs[RUN_ID].reassignmentsUsed, 0);
+  assert.equal(result.state.runs[RUN_ID].ownershipEpoch, 1);
+  assert.equal(result.state.runs[RUN_ID].provider, PRIMARY);
+  assert.deepEqual(result.state.retryBudget, { limit: 2, used: 0, remaining: 2 });
+  assert.equal(result.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+  assert.equal(result.events.some((event) => event.type === 'watchdog.reassign_requested'), false);
+  assert.ok(result.decision.diagnostics.guidance.includes('stop_further_provider_calls_for_this_run'));
+  assert.ok(result.decision.diagnostics.guidance.includes('escalate_to_owner'));
+
+  const belowCap = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+    failure: failureOf(quota),
+    checkpoint: { id: 'cp-1', at: T0 },
+    alternateProvider: SECONDARY,
+    sideEffectState: 'none',
+    tokensUsed: POLICY.tokenCap - 1,
+  }));
+  assert.equal(belowCap.decision.condition, 'non_retryable_failure');
+  assert.equal(belowCap.decision.action, 'reassign');
+  assert.equal(belowCap.decision.reason, 'handoff_recommended');
+  assert.equal(belowCap.decision.diagnostics.conditions.includes('token_cap_exceeded'), false);
+});
+
+test('retryable:true transient still gets bounded retries [1000, 2000] and escalates only after the 2-retry budget', () => {
+  assert.deepEqual(
+    { state: rateLimited.state, retryable: rateLimited.retryable, handoffRecommended: rateLimited.handoffRecommended },
+    { state: 'rate_limited', retryable: true, handoffRecommended: true },
+  );
+  const policy = { ...POLICY, maxReassignments: 0 };
+  let state = createWatchdogState(policy);
+  const times = [T0, T0 + 100, T0 + 200, T0 + 1_200, T0 + 3_200];
+  const results = [];
+  for (let index = 0; index < times.length; index += 1) {
+    const result = applyWatchdogObservation(state, obs(index + 1, times[index], {
+      failure: failureOf(rateLimited),
+    }));
+    state = result.state;
+    results.push(result);
+  }
+  assert.deepEqual(results.map((result) => result.decision.condition), [
+    'healthy', 'healthy', 'repeated_failure', 'repeated_failure', 'repeated_failure',
+  ]);
+  assert.deepEqual(results.map((result) => result.decision.action), [
+    'continue', 'continue', 'retry', 'retry', 'escalate',
+  ]);
+  assert.deepEqual(results.filter((result) => result.decision.action === 'retry')
+    .map((result) => result.decision.backoff.delayMs), [1_000, 2_000]);
+  assert.equal(results[2].decision.backoff.nextRetryAt, T0 + 1_200);
+  assert.equal(results[3].decision.backoff.nextRetryAt, T0 + 3_200);
+  assert.equal(results[4].decision.reason, 'reassign_limit_reached');
+  assert.equal(results[4].decision.diagnostics.evidence.retriesUsed, 2);
+  assert.equal(results[4].decision.diagnostics.evidence.lastFailureRetryable, true);
+  assert.equal(results[4].decision.diagnostics.evidence.lastFailureHandoffRecommended, true);
+  assert.deepEqual(state.retryBudget, { limit: 2, used: 2, remaining: 0 });
+  const events = results.flatMap((result) => result.events);
+  assert.equal(events.filter((event) => event.type === 'watchdog.retry_scheduled').length, 2);
+  assert.equal(events.filter((event) => event.type === 'watchdog.escalated').length, 1);
+  assert.equal(events.some((event) => event.type === 'watchdog.reassign_requested'), false);
+
+  // retryable:true without a handoff recommendation uses the same legacy ladder.
+  const syntheticNoHandoff = {
+    signature: 'transient-no-handoff', kind: 'transient', retryable: true, handoffRecommended: false,
+  };
+  let s = createWatchdogState(policy);
+  let third;
+  for (let index = 0; index < 3; index += 1) {
+    third = applyWatchdogObservation(s, obs(index + 1, T0 + index * 100, {
+      failure: syntheticNoHandoff,
+    }));
+    s = third.state;
+  }
+  assert.equal(third.decision.condition, 'repeated_failure');
+  assert.equal(third.decision.action, 'retry');
+  assert.equal(third.decision.backoff.delayMs, 1_000);
+  assert.equal(third.decision.diagnostics.evidence.lastFailureRetryable, true);
+});
+
+test('a quota failure during a pending retry backoff clears the schedule and escalates immediately; no retry past the old nextRetryAt', () => {
+  const transient = { signature: 'transient', kind: 'transient', retryable: true, handoffRecommended: true };
+  let state = createWatchdogState(POLICY);
+  state = applyWatchdogObservation(state, obs(1, T0, { failure: transient })).state;
+  state = applyWatchdogObservation(state, obs(2, T0 + 100, { failure: transient })).state;
+  const third = applyWatchdogObservation(state, obs(3, T0 + 200, { failure: transient }));
+  state = third.state;
+  assert.equal(third.decision.action, 'retry');
+  assert.equal(third.decision.backoff.nextRetryAt, T0 + 1_200);
+  assert.equal(state.runs[RUN_ID].backoff.nextRetryAt, T0 + 1_200);
+
+  const duringBackoff = applyWatchdogObservation(state, obs(4, T0 + 500, {
+    failure: failureOf(quota),
+  }));
+  state = duringBackoff.state;
+  assert.equal(duringBackoff.decision.condition, 'non_retryable_failure');
+  assert.equal(duringBackoff.decision.action, 'escalate');
+  assert.equal(duringBackoff.decision.reason, 'handoff_recommended');
+  assert.equal(duringBackoff.decision.backoff, null);
+  assert.equal(state.runs[RUN_ID].backoff, null);
+  assert.equal(duringBackoff.decision.diagnostics.evidence.retriesUsed, 1);
+  assert.deepEqual(state.retryBudget, { limit: 2, used: 1, remaining: 1 });
+  assert.equal(duringBackoff.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+
+  const pastOldDeadline = applyWatchdogObservation(state, obs(5, T0 + 1_500, {
+    failure: failureOf(quota),
+  }));
+  state = pastOldDeadline.state;
+  assert.equal(pastOldDeadline.decision.action, 'escalate');
+  assert.equal(pastOldDeadline.decision.diagnostics.evidence.retriesUsed, 1);
+  assert.equal(state.runs[RUN_ID].backoff, null);
+  assert.deepEqual(state.retryBudget, { limit: 2, used: 1, remaining: 1 });
+  assert.equal(pastOldDeadline.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+
+  // The handoff path during a pending backoff also clears the old schedule.
+  const handed = applyWatchdogObservation(third.state, obs(4, T0 + 500, {
+    failure: failureOf(quota),
+    checkpoint: { id: 'cp-1' },
+    alternateProvider: SECONDARY,
+  }));
+  assert.equal(handed.decision.condition, 'non_retryable_failure');
+  assert.equal(handed.decision.action, 'reassign');
+  assert.equal(handed.decision.reason, 'handoff_recommended');
+  assert.equal(handed.decision.diagnostics.evidence.retriesUsed, 1);
+  assert.equal(handed.state.runs[RUN_ID].backoff, null);
+  assert.equal(handed.state.runs[RUN_ID].provider, SECONDARY);
+  assert.equal(handed.state.runs[RUN_ID].ownershipEpoch, 2);
+  assert.deepEqual(handed.state.retryBudget, { limit: 2, used: 2, remaining: 0 });
+  assert.equal(handed.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+});
+
+test('retryable/handoffRecommended must be booleans; same-streak omitted flags persist and the latest explicit flag governs', () => {
+  for (const bad of [
+    { retryable: 'no' },
+    { handoffRecommended: 'yes' },
+    { retryable: null },
+    { handoffRecommended: 1 },
+  ]) {
+    assert.throws(
+      () => applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+        failure: { signature: 'quota_exhausted', ...bad },
+      })),
+      (error) => error.code === 'watchdog/invalid-observation',
+    );
+  }
+
+  const first = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+    failure: failureOf(quota),
+  }));
+  assert.equal(first.decision.action, 'escalate');
+
+  const omitted = applyWatchdogObservation(first.state, obs(2, T0 + 100, {
+    failure: { signature: 'quota_exhausted' },
+  }));
+  assert.equal(omitted.decision.condition, 'non_retryable_failure');
+  assert.equal(omitted.decision.action, 'escalate');
+  assert.equal(omitted.decision.reason, 'handoff_recommended');
+  assert.equal(omitted.decision.diagnostics.evidence.lastFailureRetryable, false);
+  assert.equal(omitted.decision.diagnostics.evidence.lastFailureHandoffRecommended, true);
+  assert.equal(omitted.state.runs[RUN_ID].lastFailureRetryable, false);
+  assert.equal(omitted.state.runs[RUN_ID].lastFailureHandoffRecommended, true);
+  assert.equal(omitted.decision.diagnostics.evidence.consecutiveFailures, 2);
+  assert.equal(omitted.decision.diagnostics.evidence.retriesUsed, 0);
+
+  const handoffOff = applyWatchdogObservation(omitted.state, obs(3, T0 + 200, {
+    failure: { signature: 'quota_exhausted', handoffRecommended: false },
+  }));
+  assert.equal(handoffOff.decision.condition, 'non_retryable_failure');
+  assert.equal(handoffOff.decision.action, 'escalate');
+  assert.equal(handoffOff.decision.reason, 'non_retryable_failure');
+  assert.equal(handoffOff.decision.reassign, null);
+  assert.equal(handoffOff.decision.diagnostics.evidence.lastFailureRetryable, false);
+  assert.equal(handoffOff.decision.diagnostics.evidence.lastFailureHandoffRecommended, false);
+
+  const retryableOn = applyWatchdogObservation(omitted.state, obs(3, T0 + 200, {
+    failure: { signature: 'quota_exhausted', retryable: true },
+  }));
+  assert.equal(retryableOn.decision.condition, 'repeated_failure');
+  assert.equal(retryableOn.decision.action, 'retry');
+  assert.equal(retryableOn.decision.reason, 'backoff_scheduled');
+  assert.equal(retryableOn.decision.backoff.delayMs, 1_000);
+  assert.equal(retryableOn.decision.diagnostics.evidence.lastFailureRetryable, true);
+  assert.equal(retryableOn.decision.diagnostics.evidence.lastFailureHandoffRecommended, true);
+});
+
+test('retryable:false/handoff flags reset on different signature, progress, success and failure:null', () => {
+  const initial = applyWatchdogObservation(createWatchdogState(POLICY), obs(1, T0, {
+    failure: failureOf(quota),
+  })).state;
+  assert.equal(initial.runs[RUN_ID].lastFailureRetryable, false);
+  assert.equal(initial.runs[RUN_ID].lastFailureHandoffRecommended, true);
+
+  const different = applyWatchdogObservation(initial, obs(2, T0 + 100, {
+    failure: { signature: 'different_signature' },
+  }));
+  assert.equal(different.decision.condition, 'healthy');
+  assert.equal(different.decision.action, 'continue');
+  assert.equal(different.state.runs[RUN_ID].lastFailureRetryable, null);
+  assert.equal(different.state.runs[RUN_ID].lastFailureHandoffRecommended, null);
+  assert.equal(different.decision.diagnostics.evidence.lastFailureRetryable, null);
+  assert.equal(different.decision.diagnostics.evidence.lastFailureHandoffRecommended, null);
+  assert.equal(different.state.runs[RUN_ID].consecutiveFailures, 1);
+  const differentAgain = applyWatchdogObservation(different.state, obs(3, T0 + 200, {
+    failure: { signature: 'different_signature' },
+  }));
+  assert.equal(differentAgain.decision.condition, 'healthy');
+  assert.equal(differentAgain.decision.diagnostics.evidence.lastFailureRetryable, null);
+  assert.equal(differentAgain.decision.diagnostics.evidence.lastFailureHandoffRecommended, null);
+
+  const progress = applyWatchdogObservation(initial, obs(2, T0 + 100, {
+    failure: { signature: 'quota_exhausted' }, progressTokens: 5,
+  }));
+  assert.equal(progress.decision.condition, 'healthy');
+  assert.equal(progress.decision.action, 'continue');
+  assert.equal(progress.state.runs[RUN_ID].lastFailureRetryable, null);
+  assert.equal(progress.state.runs[RUN_ID].lastFailureHandoffRecommended, null);
+  assert.equal(progress.state.runs[RUN_ID].consecutiveFailures, 0);
+  assert.equal(progress.decision.diagnostics.evidence.lastFailureRetryable, null);
+
+  const success = applyWatchdogObservation(initial, obs(2, T0 + 100, { success: true }));
+  assert.equal(success.decision.condition, 'healthy');
+  assert.equal(success.state.runs[RUN_ID].lastFailureRetryable, null);
+  assert.equal(success.state.runs[RUN_ID].lastFailureHandoffRecommended, null);
+  assert.equal(success.state.runs[RUN_ID].consecutiveFailures, 0);
+
+  const cleared = applyWatchdogObservation(initial, obs(2, T0 + 100, { failure: null }));
+  assert.equal(cleared.decision.condition, 'healthy');
+  assert.equal(cleared.state.runs[RUN_ID].lastFailureRetryable, null);
+  assert.equal(cleared.state.runs[RUN_ID].lastFailureHandoffRecommended, null);
+  assert.equal(cleared.state.runs[RUN_ID].consecutiveFailures, 0);
+
+  const afterClear = applyWatchdogObservation(cleared.state, obs(3, T0 + 200, {
+    failure: { signature: 'quota_exhausted' },
+  }));
+  assert.equal(afterClear.decision.condition, 'healthy');
+  assert.equal(afterClear.decision.diagnostics.evidence.lastFailureRetryable, null);
+});
+
+test('omitted flags keep the legacy repeated_failure ladder (retries 1000/2000); signature name alone never implies retryable:false', () => {
+  const legacyFailure = { signature: 'quota_exhausted', kind: 'quota_exhausted' };
+  const times = [T0, T0 + 100, T0 + 200, T0 + 1_200, T0 + 3_200];
+  let state = createWatchdogState({ ...POLICY, maxReassignments: 0 });
+  const results = [];
+  for (let index = 0; index < times.length; index += 1) {
+    const result = applyWatchdogObservation(state, obs(index + 1, times[index], {
+      failure: legacyFailure,
+    }));
+    state = result.state;
+    results.push(result);
+  }
+  assert.deepEqual(results.map((result) => result.decision.condition), [
+    'healthy', 'healthy', 'repeated_failure', 'repeated_failure', 'repeated_failure',
+  ]);
+  assert.deepEqual(results.map((result) => result.decision.action), [
+    'continue', 'continue', 'retry', 'retry', 'escalate',
+  ]);
+  assert.deepEqual(results.filter((result) => result.decision.action === 'retry')
+    .map((result) => result.decision.backoff.delayMs), [1_000, 2_000]);
+  assert.equal(results[4].decision.reason, 'reassign_limit_reached');
+  assert.equal(results[4].decision.diagnostics.evidence.retriesUsed, 2);
+  assert.equal(results[4].decision.diagnostics.evidence.lastFailureRetryable, null);
+  assert.equal(results[4].decision.diagnostics.evidence.lastFailureHandoffRecommended, null);
+  assert.deepEqual(state.retryBudget, { limit: 2, used: 2, remaining: 0 });
+  assert.equal(results.flatMap((result) => result.events)
+    .filter((event) => event.type === 'watchdog.retry_scheduled').length, 2);
+
+  // A flagged retryable:true sequence has the same ladder/actions with a
+  // different signature: the new booleans are the only policy switch.
+  let flaggedState = createWatchdogState({ ...POLICY, maxReassignments: 0 });
+  const flagged = [];
+  for (let index = 0; index < times.length; index += 1) {
+    const result = applyWatchdogObservation(flaggedState, obs(index + 1, times[index], {
+      failure: failureOf(rateLimited),
+    }));
+    flaggedState = result.state;
+    flagged.push(result);
+  }
+  assert.deepEqual(flagged.map((result) => result.decision.condition), results.map((result) => result.decision.condition));
+  assert.deepEqual(flagged.map((result) => result.decision.action), results.map((result) => result.decision.action));
+  assert.deepEqual(flagged.map((result) => result.decision.reason), results.map((result) => result.decision.reason));
+  assert.deepEqual(flagged.map((result) => result.decision.backoff?.delayMs ?? null),
+    results.map((result) => result.decision.backoff?.delayMs ?? null));
+  assert.deepEqual(flaggedState.retryBudget, state.retryBudget);
+});
+
+test('purity: frozen inputs are not mutated, output is deterministic, and the reducer has no clock/random/IO/import surface', () => {
+  const initial = createWatchdogState(POLICY);
+  const initialSnapshot = serializeWatchdogState(initial);
+  const input = obs(1, T0, {
+    failure: failureOf(quota),
+    checkpoint: { id: 'cp-1', at: T0 },
+    alternateProvider: SECONDARY,
+  });
+  const inputSnapshot = JSON.stringify(input);
+  deepFreeze(initial);
+  deepFreeze(input);
+  const first = applyWatchdogObservation(initial, input);
+  assert.equal(serializeWatchdogState(initial), initialSnapshot);
+  assert.equal(JSON.stringify(input), inputSnapshot);
+  assert.notEqual(first.state, initial);
+  assert.equal(first.decision.action, 'reassign');
+  assert.equal(first.decision.reason, 'handoff_recommended');
+
+  let stateA = createWatchdogState(POLICY);
+  let stateB = createWatchdogState(POLICY);
+  for (let seq = 1; seq <= 2; seq += 1) {
+    const nextA = applyWatchdogObservation(stateA, obs(seq, T0 + seq * 100, {
+      failure: failureOf(quota),
+    }));
+    const nextB = applyWatchdogObservation(stateB, obs(seq, T0 + seq * 100, {
+      failure: failureOf(quota),
+    }));
+    assert.equal(serializeWatchdogState(nextA.state), serializeWatchdogState(nextB.state));
+    assert.equal(serializeWatchdogDecision(nextA.decision), serializeWatchdogDecision(nextB.decision));
+    assert.deepEqual(nextA.events, nextB.events);
+    stateA = nextA.state;
+    stateB = nextB.state;
+  }
+
+  const source = readFileSync(join(REPO_ROOT, RUN_WATCHDOG_FILE), 'utf8');
+  assert.equal(/^\s*import\s/m.test(source), false, 'no import declarations in the pure reducer module');
+  for (const token of [
+    'Date.now', 'new Date', 'Math.random', 'setTimeout', 'setInterval', 'setImmediate',
+    'queueMicrotask', 'process.', 'fetch(', 'require(', 'child_process', 'node:fs',
+    'node:http', 'node:net',
+  ]) {
+    assert.equal(source.includes(token), false, `runWatchdog.js must not contain ${token}`);
+  }
+});
+
+test('residual low observations (documented, no source edit): precedence branches leave a prior pending backoff in state; quota+unsafe guidance omits side-effect hints', () => {
+  const transient = { signature: 'transient', kind: 'transient', retryable: true, handoffRecommended: true };
+  let state = createWatchdogState(POLICY);
+  for (let seq = 1; seq <= 3; seq += 1) {
+    state = applyWatchdogObservation(state, obs(seq, T0 + (seq - 1) * 100, {
+      failure: transient,
+    })).state;
+  }
+  assert.equal(state.runs[RUN_ID].backoff.nextRetryAt, T0 + 1_200);
+
+  const unsafe = applyWatchdogObservation(state, obs(4, T0 + 500, {
+    failure: failureOf(quota),
+    checkpoint: { id: 'cp-1' },
+    alternateProvider: SECONDARY,
+    sideEffectState: 'uncertain',
+  }));
+  assert.equal(unsafe.decision.action, 'escalate');
+  assert.equal(unsafe.decision.reason, 'side_effect_uncertain');
+  assert.equal(unsafe.decision.backoff, null);
+  assert.equal(unsafe.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+  assert.deepEqual(unsafe.state.runs[RUN_ID].backoff, state.runs[RUN_ID].backoff);
+  assert.equal(unsafe.state.runs[RUN_ID].backoff.nextRetryAt, T0 + 1_200);
+
+  const sideGuided = unsafe.decision.diagnostics.guidance;
+  assert.equal(sideGuided.includes('do_not_retry_or_reassign_until_side_effects_are_reconciled'), false);
+  assert.equal(sideGuided.includes('inspect_remote_state'), false);
+  assert.equal(sideGuided.includes('do_not_retry_failure'), true);
+  assert.equal(sideGuided.includes('escalate_to_owner'), true);
+
+  const cap = applyWatchdogObservation(state, obs(4, T0 + 500, {
+    failure: failureOf(quota),
+    checkpoint: { id: 'cp-1' },
+    alternateProvider: SECONDARY,
+    tokensUsed: POLICY.tokenCap,
+  }));
+  assert.equal(cap.decision.action, 'escalate');
+  assert.equal(cap.decision.reason, 'token_cap_exceeded');
+  assert.equal(cap.decision.backoff, null);
+  assert.deepEqual(cap.state.runs[RUN_ID].backoff, state.runs[RUN_ID].backoff);
+  assert.equal(cap.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
+});
+
+test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance refresh match the live tree', () => {
+  const evidence = JSON.parse(readFileSync(join(REPO_ROOT, NEW_EVIDENCE_FILE), 'utf8'));
+  assert.equal(evidence.schema, 'shall.v10.r05WatchdogQuotaValidation.v1');
+  assert.equal(evidence.kind, 'v10-r05-watchdog-quota-validation');
+  assert.equal(evidence.task, 'SW-434/R05');
+  assert.equal(evidence.validatedTask, 'SW-425/P1-04/R05');
+  assert.equal(evidence.branch, 'swarm/v10-r05-watchdog-quota-validation');
+  assert.equal(evidence.baseCommit, '9ca9b8323453c10c2ca5afb5dc6c89c836b4be3f');
+  assert.equal(evidence.sourceEditsByValidation, 0);
+  assert.equal(evidence.evidenceLabel, 'INDEPENDENT_FIXTURE_TESTED — PASS WITH LOW OBSERVATIONS');
+  assert.equal(evidence.claims.length, 12);
+  assert.equal(evidence.claims.every((claim) => claim.result === 'pass'), true);
+  assert.equal(evidence.observations.some((entry) => entry.id === 'W434-O1'), true);
+  assert.equal(evidence.observations.some((entry) => entry.id === 'W434-O2'), true);
+  assert.ok(evidence.limits.length > 0);
+
+  assert.ok(Array.isArray(evidence.referencedFileFingerprints));
+  assert.ok(evidence.referencedFileFingerprints.length >= 8);
+  for (const entry of evidence.referencedFileFingerprints) {
+    const bytes = readFileSync(join(REPO_ROOT, entry.path));
+    assert.equal(entry.bytes, bytes.length, `fingerprint bytes mismatch for ${entry.path}`);
+    assert.equal(entry.sha256, sha256(bytes), `fingerprint digest mismatch for ${entry.path}`);
+  }
+  assert.equal(evidence.referencedFileFingerprints.some((entry) => entry.path === RUN_WATCHDOG_FILE), true);
+  assert.equal(evidence.referencedFileFingerprints.some((entry) => entry.path === W417_TEST_FILE), true);
+  assert.equal(evidence.referencedFileFingerprints.some((entry) => entry.path === APP_FILE), true);
+
+  // w417 provenance refresh: the app.js pin must be the actual current bytes,
+  // while the SW-426 after values stay recorded as history. Fixture facts and
+  // plan/report digests/counts/verdict below are the unchanged w417 values.
+  const w417 = JSON.parse(readFileSync(join(REPO_ROOT, W417_EVIDENCE_FILE), 'utf8'));
+  assert.ok(Array.isArray(w417.referencedFileFingerprints));
+  for (const entry of w417.referencedFileFingerprints) {
+    const bytes = readFileSync(join(REPO_ROOT, entry.path));
+    assert.equal(entry.bytes, bytes.length, `w417 fingerprint bytes mismatch for ${entry.path}`);
+    assert.equal(entry.sha256, sha256(bytes), `w417 fingerprint digest mismatch for ${entry.path}`);
+  }
+  assert.equal(w417.scope.newFiles.includes(W417_TEST_FILE), true);
+  assert.equal(w417.sourceEditsByValidation, 0);
+  assert.equal(w417.schema, 'shall.evidence.v1');
+  assert.equal(w417.report.verdict, 'fail');
+  assert.equal(w417.report.digest,
+    'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c');
+  assert.equal(w417.plan.digest,
+    'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac');
+  assert.deepEqual(w417.report.counts, {
+    scenarios: 9,
+    scenariosPassed: 1,
+    scenariosFailed: 0,
+    scenariosBlocked: 8,
+    criteria: 31,
+    criteriaPassed: 8,
+    criteriaFailed: 0,
+    criteriaMissing: 23,
+    criteriaBlocked: 0,
+    criticalCriteria: 31,
+    observations: 8,
+    negativeControls: 8,
+    negativeControlsRequired: 31,
+    negativeControlsDetected: 8,
+    negativeControlsMissing: 23,
+    negativeControlsMissed: 0,
+  });
+  assert.deepEqual(w417.passedScenarios, ['duplicate_events']);
+  const refresh = w417.fingerprintRefreshW434;
+  assert.equal(refresh.task, 'SW-434/R05');
+  assert.equal(refresh.worker, 'w434-watchdog-validation');
+  assert.equal(refresh.branch, 'swarm/v10-r05-watchdog-quota-validation');
+  assert.equal(refresh.baseCommit, '9ca9b8323453c10c2ca5afb5dc6c89c836b4be3f');
+  assert.equal(refresh.factsChanged, false);
+  assert.equal(refresh.countsChanged, false);
+  assert.equal(refresh.planDigestUnchanged, true);
+  assert.equal(refresh.reportDigestUnchanged, true);
+  assert.equal(refresh.sourceEdits, 0);
+  assert.equal(refresh.unchangedFingerprintCount, 7);
+  const appPin = w417.referencedFileFingerprints.find((entry) => entry.path === APP_FILE);
+  const appBytes = readFileSync(join(REPO_ROOT, APP_FILE));
+  assert.equal(appPin.bytes, appBytes.length);
+  assert.equal(appPin.sha256, sha256(appBytes));
+  const appRefresh = refresh.changedFingerprints.find((entry) => entry.path === APP_FILE);
+  assert.equal(appRefresh.before.bytes, 995342);
+  assert.equal(appRefresh.before.sha256,
+    '4d3b7e8339e54cd424639c48a6b151c73d9ee9a280d181273576022898e1efca');
+  assert.equal(appRefresh.after.bytes, appPin.bytes);
+  assert.equal(appRefresh.after.sha256, appPin.sha256);
+  const testRefresh = refresh.changedFingerprints.find((entry) => entry.path === W417_TEST_FILE);
+  const testPin = w417.referencedFileFingerprints.find((entry) => entry.path === W417_TEST_FILE);
+  assert.equal(testRefresh.after.bytes, testPin.bytes);
+  assert.equal(testRefresh.after.sha256, testPin.sha256);
+  const sw426AppAfter = w417.fingerprintRefresh.changedFingerprints
+    .find((entry) => entry.path === APP_FILE).after;
+  assert.deepEqual(appRefresh.before, sw426AppAfter);
+});

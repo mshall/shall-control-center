@@ -1,0 +1,324 @@
+{
+  "schema": "shall.v10.r05WatchdogQuotaValidation.v1",
+  "kind": "v10-r05-watchdog-quota-validation",
+  "title": "V10 R05 / SW-434 — independent validation of the SW-425 quota_exhausted non-retryable watchdog policy",
+  "task": "SW-434/R05",
+  "validatedTask": "SW-425/P1-04/R05",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-434/R05"
+  },
+  "branch": "swarm/v10-r05-watchdog-quota-validation",
+  "baseCommit": "9ca9b8323453c10c2ca5afb5dc6c89c836b4be3f",
+  "baseCommitShort": "9ca9b832",
+  "worktree": ".worktrees/worker-434-watchdog-validation",
+  "generatedAt": "2026-12-23T04:41:51.861Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS WITH LOW OBSERVATIONS",
+  "sourceEditsByValidation": 0,
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+      "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json"
+    ],
+    "existingFilesModifiedForFingerprintProvenanceOnly": [
+      "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md"
+    ],
+    "productSourceFilesModified": [],
+    "note": "Only fingerprint provenance (app.js pin + the w417 test self-pin after its provenance assertion edit + a fingerprintRefreshW434 block/note) was refreshed in the three existing w417 files. No fixture fact, mapping, invariant, plan/report digest, count or verdict changed."
+  },
+  "inputsRead": [
+    "docs/implementation/workstreams/v7-watchdog-quota-retry.md",
+    "packages/shall-execute/src/runWatchdog.js",
+    "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+    "packages/shall-execute/test/runWatchdog.test.js",
+    "packages/shall-router/src/failover.js",
+    "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+    "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+    "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+    "docs/implementation/workstreams/v10-r05-fault-evidence-refresh.md",
+    "apps/local-runtime/src/v7Runtime.js",
+    "apps/local-runtime/src/app.js"
+  ],
+  "claims": [
+    {
+      "id": "W434-C1",
+      "claim": "classifyProviderFailure returns quota_exhausted/retryable:false/handoffRecommended:true, rate_limited retryable:true, unknown false/false.",
+      "result": "pass",
+      "test": "quota_exhausted retryable:false: first failure is non_retryable_failure, escalates, never retries, retriesUsed 0 and budget intact",
+      "detail": "Asserted against the real packages/shall-router/src/failover.js classifier."
+    },
+    {
+      "id": "W434-C2",
+      "claim": "First quota failure is non_retryable_failure below repeatedFailureThreshold; with blocked handoff gates it escalates immediately with reason handoff_recommended.",
+      "result": "pass",
+      "test": "quota_exhausted retryable:false: first failure is non_retryable_failure, escalates, never retries, retriesUsed 0 and budget intact",
+      "detail": "consecutiveFailures:1, action:escalate, reason:handoff_recommended, backoff:null, reassign.allowed:false, blockedReasons include checkpoint_missing and alternate_provider_required."
+    },
+    {
+      "id": "W434-C3",
+      "claim": "No retry is scheduled for quota_exhausted; retriesUsed stays 0 across repeated failures and the shared retry budget is intact on escalation.",
+      "result": "pass",
+      "test": "quota_exhausted retryable:false: first failure is non_retryable_failure, escalates, never retries, retriesUsed 0 and budget intact",
+      "detail": "6 quota failures: zero watchdog.retry_scheduled; retriesUsed:0; budget {limit:2,used:0,remaining:2}; condition stays non_retryable_failure after repeated_failure joins conditions; later events empty."
+    },
+    {
+      "id": "W434-C4",
+      "claim": "With handoffRecommended:true and safe gates the quota failure reassigns once with reason handoff_recommended, retriesUsed 0, spends one shared budget unit, and a second quota failure escalates at reassign_limit_reached.",
+      "result": "pass",
+      "test": "quota_exhausted handoffRecommended:true with safe gates reassigns once, never retries, and spends one shared budget unit",
+      "detail": "provider primary->secondary, allowed:true, ownershipEpoch:2, retriesUsed:0, budget {limit:2,used:1,remaining:1}, reassign_requested emitted and no retry_scheduled."
+    },
+    {
+      "id": "W434-C5",
+      "claim": "handoffRecommended:false (or omitted) with retryable:false escalates with reason non_retryable_failure and does not reassign even with checkpoint and alternate provider.",
+      "result": "pass",
+      "test": "handoffRecommended:false (and omitted) retryable:false escalates with non_retryable_failure and never reassigns or retries",
+      "detail": "Unknown classifier and explicit omitted-handoff case: reassign:null, no retry/reassign events, budget intact, guidance includes do_not_retry_failure and escalate_to_owner and excludes handoff_recommended."
+    },
+    {
+      "id": "W434-C6",
+      "claim": "Unsafe sideEffectState (in_flight, uncertain, quarantined) takes precedence over quota handoff: escalate reason side_effect_<state>, no reassign/retry, budget intact; none/reconciled are safe.",
+      "result": "pass",
+      "test": "unsafe sideEffectState wins over quota handoff and retry: side_effect_<state> escalation, no retry, no reassign, budget intact",
+      "detail": "Even with checkpoint + alternate: action:escalate, reassign.allowed:false, blockedReasons:[side_effect_<state>]; none and reconciled states reassign safely."
+    },
+    {
+      "id": "W434-C7",
+      "claim": "Token cap takes precedence over quota handoff: condition/reason token_cap_exceeded, no reassign, no retry, budget intact; tokenCap-1 still follows the quota handoff path.",
+      "result": "pass",
+      "test": "token cap takes precedence over quota handoff: token_cap_exceeded escalates with no reassign or retry",
+      "detail": "tokensUsed===tokenCap with checkpoint + alternate: conditions [token_cap_exceeded, non_retryable_failure], reason token_cap_exceeded, reassign:null, budget {limit:2,used:0,remaining:2}."
+    },
+    {
+      "id": "W434-C8",
+      "claim": "retryable:true transient still gets bounded retries [1000,2000] and escalates only after the retry budget; retryable:true with handoff:false uses the same ladder.",
+      "result": "pass",
+      "test": "retryable:true transient still gets bounded retries [1000, 2000] and escalates only after the 2-retry budget",
+      "detail": "Real rate_limited flags: continue, continue, retry, retry, escalate; delays [1000,2000]; nextRetryAt T0+1200 then T0+3200; 2 retry_scheduled; budget {2,2,0}; no reassign."
+    },
+    {
+      "id": "W434-C9",
+      "claim": "A quota failure during a pending retry backoff clears the pending schedule and escalates immediately; no retry even past the old nextRetryAt. The handoff path also clears it.",
+      "result": "pass",
+      "test": "a quota failure during a pending retry backoff clears the schedule and escalates immediately; no retry past the old nextRetryAt",
+      "detail": "Transient retry at T0+200 (nextRetryAt T0+1200, used 1) then quota at T0+500: decision.backoff:null, run.backoff:null, retriesUsed stays 1, budget {2,1,1}; safe-handoff variant budget {2,2,0} and provider secondary."
+    },
+    {
+      "id": "W434-C10",
+      "claim": "Flags validate as booleans; omitted-flag same-streak observations persist them; latest explicit classification governs; they reset on different signature, real progress, success and failure:null.",
+      "result": "pass",
+      "test": "retryable/handoffRecommended must be booleans; same-streak omitted flags persist and the latest explicit flag governs",
+      "detail": "Non-booleans throw watchdog/invalid-observation. Omitted same-signature keeps false/true; explicit handoff:false overrides; explicit retryable:true restores repeated_failure->retry on the third failure. All four reset paths leave both flags null and consecutiveFailures 0 (signature change leaves consecutiveFailures 1)."
+    },
+    {
+      "id": "W434-C11",
+      "claim": "Omitted flags keep the legacy repeated_failure ladder; a signature named quota_exhausted without flags does not imply retryable:false.",
+      "result": "pass",
+      "test": "omitted flags keep the legacy repeated_failure ladder (retries 1000/2000); signature name alone never implies retryable:false",
+      "detail": "Legacy quota-named failure without flags: continue, continue, retry, retry, escalate; delays [1000,2000]; 2 retry_scheduled; budget {2,2,0}; final reason reassign_limit_reached at maxReassignments 0."
+    },
+    {
+      "id": "W434-C12",
+      "claim": "The reducer is pure: frozen inputs are not mutated, output is deterministic, and runWatchdog.js has no import/clock/random/IO surface.",
+      "result": "pass",
+      "test": "purity: frozen inputs are not mutated, output is deterministic, and the reducer has no clock/random/IO/import surface",
+      "detail": "Deep-frozen state + observation; snapshot equality before/after; two identical state machines produce byte-identical serialized state/decision and equal events; static token scan clean."
+    }
+  ],
+  "observations": [
+    {
+      "id": "W434-O1",
+      "severity": "Low",
+      "title": "Precedence escalations leave a prior pending backoff in state.runs[*].backoff",
+      "detail": "After a legitimate retryable retry is scheduled (retry at T0+200, used 1, nextRetryAt T0+1200), a quota observation at T0+500 with sideEffectState:uncertain (checkpoint + alternate) returns action:escalate, reason:side_effect_uncertain, decision.backoff:null and emits no retry_scheduled, but state.runs[runId].backoff still holds {attempt:1,delayMs:1000,nextRetryAt:T0+1200}. The same stale schedule remains with tokensUsed===tokenCap and reason token_cap_exceeded. The pure non_retryable_failure quota path does clear run.backoff; the dominant condition keeps action escalate and no retry occurs. Low-severity state hygiene, not a retry-policy regression; asserted in the residual test."
+    },
+    {
+      "id": "W434-O2",
+      "severity": "Low",
+      "title": "Quota + unsafe sideEffectState guidance omits side-effect-specific hints",
+      "detail": "When primary is non_retryable_failure and sideEffectState is unsafe, guidanceFor() checks the non-retryable branch before the unsafe-side-effect branch. The decision still returns action:escalate, reason:side_effect_<state>, blockedReasons:[side_effect_<state>] and guidance includes do_not_retry_failure, handoff_recommended, preserve_checkpoint and escalate_to_owner, but not do_not_retry_or_reassign_until_side_effects_are_reconciled or inspect_remote_state. Guidance specificity only; no unsafe retry/reassign is chosen."
+    }
+  ],
+  "limits": [
+    "Pure deterministic fixtures only: no live provider/quota response, worker, tool, scheduler, network fault, database or UI was executed.",
+    "The built-in v7Runtime.observePromptOutcome() still builds {signature, kind} without calling classifyProviderFailure, so it and other legacy callers keep legacy retry behavior until a caller forwards the flags. No caller was added; a reassignment/escalation is advisory and no automatic dispatch is claimed.",
+    "handoffRecommended only chooses the reason/gate path for a retryable:false failure; it does not turn a retryable:true transient into a no-retry failure. A reassignment requires all existing safety gates and consumes one shared retry-budget unit.",
+    "W434-O1/W434-O2 are low-severity observations, not fixes; no source was edited to address them.",
+    "Fingerprints are snapshots of this base; any later edit to a fingerprinted file makes the evidence test fail until refreshed.",
+    "Full-suite health is reported exactly, including any pre-existing failures; a failing full suite is not waived by this passing scoped validation.",
+    "This is not an R05 pass, not a live qualification, not a GO and not self-certification. The w417 strict faultLab report remains fail (1/9 scenarios, 8/31 criteria, R05 blocked)."
+  ],
+  "w417Refresh": {
+    "cause": "SW-428 (01607a04, merged 9ca9b832) added 17 lines to apps/local-runtime/src/app.js: 995342 bytes -> 996449 bytes; the w417 evidence test failed only that bytes assertion (995342 !== 996449). Its own provenance edit changed the w417 test file fingerprint.",
+    "appBefore": {
+      "bytes": 995342,
+      "sha256": "4d3b7e8339e54cd424639c48a6b151c73d9ee9a280d181273576022898e1efca"
+    },
+    "appAfter": {
+      "bytes": 996449,
+      "sha256": "1daea79681ea424d98a44f36d71c744b6034bc3b20c15c575a21f701ac412941"
+    },
+    "factsChanged": false,
+    "countsChanged": false,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "w417Verdict": "fail"
+  },
+  "verification": {
+    "newTest": {
+      "command": "node --test apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "alsoPassedInsideFullSuite": true
+    },
+    "w417Test": {
+      "command": "node --test apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "alsoPassedInsideFullSuite": true
+    },
+    "w425QuotaRegression": {
+      "command": "node --test packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "existingWatchdog": {
+      "command": "node --test packages/shall-execute/test/runWatchdog.test.js",
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "failoverTests": {
+      "command": "node --test packages/shall-router/test/failover.test.js packages/shall-router/test/failoverRouting.test.js",
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "fullWorkspaceSuite": {
+      "command": "TMPDIR=$(mktemp -d /tmp/shall-w434-suite.XXXXXX) npm test",
+      "workspaceSummaryBlocks": 26,
+      "tests": 4217,
+      "pass": 4147,
+      "fail": 2,
+      "cancelled": 0,
+      "skipped": 68,
+      "todo": 0,
+      "exitCode": 1,
+      "note": "Full suite is NOT green on base 9ca9b832: exactly two deterministic pre-existing failures, neither in SW-434, SW-425 or w417 files. The new 13-test SW-434 validation and the w417 8 tests passed inside the suite. No out-of-scope repair was made.",
+      "failures": [
+        {
+          "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:467",
+          "classification": "pre-existing branch-bound assertion",
+          "detail": "AssertionError: main-generated evidence must be checked on that main branch: actual swarm/v10-r05-watchdog-quota-validation, expected main. This validation branch is not main; w417/w425/w426 recorded the same class of assertion on their branches."
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js:1140",
+          "classification": "pre-existing stale readiness assertion; reproduces in isolation",
+          "detail": "SW-410 independent F4 expects in-memory readiness history to reset checkNumber to 1 after restart, but SW-409 persisted readiness history on base 9ca9b832 yields actual 5 !== expected 1. w425/w426 recorded the same failure on base 8425a326."
+        }
+      ],
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the full suite and restored with git checkout -- before the secret scan and commit; it is not part of this change."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "passed": true,
+      "trackedTextFiles": 1817,
+      "findings": 0,
+      "exitCode": 0,
+      "scope": "current tree only",
+      "includesNewScopeFiles": true
+    },
+    "isolatedRerunOfTwoFullSuiteFailures": {
+      "command": "TMPDIR=$(mktemp -d /tmp/shall-w434-retest.XXXXXX) node --test --test-reporter=spec apps/local-runtime/test/v10-r01-real-source-manifest.test.js apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js",
+      "tests": 13,
+      "pass": 11,
+      "fail": 2,
+      "skipped": 0,
+      "exitCode": 1,
+      "note": "Both full-suite failures reproduce deterministically in isolation without any SW-434 file involved; all 11 other tests in those two files pass."
+    }
+  },
+  "referencedFileFingerprints": [
+    {
+      "path": "packages/shall-execute/src/runWatchdog.js",
+      "bytes": 44741,
+      "sha256": "315c711c77c72cc1c2d415b77593d3c9489e16e6a787a4732c44e0a0b9055b37"
+    },
+    {
+      "path": "packages/shall-router/src/failover.js",
+      "bytes": 36311,
+      "sha256": "1a3da8bd9c4c4d3a6b788d872a3acacd0d6e2bbd60bf0a2a7ad13dc00022953a"
+    },
+    {
+      "path": "apps/local-runtime/src/v7Runtime.js",
+      "bytes": 98011,
+      "sha256": "c4f29bca07fc9db4c5a91b43f9120afaf985d2338d236fbb8393bbeea53dfa0c"
+    },
+    {
+      "path": "apps/local-runtime/src/app.js",
+      "bytes": 996449,
+      "sha256": "1daea79681ea424d98a44f36d71c744b6034bc3b20c15c575a21f701ac412941"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+      "bytes": 14256,
+      "sha256": "301c669dea7be0d4deef556526c2dd37f0122806f2d057290ebb61d379070a58"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-watchdog-quota-retry.md",
+      "bytes": 13940,
+      "sha256": "8e50254ed2862e565a49b13177eb514feb2b0325e3fe35a8c98a1d1c6133efbe"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "bytes": 59388,
+      "sha256": "d7cc20598157d749be15198eb5b4546a08dcafdfdd572b07247d8aa62801ddbe"
+    },
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "bytes": 45698,
+      "sha256": "2961f4792a6f5466166c0db2ba5666a23da20ce2f55e160a0406c009bf53a3cb"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+      "bytes": 20335,
+      "sha256": "721a480a2756e097df8076d6ef126db65f7215e278315e64ed23761a185a3391"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-fault-evidence-refresh.md",
+      "bytes": 9734,
+      "sha256": "fd58ddab247ce10f97f7d5adbd2476345f10b8f22749f6fc5e00b8f3208fce21"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "bytes": 40749,
+      "sha256": "b789fb2d3190c0e998500ccc225315f88501a7905a5fa31aa294adfcf16d2d10"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+      "bytes": 18624,
+      "sha256": "b5bbcbdef554c86e1dad96814f0fbb07eb23f0dfb48e7f7dcb2f75da02894fbb"
+    }
+  ]
+}

@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 57454,
-      "sha256": "9b8c7437a75c8368b1d68278e504d5d6b2acf42df3d06794a1f3c3a5a20dda56"
+      "bytes": 59388,
+      "sha256": "d7cc20598157d749be15198eb5b4546a08dcafdfdd572b07247d8aa62801ddbe"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 995342,
-      "sha256": "4d3b7e8339e54cd424639c48a6b151c73d9ee9a280d181273576022898e1efca"
+      "bytes": 996449,
+      "sha256": "1daea79681ea424d98a44f36d71c744b6034bc3b20c15c575a21f701ac412941"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1004,5 +1004,48 @@
       "doc": "docs/implementation/workstreams/v7-watchdog-quota-retry.md",
       "verificationNote": "The verification object above records the original w417 run; post-fix test results and commands are recorded in docs/implementation/workstreams/v7-watchdog-quota-retry.md."
     }
-  ]
+  ],
+  "fingerprintRefreshW434": {
+    "task": "SW-434/R05",
+    "worker": "w434-watchdog-validation",
+    "branch": "swarm/v10-r05-watchdog-quota-validation",
+    "worktree": ".worktrees/worker-434-watchdog-validation",
+    "baseCommit": "9ca9b8323453c10c2ca5afb5dc6c89c836b4be3f",
+    "refreshedAt": "2026-12-23T04:35:00Z",
+    "cause": "SW-428 (01607a04, merged 9ca9b832) added a release provenance route and +17 lines to apps/local-runtime/src/app.js, taking it from 995342 bytes (SHA-256 4d3b7e83...) to 996449 bytes (SHA-256 1daea796...). The w417 evidence test then failed its app.js bytes assertion (995342 !== 996449). The SW-434 provenance assertion update also changed this test file, so its own fingerprint was re-bound too.",
+    "method": "Minimal re-pin of the two stale recorded fingerprints (apps/local-runtime/src/app.js and this test file) to actual current bytes/SHA-256. No fixture fact, mapping, invariant, plan/report digest, count or verdict was changed. The SW-426 after values stay recorded as history; this block carries the chain to the current bytes.",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 57454,
+          "sha256": "9b8c7437a75c8368b1d68278e504d5d6b2acf42df3d06794a1f3c3a5a20dda56"
+        },
+        "after": {
+          "bytes": 59388,
+          "sha256": "d7cc20598157d749be15198eb5b4546a08dcafdfdd572b07247d8aa62801ddbe"
+        }
+      },
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 995342,
+          "sha256": "4d3b7e8339e54cd424639c48a6b151c73d9ee9a280d181273576022898e1efca"
+        },
+        "after": {
+          "bytes": 996449,
+          "sha256": "1daea79681ea424d98a44f36d71c744b6034bc3b20c15c575a21f701ac412941"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 7,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "doc": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md"
+  }
 }
