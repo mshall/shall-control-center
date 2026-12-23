@@ -1,0 +1,744 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r02-runtime-manifest-validation-2026-12-23",
+  "kind": "v10-r02-runtime-manifest-independent-validation",
+  "workstream": "V10 R02 / C4 — independent validation of the sealed restored-runtime manifest",
+  "task": "SW-414/R02/R05",
+  "worker": "w414-restore-manifest-validation",
+  "branch": "swarm/v10-r02-runtime-manifest-validation",
+  "worktree": ".worktrees/worker-414-restore-manifest-validation",
+  "baseCommit": "a3c2af91",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-414/R02/R05"
+  },
+  "optInEnv": "SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1",
+  "command": "SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1 node --test --test-reporter=spec apps/local-runtime/test/v10-r02-runtime-manifest-validation.test.js",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r02-runtime-manifest-validation.test.js",
+      "docs/implementation/workstreams/v10-r02-runtime-manifest-validation.md",
+      "reports/evidence/v10-r02-runtime-manifest-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdited": false,
+    "independentValidationOnly": true
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "sqlite": "3.51.3"
+  },
+  "startedAt": "2026-12-23T03:47:46.888Z",
+  "pendingRestore": {
+    "complete": false,
+    "outcome": "restored_schema_pending",
+    "runtimeManifest": null,
+    "runtimeSnapshotSealed": false,
+    "schemaStatus": "pending",
+    "verifyRuntimeManifestCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+    "auditChainOk": true,
+    "drillVerdict": "blocked",
+    "drillBlockers": {
+      "restore_incomplete": 1,
+      "restore_step_skipped": 1,
+      "account_manifest_missing": 2,
+      "runtime_manifest_missing": 1
+    }
+  },
+  "fixture": {
+    "migrations": 67,
+    "expectedLastMigration": "0067_v66_schedules",
+    "sourceTables": 168,
+    "sourceRows": 34,
+    "sourceBytes": 7633,
+    "sourceProfileFiles": 9,
+    "excludedProfilePaths": [
+      ".env",
+      "attachments/.env",
+      "attachments/credentials.json",
+      "credentials.json"
+    ],
+    "excludedTables": 14,
+    "seededExcludedRows": 15,
+    "seededExcludedBytes": 3417,
+    "securityEpochs": {
+      "access": 3,
+      "device": 4,
+      "publication": 5
+    },
+    "ledgerRevoked": [
+      "device:d1"
+    ],
+    "dbRowRevoked": "device:d3 (revoked_at set in the devices row)",
+    "runtimeSeeded": {
+      "schedules": [
+        "sch1",
+        "sch2"
+      ],
+      "devices": [
+        "d1",
+        "d2",
+        "d3"
+      ],
+      "approvals": [
+        "ap1",
+        "ap2"
+      ]
+    }
+  },
+  "backup": {
+    "backupId": "full_1798005600000_78c0e123-e4bd-4cbe-ac44-4761f981b6ca",
+    "archiveSha256": "2455888b2c962cf1d57e87ef4f52cadd7d9b00d8485ba62bae06f2818729a22d",
+    "archiveBytes": 3381558,
+    "createdAt": "2026-12-23T06:00:00.000Z",
+    "verified": true
+  },
+  "restore": {
+    "ok": true,
+    "complete": true,
+    "outcome": "restored_and_schema_verified",
+    "targetIsolated": true,
+    "targetCreatedNew": true,
+    "targetDiffersFromLive": true,
+    "liveFingerprintUnchanged": true,
+    "dataLoss": {
+      "status": "measured",
+      "rows": 15,
+      "bytes": 3417,
+      "intentionalRows": 15,
+      "intentionalBytes": 3417,
+      "unintendedRows": 0,
+      "unintendedBytes": 0,
+      "includesIntentionalPolicyExclusions": true
+    },
+    "dataComparisonDigestMatched": true,
+    "schema": {
+      "status": "up_to_date",
+      "verified": true,
+      "migrationsBefore": 67,
+      "migrationsAfter": 67,
+      "applied": [],
+      "pending": false
+    },
+    "profileFiles": {
+      "restored": 9,
+      "bytes": 285,
+      "modesPreserved": true,
+      "modesVerifiedByPostRestoreStat": true,
+      "excluded": 4,
+      "skipped": [
+        {
+          "path": "attachments/w414-link.txt",
+          "reason": "symlink-not-followed"
+        }
+      ]
+    },
+    "runtimeSnapshot": {
+      "sealed": true,
+      "manifestSchema": "shall.isolated-full-restore.runtime-manifest.v1",
+      "sealDigest": "592af7c01d45bb09b25c974fd82729827b93a38cb602b64b992179e6f27dc728",
+      "restoredTableRows": {
+        "schedules": 2,
+        "devices": 3,
+        "approvals": 2,
+        "inFlightWrites": 0
+      }
+    }
+  },
+  "manifest": {
+    "schema": "shall.isolated-full-restore.runtime-manifest.v1",
+    "version": 1,
+    "sealDigest": "592af7c01d45bb09b25c974fd82729827b93a38cb602b64b992179e6f27dc728",
+    "generatedAt": "2026-12-23T07:00:01.204Z",
+    "schemaVersion": 67,
+    "migrationHead": "0067_v66_schedules",
+    "migrationCount": 67,
+    "migrationsSha256": "4febcaa34c74de243d7b20097b6b7ab7939cd3d433fa9465afdfb9db28f555a3",
+    "tableCount": 168,
+    "rowCount": 19,
+    "byteCount": 4216,
+    "tablesDigest": "3ec95687539b1069bb6897f86cf9f3acd50c1135be1420a59846eb9543fce1f8",
+    "profileFiles": [
+      {
+        "path": "attachments/extra/more.txt",
+        "bytes": 32,
+        "mode": 416
+      },
+      {
+        "path": "attachments/nested/deep.txt",
+        "bytes": 33,
+        "mode": 388
+      },
+      {
+        "path": "attachments/notes.txt",
+        "bytes": 32,
+        "mode": 416
+      },
+      {
+        "path": "brand.json",
+        "bytes": 31,
+        "mode": 416
+      },
+      {
+        "path": "capture-settings.json",
+        "bytes": 17,
+        "mode": 384
+      },
+      {
+        "path": "game-projects/demo/index.html",
+        "bytes": 31,
+        "mode": 420
+      },
+      {
+        "path": "plugin-connections.json",
+        "bytes": 84,
+        "mode": 420
+      },
+      {
+        "path": "previews/preview.bin",
+        "bytes": 7,
+        "mode": 420
+      },
+      {
+        "path": "resource-profile-state.json",
+        "bytes": 18,
+        "mode": 416
+      }
+    ],
+    "profileFilesDigest": "168c146cb091e63c95c2c4ef8173d399e1a1ad25a7ceeb0df8872ef1ef7bdc9d",
+    "runtime": {
+      "sealed": true,
+      "pendingReconciliation": true,
+      "counts": {
+        "schedules": 2,
+        "devices": 3,
+        "approvals": 2,
+        "inFlightWrites": 0
+      },
+      "collections": {
+        "schedules": [
+          {
+            "id": "sch1",
+            "state": "pending_reconciliation",
+            "active": false,
+            "pendingReconciliation": true,
+            "enabled": false,
+            "nextRunAt": null
+          },
+          {
+            "id": "sch2",
+            "state": "pending_reconciliation",
+            "active": false,
+            "pendingReconciliation": true,
+            "enabled": false,
+            "nextRunAt": null
+          }
+        ],
+        "devices": [
+          {
+            "id": "d1",
+            "state": "revoked",
+            "active": false,
+            "pendingReconciliation": true,
+            "trusted": false,
+            "enabled": false
+          },
+          {
+            "id": "d2",
+            "state": "pending_reconciliation",
+            "active": false,
+            "pendingReconciliation": true,
+            "trusted": false,
+            "enabled": false
+          },
+          {
+            "id": "d3",
+            "state": "revoked",
+            "active": false,
+            "pendingReconciliation": true,
+            "trusted": false,
+            "enabled": false
+          }
+        ],
+        "approvals": [
+          {
+            "id": "ap1",
+            "state": "pending_reconciliation",
+            "active": false,
+            "pendingReconciliation": true,
+            "effective": false,
+            "effectiveAt": null,
+            "requiresReapproval": true
+          },
+          {
+            "id": "ap2",
+            "state": "pending_reconciliation",
+            "active": false,
+            "pendingReconciliation": true,
+            "effective": false,
+            "effectiveAt": null,
+            "requiresReapproval": true
+          }
+        ]
+      },
+      "inFlightWrites": []
+    },
+    "independentReDerivation": {
+      "method": "sqlite_master + SELECT * per table; sorted JSON lines + newline; sha256",
+      "tablesEqualManifest": true,
+      "rowsEqualManifest": true,
+      "bytesEqualManifest": true,
+      "tableDigestEqualManifest": true,
+      "migrationListEqual": true,
+      "profileFilesEqualActual": true,
+      "runtimeIdsEqualActualTables": true,
+      "revokedDevices": [
+        "d1",
+        "d3"
+      ],
+      "pendingDevices": [
+        "d2"
+      ],
+      "allInactive": true,
+      "allPendingReconciliation": true
+    },
+    "serviceVerifier": {
+      "ok": true,
+      "sealDigest": "592af7c01d45bb09b25c974fd82729827b93a38cb602b64b992179e6f27dc728",
+      "schemaVersion": 67,
+      "migrationHead": "0067_v66_schedules",
+      "tableCount": 168,
+      "rowCount": 19,
+      "byteCount": 4216,
+      "runtimeCounts": {
+        "schedules": 2,
+        "devices": 3,
+        "approvals": 2,
+        "inFlightWrites": 0
+      }
+    },
+    "auditChain": {
+      "ok": true,
+      "count": 2,
+      "tipEpoch": 2
+    }
+  },
+  "verdict": {
+    "restoreDrillVerdict": "blocked",
+    "restoreDrillOk": false,
+    "blockerCount": 2,
+    "blockerCounts": {
+      "account_manifest_missing": 2
+    },
+    "runtimeCheckOk": true,
+    "runtimeAllInactive": true,
+    "securityCheckOk": false,
+    "diffIdentical": false,
+    "allOtherChecksOk": true,
+    "note": "blocked with exactly 2 account_manifest_missing blockers; no restoreDrill pass and no R02 qualification claimed"
+  },
+  "missingAndUnknownManifest": {
+    "missingRuntimeManifestBlockers": {
+      "account_manifest_missing": 2,
+      "runtime_manifest_missing": 1
+    },
+    "unknownSchemaBlockers": {
+      "account_manifest_missing": 2,
+      "runtime_manifest_missing": 1
+    },
+    "unsealedRuntimeBlockers": {
+      "account_manifest_missing": 2,
+      "runtime_manifest_missing": 1
+    },
+    "pendingRestore": {
+      "complete": false,
+      "outcome": "restored_schema_pending",
+      "runtimeManifest": null,
+      "runtimeSnapshotSealed": false,
+      "schemaStatus": "pending",
+      "verifyRuntimeManifestCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+      "auditChainOk": true,
+      "drillVerdict": "blocked",
+      "drillBlockers": {
+        "restore_incomplete": 1,
+        "restore_step_skipped": 1,
+        "account_manifest_missing": 2,
+        "runtime_manifest_missing": 1
+      }
+    }
+  },
+  "dataLossVsExemption": {
+    "seededExcludedRows": 15,
+    "seededExcludedBytes": 3417,
+    "reportedIntentionalRows": 15,
+    "reportedIntentionalBytes": 3417,
+    "reportedUnintendedRows": 0,
+    "reportedUnintendedBytes": 0,
+    "evaluatorObservedMissingRows": 0,
+    "evaluatorObservedIntentionalRows": 15,
+    "evaluatorObservedIntentionalBytes": 3417,
+    "undeclaredExemptionBlockers": {
+      "original_changed": 1,
+      "row_exclusion_manifest_missing": 4,
+      "data_row_missing": 15,
+      "account_manifest_missing": 2,
+      "data_loss_understated": 1
+    },
+    "unexplainedLossBlockers": {
+      "data_row_missing": 1,
+      "account_manifest_missing": 2,
+      "data_loss_understated": 1
+    },
+    "excludedContentRestoredBlockers": {
+      "row_exclusion_content_restored": 1,
+      "account_manifest_missing": 2
+    },
+    "controls": {
+      "unexplainedLoss": {
+        "dataOk": false,
+        "blockers": {
+          "data_row_missing": 1,
+          "account_manifest_missing": 2,
+          "data_loss_understated": 1
+        }
+      },
+      "excludedContentRestored": {
+        "dataOk": false,
+        "blockers": {
+          "row_exclusion_content_restored": 1,
+          "account_manifest_missing": 2
+        }
+      },
+      "undeclaredExemption": {
+        "dataOk": false,
+        "blockers": {
+          "original_changed": 1,
+          "row_exclusion_manifest_missing": 4,
+          "data_row_missing": 15,
+          "account_manifest_missing": 2,
+          "data_loss_understated": 1
+        }
+      }
+    }
+  },
+  "tamperControls": {
+    "unsealedActiveTamper": {
+      "adapterProblems": [
+        "runtime_manifest_seal_mismatch"
+      ],
+      "drillBlockers": {
+        "account_manifest_missing": 2,
+        "runtime_manifest_missing": 1
+      },
+      "chainAfterRehashOk": true,
+      "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED"
+    },
+    "resealedActive": {
+      "adapterOk": true,
+      "drillBlockers": {
+        "account_manifest_missing": 2,
+        "runtime_active": 1
+      },
+      "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED"
+    },
+    "resealedTrusted": {
+      "adapterOk": true,
+      "drillBlockers": {
+        "account_manifest_missing": 2,
+        "device_trusted": 1
+      },
+      "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED"
+    },
+    "resealedWrongCounts": {
+      "adapterProblems": [
+        "runtime_manifest_count_mismatch"
+      ],
+      "drillBlockers": {
+        "account_manifest_missing": 2,
+        "runtime_manifest_missing": 1
+      }
+    },
+    "resealedDroppedCollectionRecord": {
+      "adapterProblems": [
+        "runtime_manifest_target_table_mismatch"
+      ],
+      "drillBlockers": {
+        "account_manifest_missing": 2,
+        "runtime_manifest_missing": 1
+      }
+    },
+    "resealedRestoredStateRowCount": {
+      "adapterProblems": [
+        "runtime_manifest_row_count_mismatch"
+      ],
+      "drillBlockers": {
+        "account_manifest_missing": 2,
+        "runtime_manifest_missing": 1
+      }
+    },
+    "reportByteFlip": "ERR_RESTORE_AUDIT_TAMPERED",
+    "receiptContentTamper": "ERR_RESTORE_AUDIT_TAMPERED"
+  },
+  "postEmission": {
+    "sameLengthRowChange": {
+      "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+      "adapterOk": true,
+      "adapterProblems": [],
+      "drillVerdict": "blocked",
+      "drillBlockers": {
+        "data_row_hash_mismatch": 1,
+        "account_manifest_missing": 2
+      },
+      "dataCheckOk": false,
+      "runtimeCheckOk": true
+    },
+    "deletedNonExcludedRow": {
+      "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+      "adapterOk": false,
+      "adapterProblems": [
+        "runtime_manifest_table_mismatch",
+        "runtime_manifest_row_count_mismatch",
+        "runtime_manifest_byte_count_mismatch"
+      ],
+      "drillBlockers": {
+        "data_row_missing": 1,
+        "audit_missing": 1,
+        "account_manifest_missing": 2,
+        "runtime_manifest_missing": 1,
+        "data_loss_understated": 1
+      }
+    },
+    "excludedTableContentRestored": {
+      "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+      "adapterOk": false,
+      "adapterProblems": [
+        "runtime_manifest_table_mismatch",
+        "runtime_manifest_row_count_mismatch",
+        "runtime_manifest_byte_count_mismatch"
+      ],
+      "drillBlockers": {
+        "row_exclusion_content_restored": 1,
+        "account_manifest_missing": 2,
+        "runtime_manifest_missing": 1
+      }
+    },
+    "profileContentChanged": {
+      "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+      "adapterProblems": [
+        "runtime_manifest_profile_files_mismatch"
+      ]
+    },
+    "profileModeChanged": {
+      "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+      "adapterProblems": [
+        "runtime_manifest_profile_files_mismatch"
+      ]
+    },
+    "extraUnlistedFile": {
+      "serviceVerifierThrew": false,
+      "serviceVerifierCode": null,
+      "note": "verifyRestoreRuntimeManifest checks the manifest-listed files, not an exact directory inventory"
+    }
+  },
+  "negativeControls": {
+    "wrongPassVerify": "ERR_BACKUP_AUTH_FAILED",
+    "wrongPassRestore": "ERR_BACKUP_AUTH_FAILED",
+    "tamperedVerify": "ERR_BACKUP_AUTH_FAILED",
+    "tamperedRestore": "ERR_BACKUP_AUTH_FAILED",
+    "nonIsolatedInTree": "ERR_RESTORE_TARGET_NOT_ISOLATED",
+    "nonIsolatedAlias": "ERR_RESTORE_TARGET_NOT_ISOLATED",
+    "existingLiveTarget": "ERR_RESTORE_TARGET_EXISTS",
+    "missingConfirm": "ERR_RESTORE_CONFIRM_REQUIRED",
+    "staleSecurityEpoch": "ERR_RESTORE_SECURITY_EPOCH_STALE",
+    "unknownCurrentRevocation": "ERR_RESTORE_SECURITY_EPOCH_STALE",
+    "allNegativeTargetsAbsent": true,
+    "archiveBytesUnchanged": true,
+    "liveFingerprintUnchanged": true,
+    "baselineTargetStillVerifies": true
+  },
+  "adapterGapProbes": {
+    "description": "Each probe mutates a cloned manifest, recomputes the unkeyed seal, recomputes the receipt chain on disk, and observes verifyServiceRuntimeManifest vs verifyRestoreRuntimeManifest.",
+    "probes": {
+      "profileFilesDigestWrong": {
+        "sealValidAfterReseal": true,
+        "adapterOk": true,
+        "adapterProblems": [],
+        "serviceVerifierThrew": true,
+        "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+        "drillVerdict": "blocked",
+        "drillBlockers": {
+          "account_manifest_missing": 2
+        },
+        "runtimeCheckOk": true
+      },
+      "migrationCountWrong": {
+        "sealValidAfterReseal": true,
+        "adapterOk": true,
+        "adapterProblems": [],
+        "serviceVerifierThrew": true,
+        "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+        "drillVerdict": "blocked",
+        "drillBlockers": {
+          "account_manifest_missing": 2
+        },
+        "runtimeCheckOk": true
+      },
+      "migrationsSha256Wrong": {
+        "sealValidAfterReseal": true,
+        "adapterOk": true,
+        "adapterProblems": [],
+        "serviceVerifierThrew": true,
+        "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+        "drillVerdict": "blocked",
+        "drillBlockers": {
+          "account_manifest_missing": 2
+        },
+        "runtimeCheckOk": true
+      },
+      "perTableSha256Wrong": {
+        "sealValidAfterReseal": true,
+        "adapterOk": true,
+        "adapterProblems": [],
+        "serviceVerifierThrew": true,
+        "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+        "drillVerdict": "blocked",
+        "drillBlockers": {
+          "account_manifest_missing": 2
+        },
+        "runtimeCheckOk": true
+      },
+      "tableNameSetReplacedByDuplicate": {
+        "sealValidAfterReseal": true,
+        "adapterOk": true,
+        "adapterProblems": [],
+        "serviceVerifierThrew": true,
+        "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+        "drillVerdict": "blocked",
+        "drillBlockers": {
+          "account_manifest_missing": 2
+        },
+        "runtimeCheckOk": true
+      },
+      "databaseFilePointsOutside": {
+        "sealValidAfterReseal": true,
+        "adapterOk": true,
+        "adapterProblems": [],
+        "serviceVerifierThrew": true,
+        "serviceVerifierCode": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+        "drillVerdict": "blocked",
+        "drillBlockers": {
+          "account_manifest_missing": 2
+        },
+        "runtimeCheckOk": true
+      },
+      "generatedAtChanged": {
+        "sealValidAfterReseal": true,
+        "adapterOk": true,
+        "adapterProblems": [],
+        "serviceVerifierThrew": false,
+        "serviceVerifierCode": null,
+        "drillVerdict": "blocked",
+        "drillBlockers": {
+          "account_manifest_missing": 2
+        },
+        "runtimeCheckOk": true,
+        "note": "generatedAt/versions are informational metadata; not cross-checked against report timing"
+      }
+    },
+    "adapterAcceptedInvalidFieldNames": [
+      "profileFilesDigestWrong",
+      "migrationCountWrong",
+      "migrationsSha256Wrong",
+      "perTableSha256Wrong",
+      "tableNameSetReplacedByDuplicate",
+      "databaseFilePointsOutside",
+      "generatedAtChanged"
+    ]
+  },
+  "findings": [
+    {
+      "id": "W414-F1",
+      "kind": "verification-gap",
+      "severity": "medium",
+      "title": "verifyServiceRuntimeManifest is weaker than verifyRestoreRuntimeManifest: resealed manifests with wrong profileFilesDigest / migrationCount / migrationsSha256 / per-table sha256 / table-name set / databaseFile still pass the adapter validator",
+      "detail": "After recomputing the unkeyed seal and receipt chain, the adapter validator returned ok:true for profileFilesDigestWrong, migrationCountWrong, migrationsSha256Wrong, perTableSha256Wrong, tableNameSetReplacedByDuplicate, databaseFilePointsOutside, generatedAtChanged. In each of these probes evaluateServiceRestoreEvidence still returned a blocked report with only the baseline blockers {\"account_manifest_missing\":2} and checks.runtime.ok=true, indistinguishable from a valid manifest, while verifyRestoreRuntimeManifest threw ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED for the same reports because it re-derives the state from the actual target DB/files. Any consumer relying on verifyServiceRuntimeManifest alone would accept a manifest that no longer matches the real target. The restore service itself calls verifyRestoreRuntimeManifest before returning success, so the in-service gate is intact.",
+      "recommendation": "Callers should gate on verifyRestoreRuntimeManifest (or compare against targetAfter with the same field coverage) before trusting a manifest; add the missing checks to the adapter validator if it is meant to be an independent gate."
+    },
+    {
+      "id": "W414-F2",
+      "kind": "verification-gap",
+      "severity": "low-medium",
+      "title": "Adapter validator checks row counts/bytes, not row content: a same-length post-emission DB row change leaves verifyServiceRuntimeManifest ok; restoreDrill still blocks via its own data row-hash check",
+      "detail": "Post-emission UPDATE devices SET name=... (same byte length) made verifyRestoreRuntimeManifest throw ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED. With a freshly collected targetAfter, verifyServiceRuntimeManifest stayed ok (its restoredState check sums row bytes and counts only) yet restoreDrill still blocked with data_row_hash_mismatch from checks.data. End-to-end is therefore not weakened, but the adapter-level verifier does not bind row content.",
+      "recommendation": "Treat verifyServiceRuntimeManifest as structural only; rely on verifyRestoreRuntimeManifest and restoreDrill data check for content binding."
+    },
+    {
+      "id": "W414-F3",
+      "kind": "verification-gap",
+      "severity": "low",
+      "title": "The manifest is not a full directory inventory: an extra unlisted file added to the target after emission is not detected by verifyRestoreRuntimeManifest",
+      "detail": "Adding attachments/credentials.json after emission left verifyRestoreRuntimeManifest ok:true (it verifies the manifest-listed files only). generatedAt/versions are also informational metadata not bound to report timing.",
+      "recommendation": "If post-emission file additions matter, add a target directory inventory check or document that the manifest covers only the archive-listed profile files."
+    },
+    {
+      "id": "W414-F4",
+      "kind": "boundary-confirmed",
+      "severity": "info",
+      "title": "Adapter validator is structural; resealed active/trusted manifests pass it but fail closed end-to-end (service verifier throws; restoreDrill emits runtime_active / device_trusted)",
+      "detail": "Resealing active=true or trusted=true (with a recomputed unkeyed SHA-256 seal) makes verifyServiceRuntimeManifest ok (its contract is seal shape + restored-state counts). verifyRestoreRuntimeManifest throws ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED; restoreDrill blocks with runtime_active/device_trusted and checks.runtime.ok=false. Resealed wrong counts are rejected by both the adapter validator (runtime_manifest_count_mismatch / target_table_mismatch / row_count_mismatch → runtime_manifest_missing) and the service verifier."
+    },
+    {
+      "id": "W414-F5",
+      "kind": "known-limit",
+      "title": "The seal and receipt chain are unkeyed SHA-256 consistency checks, not authentication",
+      "detail": "A forger who rewrites the whole report, receipt artifacts/hashes and manifest seal consistently is not stopped by the seal; the service verifier still validates the manifest facts against the actual target DB/files, which limits but does not authenticate the result. This matches the SW-398 documented limit."
+    },
+    {
+      "id": "W414-F6",
+      "kind": "confirmed-behavior",
+      "title": "Pending restore (migrateOnRestore:false) emits runtimeManifest null / runtimeSnapshot.sealed false and stays blocked with runtime_manifest_missing",
+      "detail": "Real pending restore: ok=true, complete=false, outcome=restored_schema_pending, migrate step skipped, 5 blockers: {\"restore_incomplete\":1,\"restore_step_skipped\":1,\"account_manifest_missing\":2,\"runtime_manifest_missing\":1}. No manifest is sealed and verifyRestoreRuntimeManifest throws ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED."
+    },
+    {
+      "id": "W414-F7",
+      "kind": "confirmed-behavior",
+      "title": "Actual restore → adapter → restoreDrill is blocked with exactly 2 honest account_manifest_missing blockers; runtime check is ok",
+      "detail": "All real checks except security are ok; blockers {\"account_manifest_missing\":2}; runtime allInactive with zero violations; live dataDir fingerprint unchanged; unintended loss 0; intentional exclusions accounted for (15 rows / 3417 bytes)."
+    }
+  ],
+  "limits": [
+    "Synthetic temp-only run: temp SQLite DB through all 67 migrations, temp dataDir, synthetic rows/files/modes/security epochs; no owner runtime, real account, network or secret.",
+    "The isolatedRestoreService is additive and not runtime-wired; this exercise is direct-import only (no HTTP route, UI, packaged app or host restart).",
+    "The seal and receipt chain are unkeyed SHA-256 consistency checks, not signatures or secret-key authentication.",
+    "restoreDrill is an evidence evaluator; it does not authenticate receipts or prove the host honoured isolation. Its blocked verdict is an evidence-contract signal, not a failed restore or a pass/qualification.",
+    "No restoreDrill pass and no R02/C4 qualification is claimed. The two account_manifest_missing blockers remain because the product has no account consent/revocation epoch evidence model.",
+    "The adapter-level verifier gaps in W414-F1/F2/F3 are recorded, not fixed: this slice is test/doc/evidence only and edits no source.",
+    "Numbers (table counts, rows, bytes, timings) are one synthetic run sample, not a performance guarantee.",
+    "The manifest covers the archive-listed profile files only; an extra unlisted file added after emission is not detected (W414-F3).",
+    "inFlightWrites is [] because the product schema has no persisted in-flight-write table."
+  ],
+  "gapProbeNote": "Gap probes record actual current behavior and are not endorsements. Any consumer must call verifyRestoreRuntimeManifest as the authoritative gate.",
+  "result": {
+    "ok": true,
+    "verdict": "INDEPENDENT_REFERENCE_VALIDATED",
+    "restoreDrillVerdict": "blocked",
+    "restoreDrillBlockerCount": 2,
+    "restoreDrillBlockerCounts": {
+      "account_manifest_missing": 2
+    },
+    "runtimeCheckOk": true,
+    "sourceEdited": false,
+    "sourceFilesChanged": 0,
+    "newFiles": [
+      "apps/local-runtime/test/v10-r02-runtime-manifest-validation.test.js",
+      "docs/implementation/workstreams/v10-r02-runtime-manifest-validation.md",
+      "reports/evidence/v10-r02-runtime-manifest-validation-2026-12-23.json"
+    ],
+    "summary": "Sealed runtime manifest binds the actual restored target (schema/tables/profile/collections all inactive/pending/revoked preserved); real restore->adapter->restoreDrill stays blocked with exactly 2 account_manifest_missing blockers; tamper/reseal/wrong-count/pending/wrong-key/non-isolated/actual-loss controls fail closed; adapter-level verifier gaps recorded."
+  },
+  "ok": true,
+  "generatedAt": "2026-12-23T03:47:58.609Z",
+  "finishedAt": "2026-12-23T03:47:58.609Z"
+}
