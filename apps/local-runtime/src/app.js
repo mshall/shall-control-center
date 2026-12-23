@@ -10961,11 +10961,11 @@ export function createApp({
   app.post('/api/v1/models/discover', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const query = (body.query ?? '').trim();
-    if (!query) return c.json({ error: 'query is required' }, 400);
+    if (!query) return c.json({ error: 'query is required' }, 400); const discoverLimit = Math.min(body.limit ?? 10, 25); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_discover', operationKey: `model-discover:${v7SinkBodySha256({ query, limit: discoverLimit }).slice(0, 24)}`, classification: 'internal', destination: v7ModelRegistryDestination('huggingface', 'https://huggingface.co'), remote: true, channel: 'tool_call', sourceKind: 'telemetry', sourceType: 'system', details: { version: 1, route: 'POST /api/v1/models/discover', querySha256: v7SinkBodySha256(query), limit: discoverLimit } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     const device = { totalMemBytes: totalmem(), freeDiskBytes: statfsSync('/').free };
     let candidates;
     try {
-      candidates = await searchHuggingFace({ query: `${query} gguf`, limit: Math.min(body.limit ?? 10, 25) });
+      candidates = await searchHuggingFace({ query: `${query} gguf`, limit: discoverLimit });
     } catch (err) {
       return c.json({ error: `search failed: ${err.message}` }, 502);
     }
@@ -11043,9 +11043,7 @@ export function createApp({
   app.post('/api/v1/runtime/ollama/load', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
     const body = await c.req.json().catch(() => ({}));
-    const contextWindow = body.contextWindow === undefined
-      ? DEFAULT_OLLAMA_LOAD_CONTEXT_WINDOW
-      : body.contextWindow;
+    const contextWindow = body.contextWindow === undefined ? DEFAULT_OLLAMA_LOAD_CONTEXT_WINDOW : body.contextWindow; if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_load', operationKey: `model-load:${String(body.name ?? '').slice(0, 160)}`, classification: 'internal', destination: { id: 'local:model-runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/runtime/ollama/load', modelName: String(body.name ?? '').slice(0, 160), contextWindow, keepAlive: body.keepAlive ?? null } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const loaded = await ollamaRuntime.loadModel(body.name, { contextWindow, keepAlive: body.keepAlive });
       modelRelease?.markLoadedByShall(body.name);
@@ -11055,7 +11053,7 @@ export function createApp({
   });
   app.post('/api/v1/runtime/ollama/unload', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req.json().catch(() => ({})); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_unload', operationKey: `model-unload:${String(body.name ?? '').slice(0, 160)}`, classification: 'internal', destination: { id: 'local:model-runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/runtime/ollama/unload', modelName: String(body.name ?? '').slice(0, 160) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const unloaded = await ollamaRuntime.unloadModel(body.name);
       modelRelease?.markUnloaded(body.name);
@@ -14184,7 +14182,7 @@ export function createApp({
   // --- V5.0 Intelligent Model Evolution ---------------------------------------
   app.get('/api/v1/model-evolution/reviews', (c) => c.json({ reviews: modelEvolutionReviewsForRequest(c, { taskCategory: c.req.query('taskCategory') ?? null, status: c.req.query('status') ?? null }) }));
   app.post('/api/v1/model-evolution/reviews', async (c) => {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req.json().catch(() => ({})); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_evolution_review_create', operationKey: `model-evolution-review-create:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:model-evolution', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/model-evolution/reviews', bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       // Auth session: ignore any body createdBy; attribute the review to the
       // verified principal (instance owner keeps the legacy 'owner' sentinel).
@@ -14194,12 +14192,12 @@ export function createApp({
   });
   app.get('/api/v1/model-evolution/reviews/:id', (c) => { const r = modelEvolution.getReview(c.req.param('id')); return r ? c.json(r) : c.json({ error: 'model evolution review not found' }, 404); });
   app.post('/api/v1/model-evolution/reviews/:id/measurements', async (c) => {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req.json().catch(() => ({})); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_evolution_measurement_record', operationKey: `model-evolution-measurement:${c.req.param('id')}:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:model-evolution', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/model-evolution/reviews/:id/measurements', reviewId: c.req.param('id'), bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try { return c.json(modelEvolution.recordMeasurement(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
   });
-  app.post('/api/v1/model-evolution/reviews/:id/evaluate', (c) => { try { return c.json(modelEvolution.evaluate(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/model-evolution/reviews/:id/evaluate', async (c) => { if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_evolution_evaluate', operationKey: `model-evolution-evaluate:${c.req.param('id')}`, classification: 'internal', destination: { id: 'local:model-evolution', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/model-evolution/reviews/:id/evaluate', reviewId: c.req.param('id') } }); if (!gate.allowed) return v7SinkBlocked(c, gate); } try { return c.json(modelEvolution.evaluate(c.req.param('id'))); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/model-evolution/reviews/:id/promote', async (c) => {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req.json().catch(() => ({})); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_evolution_promote', operationKey: `model-evolution-promote:${c.req.param('id')}`, classification: 'internal', destination: { id: 'local:model-evolution', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/model-evolution/reviews/:id/promote', reviewId: c.req.param('id'), bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const scope = eventScopeForRequest(c, body);
       if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
@@ -14212,7 +14210,7 @@ export function createApp({
   });
   app.get('/api/v1/model-evolution/champions', (c) => c.json({ champions: modelEvolutionChampionsForRequest(c) }));
   app.post('/api/v1/model-evolution/champions/:category/rollback', async (c) => {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req.json().catch(() => ({})); if (v7BoundaryFacadeOn) { const gate = await v7SinkGate(c, { kind: 'model_evolution_rollback', operationKey: `model-evolution-rollback:${c.req.param('category')}:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:model-evolution', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/model-evolution/champions/:category/rollback', taskCategory: c.req.param('category'), bodySha256: v7SinkBodySha256(body) } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
       const scope = eventScopeForRequest(c, body);
       if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
