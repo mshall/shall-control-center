@@ -19,6 +19,33 @@
 > facts, plan/report digests, counts and `fail` verdict are unchanged. See
 > `docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md`.
 
+> **SW-425 amendment supersedes the counts below — W480-F2 fixed by SW-488/R05.**
+> This original SW-417 snapshot (§2, §4, §6) still describes the pre-SW-425
+> state (2 passed scenarios including `model_exhaustion`, criteria `9 / 22 / 0`,
+> 44 blockers, report digest
+> `sha256:1b4047b25e046246bf1be3b2e6670e62686d619a4b8f3de0470eca00d1dec231`).
+> The **current w417 report** after the SW-425/P1-04/R05 amendment (`G-W417-5`)
+> is: **verdict `fail`; 1/9 scenarios passed** (`duplicate_events` only; 8
+> blocked), **8/31 criteria passed, 23 missing, 0 failed**, 8 observations, 8
+> negative controls detected (23 missing, 0 missed), **46 blocking blockers**
+> (23 `faultLab/evidence-missing` + 23 `faultLab/negative-control-missing`).
+> The plan digest is unchanged
+> `sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac`;
+> the **current report digest** is
+> `sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c`.
+> The historical prose and tables below are retained as history. **No R05
+> pass, not a live qualification; R05 remains BLOCKED.**
+>
+> **SW-488/R05 — W480-F1 fixed.** All 16 mapping `observedAt` values in the
+> evidence JSON now equal the fixed `2026-12-23T10:00:09.000Z` observation
+> clock already used by the test and this doc (plan `predeclaredAt` is
+> `2026-12-23T09:00:00.000Z`). The evidence test replays the stored mappings
+> exactly through `evaluateFaultLabRun` with no clock override and asserts
+> faultLab accepts them (no `faultLab/observation-before-plan`) and reproduces
+> the recorded digest and counts. Report bytes, verdict and counts are
+> unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md`.
+
 > **Evidence label:** INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED for
 > watchdog-derived synthetic observations. **Not live qualification, not an R05 pass,
 > not self-certification.** No source file was edited; the commit contains exactly

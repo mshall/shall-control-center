@@ -308,12 +308,16 @@
         "refreshBlocks": [
           "fingerprintRefresh (SW-426)",
           "fingerprintRefreshW434",
-          "fingerprintRefreshW471"
+          "fingerprintRefreshW471",
+          "fingerprintRefreshW482",
+          "fingerprintRefreshW488"
         ],
         "unchangedFingerprintCounts": [
           7,
           7,
-          6
+          6,
+          7,
+          8
         ],
         "chainContinuous": true
       },
@@ -321,9 +325,13 @@
         "fingerprints": 12,
         "refreshBlocks": [
           "w417Refresh",
-          "fingerprintRefreshW471"
+          "fingerprintRefreshW471",
+          "fingerprintRefreshW482",
+          "fingerprintRefreshW488"
         ],
         "unchangedFingerprintCounts": [
+          7,
+          8,
           7
         ],
         "chainContinuous": true
@@ -332,17 +340,24 @@
         "fingerprints": 12,
         "refreshBlocks": [
           "w442Refresh",
-          "fingerprintRefreshW471"
+          "fingerprintRefreshW471",
+          "fingerprintRefreshW482",
+          "fingerprintRefreshW488"
         ],
         "unchangedFingerprintCounts": [
-          10
+          10,
+          10,
+          9
         ],
         "chainContinuous": true
       }
     },
     "w471BeforeEqualsPreviousCommittedBytes": true,
-    "w471AfterEqualsCurrentFiles": true,
-    "references": "all repo: references and mapping #anchors resolve; path-like inputsRead/scope entries exist"
+    "w471AfterEqualsCurrentFiles": false,
+    "references": "all repo: references and mapping #anchors resolve; path-like inputsRead/scope entries exist",
+    "w480OwnFingerprintsChecked": 15,
+    "totalFingerprintsChecked": 48,
+    "w471AfterChainsToNextRefreshOrCurrent": true
   },
   "negativeControls": [
     "tampered report digest (one hex nibble) -> verifyFaultLabReport.valid false",
@@ -356,20 +371,24 @@
     {
       "id": "W480-F1",
       "severity": "Medium",
-      "status": "open",
+      "status": "fixed",
       "title": "w417 stored mapping observedAt predates its plan; stored mappings cannot replay to their recorded report digest without the documented fixed clock",
       "detail": "All 16 w417 mapping observation/negativeControl observedAt values are 2026-12-23T06:00:09.000Z while plan predeclaredAt is 2026-12-23T09:00:00.000Z. Rebuilding the report from the JSON stored mappings exactly raises faultLab/observation-before-plan. The w417 doc/test fix observations at 2026-12-23T10:00:09.000Z (T0 10:00:00Z + 9s); using that clock re-derives report digest sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c, all counts, blocker codes and nine scenario statuses exactly; verifyFaultLabReport valid.",
       "impact": "Provenance reproducibility only: counts, plan/report digest values, mappings and the fail verdict are unchanged; the intended recorded report is valid. No R05 pass exists either way.",
-      "recommendation": "Correct the w417 mapping observedAt fields to 2026-12-23T10:00:09.000Z, re-run the w417 test, and refresh the cascading w417 JSON fingerprints in w434/w436 evidence if its bytes change. Not edited by this read-only validation."
+      "recommendation": "Correct the w417 mapping observedAt fields to 2026-12-23T10:00:09.000Z, re-run the w417 test, and refresh the cascading w417 JSON fingerprints in w434/w436 evidence if its bytes change. Not edited by this read-only validation.",
+      "fixedBy": "SW-488/R05",
+      "resolution": "FIXED by SW-488/R05. All 16 w417 mapping observedAt values now equal 2026-12-23T10:00:09.000Z (>= plan predeclaredAt 2026-12-23T09:00:00.000Z). The w417 test asserts stored timestamp equality and >= predeclaredAt and strictly replays the stored mappings through faultLab with no clock override: accepted (no faultLab/observation-before-plan), report digest sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c and all counts re-derived, verifyFaultLabReport valid. Cascading pins refreshed via fingerprintRefreshW488 in w417/w434/w436/w480 evidence JSONs."
     },
     {
       "id": "W480-F2",
       "severity": "Low",
-      "status": "open",
+      "status": "fixed",
       "title": "The original w417 handoff doc still quotes pre-SW-425 counts and a superseded report digest",
       "detail": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md still states 2 passed scenarios (including model_exhaustion), criteria 9/22/0 and 44 blockers, and report digest sha256:1b4047b25e046246bf1be3b2e6670e62686d619a4b8f3de0470eca00d1dec231; it does not contain the current digest. The current JSON/test/w471 doc say 1 pass (duplicate_events), 8/31 passed, 23 missing, 46 blockers and 4c07...; the JSON amendments[0] records the SW-425 amendment. The w471 doc marks original docs as historical snapshots, but the w417 doc itself has no SW-425 note.",
       "impact": "Stale documentation only; the doc still says fail and not an R05 pass, so this is not a pass overclaim. Counts/history could be misread without the amendment.",
-      "recommendation": "Add an SW-425 amendment note/refresh to the w417 doc, matching the JSON amendments[0] record."
+      "recommendation": "Add an SW-425 amendment note/refresh to the w417 doc, matching the JSON amendments[0] record.",
+      "fixedBy": "SW-488/R05",
+      "resolution": "FIXED by SW-488/R05. The w417 doc now opens with an SW-425 supersession note stating the current 1/9 scenarios passed, 8/31 criteria passed, 23 missing, 46 blocking blockers and report digest sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c, and records the W480-F1 timestamp fix. The original pre-SW-425 snapshot (9/22/0, 44 blockers, digest 1b4047...) remains as history. The chain test asserts the top note and the retained history."
     }
   ],
   "observations": [
@@ -511,6 +530,59 @@
       "findings": 0,
       "exitCode": 0,
       "includesNewFiles": true
+    },
+    "remediationRerun": {
+      "task": "SW-488/R05",
+      "branch": "swarm/v10-r05-evidence-timestamp-chain-fix",
+      "baseCommit": "0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10",
+      "w417": {
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "w434": {
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "w436": {
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "chainValidation": {
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "combinedScopedFourFiles": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "relatedSet": {
+        "tests": 109,
+        "pass": 109,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "secretScan": {
+        "trackedTextFiles": 1950,
+        "findings": 0,
+        "exitCode": 0
+      },
+      "fullWorkspaceSuite": "not rerun for SW-488; original SW-480 full-suite result retained as historical context, no failure waived"
     }
   },
   "limits": [
@@ -540,53 +612,53 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 48423,
-      "sha256": "fb47be523a6d1b46bc9e7bc4f536d5a9d6f2c3c5bd0a180ff3802176d74fa077"
+      "bytes": 54661,
+      "sha256": "95400164e567902a08b0342ab9394f4bcc2ba968307eb3a1c37d62982c73a1e4"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 22852,
-      "sha256": "4aaf0fce6ef09087eaf8bc6cca76f261c1a360f28296221fcf075fe3d853dbf0"
+      "bytes": 29652,
+      "sha256": "95eb46b0e521f280059f28156814d090b17b4d731e402afed739af5e69792b49"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 43059,
-      "sha256": "96b6182372ac96b2336562dc36ec11670644fe86fe22f9c91b1c81ad8e64aaec"
+      "bytes": 48272,
+      "sha256": "6911b0cfedad39a4c23bcc8e6c374f1ed1e7e4eea376f3e440e68bf168d350ec"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 62378,
-      "sha256": "35d7017bd87cb3b0eade4ba4c25fe6757c39b8912c94ae4d7b49578650466d3a"
+      "bytes": 71932,
+      "sha256": "caa2d825e3ec3515c4756a841f6cde98d90a9253262ce3369a51066668c67482"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
-      "bytes": 43908,
-      "sha256": "4a80b48ba3bb05f79e356f8ac3e9cad1c249c6402da1159bebe5b3ed74cfb733"
+      "bytes": 50362,
+      "sha256": "fde2ce94850661d765462e7dcecd5c8c9c282f12c5431496adf87e06189711d9"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 82814,
-      "sha256": "716a90a69b72165360e0d03a4e628b77c4bcf08cf9ed47bf5e59acdf385e39ac"
+      "bytes": 87511,
+      "sha256": "7181fe6c308940544d95ce7edd3331f1e43d8dc9e780e04d1bcbcfabfd88bf87"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
-      "bytes": 41048,
-      "sha256": "44139d93b7051d6d0dea389ef3d4dc9e80c97f25eb0d91e98b72fde1da7482fc"
+      "bytes": 50567,
+      "sha256": "f3285047e24e7ee9c0d2df3af191a56c430584661133d6bd83b5c1bf40557c15"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
-      "bytes": 20335,
-      "sha256": "721a480a2756e097df8076d6ef126db65f7215e278315e64ed23761a185a3391"
+      "bytes": 22048,
+      "sha256": "798a254a9171bb5fa2909871ce8be4bd0072d89a66dd75c40227c6cfd40e31c7"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
-      "bytes": 18624,
-      "sha256": "b5bbcbdef554c86e1dad96814f0fbb07eb23f0dfb48e7f7dcb2f75da02894fbb"
+      "bytes": 19070,
+      "sha256": "3c509d86741888c2108ea1f55b03ff47f8e4ec16b03020d1e5f3daed51754df4"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
-      "bytes": 27053,
-      "sha256": "62ba5682b286fdec96da960fb055939482780c6bc676efdfd520bea0bfce4c31"
+      "bytes": 27481,
+      "sha256": "3cb56b75096eecd97ea26970d82a3fd231fe6672117ecf7b0ea7e0a084fa088f"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md",
@@ -595,8 +667,8 @@
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-evidence-chain-validation.md",
-      "bytes": 15138,
-      "sha256": "1c11b94313e4d8a97a0fc213d4a2965579c99b2bd6429da16e6f7dd688de7bc1"
+      "bytes": 18427,
+      "sha256": "2114df6812b4ebcbdaad22fd1e81dda7ffe294b3e3dadf5c2f661f1f27eff2bb"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -613,5 +685,164 @@
       "bytes": 36311,
       "sha256": "1a3da8bd9c4c4d3a6b788d872a3acacd0d6e2bbd60bf0a2a7ad13dc00022953a"
     }
-  ]
+  ],
+  "remediation": {
+    "task": "SW-488/R05",
+    "worker": "w488-r05-timestamp-fix",
+    "branch": "swarm/v10-r05-evidence-timestamp-chain-fix",
+    "baseCommit": "0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10",
+    "findingsFixed": [
+      "W480-F1",
+      "W480-F2"
+    ],
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md",
+    "summary": "Corrected all 16 w417 mapping observedAt values to 2026-12-23T10:00:09.000Z, added strict stored-mapping replay assertions, added the w417 doc top supersession note, and refreshed all cascading fingerprint pins through W482 and W488. Counts/digests/verdicts unchanged; R05 remains BLOCKED."
+  },
+  "fingerprintRefreshW488": {
+    "task": "SW-488/R05",
+    "worker": "w488-r05-timestamp-fix",
+    "branch": "swarm/v10-r05-evidence-timestamp-chain-fix",
+    "worktree": ".worktrees/worker-488-r05-timestamp-fix",
+    "baseCommit": "0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10",
+    "refreshedAt": "2026-12-23T06:35:18Z",
+    "cause": "SW-480 evidence was authored on base 35b922aa before SW-482 refreshed the w417/w434/w436 evidence JSON and test pins; on the merged base 0a5d36fa its 15 recorded pins were stale for 6 files (the three w417/w434/w436 JSONs and their three tests). SW-488/R05 then fixed W480-F1/F2 and changed the w417/w434/w436 tests, docs and evidence JSONs plus the w480 chain test and doc. This block re-pins from the values recorded here at the original audit to the current bytes, including the W482 state and the SW-488 remediation.",
+    "method": "Minimal re-pin of every recorded fingerprint to actual current bytes/SHA-256; no fixture fact, mapping, plan/report digest, count, finding outcome or verdict was fabricated. Chain continuity in w417/w434/w436 evidence is verified by the updated chain test against their W482 and W488 blocks.",
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 48423,
+          "sha256": "fb47be523a6d1b46bc9e7bc4f536d5a9d6f2c3c5bd0a180ff3802176d74fa077"
+        },
+        "after": {
+          "bytes": 54661,
+          "sha256": "95400164e567902a08b0342ab9394f4bcc2ba968307eb3a1c37d62982c73a1e4"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "before": {
+          "bytes": 22852,
+          "sha256": "4aaf0fce6ef09087eaf8bc6cca76f261c1a360f28296221fcf075fe3d853dbf0"
+        },
+        "after": {
+          "bytes": 29652,
+          "sha256": "95eb46b0e521f280059f28156814d090b17b4d731e402afed739af5e69792b49"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "before": {
+          "bytes": 43059,
+          "sha256": "96b6182372ac96b2336562dc36ec11670644fe86fe22f9c91b1c81ad8e64aaec"
+        },
+        "after": {
+          "bytes": 48272,
+          "sha256": "6911b0cfedad39a4c23bcc8e6c374f1ed1e7e4eea376f3e440e68bf168d350ec"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 62378,
+          "sha256": "35d7017bd87cb3b0eade4ba4c25fe6757c39b8912c94ae4d7b49578650466d3a"
+        },
+        "after": {
+          "bytes": 71932,
+          "sha256": "caa2d825e3ec3515c4756a841f6cde98d90a9253262ce3369a51066668c67482"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "before": {
+          "bytes": 43908,
+          "sha256": "4a80b48ba3bb05f79e356f8ac3e9cad1c249c6402da1159bebe5b3ed74cfb733"
+        },
+        "after": {
+          "bytes": 50362,
+          "sha256": "fde2ce94850661d765462e7dcecd5c8c9c282f12c5431496adf87e06189711d9"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 82814,
+          "sha256": "716a90a69b72165360e0d03a4e628b77c4bcf08cf9ed47bf5e59acdf385e39ac"
+        },
+        "after": {
+          "bytes": 87511,
+          "sha256": "7181fe6c308940544d95ce7edd3331f1e43d8dc9e780e04d1bcbcfabfd88bf87"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+        "before": {
+          "bytes": 41048,
+          "sha256": "44139d93b7051d6d0dea389ef3d4dc9e80c97f25eb0d91e98b72fde1da7482fc"
+        },
+        "after": {
+          "bytes": 50567,
+          "sha256": "f3285047e24e7ee9c0d2df3af191a56c430584661133d6bd83b5c1bf40557c15"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+        "before": {
+          "bytes": 20335,
+          "sha256": "721a480a2756e097df8076d6ef126db65f7215e278315e64ed23761a185a3391"
+        },
+        "after": {
+          "bytes": 22048,
+          "sha256": "798a254a9171bb5fa2909871ce8be4bd0072d89a66dd75c40227c6cfd40e31c7"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+        "before": {
+          "bytes": 18624,
+          "sha256": "b5bbcbdef554c86e1dad96814f0fbb07eb23f0dfb48e7f7dcb2f75da02894fbb"
+        },
+        "after": {
+          "bytes": 19070,
+          "sha256": "3c509d86741888c2108ea1f55b03ff47f8e4ec16b03020d1e5f3daed51754df4"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "before": {
+          "bytes": 27053,
+          "sha256": "62ba5682b286fdec96da960fb055939482780c6bc676efdfd520bea0bfce4c31"
+        },
+        "after": {
+          "bytes": 27481,
+          "sha256": "3cb56b75096eecd97ea26970d82a3fd231fe6672117ecf7b0ea7e0a084fa088f"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-evidence-chain-validation.md",
+        "before": {
+          "bytes": 15138,
+          "sha256": "1c11b94313e4d8a97a0fc213d4a2965579c99b2bd6429da16e6f7dd688de7bc1"
+        },
+        "after": {
+          "bytes": 18427,
+          "sha256": "2114df6812b4ebcbdaad22fd1e81dda7ffe294b3e3dadf5c2f661f1f27eff2bb"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 4,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md",
+    "includesW482State": true,
+    "findingsFixed": [
+      "W480-F1",
+      "W480-F2"
+    ]
+  }
 }

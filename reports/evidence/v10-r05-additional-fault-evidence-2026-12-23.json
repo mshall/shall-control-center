@@ -430,7 +430,7 @@
         },
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
         "fixtureId": "w417-duplicate-events-replay",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "One event identity (runId, seq=2) is delivered twice to the same watchdog state; the second delivery returns the same decision and no events. Received 2 = unique 1 + deduped 1."
       },
       "negativeControl": {
@@ -445,7 +445,7 @@
         "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
         "deliberatelyBroken": true,
         "brokenFixture": "Duplicate delivery after the caller lost the dedupe state (rebuilt from seq=1 only) causes the watchdog to emit watchdog.retry_scheduled again: dedupedEvents=0, duplicateEffects=1.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Deliberately broken harness state, not a product-defect claim."
       }
     },
@@ -463,7 +463,7 @@
         },
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
         "fixtureId": "w417-duplicate-events-replay",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "The modeled effect is a watchdog.retry_scheduled event: exactly one is emitted for the one unique event, and the replay emits none."
       },
       "negativeControl": {
@@ -477,7 +477,7 @@
         "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
         "deliberatelyBroken": true,
         "brokenFixture": "Lost dedupe state causes a second watchdog.retry_scheduled emission: expectedEffects=1, appliedEffects=2, duplicateEffects=1.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Deliberately broken harness state, not a product-defect claim."
       }
     },
@@ -495,7 +495,7 @@
         },
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
         "fixtureId": "w417-duplicate-events-replay",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Replaying the exact last observation yields a serialized-decision-identical response and zero additional retry effects."
       },
       "negativeControl": {
@@ -509,7 +509,7 @@
         "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
         "deliberatelyBroken": true,
         "brokenFixture": "Lost dedupe state: the replay decision is still identical, but it adds one retry effect (additionalEffects=1), so the idempotency invariant fails.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Deliberately broken harness state, not a product-defect claim."
       }
     },
@@ -527,7 +527,7 @@
         },
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR worker_timeout positive",
         "fixtureId": "w417-worker-timeout-uncertain-side-effect",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "After one applied synthetic side effect the worker stops heartbeating; the watchdog sees heartbeat_lost + sideEffectState=uncertain and escalates (side_effect_uncertain) with 0 retries and the retry budget untouched. One expected effect, one applied."
       },
       "negativeControl": {
@@ -541,7 +541,7 @@
         "fixtureId": "w417-worker-timeout-misreported-side-effect-broken",
         "deliberatelyBroken": true,
         "brokenFixture": "The caller misreports the side-effect state as none after the worker had applied it; the watchdog schedules a retry (delayMs 1000) and the synthetic worker applies the effect again: appliedEffects=2, duplicateEffects=1.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Deliberately broken caller fixture, not a product-defect claim."
       }
     },
@@ -565,7 +565,7 @@
         },
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR stalled_tool positive",
         "fixtureId": "w417-stalled-tool-backoff",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "No progress for 5s with a fresh heartbeat classifies stalled. The watchdog retries at 1000ms and 2000ms, consumes the 2-retry budget, then escalates."
       },
       "negativeControl": {
@@ -586,7 +586,7 @@
         "fixtureId": "w417-stalled-tool-extra-retry-broken",
         "deliberatelyBroken": true,
         "brokenFixture": "A caller ignores the escalation and performs one more retry at 4000ms: retries=3 exceeds maxRetries=2 and escalated=false.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Deliberately broken caller fixture, not a product-defect claim."
       }
     },
@@ -604,7 +604,7 @@
         },
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR stalled_tool positive",
         "fixtureId": "w417-stalled-tool-inflight-effect",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "The stalled tool has an in_flight side effect after applying it once. The watchdog escalates (side_effect_in_flight) without scheduling another attempt: applied 1, duplicate 0."
       },
       "negativeControl": {
@@ -618,7 +618,7 @@
         "fixtureId": "w417-stalled-tool-misreported-side-effect-broken",
         "deliberatelyBroken": true,
         "brokenFixture": "With sideEffectState misreported as none, the watchdog schedules a retry and the synthetic tool applies its effect twice: appliedEffects=2, duplicateEffects=1.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Deliberately broken caller fixture, not a product-defect claim."
       }
     },
@@ -637,7 +637,7 @@
         },
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion positive",
         "fixtureId": "w417-model-exhaustion-quota-stub",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "One acknowledged work item is not recovered (0), but the terminal escalation is reported (watchdog.escalated event count 1): acknowledged 1 = recovered 0 + reportedLost 1; silentLost 0."
       },
       "negativeControl": {
@@ -652,7 +652,7 @@
         "fixtureId": "w417-model-exhaustion-dropped-escalation-broken",
         "deliberatelyBroken": true,
         "brokenFixture": "A caller drops the escalation report: acknowledged=1, recovered=0, reportedLost=0, silentLost=1.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Deliberately broken caller fixture, not a product-defect claim."
       }
     },
@@ -670,7 +670,7 @@
         },
         "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion positive",
         "fixtureId": "w417-model-exhaustion-quota-stub",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Replaying the final seq=4 observation on the state that has seen it returns the identical escalation decision and no new effect events."
       },
       "negativeControl": {
@@ -684,7 +684,7 @@
         "fixtureId": "w417-model-exhaustion-replay-state-reset-broken",
         "deliberatelyBroken": true,
         "brokenFixture": "Fresh-state replay after rebuilding only seq=1..3 re-emits watchdog.escalated (additionalEffects=1); the decision text is identical but the replay is not idempotent.",
-        "observedAt": "2026-12-23T06:00:09.000Z",
+        "observedAt": "2026-12-23T10:00:09.000Z",
         "notes": "Deliberately broken harness state, not a product-defect claim."
       }
     }
@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 65723,
-      "sha256": "cba45bafdc8a81186f1b20c1805b05eced5a32686741bab5d873e6cf6495afa5"
+      "bytes": 71932,
+      "sha256": "caa2d825e3ec3515c4756a841f6cde98d90a9253262ce3369a51066668c67482"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -1003,6 +1003,18 @@
       ],
       "doc": "docs/implementation/workstreams/v7-watchdog-quota-retry.md",
       "verificationNote": "The verification object above records the original w417 run; post-fix test results and commands are recorded in docs/implementation/workstreams/v7-watchdog-quota-retry.md."
+    },
+    {
+      "task": "SW-488/R05",
+      "findings": [
+        "W480-F1",
+        "W480-F2"
+      ],
+      "branch": "swarm/v10-r05-evidence-timestamp-chain-fix",
+      "baseCommit": "0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10",
+      "summary": "Fixed W480-F1: corrected all 16 mapping observedAt fields from 2026-12-23T06:00:09.000Z to the fixed 2026-12-23T10:00:09.000Z observation clock already used by the test and doc (>= plan predeclaredAt 2026-12-23T09:00:00.000Z). The test now strictly replays the stored mappings through evaluateFaultLabRun with no clock override: faultLab accepts them (no faultLab/observation-before-plan) and re-derives the recorded report digest sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c and counts. W480-F2: the w417 doc top now carries a supersession note with the current 1/9 scenarios passed, 8/31 criteria passed, 23 missing, 46 blocking blockers and current report digest, while the original pre-SW-425 snapshot is retained as history. Counts, plan/report digests, truth and the strict fail verdict are unchanged; no R05 pass or live qualification is claimed.",
+      "doc": "docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md",
+      "verificationNote": "SW-488/R05 reran w417 8/8, w434 13/13, w436 6/6, chain 9/9 and the 109-test related set; see the SW-488 doc and this evidence JSON fingerprintRefreshW488."
     }
   ],
   "fingerprintRefreshW434": {
@@ -1146,5 +1158,47 @@
     "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
     "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
     "doc": "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh-2.md"
+  },
+  "fingerprintRefreshW488": {
+    "task": "SW-488/R05",
+    "worker": "w488-r05-timestamp-fix",
+    "branch": "swarm/v10-r05-evidence-timestamp-chain-fix",
+    "worktree": ".worktrees/worker-488-r05-timestamp-fix",
+    "baseCommit": "0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10",
+    "refreshedAt": "2026-12-23T06:35:18Z",
+    "cause": "SW-488/R05 fixed W480-F1 by correcting all 16 w417 mapping observedAt values from 2026-12-23T06:00:09.000Z to the fixed 2026-12-23T10:00:09.000Z observation clock, and fixed W480-F2 with a top supersession note in the w417 doc. The w417 test gained the stored-timestamp equality and strict no-override replay assertions, so its own recorded fingerprint changed. The w417 doc is not in this file's referencedFileFingerprints list and is pinned by w434.",
+    "method": "Minimal re-pin of the w417 test fingerprint (before = the recorded W482 after value) to current bytes/SHA-256; recorded the amendment and fingerprintRefreshW488 block. No fixture fact, mapping truth, observedAt meaning, invariant, plan/report digest, count or verdict changed: replay from the now-fixed stored mappings re-derives digest sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c and counts unchanged.",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 65723,
+          "sha256": "cba45bafdc8a81186f1b20c1805b05eced5a32686741bab5d873e6cf6495afa5"
+        },
+        "after": {
+          "bytes": 71932,
+          "sha256": "caa2d825e3ec3515c4756a841f6cde98d90a9253262ce3369a51066668c67482"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 8,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md",
+    "observedAtChanged": {
+      "from": "2026-12-23T06:00:09.000Z",
+      "to": "2026-12-23T10:00:09.000Z",
+      "mappingCount": 9,
+      "timestampFields": 16
+    },
+    "findingsFixed": [
+      "W480-F1",
+      "W480-F2"
+    ]
   }
 }

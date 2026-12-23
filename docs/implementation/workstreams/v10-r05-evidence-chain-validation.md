@@ -7,6 +7,27 @@
 >
 > **Evidence label:** INDEPENDENT_CHAIN_VALIDATION / FIXTURE_TESTED — **not live qualification, not an R05 pass, no release GO, not self-certification.**
 
+> **SW-488/R05 remediation — W480-F1 (Medium) and W480-F2 (Low) are FIXED.**
+> The w417 evidence JSON now stores `observedAt`
+> **`2026-12-23T10:00:09.000Z`** for all 16 mapping observation/negative-control
+> entries (at/after the plan `predeclaredAt` `2026-12-23T09:00:00.000Z`).
+> Replaying the stored mappings exactly through `faultLab` no longer raises
+> `faultLab/observation-before-plan`; it re-derives the unchanged report digest
+> `sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c`,
+> counts and `fail` verdict. The w417 handoff doc now has a top supersession
+> note carrying the current 1/9 scenarios, 8/31 criteria, 23 missing, 46
+> blockers and that digest, while the original pre-SW-425 snapshot is retained
+> as history. This test, its evidence JSON and this doc, plus the w417/w434/w436
+> tests, evidence JSONs and docs, were re-pinned through the W482 and W488
+> refresh blocks; no assertion was dropped or weakened. Current run: **9/9
+> chain tests, 8/8 w417, 13/13 w434, 6/6 w436, and the 109-test related set
+> all pass; secret scan clean**. R05 remains **BLOCKED**; w417 is still
+> **fail** (1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers) and w436
+> **fail** (3/9, 11/31, 20 missing, 40 blockers). Details:
+> `docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md`.
+> The original audit text and the statements that the findings were
+> open/unfixed describe the pre-SW-488 audit and are kept as history.
+
 ## 1. Scope — three NEW files only, no source edits
 
 | File | Change |
@@ -61,26 +82,33 @@ faultLab report (no plan/report digest of its own).
   `evidenceRef` / `negativeEvidenceRef` resolves to an existing repo file; every `#anchor`
   occurs in that file. All path-like `inputsRead`/`scope.newFiles` entries exist.
 - **All 33 current fingerprints match actual bytes + SHA-256** — w417 9, w434 12, w436 12.
-  Recomputing every entry against current disk bytes is 33/33 exact.
-- **w417 chain** `SW-426 → SW-434 → SW-471 → current` is continuous for both paths each
-  block touched (w417 test and `app.js`); W471 additionally chains `runWatchdog.js`.
-  `unchangedFingerprintCount` reconciles per block (7, 7, 6 = 9 − 2, 9 − 2, 9 − 3).
+  Recomputing every entry against current disk bytes is 33/33 exact. After SW-488 the
+  updated test also checks the 15 fingerprints recorded by w480's own evidence JSON
+  (48/48 exact in total).
+- **w417 chain** `SW-426 → SW-434 → SW-471 → W482 → W488 → current` is continuous for
+  every path each block touched (w417 test, `app.js`; W488 adds the w417 test file).
+  W471 additionally chains `runWatchdog.js`. `unchangedFingerprintCount` reconciles per
+  block (7, 7, 6, 7, 8 = 9 − changed).
 - **w434 W471 block** chains 5 changed paths to current; 7 unchanged (12 − 5). Its
   `w417Refresh.appAfter` (996449 B / `1daea796…`) equals the W471 `app.js` before value.
 - **w436** `w442Refresh` flips the report digest
   `3163f142…` → **`8f663e2b…`**, counts 2→3 passed scenarios, 10→11 criteria, 21→20 missing,
   42→40 blockers, and the w417 JSON fingerprint 43388 → 45698 B. W471 then carries
-  45698 → 48423 B (w417 JSON) and 80334 → 82814 B (w436 test); 10 unchanged (12 − 2).
+  45698 → 48423 B (w417 JSON) and 80334 → 82814 B (w436 test); W482 and W488 then carry
+  the cascaded w417 JSON, test and doc re-pins to current bytes (unchanged counts
+  10, 10, 9 = 12 − changed).
 - **W471 before values are the real previous committed bytes**, verified with
-  `git show <previous-revision>:<path>`: bytes and SHA-256 equal `before`, and `after`
-  equals the current file. Shared paths (w417 test, `app.js`, w417 JSON) agree across the
-  w417/w434/w436 blocks (e.g. w417 test before W471 = 59388 B and app.js before W471 =
-  996449 B in both files; w417 JSON before W471 = 45698 B in both w434 and w436).
+  `git show <previous-evidence-commit>:<path>` (the last commit touching the evidence
+  file before the commit that introduced the W471 block): bytes and SHA-256 equal
+  `before`, and `after` equals the next refresh's `before` or the current file. Shared
+  paths (w417 test, `app.js`, w417 JSON) agree across the w417/w434/w436 blocks (e.g.
+  w417 test before W471 = 59388 B and app.js before W471 = 996449 B in both files;
+  w417 JSON before W471 = 45698 B in both w434 and w436).
 - All w417/w434/w436 refresh blocks carry `planDigestUnchanged: true`,
   `reportDigestUnchanged: true`, and the matching plan/report digests; the w442 block carries
   the same plan digest and the post-refresh report digest.
 
-## 4. Findings (recorded, not fixed here)
+## 4. Findings (recorded by the original audit; BOTH FIXED by SW-488/R05)
 
 ### W480-F1 — **Medium** — w417 stored `observedAt` is before its own plan; the stored mappings cannot replay to their recorded report digest
 
@@ -104,6 +132,12 @@ faultLab report (no plan/report digest of its own).
   cascading w417-JSON fingerprints in w434/w436 evidence if the JSON bytes change. This
   audit did not edit the evidence file.
 
+  **Resolution (SW-488/R05):** FIXED. All 16 w417 mapping `observedAt` values now equal
+  `2026-12-23T10:00:09.000Z`; the w417 test also asserts timestamp equality, `>=`
+  `predeclaredAt`, and strict replay of the stored mappings with no clock override.
+  Replay succeeds and reproduces digest `4c07f7c6…`, counts and `fail`; a w417 JSON
+  amendment and the `fingerprintRefreshW488` blocks record the cascading re-pins.
+
 ### W480-F2 — **Low** — the original w417 handoff doc still quotes pre-SW-425 counts and a superseded report digest
 
 - `docs/implementation/workstreams/v10-r05-additional-fault-evidence.md` still states
@@ -119,6 +153,14 @@ faultLab report (no plan/report digest of its own).
   **fail** and **not an R05 pass**, so this is stale documentation, not a pass overclaim.
   **Recommendation:** add an SW-425 amendment note/refresh to the w417 doc, as w425's
   evidence amendments already record.
+
+  **Resolution (SW-488/R05):** FIXED. The w417 doc now opens with a SW-425
+  supersession note stating the current 1/9 scenarios, 8/31 criteria, 23 missing, 46
+  blockers and report digest
+  `sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c`, and
+  records the W480-F1 timestamp fix; the original pre-SW-425 snapshot remains below
+  as history. The chain test now asserts the note, the current values and the retained
+  historical digest/counts.
 
 ### Non-blocking observation
 
@@ -187,7 +229,14 @@ npm run secret-scan
 - Fingerprint equality is exact for this commit. Any later edit to a fingerprinted file
   requires a fresh refresh and re-run; this validation does not make evidence immutable.
 - `W480-F1` is a provenance/timestamp defect in the w417 JSON mappings, not a product
-  defect; `W480-F2` is a stale-doc defect, not a pass claim. Both are left for the Lead/owner
-  to fix outside this validation's no-source-edit scope.
+  defect; `W480-F2` is a stale-doc defect, not a pass claim. **Both were fixed by
+  SW-488/R05** (timestamp correction, strict stored-mapping replay, w417 doc top
+  supersession note, cascading fingerprint refresh). The original audit itself was
+  read-only; the remediation is recorded in
+  `docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md`.
 - The full-suite result includes any pre-existing tree failures exactly as observed; no
   failure is waived here. One host (macOS arm64), Node v24.15.0.
+
+The §7 verification table (27/27 legacy, 9/9 chain, package counts and full suite) is
+the original SW-480 audit run. SW-488/R05 re-ran the scoped tests, the 109-test related
+set and the secret scan; those rerun results are in the SW-488 remediation doc.

@@ -53,6 +53,17 @@
 // the chain to current bytes. Fixture facts, plan/report digests, counts and
 // the strict fail verdict are unchanged. See
 // docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh-2.md.
+//
+// SW-488/R05 (branch swarm/v10-r05-evidence-timestamp-chain-fix, base
+// 0a5d36fa): W480-F1 fix — every stored mapping observedAt is now the fixed
+// 2026-12-23T10:00:09.000Z clock already used by OBSERVED_AT (>= PLAN_AT).
+// The evidence-JSON test replays the mappings exactly as stored through
+// evaluateFaultLabRun with no clock override, asserts faultLab accepts them
+// (no observation-before-plan) and re-derives the recorded digest/counts.
+// W480-F2 fix — the w417 doc top now carries the current counts/digest while
+// the historical snapshot is retained. Historical refresh blocks stay
+// recorded; fingerprintRefreshW488 carries the chain to current bytes. See
+// docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -1065,6 +1076,52 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
     resolveRepoReference(actual.negativeControl.evidenceRef);
   }
 
+  // SW-488 / W480-F1: every mapping timestamp equals the fixed observation
+  // clock used by this test and the handoff doc, and is not before the plan.
+  const fixedObservedAt = new Date(OBSERVED_AT).toISOString();
+  assert.equal(fixedObservedAt, '2026-12-23T10:00:09.000Z');
+  for (const [index, mapping] of evidence.mappings.entries()) {
+    const context = `mapping[${index}] ${mapping.scenarioId}/${mapping.criterionId}`;
+    assert.equal(mapping.observation.observedAt, fixedObservedAt, `${context}: observation observedAt`);
+    assert.equal(mapping.negativeControl.observedAt, fixedObservedAt, `${context}: negativeControl observedAt`);
+    assert.ok(Date.parse(mapping.observation.observedAt) >= Date.parse(evidence.plan.predeclaredAt),
+      `${context}: observation observedAt must not precede the plan`);
+    assert.ok(Date.parse(mapping.negativeControl.observedAt) >= Date.parse(evidence.plan.predeclaredAt),
+      `${context}: negativeControl observedAt must not precede the plan`);
+  }
+
+  // SW-488 / W480-F1 strict replay: rebuild the report from the mappings
+  // EXACTLY as stored in the evidence JSON (no observedAt override, no
+  // fixture-helper rebuild). faultLab must accept every observation without
+  // raising faultLab/observation-before-plan and reproduce the recorded
+  // plan/report digests, counts, blockers and verdict.
+  const storedPlan = predeclareFaultLabPlan(
+    { planId: evidence.plan.planId },
+    { now: Date.parse(evidence.plan.predeclaredAt) },
+  );
+  assert.equal(storedPlan.digest, evidence.plan.digest);
+  const storedObservations = evidence.mappings.map(({ scenarioId, criterionId, observation }) => ({
+    scenarioId,
+    criterionId,
+    ...observation,
+  }));
+  const storedNegativeControls = evidence.mappings.map(({ scenarioId, criterionId, negativeControl }) => ({
+    scenarioId,
+    criterionId,
+    ...negativeControl,
+  }));
+  const replayedReport = evaluateFaultLabRun(
+    { plan: storedPlan, observations: storedObservations, negativeControls: storedNegativeControls },
+    { now: EVALUATED_AT },
+  );
+  assert.equal(replayedReport.digest, evidence.report.digest,
+    'strict replay of stored mappings must reproduce the recorded report digest');
+  assert.equal(replayedReport.planDigest, evidence.plan.digest);
+  assert.equal(replayedReport.verdict, 'fail');
+  assert.deepEqual(replayedReport.counts, evidence.report.counts);
+  assert.equal(replayedReport.blockers.length, 46);
+  assert.equal(verifyFaultLabReport(replayedReport).valid, true);
+
   // Source fingerprints bind the report to the exact unmodified modules this
   // validation executed; the test recomputes every listed digest.
   assert.ok(Array.isArray(evidence.referencedFileFingerprints));
@@ -1187,9 +1244,16 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
   ]);
   for (const changed of refreshW482.changedFingerprints) {
     const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
+    const next = evidence.fingerprintRefreshW488.changedFingerprints
+      .find((entry) => entry.path === changed.path);
     assert.ok(current, `SW-482 refresh entry ${changed.path} must have a recorded fingerprint`);
-    assert.equal(changed.after.bytes, current.bytes);
-    assert.equal(changed.after.sha256, current.sha256);
+    if (next) {
+      assert.equal(changed.after.bytes, next.before.bytes);
+      assert.equal(changed.after.sha256, next.before.sha256);
+    } else {
+      assert.equal(changed.after.bytes, current.bytes);
+      assert.equal(changed.after.sha256, current.sha256);
+    }
     assert.notEqual(changed.before.sha256, changed.after.sha256);
   }
   const appRefreshW482 = refreshW482.changedFingerprints.find((entry) => (
@@ -1200,27 +1264,70 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
   assert.equal(appRefreshW482.after.bytes, 997382);
   assert.equal(appRefreshW482.after.sha256,
     '79d7231859396f9f841fa08ed39458b9afa27e0ff840694ad5e0cfa70a827877');
+  // SW-488 / SW-482 cascade: the timestamp correction and W480-F1/F2 doc
+  // supersession changed this test file and the w417 doc. The historical
+  // W482 after values stay recorded; W488 carries the chain to current bytes.
+  const refreshW488 = evidence.fingerprintRefreshW488;
+  assert.equal(refreshW488.task, 'SW-488/R05');
+  assert.equal(refreshW488.worker, 'w488-r05-timestamp-fix');
+  assert.equal(refreshW488.branch, 'swarm/v10-r05-evidence-timestamp-chain-fix');
+  assert.equal(refreshW488.baseCommit, '0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10');
+  assert.equal(refreshW488.factsChanged, false);
+  assert.equal(refreshW488.countsChanged, false);
+  assert.equal(refreshW488.planDigestUnchanged, true);
+  assert.equal(refreshW488.reportDigestUnchanged, true);
+  assert.equal(refreshW488.sourceEdits, 0);
+  assert.equal(refreshW488.unchangedFingerprintCount, 8);
+  assert.equal(refreshW488.planDigest,
+    'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac');
+  assert.equal(refreshW488.reportDigest,
+    'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c');
+  assert.deepEqual(refreshW488.changedFingerprints.map((entry) => entry.path), [
+    'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js',
+  ]);
+  for (const changed of refreshW488.changedFingerprints) {
+    const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
+    assert.ok(current, `SW-488 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.equal(changed.after.bytes, current.bytes);
+    assert.equal(changed.after.sha256, current.sha256);
+    assert.notEqual(changed.before.sha256, changed.after.sha256);
+  }
+  const testRefreshW488 = refreshW488.changedFingerprints.find((entry) => (
+    entry.path === 'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js'));
+  assert.equal(testRefreshW488.before.bytes, refreshW482.changedFingerprints
+    .find((entry) => entry.path === testRefreshW488.path).after.bytes);
+  assert.equal(testRefreshW488.before.sha256, refreshW482.changedFingerprints
+    .find((entry) => entry.path === testRefreshW488.path).after.sha256);
   for (const changed of refresh.changedFingerprints) {
     const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
     const next = refreshW434.changedFingerprints.find((entry) => entry.path === changed.path);
     const last = refreshW471.changedFingerprints.find((entry) => entry.path === changed.path);
-    const final = refreshW482.changedFingerprints.find((entry) => entry.path === changed.path);
+    const after471 = refreshW482.changedFingerprints.find((entry) => entry.path === changed.path);
+    const after482 = refreshW488.changedFingerprints.find((entry) => entry.path === changed.path);
     assert.ok(current, `refresh entry ${changed.path} must have a recorded fingerprint`);
     assert.ok(next, `SW-434 refresh entry ${changed.path} must have a recorded fingerprint`);
     assert.ok(last, `SW-471 refresh entry ${changed.path} must have a recorded fingerprint`);
-    assert.ok(final, `SW-482 refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.ok(after471, `SW-482 refresh entry ${changed.path} must have a recorded fingerprint`);
     assert.equal(next.before.bytes, changed.after.bytes);
     assert.equal(next.before.sha256, changed.after.sha256);
     assert.equal(last.before.bytes, next.after.bytes);
     assert.equal(last.before.sha256, next.after.sha256);
-    assert.equal(final.before.bytes, last.after.bytes);
-    assert.equal(final.before.sha256, last.after.sha256);
-    assert.equal(final.after.bytes, current.bytes);
-    assert.equal(final.after.sha256, current.sha256);
+    assert.equal(after471.before.bytes, last.after.bytes);
+    assert.equal(after471.before.sha256, last.after.sha256);
+    if (after482) {
+      assert.equal(after482.before.bytes, after471.after.bytes);
+      assert.equal(after482.before.sha256, after471.after.sha256);
+      assert.equal(after482.after.bytes, current.bytes);
+      assert.equal(after482.after.sha256, current.sha256);
+      assert.notEqual(after482.before.sha256, after482.after.sha256);
+    } else {
+      assert.equal(after471.after.bytes, current.bytes);
+      assert.equal(after471.after.sha256, current.sha256);
+    }
     assert.notEqual(changed.before.sha256, changed.after.sha256);
     assert.notEqual(next.before.sha256, next.after.sha256);
     assert.notEqual(last.before.sha256, last.after.sha256);
-    assert.notEqual(final.before.sha256, final.after.sha256);
+    assert.notEqual(after471.before.sha256, after471.after.sha256);
   }
 
   // The w400 baseline really reports zero evidence for the seven gaps, and

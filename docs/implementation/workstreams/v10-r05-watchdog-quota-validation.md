@@ -7,6 +7,13 @@
 > **Timeline:** tree `tree-5b69afa374319480`, task `SW-434/R05`
 > **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · macOS arm64
 
+> **SW-488/R05 provenance refresh — W480-F1/F2 remediation cascade.** The w417
+> evidence JSON, w417 test and w417 doc changed for the timestamp correction and
+> doc supersession; this test, its evidence JSON and this doc were re-pinned.
+> `fingerprintRefreshW488` carries the chain to current bytes. Counts, claims,
+> facts, digests and verdicts are unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md`.
+
 **Verdict for the Lead:** the SW-425 core policy holds under independent
 purity-only fixtures. A first `quota_exhausted` observation with
 `retryable:false` immediately becomes `non_retryable_failure`: the reducer
