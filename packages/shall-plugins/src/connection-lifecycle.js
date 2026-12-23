@@ -708,6 +708,72 @@ function safeIsoMs(value) {
   return epochFrom(value);
 }
 
+// ---------------------------------------------------------------------------
+// Provider callback error normalisation
+// ---------------------------------------------------------------------------
+// The OAuth callback `error` parameter is caller-controlled text. The RFC 6749
+// values are short snake_case codes, but the URL can carry any string -- for
+// example a GitHub-shaped token, a Bearer value, a JWT, a URL with embedded
+// credentials or a `token=...` pair. Everything passes through this gate
+// before it may be returned in `error.details.providerError` or written to the
+// audit ring / persisted connection metadata. Harmless provider codes are kept
+// because they help diagnosis; credential-shaped or non-code values collapse
+// to the generic `provider_error` code, so the untrusted value is never echoed
+// or persisted verbatim (SW-382-F1 / SW-399).
+const PROVIDER_ERROR_MAX_LENGTH = 80;
+const PROVIDER_ERROR_CODE_PATTERN = /^[A-Za-z0-9_.:-]{1,80}$/;
+const PROVIDER_ERROR_GENERIC = 'provider_error';
+// Standard OAuth 2.0 / OIDC / RFC 8628 / RFC 6750 codes are safe by definition
+// and are always preserved verbatim (useful for diagnosis + tests).
+const PROVIDER_ERROR_SAFE_CODES = new Set([
+  'invalid_request', 'unauthorized_client', 'access_denied', 'unsupported_response_type',
+  'invalid_scope', 'server_error', 'temporarily_unavailable', 'invalid_client',
+  'invalid_grant', 'unsupported_grant_type', 'interaction_required', 'login_required',
+  'account_selection_required', 'consent_required', 'invalid_request_uri',
+  'invalid_request_object', 'request_not_supported', 'request_uri_not_supported',
+  'registration_not_supported', 'authorization_pending', 'slow_down', 'expired_token',
+  'invalid_token', 'insufficient_scope',
+]);
+const PROVIDER_ERROR_SECRET_PATTERNS = Object.freeze([
+  /\b(?:gh[pousr]|github_pat)_[A-Za-z0-9_]{8,}/i,                 // GitHub tokens
+  /\bglpat-[A-Za-z0-9_-]{8,}/i,                                  // GitLab tokens
+  /\bxox[baprs]-[A-Za-z0-9-]{8,}/i,                               // Slack tokens
+  /\b(?:sk|pk|rk)[_-](?:live_|test_|proj[_-])?[A-Za-z0-9_-]{8,}/i, // Stripe / OpenAI-style keys
+  /\bAKIA[0-9A-Z]{16}\b/,                                        // AWS access key id
+  /\bAIza[0-9A-Za-z_-]{20,}\b/,                                  // Google API key
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{4,}/i,                           // Bearer credentials
+  /eyJ[A-Za-z0-9_-]{2,}\.[A-Za-z0-9_-]{2,}\.[A-Za-z0-9_-]*/,        // JWT header.payload.signature
+  /\b(?:access[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|client[_-]?secret|password|passwd|secret|authorization)\s*[=:]\s*\S+/i,
+  /[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:[^/\s@]*@/i,                 // scheme://user:password@host
+  /[a-z][a-z0-9+.-]*:\/\/[^\s]*[?&][^=&\s]*(?:token|key|secret|auth|signature|password)[^=&\s]*=[^&\s]+/i,
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/,
+]);
+
+function looksLikeCredentialShapedProviderError(value) {
+  for (const pattern of PROVIDER_ERROR_SECRET_PATTERNS) if (pattern.test(value)) return true;
+  // A long opaque blob is token-shaped even without a known vendor prefix.
+  // Short snake_case provider codes (temporarily_unavailable, access_denied,
+  // server_error, ...) stay below this heuristic and are preserved.
+  if (value.length >= 24 && !/[_.:-]/.test(value)) return true;
+  if (value.length >= 32) return true;
+  return false;
+}
+
+/**
+ * Return a safe provider error code. Any non-string, over-long, non-code or
+ * credential-shaped value becomes the generic `provider_error`; a harmless
+ * code such as `temporarily_unavailable` is returned unchanged.
+ */
+export function sanitizeProviderError(value) {
+  if (typeof value !== 'string') return PROVIDER_ERROR_GENERIC;
+  const candidate = value.trim();
+  if (!candidate || candidate.length > PROVIDER_ERROR_MAX_LENGTH) return PROVIDER_ERROR_GENERIC;
+  if (PROVIDER_ERROR_SAFE_CODES.has(candidate.toLowerCase()) && PROVIDER_ERROR_CODE_PATTERN.test(candidate)) return candidate;
+  if (looksLikeCredentialShapedProviderError(candidate)) return PROVIDER_ERROR_GENERIC;
+  if (!PROVIDER_ERROR_CODE_PATTERN.test(candidate)) return PROVIDER_ERROR_GENERIC;
+  return candidate;
+}
+
 // Fields that may legitimately appear on a redacted audit event. Anything else
 // (a hand-edited or malicious file could carry an `accessToken`) is dropped.
 const AUDIT_FIELDS = new Set([
@@ -829,6 +895,10 @@ export function createConnectionLifecycle(options = {}) {
     const entry = { seq: ++auditSeq, at: iso(clock()), type };
     for (const [key, value] of Object.entries(fields)) {
       if (value === undefined) continue;
+      // Defence in depth: even a future caller that hands over a raw provider
+      // value cannot write a credential-shaped providerError to the audit ring
+      // (and therefore never to plugin-connections.json).
+      if (key === 'providerError') { entry[key] = sanitizeProviderError(value); continue; }
       if (typeof value === 'string') entry[key] = value.slice(0, 300);
       else if (typeof value === 'number' || typeof value === 'boolean' || value === null) entry[key] = value;
       else if (Array.isArray(value)) entry[key] = value.filter((item) => typeof item === 'string').map((item) => item.slice(0, 300)).slice(0, 50);
@@ -1079,10 +1149,8 @@ export function createConnectionLifecycle(options = {}) {
       attempt.consumedAt = now;
 
       if (callback.error) {
-        const providerError = typeof callback.error === 'string' && /^[A-Za-z0-9_.:-]{1,80}$/.test(callback.error)
-          ? callback.error
-          : 'provider_error';
-        if (callback.error === 'access_denied') {
+        const providerError = sanitizeProviderError(callback.error);
+        if (providerError === 'access_denied') {
           attempt.status = 'denied';
           attempt.completion = 'denied';
           recordAudit('authorization_denied', { ...base, providerError: 'access_denied' });
@@ -1726,6 +1794,10 @@ export function createConnectionLifecycle(options = {}) {
     const entry = { seq, at, type: raw.type };
     for (const [key, value] of Object.entries(raw)) {
       if (key === 'seq' || key === 'at' || key === 'type' || !AUDIT_FIELDS.has(key)) continue;
+      // Legacy/foreign persisted state can still carry an unredacted
+      // providerError from before SW-399; re-normalise it on hydration so it
+      // is never echoed by getAuditLog/exportState or re-saved verbatim.
+      if (key === 'providerError') { entry[key] = sanitizeProviderError(value); continue; }
       if (typeof value === 'string') entry[key] = value.slice(0, 300);
       else if (typeof value === 'number' || typeof value === 'boolean' || value === null) entry[key] = value;
       else if (Array.isArray(value)) entry[key] = value.filter((item) => typeof item === 'string').map((item) => item.slice(0, 300)).slice(0, 50);

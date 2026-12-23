@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createConnectionLifecycle, CONNECTION_STATUS, CONNECTION_ERROR_CODES, CONNECTION_CONTRACT_VERSION,
   PROVIDER_FLOW_CONFIGS, defineProviderFlow, configureProviderFlow,
-  buildAuthorizationUrl, createPkcePair, pkceChallengeS256,
+  buildAuthorizationUrl, createPkcePair, pkceChallengeS256, sanitizeProviderError,
 } from '../src/connection-lifecycle.js';
 import {
   createCredentialVault, createMemoryCredentialStore, validateCredentialStore, validateCredentialVault,
@@ -1265,4 +1265,144 @@ test('secure store contract: backend shape, JSON envelopes, corruption, size lim
     () => createConnectionLifecycle({ flows: [fixtureFlow('github'), fixtureFlow('github')], vault, verifyAuthorization: async () => ({}) }),
     /Duplicate provider flow/,
   );
+});
+
+// ---------------------------------------------------------------------------
+// SW-399 — OAuth callback providerError redaction (SW-382-F1)
+// ---------------------------------------------------------------------------
+
+test('SW-399: sanitizeProviderError replaces credential-shaped values and preserves harmless OAuth error codes', () => {
+  const forms = [
+    ['ghp_', 'A1b2C3d4E5f6'.repeat(3)].join(''),
+    ['gho_', 'A1b2C3d4E5f6'.repeat(3)].join(''),
+    ['github_pat_', 'w399Synthetic0123456789'].join(''),
+    ['Bearer ', 'w399-synthetic-bearer-0123456789'].join(''),
+    ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiJ3Mzk5In0', 'w399SyntheticSignature0123456789'].join('.'),
+    ['https://w399-user:', 'S3cretValue0123456789', '@example.invalid/callback'].join(''),
+    ['https://example.invalid/cb?access_token=', 'w399token0123456789'].join(''),
+    ['access_token=', 'w399token0123456789'].join(''),
+  ];
+  for (const value of forms) {
+    assert.equal(sanitizeProviderError(value), 'provider_error', value);
+    assert.equal(sanitizeProviderError(value).includes(value), false);
+  }
+  for (const harmless of [
+    'access_denied', 'temporarily_unavailable', 'server_error', 'invalid_request',
+    'unauthorized_client', 'invalid_scope', 'interaction_required', 'provider_custom_failure',
+  ]) {
+    assert.equal(sanitizeProviderError(harmless), harmless, `harmless code ${harmless} is preserved`);
+  }
+  assert.equal(sanitizeProviderError('  server_error  '), 'server_error');
+  assert.equal(sanitizeProviderError('A'.repeat(40)), 'provider_error', 'long opaque blob is token-shaped');
+  assert.equal(sanitizeProviderError('a1'.repeat(12)), 'provider_error', '24-char opaque value is token-shaped');
+  assert.equal(sanitizeProviderError('has spaces not a code'), 'provider_error');
+  assert.equal(sanitizeProviderError(''), 'provider_error');
+  assert.equal(sanitizeProviderError('x'.repeat(81)), 'provider_error');
+  assert.equal(sanitizeProviderError(undefined), 'provider_error');
+  assert.equal(sanitizeProviderError(null), 'provider_error');
+  assert.equal(sanitizeProviderError(123), 'provider_error');
+});
+
+test('SW-399: a token-shaped callback error never reaches the outcome, audit log or exportState; harmless codes do', async () => {
+  const forms = {
+    githubPat: ['ghp_', 'A1b2C3d4E5f6'.repeat(3)].join(''),
+    bearer: ['Bearer ', 'w399-synthetic-bearer-0123456789'].join(''),
+    jwt: ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiJ3Mzk5In0', 'w399SyntheticSignature0123456789'].join('.'),
+    urlCredentials: ['https://w399-user:', 'S3cretValue0123456789', '@example.invalid/callback'].join(''),
+    keyValue: ['access_token=', 'w399token0123456789'].join(''),
+  };
+  for (const [name, secret] of Object.entries(forms)) {
+    const h = createHarness();
+    const begin = await beginWith(h);
+    const outcome = await h.lifecycle.completeAuthorization({
+      callback: callbackUrl(stateOf(begin), { code: undefined, error: secret }),
+      windowId: RETURN_TARGET.windowId, activeUserKey: USER, providerId: 'github',
+    });
+    assert.equal(outcome.ok, false, name);
+    assert.equal(outcome.error.code, CONNECTION_ERROR_CODES.AUTHORIZATION_FAILED, name);
+    assert.equal(outcome.error.details.providerError, 'provider_error', `${name}: details are generic`);
+    assert.equal(JSON.stringify(outcome).includes(secret), false, `${name}: outcome carries no secret`);
+    assert.equal(h.calls.verify.length, 0, `${name}: the verifier is never called`);
+    const audit = h.lifecycle.getAuditLog({ userKey: USER, workspaceId: WORKSPACE });
+    const failure = audit.find((entry) => entry.type === 'authorization_failed');
+    assert.equal(failure.providerError, 'provider_error', `${name}: audit records the generic code`);
+    assert.equal(JSON.stringify(audit).includes(secret), false, `${name}: audit log carries no secret`);
+    assert.equal(JSON.stringify(h.lifecycle.exportState()).includes(secret), false, `${name}: exported state carries no secret`);
+  }
+
+  // Harmless denied and failed provider codes still round-trip as useful codes.
+  const deniedHarness = createHarness();
+  const deniedBegin = await beginWith(deniedHarness);
+  const denied = await deniedHarness.lifecycle.completeAuthorization({
+    callback: callbackUrl(stateOf(deniedBegin), { code: undefined, error: 'access_denied' }),
+    windowId: RETURN_TARGET.windowId, activeUserKey: USER, providerId: 'github',
+  });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.error.code, CONNECTION_ERROR_CODES.AUTHORIZATION_DENIED);
+  const deniedAudit = deniedHarness.lifecycle.getAuditLog({ userKey: USER, workspaceId: WORKSPACE });
+  assert.ok(deniedAudit.some((entry) => entry.type === 'authorization_denied' && entry.providerError === 'access_denied'));
+
+  const harmlessHarness = createHarness();
+  const harmlessBegin = await beginWith(harmlessHarness);
+  const harmless = await harmlessHarness.lifecycle.completeAuthorization({
+    callback: callbackUrl(stateOf(harmlessBegin), { code: undefined, error: 'temporarily_unavailable' }),
+    windowId: RETURN_TARGET.windowId, activeUserKey: USER, providerId: 'github',
+  });
+  assert.equal(harmless.ok, false);
+  assert.equal(harmless.error.code, CONNECTION_ERROR_CODES.AUTHORIZATION_FAILED);
+  assert.equal(harmless.error.details.providerError, 'temporarily_unavailable');
+  const harmlessAudit = harmlessHarness.lifecycle.getAuditLog({ userKey: USER, workspaceId: WORKSPACE });
+  assert.ok(harmlessAudit.some((entry) => entry.type === 'authorization_failed' && entry.providerError === 'temporarily_unavailable'));
+
+  // The state gate still comes first: a wrong state with a token error is
+  // rejected and does not consume the still-valid attempt.
+  const csrfHarness = createHarness();
+  const issued = await beginWith(csrfHarness);
+  const csrfSecret = ['ghp_', 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4'].join('');
+  const wrongState = await csrfHarness.lifecycle.completeAuthorization({
+    callback: callbackUrl('fixture-wrong-state', { code: undefined, error: csrfSecret }),
+    windowId: RETURN_TARGET.windowId, activeUserKey: USER, providerId: 'github',
+  });
+  assert.equal(wrongState.ok, false);
+  assert.equal(wrongState.error.code, CONNECTION_ERROR_CODES.STATE_MISMATCH);
+  assert.equal(JSON.stringify(wrongState).includes(csrfSecret), false);
+  assert.equal(csrfHarness.calls.verify.length, 0);
+  const stillValid = await csrfHarness.lifecycle.completeAuthorization({
+    callback: callbackUrl(stateOf(issued)),
+    windowId: RETURN_TARGET.windowId, activeUserKey: USER, providerId: 'github',
+  });
+  assert.equal(stillValid.ok, true, 'the valid attempt survives a wrong-state callback');
+});
+
+test('SW-399: hydrateState re-sanitises a legacy unredacted providerError before getAuditLog/exportState', async () => {
+  const h = createHarness();
+  const begin = await beginWith(h);
+  const outcome = await h.lifecycle.completeAuthorization({
+    callback: callbackUrl(stateOf(begin), { code: undefined, error: 'server_error' }),
+    windowId: RETURN_TARGET.windowId, activeUserKey: USER, providerId: 'github',
+  });
+  assert.equal(outcome.error.details.providerError, 'server_error');
+  const snapshot = h.lifecycle.exportState();
+  const legacySecret = ['ghp_', 'LegacyHydrate1234567890'.repeat(2)].join('');
+  let patched = 0;
+  for (const entry of snapshot.audit) {
+    if (entry && entry.type === 'authorization_failed' && entry.providerError === 'server_error') {
+      entry.providerError = legacySecret;
+      patched += 1;
+    }
+  }
+  assert.ok(patched >= 1, 'a persisted failed audit entry was mutated to the legacy shape');
+  snapshot.attempts = [];
+  assert.equal(JSON.stringify(snapshot).includes(legacySecret), true, 'the mutated snapshot carries the legacy raw value');
+
+  const restored = createHarness();
+  const result = restored.lifecycle.hydrateState(snapshot);
+  assert.equal(result.ok, true);
+  const audit = restored.lifecycle.getAuditLog({ userKey: USER, workspaceId: WORKSPACE });
+  const entry = audit.find((candidate) => candidate.type === 'authorization_failed');
+  assert.ok(entry, 'the legacy audit entry is hydrated');
+  assert.equal(entry.providerError, 'provider_error', 'hydration replaces the raw providerError with the generic code');
+  assert.equal(JSON.stringify(audit).includes(legacySecret), false);
+  assert.equal(JSON.stringify(restored.lifecycle.exportState()).includes(legacySecret), false);
+  assert.ok(restored.lifecycle.exportState().audit.some((candidate) => candidate.providerError === 'provider_error'));
 });
