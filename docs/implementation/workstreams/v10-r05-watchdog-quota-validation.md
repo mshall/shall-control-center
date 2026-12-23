@@ -20,6 +20,14 @@
 > re-pinned. `fingerprintRefreshW496` carries the chain to current bytes.
 > Counts, claims, facts, digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md`.
+>
+> **SW-520/R05 provenance refresh — evidence pins after the SW-513 merge.**
+> main's merge of SW-513's permission-admin change grew `app.js` from `998704`
+> to `999014` bytes after the W496 pins; the cascaded w417
+> test/evidence/doc and this test/evidence/doc were re-pinned.
+> `fingerprintRefreshW520` carries the chain to current bytes. Counts, claims,
+> facts, digests and verdicts are unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w513.md`.
 
 **Verdict for the Lead:** the SW-425 core policy holds under independent
 purity-only fixtures. A first `quota_exhausted` observation with
