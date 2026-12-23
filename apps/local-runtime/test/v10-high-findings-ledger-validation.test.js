@@ -1,11 +1,11 @@
 // V7.1 P0-12 / R05 — independent read-only validation of the V10 HIGH/MEDIUM
-// findings remediation ledger, refreshed for the SW-502 follow-up 5 snapshot
-// (ledger base 88631d50; merged at main 063a40b6) by the SW-505 pin refresh.
+// findings remediation ledger, refreshed for the SW-510 follow-up 6 snapshot
+// (ledger base 87cc1ced; merged at main 52e37dae) by the SW-511 pin refresh.
 //
 // SCOPE: validation only. This file does not edit the ledger, the ledger
 // evidence JSON, the ledger consistency test, or any product source. It
 // independently re-derives the counts, checks every cited commit is an ancestor
-// of BOTH the ledger's pinned base (88631d50) and HEAD, checks every evidence
+// of BOTH the ledger's pinned base (87cc1ced) and HEAD, checks every evidence
 // path and every Markdown anchor resolves, checks the FIXED_VERIFIED artifact
 // contract, and checks the gate numbers against the source evidence JSON (not
 // against the ledger's own claims).
@@ -23,10 +23,20 @@
 //
 // SW-505/P0-12/R05 pin refresh (validation-only, 2026-12-23): after SW-502 the
 // audit JSON `inputs` byte/SHA-256 pins were stale for the ledger MD/JSON and
-// the ledger consistency test. They are re-pinned to the current files at
-// main 063a40b6 (8 of 11 inputs unchanged); the audit keeps its historical
-// 69-row / 3dd1b201 / 15c40a36 snapshot fields. Counts, flips, cited-commit
-// and evidence-path facts are re-derived from the 88631d50 ledger; the
+// the ledger consistency test. They were re-pinned to the files at main
+// 063a40b6 (8 of 11 inputs unchanged).
+//
+// SW-511/P0-12/R05 pin refresh (validation-only, 2026-12-23): SW-510
+// (ed8821be, merged 52e37dae) refreshed the ledger to base 87cc1ced with the
+// same matrix — 70 rows, 53 FIXED_VERIFIED / 12 PARTIAL / 5 OPEN (High 16/8/1,
+// Medium 35/4/4, Low 2/0/0). No matrix row flips since 88631d50. Low-only
+// changes: W477-O1/O2, W469-O1 (w499, independently confirmed w503) and
+// W491-O1 (w504; w509 independent validation pending) fixed; SW-500-F1 fixed
+// by w507; W491-O2 Info stays open; SW-487-F1/F2 stay OPEN. Three of the
+// eleven audit inputs changed (ledger MD, ledger JSON, ledger consistency
+// test) and are re-pinned; the audit keeps its historical 69-row /
+// 3dd1b201 / 15c40a36 snapshot fields. Counts, the no-flip delta, cited
+// commits, paths and gate facts are re-derived from the 87cc1ced ledger; the
 // negative controls (NC-1..NC-7, extended) are preserved.
 //
 // Harness: node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js
@@ -45,11 +55,12 @@ const LEDGER_MD = 'docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md';
 const LEDGER_JSON = 'reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json';
 const AUDIT_JSON = 'reports/evidence/v7-high-findings-ledger-accuracy-audit-2026-12-23.json';
 
-// The refreshed ledger's pinned evidence base (88631d50); the previous
-// (SW-492) ledger base (5085e4bf); the base assigned to the original SW-490
-// audit (15c40a36).
-const LEDGER_BASE_COMMIT = '88631d50806a1e7729da5533202d021463078bd8';
-const LEDGER_PREVIOUS_BASE_COMMIT = '5085e4bf2a2d3c1d8e7092441c31045f333e27f1';
+// The refreshed ledger's pinned evidence base (87cc1ced); the previous
+// (SW-502) ledger base (88631d50); the earlier SW-492 ledger base (5085e4bf);
+// the base assigned to the original SW-490 audit (15c40a36).
+const LEDGER_BASE_COMMIT = '87cc1ced895b792799eea1c44ce62c2898e344d1';
+const LEDGER_PREVIOUS_BASE_COMMIT = '88631d50806a1e7729da5533202d021463078bd8';
+const LEDGER_EARLIER_BASE_COMMIT = '5085e4bf2a2d3c1d8e7092441c31045f333e27f1';
 const AUDIT_BASE_COMMIT = '15c40a3648baa239cc86149607c90b345403703e';
 const AUDIT_LEDGER_BASE_COMMIT = '3dd1b201b4e85ed1c5ed2acfe805c7ecbdf0d126';
 
@@ -80,13 +91,13 @@ const SINCE_PREVIOUS_SNAPSHOT = {
   w497: { tip: 'e0e056cb78fa3c7956f924fc0e82e1cd8069f3f4', merge: '4dc52504cc8ea905d0e03cb17b0f684720e95661' },
 };
 
-// Commits after the refreshed ledger base 88631d50 (the SW-502 ledger fix and
-// its merge at 063a40b6). They are ancestors of HEAD but NOT of the base —
+// Commits after the refreshed ledger base 87cc1ced (the SW-510 ledger follow-up
+// 6 and its merge at 52e37dae). They are ancestors of HEAD but NOT of the base —
 // used for the ancestry negative control and to prove the ledger base is a
 // real boundary.
 const POST_BASE = {
-  w502Fix: '7eb61796a2eb264a593525600a7144aa99f3f1b0',
-  w502Merge: '063a40b69dad523aa7dcd835ea7eefeff3fb74aa',
+  w510Fix: 'ed8821be12e5804d5c252bf30d097fdcfbe5708c',
+  w510Merge: '52e37dae823c647cb7bd77d50709d07cf74f7752',
 };
 
 function readText(relPath) {
@@ -282,13 +293,27 @@ test('ledger JSON counts recompute exactly: 70 rows, 53 FIXED_VERIFIED / 12 PART
     assert.equal(byId.get(id).status, 'PARTIAL');
     assert.equal(byId.get(id).fixWorkstream, id === 'W378-G2' ? 'w484' : 'w484 (update gate only)');
     assert.equal(byId.get(id).fixCommits[0], '26f86857591a7cb98de911807cdbe8fa5513cc59');
-    assert.match(byId.get(id).remainingLimitation, /w495 independent validation pending/);
+    assert.match(byId.get(id).remainingLimitation, /w495 independent validation PASS/);
   }
-  assert.match(byId.get('W378-G2').remainingLimitation, /PARTIAL at 88631d50/);
+  assert.match(byId.get('W378-G2').remainingLimitation, /PARTIAL at 87cc1ced/);
   assert.match(byId.get('W378-G2').remainingLimitation, /CLI and direct/);
   assert.match(byId.get('W378-G3').remainingLimitation, /update gate only/);
   assert.equal(byId.get('W378-G4').status, 'OPEN');
   assert.equal(byId.get('W378-G4').fixCommits.length, 0);
+
+  // Low-only changes at 87cc1ced (not matrix rows): W477-O1/O2 and W469-O1
+  // are fixed by w499 and independently confirmed by w503; W491-O1 is fixed
+  // by w504 with w509 independent validation pending; SW-500-F1 is fixed by
+  // w507; W491-O2 Info and SW-487-F1/F2 stay OPEN.
+  const ledgerMdAtBase = readText(LEDGER_MD);
+  assert.match(ledgerMdAtBase,
+    /Low-only changes: \*\*W477-O1, W477-O2 and W469-O1 FIXED_VERIFIED\*\* \(w499 fix; independently confirmed fixed by w503 PASS\), \*\*W491-O1 Low fixed by w504\*\* \(w509 independent validation pending\), \*\*SW-500-F1 Low fixed by w507\*\*/);
+  assert.match(ledgerMdAtBase, /\*\*W491-O2 Info and SW-487-F1\/F2 stay OPEN\*\*/);
+  assert.match(ledgerMdAtBase, /Info W469-O2 RTL numeric bidi stays open/);
+  for (const lowOnlyId of ['W477-O1', 'W477-O2', 'W469-O1', 'W491-O1', 'SW-500-F1']) {
+    assert.equal(ledger.rows.some((r) => r.id === lowOnlyId), false,
+      `${lowOnlyId}: low-only finding is not a matrix row`);
+  }
 
   // W480-F1 moved Medium OPEN → FIXED_VERIFIED by w488 (215ba596, merged
   // bec43408) with w496 cascading pin refresh; it stays one row from source
@@ -299,16 +324,18 @@ test('ledger JSON counts recompute exactly: 70 rows, 53 FIXED_VERIFIED / 12 PART
   assert.equal(w480f1.sourceWorkstream, 'w480');
   assert.equal(w480f1.fixWorkstream, 'w488');
   assert.equal(w480f1.fixCommits[0], '215ba5961e2997c963008b9c52a0fdba553e8152');
-  assert.match(w480f1.remainingLimitation, /FIXED_VERIFIED at 88631d50/);
+  assert.match(w480f1.remainingLimitation, /FIXED_VERIFIED at 87cc1ced/);
   assert.equal(ledger.matrix.bySource.w480, 1);
 
-  // Snapshot delta from the previous ledger at 5085e4bf (read from git, not
-  // trusted from prose): exactly three rows flip and no row is added/removed.
+  // Snapshot delta from the previous ledger at 88631d50 (read from git, not
+  // trusted from prose): no matrix row status flips and no row is added/removed.
   const previous = JSON.parse(git(['show', `${LEDGER_BASE_COMMIT}:${LEDGER_JSON}`]));
   assert.equal(previous.baseCommit, LEDGER_PREVIOUS_BASE_COMMIT);
   assert.equal(previous.rows.length, ledger.rows.length);
   assert.deepEqual(previous.matrix.byStatus,
-    { FIXED_VERIFIED: 52, PARTIAL: 10, OPEN: 8, STALE_EVIDENCE: 0, UNQUALIFIED: 0 });
+    { FIXED_VERIFIED: 53, PARTIAL: 12, OPEN: 5, STALE_EVIDENCE: 0, UNQUALIFIED: 0 });
+  assert.deepEqual(previous.matrix.counts, ledger.matrix.counts,
+    'the follow-up 6 refresh leaves the severity matrix unchanged');
   const previousStatus = new Map(previous.rows.map((r) => [r.id, r.status]));
   assert.deepEqual([...previousStatus.keys()].sort(), [...byId.keys()].sort(),
     'the refresh adds and removes no row');
@@ -316,14 +343,29 @@ test('ledger JSON counts recompute exactly: 70 rows, 53 FIXED_VERIFIED / 12 PART
     .filter((r) => previousStatus.get(r.id) !== r.status)
     .map((r) => `${r.id}:${previousStatus.get(r.id)}->${r.status}`)
     .sort();
-  assert.deepEqual(flips, [
+  assert.deepEqual(flips, [], 'no matrix row flips at 87cc1ced');
+
+  // The three flips recorded by the previous SW-502 refresh (from 5085e4bf to
+  // 88631d50) are still re-derivable from git: read the 5085e4bf ledger at
+  // commit 88631d50 and confirm the same three rows differ from the current one.
+  const earlier = JSON.parse(git(['show', `${LEDGER_PREVIOUS_BASE_COMMIT}:${LEDGER_JSON}`]));
+  assert.equal(earlier.baseCommit, LEDGER_EARLIER_BASE_COMMIT);
+  assert.equal(earlier.rows.length, ledger.rows.length);
+  assert.deepEqual(earlier.matrix.byStatus,
+    { FIXED_VERIFIED: 52, PARTIAL: 10, OPEN: 8, STALE_EVIDENCE: 0, UNQUALIFIED: 0 });
+  const earlierStatus = new Map(earlier.rows.map((r) => [r.id, r.status]));
+  const earlierFlips = ledger.rows
+    .filter((r) => earlierStatus.get(r.id) !== r.status)
+    .map((r) => `${r.id}:${earlierStatus.get(r.id)}->${r.status}`)
+    .sort();
+  assert.deepEqual(earlierFlips, [
     'W378-G2:OPEN->PARTIAL',
     'W378-G3:OPEN->PARTIAL',
     'W480-F1:OPEN->FIXED_VERIFIED',
   ]);
 });
 
-test('every cited commit exists and is an ancestor of the refreshed ledger base 88631d50 AND of HEAD; the SW-490 audit stays historical', () => {
+test('every cited commit exists and is an ancestor of the refreshed ledger base 87cc1ced AND of HEAD; the SW-490 audit stays historical', () => {
   const ledger = readJson(LEDGER_JSON);
   assert.equal(ledger.baseCommit, LEDGER_BASE_COMMIT);
   assert.equal(ledger.previousBaseCommit, LEDGER_PREVIOUS_BASE_COMMIT);
@@ -333,28 +375,29 @@ test('every cited commit exists and is an ancestor of the refreshed ledger base 
   assert.ok(headAncestors.has(LEDGER_BASE_COMMIT), 'ledger base must be an ancestor of HEAD');
   assert.ok(headAncestors.has(AUDIT_BASE_COMMIT), 'audit base 15c40a36 must remain an ancestor of HEAD');
   assert.ok(baseAncestors.has(AUDIT_BASE_COMMIT), 'audit base 15c40a36 must be an ancestor of the refreshed ledger base');
-  assert.ok(baseAncestors.has(LEDGER_PREVIOUS_BASE_COMMIT), 'previous ledger base 5085e4bf must be an ancestor of 88631d50');
-  assert.ok(baseAncestors.has(AUDIT_LEDGER_BASE_COMMIT), 'the audit ledger base 3dd1b201 must be an ancestor of 88631d50');
+  assert.ok(baseAncestors.has(LEDGER_PREVIOUS_BASE_COMMIT), 'previous ledger base 88631d50 must be an ancestor of 87cc1ced');
+  assert.ok(baseAncestors.has(LEDGER_EARLIER_BASE_COMMIT), 'earlier ledger base 5085e4bf must be an ancestor of 87cc1ced');
+  assert.ok(baseAncestors.has(AUDIT_LEDGER_BASE_COMMIT), 'the audit ledger base 3dd1b201 must be an ancestor of 87cc1ced');
 
   const cited = citedCommits();
-  assert.equal(cited.jsonTokenCount, 106, '106 distinct 40-hex tokens in the ledger JSON');
-  assert.equal(cited.mdTokenCount, 141, '141 distinct commit hex tokens in the ledger Markdown');
-  assert.deepEqual(cited.digestTokens, ['4c07f7c6', '4c8b64e0'],
-    'the only non-commit hex tokens are the documented w417 report + plan digest prefixes');
-  assert.equal(cited.byFull.size, 139, '139 distinct cited commits after abbreviation resolution');
+  assert.equal(cited.jsonTokenCount, 117, '117 distinct 40-hex tokens in the ledger JSON');
+  assert.equal(cited.mdTokenCount, 167, '167 distinct commit hex tokens in the ledger Markdown');
+  assert.deepEqual(cited.digestTokens, ['4c07f7c6', '4c8b64e0', '6ca115a9', 'e3c25ebe'],
+    'the only non-commit hex tokens are the documented digest prefixes (w417 report, plan, w504 v3-client, w500 inventory doc)');
+  assert.equal(cited.byFull.size, 164, '164 distinct cited commits after abbreviation resolution');
   const outsideBase = [];
   for (const [full, token] of cited.byFull) {
     assert.ok(headAncestors.has(full), `cited commit ${token} (${full}) is NOT an ancestor of HEAD`);
     if (!baseAncestors.has(full)) outsideBase.push(token);
   }
-  // At the 88631d50 ledger every cited commit is inside the base; the earlier
-  // post-snapshot w490 exception (3d82d077) is now an ancestor of the base.
-  assert.deepEqual(outsideBase, [], 'every cited commit is an ancestor of the ledger base 88631d50');
+  // At the 87cc1ced ledger every cited commit is inside the base; the earlier
+  // post-snapshot w490 exception (3d82d077) is an ancestor of the base.
+  assert.deepEqual(outsideBase, [], 'every cited commit is an ancestor of the ledger base 87cc1ced');
   assert.equal(readText(LEDGER_JSON).includes('3d82d077'), false,
     'the ledger JSON cites no w490 audit commit (it is not evidence for any row at this base)');
   const ledgerMd = readText(LEDGER_MD);
   assert.match(ledgerMd, /w490 independent ledger accuracy audit merged at `3d82d077`/);
-  assert.match(ledgerMd, /an ancestor of this base `88631d50`/);
+  assert.match(ledgerMd, /\*\*Previous snapshot:\*\* `88631d50806a1e7729da5533202d021463078bd8` \(70 rows; SW-502; 53\/12\/5\)/);
   assert.match(ledgerMd, /w490 audited the earlier 69-row ledger \(52\/10\/7\) and is not a matrix row or evidence for any status or count at `88631d50`/);
 
   // The SW-490 audit evidence JSON keeps its historical snapshot (69 rows at
@@ -402,8 +445,8 @@ test('every evidence path exists, every Markdown register row matches JSON, and 
       }
     }
   }
-  assert.equal(referenceCount, 793, '793 path references across 70 rows (incl. evidence files)');
-  assert.equal(allPaths.size, 206, '206 distinct evidence paths');
+  assert.equal(referenceCount, 814, '814 path references across 70 rows (incl. evidence files)');
+  assert.equal(allPaths.size, 215, '215 distinct evidence paths');
 
   const start = md.indexOf('## 6. Full register');
   const end = md.indexOf('## 7. Post-snapshot gate status');
@@ -461,7 +504,7 @@ test('FIXED_VERIFIED artifact contract: 53 rows have a merged fix commit, fix do
       assert.match(readText(testPath), /\btest\s*\(/, `${row.id}: verification test has no test() case: ${testPath}`);
     }
   }
-  assert.equal(verificationTests.size, 69, '69 distinct verification test files across the 53 FIXED_VERIFIED rows');
+  assert.equal(verificationTests.size, 71, '71 distinct verification test files across the 53 FIXED_VERIFIED rows');
 
   // Rows the ledger itself marks as resting on fix-commit tests / the validator's
   // own flipped defect probe, with no separate independent post-fix re-audit.
@@ -524,7 +567,7 @@ test('finding W490-F4 fixed: W359-F1/F2/G1 state the no-separate-independent-pos
   assert.match(byId.get('W376-F1').remainingLimitation, CAVEAT);
 });
 
-test('gates at 88631d50: R05 strict faultLab is fail 3/9 scenarios, 11/31 criteria, 20 missing, 6/9 blocked, 40 blockers; R02 blocked on 2 account blockers; Help RED; no GO', () => {
+test('gates at 87cc1ced: R05 strict faultLab is fail 3/9 scenarios, 11/31 criteria, 20 missing, 6/9 blocked, 40 blockers; R02 blocked on 2 account blockers; Help RED; no GO', () => {
   const md = readText(LEDGER_MD);
   const w417 = readJson('reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json');
   const w436 = readJson('reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json');
@@ -621,32 +664,43 @@ test('finding W490-F1 fixed: the R05 progression matches the w417/w436 evidence 
   }
 });
 
-test('finding W490-F2 held at 88631d50: w484/w488 flips are recorded (W378-G2/G3 PARTIAL, W480-F1 FIXED_VERIFIED), w481 PASS for SW-395-F01 and six active lanes', () => {
+test('finding W490-F2 held at 87cc1ced: the SW-502 flips are recorded, w481 PASS for SW-395-F01, and one active lane (w509)', () => {
   const md = readText(LEDGER_MD);
   const ledger = readJson(LEDGER_JSON);
   const headAncestors = revList('HEAD');
   const baseAncestors = revList(LEDGER_BASE_COMMIT);
 
-  // w484/w487/w488/w489/w490/w493/w494/w496/w497 merged after the previous
-  // snapshot and are now ancestors of both the refreshed ledger base 88631d50
-  // and HEAD.
+  // w484/w487/w488/w489/w490/w493/w494/w496/w497 merged after the 5085e4bf
+  // snapshot and are ancestors of both the current ledger base 87cc1ced and HEAD.
   for (const [lane, { tip, merge }] of Object.entries(SINCE_PREVIOUS_SNAPSHOT)) {
     assert.ok(headAncestors.has(tip), `${lane} tip ${tip} must be in HEAD`);
     assert.ok(headAncestors.has(merge), `${lane} merge ${merge} must be in HEAD`);
-    assert.ok(baseAncestors.has(tip), `${lane} tip ${tip} must be in the refreshed ledger base 88631d50`);
-    assert.ok(baseAncestors.has(merge), `${lane} merge ${merge} must be in the refreshed ledger base 88631d50`);
+    assert.ok(baseAncestors.has(tip), `${lane} tip ${tip} must be in the ledger base 87cc1ced`);
+    assert.ok(baseAncestors.has(merge), `${lane} merge ${merge} must be in the ledger base 87cc1ced`);
   }
 
-  // The active-lane list at 88631d50 is the six lanes assigned there; the
-  // seven lanes from 5085e4bf have merged and are no longer active/unmerged.
-  assert.deepEqual(ledger.activeWorkstreams.map((w) => w.agent),
-    ['w491', 'w495', 'w498', 'w499', 'w500', 'w501']);
-  for (const agent of ['w484', 'w488', 'w489', 'w490', 'w491', 'w493', 'w494']) {
-    assert.equal(ledger.activeWorkstreams.some((w) => w.agent === agent), agent === 'w491',
-      `${agent}: only w491 of the 5085e4bf lane list is still active at 88631d50`);
-  }
+  // The active-lane list at 87cc1ced is the single lane assigned there (w509).
+  // The six lanes active at 88631d50 (w491, w495, w498, w499, w500, w501) have
+  // since merged and no longer appear as active/unmerged.
+  assert.deepEqual(ledger.activeWorkstreams.map((w) => w.agent), ['w509']);
   for (const lane of ledger.activeWorkstreams) {
-    assert.match(lane.state, /not merged at 88631d50/, `${lane.agent} is not evidence at base`);
+    assert.match(lane.state, /not merged at 87cc1ced/, `${lane.agent} is not evidence at base`);
+  }
+  const previousLedger = JSON.parse(git(['show', `${LEDGER_BASE_COMMIT}:${LEDGER_JSON}`]));
+  assert.deepEqual(previousLedger.activeWorkstreams.map((w) => w.agent),
+    ['w491', 'w495', 'w498', 'w499', 'w500', 'w501'],
+    'the six active lanes at 88631d50 are still recorded in the previous snapshot');
+  const mergedSincePreviousBase = {
+    w491: '2eebef43c3fccfd2118aebcf75c9b1b7fec357b2',
+    w495: '3f7461c21446725afc1961a0fe7025b5d690fc40',
+    w498: 'd419931a0baa236fd88acdcf6841be561e8570f9',
+    w499: 'bccf034e4c850fb361b154cdea602517bb43e37e',
+    w500: '725cb77c937d88ee94456b9a5e8288afc454912c',
+    w501: '428696fa23513d413d606d2782db6e23ea84315c',
+  };
+  for (const [lane, merge] of Object.entries(mergedSincePreviousBase)) {
+    assert.ok(baseAncestors.has(merge),
+      `${lane} merge ${merge} must be an ancestor of 87cc1ced (it merged after 88631d50)`);
   }
 
   // The three SW-502 flips are recorded at 88631d50 and cite their fix commits
@@ -671,7 +725,7 @@ test('finding W490-F2 held at 88631d50: w484/w488 flips are recorded (W378-G2/G3
   assert.doesNotMatch(sw395.remainingLimitation, /active plugin-action audit lane is not evidence/);
   assert.ok(sw395.evidence.includes('commit:db72d6b4385bd1b6d09709f5642de8c39fe5012f'));
   assert.equal(md.includes('an independent post-fix audit (w481) is active at assignment and not merged at base'), false);
-  assert.match(md, /Active lanes at 88631d50/);
+  assert.match(md, /Active lanes at 87cc1ced/);
   assert.match(md, /w481 independent validation \*\*PASS\*\*/);
   assert.match(md, /w490 independent ledger accuracy audit merged at/);
 
@@ -696,7 +750,7 @@ test('finding W490-F2 held at 88631d50: w484/w488 flips are recorded (W378-G2/G3
   assert.equal(w480row.severity, 'medium');
   assert.equal(w480row.status, 'FIXED_VERIFIED');
   assert.equal(w480row.fixCommits[0], '215ba5961e2997c963008b9c52a0fdba553e8152');
-  assert.match(w480row.remainingLimitation, /FIXED_VERIFIED at 88631d50/);
+  assert.match(w480row.remainingLimitation, /FIXED_VERIFIED at 87cc1ced/);
   assert.match(w480row.remainingLimitation, /observedAt/);
   assert.equal(ledger.matrix.bySource.w480, 1);
   assert.ok(md.includes('W480-F1'));
@@ -725,7 +779,7 @@ test('finding W490-F2 held at 88631d50: w484/w488 flips are recorded (W378-G2/G3
   assert.match(md, /w479 CP-331 checkpoint/);
 });
 
-test('finding W490-F3 held at 88631d50: V10-R02-F01 Markdown and JSON limitations agree; the stale At 86f37fc5 label is gone', () => {
+test('finding W490-F3 held at 87cc1ced: V10-R02-F01 Markdown and JSON limitations agree; the stale At 86f37fc5 label is gone', () => {
   const md = readText(LEDGER_MD);
   const ledger = readJson(LEDGER_JSON);
   const start = md.indexOf('## 6. Full register');
@@ -733,15 +787,17 @@ test('finding W490-F3 held at 88631d50: V10-R02-F01 Markdown and JSON limitation
   const line = md.slice(start, end).split(/\r?\n/).find((l) => l.startsWith('| `V10-R02-F01` |'));
   assert.ok(line);
   const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-  assert.match(cells[6], /At 88631d50 restoreDrill reports blocked/);
+  assert.match(cells[6], /At 87cc1ced restoreDrill reports blocked/);
   const row = ledger.rows.find((r) => r.id === 'V10-R02-F01');
-  assert.match(row.remainingLimitation, /At 88631d50 restoreDrill reports blocked/);
+  assert.match(row.remainingLimitation, /At 87cc1ced restoreDrill reports blocked/);
   assert.equal(cells[6], row.remainingLimitation,
     'the Markdown limitation equals the JSON row exactly at the refreshed snapshot');
   assert.equal(md.includes('At 86f37fc5 restoreDrill reports blocked'), false,
     'the stale At 86f37fc5 snapshot label is gone');
   assert.equal(md.includes('At 5085e4bf restoreDrill reports blocked'), false,
     'the superseded At 5085e4bf snapshot label is gone');
+  assert.equal(md.includes('At 88631d50 restoreDrill reports blocked'), false,
+    'the superseded At 88631d50 snapshot label is gone');
 });
 
 test('negative controls: count flips, post-base ancestry, missing artifacts, missing paths and gate mutations are all detected', () => {
@@ -764,12 +820,29 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   revertedG3.find((r) => r.id === 'W378-G3').status = 'OPEN';
   assert.notDeepEqual(computeMatrix(revertedG3).counts, EXPECTED_COUNTS);
 
-  // NC-2: an ancestry check on the post-base SW-502 commits distinguishes HEAD
-  // from the refreshed ledger base 88631d50.
-  assert.equal(headAncestors.has(POST_BASE.w502Fix), true);
-  assert.equal(baseAncestors.has(POST_BASE.w502Fix), false);
-  assert.equal(headAncestors.has(POST_BASE.w502Merge), true);
-  assert.equal(baseAncestors.has(POST_BASE.w502Merge), false);
+  // NC-1d: the SW-510 no-flip claim is load-bearing — the previous-snapshot
+  // status map read from git equals the current one, and one status mutation
+  // makes the delta non-empty.
+  const previousSnapshot = JSON.parse(git(['show', `${LEDGER_BASE_COMMIT}:${LEDGER_JSON}`]));
+  const previousStatus = new Map(previousSnapshot.rows.map((r) => [r.id, r.status]));
+  const noFlips = ledger.rows.filter((r) => previousStatus.get(r.id) !== r.status);
+  assert.deepEqual(noFlips.map((r) => r.id), []);
+  const drifted = structuredClone(ledger.rows);
+  drifted.find((r) => r.id === 'W378-G1').status = 'FIXED_VERIFIED';
+  assert.deepEqual(
+    drifted.filter((r) => previousStatus.get(r.id) !== r.status).map((r) => r.id),
+    ['W378-G1']);
+  // NC-1e: the previous snapshot's six active lanes must not pass for the
+  // single w509 lane at 87cc1ced.
+  assert.notDeepEqual(previousSnapshot.activeWorkstreams.map((w) => w.agent),
+    ledger.activeWorkstreams.map((w) => w.agent));
+
+  // NC-2: an ancestry check on the post-base SW-510 commits distinguishes HEAD
+  // from the refreshed ledger base 87cc1ced.
+  assert.equal(headAncestors.has(POST_BASE.w510Fix), true);
+  assert.equal(baseAncestors.has(POST_BASE.w510Fix), false);
+  assert.equal(headAncestors.has(POST_BASE.w510Merge), true);
+  assert.equal(baseAncestors.has(POST_BASE.w510Merge), false);
 
   // NC-3: a fake hash is not a commit.
   assert.equal(fullCommit('f'.repeat(40)), null);

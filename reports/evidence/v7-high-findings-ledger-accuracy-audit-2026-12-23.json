@@ -410,18 +410,18 @@
   "inputs": [
     {
       "path": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
-      "bytes": 108060,
-      "sha256": "7abdb85b4b63c2ec9c424bd35f035e699ec8529ab51cfe54b3044a600a39a6b7"
+      "bytes": 126801,
+      "sha256": "12f6fcdf1b1a29ecc223f38e94aec7c04f0ad6cde1887d2c46e16238ae1b4931"
     },
     {
       "path": "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json",
-      "bytes": 167086,
-      "sha256": "f9d9d3c59d93d8c7ba0ee46c5e4377c63685855019ec5ce1d569ec7585b2591c"
+      "bytes": 172712,
+      "sha256": "79bda38529d2c10befa23bca245b608433fb34c6eac4aff837c93b4a4454d60c"
     },
     {
       "path": "apps/local-runtime/test/v10-high-findings-ledger.test.js",
-      "bytes": 36984,
-      "sha256": "7c262c5f0d3e25206010a6600befd08835011c43af824cf5c3b186495b33b8c6"
+      "bytes": 38189,
+      "sha256": "a2eed456b2d573e376f1089822d4f309af90fd3b797158a9def9fe6676f60b2c"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
@@ -465,8 +465,9 @@
     }
   ],
   "newFilesSha256": {
-    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "23ac949fd0604f640b80a3b0674eef2d590a6887e881854c5ee5849e23000963",
-    "docs/implementation/workstreams/v7-high-findings-ledger-accuracy-audit.md": "038e023ce30748ee231df2ed6a62885da2ecfdf17cf35e776dc307c1b13aea24"
+    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "90b4370e685014bd2398c7a5fb7b7163ec876a4b828091c7120a82df784ae664",
+    "docs/implementation/workstreams/v7-high-findings-ledger-accuracy-audit.md": "52575404c7900e072dae6ed26e1f3415f66234510a8496eaa5937dd9905b10ac",
+    "docs/implementation/workstreams/v7-ledger-validation-pins-last.md": "45e23cb49058b1c96b5b85428febaf6115f8732cdbfacb097a1650033dd3ab52"
   },
   "secretScan": {
     "command": "node scripts/secret-scan.mjs",
@@ -483,7 +484,8 @@
     "No ledger/source edit, no network, no GO, no R05 pass, no R02 qualification, no real qualification day.",
     "No node_modules were installed in this worktree; only the ledger and ledger-validation node:test files plus one W374-D1 defect probe were run.",
     "SW-498 input-pin refresh: the recorded inputs pins now describe the current files at main 88631d50 (ledger SW-492 at base 5085e4bf, evidence w488/w496); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings were fixed by SW-492.",
-    "SW-505 input-pin refresh: the recorded `inputs` pins now describe the current files at main 063a40b6 (ledger SW-502 at base 88631d50: 70 rows 53/12/5, High 16/8/1, flips W378-G2/G3 PARTIAL and W480-F1 FIXED_VERIFIED); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings were fixed by SW-492."
+    "SW-505 input-pin refresh: the recorded `inputs` pins now describe the current files at main 063a40b6 (ledger SW-502 at base 88631d50: 70 rows 53/12/5, High 16/8/1, flips W378-G2/G3 PARTIAL and W480-F1 FIXED_VERIFIED); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings were fixed by SW-492.",
+    "SW-511 input-pin refresh: the recorded `inputs` pins now describe the current files at main 52e37dae (ledger SW-510 at base 87cc1ced: 70 rows 53/12/5, High 16/8/1, no matrix flips, active lane w509); the counts and findings above remain the historical 15c40a36 audit snapshot and all four W490 findings remain fixed by SW-492."
   ],
   "inputPinRefreshW498": {
     "task": "SW-498/P0-12/R05",
@@ -752,5 +754,133 @@
       }
     },
     "doc": "docs/implementation/workstreams/v7-ledger-validation-pins-final.md"
+  },
+  "inputPinRefreshW511": {
+    "task": "SW-511/P0-12/R05",
+    "worker": "w511-ledger-pins-last",
+    "branch": "swarm/v7-ledger-validation-pins-last",
+    "worktree": ".worktrees/worker-511-ledger-pins-last",
+    "baseCommit": "52e37dae823c647cb7bd77d50709d07cf74f7752",
+    "refreshedAt": "2026-12-23T08:05:00Z",
+    "cause": "SW-510 ledger follow-up 6 (ed8821be, merged 52e37dae) refreshed the ledger MD/JSON and the ledger consistency test from base 88631d50 to 87cc1ced: 70 rows, 53 FIXED_VERIFIED / 12 PARTIAL / 5 OPEN (High 16/8/1, Medium 35/4/4, Low 2/0/0); no matrix row flips; one active lane w509; low-only W477-O1/O2, W469-O1, W491-O1, SW-500-F1 fixed; W491-O2 Info and SW-487-F1/F2 OPEN. Three of the eleven inputs changed bytes/SHA-256; eight are unchanged.",
+    "method": "Re-pin the 11 `inputs` byte/SHA-256 values to the current files at base 52e37dae only; refresh newFilesSha256 for the edited new files; assert snapshot counts, the no-flip delta and cited-commit/path facts from the 87cc1ced ledger. The SW-490 audit keeps its historical 69-row / 3dd1b201 / 15c40a36 snapshot fields and the inputPinRefreshW498/W505 blocks.",
+    "changedInputs": [
+      {
+        "path": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
+        "before": {
+          "bytes": 108060,
+          "sha256": "7abdb85b4b63c2ec9c424bd35f035e699ec8529ab51cfe54b3044a600a39a6b7"
+        },
+        "after": {
+          "bytes": 126801,
+          "sha256": "12f6fcdf1b1a29ecc223f38e94aec7c04f0ad6cde1887d2c46e16238ae1b4931"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json",
+        "before": {
+          "bytes": 167086,
+          "sha256": "f9d9d3c59d93d8c7ba0ee46c5e4377c63685855019ec5ce1d569ec7585b2591c"
+        },
+        "after": {
+          "bytes": 172712,
+          "sha256": "79bda38529d2c10befa23bca245b608433fb34c6eac4aff837c93b4a4454d60c"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-high-findings-ledger.test.js",
+        "before": {
+          "bytes": 36984,
+          "sha256": "7c262c5f0d3e25206010a6600befd08835011c43af824cf5c3b186495b33b8c6"
+        },
+        "after": {
+          "bytes": 38189,
+          "sha256": "a2eed456b2d573e376f1089822d4f309af90fd3b797158a9def9fe6676f60b2c"
+        }
+      }
+    ],
+    "unchangedInputCount": 8,
+    "ledgerRefresh": {
+      "task": "SW-510 / P0-12",
+      "fixCommit": "ed8821be12e5804d5c252bf30d097fdcfbe5708c",
+      "mergeCommit": "52e37dae823c647cb7bd77d50709d07cf74f7752",
+      "baseCommit": "87cc1ced895b792799eea1c44ce62c2898e344d1",
+      "previousBaseCommit": "88631d50806a1e7729da5533202d021463078bd8",
+      "rows": 70,
+      "byStatus": {
+        "FIXED_VERIFIED": 53,
+        "PARTIAL": 12,
+        "OPEN": 5,
+        "STALE_EVIDENCE": 0,
+        "UNQUALIFIED": 0
+      },
+      "bySeverity": {
+        "high": 25,
+        "medium": 43,
+        "low": 2
+      },
+      "flips": [],
+      "activeLanes": [
+        "w509"
+      ],
+      "lowOnlyChanges": [
+        "W477-O1 FIXED_VERIFIED (w499, confirmed w503)",
+        "W477-O2 FIXED_VERIFIED (w499, confirmed w503)",
+        "W469-O1 FIXED_VERIFIED (w499, confirmed w503)",
+        "W491-O1 fixed by w504 (w509 pending)",
+        "SW-500-F1 fixed by w507",
+        "W491-O2 Info OPEN",
+        "SW-487-F1/F2 OPEN"
+      ],
+      "findingsFixed": [
+        "W490-F1",
+        "W490-F2",
+        "W490-F3",
+        "W490-F4"
+      ]
+    },
+    "snapshotAudit": {
+      "jsonDistinct40HexTokens": 117,
+      "markdownDistinctCommitTokens": 167,
+      "distinctCitedCommits": 164,
+      "digestPrefixes": [
+        "4c07f7c6",
+        "4c8b64e0",
+        "6ca115a9",
+        "e3c25ebe"
+      ],
+      "allCitedCommitsAncestorOfBase": true,
+      "allCitedCommitsAncestorOfHead": true,
+      "pathReferences": 814,
+      "distinctPaths": 215,
+      "distinctVerificationTestFiles": 71,
+      "caveatedRows": 8
+    },
+    "verification": {
+      "ledgerValidation": {
+        "command": "node --test apps/local-runtime/test/v10-high-findings-ledger-validation.test.js",
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0
+      },
+      "ledgerConsistency": {
+        "command": "node --test apps/local-runtime/test/v10-high-findings-ledger.test.js",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0
+      },
+      "secretScan": {
+        "command": "node scripts/secret-scan.mjs",
+        "status": "passed",
+        "findings": 0,
+        "scannedTextFiles": 2002
+      }
+    },
+    "doc": "docs/implementation/workstreams/v7-ledger-validation-pins-last.md",
+    "residualObservations": [
+      "Low, ledger content (not edited by w511): the refreshed ledger section 5.4 w490 note still says the w490 audit is \"an ancestor of this base 88631d50\"; the historical base is correct but the \"this base\" phrase reads stale at 87cc1ced. No count, status, path or gate fact is affected."
+    ]
   }
 }
