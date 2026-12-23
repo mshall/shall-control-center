@@ -1,0 +1,1776 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v71-p108-project-graph-route-validation-2026-12-23",
+  "kind": "v71-p108-project-graph-route-validation",
+  "workstream": "V7.1 P1-08 — independent validation of the project dependency graph GET route handler",
+  "task": "SW-440/P1-08/R05",
+  "worker": "w440-graph-route-audit",
+  "branch": "swarm/v71-p108-project-graph-route-validation",
+  "worktree": ".worktrees/worker-440-graph-route-audit",
+  "baseCommit": "a639219b01a16dd49254e73fecab1f764219ac0f",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-440/P1-08/R05"
+    ]
+  },
+  "asOf": "2026-12-23",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
+      "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+      "reports/evidence/v71-p108-project-graph-route-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdits": false,
+    "runtimeCodeModified": false,
+    "validationOnly": true,
+    "independentVerificationOnly": true,
+    "selfCertification": false,
+    "wired": false
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "fixture": {
+    "synthetic": true,
+    "tempDirPrefix": "shall-w440-project-graph-route-validation-",
+    "migrationsApplied": 67,
+    "migrationFirst": "0001_init",
+    "migrationLast": "0067_v66_schedules",
+    "seededRows": {
+      "tenants": 1,
+      "organizations": 1,
+      "workspaces": 2,
+      "projects": 2,
+      "repositories": 2,
+      "tableCount": 169,
+      "migrationCount": 67,
+      "firstMigration": "0001_init",
+      "lastMigration": "0067_v66_schedules"
+    },
+    "sentinelsChecked": 16,
+    "secretMarkersAreSynthetic": true,
+    "now": "2026-12-23T00:00:00.000Z",
+    "fakeAuth": "fake verified-session authContext + fake authorizeProject decision (PrincipalAuthorizationService.check-shaped); no real IdP/cookie"
+  },
+  "command": "SHALL_W440_PROJECT_GRAPH_ROUTE_VALIDATION_EVIDENCE=reports/evidence/v71-p108-project-graph-route-validation-2026-12-23.json node --test apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
+  "evaluations": [
+    {
+      "group": "schema",
+      "name": "a fresh temp SQLite file applies all 67 real shall-store migrations",
+      "ok": true,
+      "detail": {
+        "migrationCount": 67,
+        "first": "0001_init",
+        "last": "0067_v66_schedules"
+      }
+    },
+    {
+      "group": "schema",
+      "name": "the synthetic tenant/org/workspace/project/repository rows live in the real schema; no project-graph table exists",
+      "ok": true,
+      "detail": {
+        "counts": {
+          "tenants": 1,
+          "organizations": 1,
+          "workspaces": 2,
+          "projects": 2,
+          "repositories": 2
+        },
+        "tableCount": 169,
+        "projectGraphTables": []
+      }
+    },
+    {
+      "group": "surface",
+      "name": "route contract constants and honest-limits list match the documented v1 surface",
+      "ok": true,
+      "detail": {
+        "errorCodes": 13,
+        "routeLimitations": 9,
+        "adapterLimitations": 13
+      }
+    },
+    {
+      "group": "surface",
+      "name": "missing dependencies throw TypeError at construction (authorizeProject, readProjectGraph, injected now)",
+      "ok": true,
+      "detail": {
+        "guards": 6
+      }
+    },
+    {
+      "group": "unwired",
+      "name": "no runtime source imports the route module; app.js, index.js and package exports do not mention it",
+      "ok": true,
+      "detail": {
+        "runtimeSourceFilesScanned": 82,
+        "importers": [],
+        "appMentionsRoute": false,
+        "indexMentionsRoute": false,
+        "packageExportMentionsRoute": false
+      }
+    },
+    {
+      "group": "purity",
+      "name": "route source has no ambient clock, filesystem, network, randomness, database or write SQL",
+      "ok": true,
+      "detail": {
+        "imports": [
+          "../../../packages/shall-product/src/projectDependencyGraph.js",
+          "./projectGraphAdapter.js"
+        ],
+        "ambientClockCalls": 0,
+        "fsNetworkDbImports": 0,
+        "mutatingSqlTokens": 0
+      }
+    },
+    {
+      "group": "happy",
+      "name": "the injected call order is authorizeProject -> one clock read -> reader -> 200",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "order": [
+          "authorize",
+          "now",
+          "read",
+          "authorize",
+          "now",
+          "read"
+        ],
+        "authorizeArgCount": 2,
+        "clockReads": 1,
+        "clockArgCount": 0,
+        "readArgCount": 2,
+        "readerNow": "2026-12-23T00:00:00.000Z"
+      }
+    },
+    {
+      "group": "shape",
+      "name": "response top level is exactly the documented v1 envelope with a verified-session actor",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "keys": 10,
+        "actor": {
+          "source": "verified_session",
+          "userId": "user-w440-member",
+          "accountId": "acct-w440-member"
+        },
+        "adapter": {
+          "schema": "shall.projectGraphAdapter.v1",
+          "version": 1
+        },
+        "graphSchema": "shall.projectDependencyGraph.v1",
+        "graphVersion": 1,
+        "graphRevision": 1,
+        "generatedAt": "2026-12-23T00:00:00.000Z",
+        "evaluatedAt": "2026-12-23T00:00:00.000Z"
+      }
+    },
+    {
+      "group": "shape",
+      "name": "graph, node, edge, cycle, staleness, ownership, summary, provenance and count-map keys are exact v1",
+      "ok": true,
+      "detail": {
+        "nodeCount": 8,
+        "edgeCount": 3,
+        "cycleCount": 0,
+        "nodeKeys": 20,
+        "edgeKeys": 13,
+        "summaryKeys": 15,
+        "provenanceKeys": 8
+      }
+    },
+    {
+      "group": "integrity",
+      "name": "digest recomputes; the graph is exactly one project scope; ids are unique and every edge endpoint resolves",
+      "ok": true,
+      "detail": {
+        "digest": "7dc20ccbc9d87d6ded15b5e12e20c037cd640474ba2f8cb3d5835a0f4da3dc65",
+        "nodeCount": 8,
+        "edgeCount": 3,
+        "scope": {
+          "authorizedRepositoryIds": [
+            "repo-w440-main"
+          ],
+          "authorizedWorkspaceIds": [
+            "ws-w440-main"
+          ],
+          "authorizedProjectIds": [
+            "p-w440-main"
+          ],
+          "ownershipGrantsVisibility": false,
+          "restrictedScopeIdsExposed": false
+        },
+        "summaryNodeCount": 8,
+        "visibleNodeCount": 8
+      }
+    },
+    {
+      "group": "content-free",
+      "name": "no sentinel description, path, URL, script, private identity, token or foreign project appears",
+      "ok": true,
+      "detail": {
+        "sentinelsChecked": 16,
+        "tokenLeak": false,
+        "pathLeak": false,
+        "redactionPlaceholderPresent": true
+      }
+    },
+    {
+      "group": "limits",
+      "name": "every route and adapter limitation is present exactly once and the no-store header is set",
+      "ok": true,
+      "detail": {
+        "limitationCount": 22,
+        "routeLimitations": 9,
+        "adapterLimitations": 13,
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "group": "determinism",
+      "name": "two authorized requests with the same injected instant are byte-identical",
+      "ok": true,
+      "detail": {
+        "byteIdentical": true,
+        "bodySha256": "c30292dbb33e4ffafc2b5fb3b7a6e36aceaa47c4bbd69d934fd5da6a602546ed",
+        "digest": "7dc20ccbc9d87d6ded15b5e12e20c037cd640474ba2f8cb3d5835a0f4da3dc65"
+      }
+    },
+    {
+      "group": "extras",
+      "name": "spoofed actor/owner/role/scope/query/body extras are ignored: actor and scope stay the verified session/project",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "actor": {
+          "source": "verified_session",
+          "userId": "user-w440-member",
+          "accountId": "acct-w440-member"
+        },
+        "authorizedProjectIds": [
+          "p-w440-main"
+        ],
+        "authorizedWorkspaceIds": [
+          "ws-w440-main"
+        ],
+        "leakedExtras": []
+      }
+    },
+    {
+      "group": "extras",
+      "name": "authorizer, clock and reader receive exactly their documented arguments (2 / 0 / 2) and the request object is not mutated",
+      "ok": true,
+      "detail": {
+        "authorizeArgs": 2,
+        "clockArgs": 0,
+        "readerArgs": 2,
+        "requestFrozen": true
+      }
+    },
+    {
+      "group": "extras",
+      "name": "a query/body-supplied auth context or project id cannot rescue a missing session",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "auth/not-signed-in",
+        "authorizeCalls": 0,
+        "clockReads": 0,
+        "readerCalls": 0
+      }
+    },
+    {
+      "group": "auth",
+      "name": "missing authContext (undefined/null) -> 401 auth/not-signed-in, no authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "auth/not-signed-in",
+        "authorizeCalls": 0,
+        "clockReads": 0,
+        "readerCalls": 0
+      }
+    },
+    {
+      "group": "auth",
+      "name": "12 malformed session contexts -> 401 auth/invalid-context, fixed body, no authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "count": 12,
+        "labels": [
+          "non-object string",
+          "array",
+          "wrong kind",
+          "missing principal",
+          "missing session",
+          "empty userId",
+          "whitespace userId",
+          "numeric accountId",
+          "inactive principal",
+          "session/account mismatch",
+          "revoked session",
+          "request extras without kind"
+        ]
+      }
+    },
+    {
+      "group": "auth",
+      "name": "authentication is checked before the method: missing auth + POST is 401, not 405",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "auth/not-signed-in",
+        "methodOrder": "auth-before-method"
+      }
+    },
+    {
+      "group": "method",
+      "name": "non-GET methods (incl. HEAD/lowercase/empty) -> 405, allow: GET, no-store, zero authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE",
+          "HEAD",
+          "OPTIONS",
+          "TRACE",
+          "CONNECT",
+          "get",
+          "Get",
+          "GET ",
+          "",
+          "undefined",
+          "null"
+        ],
+        "count": 14,
+        "status": 405,
+        "allow": "GET",
+        "authorizeCalls": 0,
+        "clockReads": 0,
+        "readerCalls": 0
+      }
+    },
+    {
+      "group": "id",
+      "name": "19 malformed/missing/too-long project ids -> 400 invalid_project_id before authorize/clock/read",
+      "ok": true,
+      "detail": {
+        "count": 19,
+        "status": 400,
+        "code": "project_graph_route/invalid_project_id"
+      }
+    },
+    {
+      "group": "id",
+      "name": "a 160-character identifier passes syntax and reaches authorizeProject exactly once (then 404 for the unknown project)",
+      "ok": true,
+      "detail": {
+        "length": 160,
+        "status": 404,
+        "authorizeCalls": 1,
+        "clockReads": 0,
+        "readerCalls": 0
+      }
+    },
+    {
+      "group": "authz",
+      "name": "role-denied member -> 403 authz/forbidden; foreign/unknown project -> 404 authz/not-found; clock/read never called",
+      "ok": true,
+      "detail": {
+        "cases": [
+          {
+            "label": "limited member on main",
+            "status": 403,
+            "code": "authz/forbidden"
+          },
+          {
+            "label": "outsider on main",
+            "status": 404,
+            "code": "authz/not-found"
+          },
+          {
+            "label": "member requests foreign project",
+            "status": 404,
+            "code": "authz/not-found"
+          },
+          {
+            "label": "outsider requests foreign project",
+            "status": 404,
+            "code": "authz/not-found"
+          }
+        ]
+      }
+    },
+    {
+      "group": "authz",
+      "name": "authorizer decision variants map to fixed 403/404/401 and never read the graph",
+      "ok": true,
+      "detail": {
+        "count": 10,
+        "variants": [
+          {
+            "label": "{allowed:false}",
+            "status": 403,
+            "code": "authz/forbidden"
+          },
+          {
+            "label": "status 404",
+            "status": 404,
+            "code": "authz/not-found"
+          },
+          {
+            "label": "code authz/not-found",
+            "status": 404,
+            "code": "authz/not-found"
+          },
+          {
+            "label": "code authz/inconsistent-parent",
+            "status": 404,
+            "code": "authz/not-found"
+          },
+          {
+            "label": "code authz/unscoped-resource",
+            "status": 404,
+            "code": "authz/not-found"
+          },
+          {
+            "label": "status 403 + authz/forbidden",
+            "status": 403,
+            "code": "authz/forbidden"
+          },
+          {
+            "label": "throws authz/forbidden",
+            "status": 403,
+            "code": "authz/forbidden"
+          },
+          {
+            "label": "throws authz/not-found",
+            "status": 404,
+            "code": "authz/not-found"
+          },
+          {
+            "label": "throws session/invalid",
+            "status": 401,
+            "code": "auth/invalid-context"
+          },
+          {
+            "label": "throws principal/inactive",
+            "status": 401,
+            "code": "auth/invalid-context"
+          }
+        ]
+      }
+    },
+    {
+      "group": "authz",
+      "name": "malformed authorizer results -> 500 invalid_authorization_result; a generic throw -> 500 internal_error without raw text",
+      "ok": true,
+      "detail": {
+        "malformedDecisions": 5,
+        "invalidAuthorizationStatus": 500,
+        "genericThrowStatus": 500,
+        "clockReads": 0,
+        "readerCalls": 0
+      }
+    },
+    {
+      "group": "authz",
+      "name": "authorization precedes the clock and the graph reader: every denial path has zero clock/reader calls",
+      "ok": true,
+      "detail": {
+        "denialCases": 4,
+        "allZeroClockAndReader": true
+      }
+    },
+    {
+      "group": "clock",
+      "name": "success path reads the injected clock once with zero args and passes its canonical ISO to the reader",
+      "ok": true,
+      "detail": {
+        "successReads": 1,
+        "successArgs": 0,
+        "readerNow": "2026-12-23T00:00:00.000Z",
+        "order": [
+          "authorize",
+          "now",
+          "read"
+        ]
+      }
+    },
+    {
+      "group": "clock",
+      "name": "Date, epoch-ms and zone-qualified ISO clocks are accepted and canonicalised to the same instant",
+      "ok": true,
+      "detail": {
+        "acceptedClockForms": [
+          "Date",
+          "epoch ms",
+          "UTC ISO",
+          "zone-qualified ISO"
+        ],
+        "canonicalNow": "2026-12-23T00:00:00.000Z"
+      }
+    },
+    {
+      "group": "clock",
+      "name": "8 invalid/throwing clocks -> 500 invalid_configuration (fixed clock message) before any reader call",
+      "ok": true,
+      "detail": {
+        "invalidClockCases": 8,
+        "status": 500,
+        "code": "project_graph_route/invalid_configuration",
+        "readerCalls": 0
+      }
+    },
+    {
+      "group": "clock",
+      "name": "the handler never reads Date.now (temporarily replaced with a throwing stub during a successful call)",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "dateNowCalls": 0,
+        "injectedClockReads": 1
+      }
+    },
+    {
+      "group": "reader-shape",
+      "name": "exact-key allowlist rejects extra fields at every bundle/graph/node/edge/provenance/scope/summary level",
+      "ok": true,
+      "detail": {
+        "rejected": 18,
+        "labels": [
+          "extra bundle field",
+          "extra graph field",
+          "extra node field",
+          "extra node visibility field",
+          "extra edge field",
+          "extra edge source field",
+          "extra scope field",
+          "extra visibility field",
+          "extra staleness field",
+          "extra ownership field",
+          "extra ownership entry field",
+          "extra summary field",
+          "extra provenance field",
+          "extra provenance scope field",
+          "extra provenance observations field",
+          "extra provenance mapped field",
+          "extra provenance omitted field",
+          "extra cycle field"
+        ]
+      }
+    },
+    {
+      "group": "reader-shape",
+      "name": "missing fields, wrong types/enums/schemas and bad limitations fail closed",
+      "ok": true,
+      "detail": {
+        "rejected": 35,
+        "labels": [
+          "missing bundle limitations",
+          "missing graph digest",
+          "missing node name",
+          "missing edge source",
+          "missing provenance notes",
+          "missing node visibility",
+          "wrong bundle schema",
+          "wrong bundle version",
+          "readOnly false",
+          "wrong graph schema",
+          "wrong graph version",
+          "wrong graphRevision",
+          "wrong provenance schema",
+          "wrong provenance version",
+          "provenance readOnly false",
+          "provenance notes not array",
+          "provenance count not a number",
+          "provenance scope not a record",
+          "limitations not an array",
+          "limitations empty",
+          "limitation entry empty",
+          "limitation entry not string",
+          "limitation entry over 500 chars",
+          "graph nodes not array",
+          "node metadata is array",
+          "node metadata nested object",
+          "node testCommands contains number",
+          "node visibility policy missing",
+          "summary nodesByKind missing a kind",
+          "summary edgesByKind has extra kind",
+          "summary confidence value not number",
+          "ownership byOwner not array",
+          "staleness evaluatedAt missing",
+          "graph corrections nonempty",
+          "graph corrections null"
+        ]
+      }
+    },
+    {
+      "group": "reader-shape",
+      "name": "tampered, malformed, uppercase or stale digests are rejected as invalid_reader_result",
+      "ok": true,
+      "detail": {
+        "rejected": 6,
+        "labels": [
+          "digest replaced with zeros",
+          "digest uppercase hex",
+          "digest non-hex",
+          "digest truncated",
+          "one content bit changed without reseal",
+          "node stale type changed without reseal"
+        ]
+      }
+    },
+    {
+      "group": "reader-scope",
+      "name": "single-project scope deviations (foreign/empty/multi project ids and foreign-project nodes) are rejected even with a recomputed digest",
+      "ok": true,
+      "detail": {
+        "rejected": 8,
+        "labels": [
+          "scope authorizes only the foreign project",
+          "scope authorizes no project",
+          "scope authorizes main + foreign project",
+          "scope repeats the requested project",
+          "scope authorizedProjectIds is a string",
+          "node carries foreign projectId",
+          "extra foreign-project node",
+          "ownership grants visibility true"
+        ]
+      }
+    },
+    {
+      "group": "reader-shape",
+      "name": "mismatched generatedAt/staleness clock, unknown edge endpoints, duplicate node ids and bad visibility flags are rejected",
+      "ok": true,
+      "detail": {
+        "rejected": 7,
+        "labels": [
+          "generatedAt differs from injected clock",
+          "staleness.evaluatedAt differs from injected clock",
+          "edge endpoint missing from nodes",
+          "duplicate node id",
+          "visibility policy is not authorized_scope_only",
+          "visibility ownershipGrantsVisibility true",
+          "scope restrictedScopeIdsExposed true"
+        ]
+      }
+    },
+    {
+      "group": "unsafe",
+      "name": "valid-shaped bundle with a /Users/... path or credential-shaped token -> 500 unsafe_response, content withheld",
+      "ok": true,
+      "detail": {
+        "withheld": [
+          {
+            "label": "absolute /Users path",
+            "status": 500,
+            "code": "project_graph_route/unsafe_response"
+          },
+          {
+            "label": "credential-shaped token",
+            "status": 500,
+            "code": "project_graph_route/unsafe_response"
+          }
+        ]
+      }
+    },
+    {
+      "group": "unsafe",
+      "name": "finding probe F4: path forms outside the fixed pattern list are accepted and echoed (current behavior recorded)",
+      "ok": true,
+      "detail": {
+        "accepted": [
+          {
+            "label": "unlisted POSIX root /workspace/...",
+            "name": "/workspace/w440/private/x",
+            "status": 200
+          },
+          {
+            "label": "Windows drive with forward slashes",
+            "name": "D:/data/w440/private/x",
+            "status": 200
+          },
+          {
+            "label": "tilde path without a listed root",
+            "name": "~/private-folder/x",
+            "status": 200
+          },
+          {
+            "label": "single-slash file URI",
+            "name": "file:/w440/private/x",
+            "status": 200
+          }
+        ],
+        "count": 4
+      }
+    },
+    {
+      "group": "errors",
+      "name": "five corrupt/unavailable SQLite stores -> 503 fixed state_unavailable body, no raw SQLite text/path",
+      "ok": true,
+      "detail": {
+        "count": 5,
+        "details": [
+          {
+            "label": "garbage bytes (not a database)",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "label": "truncated copy of the real fixture",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "label": "empty file (missing schema)",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "label": "directory at the db path",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "label": "non-existent db path",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          }
+        ]
+      }
+    },
+    {
+      "group": "errors",
+      "name": "adapter/unexpected reader error codes map to fixed bodies with no raw message, path or secret",
+      "ok": true,
+      "detail": {
+        "count": 13,
+        "details": [
+          {
+            "errorCode": "project_graph/invalid_sources",
+            "status": 503,
+            "code": "project_graph_route/state_corrupt"
+          },
+          {
+            "errorCode": "project_graph/sqlite_read_failed",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "errorCode": "project_graph/sqlite_open_failed",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "errorCode": "project_graph/invalid_db",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "errorCode": "project_graph/invalid_db_path",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "errorCode": "project_graph/empty_authorized_scope",
+            "status": 404,
+            "code": "authz/not-found"
+          },
+          {
+            "errorCode": "project_graph/invalid_scope",
+            "status": 500,
+            "code": "project_graph_route/invalid_configuration"
+          },
+          {
+            "errorCode": "project_graph/invalid_observations",
+            "status": 500,
+            "code": "project_graph_route/invalid_configuration"
+          },
+          {
+            "errorCode": "project_graph/something_unexpected",
+            "status": 500,
+            "code": "project_graph_route/invalid_configuration"
+          },
+          {
+            "errorCode": "missing_clock",
+            "status": 500,
+            "code": "project_graph_route/invalid_configuration"
+          },
+          {
+            "label": "raw sqlite corrupt errcode 26",
+            "status": 503,
+            "code": "project_graph_route/state_corrupt"
+          },
+          {
+            "label": "raw sqlite errcode 5",
+            "status": 503,
+            "code": "project_graph_route/state_unavailable"
+          },
+          {
+            "label": "generic reader error",
+            "status": 500,
+            "code": "project_graph_route/internal_error"
+          }
+        ]
+      }
+    },
+    {
+      "group": "errors",
+      "name": "finding F1: the real adapter wraps SQLite corruption as sqlite_read_failed, so the route reports state_unavailable, not state_corrupt",
+      "ok": true,
+      "detail": {
+        "corruptStoreCodes": [
+          "project_graph_route/state_unavailable"
+        ],
+        "rawErrcodeBranchWorksOnUnwrappedErrorsOnly": true
+      }
+    },
+    {
+      "group": "read-only",
+      "name": "a successful handler read leaves main DB bytes, directory entries and every table row count unchanged",
+      "ok": true,
+      "detail": {
+        "beforeSha256": "d512bac6ba2a7b3232273b29d78cef021204659a2fc44f916d210b223763f0d3",
+        "afterSha256": "d512bac6ba2a7b3232273b29d78cef021204659a2fc44f916d210b223763f0d3",
+        "bytes": 2502656,
+        "tableCount": 169,
+        "directoryEntries": [
+          "graph.db"
+        ],
+        "rowCountsSha256": "94e6f9169fd5d93073d4f4df71625b342b57455a1e5e86390c7448b3fe340d95"
+      }
+    },
+    {
+      "group": "read-only",
+      "name": "a read-only DatabaseSync handle refuses an INSERT and leaves file bytes unchanged",
+      "ok": true,
+      "detail": {
+        "writeRejected": true,
+        "fileShaUnchanged": true
+      }
+    },
+    {
+      "group": "read-only",
+      "name": "WAL-mode temp DB with an open writer: handler sees the uncheckpointed row while main DB + WAL bytes and sidecar set are unchanged",
+      "ok": true,
+      "detail": {
+        "mainShaBefore": "a084eaee40eb8b834c133e1a933e63ba445706b77da5a5e4e723277bd71a212d",
+        "mainShaAfter": "a084eaee40eb8b834c133e1a933e63ba445706b77da5a5e4e723277bd71a212d",
+        "walShaBefore": "e407de342fa63765a8f7af2ba2a89ca2af75df4ac4d93d42041704d1f63f5476",
+        "walShaAfter": "e407de342fa63765a8f7af2ba2a89ca2af75df4ac4d93d42041704d1f63f5476",
+        "shmShaBefore": "802036505139e79e7fedde5195129ae7b76853e1535d64d21476e5299f6bad01",
+        "shmShaAfter": "ad18e536faeb98510b9829ed8d35d73eaec408c348caf3bb7add623fd1c3fd93",
+        "shmChangedByReadMark": true,
+        "files": [
+          "graph.db",
+          "graph.db-shm",
+          "graph.db-wal"
+        ],
+        "walOnlyRowVisible": true
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "tamper projects.name with a credential-shaped token: adapter redacts it, no token in the 200 body, digest changes",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "tokenRedacted": true,
+        "projectNodeName": "W440 Tampered [REDACTED]",
+        "digestChanged": true
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "tamper workspaces.name: the changed name is reflected deterministically and the digest differs from baseline",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "reflected": true,
+        "digestChanged": true
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "delete the authorized project row: the reader fails empty_authorized_scope and the route returns fixed 404 authz/not-found (no clock/read past auth)",
+      "ok": true,
+      "detail": {
+        "status": 404,
+        "code": "authz/not-found",
+        "authorizeCalls": 1,
+        "clockReads": 1,
+        "readerCalls": 1
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "finding probe F3: changing a project row workspace_id to another workspace yields 200 with foreign workspace scope and name",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "authorizedWorkspaceIds": [
+          "ws-w440-other"
+        ],
+        "foreignWorkspaceNameEchoed": true
+      }
+    },
+    {
+      "group": "tamper",
+      "name": "finding probe F4: a persisted project name equal to /workspace/... is accepted and echoed in the 200 body",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "pathNameEchoed": true,
+        "value": "/workspace/w440-secret-path"
+      }
+    },
+    {
+      "group": "boundary",
+      "name": "F2 type/enum probes: wrong field types, invalid kind/confidence enums and an oversized name are accepted",
+      "ok": true,
+      "detail": {
+        "accepted": [
+          "node.stale string",
+          "node.kind invalid enum",
+          "node.visibility.authorized string",
+          "edge.kind/confidence invalid enums",
+          "node.name 5000 chars"
+        ],
+        "count": 5
+      }
+    },
+    {
+      "group": "boundary",
+      "name": "F2 count/invariant probes: duplicate edge ids and contradictory summary/staleness/visibility/ownership/cycle references are accepted",
+      "ok": true,
+      "detail": {
+        "accepted": [
+          "duplicate edge id",
+          "summary.nodeCount mismatch",
+          "visibility.visibleNodeCount mismatch",
+          "staleNodeIds non-existent node",
+          "ownership.byOwner non-existent node",
+          "cycle non-existent references"
+        ],
+        "count": 6
+      }
+    },
+    {
+      "group": "boundary",
+      "name": "F3 scope probes: foreign workspace/repository scope ids and foreign workspaceId/repoId on MAIN/null-project nodes are accepted",
+      "ok": true,
+      "detail": {
+        "accepted": [
+          "foreign authorizedWorkspaceIds entry",
+          "foreign authorizedRepositoryIds entry",
+          "foreign workspaceId on null-projectId node",
+          "foreign repoId on project node"
+        ],
+        "count": 4
+      }
+    },
+    {
+      "group": "boundary",
+      "name": "F2 provenance probes: negative/mismatched counters and an arbitrary appended note are accepted (provenance is not digest-covered)",
+      "ok": true,
+      "detail": {
+        "accepted": [
+          "negative provenance counter",
+          "mismatched provenance mapped count",
+          "arbitrary appended provenance note"
+        ],
+        "count": 3
+      }
+    },
+    {
+      "group": "hono",
+      "name": "GET on the registered path is 200 with the path param, no-store and the graph body",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "authorizeCalls": 1,
+        "readCalls": 1
+      }
+    },
+    {
+      "group": "hono",
+      "name": "POST/METHOD mutations on the Hono path return 405 with Allow: GET and do not call authorize/read again",
+      "ok": true,
+      "detail": {
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE",
+          "HEAD",
+          "OPTIONS"
+        ],
+        "allow": "GET",
+        "headBodyEmpty": true
+      }
+    },
+    {
+      "group": "hono",
+      "name": "anonymous -> 401, role-denied -> 403, foreign project -> 404 through the helper",
+      "ok": true,
+      "detail": {
+        "anonymous": 401,
+        "limited": 403,
+        "foreign": 404,
+        "authorizeCalls": 3,
+        "readCalls": 1
+      }
+    },
+    {
+      "group": "hono",
+      "name": "encoded slash/backslash projectIds on the Hono path -> 400 before authorize",
+      "ok": true,
+      "detail": {
+        "malformedIds": [
+          "a%2Fb",
+          "a%5Cb"
+        ],
+        "status": 400,
+        "authorizeCalls": 3
+      }
+    }
+  ],
+  "evaluationSummary": {
+    "total": 56,
+    "passed": 56,
+    "failed": 0
+  },
+  "observed": {
+    "schema": {
+      "tenants": 1,
+      "organizations": 1,
+      "workspaces": 2,
+      "projects": 2,
+      "repositories": 2,
+      "tableCount": 169,
+      "migrationCount": 67,
+      "firstMigration": "0001_init",
+      "lastMigration": "0067_v66_schedules"
+    },
+    "happy": {
+      "digest": "7dc20ccbc9d87d6ded15b5e12e20c037cd640474ba2f8cb3d5835a0f4da3dc65",
+      "nodeCount": 8,
+      "edgeCount": 3,
+      "authorizedProjectIds": [
+        "p-w440-main"
+      ],
+      "authorizedWorkspaceIds": [
+        "ws-w440-main"
+      ],
+      "authorizedRepositoryIds": [
+        "repo-w440-main"
+      ]
+    },
+    "extras": {
+      "status": 200,
+      "actor": {
+        "source": "verified_session",
+        "userId": "user-w440-member",
+        "accountId": "acct-w440-member"
+      },
+      "authorizedProjectIds": [
+        "p-w440-main"
+      ],
+      "authorizedWorkspaceIds": [
+        "ws-w440-main"
+      ],
+      "leakedExtras": []
+    },
+    "auth": {
+      "missing": {
+        "status": 401,
+        "code": "auth/not-signed-in",
+        "authorizeCalls": 0,
+        "clockReads": 0,
+        "readerCalls": 0
+      },
+      "invalid": {
+        "cases": [
+          "non-object string",
+          "array",
+          "wrong kind",
+          "missing principal",
+          "missing session",
+          "empty userId",
+          "whitespace userId",
+          "numeric accountId",
+          "inactive principal",
+          "session/account mismatch",
+          "revoked session",
+          "request extras without kind"
+        ],
+        "count": 12,
+        "status": 401,
+        "code": "auth/invalid-context"
+      }
+    },
+    "method": {
+      "methods": [
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "HEAD",
+        "OPTIONS",
+        "TRACE",
+        "CONNECT",
+        "get",
+        "Get",
+        "GET ",
+        "",
+        "undefined",
+        "null"
+      ],
+      "count": 14,
+      "status": 405,
+      "allow": "GET",
+      "authorizeCalls": 0,
+      "clockReads": 0,
+      "readerCalls": 0
+    },
+    "id": {
+      "count": 19,
+      "status": 400,
+      "code": "project_graph_route/invalid_project_id",
+      "authorizeCalls": 0,
+      "maxLength": {
+        "length": 160,
+        "status": 404,
+        "authorizeCalls": 1,
+        "clockReads": 0,
+        "readerCalls": 0
+      }
+    },
+    "authz": {
+      "denied": [
+        {
+          "label": "limited member on main",
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        {
+          "label": "outsider on main",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "member requests foreign project",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "outsider requests foreign project",
+          "status": 404,
+          "code": "authz/not-found"
+        }
+      ],
+      "mapped": [
+        {
+          "label": "{allowed:false}",
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        {
+          "label": "status 404",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "code authz/not-found",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "code authz/inconsistent-parent",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "code authz/unscoped-resource",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "status 403 + authz/forbidden",
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        {
+          "label": "throws authz/forbidden",
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        {
+          "label": "throws authz/not-found",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "throws session/invalid",
+          "status": 401,
+          "code": "auth/invalid-context"
+        },
+        {
+          "label": "throws principal/inactive",
+          "status": 401,
+          "code": "auth/invalid-context"
+        }
+      ],
+      "malformed": {
+        "malformedDecisions": 5,
+        "invalidAuthorizationStatus": 500,
+        "genericThrowStatus": 500,
+        "clockReads": 0,
+        "readerCalls": 0
+      }
+    },
+    "clock": {
+      "successReads": 1,
+      "successArgs": 0,
+      "readerNow": "2026-12-23T00:00:00.000Z",
+      "order": [
+        "authorize",
+        "now",
+        "read"
+      ]
+    },
+    "reader": {
+      "extras": [
+        "extra bundle field",
+        "extra graph field",
+        "extra node field",
+        "extra node visibility field",
+        "extra edge field",
+        "extra edge source field",
+        "extra scope field",
+        "extra visibility field",
+        "extra staleness field",
+        "extra ownership field",
+        "extra ownership entry field",
+        "extra summary field",
+        "extra provenance field",
+        "extra provenance scope field",
+        "extra provenance observations field",
+        "extra provenance mapped field",
+        "extra provenance omitted field",
+        "extra cycle field"
+      ],
+      "types": [
+        "missing bundle limitations",
+        "missing graph digest",
+        "missing node name",
+        "missing edge source",
+        "missing provenance notes",
+        "missing node visibility",
+        "wrong bundle schema",
+        "wrong bundle version",
+        "readOnly false",
+        "wrong graph schema",
+        "wrong graph version",
+        "wrong graphRevision",
+        "wrong provenance schema",
+        "wrong provenance version",
+        "provenance readOnly false",
+        "provenance notes not array",
+        "provenance count not a number",
+        "provenance scope not a record",
+        "limitations not an array",
+        "limitations empty",
+        "limitation entry empty",
+        "limitation entry not string",
+        "limitation entry over 500 chars",
+        "graph nodes not array",
+        "node metadata is array",
+        "node metadata nested object",
+        "node testCommands contains number",
+        "node visibility policy missing",
+        "summary nodesByKind missing a kind",
+        "summary edgesByKind has extra kind",
+        "summary confidence value not number",
+        "ownership byOwner not array",
+        "staleness evaluatedAt missing",
+        "graph corrections nonempty",
+        "graph corrections null"
+      ],
+      "digest": [
+        "digest replaced with zeros",
+        "digest uppercase hex",
+        "digest non-hex",
+        "digest truncated",
+        "one content bit changed without reseal",
+        "node stale type changed without reseal"
+      ],
+      "scope": [
+        "scope authorizes only the foreign project",
+        "scope authorizes no project",
+        "scope authorizes main + foreign project",
+        "scope repeats the requested project",
+        "scope authorizedProjectIds is a string",
+        "node carries foreign projectId",
+        "extra foreign-project node",
+        "ownership grants visibility true"
+      ],
+      "invariants": [
+        "generatedAt differs from injected clock",
+        "staleness.evaluatedAt differs from injected clock",
+        "edge endpoint missing from nodes",
+        "duplicate node id",
+        "visibility policy is not authorized_scope_only",
+        "visibility ownershipGrantsVisibility true",
+        "scope restrictedScopeIdsExposed true"
+      ]
+    },
+    "unsafe": {
+      "withheld": [
+        {
+          "label": "absolute /Users path",
+          "status": 500,
+          "code": "project_graph_route/unsafe_response"
+        },
+        {
+          "label": "credential-shaped token",
+          "status": 500,
+          "code": "project_graph_route/unsafe_response"
+        }
+      ],
+      "gapAccepted": [
+        {
+          "label": "unlisted POSIX root /workspace/...",
+          "name": "/workspace/w440/private/x",
+          "status": 200
+        },
+        {
+          "label": "Windows drive with forward slashes",
+          "name": "D:/data/w440/private/x",
+          "status": 200
+        },
+        {
+          "label": "tilde path without a listed root",
+          "name": "~/private-folder/x",
+          "status": 200
+        },
+        {
+          "label": "single-slash file URI",
+          "name": "file:/w440/private/x",
+          "status": 200
+        }
+      ]
+    },
+    "errors": {
+      "corruptStore": [
+        {
+          "label": "garbage bytes (not a database)",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "truncated copy of the real fixture",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "empty file (missing schema)",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "directory at the db path",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "non-existent db path",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        }
+      ],
+      "mapping": [
+        {
+          "errorCode": "project_graph/invalid_sources",
+          "status": 503,
+          "code": "project_graph_route/state_corrupt"
+        },
+        {
+          "errorCode": "project_graph/sqlite_read_failed",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "errorCode": "project_graph/sqlite_open_failed",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "errorCode": "project_graph/invalid_db",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "errorCode": "project_graph/invalid_db_path",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "errorCode": "project_graph/empty_authorized_scope",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "errorCode": "project_graph/invalid_scope",
+          "status": 500,
+          "code": "project_graph_route/invalid_configuration"
+        },
+        {
+          "errorCode": "project_graph/invalid_observations",
+          "status": 500,
+          "code": "project_graph_route/invalid_configuration"
+        },
+        {
+          "errorCode": "project_graph/something_unexpected",
+          "status": 500,
+          "code": "project_graph_route/invalid_configuration"
+        },
+        {
+          "errorCode": "missing_clock",
+          "status": 500,
+          "code": "project_graph_route/invalid_configuration"
+        },
+        {
+          "label": "raw sqlite corrupt errcode 26",
+          "status": 503,
+          "code": "project_graph_route/state_corrupt"
+        },
+        {
+          "label": "raw sqlite errcode 5",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "generic reader error",
+          "status": 500,
+          "code": "project_graph_route/internal_error"
+        }
+      ]
+    },
+    "readOnly": {
+      "delete": {
+        "beforeSha256": "d512bac6ba2a7b3232273b29d78cef021204659a2fc44f916d210b223763f0d3",
+        "afterSha256": "d512bac6ba2a7b3232273b29d78cef021204659a2fc44f916d210b223763f0d3",
+        "bytes": 2502656,
+        "tableCount": 169,
+        "directoryEntries": [
+          "graph.db"
+        ],
+        "rowCountsSha256": "94e6f9169fd5d93073d4f4df71625b342b57455a1e5e86390c7448b3fe340d95"
+      },
+      "handle": {
+        "writeRejected": true,
+        "fileShaUnchanged": true
+      },
+      "wal": {
+        "mainShaBefore": "a084eaee40eb8b834c133e1a933e63ba445706b77da5a5e4e723277bd71a212d",
+        "mainShaAfter": "a084eaee40eb8b834c133e1a933e63ba445706b77da5a5e4e723277bd71a212d",
+        "walShaBefore": "e407de342fa63765a8f7af2ba2a89ca2af75df4ac4d93d42041704d1f63f5476",
+        "walShaAfter": "e407de342fa63765a8f7af2ba2a89ca2af75df4ac4d93d42041704d1f63f5476",
+        "shmShaBefore": "802036505139e79e7fedde5195129ae7b76853e1535d64d21476e5299f6bad01",
+        "shmShaAfter": "ad18e536faeb98510b9829ed8d35d73eaec408c348caf3bb7add623fd1c3fd93",
+        "shmChangedByReadMark": true,
+        "files": [
+          "graph.db",
+          "graph.db-shm",
+          "graph.db-wal"
+        ],
+        "walOnlyRowVisible": true
+      }
+    },
+    "tamper": {
+      "tokenName": {
+        "status": 200,
+        "tokenRedacted": true,
+        "projectNodeName": "W440 Tampered [REDACTED]",
+        "digestChanged": true
+      },
+      "workspaceName": {
+        "status": 200,
+        "reflected": true,
+        "digestChanged": true
+      },
+      "deletedProject": {
+        "status": 404,
+        "code": "authz/not-found",
+        "authorizeCalls": 1,
+        "clockReads": 1,
+        "readerCalls": 1
+      },
+      "workspaceLink": {
+        "status": 200,
+        "authorizedWorkspaceIds": [
+          "ws-w440-other"
+        ],
+        "foreignWorkspaceNameEchoed": true
+      },
+      "pathName": {
+        "status": 200,
+        "pathNameEchoed": true,
+        "value": "/workspace/w440-secret-path"
+      }
+    },
+    "boundary": {
+      "types": [
+        "node.stale string",
+        "node.kind invalid enum",
+        "node.visibility.authorized string",
+        "edge.kind/confidence invalid enums",
+        "node.name 5000 chars"
+      ],
+      "invariants": [
+        "duplicate edge id",
+        "summary.nodeCount mismatch",
+        "visibility.visibleNodeCount mismatch",
+        "staleNodeIds non-existent node",
+        "ownership.byOwner non-existent node",
+        "cycle non-existent references"
+      ],
+      "scope": [
+        "foreign authorizedWorkspaceIds entry",
+        "foreign authorizedRepositoryIds entry",
+        "foreign workspaceId on null-projectId node",
+        "foreign repoId on project node"
+      ],
+      "provenance": [
+        "negative provenance counter",
+        "mismatched provenance mapped count",
+        "arbitrary appended provenance note"
+      ]
+    },
+    "hono": {
+      "statuses": [
+        200,
+        401,
+        403,
+        404,
+        405,
+        400
+      ],
+      "allow": "GET",
+      "authorize": 3,
+      "read": 1
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "title": "Corrupt SQLite store is reported as state_unavailable (503), not the documented state_corrupt",
+      "status": "open",
+      "observation": "A garbage/truncated/empty SQLite file through the real adapter yields 503 with code project_graph_route/state_unavailable. The adapter wraps node:sqlite ERR_SQLITE_ERROR (errcode 26) into ProjectGraphAdapterError(project_graph/sqlite_read_failed) and drops errcode; the route maps that to state_unavailable. The route's raw errcode===26 corrupt branch only fires for unwrapped errors (a unit-level fake).",
+      "evidence": [
+        {
+          "label": "garbage bytes (not a database)",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "truncated copy of the real fixture",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "empty file (missing schema)",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "directory at the db path",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        },
+        {
+          "label": "non-existent db path",
+          "status": 503,
+          "code": "project_graph_route/state_unavailable"
+        }
+      ],
+      "impact": "Fail-closed status is preserved (503, fixed message, no raw SQLite text), but an operator cannot distinguish corruption from unavailability and the documented state_corrupt contract is not met through the real adapter path.",
+      "recommendation": "Preserve an errcode/corrupt cause on ProjectGraphAdapterError (e.g. a cause field) or classify project_graph/sqlite_read_failed messages before mapping; update contract/docs if state_unavailable is intended."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "title": "Reader validator is exact-key but not full-type/enum/count/duplicate-invariant; provenance is not value-bounded or digest-covered",
+      "status": "open",
+      "observation": "With a recomputed digest, the handler accepts and echoes: node.stale/visibility.authorized as strings; invalid node/edge kind and confidence enums; duplicate edge ids; mismatched summary.nodeCount and visibility.visibleNodeCount; stale/ownership/cycle ids that do not exist; oversized node names. Negative/mismatched provenance counters and arbitrary appended provenance notes are accepted with no digest involvement.",
+      "evidence": {
+        "types": [
+          "node.stale string",
+          "node.kind invalid enum",
+          "node.visibility.authorized string",
+          "edge.kind/confidence invalid enums",
+          "node.name 5000 chars"
+        ],
+        "invariants": [
+          "duplicate edge id",
+          "summary.nodeCount mismatch",
+          "visibility.visibleNodeCount mismatch",
+          "staleNodeIds non-existent node",
+          "ownership.byOwner non-existent node",
+          "cycle non-existent references"
+        ],
+        "provenance": [
+          "negative provenance counter",
+          "mismatched provenance mapped count",
+          "arbitrary appended provenance note"
+        ]
+      },
+      "impact": "The documented \"strict v1 DTO shape\" guarantee is only exact-key/selected-type deep. A buggy or compromised injected reader can return semantically invalid or unbounded content that passes the route validator. Not request-reachable: the reader is server-owned and its normal path is the adapter/core, which builds valid DTOs.",
+      "recommendation": "Add full scalar type/range/enum checks for every DTO field, unique edge ids, recomputed counters (nodes/edges/visibleNodeCount/stale/unknown), referential checks for stale/ownership/cycle ids, name/array length bounds, and bounded/non-negative provenance counters/notes (or include provenance in the integrity check)."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "title": "Single-project scope is enforced only for authorizedProjectIds and non-null node.projectId; workspace/repository scope is trusted",
+      "status": "open",
+      "observation": "The route accepts scope.authorizedWorkspaceIds/authorizedRepositoryIds containing foreign ids, and nodes carrying a foreign workspaceId/repoId (a null-projectId workspace node or a MAIN project node). A real temp-SQLite source-row tamper that changes projects.workspace_id to the other workspace yields 200 with scope.authorizedWorkspaceIds=[ws-w440-other] and echoes the foreign workspace name.",
+      "evidence": {
+        "readerScopeProbes": [
+          "foreign authorizedWorkspaceIds entry",
+          "foreign authorizedRepositoryIds entry",
+          "foreign workspaceId on null-projectId node",
+          "foreign repoId on project node"
+        ],
+        "sourceRowTamper": {
+          "status": 200,
+          "authorizedWorkspaceIds": [
+            "ws-w440-other"
+          ],
+          "foreignWorkspaceNameEchoed": true
+        }
+      },
+      "impact": "The handler relies entirely on the adapter/core to derive workspace and repository scope from the one authorized project. A reader bug, compromised adapter, or inconsistent persisted project→workspace link can surface another workspace's metadata in this single-project endpoint.",
+      "recommendation": "Bind authorizedWorkspaceIds/authorizedRepositoryIds and every node workspaceId/repoId to the authorized project's graph (or reject nodes whose projectId is null unless their id/scope is consistent), and validate the project→workspace relation against the bundle provenance/sources."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "title": "Content-free safety net misses path forms outside its fixed root list; a persisted /workspace/... project name is echoed",
+      "status": "open",
+      "observation": "Structurally valid, recomputed-digest bundles naming a node \"/workspace/...\", \"D:/data/...\", \"~/private-folder/x\" or \"file:/...\" pass validation and are returned 200 with the value. The same reachable from a real temp-SQLite source row: setting projects.name = \"/workspace/w440-secret-path\" yields 200 and that path in the response. Only /Users, /home, /tmp, ... roots and backslash Windows drives are matched; adapter label redaction handles credential-shaped tokens, not arbitrary paths.",
+      "evidence": {
+        "readerProbes": [
+          {
+            "label": "unlisted POSIX root /workspace/...",
+            "name": "/workspace/w440/private/x",
+            "status": 200
+          },
+          {
+            "label": "Windows drive with forward slashes",
+            "name": "D:/data/w440/private/x",
+            "status": 200
+          },
+          {
+            "label": "tilde path without a listed root",
+            "name": "~/private-folder/x",
+            "status": 200
+          },
+          {
+            "label": "single-slash file URI",
+            "name": "file:/w440/private/x",
+            "status": 200
+          }
+        ],
+        "sourceRowTamper": {
+          "status": 200,
+          "pathNameEchoed": true,
+          "value": "/workspace/w440-secret-path"
+        }
+      },
+      "impact": "The \"no paths\" claim is only as strong as a small prefix matcher. Persisted project/workspace names (or contract names) outside the matched roots are returned verbatim; the route does not reject them. No baseline sentinel path (project_path/repo_url/local_path) leaked, and /Users/... plus token probes were withheld.",
+      "recommendation": "Enforce a positive content policy for names (e.g. reject any string containing \"/\" or \"\\\\\", drive/URI/`~` path prefixes, or path-like tokens) instead of a deny-list of roots; consider withholding on any slash-containing absolute-looking label."
+    }
+  ],
+  "result": {
+    "ok": true,
+    "failedEvaluations": [],
+    "verdict": "VALIDATED_WITH_OPEN_FINDINGS",
+    "note": "Independent validation evidence only; NOT a certification, release approval or routing-readiness claim. The route remains unwired, no source was edited, and the four findings are recorded without being fixed."
+  },
+  "limits": [
+    "Independent validation only: no source file, wiring, route registration, UI, scheduler, migration, package export or provider was changed. The route module is imported by no runtime source (asserted by the unwired evaluation).",
+    "Synthetic fixtures only: a fresh temp SQLite file with all 67 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows plus synthetic server-side package/contract observations; no real owner DB, account, network, cookie, IdP or credential was used and all temp dirs were removed.",
+    "Auth is a fake verified-session context plus a fake authorizeProject decision shaped like PrincipalAuthorizationService.check(); this does not prove central auth-gate wiring or real membership rows (route is unwired).",
+    "Read-only proof: DELETE-mode main DB bytes, directory entries and every table row count are unchanged by a successful handler read. WAL-mode proof keeps a writer connection open: main DB and -wal bytes and the sidecar set are unchanged while the WAL-only row is visible; the -shm read-mark bytes do change (expected SQLite shared-memory read marks) and this is recorded, not hidden. A read is not a snapshot lock.",
+    "The graph digest is an unkeyed SHA-256 integrity check recomputed independently here; it detects changed contents, not authorship.",
+    "Adversarial validator probes submit a tampered bundle directly from the injected reader (or a source-row tamper on a temp DB copy). They are not request-reachable via unauthenticated input in the current unwired module; F2/F3/F4 are defense-in-depth contract gaps for a buggy/compromised reader or inconsistent persisted link, not demonstrated remote exploits.",
+    "F1 is a fail-closed classification mismatch (503 + state_unavailable vs documented state_corrupt) through the real adapter path; the raw errcode===26 branch was exercised with a unit-level fake and maps to state_corrupt.",
+    "The injected clock is a fake; the one-read count/arg order is observed via the harness, and Date.now() was additionally replaced with a throwing stub for one successful call (source scan also finds no ambient clock use).",
+    "The full local-runtime and repo-wide suite results and the secret scan are recorded in the workstream doc, not asserted here. Pre-existing/environment failures in unrelated suites are reported as observed, not fixed or suppressed.",
+    "Evidence JSON is written only when SHALL_W440_PROJECT_GRAPH_ROUTE_VALIDATION_EVIDENCE is set; the default focused run writes nothing into the repository and no self-certification or release-ready claim is made."
+  ],
+  "externalVerification": {
+    "focused": {
+      "command": "SHALL_W440_PROJECT_GRAPH_ROUTE_VALIDATION_EVIDENCE=reports/evidence/v71-p108-project-graph-route-validation-2026-12-23.json node --test apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0,
+      "recordedEvaluations": 56,
+      "recordedEvaluationsPassed": 56,
+      "recordedEvaluationsFailed": 0,
+      "defaultFocusedRunWritesNothing": true
+    },
+    "localRuntimeSuite": {
+      "command": "npm test --workspace @shall/local-runtime --if-present",
+      "exitCode": 1,
+      "tests": 2173,
+      "pass": 2106,
+      "fail": 1,
+      "skipped": 66,
+      "failure": "test/v10-r01-real-source-manifest.test.js:390 — committed real evidence: main-generated evidence must be checked on that main branch (actual branch swarm/v71-p108-project-graph-route-validation, expected main)",
+      "failureImportsRouteModule": false,
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the full suite (timestamps/digests); reverted with git checkout -- and not part of this commit."
+    },
+    "rootSuite": {
+      "command": "npm test",
+      "exitCode": 1,
+      "workspaceTestScripts": 26,
+      "tests": 4259,
+      "pass": 4190,
+      "fail": 1,
+      "skipped": 68,
+      "failure": "the same pre-existing @shall/local-runtime v10-r01-real-source-manifest.test.js:390 branch-dependent evidence guard; all other workspace suites passed",
+      "validationTestIncluded": true,
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten again; reverted with git checkout --."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "result": "passed",
+      "trackedTextFiles": 1831,
+      "findings": 0,
+      "note": "Includes the three new files of this validation slice; synthetic credential-shaped values are assembled at runtime."
+    },
+    "scopeCheck": {
+      "newFiles": [
+        "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-validation-2026-12-23.json"
+      ],
+      "existingFilesModified": false,
+      "gitStatusBeforeCommit": "only the three new files are untracked; no tracked file is modified"
+    }
+  }
+}
