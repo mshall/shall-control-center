@@ -1,0 +1,246 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p010-release-route-independent-2026-12-23",
+  "kind": "v7-p010-release-route-independent-validation",
+  "workstream": "V7.1 P0-10 \u2014 independent validation of the owner-only read-only release provenance route (SW-435 / P0-10 / R05)",
+  "task": "SW-435/P0-10/R05",
+  "worker": "w435-release-route-audit",
+  "branch": "swarm/v7-p010-release-route-independent",
+  "baseCommit": "9ca9b8323453c10c2ca5afb5dc6c89c836b4be3f",
+  "baseCommitShort": "9ca9b832",
+  "worktree": ".worktrees/worker-435-release-route-audit",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-435",
+      "P0-10",
+      "R05"
+    ],
+    "note": "no per-leaf ids supplied; assignment task id is SW-435/P0-10/R05"
+  },
+  "generatedAt": "2026-12-23T04:46:14Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "osVersion": "27.0.1",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED \u2014 PASS WITH OPEN FINDINGS",
+  "verdict": "10/10 new independent tests pass; 1 Medium (SW-435-F1) + 1 Low (SW-435-F2) findings OPEN. Real temp runtime, temp SQLite through all 67 migrations, temp dataDir, loopback IdP owner+non-owner, real GET/HEAD /api/v1/v7/release/provenance: 401 signed-out and 403 non-owner for all 7 methods, owner 200 source-checkout Unknown/verified:false with complete missing facts, no paths/secrets/raw input/observations; query/header/body injection ignored; owner write methods 405 Allow GET, HEAD no side effect; structural invalid root/clock/collector 503 content-free; zero fetch, zero async/sync child spawn, file+table snapshot unchanged in legacy runtime; repeated GET deterministic; readiness provenance GET never writes history. No source edits.",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p010-release-route-independent.test.js",
+    "docs/implementation/workstreams/v7-p010-release-route-independent.md",
+    "reports/evidence/v7-p010-release-route-independent-2026-12-23.json"
+  ],
+  "scopeNote": "Exactly these three NEW files; no existing source, test, doc, migration, dependency or lockfile was modified. git diff is empty; the commit contains only these three new files. Commit SHA reported in the worker completion message.",
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/releaseRoute.js",
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/src/releaseProvenanceAdapter.js",
+    "packages/shall-product/src/releaseProvenance.js",
+    "packages/shall-product/src/authIdentity.js",
+    "packages/shall-product/src/accountMigration.js",
+    "apps/local-runtime/src/v7ReadinessHistory.js",
+    "docs/implementation/workstreams/v7-p010-release-provenance-route.md",
+    "docs/implementation/workstreams/v7-p010-release-provenance-adapter.md",
+    "apps/local-runtime/test/v7-p010-release-provenance-route.test.js"
+  ],
+  "method": {
+    "tempRuntime": true,
+    "tempSqliteThroughAllMigrations": true,
+    "migrations": 67,
+    "tempDataDirPerTest": true,
+    "loopbackIdp": "startLoopbackTestIdentityProvider with two synthetic users on ephemeral loopback ports; SHALL_TEST_ONLY_IDP=1 only around start; owner linked through AccountMigrationService.issueOwnerProof/prepareLink/completeLink; real POST /api/v1/auth/google/start -> loopback authorize (302) -> GET /api/v1/auth/google/callback -> shall_web_session cookie; non-owner is a second org/user/workspace in the same tenant linked to the second subject via test_user=1.",
+    "network": "loopback IdP only during sign-in; all route requests are in-process app.request(); global fetch trapped at 0 calls around every provenance request.",
+    "clock": "production server clock; semantic comparisons remove only per-request capturedAt/evaluatedAt/report.evaluatedAt; request-supplied now=2030 ignored.",
+    "routesUsed": [
+      "GET /api/v1/v7/release/provenance",
+      "HEAD /api/v1/v7/release/provenance",
+      "POST|PUT|PATCH|DELETE|OPTIONS /api/v1/v7/release/provenance",
+      "GET /api/v1/v7/readiness",
+      "GET /api/v1/v7/readiness/history",
+      "POST /api/v1/auth/google/start",
+      "GET /api/v1/auth/google/callback"
+    ],
+    "childProcessTrap": "ChildProcess.prototype.spawn (async spawn/execFile) + process.binding('spawn_sync').spawn (execFileSync/spawnSync), self-checked with /bin/echo before route calls and reset; 0 route spawns observed.",
+    "fileSnapshot": "sha256+bytes+mode of every temp file; excludes only SQLite -shm transient read marks; legacy (auth-unconfigured) runtime.",
+    "dbSnapshot": "sha256 per-table row digests; auth mode excludes shall_account_sessions and separately asserts only last_seen_at/idle_expires_at change (a read-only control route shows the same auth-gate heartbeat); legacy mode compares every table.",
+    "noSourceEdits": true
+  },
+  "authMatrix": {
+    "methods": [
+      "GET",
+      "HEAD",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS"
+    ],
+    "signedOut": {
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "allMethods": true
+    },
+    "signedInNonOwner": {
+      "status": 403,
+      "code": "authz/route-not-wired",
+      "allMethods": true,
+      "verdictReturned": false
+    },
+    "owner": {
+      "GET": 200,
+      "HEAD": 200,
+      "writeMethods": 405,
+      "allow": "GET, HEAD"
+    }
+  },
+  "verified": [
+    {
+      "id": "W435-1",
+      "result": "PASS",
+      "detail": "Owner GET 200: schema shall.releaseProvenanceRoute.v1, version 1, readOnly true, runtimeKind source-checkout, status Unknown, verified false, contradictions [], report.status Unknown/report.verified false, exactCandidateMatch false, testReceiptVerified false; exact curated top-level/report/check keys."
+    },
+    {
+      "id": "W435-2",
+      "result": "PASS",
+      "detail": "Missing facts complete: records installed, available, tested, testReceipt (running present); running missing fields build, commit, channel, artifactSha256, packageManifestSha256, effectiveFlags, signing before readiness; 8 checks with strict status vocabulary and documented reason codes; database is the only Verified check (67-migration consistency); remedies/limitations non-empty."
+    },
+    {
+      "id": "W435-3",
+      "result": "PASS",
+      "detail": "No paths/secrets/raw projections: no repo/temp/dataDir/OS-temp//Users path, no dataDir/dataProfile, no CLIENT_ID/CLIENT_SECRET/user emails/session token; no keyed input/observations/runtime/health/diagnostics/evidence/policy/candidate/attestations/root blocks."
+    },
+    {
+      "id": "W435-4",
+      "result": "PASS",
+      "detail": "401 signed-out and 403 non-owner for GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS; owner GET 200 and HEAD 200 empty; no verdict/checks leaked; non-session table digests unchanged across the matrix."
+    },
+    {
+      "id": "W435-5",
+      "result": "PASS",
+      "detail": "Owner POST/PUT/PATCH/DELETE/OPTIONS 405 with Allow: GET, HEAD (exact), code release_provenance_route/method_not_allowed, readOnly true, no verdict/echo; x-http-method-override GET on POST remains 405; GET after unchanged; no non-auth table row changed."
+    },
+    {
+      "id": "W435-6",
+      "result": "PASS",
+      "detail": "Query/header injection ignored: runtimeRoot/packageInfoPath/packageManifestPath/packageManifest/artifactSha256/now=2030/channel/ownerId/status/verified/attestations/observations and non-identity x-shall-*/x-* headers leave the semantic response identical and are never echoed; identity header x-shall-owner-id is refused 400 principal/self-asserted-identity; 4 concurrent distinct-sentinel requests isolated; 3 repeated GETs deterministic."
+    },
+    {
+      "id": "W435-7",
+      "result": "PASS",
+      "detail": "Legacy runtime: GET x3 + injected query + HEAD + all 405 methods leave every file (main SQLite, WAL, non-SQLite; -shm excluded) and every table row digest identical; 0 fetch, 0 async spawn, 0 sync spawn during route calls after trap self-check."
+    },
+    {
+      "id": "W435-8",
+      "result": "PASS",
+      "detail": "Readiness history: no row before readiness; 3 provenance GETs still no row; readiness GET records its own check (checkNumber 1) and effectiveFlags appear; provenance GET after leaves value_json/updated_at byte-identical and repeated provenance GETs do not change it; second readiness GET records checkNumber 2 (existing design); provenance GET after still leaves it."
+    },
+    {
+      "id": "W435-9",
+      "result": "PASS",
+      "detail": "Structural fail-closed 503: empty/blank/missing/null/numeric runtimeRoot, throwing runtimeRoot getter, invalid/missing clock, throwing runtimeVersion getter -> exact content-free {error,code,readOnly} 503, no cache-store issue, no Allow, no verdict/path/sentinel; query runtimeRoot cannot rescue."
+    },
+    {
+      "id": "W435-10",
+      "result": "PASS",
+      "detail": "Static wiring: helper has no write/network/child-process APIs and reads no request input except c.req.method; one app.all registration; methods exactly GET,HEAD; app.js registers once, names auth-gate path once, keeps authIsInstanceOwner + 403 authz/route-not-wired branch and passes runtimeRoot: SOURCE_ROOT, databaseReadiness, readinessLatest."
+    }
+  ],
+  "findings": [
+    {
+      "id": "SW-435-F1",
+      "severity": "Medium",
+      "status": "open",
+      "title": "Invalid/non-existent source root is not fail-closed 503; a minimal-deps composition reports vacuous Verified sub-checks",
+      "test": "FINDING SW-435-F1: a nonexistent or empty source root returns 200 with vacuous Verified sub-checks instead of fail-closed 503",
+      "observed": "registerReleaseProvenanceRoute with { now, runtimeRoot: nonexistent path or empty existing dir } returns 200 (not 503): status Unknown, verified false, missing.records includes running, missing.fields {}. report.checks identity, channelIsolation, database and source are Verified (ok true, findings []) with every candidate record absent. With app-like observations (health, databaseReadiness 67, versions, readinessLatest null) the same invalid root still returns 200 Unknown, now with honest Unknown identity/source and the usual missing running fields, also not 503.",
+      "cause": "buildReleaseProvenanceResponse only requires a non-empty string root; adapter readFileBytes treats missing files/paths as absent observations; pure evaluator buildCheck returns Verified when issues.length===0, so absent candidates give vacuous Verified sub-checks in the minimal-deps composition. Overall status remains Unknown because other checks are Unknown.",
+      "impact": "The literal requirement fail-closed 503 if source root invalid is met only for empty/blank/non-string root or throwing root getter, not a non-existent/unreadable directory. Overall verdict Unknown/verified:false; no false release verification; a UI rendering individual checks could show green Verified rows for a minimal-deps invalid root. Production createApp passes SOURCE_ROOT and always supplies health/diagnostics, so it would stay Unknown with honest sub-checks, not vacuous Verified.",
+      "fixDirection": "Reject a non-existent/unreadable source root with the same content-free 503 (or require a readable root observation); make the pure evaluator treat an absent candidate as Unknown/Blocked rather than vacuously Verified. Not fixed in this validation slice."
+    },
+    {
+      "id": "SW-435-F2",
+      "severity": "Low",
+      "status": "open",
+      "title": "A throwing observation source becomes a missing fact (200 Unknown), not the documented 503",
+      "test": "FINDING SW-435-F2: a throwing observation source becomes a missing observation (200 Unknown), not the documented 503",
+      "observed": "With app-like deps and databaseReadiness() throwing a path-bearing error, the route returns 200 status Unknown, verified false; database check Unknown/database_migration_missing; no message/path echoed. The route doc says any collector/evaluator throw is answered 503; readSource() catches health/databaseReadiness/readinessLatest throws into missing observations. The invalid runtimeVersion getter outside readSource does return 503.",
+      "impact": "Overall verdict stays honest Unknown (never Verified), but the documented 503 semantics do not hold for observation-source failures.",
+      "fixDirection": "Document this as missing-observation semantics or propagate observation-source failures to the 503 catch. Not fixed in this validation slice."
+    }
+  ],
+  "tests": {
+    "newIndependent": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-route-independent.test.js",
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "withW428RouteSuite": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p010-release-route-independent.test.js apps/local-runtime/test/v7-p010-release-provenance-route.test.js",
+      "tests": 21,
+      "pass": 21,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "workspaceSummaries": 26,
+      "tests": 4214,
+      "pass": 4142,
+      "fail": 4,
+      "skipped": 68,
+      "cancelled": 0,
+      "exitCode": 1,
+      "newW435TestsIncludedAndPassed": 10,
+      "w428RouteTestsIncludedAndPassed": 11,
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "name": "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked",
+          "cause": "evidence asserts branch === main; current branch is swarm/v7-p010-release-route-independent; environmental, fails outside main (also reported by w428).",
+          "rerunAlone": "fails (branch)"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "name": "evidence JSON validates: refs resolve, fixture facts equal the live fixture output, counts and digests match the strict report",
+          "cause": "stale evidence fingerprint for apps/local-runtime/src/app.js: evidence bytes 995342 vs actual 996449 (merged w428 route changed app.js); pre-existing on this base.",
+          "rerunAlone": "fails"
+        },
+        {
+          "file": "apps/local-runtime/test/v7-p007-readiness-fixes-independent.test.js",
+          "name": "SW-410 independent F4: readiness history is in-memory only ...",
+          "cause": "expects checkNumber reset to 1 after restart; merged SW-409 persisted history gives 5; pre-existing unrelated to this route.",
+          "rerunAlone": "fails"
+        },
+        {
+          "file": "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+          "name": "SW-373 independent: with healthy fixture evidence, controls OFF still blocks unattended; flags ON + owner limit reach all-Enabled; egress is required for unattended",
+          "cause": "one fetch failed / ECONNRESET flake under concurrent full-suite load.",
+          "rerunAlone": "passes (7 pass, 1 opt-in skipped)"
+        }
+      ]
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "trackedTextFiles": 1817,
+      "findings": 0,
+      "exitCode": 0,
+      "note": "secret scan passed: 1817 tracked text files, 0 findings (current tree only); exit 0, after all three files existed; the tracked evidence edit made by an unrelated full-suite test was restored to HEAD so no existing file stays modified"
+    }
+  },
+  "limits": [
+    "No createApp seam for runtimeRoot (app.js passes module constant SOURCE_ROOT); F1/F2 and structural-503 cases exercised through the exported route module registerReleaseProvenanceRoute on a Hono app (same handler app.js registers), not by mutating the real runtime root. Real createApp wiring exercised black-box for owner/non-owner GET/HEAD/405 and static-checked for the closure.",
+    "Strict file snapshot uses the auth-unconfigured legacy runtime. With auth configured the central auth gate heartbeats shall_account_sessions.last_seen_at/idle_expires_at before route dispatch; auth-mode tests exclude that table and separately assert only those two columns change and a read-only control route shows the same heartbeat.",
+    "GET /api/v1/v7/readiness itself records a new history row (existing readiness design); the provenance GET never records or alters history. A readiness GET after a provenance GET still records its own new check.",
+    "No packaged candidate, no real install/codesign/notarytool/Gatekeeper/update/hardware probe/non-loopback network; source-checkout Unknown is the expected honest result; database Verified means only migration consistency (67). No claim of merge, deploy, release GO, G1 UI, G2/G3/G4.",
+    "No GET/HEAD request body was sent (WHATWG Request forbids a body on GET); body injection was exercised on POST/PUT/PATCH (405 before parsing, never echoed) and x-http-method-override: GET on POST stays 405.",
+    "Child-process sync trap uses Node internal process.binding('spawn_sync') only in the test harness, self-checked on Node v24.15.0; if unavailable the test falls back to async spawn only and records syncTrapped false. On this host both were trapped and 0 route spawns observed.",
+    "Requests are in-process app.request(), not real sockets; concurrency is four in-process requests. No UI, update engine, OS signature check or long-running loop was tested.",
+    "No source fix for F1/F2 was made; neither finding is claimed fixed."
+  ]
+}
