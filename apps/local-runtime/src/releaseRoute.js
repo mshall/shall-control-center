@@ -11,6 +11,16 @@
 // child process, and writes no file (no check()/recheck() call: the readiness
 // history wrapper records a new row for each of those). A missing observation
 // stays missing — a source checkout is Unknown, never Verified.
+//
+// SW-443 fail-closed hardening (SW-435 F1/F2):
+//   - the HTTP handler requires an OBSERVABLE runtime root: the adapter must
+//     have read package.json's version and scripts/shall.mjs's VERSION under
+//     it. A nonexistent, empty, non-directory or unobservable root answers the
+//     same content-free 503 as any other unusable dependency (never a 200
+//     Unknown with vacuous per-check Verified rows);
+//   - an observation source that throws (health, databaseReadiness,
+//     readinessLatest, or a property getter) propagates to that 503 instead of
+//     being swallowed into a missing observation.
 import {
   collectReleaseProvenanceObservations,
   evaluateReleaseProvenanceFromObservations,
@@ -39,9 +49,11 @@ function clockIso(value) {
   return new Date(ms).toISOString();
 }
 
+// Observation sources are read directly: a throw from health,
+// databaseReadiness, readinessLatest or a property getter must reach the
+// handler's content-free 503 instead of silently becoming a missing fact.
 function readSource(source) {
-  try { return { ok: true, value: typeof source === 'function' ? source() : source }; }
-  catch { return { ok: false, value: null }; }
+  return typeof source === 'function' ? source() : source;
 }
 
 // health is projected to the whitelist before it reaches the adapter: the
@@ -172,24 +184,34 @@ function projectEvaluation(evaluation) {
  *   runtimeVersion?: string, packageVersion?: string,
  * }
  *
- * Any error (bad clock, adapter/evaluator throw) propagates to the handler,
- * which answers a content-free 503 instead of a guessed status.
+ * Any error (bad clock, adapter/evaluator throw, or a throwing observation
+ * source) propagates to the handler, which answers a content-free 503 instead
+ * of a guessed status.
+ *
+ * Direct helper callers keep the pure projection contract: this function does
+ * not itself require the root to be observable. The HTTP handler (the only
+ * production caller) passes `requireObservableRoot` and answers 503 when the
+ * adapter could not read a runtime version from the root.
  */
 export function buildReleaseProvenanceResponse(deps = {}) {
+  return buildReleaseProvenanceResponseInternal(deps, false);
+}
+
+function buildReleaseProvenanceResponseInternal(deps, requireObservableRoot) {
   if (!isRecord(deps)) throw new TypeError('release provenance dependencies must be an object');
   const nowIso = clockIso(deps.now);
   const runtimeRoot = typeof deps.runtimeRoot === 'string' && deps.runtimeRoot.trim()
     ? deps.runtimeRoot.trim() : null;
   if (runtimeRoot === null) throw new TypeError('release provenance requires a server-derived runtimeRoot');
 
-  const health = healthObservation(readSource(deps.health).value, nowIso);
+  const health = healthObservation(readSource(deps.health), nowIso);
   const diagnostics = diagnosticsObservation({
     nowIso,
-    database: readSource(deps.databaseReadiness).value,
+    database: readSource(deps.databaseReadiness),
     runtimeVersion: deps.runtimeVersion,
     packageVersion: deps.packageVersion,
   });
-  const latest = readSource(deps.readinessLatest).value;
+  const latest = readSource(deps.readinessLatest);
   const readiness = isRecord(latest) ? { readiness: latest } : null;
 
   const observations = collectReleaseProvenanceObservations({
@@ -199,6 +221,26 @@ export function buildReleaseProvenanceResponse(deps = {}) {
     ...(diagnostics !== null ? { diagnostics } : {}),
     ...(readiness !== null ? { readiness } : {}),
   });
+  return finishReleaseProvenanceResponse(observations, nowIso, requireObservableRoot);
+}
+
+// A root the adapter could not observe is not a source checkout: with no
+// package.json version and no scripts/shall.mjs VERSION the response would be
+// a 200 Unknown (and four vacuously Verified sub-checks in a minimal-deps
+// composition). The HTTP route refuses it with the same content-free 503.
+function assertObservableRuntimeRoot(observations) {
+  const runtime = isRecord(observations) && isRecord(observations.runtime)
+    ? observations.runtime : null;
+  const observable = runtime !== null
+    && runtime.packageJsonPresent === true
+    && typeof runtime.packageJsonVersion === 'string' && runtime.packageJsonVersion.length > 0
+    && runtime.cliPresent === true
+    && typeof runtime.cliVersion === 'string' && runtime.cliVersion.length > 0;
+  if (!observable) throw new TypeError('release provenance runtime root is not observable');
+}
+
+function finishReleaseProvenanceResponse(observations, nowIso, requireObservableRoot) {
+  if (requireObservableRoot) assertObservableRuntimeRoot(observations);
   const evaluation = evaluateReleaseProvenanceFromObservations(observations, { now: nowIso });
   return projectEvaluation(evaluation);
 }
@@ -217,7 +259,7 @@ export function createReleaseProvenanceRouteHandler(deps = {}) {
       }, 405);
     }
     try {
-      const body = buildReleaseProvenanceResponse(deps);
+      const body = buildReleaseProvenanceResponseInternal(deps, true);
       if (method === 'HEAD') return c.body(null, 200);
       return c.json(body, 200);
     } catch {
