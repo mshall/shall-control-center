@@ -1,0 +1,356 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v71-p108-project-health-route-wired-validation-2026-12-23",
+  "kind": "v7-p108-project-health-route-wired-independent-validation",
+  "title": "V7.1 P1-08 \u2014 independent validation of the WIRED project-health GET route (SW-458)",
+  "workstream": "V7.1 P1-08 \u2014 independent validation of the wired project-health route (SW-458/P1-08/R05)",
+  "task": "SW-458/P1-08/R05",
+  "timelineTask": "SW-458/P1-08/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w458-project-health-wire-audit",
+  "branch": "swarm/v71-p108-project-health-route-wired-validation",
+  "baseCommit": "1bd748179257a4cf551bd5b95306c1d8ffc61ec1",
+  "validatedSourceCommit": "1bd748179257a4cf551bd5b95306c1d8ffc61ec1",
+  "worktree": ".worktrees/worker-458-project-health-wire-audit",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED \u2014 PASS WITH OPEN FINDINGS (F1-F4 carried; F3/F4 re-reproduced through the wired runtime; F1/F2 handler boundary only); validation only, no source changed",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T05:57:59Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+    "docs/implementation/workstreams/v71-p108-project-health-route-wired-validation.md",
+    "reports/evidence/v71-p108-project-health-route-wired-validation-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/v7ProjectHealthWiring.js (full, 82 lines)",
+    "apps/local-runtime/src/projectHealthRoute.js (gate/authorize/validate/result paths, 610 lines)",
+    "apps/local-runtime/src/app.js (central auth gate, v7NowFn, registration)",
+    "apps/local-runtime/src/projectHealthAdapter.js (reader/provenance)",
+    "packages/shall-product/src/principalAuthorization.js (authorize/check, share grants, workspace lifecycle)",
+    "docs/implementation/workstreams/v71-p108-project-health-route-wired.md (w445)",
+    "docs/implementation/workstreams/v71-p108-project-health-route.md (w431)",
+    "docs/implementation/workstreams/v71-p108-project-health-route-audit.md (w447)",
+    "apps/local-runtime/test/v7-p108-project-health-route-wired.test.js (w445)"
+  ],
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "runtime": "real createApp({dbPath, dataDir, autoStartScheduler:false, authTestIdp:provider, v7Now:()=>clock.now, v7HostResourceFacts:()=>({}), v7WatchdogTickMs:0}); temp dataDir shall-w458-p108-wired-* under os.tmpdir()",
+    "schema": "temp SQLite file through all real migrations; PRAGMA integrity_check ok; PRAGMA foreign_key_check empty; 67 schema_migrations rows; separate ':memory:' run also 67",
+    "auth": "real startLoopbackTestIdentityProvider + real /api/v1/auth/google/start -> loopback IdP authorize -> callback -> real shall_web_session cookie; AccountMigrationService.linkIdentity for owner, observer (normalized role observer), same-tenant other-org owner (non-member), foreign-tenant owner",
+    "http": "in-process app.request('http://localhost...') with the real first-party session cookie; no listener for the app; the only socket is the loopback test IdP authorize URL",
+    "authz": "real central gate (authGateAuthorizeRequest -> authorizeProjectHealthGate -> principalAuthz.authorize) + handler principalAuthz.check; real membership/role rows, project status, workspace_lifecycle_v1, shall_resource_shares rows",
+    "reader": "real assessProjectHealthFromSqlite(dbPath, projectId, {now}) for files; real buildProjectHealthBundle(loadProjectHealthSources(db, projectId), {now}) for :memory:",
+    "clock": "app v7Now injection; +2h moves report.evaluatedAt and the expected direct-adapter report",
+    "snapshot": "all non-sqlite_% tables, every row, count+SHA; only shall_account_sessions.last_seen_at and idle_expires_at removed (the pre-existing auth gate's session slide); compared across 200s, 404/403 denials, 405, corrupt 503, clock errors and :memory:",
+    "byteProof": "after runtime.db.close(): main DB SHA + WAL data SHA before/after two direct wired-reader reads; full dir listing compared allowing only empty -wal / -shm to appear",
+    "independentOfOwnerTests": true,
+    "fixturesSyntheticOnly": true
+  },
+  "observations": {
+    "fixture": {
+      "migrationsApplied": 67,
+      "integrityCheck": "ok",
+      "foreignKeyCheckRows": 0,
+      "realFirstPartySessions": 4,
+      "observerNormalizedRoles": [
+        "observer"
+      ],
+      "subjects": [
+        "instance owner",
+        "same-org observer",
+        "same-tenant other-org owner (non-member)",
+        "foreign-tenant org owner"
+      ],
+      "tempDataDirEntries": [
+        "attachments",
+        "runtime.sqlite",
+        "runtime.sqlite-shm",
+        "runtime.sqlite-wal",
+        "v7-remote-control.replay-seed"
+      ],
+      "memoryMigrations": 67
+    },
+    "httpAuthz": {
+      "ownerAndObserver200": true,
+      "reportDeepEqualsRealAdapter": true,
+      "digestRecomputes": true,
+      "observerActorIsObserver": true,
+      "injectedClockPlus2hMovesEvaluatedAt": true,
+      "signedOutGet": "401 auth/not-signed-in",
+      "signedOutPost": "401",
+      "forgedCookie": "401",
+      "revokedSession": "401; restore revoked_at -> 200",
+      "nonMember404": true,
+      "foreignOwner404": true,
+      "foreignAndNonMember404BodiesIdentical": true,
+      "ownerForeignProject404": true,
+      "missingProject404": true,
+      "noReadRole": "403 authz/forbidden",
+      "archivedProject": "403 authz/resource-archived",
+      "archivedWorkspace": "403 authz/resource-archived",
+      "explicitReadShare": "non-member 200; revoked -> 404",
+      "authorizedNonGet": "POST/PUT/PATCH/DELETE/OPTIONS/HEAD -> 405 project_health_route/method_not_allowed; allow: GET; no body/report",
+      "nonMemberPost": "404",
+      "spoofQueryFields": [
+        "ownerId",
+        "userId",
+        "accountId",
+        "role",
+        "isOwner",
+        "projectId",
+        "databasePath",
+        "now",
+        "evaluatedAt"
+      ],
+      "spoofNonIdentityHeaders": [
+        "x-database-path",
+        "x-project-id",
+        "x-actor"
+      ],
+      "selfAssertedIdentityHeadersRejected400": [
+        "x-owner-id",
+        "x-user-id",
+        "x-account-id",
+        "x-shall-role",
+        "x-principal"
+      ],
+      "gateDenialBodyShape": "{error, code, details:{type:'project', id:<path-supplied id>[,action:'read']}}; only path id echoed; no report; cache-control no-store"
+    },
+    "pathMatching": {
+      "encodedIds": [
+        "p w458 space",
+        "p%w458 pct",
+        "p+w458 plus",
+        "p#w458 hash",
+        "p?w458 query",
+        "p&w458 amp",
+        "p\u00e9 w458"
+      ],
+      "encodedIdResults": "owner 200, observer 200, non-member 404; owner/observer body.projectId equals the decoded id (gate and handler decode once)",
+      "encodedHealthLiteral": "%68ealth -> owner 200, non-member 404",
+      "encodedSlash": "p%2Fw458 -> gate 404 authz/not-found for owner and non-member (no report; handler 400 not reached)",
+      "nearMissShapes": [
+        "trailing slash",
+        "/health/x",
+        "double slash before id",
+        "double slash after id",
+        "/HEALTH",
+        "/healthz",
+        "/%2e%2e/health",
+        "/../health"
+      ],
+      "nearMissResult": "no 200 for owner or non-member; non-member 403/404 after URL normalisation; never a report"
+    },
+    "writes": {
+      "snapshotTables": "all non-sqlite_% tables, rows count + SHA, only shall_account_sessions.last_seen_at/idle_expires_at stripped",
+      "onlySessionHeartbeatChanged": true,
+      "noDataDirFileAddedAcrossGets": true,
+      "unchangedAcross": [
+        "owner+observer 200",
+        "clock +2h",
+        "404 matrix",
+        "405s",
+        "corrupt 503",
+        "clock errors",
+        ":memory: reads"
+      ],
+      "byteProof": "after db.close(): main SQLite SHA unchanged and WAL data SHA unchanged after two wired-reader reads; repeated reads stable and equal to the direct adapter report; read-only open may create empty -wal and shared-memory -shm (no durable data bytes)"
+    },
+    "corruptUnavailable": {
+      "fileIntegrityStateInvalidJson": "503 project_health_route/state_corrupt; corruption byte-unchanged; snapshot unchanged; no report/raw JSON/sqlite/path",
+      "memoryIntegrityStateInvalidJson": "503 project_health_route/state_corrupt; restore -> 200",
+      "workspaceLifecycleV1InvalidJson": "403 authz/resource-archived at the central w58 gate before handler/reader; restore -> 200",
+      "missingSqliteFile": "503 project_health_route/state_unavailable; no path echo; restore -> 200"
+    },
+    "contentSafety": {
+      "normal200NoDataDirDbPathUsersGhp": true,
+      "persistedUsersLabel": "500 project_health_route/unsafe_response, no leak",
+      "persistedGhpLabel": "200; real evaluator redacted to 'project [REDACTED]'; token never echoed (not 500)",
+      "f4OpenPersistedLabels200Echoed": [
+        "/workspace/w458-private/persisted-label",
+        "D:/data/w458-private/persisted-label",
+        "~/private-folder/w458-private",
+        "file:/w458-private/persisted-label"
+      ]
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "medium",
+        "status": "OPEN",
+        "where": "framework-free handler boundary only",
+        "summary": "digest is format-checked but not recomputed; tampered report status with valid digest served 200",
+        "reachableThroughWiredCreateApp": false,
+        "evidence": "w458 test FINDING F1/F2: real adapter bundle report.status flipped -> handler 200; digestProjectHealth(body.report) !== body.report.digest; wired HTTP 200 recomputes digest and binds project id"
+      },
+      {
+        "id": "F2",
+        "severity": "medium",
+        "status": "OPEN",
+        "where": "framework-free handler boundary only",
+        "summary": "bundle not bound to the path projectId; another project's real bundle served 200 under the authorized path id",
+        "reachableThroughWiredCreateApp": false,
+        "evidence": "w458 test FINDING F1/F2: projectTwo bundle served for projectOne -> body.projectId=projectOne, report.project.id/provenance.projectId=projectTwo; wired HTTP 200 asserts both equal path id"
+      },
+      {
+        "id": "F3",
+        "severity": "low",
+        "status": "OPEN",
+        "where": "reproduced through real wired createApp runtime",
+        "summary": "out-of-range finite numeric injected clock -> 500 project_health_route/internal_error instead of invalid_configuration",
+        "reachableThroughWiredCreateApp": true,
+        "evidence": "w458 test FINDING F3: 8_640_000_000_000_001 and 1e20 -> 500 internal_error; invalid clock string -> 500 invalid_configuration; restore -> 200; snapshot unchanged"
+      },
+      {
+        "id": "F4",
+        "severity": "medium",
+        "status": "OPEN",
+        "where": "reproduced through real wired createApp runtime",
+        "summary": "unsafe-content scan misses persisted labels /workspace, D:/, ~/, file: -> 200 echoed in report.project.name",
+        "reachableThroughWiredCreateApp": true,
+        "evidence": "w458 content safety test: four persisted labels via real reader 200 echoed; /Users label 500 unsafe_response; ghp_ label redacted"
+      }
+    ],
+    "nonDefectObservations": [
+      {
+        "id": "O1",
+        "note": "central w58 gate 403/404 bodies include details{type,id[,action]}; only the path-supplied id is echoed; w445 \u00a75 acknowledges the gate's own shape"
+      },
+      {
+        "id": "O2",
+        "note": "encoded-slash id p%2Fw458 reaches the gate's single decode as p/w458 -> 404 authz/not-found for the owner, not the handler 400 invalid_project_id; no report/bypass"
+      },
+      {
+        "id": "O3",
+        "note": "corrupt workspace_lifecycle_v1 is 403 authz/resource-archived at the gate (fail closed), not a health-reader 503; v7.lifecycle.integration.state corruption is the 503 state_corrupt path"
+      },
+      {
+        "id": "O4",
+        "note": "read-only open of a closed WAL-mode DB can create an empty -wal and shared-memory -shm; main DB bytes and WAL data bytes unchanged"
+      }
+    ],
+    "gapClosure": {
+      "G1": "CLOSED by w445 \u2014 real createApp HTTP GET /api/v1/v7/projects/:id/health works end-to-end with project-read authz; w458 exercises it"
+    }
+  },
+  "tests": {
+    "newFile": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+    "newTestCount": 16,
+    "newTestsPass": 16,
+    "newTestsFail": 0,
+    "newTestsSkipped": 0,
+    "newFileDurationMs": 21318,
+    "focusedSuite": {
+      "tests": 79,
+      "pass": 79,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 125352,
+      "files": [
+        "v7-p108-project-health-route-wired-validation.test.js (16)",
+        "v7-p108-project-health-route-wired.test.js (9)",
+        "v7-p108-project-health-route.test.js (16)",
+        "v7-p108-project-health-adapter.test.js (19)",
+        "v7-p108-project-health-route-validation.test.js (19)"
+      ]
+    },
+    "cases": [
+      "fixture: real createApp temp SQLite/dataDir, 67 migrations, integrity, 4 loopback-IdP sessions, observer role, auth/me, foreign project",
+      "owner+observer 200 fidelity, adapter deep-equal, digest recompute, injected clock +2h, whole-table snapshot minus heartbeat, no new dataDir file",
+      "signed-out / forged-cookie / revoked-session 401 before authz; anonymous POST 401 not 405; restore",
+      "membership matrix: non-member/foreign 404 identical, owner/observer foreign 404, missing 404, no report, denial snapshot unchanged",
+      "no-read role 403, archived project/workspace 403, each restore 200",
+      "explicit w58 project read share -> non-member 200; revoke -> 404",
+      "non-GET 405 + Allow: GET; signed-out POST 401; non-member POST 404; spoof body not echoed",
+      "query/non-identity header spoof ignored; observer stays observer; non-member 404; 5 self-asserted identity headers 400",
+      "URI-encoded ids match gate+handler one decode; encoded health; encoded slash gate 404; near-miss never 200/report",
+      ":memory: 67 migrations, owner/observer 200 equals loader bundle, non-member 404, corrupt 503, snapshot unchanged",
+      "file corrupt integration state 503 no repair/leak/snapshot change; corrupt lifecycle 403; missing file 503 state_unavailable; restore 200",
+      "read-only helper after db.close(): stable, equal adapter, DB SHA + WAL data unchanged; only empty -wal/-shm may appear",
+      "content safety normal 200; /Users label 500; ghp_ label redacted 200; F4 four labels 200 echoed",
+      "F3 out-of-range finite clock 500 internal_error; invalid string invalid_configuration; restore 200; snapshot unchanged",
+      "F1/F2 at handler boundary; wired HTTP 200 positive digest + project binding",
+      "wiring guard: app.js 16276 < 16277; one registration after v7NowFn; one gate branch before owner fallthrough; read-only helper; no UI projectHealth"
+    ]
+  },
+  "verification": {
+    "newFile": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 21318
+    },
+    "focusedSuite": {
+      "tests": 79,
+      "pass": 79,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 125352
+    },
+    "localRuntimePackage": {
+      "command": "cd apps/local-runtime && node --test --test-concurrency=2 test/*.test.js",
+      "tests": 2316,
+      "pass": 2245,
+      "fail": 3,
+      "skipped": 68,
+      "cancelled": 0,
+      "exitCode": 1,
+      "durationMs": 1003883,
+      "newFileTestsAllPassed": true,
+      "failures": [
+        "v10-r01-real-source-manifest.test.js:390 branch-name expectation main (this is a swarm branch)",
+        "v10-r05-additional-fault-evidence.test.js:1006 stale fingerprint bytes for packages/shall-execute/src/runWatchdog.js (recorded 44741 vs live 45018; git show HEAD == 45018 live)",
+        "v10-r05-watchdog-quota-validation.test.js:689 stale fingerprint bytes for packages/shall-execute/src/runWatchdog.js (same)"
+      ],
+      "standaloneRerun": "same 3 files standalone: 27 tests, 24 pass, 3 fail (same three)",
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten; restored with git checkout --"
+    },
+    "fullRepo": {
+      "command": "npm test (root, 26 workspaces)",
+      "workspaces": 26,
+      "tests": 4407,
+      "pass": 4333,
+      "fail": 4,
+      "skipped": 70,
+      "cancelled": 0,
+      "exitCode": 1,
+      "newFileTestsAllPassed": true,
+      "failures": [
+        "the same three stale-evidence failures as localRuntimePackage (branch-name main expectation; two runWatchdog.js recorded 44741 vs live 45018)",
+        "v64-owner-migration.test.js:492 TypeError: fetch failed / ECONNRESET in the full run; standalone rerun 14/14 pass (6.7 s) - concurrency flake"
+      ],
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten; restored with git checkout -- before staging"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "trackedTextFiles": 1879,
+      "findings": 0,
+      "exitCode": 0,
+      "note": "passed: 1879 tracked text files, 0 findings (current tree only); includes the three new validation files staged"
+    },
+    "git": {
+      "status": "three NEW files only (staged); no other tracked change",
+      "diffCheck": "git diff --cached --check clean",
+      "commit": "scoped commit created after this evidence record on swarm/v71-p108-project-health-route-wired-validation; SHA reported to the lead (not self-embedded)"
+    }
+  },
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/app.js": "3218664f30cbf29e6b4666eba6f77ffec86ad9ed267cb031119d25886a982602",
+    "apps/local-runtime/src/v7ProjectHealthWiring.js": "93b1c1c526361fbe75cd17761bdd61ebc59e641ed20a3bb3feb0f119dfe9c083",
+    "apps/local-runtime/src/projectHealthRoute.js": "313d5e7a0ffe91671a8acf3096f198c1703f5dc0887d876175f6c509c9588b70",
+    "apps/local-runtime/src/projectHealthAdapter.js": "a5f17cf990193c6a18127e1638562ba01a297142d7a1cc0bcc4b016657014ffe",
+    "packages/shall-product/src/principalAuthorization.js": "7df3e7d62f7a190e2c95037bab94fa3e9019f4a29ba3a061686f9b355089796b"
+  },
+  "scopeFilesSha256": {
+    "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js": "e274808fe5c2e7635bcd7e8763ef265cf1c393eb31bfb0630cd98f20c1c00188",
+    "docs/implementation/workstreams/v71-p108-project-health-route-wired-validation.md": "51d852008d89e4d2dc038f287c45aabeb19d6fb0295b5883522b0b6d2a292cdf"
+  }
+}
