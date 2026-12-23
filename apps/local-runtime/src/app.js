@@ -910,14 +910,11 @@ export function createApp({
   const approvals = new ApprovalService(db);
   const knowledge = new KnowledgeService(db);
   const workflow = new WorkflowService(db);
-  // V6.4 A09 env: per-execution HOME/TMPDIR lives under the runtime data dir.
-  // V7.1 P0-11: every remote provider CLI runner invocation receives the EXACT
-  // outbound prompt and is re-checked by the pure egress policy immediately
-  // before the real runner. wrapExecutor turns a denied attempt into the
-  // existing visible `blocked` outcome. With enforcement OFF this is a
-  // transparent pass-through to the same runner implementation.
+  // V6.4 A09 env + V7.1 P0-11 egress final gate (wrapExecutor turns a denied attempt into the
+  // existing visible `blocked` outcome; OFF is a transparent pass-through to the same runner).
+  const v7ExecutionSpending = { current: null };
   const executor = v7Egress.wrapExecutor(new ExecutionService(db, policy, v7Egress.wrapProviderCliRunner(executionRunner ?? defaultRunner), {
-    environmentTempRoot: join(runtimeDataDir, 'execution-env'),
+    environmentTempRoot: join(runtimeDataDir, 'execution-env'), spending: v7ExecutionSpending,
   }));
   const agentOrg = new AgentOrg(db);
   const devices = new DeviceService(db);
@@ -6822,6 +6819,7 @@ export function createApp({
     }
     return null;
   };
+  v7ExecutionSpending.current = v7UnifiedSpendingOn ? { spending: v7Spending, legacyBudgetGuard: v7LegacyBudgetGuard } : null;
   const v7LegacyBudgetRefuse = (c, route, use = null, note = null) => {
     const hint = use ? ` Use ${use}.` : '';
     const more = note ? ` ${note}` : '';
@@ -10477,27 +10475,17 @@ export function createApp({
     if (scope.error) return c.json({ error: scope.error }, scope.status);
     const item = workItemInProject(c.req.param('workItemId'), scope.projectId);
     if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
-    // V6.4 A09: the execution's initiating principal is the verified session
-    // user (never body fields), and dispatch inputs are bounded for any
-    // authenticated principal that is not the instance owner: they cannot
-    // spend the owner's budget authorization or self-grant owner-only policies
-    // through the request body. Legacy unconfigured runtime is unchanged.
+    // V6.4 A09: verified session principal only; non-owner dispatch inputs are bounded (no body escalation; legacy runtime unchanged).
     const authContext = c.get('authContext') ?? null;
     const initiatorUserId = authContext?.principal?.userId ?? bootstrap.owner.id;
     const authenticatedNonOwner = Boolean(authContext && !authIsInstanceOwner(authContext));
     const category = body.category ?? 'B';
     if (authenticatedNonOwner) {
       if (!['A', 'B'].includes(category)) {
-        return c.json({
-          error: 'a shared or non-owner execution is limited to free/existing-subscription categories A/B; it does not inherit the instance owner\'s budget authorization',
-          code: 'execution/budget-not-inherited',
-        }, 403);
+        return c.json({ error: 'a shared or non-owner execution is limited to free/existing-subscription categories A/B; it does not inherit the instance owner\'s budget authorization', code: 'execution/budget-not-inherited' }, 403);
       }
       if (body.permissionProfile === 'owner-authorized') {
-        return c.json({
-          error: 'the owner-authorized permission profile is reserved to the instance owner; it cannot be self-granted by request body',
-          code: 'execution/permission-escalation',
-        }, 403);
+        return c.json({ error: 'the owner-authorized permission profile is reserved to the instance owner; it cannot be self-granted by request body', code: 'execution/permission-escalation' }, 403);
       }
       const requestedPolicy = body.executionPolicy && typeof body.executionPolicy === 'object' && !Array.isArray(body.executionPolicy)
         ? body.executionPolicy : {};
@@ -10508,6 +10496,7 @@ export function createApp({
         }, 403);
       }
     }
+    let directStopTaskId = null;
     try {
       const ctx = createExecutionContext(db, {
         projectId: item.project_id, repositoryId: body.repositoryId, worktreeId: body.worktreeId,
@@ -10519,13 +10508,17 @@ export function createApp({
           ? () => principalAuthz.check(authContext, { type: 'project', id: item.project_id, action: 'execute' }).allowed === true
           : undefined,
       });
-      // V7.1 P0-02: direct POST /api/v1/execute/:workItemId was the unwrapped
-      // boundary. With the facade ON, the work item becomes one immutable
-      // operation (action execute, one classification snapshot, the same
-      // destination) evaluated by policy BEFORE executor.dispatch: a deny or
-      // approval requirement writes no execution context/checkpoint/provider
-      // side effect. The classification is registered for the egress final
-      // gate that runs on the exact provider prompt inside executor.dispatch.
+      // V7.1 P0-09 / W374-D1: the same stop-control ledger as prompts; work-item
+      // project/workspace/account/agent scope; ledger task + cooperative AbortSignal.
+      const stopTaskId = `execution:${ctx.executionId}`;
+      let stopAdmission;
+      try { stopAdmission = v7StopControl.beginDirectExecution({ taskId: stopTaskId, projectId: item.project_id,
+        agentId: ctx.agentId ?? body.agentId ?? null, label: `work item ${item.id}` }); }
+      catch (error) { return c.json({ error: error.message, code: error.code ?? 'stop/error' }, v7StopControlErrorStatus(error)); }
+      if (!stopAdmission.admitted) return c.json(stopAdmission.body, stopAdmission.status);
+      directStopTaskId = stopTaskId;
+      // V7.1 P0-02: facade ON evaluates the work item as one immutable operation (policy/approval/spending)
+      // before executor.dispatch; a deny writes no context/checkpoint/provider side effect.
       if (v7BoundaryFacadeOn && v7Boundary) {
         const boundaryDecision = v7Boundary.authorizeDirectExecute({
           workItem: item, ctx, provider: body.provider ?? 'codex', body,
@@ -10534,6 +10527,8 @@ export function createApp({
         if (!boundaryDecision || boundaryDecision.allowed !== true) {
           const code = boundaryDecision?.code ?? 'execution_boundary/denied';
           const message = boundaryDecision?.reasons?.[0]?.message ?? 'blocked by the execution boundary';
+          v7StopControl.finishDirectExecution(directStopTaskId, { status: 'blocked' });
+          directStopTaskId = null;
           return c.json({
             error: `Execution boundary blocked direct execution (${code}): ${message}`.slice(0, 1000),
             code,
@@ -10545,12 +10540,15 @@ export function createApp({
       }
       const result = await executor.dispatch({
         workItemId: item.id, provider: body.provider ?? 'codex', category,
-        context: ctx, progress: () => {},
+        context: ctx, progress: () => {}, directExecute: true, signal: stopAdmission.signal,
         environmentMode: authenticatedNonOwner ? 'isolated' : 'legacy',
       });
-      const code = result.status === 'completed' ? 200 : result.status === 'blocked' ? 403 : result.status.startsWith('waiting') ? 202 : 500;
+      v7StopControl.finishDirectExecution(directStopTaskId, result);
+      directStopTaskId = null;
+      const code = result.status === 'completed' ? 200 : result.status === 'blocked' ? 403 : result.status === 'cancelled' ? 409 : result.status.startsWith('waiting') ? 202 : 500;
       return c.json(result, code);
     } catch (err) {
+      if (directStopTaskId) v7StopControl.finishDirectExecution(directStopTaskId, { status: err?.name === 'AbortError' ? 'cancelled' : 'failed' });
       return c.json({ error: err.message, code: err.code ?? 'execution/invalid' }, 400);
     }
   });

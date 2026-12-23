@@ -58,7 +58,8 @@ export class ExecutionService {
    * @param db canonical store
    * @param policy PolicyEngine
    * @param runner injectable: async ({provider, prompt, cwd, timeoutMs, signal, context}) => { output, exitCode, durationMs, cancelled? }
-   * @param {{environmentTempRoot?:string}} [options] root for per-execution HOME/TMPDIR
+   * @param {{environmentTempRoot?:string, spending?:object}} [options] root for per-execution HOME/TMPDIR
+   *   and an optional unified-spending holder ({current:null|{spending,legacyBudgetGuard}})
    */
   constructor(db, policy, runner = defaultRunner, options = {}) {
     this.db = db;
@@ -66,6 +67,8 @@ export class ExecutionService {
     this.runner = runner;
     this.environmentTempRoot = typeof options.environmentTempRoot === 'string' && options.environmentTempRoot
       ? options.environmentTempRoot : null;
+    this.spending = options.spending ?? null;
+    this.activeExecutions = new Set();
   }
 
   /** Is a provider usable right now? Evidence-based, from the providers table. */
@@ -93,6 +96,25 @@ export class ExecutionService {
   }
 
   /**
+   * The optional holder passed by the composition root stays null while the
+   * unified flag is OFF, so the legacy direct-execute flow is unchanged. When
+   * present it must expose a synchronous reserve/finalize direct-execution gate.
+   */
+  #spendingGate() {
+    const holder = this.spending && typeof this.spending === 'object' && 'current' in this.spending
+      ? this.spending.current : this.spending;
+    if (!holder) return null;
+    const spending = holder.spending && holder.spending.enabled === true
+      ? holder.spending : (holder.enabled === true ? holder : null);
+    if (!spending || typeof spending.reserveDirectExecute !== 'function'
+      || typeof spending.finalizeDirectExecute !== 'function') return null;
+    return {
+      spending,
+      legacyBudgetGuard: typeof holder.legacyBudgetGuard === 'function' ? holder.legacyBudgetGuard : null,
+    };
+  }
+
+  /**
    * Dispatch a work item to a provider. Returns a durable execution record.
    * `completed` here means only that the provider process exited zero; the
    * `verified` field is always false because no task-specific verification
@@ -100,7 +122,7 @@ export class ExecutionService {
    */
   async dispatch({
     workItemId, provider = 'codex', category = 'B', channel = 'subscription_provider', timeoutMs, context, signal, progress,
-    environmentMode = 'isolated',
+    environmentMode = 'isolated', directExecute = false,
   }) {
     const item = this.db.prepare('SELECT * FROM work_items WHERE id = ?').get(workItemId);
     if (!item) throw new Error(`work item not found: ${workItemId}`);
@@ -172,6 +194,56 @@ export class ExecutionService {
       return { status: 'blocked', reason };
     }
 
+    // Gate 4b (V7.1 P0-04 / SW-377): when the ONE unified SpendingAuthority is
+    // active, direct work-item execution reserves its bounded maximum BEFORE
+    // any context/checkpoint row, environment or provider side effect. The
+    // identity is execution:<ctx.executionId>, shared with the facade claim so
+    // the reservation is made exactly once, and a settled replay is refused.
+    const spend = this.#spendingGate();
+    let spending = null;
+    let settleSpending = null;
+    if (spend && directExecute === true) {
+      if (this.activeExecutions.has(ctx.executionId)) {
+        return { status: 'blocked', blocked: true, code: 'spending_already_in_flight',
+          reason: 'this execution is already in flight; refusing a second dispatch',
+          spending: { allowed: false, code: 'spending_already_in_flight' } };
+      }
+      let gate = null;
+      if (spend.legacyBudgetGuard) {
+        try { gate = spend.legacyBudgetGuard(); }
+        catch (error) { gate = { allowed: false, code: 'legacy_budget_guard_error', reason: error instanceof Error ? error.message : String(error) }; }
+      }
+      if (!gate) {
+        try { gate = spend.spending.reserveDirectExecute({ workItemId, executionId: ctx.executionId, provider }); }
+        catch (error) { gate = { allowed: false, code: error?.code ?? 'spending_gate_error', reason: error instanceof Error ? error.message : String(error) }; }
+      }
+      if (!gate || gate.allowed !== true) {
+        if (gate && typeof spend.spending.recordAdmissionBlock === 'function'
+          && typeof gate.code === 'string' && gate.code.startsWith('legacy_')) {
+          try {
+            spend.spending.recordAdmissionBlock({
+              code: gate.code, reason: gate.reason, executionId: ctx.executionId,
+              workItemId, projectId: ctx.projectId, amountMinor: null,
+            });
+          } catch { /* best effort audit */ }
+        }
+        return { status: 'blocked', blocked: true, code: gate?.code ?? 'spending_blocked',
+          reason: gate?.reason ?? gate?.message ?? 'the unified SpendingAuthority refused the reservation',
+          spending: gate ?? { allowed: false, code: 'spending_blocked' } };
+      }
+      spending = gate;
+      this.activeExecutions.add(ctx.executionId);
+      settleSpending = (outcome) => {
+        try {
+          return spend.spending.finalizeDirectExecute(ctx.executionId, outcome);
+        } catch (error) {
+          return { ok: false, code: error?.code ?? 'spending_settle_failed', reason: error instanceof Error ? error.message : String(error) };
+        } finally {
+          this.activeExecutions.delete(ctx.executionId);
+        }
+      };
+    }
+
     // Gate 5: authorized repository/worktree. No process.cwd() fallback.
     let target;
     try {
@@ -179,6 +251,7 @@ export class ExecutionService {
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       this.#audit('execution.blocked_directory', { workItemId, executionId: ctx.executionId, reason });
+      settleSpending?.({ status: 'blocked', code: error.code ?? 'directory/invalid' });
       return { status: 'blocked', reason, code: error.code ?? 'directory/invalid' };
     }
 
@@ -196,6 +269,7 @@ export class ExecutionService {
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       this.#audit('execution.blocked_environment', { workItemId, executionId: ctx.executionId, reason });
+      settleSpending?.({ status: 'blocked', code: error.code ?? 'environment/invalid' });
       return { status: 'blocked', reason, code: error.code ?? 'environment/invalid' };
     }
 
@@ -204,6 +278,7 @@ export class ExecutionService {
     } catch (error) {
       const reason = `could not persist execution context: ${error.message}`;
       this.#audit('execution.blocked_context', { workItemId, reason });
+      settleSpending?.({ status: 'blocked', code: 'context/persist-failed' });
       return { status: 'blocked', reason };
     }
 
@@ -256,7 +331,10 @@ export class ExecutionService {
       execId, executionId: ctx.executionId, workItemId, exitCode: result.exitCode,
       durationMs: result.durationMs, outputHash, verified: false,
     });
-    if (cancelled) return { status: 'cancelled', execId, executionId: ctx.executionId, durationMs: result.durationMs ?? 0 };
+    const spendingResult = settleSpending
+      ? settleSpending({ status: cancelled ? 'cancelled' : result.exitCode === 0 ? 'completed' : 'failed', exitCode: result.exitCode, durationMs: result.durationMs })
+      : null;
+    if (cancelled) return { status: 'cancelled', execId, executionId: ctx.executionId, durationMs: result.durationMs ?? 0, ...(spendingResult ? { spending: spendingResult } : {}) };
     return {
       status: result.exitCode === 0 ? 'completed' : 'failed',
       verified: false, verification: 'unverified',
@@ -264,6 +342,7 @@ export class ExecutionService {
       directory: target.directory, projectId: ctx.projectId, repositoryId: ctx.repositoryId, worktreeId: ctx.worktreeId,
       durationMs: result.durationMs, exitCode: result.exitCode, outputHash,
       outputExcerpt: (result.output ?? '').slice(0, 2000), git: gitEvidence,
+      ...(spendingResult ? { spending: spendingResult } : {}),
     };
   }
   #audit(action, payload) {
