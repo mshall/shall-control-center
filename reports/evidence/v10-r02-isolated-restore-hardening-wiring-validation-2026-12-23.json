@@ -1,0 +1,610 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r02-isolated-restore-hardening-wiring-validation-2026-12-23",
+  "kind": "v10-r02-isolated-restore-hardening-wiring-validation",
+  "title": "SW-581/R02/P0 independent validation \u2014 isolated restore hardening + runtime/API/UI wiring + account ledger",
+  "task": "SW-581/R02/P0",
+  "worker": "w581-r02-restore-audit",
+  "branch": "swarm/v10-r02-isolated-restore-hardening-wiring-validation",
+  "worktree": ".worktrees/worker-581-r02-restore-audit",
+  "baseCommit": "fc7e0b30d52cd3a20c6b12a1b28c25caf9081fe9",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-581/R02/P0"
+  },
+  "generatedAt": "2026-12-23T11:58:40.000Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_VALIDATION / VERIFIED_TEST \u2014 targeted keychain-free synthetic fixtures only; not R02/R05 qualification, not independent acceptance, not release evidence",
+  "qualificationClaimed": false,
+  "acceptanceClaimed": false,
+  "sourceEditsByValidation": 0,
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
+      "docs/implementation/workstreams/v10-r02-isolated-restore-hardening-wiring-validation.md",
+      "reports/evidence/v10-r02-isolated-restore-hardening-wiring-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": []
+  },
+  "inputsRead": [
+    "docs/implementation/workstreams/v10-r02-account-security-model.md",
+    "docs/implementation/workstreams/v10-r02-isolated-restore-hardening.md",
+    "docs/implementation/workstreams/v10-r02-isolated-restore-wiring.md",
+    "docs/implementation/workstreams/v10-r02-disposable-restore-rehearsal.md",
+    "apps/local-runtime/test/v10-r02-account-security-model.test.js",
+    "apps/local-runtime/test/v10-r02-isolated-restore-hardening.test.js",
+    "apps/local-runtime/test/v10-r02-isolated-restore-wiring.test.js",
+    "apps/local-runtime/test/v10-r02-isolated-restore-ui.test.js",
+    "apps/local-runtime/src/v7RestoreWiring.js",
+    "apps/local-runtime/src/isolatedRestoreService.js",
+    "apps/local-runtime/src/restoreEvidenceAdapter.js",
+    "apps/local-runtime/src/app.js",
+    "packages/shall-product/src/accountSecurity.js",
+    "packages/shall-product/src/restoreDrill.js",
+    "packages/shall-backup/src/encryptedBackup.js"
+  ],
+  "testFile": {
+    "path": "apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
+    "lines": 1403,
+    "sha256": "0ce10c03b57998c9ffac4fac8fc65cf0f85166113023b0921752c189951b2fe8",
+    "tests": 6,
+    "fixturesIndependent": true,
+    "importsExistingTestHelpers": false
+  },
+  "testCounts": {
+    "newValidationTest": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "durationMsObserved": 5260
+    },
+    "targetedKeychainFreeMatrix": {
+      "files": 14,
+      "existingFiles": 13,
+      "newFiles": 1,
+      "tests": 92,
+      "pass": 92,
+      "fail": 0,
+      "skipped": 0,
+      "durationMsObserved": 7583,
+      "optInEnv": [
+        "SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1",
+        "SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1"
+      ]
+    },
+    "fullNpmTestRun": false,
+    "keychainSecureStoreCredentialsTestsRun": false
+  },
+  "commands": [
+    {
+      "name": "new independent validation test",
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
+      "result": "6 tests, 6 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "targeted keychain-free R02 matrix",
+      "command": "SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1 SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1 node --test --test-reporter=spec <13 existing w574/w575/w562 list files> apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js packages/shall-product/test/restoreDrill.test.js",
+      "result": "92 tests, 92 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "secret scan",
+      "command": "node scripts/secret-scan.mjs",
+      "result": "secret scan passed: 2163 tracked text files, 0 findings (current tree only)"
+    }
+  ],
+  "e2e": {
+    "method": "real createApp({ autoStartScheduler:false, v7WatchdogTickMs:0, authTestIdp: loopback synthetic provider, frozen v7Now/authNow/scheduleNow }) with temp SQLite file directly inside temp dataDir; real AccountMigrationService link of owner + linked non-owner; explicit grantAccountConsent; real createFullDatabaseBackup; real owner-only HTTP routes readiness/preview/apply via app.request",
+    "verdict": "pass",
+    "blockers": [],
+    "accountEvidence": {
+      "status": "verified",
+      "accountIdKind": "generated product-db account id from ensureAccountForUser (ephemeral per temp runtime)",
+      "provenance": {
+        "evidenceSource": "product-db",
+        "productModel": "present"
+      },
+      "sourceConsentEpoch": 1,
+      "targetConsentEpoch": 1,
+      "revocationEpoch": 0,
+      "lifecycle": "active",
+      "independentlyReverified": true,
+      "targetAuditRows": 1
+    },
+    "verificationChecks": {
+      "isolation": true,
+      "backup": true,
+      "restore": true,
+      "space": true,
+      "schema": true,
+      "data": true,
+      "files": true,
+      "audit": true,
+      "security": true,
+      "runtime": true,
+      "exclusions": true,
+      "measured": true
+    },
+    "verificationDiffIdentical": true,
+    "receipts": {
+      "ok": true,
+      "count": 2,
+      "tipEpoch": 2
+    },
+    "runtimeManifest": {
+      "ok": true,
+      "sealed": true
+    },
+    "runtimeNotStarted": {
+      "restoredRuntimeStarted": false,
+      "autoRun": false,
+      "liveDataReplaced": false,
+      "scheduleTickTimerNullBeforeAndAfter": true,
+      "v7WatchdogTimerNullBeforeAndAfter": true,
+      "liveSourceGainedNoScheduleRun": true
+    },
+    "hardening": {
+      "applied": true,
+      "transactional": true,
+      "tablesInPolicy": 9,
+      "tablesChanged": 9,
+      "rowsChanged": 16,
+      "invariantsChecked": 9,
+      "credentialColumnsScrubbed": 3,
+      "scrubbedColumnsIncludeOutboxLeaseToken": true,
+      "changedRowsByTable": {
+        "schedules": 1,
+        "schedule_runs": 2,
+        "schedule_occurrences": 2,
+        "devices": 3,
+        "approvals": 2,
+        "permission_grants": 1,
+        "spending_authorizations": 1,
+        "compute_nodes": 2,
+        "shall_offline_outbox": 2
+      }
+    },
+    "restoredTargetActualRowsVerified": {
+      "schedules": "active schedule state=paused, paused_at set, paused_by NULL, revision 2, reason 'isolated restore: pending owner reconciliation'; prior pause reason preserved; 0 active",
+      "schedule_runs": "previous queued/running cancelled with finished_at+error; succeeded stays; 0 queued/running",
+      "schedule_occurrences": "queued/running cancelled with completed_at; pending stays pending (documented design); succeeded stays; 0 queued/running",
+      "devices": "all 4 devices revoked with revoked_at; 0 non-revoked or missing timestamp",
+      "approvals": "pending+approved -> invalidated; rejected/expired unchanged; 0 pending/approved",
+      "permission_grants": "active grant revoked with reconciliation reason; prior reason W581_PRIOR_REVOKE preserved; 0 active",
+      "spending_authorizations": "active row revoked; previous revocation preserved; 0 active",
+      "compute_nodes": "worker_token_hash and worker_token_issued_at NULL on all nodes; token markers absent from target DB bytes",
+      "shall_offline_outbox": "both rows state=pending, needs_reconcile=1, next_attempt_at NULL, lease_token NULL, lease_expires_at NULL; 0 inflight/leased",
+      "accountSecurityLedger": "shall_account_security_state granted/consent_epoch 1/revocation_epoch 0/active; audit rows 1; ledger rows retained",
+      "pendingOccurrencesRemainPending": true
+    },
+    "outbox": {
+      "manifestCounts": {
+        "entries": 2,
+        "pending": 2,
+        "inflight": 0,
+        "acked": 0,
+        "failed": 0,
+        "conflict": 0,
+        "leased": 0,
+        "dispatchable": 0
+      },
+      "durableJobsCounts": {
+        "schedule_runs": 3,
+        "schedule_occurrences": 4
+      },
+      "dispatchNextDispatched": false,
+      "executorCalls": 0,
+      "leaseMarkerAbsentFromTargetDbBytes": true
+    },
+    "liveSource": {
+      "logicalDbFingerprintEqualBeforeAfter": true,
+      "logicalFingerprint": {
+        "tables": 181,
+        "rows": 293,
+        "sha256": "see test-run; ephemeral temp DB"
+      },
+      "brandFileHashUnchanged": true,
+      "liveActiveScheduleStillActive": true,
+      "liveWorkerTokenStillPresent": true,
+      "liveInflightOutboxRowStillInflight": true,
+      "liveSourceGainedNoScheduleRun": true,
+      "measurementNote": "The test pins authNow to its frozen clock; otherwise every authenticated request slides shall_account_sessions.last_seen_at/idle_expires_at before the handler's sourceBefore snapshot. This is a measurement technique, not a product change."
+    },
+    "measured": {
+      "recoveryTime": {
+        "status": "measured",
+        "elapsedMs": 111,
+        "singleLocalSample": true
+      },
+      "dataLoss": {
+        "status": "measured",
+        "rows": 20,
+        "bytes": 8252,
+        "intentionalRows": 20,
+        "intentionalBytes": 8252,
+        "unintendedRows": 0,
+        "unintendedBytes": 0
+      }
+    }
+  },
+  "httpGatesObserved": {
+    "anonymousReadiness": {
+      "status": 401,
+      "code": "auth/not-signed-in"
+    },
+    "anonymousPreview": {
+      "status": 401,
+      "code": "auth/not-signed-in"
+    },
+    "nonOwnerReadiness": {
+      "status": 403,
+      "code": "authz/route-not-wired"
+    },
+    "nonOwnerPreview": {
+      "status": 403,
+      "code": "authz/route-not-wired"
+    },
+    "nonOwnerApply": {
+      "status": 403,
+      "code": "authz/route-not-wired"
+    },
+    "ownerWrongMethods": {
+      "status": 405,
+      "code": "restore/method-not-allowed",
+      "allow": "GET or POST as appropriate"
+    },
+    "invalidJsonBody": {
+      "status": 400,
+      "code": "restore/invalid-body"
+    },
+    "unknownBodyField": {
+      "status": 400,
+      "code": "restore/invalid-input"
+    },
+    "missingPassphrase": {
+      "status": 400,
+      "code": "restore/invalid-input"
+    },
+    "querySpoof": "ignored; body values used; no spoof target created; spoof string absent from response",
+    "confirmMissing": {
+      "status": 409,
+      "code": "restore/confirmation-required"
+    },
+    "confirmStringTrue": {
+      "status": 409,
+      "code": "restore/confirmation-required"
+    },
+    "previewDigestMissing": {
+      "status": 409,
+      "code": "restore/preview-required"
+    },
+    "previewDigestWrong": {
+      "status": 409,
+      "code": "restore/preview-required"
+    },
+    "targetMismatch": {
+      "status": 409,
+      "code": "restore/preview-mismatch"
+    },
+    "accountScopeDigestMismatch": {
+      "status": 409,
+      "code": "restore/preview-mismatch"
+    },
+    "multiAccountMissingAccountIdAtApply": {
+      "status": 409,
+      "code": "ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_REQUIRED",
+      "targetAbsent": true
+    },
+    "replayAfterApply": {
+      "status": 409,
+      "code": "restore/preview-required"
+    },
+    "previewAtExistingTarget": {
+      "status": 409,
+      "code": "ERR_RESTORE_TARGET_EXISTS"
+    }
+  },
+  "accountLedgerGates": [
+    {
+      "label": "not_recorded",
+      "code": "ERR_RESTORE_ACCOUNT_SECURITY_CONSENT_REQUIRED",
+      "status": 409,
+      "targetAbsent": true,
+      "liveUnchanged": true
+    },
+    {
+      "label": "withdrawn",
+      "code": "ERR_RESTORE_ACCOUNT_SECURITY_CONSENT_REQUIRED",
+      "status": 409,
+      "targetAbsent": true,
+      "liveUnchanged": true
+    },
+    {
+      "label": "revoked",
+      "code": "ERR_RESTORE_ACCOUNT_SECURITY_REVOKED",
+      "status": 409,
+      "targetAbsent": true,
+      "liveUnchanged": true
+    },
+    {
+      "label": "epoch_regressed",
+      "code": "ERR_RESTORE_ACCOUNT_SECURITY_EPOCH_REGRESSED",
+      "status": 409,
+      "targetAbsent": true,
+      "liveUnchanged": true
+    },
+    {
+      "label": "wrong_account_scope",
+      "code": "ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_MISMATCH",
+      "status": 409,
+      "targetAbsent": true,
+      "liveUnchanged": true
+    },
+    {
+      "label": "corrupt_ledger",
+      "code": "ERR_RESTORE_ACCOUNT_SECURITY_LEDGER_INVALID",
+      "status": 409,
+      "targetAbsent": true,
+      "liveUnchanged": true
+    },
+    {
+      "label": "ledger_missing",
+      "code": "ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_MISMATCH",
+      "status": 409,
+      "targetAbsent": true,
+      "liveUnchanged": true
+    }
+  ],
+  "archiveNegatives": [
+    {
+      "name": "wrongPassphrase",
+      "code": "ERR_BACKUP_AUTH_FAILED",
+      "status": 400,
+      "targetAbsent": true
+    },
+    {
+      "name": "tamperedLastByte",
+      "code": "ERR_BACKUP_AUTH_FAILED",
+      "status": 400,
+      "targetAbsent": true
+    },
+    {
+      "name": "truncatedHalf",
+      "code": "ERR_BACKUP_TRUNCATED",
+      "status": 400,
+      "targetAbsent": true
+    },
+    {
+      "name": "emptyFile",
+      "code": "ERR_BACKUP_MALFORMED",
+      "status": 400,
+      "targetAbsent": true
+    },
+    {
+      "name": "garbageBytes",
+      "code": "ERR_BACKUP_MALFORMED",
+      "status": 400,
+      "targetAbsent": true
+    },
+    {
+      "name": "partialMissingDatabaseEntry",
+      "code": "ERR_RESTORE_ARCHIVE_NOT_FULL_DATABASE",
+      "status": 400,
+      "targetAbsent": true
+    },
+    {
+      "name": "partialMissingMetaEntry",
+      "code": "ERR_RESTORE_ARCHIVE_NOT_FULL_DATABASE",
+      "status": 400,
+      "targetAbsent": true
+    },
+    {
+      "name": "corruptDatabasePayload",
+      "code": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
+      "status": 400,
+      "targetAbsent": true
+    },
+    {
+      "name": "corruptMetaJson",
+      "code": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
+      "status": 400,
+      "targetAbsent": true
+    }
+  ],
+  "targetPreflightNegatives": {
+    "existingTargetPreview": {
+      "code": "ERR_RESTORE_TARGET_EXISTS",
+      "status": 409,
+      "sentinelUntouched": true
+    },
+    "targetAppearedAfterPreview": {
+      "code": "ERR_RESTORE_TARGET_EXISTS",
+      "status": 409,
+      "sentinelUntouched": true
+    },
+    "targetInsideLive": {
+      "code": "ERR_RESTORE_TARGET_NOT_ISOLATED",
+      "status": 400
+    },
+    "missingParent": {
+      "code": "ERR_RESTORE_TARGET_PARENT_INVALID",
+      "status": 400
+    },
+    "cleanRetryAtFailedPath": {
+      "verdict": "pass",
+      "accountEvidence": "verified",
+      "receiptChainOk": true,
+      "runtimeManifestOk": true
+    }
+  },
+  "postSealTamper": {
+    "targetRowChanged": {
+      "detectedBy": "verifyRestoreRuntimeManifest",
+      "code": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED"
+    },
+    "receiptChanged": {
+      "detectedBy": "verifyRestoreAuditChain",
+      "code": "ERR_RESTORE_AUDIT_TAMPERED"
+    }
+  },
+  "legacyNoLedger": {
+    "restored": true,
+    "ok": false,
+    "verdict": "blocked",
+    "blockerCount": 2,
+    "blockerCodes": [
+      "restoreDrill/account_manifest_missing",
+      "restoreDrill/account_manifest_missing"
+    ],
+    "accountEvidenceStatus": "missing",
+    "accountEvidenceVerified": false,
+    "checksSecurity": false,
+    "nonAccountChecksTrue": [
+      "isolation",
+      "data",
+      "runtime",
+      "audit",
+      "measured"
+    ],
+    "diffIdentical": false,
+    "hardeningApplied": true,
+    "accountEvidenceReportNull": true,
+    "targetLedgerRowCounts": {
+      "shall_account_security_state": 0,
+      "shall_account_security_audit": 0
+    },
+    "recoveryTimeMeasured": true,
+    "dataLossUnintended": {
+      "rows": 0,
+      "bytes": 0
+    },
+    "lastOutcomeBlockedWithTwoBlockers": true
+  },
+  "interruptedMigration": {
+    "serviceCall": "restoreFullDatabaseBackup with migrations callback that creates a probe table, inserts a schema_migrations row, then throws",
+    "code": "ERR_RESTORE_MIGRATION_FAILED",
+    "targetRemoved": true,
+    "liveRowsUnchanged": true,
+    "archiveShaUnchanged": true,
+    "cleanRetryAtSamePath": "pass",
+    "probeTableAbsentAfterRetry": true,
+    "retryAccountEvidenceVerified": true
+  },
+  "residualLimitsObserved": {
+    "hardeningPolicyTablesExact": [
+      "schedules",
+      "schedule_runs",
+      "schedule_occurrences",
+      "devices",
+      "approvals",
+      "permission_grants",
+      "spending_authorizations",
+      "compute_nodes",
+      "shall_offline_outbox"
+    ],
+    "remainingJobTablesNotHardened": {
+      "compute_leases": "status stayed active",
+      "task_leases": "state stayed held",
+      "game_build_jobs": "status stayed queued",
+      "autopilot_runs": "status stayed open"
+    },
+    "nonPolicyStatefulRowsCopiedVerbatim": {
+      "preview_sessions": "status stayed active",
+      "othersByPolicyListOnlyNotExercised": [
+        "device_policies",
+        "project_devices",
+        "goal_approvals"
+      ]
+    },
+    "credentialScanIsColumnNameOnly": {
+      "probeColumn": "workforce_settings.value_json",
+      "tokenShapedValueSurvivedRestore": true,
+      "scrubbedColumnsExcludedIt": true
+    },
+    "sealsAreUnkeyedSha256": {
+      "postSealSingleRowTamperDetected": true,
+      "postSealReceiptTamperDetected": true,
+      "consistentFullRewriteDetectionClaimed": false
+    },
+    "pendingOccurrencesRemainPendingByDesign": true,
+    "previewDoesNotPreflightAccountLedger": true
+  },
+  "findings": [
+    {
+      "id": "W581-F1",
+      "severity": "Medium if a restored runtime is activated; documented residual",
+      "status": "open",
+      "title": "Remaining durable job tables are outside the hardening policy/manifest and survive the restore unchanged",
+      "detail": "Independently observed after restore: compute_leases.status='active', task_leases.state='held', game_build_jobs.status='queued', autopilot_runs.status='open'. Only schedule_runs and schedule_occurrences are sealed durable-job evidence.",
+      "recommendation": "Extend hardening/sealed manifest coverage or require explicit owner reconciliation before activating any runtime on a restored DB (the runtime is never started in this slice)."
+    },
+    {
+      "id": "W581-F2",
+      "severity": "Low / claim boundary",
+      "status": "open",
+      "title": "Restore/report/receipt/manifest/account seals are unkeyed SHA-256 consistency checks, not authentication",
+      "detail": "A post-seal target row change is caught by verifyRestoreRuntimeManifest and a receipt change by verifyRestoreAuditChain (verified). A fully consistent rewrite of DB + report + receipts with recomputed hashes would not be detectable.",
+      "recommendation": "Do not treat a pass as host-authenticated evidence; use signed/authenticated evidence where non-repudiation is required."
+    },
+    {
+      "id": "W581-F3",
+      "severity": "Low / documented limit",
+      "status": "open",
+      "title": "Credential scrub is column-name based; JSON/text values are not scanned",
+      "detail": "A token-shaped string inserted into workforce_settings.value_json survived the restore unchanged; the scrubbed-column list did not include that JSON column. Matches the documented isSecretLikeFieldName column-name heuristic.",
+      "recommendation": "If JSON settings/config can hold credentials, add value-pattern scrub/reject or a documented exclusion."
+    },
+    {
+      "id": "W581-F4",
+      "severity": "Low (non-activation slice)",
+      "status": "open",
+      "title": "Hardening covers exactly 9 tables; other stateful/session-like rows are copied verbatim (observed preview_sessions.status='active')",
+      "detail": "A pre-existing active preview_sessions row (not excluded, not in the hardening list) is present and active in the restored target. device_policies, project_devices, goal_approvals etc. are likewise outside the policy by the exact 9-table list (not individually exercised).",
+      "recommendation": "Decide an explicit policy for these tables before any restored-runtime activation/reconciliation; no claim is made today because the restored runtime is never started."
+    }
+  ],
+  "observations": [
+    "corruptDatabasePayload (truncated archived DB inside a valid envelope) reported ERR_RESTORE_ARCHIVE_META_MISMATCH; emptyFile reported ERR_BACKUP_MALFORMED rather than a dedicated code \u2014 both still fail closed with no target.",
+    "Preview honestly does not evaluate the account ledger: a preview can return 200 and a later apply still fail closed with an account 409 code.",
+    "With two ledger accounts in the real runtime (owner + linked non-owner), an explicit accountId is required; omitting it gives ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_REQUIRED at apply with no target.",
+    "Authenticated requests slide shall_account_sessions.last_seen_at/idle_expires_at; the validation pins authNow to a frozen clock so an external before/after logical DB fingerprint proves source row equality unaffected by that unrelated auth write."
+  ],
+  "verdict": {
+    "status": "PASS_INDEPENDENT_VALIDATION",
+    "blockingFindings": 0,
+    "claimScope": "independently reproduced w562 account ledger + w574 hardening/outbox + w575 owner-only runtime/API wiring on synthetic temp fixtures",
+    "qualificationClaimed": false,
+    "r05PassClaimed": false,
+    "r02QualificationClaimed": false,
+    "releaseGoClaimed": false
+  },
+  "limits": [
+    "Synthetic temp fixtures only; no live owner dataDir, no real credentials, no Keychain/SecureStore/credentials test, no full npm test suite.",
+    "Not R02/R05 qualification, not independent acceptance of W350-R02-RESIDUAL, not release evidence.",
+    "No restored runtime/scheduler/executor/server/job/timer is started or qualified; restored target is inactive evidence.",
+    "Recovery-time 111 ms and data-loss 20 rows / 8252 bytes are a single local sample, not an SLO.",
+    "W581-F1..F4 remain open; this validation does not fix any of them.",
+    "UI was only exercised through the existing keychain-free UI test in the targeted matrix; the new independent validation drives the real HTTP API, not a browser."
+  ],
+  "references": {
+    "handoffDoc": "docs/implementation/workstreams/v10-r02-isolated-restore-hardening-wiring-validation.md",
+    "testFile": "apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
+    "upstreamDocs": [
+      "docs/implementation/workstreams/v10-r02-account-security-model.md",
+      "docs/implementation/workstreams/v10-r02-isolated-restore-hardening.md",
+      "docs/implementation/workstreams/v10-r02-isolated-restore-wiring.md"
+    ]
+  },
+  "verification": {
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "secret scan passed: 2163 tracked text files, 0 findings (current tree only)",
+      "exitCode": 0
+    },
+    "gitDiffCheck": "clean",
+    "stagedFilesAreNewOnly": true,
+    "existingFilesModifiedByThisCommit": 0
+  }
+}
