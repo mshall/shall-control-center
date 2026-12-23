@@ -1,0 +1,844 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-product-proof-durable-context-journey-2026-12-23",
+  "kind": "v10-product-proof-durable-context-journey",
+  "workstream": "V10 SW-566 / P0 product-proof — durable context journey (independent)",
+  "task": "SW-566/P0/product-proof",
+  "worker": "w566-product-journey",
+  "branch": "swarm/v10-product-proof-durable-context-journey",
+  "baseCommit": "d1a4d5c3",
+  "worktree": ".worktrees/worker-566-product-journey",
+  "startedAt": "2026-12-23T11:13:11.529Z",
+  "finishedAt": "2026-12-23T11:13:15.449Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_PRODUCT_PROOF_JOURNEY=1",
+  "evidenceEnv": "SHALL_V10_PRODUCT_PROOF_EVIDENCE",
+  "node": "v24.15.0",
+  "platform": "darwin/arm64",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — SYNTHETIC ONLY",
+  "verdict": "PASSED_JOURNEY — HTTP + live Chromium UI + restart + rollback + secret scan at fixed clock; 3 open observations (F1 medium, F2/F3 low)",
+  "checks": {
+    "tempPathsOnly": true,
+    "migrationGate": {
+      "applied": 67,
+      "expectedAtLeast": 67,
+      "ok": true
+    },
+    "signedOut": {
+      "quality": 401,
+      "entries": 401,
+      "projects": 401
+    },
+    "qualityHonestRequirements": {
+      "promptRequirementRowsInDb": 1,
+      "qualityCurrentRequirements": 0,
+      "qualityProvenanceRequirementsTotal": 0,
+      "honest": true
+    }
+  },
+  "journey": [
+    {
+      "id": "boot",
+      "title": "Real createApp boot on temp SQLite (67+ migrations), temp dataDir, dynamic loopback port, loopback IdP",
+      "status": "passed",
+      "observed": {
+        "migrations": 67,
+        "tables": 178,
+        "bootstrapCreated": true,
+        "schedulerStarted": false
+      }
+    },
+    {
+      "id": "signed-out-boundary",
+      "title": "Signed-out caller gets 401 on context quality, context entries and projects (no report)",
+      "status": "passed",
+      "observed": {
+        "qualityStatus": 401,
+        "entriesStatus": 401,
+        "projectsStatus": 401
+      }
+    },
+    {
+      "id": "owner-login",
+      "title": "Owner OAuth via loopback IdP start→authorize→callback→HttpOnly/SameSite=Strict session cookie; /auth/me isInstanceOwner=true",
+      "status": "passed",
+      "observed": {
+        "isInstanceOwner": true,
+        "userId": "u_d6451f684259bc49",
+        "cookieAttributes": [
+          "Path=/",
+          "HttpOnly",
+          "SameSite=Strict"
+        ]
+      }
+    },
+    {
+      "id": "non-owner-login",
+      "title": "Second verified non-owner account (own org) signs in through the same loopback IdP; isInstanceOwner=false",
+      "status": "passed",
+      "observed": {
+        "isInstanceOwner": false,
+        "accountDiffers": true,
+        "sameTenant": true
+      }
+    },
+    {
+      "id": "seed-owner-data",
+      "title": "Owner creates workspace B, projects A/B, 5 context entries across workspace/project scopes, 3 memory rows and a prompt requirement through real HTTP APIs",
+      "status": "passed",
+      "observed": {
+        "workspaceB": "w_f6ef13dcc858c2d0",
+        "projectA": "p_58ad1ed9",
+        "projectB": "p_75795dfa",
+        "entries": 6,
+        "memoryRows": 3,
+        "promptRequirementRows": 1,
+        "requirementKey": "R1"
+      }
+    },
+    {
+      "id": "context-quality-api",
+      "title": "Owner GET /api/v1/v7/context/quality: 200 no-store, assessed 5/5, outdated + missing_topic real facts, currentRequirements not observed (0 reported, provenance 0) despite a persisted prompt requirement",
+      "status": "passed",
+      "observed": {
+        "summary": {
+          "entries": 6,
+          "assessedEntries": 6,
+          "excludedEntries": {
+            "deleted": 0,
+            "revoked": 0,
+            "proposed": 0,
+            "excluded": 0
+          },
+          "issueCounts": {
+            "outdated": 2,
+            "expired": 0,
+            "missingEvidence": 0,
+            "superseded": 0,
+            "lowTrust": 0,
+            "missingTrust": 0,
+            "stale": 2,
+            "unknownDates": 0,
+            "contradictoryEntries": 0,
+            "contradictionGroups": 0,
+            "exactDuplicateGroups": 0,
+            "nearDuplicateGroups": 0,
+            "crossScopeDuplicateGroups": 0,
+            "coverageGaps": 2,
+            "corrections": 3
+          },
+          "tokenImpact": {
+            "tokens": 0,
+            "activeTokens": 0,
+            "flaggedTokens": 0,
+            "recoverableTokens": 0,
+            "cleanTokens": 0
+          },
+          "retrieval": {
+            "retrievals": 0,
+            "returnedRefs": 0,
+            "ignoredRefs": 0,
+            "tokens": 0,
+            "flaggedTokens": 0,
+            "recoverableTokens": 0
+          },
+          "rebuildIndexRecommended": false
+        },
+        "outdatedIds": [
+          "sw566-outdated",
+          "sw566-outdated-2"
+        ],
+        "requirements": {
+          "reported": 0,
+          "provenance": 0,
+          "persistedPromptRequirements": 1
+        },
+        "digestVerified": true
+      }
+    },
+    {
+      "id": "scope-isolation-owner",
+      "title": "Context retrieve is scope-exact: project A returns only A entries; project B and workspace B never return A content; mismatched workspace/project scope is 400 context/invalid-scope",
+      "status": "passed",
+      "observed": {
+        "projectA": [
+          "sw566-missing-topic",
+          "sw566-outdated",
+          "sw566-outdated-2"
+        ],
+        "projectB": [
+          "sw566-project-b"
+        ],
+        "workspaceA": [
+          "sw566-workspace-rule-a"
+        ],
+        "workspaceB": [
+          "sw566-workspace-rule-b"
+        ]
+      }
+    },
+    {
+      "id": "nonowner-workspace-isolation",
+      "title": "Non-owner: denied before share; a workspace A read share grants ONLY workspace A project/memory (never workspace B, owner-global memory, or the owner-only ContextManager API); revoking the share removes access",
+      "status": "passed",
+      "observed": {
+        "beforeShare": {
+          "projectsForWorkspaceA": 404,
+          "projectAContext": 404,
+          "memoryA": 404,
+          "contextEntries": 403,
+          "contextQuality": 403
+        },
+        "workspaceReadShare": {
+          "status": 201,
+          "shareIdPrefix": "shar",
+          "projectAVisible": true
+        },
+        "afterShare": {
+          "projectAContext": 200,
+          "memoryAIncludesA": true,
+          "memoryBExcluded": true,
+          "memoryGlobalExcluded": true,
+          "exportBExcluded": true,
+          "exportGlobalExcluded": true,
+          "contextEntries": 403,
+          "contextQuality": 403,
+          "contextStatus": 403,
+          "projectBContext": 404
+        },
+        "afterShareRevoke": {
+          "projectAContext": 404,
+          "memoryA": 404,
+          "workspacesProjects": 404
+        }
+      }
+    },
+    {
+      "id": "context-entry-revocation",
+      "title": "POST /entries/sw566-outdated/revoke → retrieve no longer returns it or its content; quality excludes it (assessedEntries 5→4, excludedEntries.revoked=1); owner list still shows it as revoked",
+      "status": "passed",
+      "observed": {
+        "entryRevoke": {
+          "status": 200,
+          "entryStatus": "revoked"
+        },
+        "retrieveAfter": {
+          "itemIds": [
+            "sw566-missing-topic",
+            "sw566-outdated-2"
+          ],
+          "revokedContentReturned": false
+        },
+        "ownerListStillShowsRevoked": true,
+        "qualityAfter": {
+          "entries": 6,
+          "assessedEntries": 5,
+          "excludedRevoked": 1,
+          "outdatedIds": [
+            "sw566-outdated-2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "restart-same-db",
+      "title": "Restart createApp on the same SQLite file + dataDir + port: owner session still valid; entries/status/revision identical; quality report byte-equal on first and second read; requirement, memory and revocation persist",
+      "status": "passed",
+      "observed": {
+        "sameDb": true,
+        "portAfterRestart": 59743,
+        "bootstrapCreatedAfterRestart": false,
+        "migrationCountAfterRestart": 67,
+        "ownerSessionSurvived": true,
+        "statusRevisionBefore": 9,
+        "statusRevisionAfter": 9,
+        "contextStateBytesIdentical": true,
+        "entries": [
+          {
+            "id": "sw566-missing-topic",
+            "status": "approved"
+          },
+          {
+            "id": "sw566-outdated",
+            "status": "revoked"
+          },
+          {
+            "id": "sw566-outdated-2",
+            "status": "approved"
+          },
+          {
+            "id": "sw566-project-b",
+            "status": "approved"
+          },
+          {
+            "id": "sw566-workspace-rule-a",
+            "status": "approved"
+          },
+          {
+            "id": "sw566-workspace-rule-b",
+            "status": "approved"
+          }
+        ],
+        "qualityEqualAfterRestart": true,
+        "secondReadEqual": true,
+        "digestVerified": true,
+        "revokedStillExcludedFromRetrieve": true,
+        "requirementPersisted": true,
+        "memoryPersisted": true
+      }
+    },
+    {
+      "id": "context-quality-live-ui",
+      "title": "Real headless Chromium: signed-in owner opens Settings → V7 Controls → Context Quality, one on-demand bare GET renders the persisted report matching the API (assessed 4 of 5, outdated count, corrections/routes/limitations, digest) with requirements shown as \"not observed\"",
+      "status": "passed",
+      "observed": {
+        "browser": "161.0.8219.4",
+        "kpiEntries": "Context entries assessed\n5 of 6\nexcluded: deleted 0 · revoked 1 · proposed 0 · excluded 0",
+        "kpiRequirementsValue": "not observed",
+        "correctionCount": 3,
+        "limitationCount": 7,
+        "cqRequests": 1
+      }
+    },
+    {
+      "id": "corruption-fail-closed-rollback",
+      "title": "Tamper persisted context digest → restart → status ok:false + quality 503 state_corrupt with no report and no self-repair → restore prior good state row → restart → quality 200 identical to the pre-corruption report",
+      "status": "passed",
+      "observed": {
+        "corruption": {
+          "digestReplacedWithZeros": true,
+          "originalDigestLength": 64
+        },
+        "failClosed": {
+          "statusOk": false,
+          "statusCode": "v7/context-state-unreadable",
+          "qualityStatus": 503,
+          "qualityCode": "context_quality_route/state_corrupt",
+          "reportPresent": false,
+          "selfRepair": false
+        },
+        "rollback": {
+          "restoredPriorStateRow": true,
+          "qualityStatus": 200,
+          "reportEqualsPreCorruption": true,
+          "digestVerified": true
+        }
+      }
+    },
+    {
+      "id": "logout-boundary",
+      "title": "POST /auth/logout clears the cookie; the old owner session is 401 on /auth/me, context quality, entries and projects; the separate non-owner session is unaffected",
+      "status": "passed",
+      "observed": {
+        "beforeLogoutMe": 200,
+        "logoutStatus": 200,
+        "clearCookieAttributes": [
+          "Max-Age=0",
+          "Path=/",
+          "HttpOnly",
+          "SameSite=Strict"
+        ],
+        "afterLogout": {
+          "me": 401,
+          "quality": 401,
+          "entries": 401,
+          "projects": 401
+        },
+        "otherSessionUnaffected": true
+      }
+    },
+    {
+      "id": "secret-token-scan",
+      "title": "Every SQLite text column, every temp dataDir file, all context-quality payloads and the evidence JSON contain 0 occurrences of both raw session tokens, auth binding values, the OAuth code or the test client secret",
+      "status": "passed",
+      "observed": {
+        "markersScanned": 7,
+        "markerKinds": [
+          "owner session token",
+          "non-owner session token",
+          "auth binding values",
+          "oauth authorization code",
+          "test client secret"
+        ],
+        "sqliteTextColumnsHitCount": 0,
+        "dataDirFilesHitCount": 0,
+        "qualityPayloadsHitCount": 0,
+        "evidenceJsonHitCount": 0,
+        "sessionRows": 2,
+        "clientSecretStored": false,
+        "authorizationCodeStored": false
+      }
+    }
+  ],
+  "runtime": {
+    "port": 59731,
+    "db": "temp SQLite file through all migrations",
+    "migrationCount": 67,
+    "tableCount": 178,
+    "dbIsTemp": true,
+    "dataDirIsTemp": true,
+    "schedulerStarted": false,
+    "auth": "gated loopback test IdP on 127.0.0.1 only; real Google never contacted",
+    "authority": "real createApp + @hono/node-server loopback listener; fetch()/cookies/redirects/JSON"
+  },
+  "auth": {
+    "ownerSession": {
+      "isInstanceOwner": true,
+      "userId": "u_d6451f684259bc49",
+      "accountId": "acc_u_d6451f684259bc49",
+      "sessionAttributes": [
+        "Max-Age=43199",
+        "Path=/",
+        "HttpOnly",
+        "SameSite=Strict"
+      ]
+    },
+    "otherSession": {
+      "isInstanceOwner": false,
+      "userId": "u_sw566_second",
+      "accountId": "acc_u_sw566_second"
+    },
+    "sameTenant": true,
+    "tokenHashOnlyClaim": "raw tokens scanned for 0 hits in the DB below"
+  },
+  "seed": {
+    "workspaceA": "w_566a3a8312d5ba75",
+    "workspaceB": "w_f6ef13dcc858c2d0",
+    "projectA": "p_58ad1ed9",
+    "projectB": "p_75795dfa",
+    "entryIds": [
+      "sw566-outdated",
+      "sw566-outdated-2",
+      "sw566-missing-topic",
+      "sw566-workspace-rule-a",
+      "sw566-workspace-rule-b",
+      "sw566-project-b"
+    ],
+    "memoryIds": {
+      "a": "mem_181dfcdb-ed1",
+      "b": "mem_b16ad767-5bb",
+      "global": "mem_650e9733-e98"
+    },
+    "memoryStatuses": {
+      "a": "approved",
+      "b": "approved",
+      "global": "approved"
+    },
+    "promptId": "pr_e82910d6",
+    "requirementRows": 1,
+    "requirementKey": "R1"
+  },
+  "quality": {
+    "path": "/api/v1/v7/context/quality",
+    "method": "GET",
+    "status": 200,
+    "cacheControl": "no-store",
+    "schema": "shall.contextQualityRoute.response.v1",
+    "readOnly": true,
+    "autoApply": false,
+    "assessedAt": "2026-12-23T10:00:00.000Z",
+    "summary": {
+      "entries": 6,
+      "assessedEntries": 6,
+      "excludedEntries": {
+        "deleted": 0,
+        "revoked": 0,
+        "proposed": 0,
+        "excluded": 0
+      },
+      "issueCounts": {
+        "outdated": 2,
+        "expired": 0,
+        "missingEvidence": 0,
+        "superseded": 0,
+        "lowTrust": 0,
+        "missingTrust": 0,
+        "stale": 2,
+        "unknownDates": 0,
+        "contradictoryEntries": 0,
+        "contradictionGroups": 0,
+        "exactDuplicateGroups": 0,
+        "nearDuplicateGroups": 0,
+        "crossScopeDuplicateGroups": 0,
+        "coverageGaps": 2,
+        "corrections": 3
+      },
+      "tokenImpact": {
+        "tokens": 0,
+        "activeTokens": 0,
+        "flaggedTokens": 0,
+        "recoverableTokens": 0,
+        "cleanTokens": 0
+      },
+      "retrieval": {
+        "retrievals": 0,
+        "returnedRefs": 0,
+        "ignoredRefs": 0,
+        "tokens": 0,
+        "flaggedTokens": 0,
+        "recoverableTokens": 0
+      },
+      "rebuildIndexRecommended": false
+    },
+    "outdatedIds": [
+      "sw566-outdated",
+      "sw566-outdated-2"
+    ],
+    "correctionCount": 3,
+    "missingTopicCorrection": true,
+    "routeCount": 3,
+    "limitationCount": 7,
+    "digestVerified": true,
+    "currentRequirements": 0,
+    "requirementProvenanceTotal": 0,
+    "rawContextSentinelLeaked": false,
+    "querySpoofIgnored": true,
+    "ownerOnly": {
+      "owner": 200,
+      "other": 403,
+      "signedOut": 401,
+      "post": 405
+    },
+    "requestRequirementInjection": {
+      "status": 400,
+      "code": "v7/context/current-requirements-not-accepted"
+    }
+  },
+  "isolation": {
+    "ownerRetrieve": {
+      "projectA": [
+        "sw566-missing-topic",
+        "sw566-outdated",
+        "sw566-outdated-2"
+      ],
+      "projectB": [
+        "sw566-project-b"
+      ],
+      "workspaceA": [
+        "sw566-workspace-rule-a"
+      ],
+      "workspaceB": [
+        "sw566-workspace-rule-b"
+      ],
+      "mismatchedScope": {
+        "status": 400,
+        "code": "context/invalid-scope"
+      },
+      "noCrossScopeSentinels": true
+    },
+    "nonOwner": {
+      "beforeShare": {
+        "projectsForWorkspaceA": 404,
+        "projectAContext": 404,
+        "memoryA": 404,
+        "contextEntries": 403,
+        "contextQuality": 403
+      },
+      "workspaceReadShare": {
+        "status": 201,
+        "shareIdPrefix": "shar",
+        "projectAVisible": true
+      },
+      "afterShare": {
+        "projectAContext": 200,
+        "memoryAIncludesA": true,
+        "memoryBExcluded": true,
+        "memoryGlobalExcluded": true,
+        "exportBExcluded": true,
+        "exportGlobalExcluded": true,
+        "contextEntries": 403,
+        "contextQuality": 403,
+        "contextStatus": 403,
+        "projectBContext": 404
+      },
+      "afterShareRevoke": {
+        "projectAContext": 404,
+        "memoryA": 404,
+        "workspacesProjects": 404
+      }
+    }
+  },
+  "revocation": {
+    "entryRevoke": {
+      "status": 200,
+      "entryStatus": "revoked"
+    },
+    "retrieveAfter": {
+      "itemIds": [
+        "sw566-missing-topic",
+        "sw566-outdated-2"
+      ],
+      "revokedContentReturned": false
+    },
+    "ownerListStillShowsRevoked": true,
+    "qualityAfter": {
+      "entries": 6,
+      "assessedEntries": 5,
+      "excludedRevoked": 1,
+      "outdatedIds": [
+        "sw566-outdated-2"
+      ]
+    }
+  },
+  "restart": {
+    "sameDb": true,
+    "portAfterRestart": 59743,
+    "bootstrapCreatedAfterRestart": false,
+    "migrationCountAfterRestart": 67,
+    "ownerSessionSurvived": true,
+    "statusRevisionBefore": 9,
+    "statusRevisionAfter": 9,
+    "contextStateBytesIdentical": true,
+    "entries": [
+      {
+        "id": "sw566-missing-topic",
+        "status": "approved"
+      },
+      {
+        "id": "sw566-outdated",
+        "status": "revoked"
+      },
+      {
+        "id": "sw566-outdated-2",
+        "status": "approved"
+      },
+      {
+        "id": "sw566-project-b",
+        "status": "approved"
+      },
+      {
+        "id": "sw566-workspace-rule-a",
+        "status": "approved"
+      },
+      {
+        "id": "sw566-workspace-rule-b",
+        "status": "approved"
+      }
+    ],
+    "qualityEqualAfterRestart": true,
+    "secondReadEqual": true,
+    "digestVerified": true,
+    "revokedStillExcludedFromRetrieve": true,
+    "requirementPersisted": true,
+    "memoryPersisted": true
+  },
+  "ui": {
+    "status": "passed",
+    "browser": "161.0.8219.4",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "urlPath": "/v3?workspaceId=<workspaceB>&view=settings",
+    "onDemandBeforeClick": {
+      "cqRequests": 0,
+      "refreshControlPresent": true
+    },
+    "cqRequests": [
+      {
+        "url": "http://127.0.0.1:59743/api/v1/v7/context/quality",
+        "method": "GET",
+        "body": null
+      }
+    ],
+    "apiUiReportEqual": true,
+    "rendered": {
+      "assessedAtAttr": "2026-12-23T10:00:00.000Z",
+      "digestVerified": "true",
+      "kpiEntries": "Context entries assessed\n5 of 6\nexcluded: deleted 0 · revoked 1 · proposed 0 · excluded 0",
+      "kpiRequirements": "Current requirements observed\nnot observed\nRoute does not observe currentRequirements (reported 0) · ignored 0 · provenance.requirements.total 0",
+      "outdatedIssueRow": "Outdated entries 1",
+      "correctionCount": 3,
+      "routeCount": 3,
+      "limitationCount": 7,
+      "provenancePresent": true,
+      "viewButtons": 0,
+      "viewLinks": 0,
+      "viewForms": 0,
+      "rawTextLeaked": false,
+      "overflow": false
+    },
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "pageErrors": [],
+    "failedRequests": [],
+    "serverErrors": [
+      "503 http://127.0.0.1:59743/api/v1/updates/status"
+    ],
+    "baselineServerErrors": [
+      "503 http://127.0.0.1:59743/api/v1/updates/status"
+    ],
+    "baselineNote": "The only non-2xx browser response is the known baseline GET /api/v1/updates/status 503 while Settings loads (same baseline tolerated by the existing context-quality live E2E); it is unrelated to the Context Quality request, which was 200."
+  },
+  "rollback": {
+    "corruption": {
+      "digestReplacedWithZeros": true,
+      "originalDigestLength": 64
+    },
+    "failClosed": {
+      "statusOk": false,
+      "statusCode": "v7/context-state-unreadable",
+      "qualityStatus": 503,
+      "qualityCode": "context_quality_route/state_corrupt",
+      "reportPresent": false,
+      "selfRepair": false
+    },
+    "rollback": {
+      "restoredPriorStateRow": true,
+      "qualityStatus": 200,
+      "reportEqualsPreCorruption": true,
+      "digestVerified": true
+    }
+  },
+  "logout": {
+    "beforeLogoutMe": 200,
+    "logoutStatus": 200,
+    "clearCookieAttributes": [
+      "Max-Age=0",
+      "Path=/",
+      "HttpOnly",
+      "SameSite=Strict"
+    ],
+    "afterLogout": {
+      "me": 401,
+      "quality": 401,
+      "entries": 401,
+      "projects": 401
+    },
+    "otherSessionUnaffected": true
+  },
+  "secretChecks": {
+    "markersScanned": 7,
+    "markerKinds": [
+      "owner session token",
+      "non-owner session token",
+      "auth binding values",
+      "oauth authorization code",
+      "test client secret"
+    ],
+    "sqliteTextColumnsHitCount": 0,
+    "dataDirFilesHitCount": 0,
+    "qualityPayloadsHitCount": 0,
+    "evidenceJsonHitCount": 0,
+    "sessionRows": 2,
+    "clientSecretStored": false,
+    "authorizationCodeStored": false
+  },
+  "findings": [
+    {
+      "id": "SW-566-F1",
+      "severity": "medium",
+      "kind": "honest-observation-gap",
+      "status": "OPEN",
+      "summary": "The wired Context Quality reader supplies no current requirements: a real persisted prompt requirement (prompt_requirements row + traceability matrix row) yields report.currentRequirements=0 and provenance.requirements.total=0. The UI correctly labels the KPI \"not observed\" (not a verified zero), but requirement-vs-memory coverage is not assessed.",
+      "evidence": {
+        "promptRequirementRows": 1,
+        "qualityCurrentRequirements": 0,
+        "provenanceRequirementsTotal": 0,
+        "uiKpiRequirementsValue": null
+      },
+      "note": "Consistent with the documented wired-reader limit in the context-quality route; a gap in product coverage, not a false claim."
+    },
+    {
+      "id": "SW-566-F2",
+      "severity": "low",
+      "kind": "scope-filter-limitation",
+      "status": "OPEN",
+      "summary": "GET /api/v1/v7/context/entries is a global owner management list: it accepts layer/status/includeDeleted/limit only and has no workspaceId/projectId filter, so one owner list enumerates entries from every workspace. The route is instance-owner-only (non-owner 403 before and after a workspace share) and retrieval is scope-exact, so this is recorded as a limitation rather than a cross-tenant leak.",
+      "evidence": {
+        "ownerListCount": 6,
+        "entriesSpanWorkspaces": true,
+        "nonOwnerEntriesStatus": 403,
+        "nonOwnerQualityStatus": 403
+      }
+    },
+    {
+      "id": "SW-566-F3",
+      "severity": "low",
+      "kind": "recovery-path-limitation",
+      "status": "OPEN",
+      "summary": "Recovery after context-state corruption is manual: the runtime fails closed (status ok:false, quality 503 state_corrupt) and does not self-repair; the healthy read required restoring the prior good workforce_settings context state row out-of-band. No owner HTTP rollback/restore path for the live ContextManager state was exercised (encrypted backup staging never overwrites the live DB by design).",
+      "evidence": {
+        "failClosedStatus": 503,
+        "selfRepair": false,
+        "restoredPriorRowManually": true
+      }
+    }
+  ],
+  "limits": [
+    "SYNTHETIC ONLY: invented identities/data on a loopback test IdP; no real Google account, real owner profile, Keychain/SecureStore, credential helper, provider or paid call is involved.",
+    "Scheduler/executors were not started (autoStartScheduler:false, v7WatchdogTickMs:0); no prompt was executed and no provider call was made.",
+    "The Context Quality report is persisted-state-only: currentRequirements, retrievals and coverage inputs are not observed by the wired reader (recorded as finding SW-566-F1).",
+    "The live UI pass is headless Chromium at 1440x900 with the test session cookie injected (obtained from the real loopback IdP login), not a physical device/screen-reader/dark/RTL certification.",
+    "The rollback step restores the prior good context state row through a direct SQLite write while the runtime is stopped; it is a recovery/rollback proof, not an owner HTTP backup-restore feature.",
+    "The persistence proof is one process restart on the same temp SQLite file (single-connection serialization); no cross-process write contention or long-soak test is claimed.",
+    "A distinct workspace B/environment was created on the same SQLite database by the instance owner; multi-tenant physical DB separation was not tested (not claimed).",
+    "The live UI pass records one known baseline browser console/server error: GET /api/v1/updates/status → 503 while Settings loads (same baseline the existing context-quality live E2E tolerates). The Context Quality request itself is 200; no other server/page error occurred."
+  ],
+  "skipped": [],
+  "cleanup": {
+    "serversStopped": 4,
+    "databasesClosed": 4,
+    "idpClosed": true,
+    "tempRootRemoved": true,
+    "browserClosed": true
+  },
+  "evidenceFile": {
+    "written": true,
+    "path": "reports/evidence/v10-product-proof-durable-context-journey-2026-12-23.json"
+  },
+  "verification": {
+    "journeyWithEnv": {
+      "command": "SHALL_V10_PRODUCT_PROOF_JOURNEY=1 SHALL_V10_PRODUCT_PROOF_EVIDENCE=reports/evidence/v10-product-proof-durable-context-journey-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v10-product-proof-durable-context-journey.test.js",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 4439.42,
+      "uiStatus": "passed",
+      "verdict": "PASSED_JOURNEY — HTTP + live Chromium UI + restart + rollback + secret scan at fixed clock; 3 open observations (F1 medium, F2/F3 low)",
+      "consecutivePassingRunsInThisWorktree": 2
+    },
+    "defaultGateWithoutEnv": {
+      "tests": 1,
+      "pass": 0,
+      "fail": 0,
+      "skipped": 1,
+      "reason": "opt-in: set SHALL_V10_PRODUCT_PROOF_JOURNEY=1"
+    },
+    "targetedRelatedKeychainFreeTests": {
+      "files": [
+        "apps/local-runtime/test/v7-p108-context-quality-route-validation.test.js",
+        "apps/local-runtime/test/v7-p108-context-quality-route-wired.test.js",
+        "apps/local-runtime/test/v10-p108-context-quality-ui.test.js",
+        "apps/local-runtime/test/v10-p108-context-quality-ui-validation.test.js",
+        "apps/local-runtime/test/v64-memory-scope.test.js"
+      ],
+      "tests": 31,
+      "pass": 29,
+      "fail": 0,
+      "skipped": 2,
+      "skipReasons": [
+        "SHALL_V10_P108_CONTEXT_QUALITY_UI_VALIDATION opt-in live UI audit",
+        "SHALL_V10_P108_CONTEXT_QUALITY_UI_E2E opt-in live UI E2E"
+      ],
+      "note": "None of these five files references keychain/SecureStore/credential helpers."
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "output": "secret scan passed: 2093 tracked text files, 0 findings (current tree only)"
+    },
+    "fullSuiteRun": false,
+    "fullSuiteReason": "CRITICAL KEYCHAIN STOP: do NOT run full npm test; never run Keychain/SecureStore/credentials tests. Targeted keychain-free tests only.",
+    "keychainTestsRun": 0,
+    "sourceEditsByValidation": 0,
+    "newFiles": [
+      "apps/local-runtime/test/v10-product-proof-durable-context-journey.test.js",
+      "docs/implementation/workstreams/v10-product-proof-durable-context-journey.md",
+      "reports/evidence/v10-product-proof-durable-context-journey-2026-12-23.json"
+    ]
+  }
+}
