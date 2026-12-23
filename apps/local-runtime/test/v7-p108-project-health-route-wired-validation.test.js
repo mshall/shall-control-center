@@ -8,16 +8,20 @@
 // a same-tenant non-member (other-org owner) and a foreign-tenant owner. The
 // only socket is the loopback test IdP; there is no external network, provider,
 // browser, real owner data or secret.
+//
+// SW-474 refreshed the F1-F4 defect probes after w455 (merged) hardened the
+// route: they now assert the fixed contract; the remaining cases are unchanged.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
-  existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync,
+  existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 import { createApp } from '../src/app.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
@@ -116,6 +120,78 @@ function clientFor(app, cookie) {
     get: (path) => call('GET', path),
     post: (path, body = {}) => call('POST', path, body),
   };
+}
+
+/**
+ * SW-474 instrumentation (no source edit): temporarily observe
+ * `DatabaseSync.prototype.prepare` and count a *second* SQLite handle opened on
+ * the temp runtime file (the wired adapter's read-only reader connection; the
+ * runtime handle is `runtime.db`). The first `prepare` on that handle is enough
+ * to observe the adapter ran. The prototype is restored afterwards. This only
+ * observes; the real adapter/reader still does the reading.
+ */
+async function withReadOnlyOpenCount(runtime, dbPath, run) {
+  const require = createRequire(import.meta.url);
+  const sqlite = require('node:sqlite');
+  const proto = sqlite.DatabaseSync.prototype;
+  const originalPrepare = proto.prepare;
+  const seen = new WeakSet();
+  let handles = 0;
+  let canonicalDbPath = null;
+  try { canonicalDbPath = realpathSync(dbPath); } catch { /* keep null */ }
+  proto.prepare = function (...args) {
+    if (this !== runtime.db && !seen.has(this)) {
+      let location = null;
+      try { location = typeof this.location === 'function' ? this.location() : null; } catch { /* ignore */ }
+      if (location === dbPath || (canonicalDbPath !== null && location === canonicalDbPath)) {
+        seen.add(this);
+        handles += 1;
+      }
+    }
+    return originalPrepare.apply(this, args);
+  };
+  try {
+    const value = await run();
+    return { value, handles };
+  } finally {
+    proto.prepare = originalPrepare;
+  }
+}
+
+/**
+ * Observe one real wired request: count the handler's project authorization
+ * (`principalAuthz.check`, the route's authorizeProject) and the central
+ * gate's direct `principalAuthz.authorize` call, plus read-only reader opens.
+ * `check()` delegates to `authorize()` internally; `insideCheck` keeps those
+ * delegated calls from being counted as gate calls.
+ */
+async function observeWiredHealth(runtime, dbPath, request) {
+  const authz = runtime.principalAuthz;
+  const originalCheck = authz.check;
+  const originalAuthorize = authz.authorize;
+  let handlerAuthorizeCalls = 0;
+  let gateAuthorizeCalls = 0;
+  let insideCheck = 0;
+  authz.check = function (...args) {
+    handlerAuthorizeCalls += 1;
+    insideCheck += 1;
+    try {
+      return originalCheck.apply(this, args);
+    } finally {
+      insideCheck -= 1;
+    }
+  };
+  authz.authorize = function (...args) {
+    if (insideCheck === 0) gateAuthorizeCalls += 1;
+    return originalAuthorize.apply(this, args);
+  };
+  try {
+    const { value: response, handles: readerOpens } = await withReadOnlyOpenCount(runtime, dbPath, request);
+    return { response, handlerAuthorizeCalls, gateAuthorizeCalls, readerOpens };
+  } finally {
+    authz.check = originalCheck;
+    authz.authorize = originalAuthorize;
+  }
 }
 
 async function signIn(app, { params = {} } = {}) {
@@ -993,9 +1069,9 @@ test('W458 the wired file reader opens SQLite read-only: repeated reads leave th
 });
 
 // ===========================================================================
-// 13. Path safety: no dataDir/path/token in 200; /Users blocked; F4 still open
+// 13. Path safety: no dataDir/path/token in 200; F4 path forms withheld (w455)
 // ===========================================================================
-test('W458 content safety: normal 200 leaks no dataDir/path/secret; /Users label -> 500 unsafe_response, a ghp_ label is redacted/withheld; FINDING F4 remains open for /workspace, D:/, ~/ and file: labels', async () => {
+test('W474 revalidated F4: normal 200 leaks no dataDir/path/secret; persisted /Users, /workspace, D:/, ~/, file: labels -> 500 unsafe_response with no echo; a ghp_ label is redacted', async () => {
   await withRuntime(async ({ runtime, db, ownerApi, clock, ownerUserId, dir, dbPath }) => {
     const projectId = await createOwnerProject(runtime, ownerApi, 'W458 path safety project');
     const baseline = await ownerApi.get(healthPath(projectId));
@@ -1035,11 +1111,10 @@ test('W458 content safety: normal 200 leaks no dataDir/path/secret; /Users label
       }
     }
 
-    // FINDING F4 (open, carried from w447): these persisted label forms are not
-    // in the route's fixed UNSAFE_PATTERNS root list and are served 200 + echoed
-    // by the real reader through the real wired runtime. Current behaviour is
-    // asserted; a fix in the handler would fail this test and require updating
-    // this validation record.
+    // SW-474 revalidation of F4 after the w455 fix: the widened content-safety
+    // net withholds every previously-missed persisted label form through the
+    // real reader and the real wired runtime. The real reader still produced
+    // the unsafe name; the handler withholds it without echoing the path.
     for (const probe of [
       '/workspace/w458-private/persisted-label',
       'D:/data/w458-private/persisted-label',
@@ -1047,10 +1122,14 @@ test('W458 content safety: normal 200 leaks no dataDir/path/secret; /Users label
       'file:/w458-private/persisted-label',
     ]) {
       db.prepare('UPDATE projects SET name = ? WHERE id = ?').run(probe, projectId);
-      const leaked = await ownerApi.get(healthPath(projectId));
-      assert.equal(leaked.status, 200, `${probe}: ${leaked.text.slice(0, 300)}`);
-      assert.equal(leaked.body.report.project.name, probe, `${probe} is echoed (F4 open)`);
-      assert.equal(digestProjectHealth(leaked.body.report), leaked.body.report.digest);
+      const blocked = await ownerApi.get(healthPath(projectId));
+      assert.equal(blocked.status, 500, `${probe}: ${blocked.text.slice(0, 300)}`);
+      assert.equal(blocked.body.code, PROJECT_HEALTH_ROUTE_ERROR_CODES.unsafeResponse,
+        `${probe} must be withheld as unsafe_response after the w455 fix`);
+      assert.deepEqual(Object.keys(blocked.body).sort(), ['code', 'error']);
+      assertNoReport(blocked, `unsafe persisted label ${probe}`);
+      assert.equal(blocked.text.includes('w458-private'), false, `${probe} must not be echoed`);
+      assert.equal(blocked.headers.get('cache-control'), 'no-store');
     }
     db.prepare('UPDATE projects SET name = ? WHERE id = ?').run('W458 path safety project', projectId);
     assert.equal((await ownerApi.get(healthPath(projectId))).status, 200);
@@ -1058,33 +1137,43 @@ test('W458 content safety: normal 200 leaks no dataDir/path/secret; /Users label
 });
 
 // ===========================================================================
-// 14. FINDING F3 (open) through the wired runtime: out-of-range clock
+// 14. F3 through the wired runtime: out-of-range clock (fixed by w455)
 // ===========================================================================
-test('W458 FINDING F3 (open) through the wired runtime: out-of-range finite clock -> 500 internal_error not invalid_configuration; invalid clock string is invalid_configuration; restore 200', async () => {
-  await withRuntime(async ({ runtime, db, ownerApi, clock, ownerUserId }) => {
+test('W474 revalidated F3 through the wired runtime: out-of-range finite clock (Date max +1 ms, 1e20) -> 500 invalid_configuration, reader 0 / handler authorize 1; invalid clock string invalid_configuration; restore 200', async () => {
+  await withRuntime(async ({ runtime, db, ownerApi, clock, ownerUserId, dbPath }) => {
     const projectId = await createOwnerProject(runtime, ownerApi);
-    const baseline = await ownerApi.get(healthPath(projectId));
-    assert.equal(baseline.status, 200);
-    assertHealthBody(baseline.body, { actorUserId: ownerUserId, projectId, now: clock.now });
+    const baseline = await observeWiredHealth(runtime, dbPath, () => ownerApi.get(healthPath(projectId)));
+    assert.equal(baseline.response.status, 200);
+    assertHealthBody(baseline.response.body, { actorUserId: ownerUserId, projectId, now: clock.now });
+    assert.equal(baseline.readerOpens, 1, 'control: a valid clock opens the read-only adapter reader once');
+    assert.equal(baseline.handlerAuthorizeCalls, 1, 'control: the handler authorizes the project read once');
+    assert.equal(baseline.gateAuthorizeCalls, 1, 'control: the central gate authorizes the project read once');
     const before = canonicalTableSnapshot(db);
 
     for (const value of [8_640_000_000_000_001, 1e20]) {
       clock.now = value;
-      const res = await ownerApi.get(healthPath(projectId));
+      const probe = await observeWiredHealth(runtime, dbPath, () => ownerApi.get(healthPath(projectId)));
+      const res = probe.response;
       assert.equal(res.status, 500, `${value}: ${res.text.slice(0, 300)}`);
-      assert.equal(res.body.code, PROJECT_HEALTH_ROUTE_ERROR_CODES.internalError,
-        'F3 current behaviour: RangeError escapes to the outer internal_error');
+      assert.equal(res.body.code, PROJECT_HEALTH_ROUTE_ERROR_CODES.invalidConfiguration,
+        'w455 fix: an out-of-range finite clock is invalid_configuration, not internal_error');
       assert.deepEqual(Object.keys(res.body).sort(), ['code', 'error']);
+      assert.equal(res.text.includes('RangeError'), false);
       assertNoReport(res, `out-of-range clock ${value}`);
       assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.equal(probe.readerOpens, 0, 'no read-only SQLite reader connection is opened for an invalid clock');
+      assert.equal(probe.handlerAuthorizeCalls, 1, 'the handler authorizes the project read once before the clock check');
+      assert.equal(probe.gateAuthorizeCalls, 1, 'the central gate authorizes the project read once');
     }
 
     clock.now = 'not-a-timestamp';
-    const invalid = await ownerApi.get(healthPath(projectId));
+    const invalidProbe = await observeWiredHealth(runtime, dbPath, () => ownerApi.get(healthPath(projectId)));
+    const invalid = invalidProbe.response;
     assert.equal(invalid.status, 500);
     assert.equal(invalid.body.code, PROJECT_HEALTH_ROUTE_ERROR_CODES.invalidConfiguration,
       'an invalid clock string is classified as documented invalid_configuration');
     assertNoReport(invalid, 'invalid clock string');
+    assert.equal(invalidProbe.readerOpens, 0, 'invalid clock string also stops before the reader');
 
     clock.now = NOW;
     const restored = await ownerApi.get(healthPath(projectId));
@@ -1095,9 +1184,9 @@ test('W458 FINDING F3 (open) through the wired runtime: out-of-range finite cloc
 });
 
 // ===========================================================================
-// 15. Carried F1/F2 still open at the handler boundary; not reachable in wiring
+// 15. F1/F2 fixed at the handler boundary (w455); real wired adapter path
 // ===========================================================================
-test('W458 FINDING F1/F2 (open) still reproduce at the framework-free handler boundary; the wired createApp path uses the real adapter so HTTP 200 recomputes its digest and is bound to the path project', async () => {
+test('W474 revalidated F1/F2: tampered digest and cross-project bundle at the handler boundary are 500 invalid_reader_result with no report/id echo; the wired createApp path still serves the real bound, digest-valid report', async () => {
   await withRuntime(async ({ runtime, dbPath, ownerApi, clock, ownerUserId }) => {
     const projectOne = await createOwnerProject(runtime, ownerApi, 'W458 first project');
     const projectTwo = await createOwnerProject(runtime, ownerApi, 'W458 second project');
@@ -1135,26 +1224,31 @@ test('W458 FINDING F1/F2 (open) still reproduce at the framework-free handler bo
       now: () => nowIso,
     })({ method: 'GET', authContext, projectId });
 
-    // FINDING F1 (open): a tampered report body that keeps the format-valid
-    // digest is served 200; the digest is not recomputed by the handler.
+    // SW-474 revalidation of F1 after the w455 fix: a tampered report body that
+    // keeps the format-valid digest is now rejected by the recomputed digest.
     const tamperStatus = bundleOne.report.status === 'healthy' ? 'unhealthy' : 'healthy';
     const tampered = structuredClone(bundleOne);
     tampered.report.status = tamperStatus;
     assert.notEqual(digestProjectHealth(tampered.report), tampered.report.digest,
       'the real digest no longer matches after tampering');
     const f1 = await callHandler(tampered, projectOne);
-    assert.equal(f1.status, 200);
-    assert.equal(f1.body.report.status, tamperStatus);
-    assert.equal(f1.body.report.digest, bundleOne.report.digest);
-    assert.notEqual(digestProjectHealth(f1.body.report), f1.body.report.digest);
+    assert.equal(f1.status, 500);
+    assert.equal(f1.body.code, PROJECT_HEALTH_ROUTE_ERROR_CODES.invalidReaderResult);
+    assert.deepEqual(Object.keys(f1.body).sort(), ['code', 'error']);
+    assert.equal(f1.headers['cache-control'], 'no-store');
+    assert.equal('report' in f1.body, false, 'F1: the tampered report is not served');
 
-    // FINDING F2 (open): another project's real bundle is served 200 under the
-    // authorized path id; the report/provenance are for the other project.
+    // SW-474 revalidation of F2 after the w455 fix: another project's real
+    // bundle is now rejected because report/provenance project ids must equal
+    // the authorized path id.
     const f2 = await callHandler(bundleTwo, projectOne);
-    assert.equal(f2.status, 200);
-    assert.equal(f2.body.projectId, projectOne);
-    assert.equal(f2.body.report.project.id, projectTwo);
-    assert.equal(f2.body.provenance.projectId, projectTwo);
+    assert.equal(f2.status, 500);
+    assert.equal(f2.body.code, PROJECT_HEALTH_ROUTE_ERROR_CODES.invalidReaderResult);
+    assert.deepEqual(Object.keys(f2.body).sort(), ['code', 'error']);
+    assert.equal(f2.headers['cache-control'], 'no-store');
+    assert.equal(JSON.stringify(f2.body).includes(projectOne), false, 'F2: authorized path id is not echoed');
+    assert.equal(JSON.stringify(f2.body).includes(projectTwo), false, 'F2: other project id is not echoed');
+    assert.equal('report' in f2.body || 'provenance' in f2.body, false, 'F2: no bundle is served');
   });
 });
 
