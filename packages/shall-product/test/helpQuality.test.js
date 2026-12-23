@@ -958,7 +958,11 @@ test('accuracy remediation: shipped claims match the opt-in executor, live-file 
   assert.ok(!/never over live data/i.test(restore));
 
   const errors = text('errors-troubleshooting');
-  assert.match(errors, /not wired into this build/);
+  assert.match(errors, /Help Center search is wired in this build/);
+  assert.match(errors, /GET \/api\/v1\/help\/search/);
+  assert.match(errors, /owner-only/);
+  assert.match(errors, /No external search/);
+  assert.ok(!/not wired into this build/i.test(errors));
   assert.ok(!/paste it into Help search/i.test(errors));
 
   const mapped = new Set(HELP_SOURCE.errorCodes.map((entry) => entry.code));

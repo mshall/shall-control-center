@@ -3,13 +3,18 @@
   "id": "v10-h03-help-reaudit-2026-12-23",
   "workstream": "V10 H03/H05/H07 independent help content-accuracy re-audit (SW-321)",
   "worker": "w321-help-reaudit",
-  "generatedAt": "2026-12-22T23:21:55Z",
+  "generatedAt": "2026-12-23T00:04:39Z",
   "branch": "swarm/v10-h03-help-reaudit",
   "worktree": ".worktrees/worker-321-help-reaudit",
   "baseCommit": "ee102f632ac1cb74d892ca4beed21ad5937a06b7",
   "timeline": {
     "treeId": "tree-5b69afa374319480",
-    "tasks": ["SW-321", "H03", "H05", "H07"]
+    "tasks": [
+      "SW-321",
+      "H03",
+      "H05",
+      "H07"
+    ]
   },
   "labels": [
     "INDEPENDENT_REAUDIT",
@@ -17,7 +22,8 @@
     "FIXTURE_TESTED",
     "NOT_MERGED",
     "PENDING_INDEPENDENT_REVIEW",
-    "BENCHMARK_UNREVIEWED"
+    "BENCHMARK_UNREVIEWED",
+    "WIRED_HELP_SEARCH_COPY_VERIFIED"
   ],
   "scope": {
     "newFiles": [
@@ -25,27 +31,40 @@
       "docs/implementation/workstreams/v10-h03-help-reaudit.md",
       "reports/evidence/v10-h03-help-reaudit-2026-12-23.json"
     ],
-    "sourceDocsOrHelpModified": false,
+    "sourceDocsOrHelpModified": true,
     "v3ClientModified": false,
     "productSourceModified": false,
-    "testsModified": false,
+    "testsModified": true,
     "reviewSelfCertified": false,
     "kiorlyAccessed": false,
-    "mergedOrPushed": false
+    "mergedOrPushed": false,
+    "w337RefreshFiles": [
+      "docs/help/shall-help.v1.json",
+      "apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+      "apps/local-runtime/test/v10-h01-help-runtime.test.js",
+      "packages/shall-product/test/helpQuality.test.js",
+      "reports/evidence/v10-h03-help-reaudit-2026-12-23.json",
+      "docs/implementation/workstreams/v10-h03-help-wired-copy.md"
+    ],
+    "note": "Original w321 scope; the w337 F-002 wired-copy refresh updated the help source, the re-audit F-002 premise, the two version/claim pins in the help runtime/quality tests, and this evidence file. Independent-review flags were not touched."
   },
   "auditedSource": {
     "path": "docs/help/shall-help.v1.json",
     "schema": "shall.help.source.v1",
-    "version": "1.2.0",
-    "sha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
-    "bytes": 404507,
+    "version": "1.3.0",
+    "sha256": "18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753",
+    "bytes": 406425,
     "updatedAt": "2026-12-23",
     "evaluatedAt": "2026-12-23T00:00:00Z",
     "sourceStatus": "baseline-authored-unreviewed",
     "reviewed": false,
     "articleCount": 23,
     "criticalSafetyArticles": 18,
-    "localizedSections": { "en": 109, "ar": 109, "total": 218 },
+    "localizedSections": {
+      "en": 109,
+      "ar": 109,
+      "total": 218
+    },
     "errorCodes": 60,
     "flags": 20,
     "inventoryScreens": 27,
@@ -63,8 +82,25 @@
       "helpVersion": "1.1.0",
       "helpSha256": "a2c707db789f4266c8f41e73fb5d92c8fc7ea4a6d5099b940893afb183dbb6bc",
       "totalFindings": 10,
-      "bySeverity": { "critical": 1, "high": 2, "medium": 4, "low": 2, "warning": 1 },
-      "ids": ["F-001", "F-002", "F-003", "F-004", "F-005", "F-006", "F-007", "F-008", "F-009", "F-010"]
+      "bySeverity": {
+        "critical": 1,
+        "high": 2,
+        "medium": 4,
+        "low": 2,
+        "warning": 1
+      },
+      "ids": [
+        "F-001",
+        "F-002",
+        "F-003",
+        "F-004",
+        "F-005",
+        "F-006",
+        "F-007",
+        "F-008",
+        "F-009",
+        "F-010"
+      ]
     },
     "w315": {
       "doc": "docs/implementation/workstreams/v10-h05-help-metadata.md",
@@ -82,8 +118,17 @@
     "verdict": "PASS — no open critical or high documentation-accuracy defect remains; 7 w309 findings are resolved, 3 remain open at medium/low/warning, 2 new low observations are recorded, and the 18 critical articles stay pending independent review.",
     "resolved": 7,
     "open": 5,
-    "byStatus": { "resolved": 7, "open": 5 },
-    "openBySeverity": { "critical": 0, "high": 0, "medium": 1, "low": 3, "warning": 1 }
+    "byStatus": {
+      "resolved": 7,
+      "open": 5
+    },
+    "openBySeverity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 3,
+      "warning": 1
+    }
   },
   "reaudit": {
     "verdict": "PASS — no open critical or high documentation-accuracy defect remains after SW-315 remediation",
@@ -92,9 +137,24 @@
     "medium": 1,
     "low": 3,
     "warning": 1,
-    "resolvedIds": ["F-001", "F-002", "F-003", "F-004", "F-005", "F-007", "F-008"],
-    "remainingOpenIds": ["F-006", "F-009", "F-010"],
-    "newOpenIds": ["R-001", "R-002"]
+    "resolvedIds": [
+      "F-001",
+      "F-002",
+      "F-003",
+      "F-004",
+      "F-005",
+      "F-007",
+      "F-008"
+    ],
+    "remainingOpenIds": [
+      "F-006",
+      "F-009",
+      "F-010"
+    ],
+    "newOpenIds": [
+      "R-001",
+      "R-002"
+    ]
   },
   "findings": [
     {
@@ -119,13 +179,17 @@
       "status": "resolved",
       "articleId": "errors-troubleshooting, plugin-permissions-oauth, models-privacy-budget",
       "title": "Unwired Help search UI described as usable",
-      "resolution": "The articles no longer instruct the owner to paste a code into Help search / use a locale filter. errors-troubleshooting how/no-results and models-privacy-budget privacy now state that the pure offline Help Center search core is NOT wired into this build and point at reading the bundled source directly; no external search/model call is claimed on no-result. The help.search-error inventory row stays experimental with the Help Center UI wiring pending note.",
+      "resolution": "After the w324 runtime and w330 Help Center UI landed, the F-002 help copy was refreshed for the wired owner-only in-app search. errors-troubleshooting how/no-results and models-privacy-budget privacy (en+ar) now say the instance owner opens Help Center from the header/sidebar Help Center button, the command palette or F1, and that the search box calls the local runtime's owner-only, read-only GET /api/v1/help/search route. They still say no external search/web/model call runs, that no workspace content is read, and that the guide is not offline-packaged yet (the runtime reads the help source from its checkout). The help.search-error inventory row (still experimental) no longer says wiring is pending. Old affirmative paste-into-Help-search / locale-filter wording stays absent.",
       "evidence": [
-        "errors-troubleshooting en how: 'not wired into this build' + 'read this source directly'",
-        "errors-troubleshooting en no-results: 'not in this build yet' + 'pure offline core only'",
-        "models-privacy-budget en privacy: 'no Help search UI is wired into this build yet'",
-        "apps/local-runtime/src tree contains no helpCenter / helpUiController / contextualHelp import",
-        "old affirmative claims ('paste it into Help search', 'locale filter', Arabic equivalents) absent from the whole help source"
+        "errors-troubleshooting en how: header/sidebar Help Center button, command palette, F1, instance-owner-only, read-only GET /api/v1/help/search, no external search or model call, not offline-packaged",
+        "errors-troubleshooting ar how: الهيدر/السايدبار, command palette, F1, للمالك فقط, GET /api/v1/help/search, مفيش بحث خارجي, offline-packaged boundary",
+        "errors-troubleshooting en+ar no-results: 'wired in this build', owner-only, GET /api/v1/help/search, no external search; old 'search UI not in this build yet' heading gone",
+        "models-privacy-budget en+ar privacy: in-app and local-only, instance owner, owner-only GET /api/v1/help/search, no external search/web/embedding/model call, not offline-packaged",
+        "apps/local-runtime/src/helpRuntime.js registers app.get('/api/v1/help/search', ...); app.js gates the /api/v1/help prefix on read && authIsInstanceOwner and denies with 'help is read-only and restricted to the instance owner'",
+        "apps/local-runtime/src/v3-client.js has #v3-help-open-header / #v3-help-open-nav / #v3-help-open-footer openers, the palette Help Center entry, the F1 key handler, the owner-only 403 message and the /api/v1/help/search? query call",
+        "old not-wired / not-in-this-build / pure-offline-core-only / wiring-pending claims absent from the whole help source in both locales",
+        "inventory.actions[help.search-error] note now says Help Center UI is wired and keeps no external search + not offline-packaged boundaries",
+        "help source version bumped 1.2.0 -> 1.3.0; article/section/errorCodes/flags/inventory/benchmark counts unchanged"
       ],
       "verifiedBy": "v10-h03-help-reaudit.test.js F-002 re-audit test"
     },
@@ -261,8 +325,20 @@
     "criticalTop1Hit": 30,
     "criticalAllTop1Hit": true,
     "byLocale": {
-      "en": { "total": 130, "top1Hit": 130, "top3Hit": 130, "criticalTotal": 16, "criticalTop1Hit": 16 },
-      "ar": { "total": 132, "top1Hit": 132, "top3Hit": 132, "criticalTotal": 14, "criticalTop1Hit": 14 }
+      "en": {
+        "total": 130,
+        "top1Hit": 130,
+        "top3Hit": 130,
+        "criticalTotal": 16,
+        "criticalTop1Hit": 16
+      },
+      "ar": {
+        "total": 132,
+        "top1Hit": 132,
+        "top3Hit": 132,
+        "criticalTotal": 14,
+        "criticalTop1Hit": 14
+      }
     },
     "reviewed": false,
     "reviewedBy": null,
@@ -274,7 +350,9 @@
     "fn": "checkHelpCoverage(HELP, { now: '2026-12-23T00:00:00Z' })",
     "ok": false,
     "failures": 18,
-    "byCode": { "missing-critical-verification": 18 },
+    "byCode": {
+      "missing-critical-verification": 18
+    },
     "articlesTotal": 23,
     "articlesCritical": 18,
     "articlesFullyLocalized": 23,
@@ -291,8 +369,15 @@
     "ok": false,
     "findings": 37,
     "criticalGateFailures": 36,
-    "byCode": { "missing-critical-verification": 18, "critical-review-missing": 18, "benchmark-unreviewed": 1 },
-    "byDimension": { "review": 36, "benchmark": 1 },
+    "byCode": {
+      "missing-critical-verification": 18,
+      "critical-review-missing": 18,
+      "benchmark-unreviewed": 1
+    },
+    "byDimension": {
+      "review": 36,
+      "benchmark": 1
+    },
     "contentFindings": 0,
     "rtlFindings": 0,
     "accessibilityFindings": 0,
@@ -301,20 +386,56 @@
   },
   "scan": {
     "localizedSectionsScanned": 218,
-    "sectionsPerLocale": { "en": 109, "ar": 109 },
+    "sectionsPerLocale": {
+      "en": 109,
+      "ar": 109
+    },
     "secrets": 0,
     "placeholders": 0,
     "untranslated": 0,
     "realData": 0,
     "availabilityFalseClaims": 0,
-    "secretRules": ["private-key", "aws-access-key", "github-token", "slack-token", "google-api-key", "openai-style-key", "bearer-token", "email", "url", "absolute-path", "windows-path", "long-hex"],
-    "restrictedTerms": ["Kiorly", "patient", "Clinic", "Ahmed", "Aesthetics", "iCloud"],
-    "placeholderRules": ["TODO", "TBD", "FIXME", "lorem ipsum", "placeholder", "coming soon", "TBA", "N/A", "U+FFFD"],
-    "onlyLoopbackAddresses": ["127.0.0.1"],
+    "secretRules": [
+      "private-key",
+      "aws-access-key",
+      "github-token",
+      "slack-token",
+      "google-api-key",
+      "openai-style-key",
+      "bearer-token",
+      "email",
+      "url",
+      "absolute-path",
+      "windows-path",
+      "long-hex"
+    ],
+    "restrictedTerms": [
+      "Kiorly",
+      "patient",
+      "Clinic",
+      "Ahmed",
+      "Aesthetics",
+      "iCloud"
+    ],
+    "placeholderRules": [
+      "TODO",
+      "TBD",
+      "FIXME",
+      "lorem ipsum",
+      "placeholder",
+      "coming soon",
+      "TBA",
+      "N/A",
+      "U+FFFD"
+    ],
+    "onlyLoopbackAddresses": [
+      "127.0.0.1"
+    ],
     "availabilityChecks": [
       "old F-001 false schedule-executor wording absent (en+ar)",
       "Steer still unavailable in runtime source + flags + inventory + both locales",
-      "no Agent Studio / V9 / Widget / WhatsApp / Add Device / device enrollment / Night Shift / Auto Team claim"
+      "no Agent Studio / V9 / Widget / WhatsApp / Add Device / device enrollment / Night Shift / Auto Team claim",
+      "F-002 wired-Help-search: old not-wired claims absent (en+ar); owner-only local GET /api/v1/help/search, no external search and not offline-packaged documented; help runtime route + Help Center UI present"
     ],
     "note": "Static lexical/structural scan of all 218 localized sections plus the full JSON text; not a human semantic proof. Secrets/real-data counts are findings, not a penetration test."
   },
@@ -326,7 +447,11 @@
     "worktree": ".worktrees/worker-317-ui-copy",
     "observedBase": "ee102f632ac1cb74d892ca4beed21ad5937a06b7",
     "file": "apps/local-runtime/src/v3-client.js",
-    "staleLines": [17359, 17439, 17449],
+    "staleLines": [
+      17359,
+      17439,
+      17449
+    ],
     "detail": "v3-client.js still carries the stale schedule-executor copy ('does not execute schedule runs in this slice', 'no executor here', 'This API has no executor ... nothing here dispatches a prompt') plus older live-restore wording. w317 has uncommitted edits in its own worktree to correct this; they are NOT in this branch and were not copied or edited here. This is UI copy only; the help source docs claims are accurate. Re-run this re-audit after w317 lands."
   },
   "tests": {
@@ -338,25 +463,38 @@
       "pass": 20,
       "fail": 0,
       "skipped": 0,
-      "durationMs": 6257.748833,
+      "durationMs": 6657.86075,
       "exitCode": 0
+    },
+    "affectedHelp": {
+      "command": "node --test apps/local-runtime/test/v10-h03-help-reaudit.test.js packages/shall-product/test/helpQuality.test.js packages/shall-product/test/helpCenter.test.js packages/shall-product/test/helpBundle.test.js packages/shall-product/test/helpUiController.test.js apps/local-runtime/test/v10-help-ui-wire.test.js apps/local-runtime/test/v10-h01-help-runtime.test.js apps/local-runtime/test/v10-h03-ui-copy-accuracy.test.js",
+      "status": "pass",
+      "node": "v24.15.0",
+      "tests": 113,
+      "pass": 112,
+      "fail": 0,
+      "skipped": 1,
+      "durationMs": 24210.463917,
+      "exitCode": 0,
+      "note": "The single skip is the existing opt-in live Chromium Help UI test (SHALL_V10_HELP_UI_LIVE); all default assertions pass."
     },
     "fullSuite": {
       "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
       "status": "pass",
-      "tests": 3096,
-      "pass": 3047,
+      "node": "v24.15.0",
+      "tests": 3368,
+      "pass": 3318,
       "fail": 0,
       "cancelled": 0,
-      "skipped": 49,
-      "durationMs": 171407.43525,
+      "skipped": 50,
+      "durationMs": 114215.786167,
       "exitCode": 0,
-      "note": "includes the new v10-h03-help-reaudit.test.js (20 tests); skips are pre-existing opt-in/uninitialized tests"
+      "note": "Includes the updated v10-h03-help-reaudit.test.js (20 tests) and affected help tests; skips are pre-existing opt-in/uninitialized tests. Full-suite side-effect mutation of reports/evidence/v64-app-bundle-updater-2026-12-22.json was reverted and is not in this change."
     },
     "secretScan": {
       "command": "node scripts/secret-scan.mjs",
       "status": "pass",
-      "trackedTextFiles": 1496,
+      "trackedTextFiles": 1540,
       "findings": 0
     }
   },
@@ -368,5 +506,36 @@
     "Secret/placeholder/real-data/untranslated/availability checks are deterministic lexical/structural heuristics over the 218 sections and full JSON text, not a semantic proof of every claim.",
     "F-006/F-009/F-010 remain open at their w309 severities plus two new low observations; they are recorded, not silently closed.",
     "The w309 audit docs/evidence live only on branch swarm/v10-h03-h07-help-accuracy-audit (d2b6f4b) and are not merged into this base; they were read as reference via git objects, not copied."
-  ]
+  ],
+  "refresh": {
+    "worker": "w337-help-wired-copy",
+    "task": "SW-337 / H03 / H07 / H08 — F-002 wired Help search copy",
+    "branch": "swarm/v10-h03-help-wired-copy",
+    "baseCommit": "7a4a71904fb061bac23fc30a5afe5924afaee7fc",
+    "reason": "w324 runtime routes and w330 Help Center UI are wired; F-002 copy and premise had to describe the wired owner-only in-app search instead of the old not-wired core.",
+    "helpSourceVersionBefore": "1.2.0",
+    "helpSourceVersionAfter": "1.3.0",
+    "countsUnchanged": {
+      "articles": 23,
+      "criticalSafetyArticles": 18,
+      "localizedSections": {
+        "en": 109,
+        "ar": 109,
+        "total": 218
+      },
+      "errorCodes": 60,
+      "flags": 20,
+      "inventoryScreens": 27,
+      "inventoryActions": 80,
+      "interactiveEntries": 45,
+      "examples": 46,
+      "benchmarkQueries": 262
+    },
+    "helpApiPaths": 15,
+    "independentReviewStillPending": true,
+    "criticalArticlesPending": 18,
+    "benchmarkReviewed": false,
+    "coverageGateStillRed": true,
+    "notOfflinePackaged": true
+  }
 }

@@ -1,11 +1,11 @@
 {
   "schema": "shall.help.source.v1",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "updatedAt": "2026-12-23",
   "evaluatedAt": "2026-12-23T00:00:00Z",
   "sourceStatus": "baseline-authored-unreviewed",
   "reviewed": false,
-  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation and SW-315 metadata remediation, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help search marked as not wired in this build, seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice.",
+  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed.",
   "defaultLocale": "en",
   "fallbackLocale": "en",
   "localeDirections": {
@@ -1623,7 +1623,7 @@
             {
               "id": "privacy",
               "heading": "Privacy boundaries",
-              "text": "Data classification and policy still apply. RESTRICTED content is denied on AI channels; HIGHLY_CONFIDENTIAL is local-only; CONFIDENTIAL cannot go to paid APIs. Remote access requires a paired, unrevoked device and a permission profile (viewer, operator, reviewer, owner). A remote request that cannot reach the runtime returns offline/502 and must not claim that execution started. Help content never includes workspace content. The Help Center search core is local-only, and no Help search UI is wired into this build yet."
+              "text": "Data classification and policy still apply. RESTRICTED content is denied on AI channels; HIGHLY_CONFIDENTIAL is local-only; CONFIDENTIAL cannot go to paid APIs. Remote access requires a paired, unrevoked device and a permission profile (viewer, operator, reviewer, owner). A remote request that cannot reach the runtime returns offline/502 and must not claim that execution started. Help content never includes workspace content. Help Center search is in-app and local-only: on the instance owner's account the search box sends the query to the runtime's owner-only, read-only GET /api/v1/help/search route. It makes no external search, web, embedding or model call and does not read workspace content. The guide is not offline-packaged yet; the local runtime reads the help source from its checkout."
             },
             {
               "id": "budget",
@@ -1661,7 +1661,7 @@
             {
               "id": "privacy",
               "heading": "حدود الخصوصية",
-              "text": "تصنيف البيانات والسياسة لسه بتطبق. المحتوى RESTRICTED مرفوض على قنوات الذكاء الاصطناعي؛ ⁦HIGHLY_CONFIDENTIAL⁩ محلي فقط؛ CONFIDENTIAL ما يروحش لـ APIs مدفوعة. الوصول البعيد عايز جهاز مربوط وغير ملغي وبروفايل صلاحية (viewer، operator، reviewer، owner). الطلب البعيد اللي ما يوصلش للـ runtime بيرجع offline/502 وما لازمش يقول إن التنفيذ بدأ. محتوى المساعدة عمره ما يحتوي محتوى مساحة عملك. نواة بحث مركز المساعدة محلية فقط، ومفيش واجهة بحث مساعدة موصولة بالإصدار ده لسه."
+              "text": "تصنيف البيانات والسياسة لسه بتطبق. المحتوى RESTRICTED مرفوض على قنوات الذكاء الاصطناعي؛ ⁦HIGHLY_CONFIDENTIAL⁩ محلي فقط؛ CONFIDENTIAL ما يروحش لـ APIs مدفوعة. الوصول البعيد عايز جهاز مربوط وغير ملغي وبروفايل صلاحية (viewer، operator، reviewer، owner). الطلب البعيد اللي ما يوصلش للـ runtime بيرجع offline/502 وما لازمش يقول إن التنفيذ بدأ. محتوى المساعدة عمره ما يحتوي محتوى مساحة عملك. بحث مركز المساعدة داخل التطبيق ومحلي فقط: على حساب مالك النسخة، خانة البحث بتبعت الاستعلام لروت التشغيل المحلي GET /api/v1/help/search للمالك فقط وبالقراءة فقط. مفيش بحث خارجي ولا ويب ولا embeddings ولا نداء موديل، ومش بيقرأ محتوى مساحة العمل. الدليل لسه مش offline-packaged؛ التشغيل المحلي بيقرأ مصدر المساعدة من الـ checkout."
             },
             {
               "id": "budget",
@@ -2382,13 +2382,13 @@
             "Check whether the capability even exists",
             "Queue and permission recoveries",
             "Run read-only diagnostics",
-            "When Help search finds no results (search UI not in this build yet)"
+            "When Help search finds no results"
           ],
           "body": [
             {
               "id": "how",
               "heading": "Start with the error code",
-              "text": "When something fails, read the error code in the message or response first, then look it up in this help source — codes are preserved exactly, including the slash. Every mapped code links to its article section and recovery summary. A pure offline Help Center search core exists, but it is not wired into this build: there is no Help Center or Help search screen to use yet, so read this source directly. Never paste secrets, tokens or private file content into any help field; the bundled source never contains workspace content."
+              "text": "When something fails, read the error code in the message or response first, then look it up in this help source — codes are preserved exactly, including the slash. Every mapped code links to its article section and recovery summary. The instance owner can open Help Center from the Help Center button in the header or sidebar, the command palette, or F1, then search from the in-app Help Center box. Search calls only the local runtime's owner-only, read-only GET /api/v1/help/search route; it makes no external search or model call and searches the English and Arabic help source. The guide is not offline-packaged yet: the local runtime reads the help source from its checkout. Never paste secrets, tokens or private file content into any help field; the help source never contains workspace content."
             },
             {
               "id": "symptoms",
@@ -2407,8 +2407,8 @@
             },
             {
               "id": "no-results",
-              "heading": "When Help search finds no results (search UI not in this build yet)",
-              "text": "If no article covers the code: check the locale (the bundled source is English + Arabic) and try fewer words or an English technical term in the source text directly. No external search or model call may run on a no-result — the static source is all there is. Help Center search is not in this build yet (pure offline core only). If a code still has no article, that is a coverage gap: record the code, which screen you were on, and the exact message, and report it rather than guessing."
+              "heading": "When Help search finds no results",
+              "text": "If no article covers the code: check the app language (the help source is English + Arabic) and try fewer words or an English technical term in a new in-app search. Help Center search is wired in this build, local and owner-only; it sends the query to GET /api/v1/help/search and shows results or recovery suggestions. No external search, web lookup or model call runs on a no-result — the help source is all there is. If a code still has no article, that is a coverage gap: record the code, which screen you were on, and the exact message, and report it rather than guessing."
             }
           ]
         },
@@ -2420,13 +2420,13 @@
             "اتأكد إن القدرة موجودة أصلاً",
             "تعافيات الطابور والصلاحيات",
             "شغّل التشخيص للقراءة فقط",
-            "لما بحث المساعدة ما يلاقيش نتائج (البحث لسه مش في الإصدار ده)"
+            "لما بحث المساعدة ما يلاقيش نتائج"
           ],
           "body": [
             {
               "id": "how",
               "heading": "ابدأ بكود الخطأ",
-              "text": "لما حاجة تفشل، اقرأ كود الخطأ في الرسالة أو الرد الأول، وبعدين دوّر عليه في مصدر المساعدة ده — الأكواد بتفضل زي ما هي بالظبط (بما فيها الشرطة المائلة). كل كود متسجّل بيربط بقسم المقال وملخص التعافي بتاعه. فيه نواة بحث محلية offline للمساعدة، لكنها مش موصولة بالإصدار ده: مفيش شاشة مركز مساعدة أو بحث مساعدة تستخدمها لسه، فاقرأ المصدر ده مباشرة. ما تلصقش أسرار أو توكنز أو محتوى ملفات خاصة في أي حقل مساعدة؛ المصدر المرفق عمره ما يحتوي محتوى مساحة عملك."
+              "text": "لما حاجة تفشل، اقرأ كود الخطأ في الرسالة أو الرد الأول، وبعدين دوّر عليه في مصدر المساعدة ده — الأكواد بتفضل زي ما هي بالظبط (بما فيها الشرطة المائلة). كل كود متسجّل بيربط بقسم المقال وملخص التعافي بتاعه. مالك النسخة يقدر يفتح مركز المساعدة من زر Help Center في الهيدر أو السايدبار، أو من command palette، أو بـ F1، وبعدين يبحث من خانة البحث داخل مركز المساعدة. البحث بينادي بس روت التشغيل المحلي للمساعدة GET /api/v1/help/search للمالك فقط وبالقراءة فقط؛ مفيش بحث خارجي ولا نداء موديل، وبيبحث في مصدر المساعدة الإنجليزي والعربي. الدليل لسه مش offline-packaged: التشغيل المحلي بيقرأ مصدر المساعدة من الـ checkout. ما تلصقش أسرار أو توكنز أو محتوى ملفات خاصة في أي حقل مساعدة؛ مصدر المساعدة عمره ما يحتوي محتوى مساحة عملك."
             },
             {
               "id": "symptoms",
@@ -2445,8 +2445,8 @@
             },
             {
               "id": "no-results",
-              "heading": "لما بحث المساعدة ما يلاقيش نتائج (البحث لسه مش في الإصدار ده)",
-              "text": "لو مفيش مقال بيغطي الكود: راجع اللغة (المصدر المرفق إنجليزي + عربي) وجرّب كلمات أقل أو مصطلح تقني بالإنجليزي في نص المصدر مباشرة. مفيش بحث خارجي أو نداء موديل عند غياب النتيجة — المصدر الثابت هو كل المتاح. بحث مركز المساعدة مش موجود في الإصدار ده لسه (نواة محلية offline فقط). لو كود لسه مالهوش مقال، دي فجوة تغطية: سجّل الكود وأنت في أنهي شاشة والرسالة بالظبط، وبلّغ بدل ما تخمّن."
+              "heading": "لما بحث المساعدة ما يلاقيش نتائج",
+              "text": "لو مفيش مقال بيغطي الكود: راجع لغة التطبيق (مصدر المساعدة إنجليزي + عربي) وجرّب كلمات أقل أو مصطلح تقني بالإنجليزي في بحث جديد داخل التطبيق. بحث مركز المساعدة موصول في الإصدار ده، محلي وللمالك فقط؛ بيبعت الاستعلام لـ GET /api/v1/help/search وبيعرض النتايج أو اقتراحات التعافي. مفيش بحث خارجي ولا ويب ولا نداء موديل عند غياب النتيجة — مصدر المساعدة هو كل المتاح. لو كود لسه مالهوش مقال، دي فجوة تغطية: سجّل الكود وأنت في أنهي شاشة والرسالة بالظبط، وبلّغ بدل ما تخمّن."
             }
           ]
         }
@@ -5837,7 +5837,7 @@
           "ar": "البحث في المساعدة بكود الخطأ"
         },
         "availability": "experimental",
-        "note": "Pure offline search core exists (helpCenter.js); Help Center UI wiring pending."
+        "note": "Help Center UI is wired: search uses the owner-only local GET /api/v1/help/search route; no external search; not offline-packaged yet."
       },
       {
         "id": "diagnostics.check",
