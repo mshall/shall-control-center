@@ -58,6 +58,7 @@ import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7Routin
 import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lifecycleLinkFromRun } from './lifecycleRuntime.js';
 import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
+import { outboxStorageFullHttpBody } from './v7OutboxHttpWiring.js';
 import { createV7ExecutionPolicyRuntime } from './executionPolicyRuntime.js';
 // V7.1 P0-09 stop / pause / drain / cancel / emergency runtime ledger. Durable
 // v7.stopControl.state.v1 (workforce_settings, no migration) + DB claim gate.
@@ -14407,7 +14408,7 @@ export function createApp({
     'outbox/attachment-incomplete': 400, 'outbox/attachment-checksum-mismatch': 400,
     'outbox/entry-not-pending': 409, 'outbox/auth-required': 403, 'outbox/invalid-retry-policy': 400,
     'outbox/invalid-options': 400, 'outbox/invalid-store': 500, 'outbox/invalid-clock': 500,
-    'outbox/invalid-executor': 400, 'outbox/corrupt-gate': 500, 'outbox/internal-error': 500,
+    'outbox/invalid-executor': 400, 'outbox/corrupt-gate': 500, 'outbox/internal-error': 500, 'outbox/storage-full': 507,
   });
   const outboxNoStore = (c, payload, status = 200) => {
     c.header('cache-control', 'no-store');
@@ -14417,10 +14418,11 @@ export function createApp({
     try { return await handler(c); }
     catch (error) {
       if (!(error instanceof OutboxError)) throw error;
+      const storageFull = error.code === 'outbox/storage-full';
       const status = OUTBOX_HTTP_STATUS[error.code] ?? (String(error.code).startsWith('outbox/') ? 400 : 500);
       // Details from the library carry only JSON paths / ids — never payload text.
       const details = error.details && typeof error.details === 'object' && !Array.isArray(error.details) ? error.details : null;
-      return outboxNoStore(c, {
+      return outboxNoStore(c, storageFull ? outboxStorageFullHttpBody(error) : {
         error: error.message, code: error.code,
         ...(details && Object.keys(details).length ? { details } : {}),
       }, status);
@@ -14444,7 +14446,6 @@ export function createApp({
   const outboxBadBody = (c, parsed) => parsed.tooLarge
     ? authGateDeny(c, 413, 'outbox/body-too-large', 'outbox request body is too large')
     : authGateDeny(c, 400, 'outbox/invalid-input', 'outbox request body must be a JSON object');
-
   // Scope authorization is re-derived from the live DB-derived principal on
   // every call (auth-configured mode); legacy unconfigured local mode has no
   // session and keeps the bootstrap-owner behaviour of every other route.
@@ -14622,7 +14623,6 @@ export function createApp({
       },
     };
   };
-
   app.get('/api/v1/outbox', outboxRoute((c) => {
     const service = outboxServiceForRequest(c);
     if (!service) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
@@ -14748,7 +14748,7 @@ export function createApp({
     // never trusted from the payload. Secret-like keys/values are rejected by
     // the service's canonical JSON validation (outbox/secret-rejected).
     const payload = { ...body.payload, projectId, commandId: body.commandId };
-    const result = service.enqueue({
+    const result = await service.enqueueWithDiskPressureRetry({
       commandId: body.commandId, kind: body.kind, scopeType, scopeId: body.scopeId,
       payload, attachments: body.attachments, maxAttempts: body.maxAttempts,
     });
