@@ -1,0 +1,682 @@
+{
+  "schema": "shall.v10-r02.account-consent-revocation-model-analysis.v1",
+  "id": "v10-r02-account-consent-revocation-model-analysis-2026-12-23",
+  "kind": "read-only analysis and minimal-design evidence",
+  "workstream": "V10 R02 / C4",
+  "task": "SW-489/R02/W350-R02-RESIDUAL",
+  "worker": "w489-r02-account-model",
+  "branch": "swarm/v10-r02-account-consent-model-analysis",
+  "worktree": ".worktrees/worker-489-r02-account-model",
+  "baseCommit": "15c40a3648baa239cc86149607c90b345403703e",
+  "timelineTreeId": "tree-5b69afa374319480",
+  "asOf": "2026-12-23T10:36:19+04:00",
+  "scope": {
+    "newFilesOnly": [
+      "docs/implementation/workstreams/v10-r02-account-consent-revocation-model-analysis.md",
+      "reports/evidence/v10-r02-account-consent-revocation-model-analysis-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdited": false,
+    "migrationsEdited": false,
+    "appJsEdited": false,
+    "testsOrFixturesEdited": false,
+    "designOnly": true,
+    "readOnlyAnalysis": true
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "sqlite": "3.51.3",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "deliverables": {
+    "analysisDoc": "docs/implementation/workstreams/v10-r02-account-consent-revocation-model-analysis.md",
+    "analysisDocLines": 537,
+    "analysisDocSha256": "4dfa1bf04a714f7189981be44583bc857704f6ebb3d17a4b8a463f1711e8fa1e",
+    "evidenceJson": "reports/evidence/v10-r02-account-consent-revocation-model-analysis-2026-12-23.json"
+  },
+  "inputsInspected": {
+    "docs": [
+      "docs/implementation/workstreams/v10-r02-account-manifest-proof.md (w411)",
+      "docs/implementation/workstreams/v10-r02-runtime-manifest-proof.md (w398)",
+      "docs/implementation/workstreams/v10-r02-authoritative-restore-verifier.md (w420)",
+      "docs/implementation/workstreams/v10-r02-restore-evidence-contract.md (w372)",
+      "docs/implementation/workstreams/v10-r02-restore-drill.md",
+      "docs/implementation/workstreams/v10-r02-restore-drill-real-receipts.md",
+      "docs/implementation/workstreams/v10-r02-isolated-restore.md",
+      "docs/implementation/workstreams/v10-r02-backup-restore-runtime.md (w350 F01-F10)",
+      "docs/implementation/workstreams/v7-encrypted-backup.md",
+      "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md (W350-R02-RESIDUAL)",
+      "docs/implementation/CURRENT_CHECKPOINT.md"
+    ],
+    "sourceFingerprintsSha256": [
+      {
+        "path": "packages/shall-product/src/restoreDrill.js",
+        "sha256": "39a98ebcabf421cd340338fe09b90beb0ce2ae49f523d920705127ffbad01627"
+      },
+      {
+        "path": "apps/local-runtime/src/isolatedRestoreService.js",
+        "sha256": "65edac32fefd0f2db90ba79225d28c0cfe4c2b4fd906eb79370e59cb167cfa3d"
+      },
+      {
+        "path": "apps/local-runtime/src/restoreEvidenceAdapter.js",
+        "sha256": "38de084c3bb789104bc7c7f08ec85a697e602b35fecc61a651b1bde9d821689d"
+      },
+      {
+        "path": "packages/shall-backup/src/encryptedBackup.js",
+        "sha256": "d7a4c3b81559ea11349a334664db2741abc649b56783539d3af85378831d73e9"
+      },
+      {
+        "path": "apps/local-runtime/src/v7ContextBackup.js",
+        "sha256": "d4a7ffb48415fb039d72def3655e586bed268ea2436728ec53d4f394647375ad"
+      },
+      {
+        "path": "packages/shall-store/migrations/0062_v64_accounts_identity.sql",
+        "sha256": "f4ee65ad3536be0b76333164d44fd282052a996643326afaea1526a0910f475c"
+      },
+      {
+        "path": "packages/shall-store/migrations/0064_v64_resource_shares.sql",
+        "sha256": "9bef278593b8355ce5797e14d0656f8576d2c81c3c97f737c6913fef88345f25"
+      }
+    ],
+    "otherSourcesRead": [
+      "packages/shall-store/src/migrate.js",
+      "packages/shall-store/migrations/0062_v64_accounts_identity.sql through 0067_v66_schedules.sql",
+      "packages/shall-product/src/accountMigration.js",
+      "packages/shall-product/src/capturePolicy.js / apps/local-runtime/src/captureService.js (consent concept scope only)",
+      "packages/shall-product/src/resourceShares.js",
+      "apps/local-runtime/test/v10-r02-account-manifest-proof.test.js",
+      "apps/local-runtime/test/v10-r02-authoritative-restore-verifier.test.js",
+      "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js"
+    ]
+  },
+  "baseline": {
+    "verdict": "blocked",
+    "blockerCount": 2,
+    "blockers": {
+      "restoreDrill/account_manifest_missing": 2,
+      "bySide": [
+        {
+          "side": "sourceBefore",
+          "missingField": "account",
+          "count": 1
+        },
+        {
+          "side": "targetAfter",
+          "missingField": "account",
+          "count": 1
+        }
+      ]
+    },
+    "checks": {
+      "securityOk": false,
+      "runtimeOk": true,
+      "allOtherChecksOk": true
+    },
+    "defaultFlowAccountAttached": false,
+    "sourceOfTruth": "w411/w420 docs and re-run tests at base 15c40a36",
+    "evaluatorRequirement": {
+      "accountObject": [
+        "accountId (non-empty string)",
+        "consentEpoch (non-negative safe integer)",
+        "revocationEpoch (non-negative safe integer)",
+        "revoked (optional array of non-empty strings / {id|subject}; undefined = [])"
+      ],
+      "checksAfterPresence": [
+        "accountId equality (account_mismatch)",
+        "consentEpoch non-decreasing (consent_epoch_regressed)",
+        "revocationEpoch non-decreasing (revocation_epoch_regressed)",
+        "source.revoked subset of restored.revoked (revocation_lost)"
+      ],
+      "blockerSites": [
+        "packages/shall-product/src/restoreDrill.js:1667-1715 normalizeAccount",
+        "packages/shall-product/src/restoreDrill.js:1717-1771 checkSecurity (called with sourceBefore and targetAfter only)"
+      ]
+    },
+    "serviceReport": {
+      "report.accountManifest": "absent",
+      "report.accountEvidence": "absent",
+      "report.securitySnapshot.accountId": null,
+      "report.securitySnapshot.consentEpoch": null,
+      "report.securitySnapshot.revocationEpoch": null,
+      "report.securitySnapshot.typedNullReasons": "unavailableFields.accountId / consentEpoch / revocationEpoch",
+      "archiveEnvelopeAccountId": null,
+      "restoredTargetShallAccountsRows": 0,
+      "sourceShallAccountsRowsInW411Fixture": 2
+    }
+  },
+  "observedProductState": {
+    "migrations": 67,
+    "migrationHead": "0067_v66_schedules",
+    "tablesIncludingSchemaMigrations": 169,
+    "dataTables": 168,
+    "consentOrEpochTableOrColumnNameMatches": [],
+    "freshSchemaProbe": {
+      "command": "node --input-type=module -e (migrate temp DB, query sqlite_master and pragma_table_info for /consent|epoch/)",
+      "result": {
+        "ran": 67,
+        "tables": 169,
+        "consentEpochTablesOrColumns": []
+      }
+    },
+    "accountTablesExcludedFromIsolatedArchive": [
+      "sessions",
+      "invites",
+      "pairing_tokens",
+      "remote_sessions",
+      "shall_accounts",
+      "shall_account_identities",
+      "shall_account_memberships",
+      "shall_account_membership_roles",
+      "shall_account_sessions",
+      "shall_account_owner_proofs",
+      "shall_account_migration_claims",
+      "shall_account_migration_audit"
+    ],
+    "accountDependentTablesExcludedFromIsolatedArchive": [
+      "shall_resource_shares",
+      "shall_resource_share_audit"
+    ],
+    "excludedTableCount": 14,
+    "isolatedArchiveRejectsNonNullEnvelopeAccountId": true,
+    "accountStatusValues": [
+      "active",
+      "suspended",
+      "disabled"
+    ],
+    "deletedAccountStatusOrDeletePathFound": false,
+    "ensureAccountForUserRewritesStatusFromUsersStatus": true,
+    "ensureAccountForUserAnchor": "packages/shall-product/src/accountMigration.js:687-698",
+    "domainEpochs": [
+      "access",
+      "device",
+      "publication"
+    ],
+    "domainEpochsSource": "workforce_settings key v7.backup.state.v1 / normalizeSecurityMetadata (encryptedBackup.js:66,595)",
+    "domainEpochsGate": "encryptedBackup.js:627 evaluateRestoreSecurityGate",
+    "accountScopedConsentEpochOrStatePresent": false,
+    "accountScopedRevocationEpochOrListPresent": false,
+    "durableRevocationSources": [
+      "devices.state='revoked' / devices.revoked_at",
+      "shall_account_sessions.revoked_at/revoked_reason",
+      "shall_account_memberships.status='revoked'/revoked_at",
+      "sessions / remote_sessions revoked_at",
+      "permission_grants.revoked_at",
+      "handoff_packages.revoked_at",
+      "spending_authorizations.revoked_at",
+      "shall_resource_shares.revoked_at + shall_resource_share_audit",
+      "V7 backup ledger security.revoked[] (ids such as device:<id>)"
+    ],
+    "captureConsent": {
+      "persisted": false,
+      "accountScoped": false,
+      "scope": "per-preview capture state machine (capturePolicy.js / captureService.js); in-memory; lost on restart",
+      "eligibleForR02": false
+    },
+    "v7SafeProfileSnapshot": {
+      "excludesTheseTables": [
+        "pairing_tokens",
+        "sessions",
+        "shall_account_sessions",
+        "shall_account_owner_proofs",
+        "remote_sessions",
+        "invites"
+      ],
+      "retainsAccountIdentityTables": [
+        "shall_accounts",
+        "shall_account_identities",
+        "shall_account_memberships",
+        "shall_account_migration_claims",
+        "shall_account_migration_audit"
+      ],
+      "retainsResourceShareTables": [
+        "shall_resource_shares",
+        "shall_resource_share_audit"
+      ],
+      "findingRef": "V10-R02-F06 (w350)",
+      "note": "safe JSON snapshot is a redacted portable artifact, not a lossless full-DB restore source"
+    },
+    "v7EncryptedBackupEnvelope": {
+      "accountIdSetTo": "ownerUserId (bootstrap.owner.id = legacy users.id)",
+      "accountIdAnchors": [
+        "apps/local-runtime/src/v7ContextBackup.js:1106",
+        "apps/local-runtime/src/v7ContextBackup.js:1001"
+      ],
+      "isShallAccountsId": false
+    },
+    "legacyFullDbBackup": {
+      "includesAllTablesIncludingSessions": true,
+      "findingRef": "V10-R02-F08 (w350)",
+      "isR02IsolatedRestoreCandidate": false
+    },
+    "structuralConstraints": [
+      "new tables are auto-included in the isolated archive unless added to EXCLUDED_TABLE_ROWS; adding them to the exclusion list would strip the evidence",
+      "a SQL FK from the new security table to shall_accounts breaks the snapshot: applyExcludedTablePolicy deletes shall_accounts then runs PRAGMA foreign_key_check and throws DB_FOREIGN_KEY_VIOLATION (isolatedRestoreService.js:437-460)",
+      "the isolated archive envelope accountId must remain null (verifyArchiveInternal rejects non-null at :1126); account evidence must not reuse that ownership tag",
+      "restoreDrill's account contract accepts one account object per side; multi-account profiles need a scope decision",
+      "sourceBefore and sourceAfter must digest identically; account attached to sourceBefore must be attached identically to sourceAfter",
+      "all seals/hashes in this path are unkeyed SHA-256 consistency checks, not signatures; verification must re-read actual state (w420 pattern)"
+    ]
+  },
+  "callerSuppliedAccountManifest": {
+    "schema": "shall.isolated-full-restore.account-manifest.v1",
+    "version": 1,
+    "provenance": {
+      "evidenceSource": "caller-supplied",
+      "productModel": "absent"
+    },
+    "seal": {
+      "algorithm": "sha256",
+      "canonicalization": "canonicalJson",
+      "note": "unkeyed consistency check; not a signature"
+    },
+    "exportsAnchor": "apps/local-runtime/src/restoreEvidenceAdapter.js:600-842",
+    "defaultFlowUsesIt": false,
+    "requiresExplicitAcknowledgement": "applyVerifiedServiceAccountManifests(..., { acknowledgeProductModelAbsent: true })",
+    "evaluatorCanAuthenticate": false,
+    "whyNotProductProof": [
+      "values come from a caller argument, not persisted product rows",
+      "provenance is self-declared caller-supplied/productModel absent; documentation explicitly says not product evidence",
+      "the SHA-256 seal is unkeyed and recomputable by anyone; it is not a signature or authentication",
+      "binding is to a caller-collected manifest digest, not to actual source/target DB rows or the restore audit chain",
+      "the opt-in apply helper is never called by mapServiceRestoreToDrillInput/evaluateServiceRestoreEvidence; caller must acknowledge the product model is absent",
+      "the evaluator only compares supplied values (accountId equality, epoch non-decrease, revoked superset); it cannot detect fabrication",
+      "w411's contract-only pass is explicitly diagnostic and not R02 evidence or a restoreDrill pass"
+    ],
+    "verdict": "using it to flip the real verdict would be fabricating evidence"
+  },
+  "design": {
+    "status": "proposed only; not implemented; requires owner decisions first",
+    "recommendedPolicy": "D1: keep shall_accounts/identity/session/share rows excluded and allow only a minimal account-scoped security ledger (state + revocation subjects + audit/digest evidence) into the isolated full-DB archive; envelope accountId stays null",
+    "alternatePolicy": "D2: keep the archive account-free -> account_manifest_missing x2 remains permanently; R02/C4 stays unqualified",
+    "proposedTables": [
+      {
+        "name": "shall_account_security_state",
+        "purpose": "permanent per-account security state (tombstone by design)",
+        "columns": [
+          "account_id TEXT PRIMARY KEY (shall_accounts.id or documented account_ref; NO FK to shall_accounts)",
+          "lifecycle_state TEXT NOT NULL CHECK IN ('active','suspended','disabled','revoked','deleted')",
+          "consent_state TEXT NOT NULL DEFAULT 'not_recorded' CHECK IN ('not_recorded','granted','withdrawn')",
+          "consent_epoch INTEGER NOT NULL DEFAULT 0 CHECK >= 0",
+          "revocation_epoch INTEGER NOT NULL DEFAULT 0 CHECK >= 0",
+          "revision INTEGER NOT NULL DEFAULT 1 CHECK >= 1",
+          "updated_at TEXT NOT NULL"
+        ],
+        "triggers": [
+          "no DELETE",
+          "epochs and revision never regress on UPDATE",
+          "consent_state change must advance consent_epoch",
+          "revoked/deleted terminal lifecycle cannot change"
+        ]
+      },
+      {
+        "name": "shall_account_revocation",
+        "purpose": "append-only account-scope revocation subjects",
+        "columns": [
+          "account_id TEXT NOT NULL REFERENCES shall_account_security_state(account_id) ON DELETE RESTRICT",
+          "subject_ref TEXT NOT NULL",
+          "revoked_at TEXT NOT NULL",
+          "reason_code TEXT NOT NULL CHECK IN ('consent_withdrawn','account_revoked','account_deleted')",
+          "PRIMARY KEY(account_id, subject_ref)"
+        ],
+        "triggers": [
+          "no UPDATE",
+          "no DELETE"
+        ]
+      },
+      {
+        "name": "shall_account_security_audit",
+        "purpose": "append-only transition audit",
+        "columns": [
+          "id TEXT PRIMARY KEY",
+          "at TEXT NOT NULL",
+          "account_id TEXT NOT NULL",
+          "actor TEXT NOT NULL",
+          "action TEXT NOT NULL CHECK IN ('consent_granted','consent_withdrawn','account_suspended','account_reinstated','account_revoked','account_deleted')",
+          "consent_epoch_before/after INTEGER",
+          "revocation_epoch_before/after INTEGER",
+          "detail_digest TEXT NOT NULL length 64 (sha256 canonical detail; no secrets/free text)"
+        ],
+        "triggers": [
+          "no UPDATE",
+          "no DELETE"
+        ]
+      }
+    ],
+    "optionalHardening": "shall_account_security_manifest(account_id, revision, digest, recorded_at) append-only journal of per-revision digests; not required for the first honest manifest",
+    "proposedManifest": {
+      "schema": "shall.isolated-full-restore.account-manifest.v2 (name provisional; distinct from caller-supplied v1)",
+      "provenance": {
+        "evidenceSource": "product-db",
+        "productModel": "present"
+      },
+      "content": [
+        "account {accountId, consentEpoch, revocationEpoch, revoked[]}",
+        "evidence {stateTable, stateRows, stateRowsDigest, revocationTable, revocationRows, revocationRowsDigest, evidenceDigest}",
+        "binding {profileId, evidenceDigest of actual collected manifest projection}",
+        "unkeyed sha256 seal over canonical JSON without seal"
+      ],
+      "verification": "adapter/service must re-read actual source DB and actual restored target DB rows (new verifyRestoreAccountEvidence-style verifier, like w420), check audit chain, compare counts/digests/values; v1 caller-supplied provenance rejected in default path; any mismatch omits account -> blocked"
+    },
+    "epochTransitionRules": [
+      "account created/backfilled: state active(suspended/disabled mapped), consent_state not_recorded, consent_epoch 0, revocation_epoch 0",
+      "explicit consent grant: consent_state granted, consent_epoch +1",
+      "consent withdrawn: consent_state withdrawn, consent_epoch +1, revocation_epoch +1 if owner defines it as revocation, append revocation subject",
+      "suspend/reinstate: lifecycle only; epoch increment is an owner decision",
+      "account revoked/deleted: terminal lifecycle, revocation_epoch +1, append revocation subject",
+      "session/device/share revocation: unchanged by default (separate domains)",
+      "each increment is atomic with its audit row in one SQLite transaction"
+    ],
+    "restoreSemantics": [
+      "only the minimal account-security ledger (no accounts/identities/sessions/credentials/shares) enters the archive under D1; envelope accountId stays null",
+      "preflight fail-closed gate compares archive ledger with host current ledger: scope mismatch, lower consent/revocation epoch, missing current revocation, or absent security rows -> refuse",
+      "no merge-forward by default (would change restored rows and break data equality checks)",
+      "post-restore evidence is read from actual restored DB rows; evaluator compares sourceBefore.account vs targetAfter.account",
+      "no resurrection: revoked/deleted terminal; consent withdrawn cannot become granted via restore; no account rows restored -> no account can log in in the isolated target",
+      "pending / pre-model backups keep blocked; old archive migrated on restore has empty shall_accounts -> zero security rows -> blocked 2",
+      "restoreDrill untouched; all account checks unchanged; no zero-fill"
+    ],
+    "auditLogging": [
+      "append-only shall_account_security_audit row in same transaction as each transition (before/after epochs, actor, action, digest)",
+      "audit_events may get a UI summary mirror but is not authoritative (no hash chain/append-only triggers)",
+      "report.accountEvidence included in the recovery report bound by the existing restore receipt hash chain; record verification outcome",
+      "never log secrets, tokens, credentials, passphrases or free-text PII"
+    ],
+    "migrationConsiderations": [
+      "next free migration prefix allocated by Lead (head 0067); additive CREATE TABLE/INDEX/TRIGGER IF NOT EXISTS only; no prior migration edits",
+      "backfill existing shall_accounts rows with epochs 0, consent_state not_recorded; no fabricated consent; revocation list starts empty",
+      "no FK to shall_accounts; internal FKs between new tables only",
+      "keep new tables out of EXCLUDED_TABLE_ROWS (new tables are auto-included); existing 14-table exclusion accounting unchanged",
+      "migrate.js wraps each migration in BEGIN/COMMIT; migration safe on empty DB and 0067 upgrade; idempotent",
+      "schema-version ripple: many tests hard-code 67 (e.g. v10-r02-isolated-restore.test.js asserts schemaVersion/migrations 67; heuristic grep approx 68 test files) - future lane must sweep them; w411/w420 tests derive EXPECTED_MIGRATIONS from directory",
+      "restore with migrateOnRestore: old archive -> migration runs on empty excluded shall_accounts -> zero security rows -> blocked; migrateOnRestore:false stays pending"
+    ],
+    "rollback": [
+      "forward-only migration; no down migration; leave tables on code rollback (old code ignores them)",
+      "never reset epochs or delete revocation rows; dropping tables would destroy monotonicity/tombstones",
+      "code rollback makes evidence unavailable again -> blocked 2 (fail-closed)",
+      "restore abort/refusal leaves live dataDir untouched"
+    ],
+    "testsFailureCases": [
+      "T1 fresh migration creates tables + backfill; integrity_check/foreign_key_check ok; re-run no-op",
+      "T2 67->new upgrade preserves data and backfill count; no consent fabricated",
+      "T3 raw epoch decrease / DELETE -> trigger ABORT",
+      "T4 consent grant/withdraw increments consent_epoch exactly once + audit atomically; audit append-only",
+      "T5 account revoke/delete increments revocation_epoch + appends revocation; terminal lifecycle; ensureAccountForUser cannot re-activate",
+      "T6 adapter/service derive from actual DB (provenance product-db); changed row fails closed",
+      "T7 caller-supplied v1 manifest stays rejected in default path",
+      "T8 archive contains only security ledger; shall_accounts etc. still empty; foreign_key_check passes; envelope accountId null",
+      "T9 stale backup (lower epoch or missing current revocation) -> preflight typed refusal; no target created",
+      "T10 revoked/deleted/withdrawn cannot be resurrected; no accounts restored",
+      "T11 accountId mismatch -> account_mismatch",
+      "T12 old archive migrated -> zero security rows -> account_manifest_missing x2; pending not verified",
+      "T13 tamper + reseal -> authoritative re-read rejects; epoch decrease -> *_regressed; lost revocation -> revocation_lost",
+      "T14 fresh real restore of post-model archive -> blockers 2->0 only if all other checks ok (synthetic expected pass); independent acceptance required",
+      "T15 multi-account scope per OD-3",
+      "T16 V7 safe snapshot classification of new tables per OD-10",
+      "T17 existing w398/w411/w420/w372 tests and 42 restoreDrill tests still pass; schema count tests updated"
+    ],
+    "securityThreats": [
+      {
+        "threat": "fabricated account values / caller-supplied evidence",
+        "mitigation": "product rows only, new product provenance, reject v1 default path, re-read actual DB"
+      },
+      {
+        "threat": "stale backup replay resurrects revocation/consent state",
+        "mitigation": "account-scoped preflight gate; fail closed on lower epochs or missing revocations"
+      },
+      {
+        "threat": "revocation list shrink / delete-recreate",
+        "mitigation": "append-only triggers, permanent state rows, terminal lifecycle guard"
+      },
+      {
+        "threat": "account takeover via restore",
+        "mitigation": "sessions/identities/credentials stay excluded; accounts never restored"
+      },
+      {
+        "threat": "PII leak from archive",
+        "mitigation": "encryption is not redaction; decide raw vs pseudonymous refs; do not add identities; F06/F08 separate"
+      },
+      {
+        "threat": "confused accountId (envelope legacy users.id vs shall_accounts.id)",
+        "mitigation": "keep separate; never reuse envelope field as restoreDrill.accountId; document/rename"
+      },
+      {
+        "threat": "duplicate/concurrent transitions or epoch wrap",
+        "mitigation": "transactional update + audit, idempotency/unique keys, revision monotonic guard, safe integer bound"
+      },
+      {
+        "threat": "unauthenticated host/unkeyed seals",
+        "mitigation": "state threat model; authoritative re-read from disk; no cryptographic authentication claimed"
+      },
+      {
+        "threat": "runtime wiring attaches caller values",
+        "mitigation": "default flow only verified product evidence"
+      },
+      {
+        "threat": "rollback abuse resets epochs",
+        "mitigation": "never reset/tombstone-delete; forward-only"
+      }
+    ],
+    "blockerDisposition": {
+      "sourceBefore": "addressable only after product state exists (migration + transitions + real rows) and adapter reads source DB rows",
+      "targetAfter": "addressable only if the archive carries the minimal account-security ledger and the adapter reads restored target rows (D1). With D2 impossible.",
+      "ifD1Approved": "fresh post-model backup/restore could satisfy checkSecurity -> checks.security.ok true; with all other checks ok the synthetic drill could become pass (0 blockers) after implementation, tests, independent acceptance and wiring. Not now.",
+      "ifD2Kept": "both blockers remain permanently; R02/C4 stays unqualified; no zero-fill / no repurposing",
+      "notChangedByThisTask": true,
+      "stillOpenAfterAccountModel": [
+        "W350-R02-RESIDUAL route/UI/app.js wiring for isolatedRestoreService/restoreEvidenceAdapter",
+        "independent real-receipt validation/acceptance"
+      ]
+    },
+    "futureLaneSplit": [
+      "Owner decisions recorded first",
+      "Lane A: account-security model (migration, transitions, triggers, audit, ensureAccountForUser guard, tests)",
+      "Lane B: restore evidence (include ledger per D1, v2 product manifest from actual rows + authoritative verifier, adapter default mapping, tests)",
+      "Lane C: route/UI/app.js wiring for isolated restore and evidence (separate W350-R02-RESIDUAL)",
+      "Independent audit before any pass/qualification claim"
+    ]
+  },
+  "findings": [
+    {
+      "id": "W489-F01",
+      "severity": "info",
+      "summary": "At base 15c40a36 default real-evidence path is blocked with exactly 2 restoreDrill/account_manifest_missing (sourceBefore, targetAfter); runtime ok; no account evidence emitted",
+      "evidence": "re-run w411/w420 tests; restoreDrill.js:1667-1771; securitySnapshot typed nulls"
+    },
+    {
+      "id": "W489-F02",
+      "severity": "gap",
+      "summary": "No product account-scoped consent state/epoch exists: 67 migrations, 168 data tables, zero consent/epoch table/column hits; capture consent is in-memory per-preview",
+      "evidence": "fresh schema probe; w411 doc; captureService/capturePolicy"
+    },
+    {
+      "id": "W489-F03",
+      "severity": "gap",
+      "summary": "No account-scoped revocation epoch/list; only 3 domain epochs, record-level revoked_at columns, and shall_accounts.status with no terminal tombstone/deletion; ensureAccountForUser re-derives status from users.status",
+      "evidence": "encryptedBackup.js:66,595,627; migration 0062; accountMigration.js:687-698; no DELETE FROM shall_accounts"
+    },
+    {
+      "id": "W489-F04",
+      "severity": "gap",
+      "summary": "Backup paths disagree on accounts: isolated full-DB excludes 12 identity/session + 2 share tables and rejects envelope accountId; V7 safe snapshot retains shall_account/identity rows (F06) and sets envelope accountId=legacy owner users.id; legacy full-DB includes everything (F08)",
+      "evidence": "isolatedRestoreService.js:72-101,1126; v7ContextBackup.js:118-122,1001,1106; w350 F06/F08"
+    },
+    {
+      "id": "W489-F05",
+      "severity": "gap",
+      "summary": "Caller-supplied sealed v1 helper cannot be product proof: self-declared productModel absent, unkeyed seal, opt-in acknowledgement, never default flow, evaluator cannot authenticate",
+      "evidence": "restoreEvidenceAdapter.js:600-842; w411 sections 4-6,8"
+    },
+    {
+      "id": "W489-F06",
+      "severity": "design constraint",
+      "summary": "Including account security rows while shall_accounts stays excluded requires no FK to shall_accounts; applyExcludedTablePolicy runs PRAGMA foreign_key_check after deleting account rows and would throw. New tables are auto-included unless in EXCLUDED_TABLE_ROWS",
+      "evidence": "isolatedRestoreService.js:437-460,72-101"
+    },
+    {
+      "id": "W489-F07",
+      "severity": "gap",
+      "summary": "Evaluator account scope is a single account object; profiles may have multiple shall_accounts rows -> owner must define scope/aggregate or extend contract",
+      "evidence": "restoreDrill.js:1667-1715; w411 fixture has 2 accounts"
+    },
+    {
+      "id": "W489-F08",
+      "severity": "defect-risk",
+      "summary": "Two different accountId notions: encrypted envelope accountId = ownerUserId (legacy users.id) vs product account id shall_accounts.id (acc_<user id>); reuse would be wrong",
+      "evidence": "v7ContextBackup.js:1001,1106; migration 0062 backfill; encryptedBackup manifest"
+    },
+    {
+      "id": "W489-F09",
+      "severity": "defect-risk",
+      "summary": "V7 safe snapshot still contains account/identity rows (F06); new consent/security ledger must be explicitly classified for that path, not assumed account-free",
+      "evidence": "v7ContextBackup.js:118-122,230; w350 F06"
+    },
+    {
+      "id": "W489-F10",
+      "severity": "gap",
+      "summary": "Additive isolated-restore service/adapter still not runtime-wired (no route/UI/app.js); W350-R02-RESIDUAL remains OPEN beyond the account model",
+      "evidence": "ledger row; w411/w420/w398 docs"
+    },
+    {
+      "id": "W489-F11",
+      "severity": "design constraint",
+      "summary": "Migration ripple: schema head 0067; ~68 test files carry schema/67 assumptions; future migration lane must sweep them; migrate wraps each file in a transaction",
+      "evidence": "grep; packages/shall-store/src/migrate.js; v10-r02-isolated-restore.test.js"
+    },
+    {
+      "id": "W489-F12",
+      "severity": "note",
+      "summary": "consentEpoch:0/revocationEpoch:0 supplied only to fill fields, with no real consent/revocation semantics, would defeat the purpose even if evaluator-valid; owner must define epoch 0 meaning",
+      "evidence": "evaluator accepts 0; product has no consent definition"
+    }
+  ],
+  "openOwnerDecisions": [
+    {
+      "id": "OD-1",
+      "decision": "Archive inclusion policy",
+      "options": "D1 allow minimal account-security ledger only (recommended); D2 keep archive account-free -> blockers stay forever"
+    },
+    {
+      "id": "OD-2",
+      "decision": "Definition of account consent",
+      "options": "explicit account-holder consent for account-scoped backup/restore processing; who grants/withdraws, UI, meaning; backfill not_recorded. Cannot be capture consent. Do not emit hollow epoch 0 without a definition"
+    },
+    {
+      "id": "OD-3",
+      "decision": "Account scope / multi-account",
+      "options": "owner account only; profile-level security scope aggregating all accounts; or extend evaluator contract"
+    },
+    {
+      "id": "OD-4",
+      "decision": "Identifier in the archive",
+      "options": "shall_accounts.id (readable, links to legacy user id) vs documented pseudonymous account_ref/HMAC (hash is pseudonymization, not anonymization)"
+    },
+    {
+      "id": "OD-5",
+      "decision": "What increments each epoch",
+      "options": "consent grant/withdraw -> consentEpoch; revocationEpoch on account revoke/delete; whether withdrawal/suspension/session revoke-all count; recommend account-lifecycle only"
+    },
+    {
+      "id": "OD-6",
+      "decision": "Lifecycle semantics",
+      "options": "add deleted state; terminal revoked/deleted; map disabled; suspended/disabled restore non-active; only active + consent granted + not revoked may ever activate, never on restore"
+    },
+    {
+      "id": "OD-7",
+      "decision": "Stale backup policy",
+      "options": "refuse restore when archive epochs/revocations older than current (recommended); merge-forward reconciliation (not minimal)"
+    },
+    {
+      "id": "OD-8",
+      "decision": "Revocation list scope",
+      "options": "account-lifecycle tombstones only (recommended) vs include device/session/share/domain revocations; must not silently relabel domain epochs/device ledger"
+    },
+    {
+      "id": "OD-9",
+      "decision": "Envelope accountId naming/ownership",
+      "options": "keep legacy users.id ownership tag, rename, or add separate account field; never conflate with evaluator accountId; existing V7 backups stay verifiable"
+    },
+    {
+      "id": "OD-10",
+      "decision": "Redaction in other backup paths",
+      "options": "classify new security ledger for V7 safe snapshot; decide whether to fix F06 (account rows in snapshot) and F08 (legacy full DB includes sessions) here or separately"
+    },
+    {
+      "id": "OD-11",
+      "decision": "Fate of w411 caller-supplied helper",
+      "options": "keep as diagnostic contract fixture with productModel absent, or remove after v2; never in default flow"
+    },
+    {
+      "id": "OD-12",
+      "decision": "Acceptance/qualification criterion + wiring",
+      "options": "if D2, formally record blocked/acceptance change; if D1, fund route/UI/app.js wiring + independent real-receipt validation; independent sign-off"
+    },
+    {
+      "id": "OD-13",
+      "decision": "Audit/PII details",
+      "options": "audit retention, actor identity format, UI exposure of consent/revocation, consent text/versioning"
+    }
+  ],
+  "verification": {
+    "worktree": ".worktrees/worker-489-r02-account-model",
+    "branch": "swarm/v10-r02-account-consent-model-analysis",
+    "head": "15c40a3648baa239cc86149607c90b345403703e",
+    "tests": [
+      {
+        "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-r02-account-manifest-proof.test.js",
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "durationMs": 514.408208,
+        "diagnostics": [
+          "REAL runtime verdict: blocked (2 blockers: {\"account_manifest_missing\":2}); account evidence absent in product schema",
+          "CONTRACT-ONLY PASS (caller-supplied, productModel absent) - default real evidence remains blocked 2"
+        ]
+      },
+      {
+        "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-r02-authoritative-restore-verifier.test.js",
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "durationMs": 702.425875,
+        "testName": "real verdict stays blocked with exactly 2 account blockers"
+      }
+    ],
+    "schemaProbe": {
+      "ran": 67,
+      "tables": 169,
+      "consentEpochTablesOrColumns": []
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed",
+      "trackedTextFiles": 1956,
+      "findings": 0,
+      "note": "scanned current tree incl. both new files before commit"
+    },
+    "gitDiffCheck": "clean",
+    "fullSuiteRun": false,
+    "fullSuiteNote": "not run for this read-only analysis; no source/test change; targeted baseline tests only"
+  },
+  "limitations": [
+    "analysis and design only; no code/migration/schema/adapter/service/route/UI/test/app.js change; verdict unchanged",
+    "evidence grounded in base 15c40a36 + w398/w411/w420 docs and re-run tests; no independent validation of a new model exists",
+    "synthetic temp-only fixtures and probes; no real account, owner runtime, Kiorly data, network or secret touched",
+    "proposed table/column/migration/file names are proposals; migration prefix unallocated; owner decisions unresolved; SQL illustrative not applied",
+    "the design would not assert a pass without implementation, all other checks ok, independent acceptance and missing runtime wiring",
+    "W350-R02-RESIDUAL stays OPEN; high-findings ledger not edited (two-file scope)",
+    "all seals/hashes here are unkeyed consistency checks, not signatures or host authentication"
+  ],
+  "evidenceLabels": [
+    "ANALYSIS_ONLY",
+    "DESIGN_ONLY",
+    "BLOCKED_2_ACCOUNT_MANIFEST_MISSING",
+    "UNCHANGED_VERDICT",
+    "NOT_R02_QUALIFIED"
+  ],
+  "generatedAt": "2026-12-23T10:36:19+04:00",
+  "ok": true
+}
